@@ -62,37 +62,41 @@ power (W) or its kWh total (*Watt* or *WattHourTotal*). That is far more precise
 of about 200 W). The fit uses the meter's hourly change; live power comes from successive readings. An S0 meter
 measures everything behind it, hot water included; hot-water hours are already left out of the fits.
 
-## Configure (the options menu)
-
-Settings → Devices & services → HeishaOpt → **Configure**:
-- **Expert settings** in collapsible groups: *water* (min / max flow temperature, lowest water target, fallback water
-  target), *controller* (min on / off time), *pump* (minimum flow, ΔT without a power curve), *backup heater* (its
-  power), *alternative sensor* (use it, steer it, the reading's offset and slope), *fitting* (fit window, apply fit
-  automatically, correct the water temperatures). Switching the alternative sensor on is refused without HeishaOpt's
-  defrost guard on HeishaMon ([Using it](using-it.md#alternative-outdoor-sensor-expert)).
-- **Learned values (manual override):** the House model, Water loop model and air-at-the-unit values. A value set here is
-  used at once; the next applied fit replaces it (turn off *Apply fit automatically* to keep it).
-- **HeishaMon setup:** turns on HeishaMon's *Installer settings* and *Publish rule executions to MQTT* after your
-  confirmation (see below).
-- **HeishaMon rules:** HeishaOpt's rules to copy, or *Install on HeishaMon* (opt-in, mode `on`)
-  ([heishamon-rules.md](heishamon-rules.md)).
-- **Power limit schedules:** schedule helpers, each with a kW limit ([Using it](using-it.md#power-limits)).
-- **Sidebar panel:** hide the HeishaOpt panel.
-
 ## The panel's Settings tab
 
-Every setting can also be changed in the panel's **Settings** tab (admin only, the same checks as the flows): the
-setup and expert values (tariff included), the sources and the HeishaMon device, the Power limit schedules, the Other
-heat sources, the learned values and hiding the panel. A setup or expert change reloads HeishaOpt for a few seconds.
-The advanced settings are behind *Show advanced settings*. HeishaMon's address and the rules installation stay in
-Reconfigure and Configure (the panel never talks to HeishaMon's web page itself).
+Every setting is edited on the HeishaOpt panel's **Settings** tab (admin only, the same ranges and checks as the setup),
+except the setup's choices above: the panel shows those read-only, with a pointer to **Reconfigure** in each fold-out
+that has them (Costs and tariff, Second heat source, Sources and sensors). Edited there:
+- **Advanced:** *water* (min / max flow temperature, lowest water target, fallback water target), *controller* (min on /
+  off time), *pump* (minimum flow, ΔT without a power curve), *backup heater* (its power), *alternative sensor* (use it,
+  steer it, the reading's offset and slope), *fitting* (fit window, apply fit automatically, correct the water
+  temperatures). Switching the alternative sensor on is refused without HeishaOpt's defrost guard on HeishaMon
+  ([Using it](using-it.md#alternative-outdoor-sensor-expert)).
+- **Learned values (manual override):** the House model, Water loop model and air-at-the-unit values. A value set here is
+  used at once; the next applied fit replaces it (turn off *Apply fit automatically* to keep it).
+- **Power limits:** the Power limit schedules, schedule helpers each with a kW limit ([Using it](using-it.md#power-limits)).
+- **Advanced → HeishaMon:** *Check HeishaMon's settings* (and turn on *Installer settings* and *Publish rule executions
+  to MQTT* after your confirmation, see below) and *Install HeishaOpt's rules on HeishaMon* (mode `on`, after a
+  confirmation; [heishamon-rules.md](heishamon-rules.md)). HeishaOpt talks to HeishaMon itself; the panel never sees a
+  password.
+- **Advanced → Panel:** hide the HeishaOpt panel in the sidebar.
+
+A change to an advanced setting, a schedule or the panel switch reloads HeishaOpt: the panel shows *reloading…* and
+picks up the new values when HeishaOpt is back (a few seconds). The daily-use settings (mode, comfort, power limits,
+steering, the hybrid's availability and fuel price) are entities, also for automations.
+
+## Configure (the options menu)
+
+Settings → Devices & services → HeishaOpt → **Configure** only has *Hide the HeishaOpt panel in the sidebar*, so a
+hidden panel can be brought back. Settings stored by the Configure steps of earlier versions keep their values and are
+now edited on the panel.
 
 ## HeishaMon setup
 
 HeishaOpt works best with HeishaMon's **Installer settings** topics and **Publish rule executions to MQTT** on. Without
 the installer topics the max pump duty and the alternative sensor are never reported back, the HeishaMon integration
-resends each command three times, and a repair issue says so. **Configure → HeishaMon setup** (also offered by that
-repair issue) reads HeishaMon's settings page (`/getsettings`), shows what is off and, only after you tick the
-confirmation, saves HeishaMon's settings with exactly these two turned on: every other field is sent back as it is
+resends each command three times, and a repair issue says so. The panel's **Settings → Advanced → HeishaMon → Check
+HeishaMon's settings** (also offered by that
+repair issue) reads HeishaMon's settings page (`/getsettings`), shows what is off and, only after you press *Turn on*, saves HeishaMon's settings with exactly these two turned on: every other field is sent back as it is
 (masked passwords are sent masked, which HeishaMon keeps unchanged; passwords are never logged), then reads them back
 to check.

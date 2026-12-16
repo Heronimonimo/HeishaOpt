@@ -1,14 +1,15 @@
-"""Every setting editable from the panel's Settings tab (no need for Reconfigure / Configure): the setup and Configure
-values, the learned values, the sources (entity mappings), the HeishaMon device, the Power limit schedules, the Other
-heat sources and the panel's own visibility. The same checks as the config flow; an options change reloads the
-integration (the update listener, as after Configure), a learned value is set at once (no reload).
-
-HeishaMon's address and the rules installation stay in Configure → HeishaMon: the panel never sees a
-password."""
+"""The panel's Settings tab is where every setting is edited, except what the setup sets (Reconfigure: the HeishaMon
+device, the Model, the room, the tariff with its prices or price sensor, the sources, HeishaMon's address, the hybrid,
+the other heat sources; the panel shows those read-only). Here: the advanced settings (settings.yaml place "options"),
+the learned values (a manual override), the Power limit schedules, the panel's own visibility, and the two HeishaMon
+actions (the HeishaMon setup and HeishaOpt's rules). The same checks as the options flow had; an options change
+reloads the integration (the update listener), a learned value is set at once (no reload). The panel never sees a
+password: the HeishaMon actions run here."""
 from __future__ import annotations
 
 from ..const import (LEARNED_KEYS, NUM_BY_KEY, OPT_DEVICE, OPT_SETTINGS, OPTION_KEYS, REQUIRED_SOURCES, SELECTS,
                      SETUP_KEYS, SOURCE_KEYS, SWITCHES, TIMES, source_domain)
+from ..heatpump.heishamon_rules import OPT_HOST
 from .panel import OPT_HIDE_PANEL               # the options flow's switch: the sidebar entry hidden
 from .settings_migrate import coerce, entry_settings
 
@@ -26,8 +27,8 @@ def kind_of(key: str) -> str | None:
 
 
 def setting_meta() -> dict:
-    """Per editable value setting: its control (dom), range and step or options, unit and place (setup, options,
-    learned)."""
+    """Per value setting: its control (dom), range and step or options, unit and place (setup: read-only in the panel;
+    options and learned: edited there)."""
     out = {}
     for place, keys in (("setup", SETUP_KEYS), ("options", OPTION_KEYS), ("learned", LEARNED_KEYS)):
         for k in keys:
@@ -49,6 +50,7 @@ def options_view(entry) -> dict:
     """The entry's own choices for the panel's editors (not the resolved values: those are in panel_data's sources)."""
     o = dict(entry.options or {})
     return {"sources": {k: o.get(k) for k in SOURCE_KEYS if o.get(k)}, "device": o.get(OPT_DEVICE),
+            "host": o.get(OPT_HOST),
             "schedules": list(o.get(_sched_key()) or []),
             "heat_sources": list(o.get(_heat_key()) or []), "hide_panel": bool(o.get(OPT_HIDE_PANEL)),
             "source_info": source_info(), "device_label": source_labels().get(OPT_DEVICE, "HeishaMon device"),
@@ -100,12 +102,13 @@ def _heat_key() -> str:
 
 
 def _store(hass, entry, opts: dict) -> None:
-    """The options as Configure stores them: the update listener reloads the integration."""
+    """The options stored as the options flow did: the update listener reloads the integration."""
     hass.config_entries.async_update_entry(entry, options=opts)
 
 
 async def set_setting(hass, entry, key: str, value) -> str | None:
-    """One value setting (setup, options or learned) or the panel's visibility; None: done, else why not."""
+    """One advanced or learned value setting, or the panel's visibility; None: done, else why not. Setup values are
+    refused (Reconfigure)."""
     coord = getattr(entry, "runtime_data", None)
     if key == OPT_HIDE_PANEL:
         if not isinstance(value, bool):
@@ -122,7 +125,9 @@ async def set_setting(hass, entry, key: str, value) -> str | None:
             return err
         await coord.async_set_learned({key: value})
         return None
-    if key not in SETUP_KEYS and key not in OPTION_KEYS:
+    if key in SETUP_KEYS:
+        return f"{key} is set during setup: {RECONFIGURE}"
+    if key not in OPTION_KEYS:
         return f"{key} is not a setting the panel can change"
     err = _range_error(key, value)
     if err:
@@ -144,6 +149,9 @@ async def set_setting(hass, entry, key: str, value) -> str | None:
     return None
 
 
+RECONFIGURE = "Settings → Devices & services → HeishaOpt → Reconfigure"
+
+
 def _range_error(key: str, value) -> str | None:
     if key in NUM_BY_KEY:
         n = NUM_BY_KEY[key]
@@ -157,53 +165,37 @@ def _range_error(key: str, value) -> str | None:
 
 
 async def _alt_gate(coord) -> str | None:
-    """The alternative-sensor boost only with HeishaOpt's defrost guard in HeishaMon's rules (as Configure)."""
+    """The alternative-sensor boost only with HeishaOpt's defrost guard in HeishaMon's rules."""
     if coord is None or not hasattr(coord.defrost_guard, "async_use_alt_gate"):
         return "HeishaOpt is not running, so HeishaMon's defrost guard cannot be checked; try again once it runs."
     return await coord.defrost_guard.async_use_alt_gate()
 
 
-def set_source(hass, entry, key: str, entity_id: str | None) -> str | None:
-    """One source (entity mapping) or the HeishaMon device; None or "" clears it (auto-discovery takes over)."""
-    opts = dict(entry.options or {})
-    if key == OPT_DEVICE:
-        if entity_id:
-            from homeassistant.helpers import device_registry as dr
-            if dr.async_get(hass).async_get(entity_id) is None:
-                return f"device {entity_id} not found"
-            opts[OPT_DEVICE] = entity_id
-        else:
-            opts.pop(OPT_DEVICE, None)
-        _store(hass, entry, opts)
-        return None
-    if key not in SOURCE_KEYS:
-        return f"{key} is not a source"
-    if entity_id:
-        dom = source_domain(key)
-        doms = [dom] if isinstance(dom, str) else list(dom)
-        if entity_id.split(".", 1)[0] not in doms:
-            return f"{key} takes an entity of {', '.join(doms)}"
-        if hass.states.get(entity_id) is None:
-            return f"{entity_id} does not exist"
-        opts[key] = entity_id
-    else:
-        opts.pop(key, None)
-    _store(hass, entry, opts)
-    return None
-
-
 def set_list(hass, entry, key: str, items) -> str | None:
-    """The Power limit schedules or the Other heat sources, checked like the config flow."""
+    """The Power limit schedules, checked like the options flow did (the Other heat sources: setup)."""
+    if key == _heat_key():
+        return f"{key} is set during setup: {RECONFIGURE}"
+    if key != _sched_key():
+        return f"{key} is not a list setting"
     if not isinstance(items, list):
         return f"{key} takes a list"
+    from ..heatpump.power_limit_schedule import parse_links
     opts = dict(entry.options or {})
-    if key == _sched_key():
-        from ..heatpump.power_limit_schedule import parse_links
-        opts[key] = parse_links(items)
-    elif key == _heat_key():
-        from ..models.other_heat import clean_sources
-        opts[key] = clean_sources(items)
-    else:
-        return f"{key} is not a list setting"
+    opts[key] = parse_links(items)
     _store(hass, entry, opts)
     return None
+
+
+HEISHAMON_ACTIONS = ("setup_check", "setup_turn_on", "rules_view", "rules_check", "rules_install")
+
+
+async def heishamon(hass, entry, action: str, overwrite: bool = False) -> tuple[dict | None, str | None]:
+    """The HeishaMon actions (Settings → Advanced): the HeishaMon setup (check, turn on after a confirmation) and
+    HeishaOpt's rules (view to copy, check what installing does, install after a confirmation)."""
+    if action in ("setup_check", "setup_turn_on"):
+        from ..heatpump.heishamon_web import panel_setup
+        return await panel_setup(hass, entry, turn_on=action == "setup_turn_on")
+    if action in ("rules_view", "rules_check", "rules_install"):
+        from ..heatpump.rules_delivery import panel_rules
+        return await panel_rules(hass, getattr(entry, "runtime_data", None), action.split("_", 1)[1], overwrite=overwrite)
+    return None, f"{action} is not a HeishaMon action"

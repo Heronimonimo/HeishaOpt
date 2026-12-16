@@ -1,6 +1,6 @@
 """HeishaMon's own web API, used only on the user's explicit request (step 8):
 
-* the HeishaMon setup (Configure → HeishaMon setup, and the fix of the repair issue heishamon_installer_topics): turn on
+* the HeishaMon setup (the panel's Settings → Advanced → HeishaMon setup, and the fix of the repair issue heishamon_installer_topics): turn on
   **Installer settings** (topic group `topics_installer`) and **Publish rule executions to MQTT**
   (`rules_mqtt_events`). GET /getsettings; then POST /savesettings with ALL current fields, as the HeishaMon settings
   page itself does: HeishaMon resets every checkbox that is not sent to disabled, so every enabled one is sent; a
@@ -15,7 +15,6 @@ from __future__ import annotations
 from ..config import CFG
 
 import logging
-from typing import Any
 from urllib.parse import urlparse
 
 _LOGGER = logging.getLogger(__name__)
@@ -156,7 +155,7 @@ def result_text(res: dict) -> str:
 
 def heishamon_host(hass, entry) -> str | None:
     """HeishaMon's address: the configuration URL the HeishaMon integration gives its device (from HeishaMon's ip
-    topic), of the device picked in the setup, else of any HeishaMon device; or a host set under Configure."""
+    topic), of the device picked in the setup, else of any HeishaMon device; or the host set in the setup."""
     from ..const import OPT_DEVICE
     opts = dict(getattr(entry, "options", None) or {})
     if opts.get("heishamon_host"):
@@ -177,42 +176,30 @@ def heishamon_host(hass, entry) -> str | None:
     return None
 
 
-async def options_step(flow, user_input: dict[str, Any] | None):
-    """Configure → HeishaMon setup: show what is off, turn it on only after the user ticked the confirmation."""
-    import voluptuous as vol
-    from homeassistant.helpers import selector
-    hass, entry = flow.hass, flow.config_entry
-    host = getattr(flow, "_hm_host", None) or heishamon_host(hass, entry)
-    if user_input is not None and user_input.get("host"):
-        host = host_from_url(user_input["host"])
-    flow._hm_host = host
+async def panel_setup(hass, entry, turn_on: bool = False, client_factory=None) -> tuple[dict | None, str | None]:
+    """The panel's HeishaMon setup (Settings → Advanced): what is on and off; with turn_on (after the user confirmed in
+    the panel), turn the ones that are off on. (result, None) or (None, why not)."""
+    host = heishamon_host(hass, entry)
     if not host:
-        return flow.async_show_form(step_id="heishamon", errors={"base": "no_host"} if user_input else {},
-                                    data_schema=vol.Schema({vol.Required("host"): selector.TextSelector()}),
-                                    description_placeholders={"state": "HeishaMon's address is not known."})
-    client = getattr(flow, "_hm_client_factory", HmClient)(hass, host)
-    if user_input is not None and user_input.get("confirm"):
+        return None, ("HeishaMon's address is not known; it is set during setup: Settings → Devices & services → "
+                      "HeishaOpt → Reconfigure (More settings → HeishaMon address)")
+    client = (client_factory or HmClient)(hass, host)
+    if turn_on:
         try:
             res = await enable(client)
         except HmError as err:
-            return flow.async_abort(reason="heishamon_failed", description_placeholders={"error": str(err)})
+            return None, f"HeishaMon at {host} could not be reached or did not answer as expected: {err}"
         if not res["not_on"] and not res["changed"]:
             from homeassistant.helpers import issue_registry as ir
             from ..const import DOMAIN
             ir.async_delete_issue(hass, DOMAIN, "heishamon_installer_topics")
-        return flow.async_abort(reason="heishamon_done", description_placeholders={"result": result_text(res)})
+        return {"host": host, "done": True, "ok": not res["not_on"], "result": result_text(res)}, None
     try:
         cur = await client.get_json("/getsettings")
     except HmError as err:
-        return flow.async_show_form(step_id="heishamon", errors={"base": "cannot_connect"},
-                                    data_schema=vol.Schema({vol.Required("host", default=host): selector.TextSelector()}),
-                                    description_placeholders={"state": str(err)})
+        return None, f"HeishaMon at {host} did not answer: {err}"
     state = setup_state(cur)
     off = [k for k in SETUP_KEYS if k in state and not state[k]]
-    lines = [f"- {SETUP_NAMES[k]}: {'on' if state[k] else 'off'}" if k in state else
-             f"- {SETUP_NAMES[k]}: not in this HeishaMon version" for k in SETUP_KEYS]
-    if not off:
-        return flow.async_abort(reason="heishamon_done", description_placeholders={"result": "\n".join(lines)})
-    return flow.async_show_form(step_id="heishamon", data_schema=vol.Schema(
-        {vol.Required("confirm", default=False): selector.BooleanSelector()}),
-        description_placeholders={"state": f"HeishaMon at {host}:\n" + "\n".join(lines)})
+    lines = [f"{SETUP_NAMES[k]}: {'on' if state[k] else 'off'}" if k in state else
+             f"{SETUP_NAMES[k]}: not in this HeishaMon version" for k in SETUP_KEYS]
+    return {"host": host, "lines": lines, "off": [SETUP_NAMES[k] for k in off]}, None

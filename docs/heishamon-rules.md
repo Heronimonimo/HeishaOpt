@@ -7,10 +7,9 @@ values; this page explains what you paste and how HeishaOpt delivers and checks 
 ## Getting your rules
 
 Your rules are generated from your Model (its defrost condition from the service manual, in the manifest from
-`tools/modelbuild/hw/hardware/series/`), your alternative-sensor offset and slope (Configure → Expert settings) and your pump duty. Get them, filled in, from:
+`tools/modelbuild/hw/hardware/series/`), your alternative-sensor offset and slope (the panel's Settings → Advanced) and your pump duty. Get them, filled in, from:
 
-- Settings → Devices & services → HeishaOpt → **Configure → HeishaMon rules** (to copy, or to install, below);
-- the panel → Settings → *Show advanced settings* → *HeishaMon rules to paste*;
+- the panel → Settings → Advanced → *HeishaMon rules to paste* (to copy; installing: below);
 - the service `wp_optimizer.heishamon_rules` (Developer tools → Actions, *Return response*): `rules`, `marker`, and
   the last read-only `check`;
 - the repair issue *Alternative-sensor boost: no matching defrost guard on HeishaMon*.
@@ -47,12 +46,13 @@ there are 91–95).
 
 ## Install on HeishaMon (opt-in)
 
-Configure → HeishaMon rules → tick *Install on HeishaMon*. Only in mode *on* (the fallback steers the heat pump when
+The panel → Settings → Advanced → *HeishaMon* → *Install HeishaOpt's rules on HeishaMon*, then confirm what it says
+installing does. Only in mode *on* (the fallback steers the heat pump when
 no new water target comes from HeishaOpt). Never automatic. HeishaOpt:
 
 1. reads HeishaMon's rules (`GET /rules`);
 2. none, or only HeishaOpt's own (older) rules: replaces them after your confirmation;
-   rules of your own: asks **back up and overwrite** or **do nothing** (no merging);
+   rules of your own: says so; *Back up and overwrite* or *Cancel* (no merging);
 3. backs up what was there to `heishamon_rules_backup_<YYYYmmdd-HHMMSS>.txt` in your Home Assistant configuration
    folder;
 4. sends the rules (`POST /saverules`, as HeishaMon's editor does) and reads them back; HeishaMon keeps its old rules

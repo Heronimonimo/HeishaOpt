@@ -149,162 +149,12 @@
   "options": {
     "step": {
       "init": {
-        "title": "Configure HeishaOpt",
-        "description": "The setup questions (HeishaMon, Model, room, prices, sources, hybrid) are under **Reconfigure**.",
-        "menu_options": {
-          "settings": "Expert settings (water limits, controller, pump, backup heater, alternative sensor, fitting)",
-          "learned": "Learned values (manual override)",
-          "heishamon": "HeishaMon setup (Installer settings, rule executions)",
-          "panel": "Sidebar panel",
-          "schedules": "Power limit schedules",
-          "rules": "HeishaMon rules (copy, or install on HeishaMon)"
-        }
-      },
-      "settings": {
-        "title": "Expert settings",
-        "description": "Settings most installs never need to change.",
-        "sections": {
-          "water": {
-            "name": "Water limits",
-            "data": {
-              "flow_min": "Min flow temperature (°C)",
-              "flow_max": "Max flow temperature (°C)",
-              "target_low": "Lowest water target (°C)",
-              "fallback_target": "Fallback water target (mode on, no valid plan) (°C)"
-            }
-          },
-          "controller": {
-            "name": "Controller",
-            "data": {
-              "min_on": "Min on time (min)",
-              "min_off": "Min off time (min)"
-            }
-          },
-          "pump": {
-            "name": "Pump",
-            "data": {
-              "pump_min_flow": "Pump: minimum flow while running (steer pump duty) (L/min)",
-              "pump_dt_k": "Pump: ΔT to aim for without a usable power curve (steer pump duty) (K)"
-            }
-          },
-          "backup_heater": {
-            "name": "Backup heater",
-            "data": {
-              "heater_kw": "Backup heater power (0: the capacity set on the heat pump, HeishaMon TOP147, else the Model's, e.g. WH-MDC05J3E5: 3 kW)"
-            }
-          },
-          "alt_sensor": {
-            "name": "Alternative outdoor sensor (expert: read the README first)",
-            "data": {
-              "use_alt": "Use the alternative outdoor sensor to boost capacity (expert: risk of late defrosts without the defrost guard, see README)",
-              "control_alt": "Steer the alternative outdoor sensor (mode on; expert, see README)",
-              "alt_offset_k": "Alternative sensor: reading offset at 0 °C (reading = T + offset + slope × T) (K)",
-              "alt_slope": "Alternative sensor: slope of the offset per K outdoor (K/K)"
-            }
-          },
-          "fitting": {
-            "name": "Fitting",
-            "data": {
-              "fit_days": "Fit window: the last ... heating days (house and water loop)",
-              "fit_auto_apply": "Apply fit automatically",
-              "correct_water_temps": "Correct the water temperatures for the sensors' offset (the models; the steering keeps the heat pump's readings)"
-            }
-          }
-        }
-      },
-      "learned": {
-        "title": "Learned values",
-        "description": "Values the nightly fit learns from your own history. Changing one here overrides it until the next fit is applied (turn off Apply fit automatically under Expert settings → Fitting to keep it).",
-        "data": {
-          "p_heat_loss": "House model: heat loss (kW/K)",
-          "p_heat_loss_wind": "House model: extra heat loss per km/h wind (kW/K/(km/h))",
-          "p_thermal_mass": "House model: thermal mass (room air and furnishings) (kWh/K)",
-          "p_sun_heat_gain": "House model: sun heat gain (kW/(W/m²))",
-          "p_sun_heat_gain_slow": "House model: delayed sun heat gain (3 h smoothed) (kW/(W/m²))",
-          "p_mass_coupling": "House model: building-mass coupling (kW/K)",
-          "p_internal_heat_gain_c1": "House model: internal heat gains, daily profile (24 h cos) (kW)",
-          "p_internal_heat_gain_s1": "House model: internal heat gains, daily profile (24 h sin) (kW)",
-          "p_internal_heat_gain_c2": "House model: internal heat gains, daily profile (12 h cos) (kW)",
-          "p_internal_heat_gain_s2": "House model: internal heat gains, daily profile (12 h sin) (kW)",
-          "p_water_mass": "Water loop model: water heat capacity (kWh/K)",
-          "p_off_drop": "Water loop model: drop after the heat stops (K)",
-          "p_internal_heat_gain": "House model: internal heat gain (kW)",
-          "p_air_offset": "Air at the outdoor unit: offset to the station (K)",
-          "p_air_sun": "Air at the outdoor unit: change per 100 W/m² sun (K)",
-          "p_air_wind": "Air at the outdoor unit: change per 10 km/h wind (K)",
-          "p_emitter_u": "Water loop model: emitter coefficient (kW/K^n)",
-          "p_emitter_n": "Water loop model: emitter exponent (in use: the Water loop model's fit when certain, else 1.2 or the set emitter type's)"
-        }
-      },
-      "panel": {
-        "title": "Sidebar panel",
+        "title": "HeishaOpt panel",
+        "description": "Every setting is edited on the HeishaOpt panel's **Settings** tab (the setup's choices under **Reconfigure**). Here only the panel's place in the sidebar, so it can be brought back while it is hidden.",
         "data": {
           "hide_panel": "Hide the HeishaOpt panel in the sidebar"
         }
-      },
-      "heishamon": {
-        "title": "HeishaMon setup",
-        "description": "{state}\n\nHeishaOpt works best with two HeishaMon settings on: **Installer settings** (HeishaMon then publishes the alternative outdoor sensor, the max pump duty and 32 more settings, so the HeishaMon integration confirms commands instead of resending them) and **Publish rule executions to MQTT** (to see that the HeishaMon rules run). Tick the box to turn the ones that are off on: HeishaOpt reads HeishaMon's settings, sends them back unchanged with only these on (passwords stay as they are) and reads them back to check.",
-        "data": {
-          "confirm": "Turn them on on HeishaMon",
-          "host": "HeishaMon address (IP or host name)"
-        }
-      },
-      "schedules": {
-        "title": "Power limit schedules",
-        "description": "Link Home Assistant *schedule* helpers, each with a kW limit while it is on.",
-        "data": {
-          "power_schedules": "Power limit schedules: a schedule helper and a kW limit while it is on (optional)"
-        },
-        "data_description": {
-          "power_schedules": "While a linked schedule helper is on, the heat pump's electricity is kept under its limit (the lowest of the power limits in force). The plan reads each helper's weekly blocks, so it heats ahead of them."
-        }
-      },
-      "rules": {
-        "title": "HeishaOpt's rules for HeishaMon",
-        "description": "The rules HeishaOpt needs on HeishaMon for the alternative-sensor boost: the defrost guard (your Model's defrost condition on the real outdoor temperature) and the dead-man fallback (after 3 hours without a new water target from HeishaOpt: the alternative sensor back, the heat pump on, the water target from the heating curve). Version **{marker}**, timers 91-95. Last read-only check of HeishaMon's rules: {state}.\n\nCopy them into HeishaMon (its web page → Rules → Save Rules), or tick *Install on HeishaMon*: HeishaOpt reads HeishaMon's rules first and asks before it changes anything (other rules: back up and overwrite, or do nothing). Only with HeishaOpt in mode *on*: the fallback steers when no new water target comes.\n\n```\n{rules}```",
-        "data": {
-          "install": "Install on HeishaMon"
-        }
-      },
-      "rules_confirm": {
-        "title": "Install HeishaOpt's rules on HeishaMon",
-        "description": "{what}\n\nHeishaOpt sends its rules ({marker}) to HeishaMon (Save Rules) and reads them back.",
-        "data": {
-          "confirm": "Yes, install them"
-        }
-      },
-      "rules_overwrite": {
-        "title": "Back up and overwrite HeishaMon's rules",
-        "description": "{what} The backup is a file `heishamon_rules_backup_YYYYMMDD-HHMMSS.txt` in your Home Assistant configuration folder. Rules are not merged: add your own back by hand if you still need them (HeishaOpt uses timers 91-95 and the blocks System#Boot, calcReal, deice, @Defrosting_State, @Z1_Heat_Request_Temp, curveTarget).",
-        "data": {
-          "confirm": "Yes, back up and overwrite"
-        }
-      },
-      "rules_other": {
-        "title": "HeishaMon has other rules",
-        "description": "HeishaMon's rules hold blocks that are not HeishaOpt's: {blocks}. HeishaOpt does not merge rules.",
-        "menu_options": {
-          "rules_overwrite": "Back up and overwrite with HeishaOpt's rules",
-          "rules_keep": "Do nothing (copy HeishaOpt's rules in by hand)"
-        }
       }
-    },
-    "abort": {
-      "not_loaded": "HeishaOpt is not loaded; try again after it started.",
-      "heishamon_done": "HeishaMon: {result}",
-      "heishamon_failed": "HeishaMon could not be reached or did not answer as expected: {error}",
-      "not_running": "HeishaOpt is not running; try again once it runs.",
-      "rules_unavailable": "No rules for this heat pump: {reason}",
-      "rules_untouched": "Nothing was changed on HeishaMon.",
-      "rules_installed": "HeishaOpt's rules are installed on HeishaMon.\n\n{result}",
-      "rules_failed": "The rules were not installed as sent.\n\n{result}"
-    },
-    "error": {
-      "cannot_connect": "HeishaMon did not answer.",
-      "no_host": "HeishaMon's address is not known: set it under Reconfigure → More settings → HeishaMon address.",
-      "use_alt_refused": "The alternative-sensor boost stays off: {reason}",
-      "rules_mode_on": "Install the rules only with HeishaOpt in mode on (the fallback in them steers the heat pump when no new water target comes)."
     }
   },
   "issues": {
@@ -334,7 +184,7 @@
           }
         },
         "abort": {
-          "no_host": "HeishaMon's address is not known; use Configure → HeishaMon setup to enter it.",
+          "no_host": "HeishaMon's address is not known; it is set during setup: Settings → Devices & services → HeishaOpt → Reconfigure (More settings → HeishaMon address).",
           "heishamon_failed": "HeishaMon could not be reached or did not answer as expected: {error}",
           "heishamon_partial": "Not everything could be turned on: {result}"
         }
@@ -354,7 +204,7 @@
     },
     "heishamon_rules_outdated": {
       "title": "HeishaOpt's rules on HeishaMon are out of date",
-      "description": "HeishaMon holds HeishaOpt's rules, but not the current ones ({marker}): {reason}.\n\nUpdate them under Settings → Devices & services → HeishaOpt → Configure → HeishaMon rules (copy, or install on HeishaMon with a confirmation)."
+      "description": "HeishaMon holds HeishaOpt's rules, but not the current ones ({marker}): {reason}.\n\nUpdate them on the HeishaOpt panel: Settings → Advanced → HeishaMon rules (copy, or install on HeishaMon with a confirmation)."
     },
     "heishamon_rules_conflict": {
       "title": "HeishaMon rules write what HeishaOpt steers",

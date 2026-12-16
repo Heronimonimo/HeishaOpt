@@ -108,7 +108,7 @@ def migrate(hass, entry) -> tuple[dict | None, dict]:
         if v is not None:
             learned[k] = v
     if moved:
-        _LOGGER.warning("Settings moved from entities into the setup / Configure (step 8), values kept: %s",
+        _LOGGER.warning("Settings moved from entities into the setup / the panel's Settings tab (step 8), values kept: %s",
                         ", ".join(f"{k}={v}" for k, v in sorted(moved.items())))
     if new == have:
         return None, learned

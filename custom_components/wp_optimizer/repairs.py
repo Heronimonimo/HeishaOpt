@@ -8,7 +8,7 @@ from .const import DOMAIN
 
 
 class HeishaMonSetupRepair(RepairsFlow):
-    """Confirm, then the same as Configure → HeishaMon setup. A fixable issue has no description of its own (hassfest):
+    """Confirm, then the same as the panel's Settings → Advanced → HeishaMon setup. A fixable issue has no description of its own (hassfest):
     the confirm step shows the problem."""
 
     def __init__(self, problem: str = "") -> None:

@@ -1,7 +1,7 @@
 """The alternative-sensor boost's gate: it may only be on while HeishaMon runs HeishaOpt's defrost guard for this Model
 and the current alternative-sensor offset and slope (heatpump/heishamon_rules.py). A part of WpoCoordinator (part.py).
 
-* Switching *Use the alternative outdoor sensor* (Configure → Expert settings; before step 8 switch.wpo_use_alt) on reads HeishaMon's rules first (read-only
+* Switching *Use the alternative outdoor sensor* (the panel's Settings → Advanced; before step 8 switch.wpo_use_alt) on reads HeishaMon's rules first (read-only
   ``GET http://<HeishaMon>/rules``; HeishaMon's address from the option *HeishaMon address*, else the HeishaMon device's
   configuration URL in the device registry). Guard missing or outdated, HeishaMon unreachable or its address unknown,
   or a Model without a known deice line: the switch stays off, the frontend shows why (HomeAssistantError) and the
@@ -38,9 +38,9 @@ ISSUE = "alt_sensor_no_defrost_guard"
 OPT_HOST = HR.OPT_HOST
 # what the user does, per status
 ACTION = {
-    "missing": "Paste HeishaOpt's rules (in this repair issue, and in the HeishaOpt panel → Settings → advanced) into "
-               "HeishaMon (its web page → Rules), press Save Rules (or let HeishaOpt install them: Configure → HeishaMon "
-               "rules), then switch "
+    "missing": "Paste HeishaOpt's rules (in this repair issue, and in the HeishaOpt panel → Settings → Advanced) into "
+               "HeishaMon (its web page → Rules), press Save Rules (or let HeishaOpt install them: the same place, "
+               "Install on HeishaMon), then switch "
                "*Use the alternative outdoor sensor* on again. Other rules of your own can stay; HeishaOpt's use "
                "timers 91-95.",
     "outdated": "Replace HeishaOpt's part of HeishaMon's rules (from the block `on heishaopt_r…` to the block "

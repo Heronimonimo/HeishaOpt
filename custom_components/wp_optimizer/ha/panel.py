@@ -314,28 +314,29 @@ async def _ws_panel_data(hass, connection, msg) -> None:
 
 ws_panel_data = _make_ws()
 
-# the Settings tab's editors (ha/panel_settings.py): admin only; {"ok": true} or an error with the reason
-WS_SET_SETTING, WS_SET_SOURCE, WS_SET_LIST = f"{DOMAIN}/set_setting", f"{DOMAIN}/set_source", f"{DOMAIN}/set_list"
+# the Settings tab's editors and HeishaMon actions (ha/panel_settings.py): admin only; {"ok": true} (an action: its
+# result) or an error with the reason. Setup values are not written here (Reconfigure).
+WS_SET_SETTING, WS_SET_LIST, WS_HEISHAMON = f"{DOMAIN}/set_setting", f"{DOMAIN}/set_list", f"{DOMAIN}/heishamon"
 
 
 async def ws_set(hass, connection, msg) -> None:
-    """One change from the Settings tab: a value setting, a source or a list (schedules, Other heat sources)."""
+    """One change from the Settings tab: an advanced or learned value setting, the schedules, a HeishaMon action."""
     from . import panel_settings as PS
     entry = _entry(hass)
     if entry is None:
         connection.send_error(msg["id"], "not_loaded", f"{NAME} is not loaded")
         return
-    t = msg["type"]
+    t, res = msg["type"], {"ok": True}
     if t == WS_SET_SETTING:
         err = await PS.set_setting(hass, entry, msg["key"], msg.get("value"))
-    elif t == WS_SET_SOURCE:
-        err = PS.set_source(hass, entry, msg["key"], msg.get("entity_id"))
+    elif t == WS_HEISHAMON:
+        res, err = await PS.heishamon(hass, entry, msg["action"], bool(msg.get("overwrite")))
     else:
         err = PS.set_list(hass, entry, msg["key"], msg.get("items"))
     if err:
         connection.send_error(msg["id"], "invalid", err)
     else:
-        connection.send_result(msg["id"], {"ok": True})
+        connection.send_result(msg["id"], res)
 
 
 def _make_set_ws() -> list:
@@ -343,9 +344,10 @@ def _make_set_ws() -> list:
     from homeassistant.components import websocket_api
     admin = getattr(websocket_api, "require_admin", lambda f: f)   # admin only (a stand-in without it in the tests)
     out = []
+    from .panel_settings import HEISHAMON_ACTIONS
     for t, extra in ((WS_SET_SETTING, {vol.Required("key"): str, vol.Optional("value"): object}),
-                     (WS_SET_SOURCE, {vol.Required("key"): str, vol.Optional("entity_id"): vol.Any(str, None)}),
-                     (WS_SET_LIST, {vol.Required("key"): str, vol.Required("items"): list})):
+                     (WS_SET_LIST, {vol.Required("key"): str, vol.Required("items"): list}),
+                     (WS_HEISHAMON, {vol.Required("action"): vol.In(HEISHAMON_ACTIONS), vol.Optional("overwrite"): bool})):
         @websocket_api.websocket_command({vol.Required("type"): t, **extra})
         @admin
         @websocket_api.async_response

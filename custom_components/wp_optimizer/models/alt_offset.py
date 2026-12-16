@@ -4,7 +4,7 @@ one point (the hour's mean real temperature, the hour's mean reading − real); 
 learned offset and slope. It is used once there are ALT_MIN_HOURS such hours over at least ALT_MIN_SPAN_K of outdoor
 temperature, and only replaces the value in use when it moved by more than ALT_ADOPT_K (at 0 °C or at −10 °C): the
 same values are written into HeishaMon's defrost-guard rules, so every change asks for the rules to be sent again.
-Until then the settings' offset and slope (Configure → Expert settings) are used. Pure logic; the coordinator samples
+Until then the settings' offset and slope (the panel's Settings → Advanced) are used. Pure logic; the coordinator samples
 and stores it."""
 from __future__ import annotations
 

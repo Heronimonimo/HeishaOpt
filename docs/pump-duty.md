@@ -64,7 +64,7 @@ pump curve was measured with the compressor off; the pipes and water are the sam
 
 ## Doing it on your heat pump
 
-1. **Check the sources.** Under *Configure*, *Max pump duty* and *Pump speed* are found automatically in HeishaMon
+1. **Check the sources** (the panel's Settings → Sources and sensors; changed under *Reconfigure*): *Max pump duty* and *Pump speed* are found automatically in HeishaMon
    (topics SET15 and TOP65), and *Pump flow* (TOP1) is already used. For the power curve you need an electricity
    meter with watt resolution, such as an S0 kWh meter on the heat pump. HeishaMon's own consumption in 200 W
    steps is too coarse; without a usable power curve the duty is chosen for a fixed ΔT instead (*Pump: ΔT to aim

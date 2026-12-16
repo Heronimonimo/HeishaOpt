@@ -95,21 +95,28 @@ except W.HmError:
     pass
 assert W.host_from_url("http://192.0.2.10") == "192.0.2.10" and W.host_from_url("192.0.2.10:80") == "192.0.2.10:80"
 
-# the options flow step: shows the state, posts only after the confirmation
+# the panel's HeishaMon setup (Settings → Advanced): shows the state, posts only on turn_on (after the confirmation)
+IR = types.SimpleNamespace(deleted=[])
+IR.async_delete_issue = lambda h, d, i: IR.deleted.append(i)
+sys.modules["homeassistant.helpers.issue_registry"] = IR
+sys.modules["homeassistant.helpers"].issue_registry = IR
 hass = types.SimpleNamespace(config_entries=flow_stub.ConfigEntries())
-flow = types.SimpleNamespace(hass=hass, config_entry=flow_stub.Entry({"heishamon_host": "192.0.2.10"}))
-FB = flow_stub.FlowBase()
-flow.async_show_form, flow.async_abort = FB.async_show_form, FB.async_abort
+entry = flow_stub.Entry({"heishamon_host": "192.0.2.10"})
 hm4 = FakeHeishaMon()
-flow._hm_client_factory = lambda h, host: hm4
-r = run(W.options_step(flow, None))
-assert r["type"] == "form" and "Installer settings: off" in r["description_placeholders"]["state"] and not hm4.posts, r
-r = run(W.options_step(flow, {"confirm": False}))
-assert r["type"] == "form" and not hm4.posts
-r = run(W.options_step(flow, {"confirm": True}))
-assert r["type"] == "abort" and r["reason"] == "heishamon_done" and hm4.cfg["topics_installer"] == "enabled", r
-r = run(W.options_step(flow, None))
-assert r["type"] == "abort" and "on" in r["description_placeholders"]["result"]
+fac = lambda h, host: hm4
+r, err = run(W.panel_setup(hass, entry, client_factory=fac))
+assert err is None and r["host"] == "192.0.2.10" and "Installer settings: off" in r["lines"] and "Installer settings" in r["off"] and not hm4.posts, r
+r, err = run(W.panel_setup(hass, entry, turn_on=True, client_factory=fac))
+assert err is None and r["done"] and r["ok"] and hm4.cfg["topics_installer"] == "enabled", r
+assert IR.deleted == ["heishamon_installer_topics"]
+r, err = run(W.panel_setup(hass, entry, client_factory=fac))
+assert err is None and r["off"] == [] and all(l.endswith(": on") for l in r["lines"]), r
+r, err = run(W.panel_setup(hass, entry, client_factory=lambda h, host: Down()))
+assert r is None and "did not answer" in err
+r, err = run(W.panel_setup(hass, entry, turn_on=True, client_factory=lambda h, host: Down()))
+assert r is None and "could not be reached" in err
+r, err = run(W.panel_setup(hass, flow_stub.Entry({}), client_factory=fac))       # no device, no host: Reconfigure
+assert r is None and "Reconfigure" in err
 # the real client: every request asks HeishaMon to close the connection (it drops kept-alive ones: the shared
 # session's reuse gave ServerDisconnectedError on POST /savesettings, 11 Dec 2026)
 seen = []

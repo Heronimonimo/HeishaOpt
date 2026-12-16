@@ -49,14 +49,14 @@ The details behind the [README](../README.md#using-it). How the models and the p
 
 ## Comfort
 
-Set a *Comfort target* (default 21.5 °C), a *Free band* (± 0.3 K) and *Hard limits* (± 0.5 K) around it, a *Night
-reduction* (0.5 K), and when the night (22:00) and day (06:00) start. Inside the free band the plan is free: it heats
-more when it is cheap and lets the room drift when it is expensive. Between the free band and the hard limits the room
-may go, at a cost that grows smoothly; beyond the hard limits the cost is steep. At night only the lower side drops by
-the night reduction, so cheap night hours can still pre-heat. With a *Day/night transition* (minutes, 0 by default)
-the drop happens linearly over that many minutes: the morning rise ends at the day start and the evening drop begins
-at the night start. The plan starts from a filtered room temperature (the heat stored in the house), so a fast room
-sensor doesn't make it chase noise.
+In the panel's **Settings** tab, fold-out *Comfort*: set a *Comfort target* (default 21.5 °C), a *Free band* (± 0.3 K)
+and *Hard limits* (± 0.5 K) around it, a *Night reduction* (0.5 K), and when the night (22:00) and day (06:00) start.
+Inside the free band the plan is free: it heats more when it is cheap and lets the room drift when it is expensive.
+Between the free band and the hard limits the room may go, at a cost that grows smoothly; beyond the hard limits the
+cost is steep. At night only the lower side drops by the night reduction, so cheap night hours can still pre-heat.
+With a *Day/night transition* (minutes, 0 by default) the drop happens linearly over that many minutes: the morning
+rise ends at the day start and the evening drop begins at the night start. The plan starts from a filtered room
+temperature (the heat stored in the house), so a fast room sensor doesn't make it chase noise.
 
 ## Tariff, prices and forecast
 
@@ -86,7 +86,7 @@ sensor doesn't make it chase noise.
 - **Power limit for the plan** (`number.wpo_power_limit_plan`, W; 0 = none): a lasting cap, e.g. a grid-connection
   limit, that the plan knows about: each step may only plan heat whose expected electricity fits under it, so the plan
   shifts heat to other hours. Live, the lower of the two limits is in force.
-- **Power limit schedules** (Configure → *Power limit schedules*, or the panel's Settings): link a Home Assistant
+- **Power limit schedules** (the panel's *Settings → Power limits*): link a Home Assistant
   *schedule* helper with a kW limit, e.g. `schedule.cooking_hours` → 1.5 kW. While a schedule is on, the lowest of all
   limits in force applies live; the plan takes each schedule into account per 15-minute step, so it heats ahead of a
   block. A missing or unavailable helper is ignored (a note in `sensor.wpo_power_limit_hz`, attribute `schedules`).
@@ -187,8 +187,8 @@ next to its own sensor, reads about 4–5 K colder; HeishaMon's *Alt external se
 The cost: a somewhat lower COP at the higher frequency, faster frosting, and everything the heat pump decides from its
 outdoor reading sees the colder value, including its own defrost rule.
 
-HeishaOpt ignores the sensor until you switch on *Use the alternative outdoor sensor* (Configure → Expert settings →
-Alternative outdoor sensor; off by default; *Steer the alternative outdoor sensor* is expert and off by default too).
+HeishaOpt ignores the sensor until you switch on *Use the alternative outdoor sensor* (the panel's Settings →
+Advanced; off by default; *Steer the alternative outdoor sensor* is expert and off by default too).
 It then expects the reading with the sensor on to be T + offset + slope × T (expert settings, default −6.0 K and −0.16
 K/K), learns that line from the hours the sensor was on (at least 24 hours over 4 K of outdoor temperature; a new line
 replaces the one in use only when it moved more than 0.5 K), judges which sensor is active, and advises when to
@@ -203,18 +203,19 @@ HeishaOpt's *defrost guard*: rules that evaluate your Model's deice condition fr
 outdoor temperature behind the lowered reading and force the defrost, plus a dead-man fallback (after 3 hours without
 a new water target from HeishaOpt: the alternative sensor back to normal, the heat pump on, your pump duty, the water
 target from the heating curve). HeishaOpt generates them with your Model's values and your offset and slope:
-1. Get the rules: Configure → *HeishaMon rules*, the panel → Settings → *Show advanced settings* → *HeishaMon rules to
-   paste*, or the service `wp_optimizer.heishamon_rules`.
-2. Paste them into HeishaMon's web page → *Rules* → *Save Rules*, or tick *Install on HeishaMon* in Configure →
-   *HeishaMon rules* (opt-in, mode `on`; your own rules are backed up first, after a confirmation). See
+1. Get the rules: the panel → Settings → Advanced → *HeishaMon rules to paste*, or the service
+   `wp_optimizer.heishamon_rules`.
+2. Paste them into HeishaMon's web page → *Rules* → *Save Rules*, or press *Install HeishaOpt's rules on HeishaMon* in
+   the panel → Settings → Advanced → *HeishaMon* (mode `on`; HeishaOpt reads HeishaMon's rules first and says what
+   installing does; other rules are backed up, then overwritten; nothing changes before you confirm). See
    [heishamon-rules.md](heishamon-rules.md).
 3. Switch *Use the alternative outdoor sensor* on. HeishaOpt reads HeishaMon's rules (read-only) and refuses when the
    guard is missing or made for other values, HeishaMon cannot be reached, or your Model has no known defrost
    condition.
 
 While the boost is on, the guard is checked after every start, daily and after you change the offset or slope; when it
-is gone or outdated the boost is switched off at once with a repair issue. The status is in the panel's advanced
-settings and in the `defrost_guard` attribute of `sensor.wpo_alt_sensor`. HeishaOpt never changes HeishaMon's rules on
+is gone or outdated the boost is switched off at once with a repair issue. The status is in the panel's *Settings →
+Advanced* and in the `defrost_guard` attribute of `sensor.wpo_alt_sensor`. HeishaOpt never changes HeishaMon's rules on
 its own (only through the opt-in install).
 
 ## Sharing your heat pump's hardware data

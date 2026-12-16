@@ -194,64 +194,20 @@ assert new["room"] == "sensor.living_room_temperature" and new["outlet"] == "sen
 assert new["settings"]["markup"] == 0.04 and new["settings"]["flow_max"] == 45.0, new["settings"]
 print("reconfigure ok")
 
-# ---- Configure: the menu, the expert settings in groups, the panel, the learned values
-grouped = [k for keys in CF.OPTION_GROUPS.values() for k in keys]
-assert sorted(grouped) == sorted(C.OPTION_KEYS), set(grouped) ^ set(C.OPTION_KEYS)
+# ---- Configure: only hiding the panel (every other setting on the panel's Settings tab); the rest of the options kept
 setup_keys = [*CF.MAIN_SETTINGS, *CF.DYNAMIC_SETTINGS, *CF.PRICE_SETTINGS, *CF.SOURCES_SETTINGS, *CF.HYBRID_SETTINGS,
               *TF.KEYS]
 assert sorted(setup_keys) == sorted(C.SETUP_KEYS), set(setup_keys) ^ set(C.SETUP_KEYS)
 assert len(C.ENTITY_KEYS) == 17, sorted(C.ENTITY_KEYS)
 of = CF.WpoOptionsFlow(); of.hass = hass; of.config_entry = entry
 r = run(of.async_step_init())
-assert r["type"] == "menu" and r["menu_options"] == ["settings", "schedules", "learned", "heishamon", "rules", "panel"], r
-r = run(of.async_step_settings())
-sf = flow_stub.fields(r)
-assert sf["water.flow_max"][0] == 45.0 and sf["alt_sensor.use_alt"][0] is False, sf["water.flow_max"]
-new_set = {"water": {"flow_max": 50, "flow_min": 22, "target_low": 20, "fallback_target": 35},
-           "alt_sensor": {"use_alt": True, "control_alt": False, "alt_offset_k": -5.5, "alt_slope": -0.16}}
-# the boost on only with HeishaOpt's defrost guard on HeishaMon (heatpump/defrost_guard.py): refused (not running / no guard) ...
-r = run(of.async_step_settings(new_set))
-assert r["type"] == "form" and r["errors"] == {"base": "use_alt_refused"} and "not running" in r["description_placeholders"]["reason"], r
-
-
-class GateCoord:
-    def __init__(self, refuse):
-        flat(self)
-        self.settings, self.refuse, self.seen = {}, refuse, None
-
-    async def async_use_alt_gate(self):
-        self.seen = dict(self.settings)
-        return self.refuse
-entry.runtime_data = GateCoord("The alternative-sensor boost stays off: HeishaOpt's rules are missing")
-entry.runtime_data.settings = {"alt_offset_k": -6.0, "alt_slope": -0.16}
-r = run(of.async_step_settings(new_set))
-assert r["errors"] == {"base": "use_alt_refused"} and "missing" in r["description_placeholders"]["reason"]
-assert entry.runtime_data.seen == {"alt_offset_k": -5.5, "alt_slope": -0.16}        # checked with the new offset and slope
-assert entry.runtime_data.settings == {"alt_offset_k": -6.0, "alt_slope": -0.16}    # refused: the running values kept
-entry.runtime_data = GateCoord(None)                                                # ... allowed with the guard
-r = run(of.async_step_settings(new_set))
-assert r["type"] == "create_entry" and r["data"]["settings"]["flow_max"] == 50 and r["data"]["settings"]["use_alt"] is True
+assert r["type"] == "form" and r["step_id"] == "init" and list(flow_stub.fields(r)) == ["hide_panel"], r
+assert flow_stub.fields(r)["hide_panel"][0] is True                                  # stored by the setup above
+r = run(of.async_step_init({"hide_panel": False}))
+assert r["type"] == "create_entry" and r["data"]["hide_panel"] is False
 assert r["data"]["settings"]["markup"] == 0.04 and r["data"]["room"] == "sensor.living_room_temperature"   # the rest kept
-r = run(of.async_step_panel({"hide_panel": False}))
-assert r["data"]["hide_panel"] is False and r["data"]["settings"]["markup"] == 0.04
-r = run(of.async_step_schedules({"power_schedules": [{"entity_id": "schedule.cook", "kw": 1.5}]}))
-assert r["data"]["power_schedules"] and r["data"]["settings"]["markup"] == 0.04, r["data"]
-
-
-class FakeCoord:
-    def __init__(self):
-        flat(self)
-        self.settings, self.set = {"p_heat_loss": 0.2}, None
-
-    async def async_set_learned(self, values):
-        self.set = values
-        return list(values)
-entry.runtime_data = FakeCoord()
-r = run(of.async_step_learned())
-lf = flow_stub.fields(r)
-assert list(lf) == list(C.LEARNED_KEYS) and lf["p_heat_loss"][1] == 0.2
-r = run(of.async_step_learned({"p_heat_loss": 0.25}))
-assert entry.runtime_data.set == {"p_heat_loss": 0.25} and r["type"] == "create_entry" and r["data"] == entry.options
+for gone in ("settings", "schedules", "learned", "heishamon", "rules", "rules_confirm", "panel"):
+    assert not hasattr(of, f"async_step_{gone}"), gone
 print("configure ok")
 
 # ---- the coordinator's learned values: stored, overridden by hand, from the old entities once
@@ -294,7 +250,8 @@ assert run(SM.async_migrate(hass, e2)) == {"p_heat_loss": 0.244} and len(hass.co
 moved = {k for _, k in C.STEP8_MOVED}
 assert {"flow_max", "price_incl", "hp_model", "p_heat_loss"} <= moved and not (moved & C.ENTITY_KEYS)
 assert all(k in C.REPLACED_ENTITIES for k in moved) and set(C.STEP8_MOVED) <= set(C.REMOVED_ENTITIES)
-assert "Reconfigure" in C.REPLACED_ENTITIES["markup"] and "Configure" in C.REPLACED_ENTITIES["flow_max"]
+assert "Reconfigure" in C.REPLACED_ENTITIES["markup"] and "panel → Settings" in C.REPLACED_ENTITIES["flow_max"]
+assert "panel → Settings → Learned values" in C.REPLACED_ENTITIES["p_heat_loss"]
 print("migration ok")
 
 # ---- every field of every form has a label (strings.json = translations/en.json)
@@ -307,12 +264,10 @@ assert set(hyf) <= set(cs["hybrid"]["data"]) and set(CF.PRICE_SETTINGS) <= set(c
 assert set(dyn) <= set(cs["tariff_dynamic"]["data"]) and set(CF.TARIFF_FIELDS["two_rate"]) <= set(cs["tariff_two_rate"]["data"])
 assert set(S["selector"]["tariff"]["options"]) == set(TF.KINDS)
 assert set(CF.TARIFF_FIELDS["fixed"]) <= set(cs["tariff_fixed"]["data"])
-assert "{reason}" in S["options"]["error"]["use_alt_refused"] and "heishamon_host" in cs["sources"]["data"]
-for g, keys in CF.OPTION_GROUPS.items():
-    assert set(keys) <= set(os_["settings"]["sections"][g]["data"]), g
-assert set(C.LEARNED_KEYS) <= set(os_["learned"]["data"])
-assert set(os_["init"]["menu_options"]) == {"settings", "schedules", "learned", "heishamon", "rules", "panel"}
-assert "heat_sources" in cs["other_heat"]["data"] and "power_schedules" in os_["schedules"]["data"]
+assert "heishamon_host" in cs["sources"]["data"]
+assert set(os_) == {"init"} and set(os_["init"]["data"]) == {"hide_panel"} and "Settings" in os_["init"]["description"]
+assert "heat_sources" in cs["other_heat"]["data"]
+assert "Configure" not in json.dumps(S["issues"], ensure_ascii=False).replace("Reconfigure", "")
 for reason in ("reconfigure_successful", "single_instance_allowed"):
     assert reason in S["config"]["abort"]
 assert "{model}" in cs["main"]["description"]
