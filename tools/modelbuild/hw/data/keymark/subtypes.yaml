@@ -94,9 +94,9 @@ subtypes:
   - subtype: 4685
     certificate: "011-1W0605"
     certified: "2023-04-28"
-    models: ["UDZ05KE5", "UDZ07KE5", "UDZ09KE5"]
+    models: ["UDZ05KE5", "UDZ07KE5"]
     fetched: "2026-12-16"
-    note: "Aquarea Split 5-9 kW STD (K Series)"
+    note: "Aquarea Split 5-9 kW STD (K Series); the UDZ09KE5 takes the second listing 7183 (owner's decision, 16 Dec 2026)"
   - subtype: 5928
     certificate: "011-1W0925"
     certified: "2024-11-14"
@@ -202,9 +202,9 @@ subtypes:
   - subtype: 7183
     certificate: "011-1W0605"
     certified: "2023-04-28"
-    models: []
+    models: ["UDZ09KE5"]
     fetched: "2026-12-16"
-    note: "Aquarea Split 5-9 kW STD (K Series); not used by any Model (the Models take 4685); space heating (EN 14825 rows) against 4685: 199 rows in common, 62 differ; one modelID covers two indoor units with different values: parse() would mix them, so never map a Model here without splitting"
+    note: "Aquarea Split 5-9 kW STD (K Series), second listing of certificate 011-1W0605 (adds the indoor unit WH-ADC0309K0E5A). The UDZ09KE5 takes this listing, not 4685 (owner's decision, 16 Dec 2026): for the same indoor units its average-climate W55 rows differ from 4685 in 16 values (5 declared points: e.g. COP at -7 °C 2.16 here, 2.34 there; at +7 °C 5.02 here, 4.54 there) and both carry the same certificate and date. The fit reads the WH-ADC0309K3E5 pairing, as from 4685. Not for the UDZ05/07KE5: one modelID here covers two indoor units of the UDZ07KE5 with different values (parse() would mix them)."
   - subtype: 7234
     certificate: "011-1W1204"
     certified: "2026-01-26"
