@@ -1,0 +1,222 @@
+# Recipes (ADR-0011 decision 6): how a Series is fitted by cycle_model.model, by name. tools/modelbuild/recipes.py
+# reads this file, checks it (python -m tools.modelbuild.recipes --check; tests/test_recipes.py) and turns a recipe
+# and a Series into the fit's flag line (python -m tools.modelbuild.recipes <recipe> <SERIES>).
+#
+# A recipe holds:
+#   base       another recipe it starts from (its keys below replace the base's; fix, bounds, options, weights and
+#              search are merged key by key)
+#   note       what it is and where it comes from
+#   sources    "all" (KEYMARK and Panasonic) or "keymark" (KEYMARK and the Panasonic cells equal to a rated point)
+#   free       parameters fitted on top of the base ones (cv, e0, e1, g; d unless fixed); free_add / free_drop change
+#              the base recipe's list
+#   fix        parameters held at a value (--fix)
+#   bounds     cv, pf, e1_rel: [lo, hi] (--cv-range, --pf-range, --e1-rel); the other clamps are the code's
+#              (cycle_model/model.py make_unpack, docs/unit-model.md)
+#   free_with_fit_max  parameters freed only when the Series has a fitted maximum (fit_max gives a Model)
+#   fit_max    whose maximum frequency is fitted (fm_<code>_c/m/w): "none", "unverified" (every Model of the Series
+#              without a Verified maximum in its Model file) or a list of codes
+#   options    the model and point options (b, split, sc_mode, coil_phys, etav_form, pin_max, max_ceiling, ...; see
+#              OPTIONS in recipes.py for the flag each becomes)
+#   weights    w_datasheet (the compressor datasheet anchor), w_part (KEYMARK points), climate (--weight-climate)
+#   search     starts and iter of the Nelder-Mead search
+#   overrides  per Series: [{series, hardware, ...the keys above}]. An override must name, in hardware, the hardware
+#              feature (or measurement of the Series) that justifies it; --check refuses one without.
+#
+# models: per Series its Fittable Models in fit order. The first is the reference Model (fan scale 1.0; the others'
+# fan scales fs_<code> are relative to it). The order is R0's.
+#
+# Strict YAML subset (custom_components/wp_optimizer/config.py).
+models:
+  HS12: ["UD12HE5", "UD12HE8", "UD16HE5", "UD16HE8"]
+  J: ["MDC05J3E5", "MDC07J3E5", "MDC09J3E5"]
+  JS: ["UD09JE5", "UD07JE5"]
+  JS5: ["UD05JE5", "UD03JE5"]
+  K: ["UDZ07KE5", "UDZ05KE5", "UDZ09KE5"]
+  K3: ["UDZ03KE5"]
+  L: ["WDG05LE5", "WDG07LE5", "WDG09LE5"]
+  TC: ["MXC12J9E8", "MXC09J3E8", "MXC09J3E5", "MXC12J6E5"]
+  TC16: ["MXC16J9E8"]
+  TCH: ["MXC09H3E8", "MXC12H9E8"]
+  TCHS: ["UX09HE5", "UX09HE8", "UX12HE5", "UX12HE8", "UQ09HE8", "UQ12HE8"]
+  TCHS16: ["UQ16HE8", "UX16HE8"]
+  TCK: ["UXZ09KE5", "UXZ09KE8", "UXZ12KE5", "UXZ12KE8"]
+recipes:
+  # ---- the shared recipe (R1 variant A, ADR-0011 decision 10)
+  shared:
+    note: "One recipe for every Series: the improvements single Series got collected (round NH1's split J and K recipe: all sources, kw and t0 free, the Panasonic full-load cells below the maximum pinned at it, the maximum fitted where it is not verified; known maximum steps as upper bounds; defrosts as heat lost; the KEYMARK data-entry corrections)."
+    sources: "all"
+    free: ["ks", "r0", "kw", "t0"]
+    fix:
+      fw: 3.0
+      d: 0.2045
+    bounds:
+      cv: [0.01, 0.045]
+    fit_max: "unverified"
+    options:
+      b: 3.0
+      split: 0.5
+      fan_slope: 0.0
+      sc_mode: "ret"
+      defrost_form: "ramp"
+      defrost_heat: true
+      model_fan: true
+      dedupe: true
+      km_fix: true
+      pin_min_above: 1.9
+      pin_plaus: 1.3
+      pin_max: "below"
+      max_steps: "file"
+      skip_low_maxhz: true
+      max_ceiling: false
+      max_penalty: false
+    weights:
+      w_datasheet: 2000.0
+    search:
+      starts: 3
+      iter: 4000
+    overrides:
+      - series: "L"
+        hardware: "R290 Series: its own defrost size, measured on the L OEM units (heatpumpmonitor.org, round NH1: 0.230 against the R32 J's 0.2045)"
+        fix:
+          d: 0.23
+  shared2:
+    base: "shared"
+    note: "The shared recipe after R1/A (a proposal): kw and t0 freed only where a maximum is fitted (they act on points pinned at it alone; at their clamps without), and the T-CAP Series without a fitted maximum (not identified)."
+    free: ["ks", "r0"]
+    free_with_fit_max: ["kw", "t0"]
+    overrides:
+      - series: "TC"
+        hardware: "T-CAP: built to hold its nominal capacity in the cold, so its Panasonic full-load cells sit at the nominal heat and do not identify the maximum (rounds H1, TCK1 and R1/A: the fitted maxima end at the 25 / 120 Hz clamps); the maximum stays the Proposal"
+        fit_max: "none"
+        options:
+          pin_max: "none"
+      - series: "TC16"
+        hardware: "T-CAP: built to hold its nominal capacity in the cold, so its Panasonic full-load cells sit at the nominal heat and do not identify the maximum (rounds H1, TCK1 and R1/A: the fitted maxima end at the 25 / 120 Hz clamps); the maximum stays the Proposal"
+        fit_max: "none"
+        options:
+          pin_max: "none"
+      - series: "TCH"
+        hardware: "T-CAP: built to hold its nominal capacity in the cold, so its Panasonic full-load cells sit at the nominal heat and do not identify the maximum (rounds H1, TCK1 and R1/A: the fitted maxima end at the 25 / 120 Hz clamps); the maximum stays the Proposal"
+        fit_max: "none"
+        options:
+          pin_max: "none"
+      - series: "TCHS"
+        hardware: "T-CAP: built to hold its nominal capacity in the cold, so its Panasonic full-load cells sit at the nominal heat and do not identify the maximum (rounds H1, TCK1 and R1/A: the fitted maxima end at the 25 / 120 Hz clamps); the maximum stays the Proposal"
+        fit_max: "none"
+        options:
+          pin_max: "none"
+      - series: "TCHS16"
+        hardware: "T-CAP: built to hold its nominal capacity in the cold, so its Panasonic full-load cells sit at the nominal heat and do not identify the maximum (rounds H1, TCK1 and R1/A: the fitted maxima end at the 25 / 120 Hz clamps); the maximum stays the Proposal"
+        fit_max: "none"
+        options:
+          pin_max: "none"
+      - series: "TCK"
+        hardware: "T-CAP: built to hold its nominal capacity in the cold, so its Panasonic full-load cells sit at the nominal heat and do not identify the maximum (rounds H1, TCK1 and R1/A: the fitted maxima end at the 25 / 120 Hz clamps); the maximum stays the Proposal"
+        fit_max: "none"
+        options:
+          pin_max: "none"
+  # ---- the per-Series recipes of the R0 sets (R1 variant B): each as its study round ran it
+  r0_j:
+    note: "The J monobloc's recipe (round NH1, set nh1_j): all sources, ks and r0 free, the 9J's fan scale tied to the 7J's, the KEYMARK corrections, the verified maximum as a ceiling."
+    sources: "all"
+    free: ["ks", "r0"]
+    fix:
+      fw: 3.0
+      d: 0.2045
+    bounds:
+      cv: [0.01, 0.045]
+    fit_max: "none"
+    options:
+      b: 3.0
+      split: 0.5
+      fan_slope: 0.0
+      sc_mode: "ret"
+      defrost_form: "ramp"
+      defrost_heat: true
+      model_fan: true
+      dedupe: true
+      km_fix: true
+      fan_tie: 1.0
+      pin_min_above: 1.9
+      pin_plaus: 1.3
+      pin_max: "none"
+      max_steps: "file"
+      skip_low_maxhz: false
+      max_ceiling: true
+      max_penalty: false
+    weights:
+      w_datasheet: 2000.0
+    search:
+      starts: 3
+      iter: 4000
+  r0_l:
+    base: "r0_j"
+    note: "The L's recipe (round NH1, set nh1_l): the J's without the fan tie and the KEYMARK corrections, its own defrost size."
+    fix:
+      d: 0.23
+    options:
+      km_fix: false
+      fan_tie: 0.0
+  r0_fitmax:
+    base: "r0_j"
+    note: "The split J and K recipe (rounds NH1 and UB1, sets nh1_js5, nh1_k, ub1_js): all sources, ks, r0, kw and t0 free, the maximum fitted, the Panasonic full-load cells below it pinned at it."
+    free: ["ks", "r0", "kw", "t0"]
+    fit_max: "unverified"
+    options:
+      km_fix: false
+      fan_tie: 0.0
+      pin_max: "below"
+      max_steps: "grid"
+      skip_low_maxhz: true
+      max_ceiling: false
+  r0_keymark:
+    base: "r0_fitmax"
+    note: "The T-CAP and K3 recipe (rounds NH1, H1, TCK1: sets nh1_tc, nh1_tc16, nh1_k3, h2_*_t, tck1_tck): KEYMARK sources, ks and r0 free, the maximum not fitted (low-confidence maxima skipped)."
+    sources: "keymark"
+    free: ["ks", "r0"]
+    fit_max: "none"
+    options:
+      pin_max: "none"
+  # ---- R1 tilt variants (owner, 16 Dec 2026): the outdoor x water dependence of the L and J error, on the Series'
+  # own recipe; physical options of the Cycle model only (no hzs)
+  tilt_ua:
+    note: "The condenser as a heat exchanger (LMTD, ua free) instead of the fixed approach b."
+    free_add: ["ua"]
+  tilt_b:
+    note: "The load approach b fitted (split at 0.5)."
+    free_add: ["b"]
+  tilt_bsplit:
+    note: "The load approach b and its evaporator share split fitted."
+    free_add: ["b", "split"]
+  tilt_ksc:
+    note: "Subcooling towards the return water with an approach growing with the condensing temperature (asc, ksc free)."
+    free_add: ["asc", "ksc"]
+  tilt_rettw:
+    note: "Subcooling towards the return water with an approach per K of flow above 35 C (sc_mode rettw: asc, a1 free)."
+    free_add: ["asc", "a1"]
+    options:
+      sc_mode: "rettw"
+  tilt_eps:
+    note: "Subcooling as an effectiveness against the return water (sc_mode eps, eps free)."
+    free_add: ["eps"]
+    options:
+      sc_mode: "eps"
+  tilt_etav:
+    note: "The volumetric efficiency linear in the pressure ratio with a constant term (etav_form lin, cv0 free)."
+    free_add: ["cv0"]
+    options:
+      etav_form: "lin"
+  tilt_kleak:
+    note: "An internal discharge-to-suction leak (kleak free): a volumetric loss that grows with the pressure difference."
+    free_add: ["kleak"]
+  tilt_kl:
+    note: "A leakage loss on the volumetric efficiency, larger at low speed and high pressure ratio (kl free)."
+    free_add: ["kl"]
+  tilt_coil:
+    note: "The evaporator side: the refrigerant-side gap per kW of duty fitted (coil_phys, ue free) instead of the fixed 2 K and b x split."
+    free_add: ["ue"]
+    options:
+      coil_phys: true
+  tilt_sh:
+    note: "The evaporator side: the suction superheat fitted (sh free; 5 K fixed otherwise)."
+    free_add: ["sh"]

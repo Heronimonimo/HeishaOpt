@@ -84,15 +84,35 @@ def current_round() -> str | None:
 
 
 def list_rounds() -> list[dict]:
-    """[{key, name, kind 'round', current, date, label, sets: {Series: path}}] of rounds/*/round.yaml, by name."""
+    """[{key, name, kind 'round', current, date, label, sets: {Series: path}}] of rounds/*/round.yaml, by name. A round
+    with variants gives one entry per variant ('round:R1/A', label 'R1/A'), after an entry for the round's name
+    ('round:R1': the kept variant when it is the current round, else its first full variant; label 'R1 (A)')."""
     cur = current_round()
+    try:
+        cur_spec = CUR.current_spec()
+    except (FileNotFoundError, KeyError):
+        cur_spec = None
     out = []
     for fn in sorted(glob.glob(os.path.join(CUR.ROUNDS, '*', 'round.yaml'))):
         name = os.path.basename(os.path.dirname(fn))
         doc = CUR.round_doc(name)
-        out.append({'key': f'round:{name}', 'name': name, 'kind': 'round', 'current': name == cur,
-                    'date': str(doc.get('date') or ''), 'label': name + (' (current)' if name == cur else ''),
-                    'sets': CUR.sets(name)})
+        date = str(doc.get('date') or '')
+        vs = CUR.variants(name)
+        if not vs:
+            out.append({'key': f'round:{name}', 'name': name, 'kind': 'round', 'current': name == cur,
+                        'date': date, 'label': name + (' (current)' if name == cur else ''), 'sets': CUR.sets(name)})
+            continue
+        dv = CUR.default_variant(name)
+        out.append({'key': f'round:{name}', 'name': name, 'kind': 'round', 'current': name == cur, 'date': date,
+                    'variant': dv, 'label': f'{name} ({dv}{", current" if name == cur else ""})',
+                    'sets': CUR.sets(f'{name}/{dv}')})
+        for v in vs:
+            spec = f'{name}/{v}'
+            part = CUR.variant_doc(spec).get('partial')
+            out.append({'key': f'round:{spec}', 'name': spec, 'kind': 'round', 'current': spec == cur_spec,
+                        'date': date, 'variant': v, 'partial': bool(part),
+                        'label': spec + (' (current)' if spec == cur_spec else '') + (' (partial)' if part else ''),
+                        'sets': CUR.sets(spec)})
     return out
 
 
@@ -965,3 +985,78 @@ def diff_summary(key_a: str, key_b: str, models=None, grid=model_grid, score=sco
         row['note'] = ''
         rows.append(row)
     return rows
+
+
+# ---------------------------------------------------------------------------------------------------- tilt
+
+TILT_CORNERS = ((-15.0, 55.0), (-7.0, 35.0), (7.0, 55.0), (12.0, 35.0))   # outdoor / flow °C where the trend is read
+TILT_GROUPS = ('KEYMARK', 'Panasonic')
+
+
+def _solve3(a: list[list[float]], b: list[float]) -> list[float] | None:
+    """The 3 x 3 linear system a x = b (Gauss with partial pivoting); None when singular."""
+    m = [row[:] + [v] for row, v in zip(a, b)]
+    for c in range(3):
+        p = max(range(c, 3), key=lambda r: abs(m[r][c]))
+        if abs(m[p][c]) < 1e-12:
+            return None
+        m[c], m[p] = m[p], m[c]
+        for r in range(3):
+            if r != c:
+                f = m[r][c] / m[c][c]
+                m[r] = [x - f * y for x, y in zip(m[r], m[c])]
+    return [m[i][3] / m[i][i] for i in range(3)]
+
+
+def tilt_fit(xs: list[tuple[float, float]], ys: list[float]) -> dict | None:
+    """The least-squares plane y = c + a·outdoor + w·flow through (outdoor, flow) -> y: {n, intercept, outdoor (a,
+    % per K), flow (w, % per K), r2 (the share of y's variance the plane explains)}; None with fewer than 4 points or
+    when outdoor and flow do not vary independently."""
+    n = len(ys)
+    if n < 4 or len(xs) != n:
+        return None
+    X = [(1.0, float(t), float(w)) for t, w in xs]
+    a = [[sum(r[i] * r[j] for r in X) for j in range(3)] for i in range(3)]
+    b = [sum(r[i] * y for r, y in zip(X, ys)) for i in range(3)]
+    c = _solve3(a, b)
+    if c is None:
+        return None
+    mean = sum(ys) / n
+    sst = sum((y - mean) ** 2 for y in ys)
+    sse = sum((y - (c[0] + c[1] * r[1] + c[2] * r[2])) ** 2 for r, y in zip(X, ys))
+    return {'n': n, 'intercept': c[0], 'outdoor': c[1], 'flow': c[2], 'r2': (1.0 - sse / sst) if sst > 0 else None}
+
+
+def tilt(rows: list[dict], by: str = 'err_cop_pct', corners=TILT_CORNERS, groups=TILT_GROUPS) -> dict[str, dict]:
+    """The tilt of a model's error over the table points (owner, 16 Dec 2026: does the error drift with the outdoor
+    and the water temperature?): per source group (rows' 'source': KEYMARK, Panasonic) the plane `by` (default the
+    COP error %, model against table) = c + a·outdoor + w·flow fitted by least squares over the scored points
+    (set_points rows), with the slopes a and w in % per K, r2, and the trend's value at the corners (outdoor / flow
+    °C, TILT_CORNERS: '-15/55' ...). {group: {n, outdoor, flow, intercept, r2, corners: {'-15/55': %, ...}}}; a
+    group without enough points (tilt_fit) is left out. Rounded to 3 decimals."""
+    out = {}
+    for g in groups:
+        rs = [r for r in rows if r.get('source') == g and r.get('scored', True) and r.get(by) is not None]
+        f = tilt_fit([(r['outdoor_c'], r['flow_c']) for r in rs], [float(r[by]) for r in rs])
+        if not f:
+            continue
+        rnd = lambda v: None if v is None else round(v, 3)
+        out[g] = {'n': f['n'], 'outdoor': rnd(f['outdoor']), 'flow': rnd(f['flow']), 'intercept': rnd(f['intercept']),
+                  'r2': rnd(f['r2']),
+                  'corners': {f'{t:g}/{w:g}': rnd(f['intercept'] + f['outdoor'] * t + f['flow'] * w)
+                              for t, w in corners}}
+    return out
+
+
+def model_tilt(code: str, key: str, cache_dir: str | None = None, pts=set_points) -> tuple[dict, str | None]:
+    """(tilt, problem) of one Model in a source (round or study set): tilt() of its points (points())."""
+    rows, problem = points(code, key, cache_dir, pts)
+    return (tilt(rows) if rows else {}), problem
+
+
+def set_tilt(path: str, cache_dir: str | None = None, pts=set_points) -> dict:
+    """tilt() of all the Models' points of one parameter set (a Series pooled), or {'error': ...}."""
+    doc = pts(path) if cache_dir is None else pts(path, cache_dir=cache_dir)
+    if doc.get('error'):
+        return {'error': doc['error']}
+    return tilt(doc['points'])

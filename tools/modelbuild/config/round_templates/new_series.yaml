@@ -6,7 +6,9 @@
 # Models' EN 14511 A2/W35 declarations added as clean-coil points (--cert --cert-nofrost). Plausible when no parameter
 # sits at a bound and the table electricity MAPE is near the J's (SVA19: all points 7.0 % A, 7.7 % B); then save models/<ROUND>-km*.json
 # as studies/params/<round>_kmA.json / _kmB.json and validate on the public units (validate_oem, as SVA19V); name the
-# kept one in the next Fit round (rounds/<ROUND>/, ADR-0011).
+# kept one in the next Fit round (rounds/<ROUND>/, ADR-0011). In that Fit round the Series is fitted with a Recipe of
+# config/recipes.yaml (python -m tools.modelbuild.recipes shared <SERIES> prints the shared recipe's flag line): add
+# the Series and its Models to the recipes' models block, and an override only where a hardware feature justifies it.
 round: "ROUND"
 props: "coolprop"
 note: "ROUND: first Cycle-model fit of the SERIES Series (KEYMARK only, A and B)."

@@ -139,12 +139,12 @@ def band_of(outdoor_c) -> str:
 
 @functools.lru_cache(maxsize=None)
 def _round_fitted(name: str | None) -> tuple[str | None, dict]:
-    """(round name, {Model: {c, m, w}}) of a round's stored Fitted maxima (round.yaml fitted_max; current.check keeps
-    them equal to the round's sets); the current round by default."""
+    """(round spec, {Model: {c, m, w}}) of a round's (or variant's: 'R1/A') stored Fitted maxima (round.yaml
+    fitted_max; current.check keeps them equal to the round's sets); the current round and variant by default."""
     from . import current as CUR
     try:
-        name = name or CUR.current()['round']
-        doc = CUR.round_doc(name)
+        name = CUR.resolve_spec(name)
+        doc = CUR.variant_doc(name)
     except (OSError, KeyError, ValueError):
         return name, {}
     return name, {r['model']: {'c': r['max_hz_c'], 'm': r['max_hz_m'], 'w': r['max_hz_w']}

@@ -1,0 +1,938 @@
+# Round R1 (ADR-0011 decision 10; owner, 16 Dec 2026): every Fittable Model (37, the 13 Series) refitted locally on
+# today's points (KEYMARK CSVs and Panasonic tables of hw/data, incl. UDZ09KE5's 7183 listing and UDZ03KE5) and
+# limits (Verified, else the Frequency log's Proposal; limits.inputs), each set with the recipe spec of
+# config/recipes.yaml it was fitted with and that spec's flag line (recipes.py). Variants:
+#   A       the shared recipe (shared) for every Series
+#   A2      shared2: the shared recipe after A (kw, t0 only with a fitted maximum; the T-CAPs without a fitted maximum,
+#           not identified in A); where shared2 gives A's flag line the set is A's
+#   B       the per-Series recipes the R0 sets were made with (r0_j, r0_l, r0_fitmax, r0_keymark)
+#   C       shared2 with the load approach b, its split and the evaporator gap ue (coil_phys) fitted in every Series
+#   tilt-*  partial: the L and J outdoor x water tilt studies on each Series' own recipe (r0_l / r0_j + tilt_*)
+# Scores, tilt and the recommendation: the pull request of branch r1 (not accepted: config/current_round.yaml still
+# names R0; accepting a round is the owner's decision).
+name: "R1"
+kind: "fitted"
+date: "2026-12-16"
+variants:
+  - name: "A"
+    recipe: "shared"
+    note: "the shared recipe for every Series (recipes.yaml shared; its one override: the L defrost size)"
+    sets:
+      - series: "HS12"
+        params: "params/A/HS12.json"
+        recipe: "shared"
+        flags: "--models UD12HE5,UD12HE8,UD16HE5,UD16HE8 --sources all --free ks,r0,kw,t0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --fit-max-models UD12HE5,UD12HE8,UD16HE5,UD16HE8 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps file --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 493.2
+        fit_name: "r1a_hs12"
+      - series: "J"
+        params: "params/A/J.json"
+        recipe: "shared"
+        flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --sources all --free ks,r0,kw,t0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps file --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 277.3
+        fit_name: "r1a_j"
+      - series: "JS"
+        params: "params/A/JS.json"
+        recipe: "shared"
+        flags: "--models UD09JE5,UD07JE5 --sources all --free ks,r0,kw,t0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --fit-max-models UD09JE5,UD07JE5 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps file --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 144.3
+        fit_name: "r1a_js"
+      - series: "JS5"
+        params: "params/A/JS5.json"
+        recipe: "shared"
+        flags: "--models UD05JE5,UD03JE5 --sources all --free ks,r0,kw,t0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --fit-max-models UD05JE5,UD03JE5 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps file --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 533.9
+        fit_name: "r1a_js5"
+      - series: "K"
+        params: "params/A/K.json"
+        recipe: "shared"
+        flags: "--models UDZ07KE5,UDZ05KE5,UDZ09KE5 --sources all --free ks,r0,kw,t0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --fit-max-models UDZ07KE5,UDZ05KE5,UDZ09KE5 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps file --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 783.7
+        fit_name: "r1a_k"
+      - series: "K3"
+        params: "params/A/K3.json"
+        recipe: "shared"
+        flags: "--models UDZ03KE5 --sources all --free ks,r0,kw,t0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --fit-max-models UDZ03KE5 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps file --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 95.3
+        fit_name: "r1a_k3"
+      - series: "L"
+        params: "params/A/L.json"
+        recipe: "shared"
+        flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --sources all --free ks,r0,kw,t0 --fix fw=3.0,d=0.23 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps file --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 312.1
+        fit_name: "r1a_l"
+      - series: "TC"
+        params: "params/A/TC.json"
+        recipe: "shared"
+        flags: "--models MXC12J9E8,MXC09J3E8,MXC09J3E5,MXC12J6E5 --sources all --free ks,r0,kw,t0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --fit-max-models MXC12J9E8,MXC09J3E8,MXC09J3E5,MXC12J6E5 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps file --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 542.5
+        fit_name: "r1a_tc"
+      - series: "TC16"
+        params: "params/A/TC16.json"
+        recipe: "shared"
+        flags: "--models MXC16J9E8 --sources all --free ks,r0,kw,t0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --fit-max-models MXC16J9E8 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps file --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 128.3
+        fit_name: "r1a_tc16"
+      - series: "TCH"
+        params: "params/A/TCH.json"
+        recipe: "shared"
+        flags: "--models MXC09H3E8,MXC12H9E8 --sources all --free ks,r0,kw,t0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --fit-max-models MXC09H3E8,MXC12H9E8 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps file --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 165.4
+        fit_name: "r1a_tch"
+      - series: "TCHS"
+        params: "params/A/TCHS.json"
+        recipe: "shared"
+        flags: "--models UX09HE5,UX09HE8,UX12HE5,UX12HE8,UQ09HE8,UQ12HE8 --sources all --free ks,r0,kw,t0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --fit-max-models UX09HE5,UX09HE8,UX12HE5,UX12HE8,UQ09HE8,UQ12HE8 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps file --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 1040.7
+        fit_name: "r1a_tchs"
+      - series: "TCHS16"
+        params: "params/A/TCHS16.json"
+        recipe: "shared"
+        flags: "--models UQ16HE8,UX16HE8 --sources all --free ks,r0,kw,t0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --fit-max-models UQ16HE8,UX16HE8 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps file --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 283.0
+        fit_name: "r1a_tchs16"
+      - series: "TCK"
+        params: "params/A/TCK.json"
+        recipe: "shared"
+        flags: "--models UXZ09KE5,UXZ09KE8,UXZ12KE5,UXZ12KE8 --sources all --free ks,r0,kw,t0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --fit-max-models UXZ09KE5,UXZ09KE8,UXZ12KE5,UXZ12KE8 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps file --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 338.0
+        fit_name: "r1a_tck"
+    fitted_max:
+      - model: "MXC09H3E8"
+        series: "TCH"
+        max_hz_c: 120.0
+        max_hz_m: 25.0
+        max_hz_w: 25.0
+      - model: "MXC09J3E5"
+        series: "TC"
+        max_hz_c: 25.0
+        max_hz_m: 25.0
+        max_hz_w: 25.0
+      - model: "MXC09J3E8"
+        series: "TC"
+        max_hz_c: 27.5
+        max_hz_m: 27.5
+        max_hz_w: 27.5
+      - model: "MXC12H9E8"
+        series: "TCH"
+        max_hz_c: 120.0
+        max_hz_m: 25.0
+        max_hz_w: 25.0
+      - model: "MXC12J6E5"
+        series: "TC"
+        max_hz_c: 93.0
+        max_hz_m: 75.5
+        max_hz_w: 69.0
+      - model: "MXC12J9E8"
+        series: "TC"
+        max_hz_c: 92.5
+        max_hz_m: 50.0
+        max_hz_w: 50.0
+      - model: "MXC16J9E8"
+        series: "TC16"
+        max_hz_c: 111.0
+        max_hz_m: 25.0
+        max_hz_w: 25.0
+      - model: "UD03JE5"
+        series: "JS5"
+        max_hz_c: 70.0
+        max_hz_m: 56.0
+        max_hz_w: 37.5
+      - model: "UD05JE5"
+        series: "JS5"
+        max_hz_c: 80.0
+        max_hz_m: 74.0
+        max_hz_w: 55.0
+      - model: "UD07JE5"
+        series: "JS"
+        max_hz_c: 63.5
+        max_hz_m: 63.5
+        max_hz_w: 63.5
+      - model: "UD09JE5"
+        series: "JS"
+        max_hz_c: 72.5
+        max_hz_m: 72.5
+        max_hz_w: 72.0
+      - model: "UD12HE5"
+        series: "HS12"
+        max_hz_c: 63.0
+        max_hz_m: 54.0
+        max_hz_w: 29.0
+      - model: "UD12HE8"
+        series: "HS12"
+        max_hz_c: 65.0
+        max_hz_m: 56.5
+        max_hz_w: 55.0
+      - model: "UD16HE5"
+        series: "HS12"
+        max_hz_c: 71.0
+        max_hz_m: 62.0
+        max_hz_w: 62.0
+      - model: "UD16HE8"
+        series: "HS12"
+        max_hz_c: 71.0
+        max_hz_m: 58.5
+        max_hz_w: 58.5
+      - model: "UDZ03KE5"
+        series: "K3"
+        max_hz_c: 58.5
+        max_hz_m: 53.0
+        max_hz_w: 37.0
+      - model: "UDZ05KE5"
+        series: "K"
+        max_hz_c: 70.0
+        max_hz_m: 54.0
+        max_hz_w: 41.5
+      - model: "UDZ07KE5"
+        series: "K"
+        max_hz_c: 80.5
+        max_hz_m: 73.5
+        max_hz_w: 67.5
+      - model: "UDZ09KE5"
+        series: "K"
+        max_hz_c: 86.5
+        max_hz_m: 79.5
+        max_hz_w: 77.5
+      - model: "UQ09HE8"
+        series: "TCHS"
+        max_hz_c: 60.0
+        max_hz_m: 25.0
+        max_hz_w: 25.0
+      - model: "UQ12HE8"
+        series: "TCHS"
+        max_hz_c: 120.0
+        max_hz_m: 114.5
+        max_hz_w: 53.5
+      - model: "UQ16HE8"
+        series: "TCHS16"
+        max_hz_c: 93.0
+        max_hz_m: 53.5
+        max_hz_w: 53.5
+      - model: "UX09HE5"
+        series: "TCHS"
+        max_hz_c: 96.5
+        max_hz_m: 25.0
+        max_hz_w: 25.0
+      - model: "UX09HE8"
+        series: "TCHS"
+        max_hz_c: 30.5
+        max_hz_m: 30.5
+        max_hz_w: 30.5
+      - model: "UX12HE5"
+        series: "TCHS"
+        max_hz_c: 113.0
+        max_hz_m: 101.0
+        max_hz_w: 84.0
+      - model: "UX12HE8"
+        series: "TCHS"
+        max_hz_c: 120.0
+        max_hz_m: 81.5
+        max_hz_w: 66.0
+      - model: "UX16HE8"
+        series: "TCHS16"
+        max_hz_c: 93.0
+        max_hz_m: 25.0
+        max_hz_w: 25.0
+      - model: "UXZ09KE5"
+        series: "TCK"
+        max_hz_c: 108.5
+        max_hz_m: 36.5
+        max_hz_w: 36.5
+      - model: "UXZ09KE8"
+        series: "TCK"
+        max_hz_c: 109.0
+        max_hz_m: 25.0
+        max_hz_w: 25.0
+      - model: "UXZ12KE5"
+        series: "TCK"
+        max_hz_c: 120.0
+        max_hz_m: 120.0
+        max_hz_w: 91.0
+      - model: "UXZ12KE8"
+        series: "TCK"
+        max_hz_c: 120.0
+        max_hz_m: 89.0
+        max_hz_w: 59.0
+  - name: "A2"
+    recipe: "shared2"
+    note: "shared2: the shared recipe after A (kw, t0 only with a fitted maximum; the T-CAP Series without one, not identified); a proposal"
+    sets:
+      - series: "HS12"
+        params: "params/A2/HS12.json"
+        recipe: "shared2"
+        flags: "--models UD12HE5,UD12HE8,UD16HE5,UD16HE8 --sources all --free ks,r0,kw,t0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --fit-max-models UD12HE5,UD12HE8,UD16HE5,UD16HE8 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps file --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 493.2
+        fit_name: "r1a_hs12"
+        same_as: "A (r1a_hs12): shared2 frees the same parameters here"
+      - series: "J"
+        params: "params/A2/J.json"
+        recipe: "shared2"
+        flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --sources all --free ks,r0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps file --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 193.6
+        fit_name: "r1a2_j"
+      - series: "JS"
+        params: "params/A2/JS.json"
+        recipe: "shared2"
+        flags: "--models UD09JE5,UD07JE5 --sources all --free ks,r0,kw,t0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --fit-max-models UD09JE5,UD07JE5 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps file --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 144.3
+        fit_name: "r1a_js"
+        same_as: "A (r1a_js): shared2 frees the same parameters here"
+      - series: "JS5"
+        params: "params/A2/JS5.json"
+        recipe: "shared2"
+        flags: "--models UD05JE5,UD03JE5 --sources all --free ks,r0,kw,t0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --fit-max-models UD05JE5,UD03JE5 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps file --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 533.9
+        fit_name: "r1a_js5"
+        same_as: "A (r1a_js5): shared2 frees the same parameters here"
+      - series: "K"
+        params: "params/A2/K.json"
+        recipe: "shared2"
+        flags: "--models UDZ07KE5,UDZ05KE5,UDZ09KE5 --sources all --free ks,r0,kw,t0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --fit-max-models UDZ07KE5,UDZ05KE5,UDZ09KE5 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps file --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 783.7
+        fit_name: "r1a_k"
+        same_as: "A (r1a_k): shared2 frees the same parameters here"
+      - series: "K3"
+        params: "params/A2/K3.json"
+        recipe: "shared2"
+        flags: "--models UDZ03KE5 --sources all --free ks,r0,kw,t0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --fit-max-models UDZ03KE5 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps file --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 95.3
+        fit_name: "r1a_k3"
+        same_as: "A (r1a_k3): shared2 frees the same parameters here"
+      - series: "L"
+        params: "params/A2/L.json"
+        recipe: "shared2"
+        flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --sources all --free ks,r0 --fix fw=3.0,d=0.23 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps file --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 291.7
+        fit_name: "r1a2_l"
+      - series: "TC"
+        params: "params/A2/TC.json"
+        recipe: "shared2"
+        flags: "--models MXC12J9E8,MXC09J3E8,MXC09J3E5,MXC12J6E5 --sources all --free ks,r0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps file --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 119.6
+        fit_name: "r1a2_tc"
+      - series: "TC16"
+        params: "params/A2/TC16.json"
+        recipe: "shared2"
+        flags: "--models MXC16J9E8 --sources all --free ks,r0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps file --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 51.7
+        fit_name: "r1a2_tc16"
+      - series: "TCH"
+        params: "params/A2/TCH.json"
+        recipe: "shared2"
+        flags: "--models MXC09H3E8,MXC12H9E8 --sources all --free ks,r0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps file --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 85.4
+        fit_name: "r1a2_tch"
+      - series: "TCHS"
+        params: "params/A2/TCHS.json"
+        recipe: "shared2"
+        flags: "--models UX09HE5,UX09HE8,UX12HE5,UX12HE8,UQ09HE8,UQ12HE8 --sources all --free ks,r0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps file --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 268.5
+        fit_name: "r1a2_tchs"
+      - series: "TCHS16"
+        params: "params/A2/TCHS16.json"
+        recipe: "shared2"
+        flags: "--models UQ16HE8,UX16HE8 --sources all --free ks,r0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps file --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 62.2
+        fit_name: "r1a2_tchs16"
+      - series: "TCK"
+        params: "params/A2/TCK.json"
+        recipe: "shared2"
+        flags: "--models UXZ09KE5,UXZ09KE8,UXZ12KE5,UXZ12KE8 --sources all --free ks,r0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps file --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 175.3
+        fit_name: "r1a2_tck"
+    fitted_max:
+      - model: "UD03JE5"
+        series: "JS5"
+        max_hz_c: 70.0
+        max_hz_m: 56.0
+        max_hz_w: 37.5
+      - model: "UD05JE5"
+        series: "JS5"
+        max_hz_c: 80.0
+        max_hz_m: 74.0
+        max_hz_w: 55.0
+      - model: "UD07JE5"
+        series: "JS"
+        max_hz_c: 63.5
+        max_hz_m: 63.5
+        max_hz_w: 63.5
+      - model: "UD09JE5"
+        series: "JS"
+        max_hz_c: 72.5
+        max_hz_m: 72.5
+        max_hz_w: 72.0
+      - model: "UD12HE5"
+        series: "HS12"
+        max_hz_c: 63.0
+        max_hz_m: 54.0
+        max_hz_w: 29.0
+      - model: "UD12HE8"
+        series: "HS12"
+        max_hz_c: 65.0
+        max_hz_m: 56.5
+        max_hz_w: 55.0
+      - model: "UD16HE5"
+        series: "HS12"
+        max_hz_c: 71.0
+        max_hz_m: 62.0
+        max_hz_w: 62.0
+      - model: "UD16HE8"
+        series: "HS12"
+        max_hz_c: 71.0
+        max_hz_m: 58.5
+        max_hz_w: 58.5
+      - model: "UDZ03KE5"
+        series: "K3"
+        max_hz_c: 58.5
+        max_hz_m: 53.0
+        max_hz_w: 37.0
+      - model: "UDZ05KE5"
+        series: "K"
+        max_hz_c: 70.0
+        max_hz_m: 54.0
+        max_hz_w: 41.5
+      - model: "UDZ07KE5"
+        series: "K"
+        max_hz_c: 80.5
+        max_hz_m: 73.5
+        max_hz_w: 67.5
+      - model: "UDZ09KE5"
+        series: "K"
+        max_hz_c: 86.5
+        max_hz_m: 79.5
+        max_hz_w: 77.5
+  - name: "B"
+    recipe: "per Series"
+    note: "the per-Series recipes of the R0 sets (r0_j, r0_l, r0_fitmax, r0_keymark), refitted on today's points and limits"
+    sets:
+      - series: "HS12"
+        params: "params/B/HS12.json"
+        recipe: "r0_keymark"
+        flags: "--models UD12HE5,UD12HE8,UD16HE5,UD16HE8 --sources keymark --free ks,r0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps grid --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 52.8
+        fit_name: "r1b_hs12"
+      - series: "J"
+        params: "params/B/J.json"
+        recipe: "r0_j"
+        flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --sources all --free ks,r0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --fan-tie 1.0 --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps file --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 92.4
+        fit_name: "r1b_j"
+      - series: "JS"
+        params: "params/B/JS.json"
+        recipe: "r0_fitmax"
+        flags: "--models UD09JE5,UD07JE5 --sources all --free ks,r0,kw,t0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --fit-max-models UD09JE5,UD07JE5 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps grid --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 362.8
+        fit_name: "r1b_js"
+      - series: "JS5"
+        params: "params/B/JS5.json"
+        recipe: "r0_fitmax"
+        flags: "--models UD05JE5,UD03JE5 --sources all --free ks,r0,kw,t0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --fit-max-models UD05JE5,UD03JE5 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps grid --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 256.7
+        fit_name: "r1b_js5"
+      - series: "K"
+        params: "params/B/K.json"
+        recipe: "r0_fitmax"
+        flags: "--models UDZ07KE5,UDZ05KE5,UDZ09KE5 --sources all --free ks,r0,kw,t0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --fit-max-models UDZ07KE5,UDZ05KE5,UDZ09KE5 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps grid --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 782.8
+        fit_name: "r1b_k"
+      - series: "K3"
+        params: "params/B/K3.json"
+        recipe: "r0_keymark"
+        flags: "--models UDZ03KE5 --sources keymark --free ks,r0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps grid --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 28.6
+        fit_name: "r1b_k3"
+      - series: "L"
+        params: "params/B/L.json"
+        recipe: "r0_l"
+        flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --sources all --free ks,r0 --fix fw=3.0,d=0.23 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps file --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 250.1
+        fit_name: "r1b_l"
+      - series: "TC"
+        params: "params/B/TC.json"
+        recipe: "r0_keymark"
+        flags: "--models MXC12J9E8,MXC09J3E8,MXC09J3E5,MXC12J6E5 --sources keymark --free ks,r0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps grid --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 24.4
+        fit_name: "r1b_tc"
+      - series: "TC16"
+        params: "params/B/TC16.json"
+        recipe: "r0_keymark"
+        flags: "--models MXC16J9E8 --sources keymark --free ks,r0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps grid --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 25.9
+        fit_name: "r1b_tc16"
+      - series: "TCH"
+        params: "params/B/TCH.json"
+        recipe: "r0_keymark"
+        flags: "--models MXC09H3E8,MXC12H9E8 --sources keymark --free ks,r0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps grid --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 50.2
+        fit_name: "r1b_tch"
+      - series: "TCHS"
+        params: "params/B/TCHS.json"
+        recipe: "r0_keymark"
+        flags: "--models UX09HE5,UX09HE8,UX12HE5,UX12HE8,UQ09HE8,UQ12HE8 --sources keymark --free ks,r0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps grid --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 107.5
+        fit_name: "r1b_tchs"
+      - series: "TCHS16"
+        params: "params/B/TCHS16.json"
+        recipe: "r0_keymark"
+        flags: "--models UQ16HE8,UX16HE8 --sources keymark --free ks,r0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps grid --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 22.6
+        fit_name: "r1b_tchs16"
+      - series: "TCK"
+        params: "params/B/TCK.json"
+        recipe: "r0_keymark"
+        flags: "--models UXZ09KE5,UXZ09KE8,UXZ12KE5,UXZ12KE8 --sources keymark --free ks,r0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps grid --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 59.9
+        fit_name: "r1b_tck"
+    fitted_max:
+      - model: "UD03JE5"
+        series: "JS5"
+        max_hz_c: 70.0
+        max_hz_m: 56.0
+        max_hz_w: 37.5
+      - model: "UD05JE5"
+        series: "JS5"
+        max_hz_c: 80.0
+        max_hz_m: 74.0
+        max_hz_w: 55.0
+      - model: "UD07JE5"
+        series: "JS"
+        max_hz_c: 63.5
+        max_hz_m: 63.5
+        max_hz_w: 63.5
+      - model: "UD09JE5"
+        series: "JS"
+        max_hz_c: 72.5
+        max_hz_m: 72.5
+        max_hz_w: 72.0
+      - model: "UDZ05KE5"
+        series: "K"
+        max_hz_c: 70.0
+        max_hz_m: 54.0
+        max_hz_w: 41.5
+      - model: "UDZ07KE5"
+        series: "K"
+        max_hz_c: 80.5
+        max_hz_m: 73.5
+        max_hz_w: 67.5
+      - model: "UDZ09KE5"
+        series: "K"
+        max_hz_c: 86.5
+        max_hz_m: 79.5
+        max_hz_w: 77.5
+  - name: "C"
+    recipe: "shared2+tilt_bsplit+tilt_coil"
+    note: "shared2 with the L tilt study's best options for every Series: the load approach b and its evaporator share split fitted, the evaporator gap per kW (coil_phys, ue); a proposal for the next shared recipe"
+    sets:
+      - series: "HS12"
+        params: "params/C/HS12.json"
+        recipe: "shared2+tilt_bsplit+tilt_coil"
+        flags: "--models UD12HE5,UD12HE8,UD16HE5,UD16HE8 --sources all --free ks,r0,b,split,ue,kw,t0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --fit-max-models UD12HE5,UD12HE8,UD16HE5,UD16HE8 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps file --skip-low-maxhz --no-max-ceiling --no-max-penalty --coil-phys --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 475.1
+        fit_name: "r1c_hs12"
+      - series: "J"
+        params: "params/C/J.json"
+        recipe: "shared2+tilt_bsplit+tilt_coil"
+        flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --sources all --free ks,r0,b,split,ue --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps file --skip-low-maxhz --no-max-ceiling --no-max-penalty --coil-phys --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 295.3
+        fit_name: "r1c_j"
+      - series: "JS"
+        params: "params/C/JS.json"
+        recipe: "shared2+tilt_bsplit+tilt_coil"
+        flags: "--models UD09JE5,UD07JE5 --sources all --free ks,r0,b,split,ue,kw,t0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --fit-max-models UD09JE5,UD07JE5 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps file --skip-low-maxhz --no-max-ceiling --no-max-penalty --coil-phys --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 322.7
+        fit_name: "r1c_js"
+      - series: "JS5"
+        params: "params/C/JS5.json"
+        recipe: "shared2+tilt_bsplit+tilt_coil"
+        flags: "--models UD05JE5,UD03JE5 --sources all --free ks,r0,b,split,ue,kw,t0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --fit-max-models UD05JE5,UD03JE5 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps file --skip-low-maxhz --no-max-ceiling --no-max-penalty --coil-phys --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 371.3
+        fit_name: "r1c_js5"
+      - series: "K"
+        params: "params/C/K.json"
+        recipe: "shared2+tilt_bsplit+tilt_coil"
+        flags: "--models UDZ07KE5,UDZ05KE5,UDZ09KE5 --sources all --free ks,r0,b,split,ue,kw,t0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --fit-max-models UDZ07KE5,UDZ05KE5,UDZ09KE5 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps file --skip-low-maxhz --no-max-ceiling --no-max-penalty --coil-phys --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 455.7
+        fit_name: "r1c_k"
+      - series: "K3"
+        params: "params/C/K3.json"
+        recipe: "shared2+tilt_bsplit+tilt_coil"
+        flags: "--models UDZ03KE5 --sources all --free ks,r0,b,split,ue,kw,t0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --fit-max-models UDZ03KE5 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps file --skip-low-maxhz --no-max-ceiling --no-max-penalty --coil-phys --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 192.8
+        fit_name: "r1c_k3"
+      - series: "L"
+        params: "params/C/L.json"
+        recipe: "shared2+tilt_bsplit+tilt_coil"
+        flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --sources all --free ks,r0,b,split,ue --fix fw=3.0,d=0.23 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps file --skip-low-maxhz --no-max-ceiling --no-max-penalty --coil-phys --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 399.9
+        fit_name: "r1c_l"
+      - series: "TC"
+        params: "params/C/TC.json"
+        recipe: "shared2+tilt_bsplit+tilt_coil"
+        flags: "--models MXC12J9E8,MXC09J3E8,MXC09J3E5,MXC12J6E5 --sources all --free ks,r0,b,split,ue --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps file --skip-low-maxhz --no-max-ceiling --no-max-penalty --coil-phys --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 280.5
+        fit_name: "r1c_tc"
+      - series: "TC16"
+        params: "params/C/TC16.json"
+        recipe: "shared2+tilt_bsplit+tilt_coil"
+        flags: "--models MXC16J9E8 --sources all --free ks,r0,b,split,ue --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps file --skip-low-maxhz --no-max-ceiling --no-max-penalty --coil-phys --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 65.1
+        fit_name: "r1c_tc16"
+      - series: "TCH"
+        params: "params/C/TCH.json"
+        recipe: "shared2+tilt_bsplit+tilt_coil"
+        flags: "--models MXC09H3E8,MXC12H9E8 --sources all --free ks,r0,b,split,ue --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps file --skip-low-maxhz --no-max-ceiling --no-max-penalty --coil-phys --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 248.7
+        fit_name: "r1c_tch"
+      - series: "TCHS"
+        params: "params/C/TCHS.json"
+        recipe: "shared2+tilt_bsplit+tilt_coil"
+        flags: "--models UX09HE5,UX09HE8,UX12HE5,UX12HE8,UQ09HE8,UQ12HE8 --sources all --free ks,r0,b,split,ue --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps file --skip-low-maxhz --no-max-ceiling --no-max-penalty --coil-phys --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 392.9
+        fit_name: "r1c_tchs"
+      - series: "TCHS16"
+        params: "params/C/TCHS16.json"
+        recipe: "shared2+tilt_bsplit+tilt_coil"
+        flags: "--models UQ16HE8,UX16HE8 --sources all --free ks,r0,b,split,ue --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps file --skip-low-maxhz --no-max-ceiling --no-max-penalty --coil-phys --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 168.7
+        fit_name: "r1c_tchs16"
+      - series: "TCK"
+        params: "params/C/TCK.json"
+        recipe: "shared2+tilt_bsplit+tilt_coil"
+        flags: "--models UXZ09KE5,UXZ09KE8,UXZ12KE5,UXZ12KE8 --sources all --free ks,r0,b,split,ue --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps file --skip-low-maxhz --no-max-ceiling --no-max-penalty --coil-phys --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 261.4
+        fit_name: "r1c_tck"
+    fitted_max:
+      - model: "UD03JE5"
+        series: "JS5"
+        max_hz_c: 66.5
+        max_hz_m: 55.0
+        max_hz_w: 35.5
+      - model: "UD05JE5"
+        series: "JS5"
+        max_hz_c: 75.0
+        max_hz_m: 70.5
+        max_hz_w: 53.5
+      - model: "UD07JE5"
+        series: "JS"
+        max_hz_c: 64.5
+        max_hz_m: 64.5
+        max_hz_w: 64.5
+      - model: "UD09JE5"
+        series: "JS"
+        max_hz_c: 73.0
+        max_hz_m: 73.0
+        max_hz_w: 73.0
+      - model: "UD12HE5"
+        series: "HS12"
+        max_hz_c: 63.0
+        max_hz_m: 56.5
+        max_hz_w: 56.5
+      - model: "UD12HE8"
+        series: "HS12"
+        max_hz_c: 63.5
+        max_hz_m: 56.0
+        max_hz_w: 42.5
+      - model: "UD16HE5"
+        series: "HS12"
+        max_hz_c: 70.5
+        max_hz_m: 64.0
+        max_hz_w: 64.0
+      - model: "UD16HE8"
+        series: "HS12"
+        max_hz_c: 70.5
+        max_hz_m: 59.0
+        max_hz_w: 59.0
+      - model: "UDZ03KE5"
+        series: "K3"
+        max_hz_c: 58.5
+        max_hz_m: 54.5
+        max_hz_w: 38.5
+      - model: "UDZ05KE5"
+        series: "K"
+        max_hz_c: 66.5
+        max_hz_m: 52.5
+        max_hz_w: 39.0
+      - model: "UDZ07KE5"
+        series: "K"
+        max_hz_c: 76.5
+        max_hz_m: 72.5
+        max_hz_w: 72.5
+      - model: "UDZ09KE5"
+        series: "K"
+        max_hz_c: 82.0
+        max_hz_m: 77.5
+        max_hz_w: 73.0
+  - name: "tilt-b"
+    recipe: "<own>+tilt_b"
+    note: "study (owner, 16 Dec 2026): the L and J outdoor x water tilt, the load approach b fitted, on each Series' own recipe"
+    partial: true
+    sets:
+      - series: "J"
+        params: "params/tilt-b/J.json"
+        recipe: "r0_j+tilt_b"
+        flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --sources all --free ks,r0,b --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --fan-tie 1.0 --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps file --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 192.5
+        fit_name: "r1j_b"
+      - series: "L"
+        params: "params/tilt-b/L.json"
+        recipe: "r0_l+tilt_b"
+        flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --sources all --free ks,r0,b --fix fw=3.0,d=0.23 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps file --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 278.1
+        fit_name: "r1l_b"
+  - name: "tilt-betav"
+    recipe: "<own>+tilt_b+tilt_etav"
+    note: "study (owner, 16 Dec 2026): the L and J outdoor x water tilt, combined: tilt_b+tilt_etav, on each Series' own recipe"
+    partial: true
+    sets:
+      - series: "J"
+        params: "params/tilt-betav/J.json"
+        recipe: "r0_j+tilt_b+tilt_etav"
+        flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --sources all --free ks,r0,b,cv0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --fan-tie 1.0 --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps file --no-max-penalty --etav-form lin --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 238.1
+        fit_name: "r1j_betav"
+  - name: "tilt-bkleak"
+    recipe: "<own>+tilt_b+tilt_kleak"
+    note: "study (owner, 16 Dec 2026): the L and J outdoor x water tilt, combined: tilt_b+tilt_kleak, on each Series' own recipe"
+    partial: true
+    sets:
+      - series: "J"
+        params: "params/tilt-bkleak/J.json"
+        recipe: "r0_j+tilt_b+tilt_kleak"
+        flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --sources all --free ks,r0,b,kleak --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --fan-tie 1.0 --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps file --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 276.0
+        fit_name: "r1j_bkleak"
+  - name: "tilt-bsplit"
+    recipe: "<own>+tilt_bsplit"
+    note: "study (owner, 16 Dec 2026): the L and J outdoor x water tilt, b and its evaporator share fitted, on each Series' own recipe"
+    partial: true
+    sets:
+      - series: "J"
+        params: "params/tilt-bsplit/J.json"
+        recipe: "r0_j+tilt_bsplit"
+        flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --sources all --free ks,r0,b,split --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --fan-tie 1.0 --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps file --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 209.8
+        fit_name: "r1j_bsplit"
+      - series: "L"
+        params: "params/tilt-bsplit/L.json"
+        recipe: "r0_l+tilt_bsplit"
+        flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --sources all --free ks,r0,b,split --fix fw=3.0,d=0.23 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps file --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 477.7
+        fit_name: "r1l_bsplit"
+  - name: "tilt-bsplitcoil"
+    recipe: "<own>+tilt_bsplit+tilt_coil"
+    note: "study (owner, 16 Dec 2026): the L and J outdoor x water tilt, combined: tilt_bsplit+tilt_coil, on each Series' own recipe"
+    partial: true
+    sets:
+      - series: "L"
+        params: "params/tilt-bsplitcoil/L.json"
+        recipe: "r0_l+tilt_bsplit+tilt_coil"
+        flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --sources all --free ks,r0,b,split,ue --fix fw=3.0,d=0.23 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps file --no-max-penalty --coil-phys --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 244.5
+        fit_name: "r1l_bsplitcoil"
+  - name: "tilt-bsplitcoiletav"
+    recipe: "<own>+tilt_bsplit+tilt_coil+tilt_etav"
+    note: "study (owner, 16 Dec 2026): the L and J outdoor x water tilt, combined: tilt_bsplit+tilt_coil+tilt_etav, on each Series' own recipe"
+    partial: true
+    sets:
+      - series: "L"
+        params: "params/tilt-bsplitcoiletav/L.json"
+        recipe: "r0_l+tilt_bsplit+tilt_coil+tilt_etav"
+        flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --sources all --free ks,r0,b,split,ue,cv0 --fix fw=3.0,d=0.23 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps file --no-max-penalty --coil-phys --etav-form lin --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 328.5
+        fit_name: "r1l_bsplitcoiletav"
+  - name: "tilt-bsplitetav"
+    recipe: "<own>+tilt_bsplit+tilt_etav"
+    note: "study (owner, 16 Dec 2026): the L and J outdoor x water tilt, combined: tilt_bsplit+tilt_etav, on each Series' own recipe"
+    partial: true
+    sets:
+      - series: "L"
+        params: "params/tilt-bsplitetav/L.json"
+        recipe: "r0_l+tilt_bsplit+tilt_etav"
+        flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --sources all --free ks,r0,b,split,cv0 --fix fw=3.0,d=0.23 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps file --no-max-penalty --etav-form lin --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 363.8
+        fit_name: "r1l_bsplitetav"
+  - name: "tilt-coil"
+    recipe: "<own>+tilt_coil"
+    note: "study (owner, 16 Dec 2026): the L and J outdoor x water tilt, evaporator refrigerant-side gap (coil_phys, ue), on each Series' own recipe"
+    partial: true
+    sets:
+      - series: "J"
+        params: "params/tilt-coil/J.json"
+        recipe: "r0_j+tilt_coil"
+        flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --sources all --free ks,r0,ue --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --fan-tie 1.0 --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps file --no-max-penalty --coil-phys --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 242.3
+        fit_name: "r1j_coil"
+      - series: "L"
+        params: "params/tilt-coil/L.json"
+        recipe: "r0_l+tilt_coil"
+        flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --sources all --free ks,r0,ue --fix fw=3.0,d=0.23 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps file --no-max-penalty --coil-phys --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 395.1
+        fit_name: "r1l_coil"
+  - name: "tilt-coiletav"
+    recipe: "<own>+tilt_coil+tilt_etav"
+    note: "study (owner, 16 Dec 2026): the L and J outdoor x water tilt, combined: tilt_coil+tilt_etav, on each Series' own recipe"
+    partial: true
+    sets:
+      - series: "L"
+        params: "params/tilt-coiletav/L.json"
+        recipe: "r0_l+tilt_coil+tilt_etav"
+        flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --sources all --free ks,r0,ue,cv0 --fix fw=3.0,d=0.23 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps file --no-max-penalty --coil-phys --etav-form lin --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 328.1
+        fit_name: "r1l_coiletav"
+  - name: "tilt-eps"
+    recipe: "<own>+tilt_eps"
+    note: "study (owner, 16 Dec 2026): the L and J outdoor x water tilt, subcooling effectiveness (eps), on each Series' own recipe"
+    partial: true
+    sets:
+      - series: "J"
+        params: "params/tilt-eps/J.json"
+        recipe: "r0_j+tilt_eps"
+        flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --sources all --free ks,r0,eps --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode eps --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --fan-tie 1.0 --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps file --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 157.1
+        fit_name: "r1j_eps"
+      - series: "L"
+        params: "params/tilt-eps/L.json"
+        recipe: "r0_l+tilt_eps"
+        flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --sources all --free ks,r0,eps --fix fw=3.0,d=0.23 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode eps --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps file --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 344.4
+        fit_name: "r1l_eps"
+  - name: "tilt-etav"
+    recipe: "<own>+tilt_etav"
+    note: "study (owner, 16 Dec 2026): the L and J outdoor x water tilt, eta_vol linear in the ratio (cv0), on each Series' own recipe"
+    partial: true
+    sets:
+      - series: "J"
+        params: "params/tilt-etav/J.json"
+        recipe: "r0_j+tilt_etav"
+        flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --sources all --free ks,r0,cv0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --fan-tie 1.0 --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps file --no-max-penalty --etav-form lin --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 340.3
+        fit_name: "r1j_etav"
+      - series: "L"
+        params: "params/tilt-etav/L.json"
+        recipe: "r0_l+tilt_etav"
+        flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --sources all --free ks,r0,cv0 --fix fw=3.0,d=0.23 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps file --no-max-penalty --etav-form lin --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 538.0
+        fit_name: "r1l_etav"
+  - name: "tilt-kl"
+    recipe: "<own>+tilt_kl"
+    note: "study (owner, 16 Dec 2026): the L and J outdoor x water tilt, leakage on eta_vol (kl), on each Series' own recipe"
+    partial: true
+    sets:
+      - series: "J"
+        params: "params/tilt-kl/J.json"
+        recipe: "r0_j+tilt_kl"
+        flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --sources all --free ks,r0,kl --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --fan-tie 1.0 --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps file --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 226.3
+        fit_name: "r1j_kl"
+      - series: "L"
+        params: "params/tilt-kl/L.json"
+        recipe: "r0_l+tilt_kl"
+        flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --sources all --free ks,r0,kl --fix fw=3.0,d=0.23 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps file --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 403.4
+        fit_name: "r1l_kl"
+  - name: "tilt-kleak"
+    recipe: "<own>+tilt_kleak"
+    note: "study (owner, 16 Dec 2026): the L and J outdoor x water tilt, internal discharge-suction leak (kleak), on each Series' own recipe"
+    partial: true
+    sets:
+      - series: "J"
+        params: "params/tilt-kleak/J.json"
+        recipe: "r0_j+tilt_kleak"
+        flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --sources all --free ks,r0,kleak --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --fan-tie 1.0 --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps file --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 251.5
+        fit_name: "r1j_kleak"
+      - series: "L"
+        params: "params/tilt-kleak/L.json"
+        recipe: "r0_l+tilt_kleak"
+        flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --sources all --free ks,r0,kleak --fix fw=3.0,d=0.23 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps file --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 503.7
+        fit_name: "r1l_kleak"
+  - name: "tilt-ksc"
+    recipe: "<own>+tilt_ksc"
+    note: "study (owner, 16 Dec 2026): the L and J outdoor x water tilt, subcooling approach growing with Tc (asc, ksc), on each Series' own recipe"
+    partial: true
+    sets:
+      - series: "J"
+        params: "params/tilt-ksc/J.json"
+        recipe: "r0_j+tilt_ksc"
+        flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --sources all --free ks,r0,asc,ksc --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --fan-tie 1.0 --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps file --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 213.8
+        fit_name: "r1j_ksc"
+      - series: "L"
+        params: "params/tilt-ksc/L.json"
+        recipe: "r0_l+tilt_ksc"
+        flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --sources all --free ks,r0,asc,ksc --fix fw=3.0,d=0.23 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps file --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 448.6
+        fit_name: "r1l_ksc"
+  - name: "tilt-rettw"
+    recipe: "<own>+tilt_rettw"
+    note: "study (owner, 16 Dec 2026): the L and J outdoor x water tilt, subcooling approach per K of flow (rettw: asc, a1), on each Series' own recipe"
+    partial: true
+    sets:
+      - series: "J"
+        params: "params/tilt-rettw/J.json"
+        recipe: "r0_j+tilt_rettw"
+        flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --sources all --free ks,r0,asc,a1 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode rettw --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --fan-tie 1.0 --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps file --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 341.1
+        fit_name: "r1j_rettw"
+      - series: "L"
+        params: "params/tilt-rettw/L.json"
+        recipe: "r0_l+tilt_rettw"
+        flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --sources all --free ks,r0,asc,a1 --fix fw=3.0,d=0.23 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode rettw --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps file --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 394.4
+        fit_name: "r1l_rettw"
+  - name: "tilt-sh"
+    recipe: "<own>+tilt_sh"
+    note: "study (owner, 16 Dec 2026): the L and J outdoor x water tilt, suction superheat fitted (sh), on each Series' own recipe"
+    partial: true
+    sets:
+      - series: "J"
+        params: "params/tilt-sh/J.json"
+        recipe: "r0_j+tilt_sh"
+        flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --sources all --free ks,r0,sh --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --fan-tie 1.0 --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps file --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 470.6
+        fit_name: "r1j_sh"
+      - series: "L"
+        params: "params/tilt-sh/L.json"
+        recipe: "r0_l+tilt_sh"
+        flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --sources all --free ks,r0,sh --fix fw=3.0,d=0.23 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps file --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 497.8
+        fit_name: "r1l_sh"
+  - name: "tilt-ua"
+    recipe: "<own>+tilt_ua"
+    note: "study (owner, 16 Dec 2026): the L and J outdoor x water tilt, the condenser as a heat exchanger (ua), on each Series' own recipe"
+    partial: true
+    sets:
+      - series: "J"
+        params: "params/tilt-ua/J.json"
+        recipe: "r0_j+tilt_ua"
+        flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --sources all --free ks,r0,ua --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --fan-tie 1.0 --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps file --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 177.2
+        fit_name: "r1j_ua"
+      - series: "L"
+        params: "params/tilt-ua/L.json"
+        recipe: "r0_l+tilt_ua"
+        flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --sources all --free ks,r0,ua --fix fw=3.0,d=0.23 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps file --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 409.1
+        fit_name: "r1l_ua"
+  - name: "tilt-uacoil"
+    recipe: "<own>+tilt_ua+tilt_coil"
+    note: "study (owner, 16 Dec 2026): the L and J outdoor x water tilt, combined: tilt_ua+tilt_coil, on each Series' own recipe"
+    partial: true
+    sets:
+      - series: "L"
+        params: "params/tilt-uacoil/L.json"
+        recipe: "r0_l+tilt_ua+tilt_coil"
+        flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --sources all --free ks,r0,ua,ue --fix fw=3.0,d=0.23 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps file --no-max-penalty --coil-phys --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 368.0
+        fit_name: "r1l_uacoil"
+  - name: "tilt-uaetav"
+    recipe: "<own>+tilt_ua+tilt_etav"
+    note: "study (owner, 16 Dec 2026): the L and J outdoor x water tilt, combined: tilt_ua+tilt_etav, on each Series' own recipe"
+    partial: true
+    sets:
+      - series: "J"
+        params: "params/tilt-uaetav/J.json"
+        recipe: "r0_j+tilt_ua+tilt_etav"
+        flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --sources all --free ks,r0,ua,cv0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --fan-tie 1.0 --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps file --no-max-penalty --etav-form lin --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 261.1
+        fit_name: "r1j_uaetav"

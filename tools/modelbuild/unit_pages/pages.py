@@ -188,6 +188,22 @@ class Run:
         doc = D.score_set(p)
         return None if doc.get('error') else (doc['per_model'].get(code) or None)
 
+    def tilt(self, code: str, key: str | None = None) -> dict:
+        """D.tilt of the Model's points in a source (default this run's); {} without a set."""
+        p = self.set_of(code, key)
+        if not p:
+            return {}
+        doc = D.set_points(p)
+        return {} if doc.get('error') else D.tilt([r for r in doc['points'] if r['model'] == code])
+
+    def series_tilt(self, code: str, key: str | None = None) -> tuple[str | None, dict]:
+        """(Series, D.set_tilt of the set that fits this Model: its Series' Models pooled)."""
+        p = self.set_of(code, key)
+        if not p:
+            return None, {}
+        t = D.set_tilt(p)
+        return D._set_doc(p).get('series'), ({} if t.get('error') else t)
+
     def grid(self, code: str, key: str | None = None) -> dict | None:
         key = key or self.key
         if code not in (self.fitted if key == self.key else self.ofitted):
@@ -359,6 +375,7 @@ def _points_part(run: Run, code: str) -> str:
             table([{'g': 'KEYMARK', **(s.get('keymark') or {})}, {'g': 'Panasonic', **(s.get('pan') or {})},
                    {'g': 'Climate-weighted (EN 14825 average)', **(s.get('weighted_hours') or {})}],
                   [('g', 'Score', None), ('mape', 'MAPE %', 2), ('bias', 'Bias %', 2), ('n', 'Points', 0)]), '']
+    out += tilt_part(run, code)
     traces = []
     for i, (src, sym) in enumerate((('KEYMARK', 'circle'), ('Panasonic', 'diamond'))):
         rs = [r for r in sc if r['source'] == src]
@@ -394,6 +411,33 @@ def _points_part(run: Run, code: str) -> str:
         ('err_elec_pct', 'Electricity error %', 1), ('err_cop_pct', 'COP error %', 1), ('hz', 'Model Hz', 1),
         ('regime', 'Model runs', lambda r: r.get('regime') or r.get('note') or '')]))
     return '\n'.join(out)
+
+
+def _tilt_rows(t: dict, label: str = '') -> list[dict]:
+    rows = []
+    for g in D.TILT_GROUPS:
+        v = t.get(g)
+        if v:
+            rows.append({'g': (label + ' ' if label else '') + g, 'n': v['n'], 'outdoor': v['outdoor'],
+                         'flow': v['flow'], 'r2': v['r2'], **{f'c{i}': x for i, x in enumerate(v['corners'].values())}})
+    return rows
+
+
+TILT_COLS = [('g', 'Points', None), ('n', 'n', 0), ('outdoor', '%/K outdoor', 2), ('flow', '%/K flow', 2),
+             ('r2', 'R²', 2)] + [(f'c{i}', f'at {t:g}/{w:g}', 1) for i, (t, w) in enumerate(D.TILT_CORNERS)]
+
+
+def tilt_part(run: Run, code: str) -> list[str]:
+    """The tilt of the COP error (D.tilt): this Model's points and its Series' pooled, per source group."""
+    rows = _tilt_rows(run.tilt(code), 'This Model:')
+    series, st = run.series_tilt(code)
+    rows += _tilt_rows(st, f'Series {series}:') if series else []
+    if not rows:
+        return []
+    return ['**Tilt.** Does the COP error drift with the outdoor and the water temperature? The COP error % (model '
+            'against table) fitted as a plane over the outdoor and the flow temperature, per source: its slopes in % '
+            'per K, the share of the error\'s variance it explains (R²) and its value at four corners (outdoor / '
+            'flow °C). A good fit has slopes near 0 and corners within a few %.', '', table(rows, TILT_COLS), '']
 
 
 def _params_part(run: Run, code: str) -> str:
@@ -451,10 +495,15 @@ def overview(run: Run, diff: bool) -> str:
     head = [f'# Unit maps per Model: {run.label}', '']
     if run.key.startswith('round:'):
         cur = D.CUR.current() if D.current_round() else {}
-        doc = D.CUR.round_doc(run.key[6:])
-        head += [f'Fit round **{run.key[6:]}** ({doc.get("date", "")}): {doc.get("kind", "")}'
-                 + (f'; the current round since {cur.get("date")}: {cur.get("why")}' if cur.get('round') == run.key[6:]
-                    else '') + '.', '']
+        spec = D.CUR.resolve_spec(run.key[6:])
+        doc, vdoc = D.CUR.round_doc(spec), D.CUR.variant_doc(spec)
+        cur_spec = D.CUR.current_spec() if cur else None
+        what = doc.get('kind', '')
+        if spec != D.CUR.split(spec)[0]:
+            what += f'; variant **{D.CUR.split(spec)[1]}**' + (f': {vdoc.get("note")}' if vdoc.get('note') else '')
+        head += [f'Fit round **{D.CUR.split(spec)[0]}** ({doc.get("date", "")}): {what}'
+                 + (f'; the current round since {cur.get("date")}: {cur.get("why")}' if cur_spec == spec else '')
+                 + '.', '']
     head += [f'{len([m for m in run.models if m in run.fitted])} of the {len(run.models)} Models are fitted in it. Each Model page shows its state, its '
              'frequency limits with their origins, map slices, its public points against the model and the fitted '
              'values. How the model and the fit work, every parameter and the score: '
@@ -480,13 +529,43 @@ def overview(run: Run, diff: bool) -> str:
                 a, b = r[k], _m(o.get(g))
                 r[f'd_{k}'] = round(a - b, 2) if a is not None and b is not None else None
         rows.append(r)
+        t = run.tilt(code) if code in run.fitted else {}
+        for g, k in (('KEYMARK', 'tilt_km'), ('Panasonic', 'tilt_pan')):
+            v = t.get(g)
+            r[k] = f"{v['outdoor']:+.2f} / {v['flow']:+.2f}" if v else ''
     rows.sort(key=lambda r: (r['fitted'] != 'yes', str(r['series']), r['model']))
     cols = [('model', 'Model', None), ('series', 'Series', None), ('state', 'State', None),
             ('fitted', 'Fitted', None), ('keymark', 'KEYMARK %', 2)]
     cols += [('d_keymark', 'Δ', 2)] if run.other else []
     cols += [('pan', 'Panasonic %', 2)] + ([('d_pan', 'Δ', 2)] if run.other else [])
     cols += [('weighted', 'Climate-weighted %', 2)] + ([('d_weighted', 'Δ', 2)] if run.other else [])
-    return '\n'.join(head) + '\n' + table(rows, cols)
+    cols += [('tilt_km', 'KEYMARK tilt %/K out / flow', None), ('tilt_pan', 'Panasonic tilt %/K out / flow', None)]
+    head += ['Tilt: the slopes of the COP error % (model against table) over the outdoor and the flow temperature, '
+             '% per K (a plane fitted per source; near 0 is good); per Series with the trend at four corners below.',
+             '']
+    return '\n'.join(head) + '\n' + table(rows, cols) + '\n' + series_tilt_table(run)
+
+
+def series_tilt_table(run: Run) -> str:
+    """Per Series of the run's source (and of the other source, when there is one): the pooled tilt (D.set_tilt)."""
+    rows = []
+    srcs = [(run.key, run.label)] + ([(run.other, run.olabel)] if run.other else [])
+    for key, label in srcs:
+        if key.startswith('devmap:'):
+            continue
+        for series, p in sorted((D._by_key([key])[0]['sets'] or {}).items()):
+            if not os.path.exists(p):
+                continue
+            t = D.set_tilt(p)
+            if t.get('error'):
+                continue
+            for r in _tilt_rows(t):
+                rows.append({'src': label, 'series': series, **r})
+    if not rows:
+        return ''
+    return ('\n## Tilt per Series\n\nThe COP error % of all the Series\' Models pooled, as a plane over the outdoor '
+            'and the flow temperature, per source ([the tilt](../unit-model.md#tilt)).\n\n'
+            + table(rows, [('src', 'Source', None), ('series', 'Series', None)] + TILT_COLS))
 
 
 def round_diff(run: Run) -> str:
@@ -556,9 +635,11 @@ def stub(out: str) -> None:
 
 
 def previous_round(name: str) -> str | None:
-    rs = sorted(D.list_rounds(), key=lambda r: (r['date'], r['name']))
-    names = [r['name'] for r in rs]
-    i = names.index(name) if name in names else -1
+    """The round before this one (by date, then name), skipping the round's own variants; its bare name."""
+    own = D.CUR.split(name)[0]
+    rs = sorted({(r['date'], D.CUR.split(r['name'])[0]) for r in D.list_rounds()})
+    names = [n for _d, n in rs]
+    i = names.index(own) if own in names else -1
     return names[i - 1] if i > 0 else None
 
 

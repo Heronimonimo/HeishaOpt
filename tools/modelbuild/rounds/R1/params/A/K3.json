@@ -1,0 +1,885 @@
+{
+ "study": "simple_v9d",
+ "seconds": 95.3,
+ "models": [
+  "UDZ03KE5"
+ ],
+ "series": "K3",
+ "base": null,
+ "free": [
+  "fm_UDZ03KE5_c",
+  "fm_UDZ03KE5_m",
+  "fm_UDZ03KE5_w",
+  "ks",
+  "kw",
+  "r0",
+  "t0"
+ ],
+ "opt": {
+  "pmax": false,
+  "skip_low": true,
+  "pin_above": 1.9,
+  "pin_plaus": 1.3,
+  "cool": false,
+  "w_cool": 1.0,
+  "dedupe": true,
+  "pan_nofrost": false,
+  "pin_max": "below",
+  "with25": false,
+  "max_steps": "file",
+  "min_floor": true,
+  "max_ceiling": false,
+  "max_penalty": false,
+  "fit_max_models": [
+   "UDZ03KE5"
+  ],
+  "pin_max_models": [],
+  "w_voleff": 0.0,
+  "pan_flow": "dt5",
+  "cert": false,
+  "cert_nofrost": false,
+  "km_fix": true,
+  "coil_phys": false,
+  "props": "coolprop",
+  "tmin": -99.0
+ },
+ "xref": 5.0,
+ "w_datasheet": 2000.0,
+ "n_points": 53,
+ "cost": 0.98005,
+ "holdout_model": "",
+ "speed": "",
+ "ridge": 0.05,
+ "selection": null,
+ "free_final": [
+  "fm_UDZ03KE5_c",
+  "fm_UDZ03KE5_m",
+  "fm_UDZ03KE5_w",
+  "ks",
+  "kw",
+  "r0",
+  "t0"
+ ],
+ "params": {
+  "fan_tie": 0.0,
+  "dform": 3,
+  "dheat": 1,
+  "b": 3.0,
+  "split": 0.5,
+  "fan_slope": 0.0,
+  "fan_r20": 445.0,
+  "fan_ta": 0.0,
+  "fan_exp": 0.75,
+  "cv_range": [
+   0.01,
+   0.045
+  ],
+  "fw": 3.0,
+  "d": 0.2045,
+  "sc_mode": 1,
+  "_fixed": [
+   "fw",
+   "d"
+  ],
+  "cv": 0.045,
+  "e0": 0.8341878284570912,
+  "e1": 0.2306212915427788,
+  "g": 0.27072957381996793,
+  "ks": 1.7123021826167393e-09,
+  "r0": 2.0,
+  "kw": 0.05879676975191992,
+  "t0": -0.27068160468571406,
+  "fm_UDZ03KE5_c": 58.7162200660435,
+  "fm_UDZ03KE5_m": 52.9494807740801,
+  "fm_UDZ03KE5_w": 36.87693349663483
+ },
+ "scores": {
+  "all": {
+   "n": 53,
+   "mape": 9.13,
+   "bias": -2.35
+  },
+  "kmax": {
+   "n": 13,
+   "mape": 10.82,
+   "bias": -8.11
+  },
+  "air<=-7": {
+   "n": 25,
+   "mape": 9.02,
+   "bias": -6.05
+  },
+  "UDZ03KE5": {
+   "n": 53,
+   "mape": 9.13,
+   "bias": -2.35
+  },
+  "UDZ03KE5:kmax": {
+   "n": 13,
+   "mape": 10.82,
+   "bias": -8.11
+  },
+  "fitted": {
+   "n": 53,
+   "mape": 9.13,
+   "bias": -2.35
+  },
+  "pan": {
+   "n": 11,
+   "mape": 4.4,
+   "bias": 0.72
+  },
+  "UDZ03KE5:pan": {
+   "n": 11,
+   "mape": 4.4,
+   "bias": 0.72
+  },
+  "air-7..2": {
+   "n": 11,
+   "mape": 11.04,
+   "bias": -4.58
+  },
+  "air>2": {
+   "n": 17,
+   "mape": 8.05,
+   "bias": 4.53
+  },
+  "kmod": {
+   "n": 18,
+   "mape": 7.86,
+   "bias": -3.31
+  },
+  "UDZ03KE5:kmod": {
+   "n": 18,
+   "mape": 7.86,
+   "bias": -3.31
+  },
+  "kmin": {
+   "n": 11,
+   "mape": 13.92,
+   "bias": 2.94
+  },
+  "UDZ03KE5:kmin": {
+   "n": 11,
+   "mape": 13.92,
+   "bias": 2.94
+  },
+  "atcap": {
+   "n": 1,
+   "mape": 16.72,
+   "bias": 16.72
+  },
+  "UDZ03KE5:atcap": {
+   "n": 1,
+   "mape": 16.72,
+   "bias": 16.72
+  }
+ },
+ "unsolved": 0,
+ "at_current_cap": {},
+ "min_load_heat": {
+  "max:UDZ03KE5": {
+   "n": 13,
+   "mape": 6.53,
+   "bias": -0.94
+  },
+  "max:all": {
+   "n": 13,
+   "mape": 6.53,
+   "bias": -0.94
+  },
+  "floor:UDZ03KE5": {
+   "n": 1,
+   "mape": 0.2,
+   "bias": 0.2
+  },
+  "floor:all": {
+   "n": 1,
+   "mape": 0.2,
+   "bias": 0.2
+  },
+  "UDZ03KE5": {
+   "n": 11,
+   "mape": 13.76,
+   "bias": 5.75
+  },
+  "all": {
+   "n": 11,
+   "mape": 13.76,
+   "bias": 5.75
+  }
+ },
+ "atcap_hz": {
+  "UDZ03KE5": {
+   "c": [
+    [
+     -22.0,
+     35.0,
+     58.7,
+     58.5,
+     16.7
+    ]
+   ]
+  }
+ },
+ "over_current_limit": {},
+ "at_min_floor": {
+  "UDZ03KE5": {
+   "n": 1,
+   "kmod": 1
+  }
+ },
+ "at_max_ceiling": {},
+ "solved_hz": {
+  "UDZ03KE5:pan": [
+   39.2,
+   54.3,
+   71.2
+  ],
+  "UDZ03KE5:kmod": [
+   20.5,
+   34.0,
+   86.0
+  ]
+ },
+ "datasheet": null,
+ "vol_eff_check": {
+  "ratio": 6.75,
+  "model": {
+   "30.0": 0.808,
+   "60.0": 0.808,
+   "90.0": 0.808
+  },
+  "map": {
+   "30.0": 0.87,
+   "60.0": 0.85,
+   "90.0": 0.87
+  },
+  "band": [
+   0.86,
+   0.88
+  ],
+  "in_band": false,
+  "source": "GMCC KTN150D42UFZ (R32 rotary) map: Te -10 / Tc 60 C, 30/60/90 Hz: 0.87/0.85/0.87"
+ },
+ "climate_scores": {
+  "hours": {
+   "UDZ03KE5": {
+    "n": 53,
+    "n_out": 14,
+    "mape": 8.7,
+    "bias": -0.35
+   },
+   "UDZ03KE5:keymark": {
+    "n": 30,
+    "n_out": 6,
+    "mape": 11.07,
+    "bias": -0.39
+   },
+   "UDZ03KE5:pan": {
+    "n": 23,
+    "n_out": 8,
+    "mape": 5.73,
+    "bias": -0.3
+   },
+   "all": {
+    "n": 53,
+    "n_out": 14,
+    "mape": 8.7,
+    "bias": -0.35
+   },
+   "keymark": {
+    "n": 30,
+    "n_out": 6,
+    "mape": 11.07,
+    "bias": -0.39
+   },
+   "pan": {
+    "n": 23,
+    "n_out": 8,
+    "mape": 5.73,
+    "bias": -0.3
+   }
+  },
+  "energy": {
+   "UDZ03KE5": {
+    "n": 53,
+    "n_out": 14,
+    "mape": 8.88,
+    "bias": -1.83
+   },
+   "UDZ03KE5:keymark": {
+    "n": 30,
+    "n_out": 6,
+    "mape": 11.91,
+    "bias": -3.6
+   },
+   "UDZ03KE5:pan": {
+    "n": 23,
+    "n_out": 8,
+    "mape": 5.59,
+    "bias": 0.09
+   },
+   "all": {
+    "n": 53,
+    "n_out": 14,
+    "mape": 8.88,
+    "bias": -1.83
+   },
+   "keymark": {
+    "n": 30,
+    "n_out": 6,
+    "mape": 11.91,
+    "bias": -3.6
+   },
+   "pan": {
+    "n": 23,
+    "n_out": 8,
+    "mape": 5.59,
+    "bias": 0.09
+   }
+  },
+  "climate": "average"
+ },
+ "points": [
+  {
+   "model": "UDZ03KE5",
+   "src": "kmax",
+   "ta": -20.0,
+   "tw": 25.0,
+   "q": 2.5,
+   "p": 1.11,
+   "p_model": 0.8436,
+   "hz_model": 58.72
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "kmax",
+   "ta": -20.0,
+   "tw": 35.0,
+   "q": 2.52,
+   "p": 1.31,
+   "p_model": 1.2146,
+   "hz_model": 58.72
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "kmax",
+   "ta": -20.0,
+   "tw": 45.0,
+   "q": 2.24,
+   "p": 1.59,
+   "p_model": 1.5443,
+   "hz_model": 47.12
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "kmax",
+   "ta": -20.0,
+   "tw": 55.0,
+   "q": 2.12,
+   "p": 1.8,
+   "p_model": 1.6859,
+   "hz_model": 35.52
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "kmax",
+   "ta": -15.0,
+   "tw": 25.0,
+   "q": 3.0,
+   "p": 1.14,
+   "p_model": 0.8105,
+   "hz_model": 58.72
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "pan",
+   "ta": -15.0,
+   "tw": 35.0,
+   "q": 3.2,
+   "p": 1.37,
+   "p_model": 1.3696,
+   "hz_model": 71.21
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "kmax",
+   "ta": -15.0,
+   "tw": 45.0,
+   "q": 3.0,
+   "p": 1.62,
+   "p_model": 1.358,
+   "hz_model": 50.06
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "kmax",
+   "ta": -15.0,
+   "tw": 55.0,
+   "q": 2.75,
+   "p": 1.92,
+   "p_model": 1.8237,
+   "hz_model": 41.4
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "kmax",
+   "ta": -7.0,
+   "tw": 25.0,
+   "q": 2.99,
+   "p": 0.91,
+   "p_model": 0.779,
+   "hz_model": 58.72
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 35.0,
+   "q": 3.3,
+   "p": 1.18,
+   "p_model": 1.1426,
+   "hz_model": 64.99
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 45.0,
+   "q": 3.25,
+   "p": 1.47,
+   "p_model": 1.42,
+   "hz_model": 60.88
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "pan",
+   "ta": -7.0,
+   "tw": 55.0,
+   "q": 3.2,
+   "p": 1.79,
+   "p_model": 1.749,
+   "hz_model": 54.26
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "kmax",
+   "ta": -7.0,
+   "tw": 60.0,
+   "q": 3.0,
+   "p": 1.88,
+   "p_model": 1.8973,
+   "hz_model": 48.82
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "kmax",
+   "ta": 2.0,
+   "tw": 25.0,
+   "q": 2.92,
+   "p": 0.69,
+   "p_model": 0.6776,
+   "hz_model": 52.95
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 35.0,
+   "q": 3.2,
+   "p": 0.88,
+   "p_model": 0.9718,
+   "hz_model": 57.92
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 45.0,
+   "q": 3.2,
+   "p": 1.13,
+   "p_model": 1.211,
+   "hz_model": 56.2
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 55.0,
+   "q": 3.2,
+   "p": 1.46,
+   "p_model": 1.4857,
+   "hz_model": 53.38
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "pan",
+   "ta": 2.0,
+   "tw": 60.0,
+   "q": 3.15,
+   "p": 1.67,
+   "p_model": 1.589,
+   "hz_model": 49.97
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "kmax",
+   "ta": 7.0,
+   "tw": 25.0,
+   "q": 3.09,
+   "p": 0.49,
+   "p_model": 0.4541,
+   "hz_model": 36.88
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 35.0,
+   "q": 3.2,
+   "p": 0.5846435830972552,
+   "p_model": 0.6363,
+   "hz_model": 39.16
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 45.0,
+   "q": 3.2,
+   "p": 0.84,
+   "p_model": 0.8351,
+   "hz_model": 40.01
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "pan",
+   "ta": 7.0,
+   "tw": 55.0,
+   "q": 3.2,
+   "p": 1.1246435830972552,
+   "p_model": 1.0581,
+   "hz_model": 39.66
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "kmax",
+   "ta": 7.0,
+   "tw": 60.0,
+   "q": 2.95,
+   "p": 1.22,
+   "p_model": 1.1106,
+   "hz_model": 36.88
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "kmod",
+   "ta": -7.0,
+   "tw": 34.0,
+   "q": 3.5,
+   "p": 1.2346435830972553,
+   "p_model": 1.1989,
+   "hz_model": 69.56
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "kmod",
+   "ta": 2.0,
+   "tw": 30.0,
+   "q": 2.0,
+   "p": 0.3737435830972552,
+   "p_model": 0.413,
+   "hz_model": 28.77
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "kmod",
+   "ta": 7.0,
+   "tw": 27.0,
+   "q": 1.4,
+   "p": 0.1905435830972552,
+   "p_model": 0.2007,
+   "hz_model": 15.5
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "kmin",
+   "ta": 12.0,
+   "tw": 24.0,
+   "q": 1.55,
+   "p": 0.1478435830972552,
+   "p_model": 0.1712,
+   "hz_model": 15.5
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "kmod",
+   "ta": -10.0,
+   "tw": 35.0,
+   "q": 3.95,
+   "p": 1.5038435830972554,
+   "p_model": 1.596,
+   "hz_model": 86.01
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "kmod",
+   "ta": -7.0,
+   "tw": 52.0,
+   "q": 2.6,
+   "p": 1.1773435830972554,
+   "p_model": 1.2686,
+   "hz_model": 44.67
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "kmod",
+   "ta": 2.0,
+   "tw": 42.0,
+   "q": 1.6,
+   "p": 0.4524435830972552,
+   "p_model": 0.4191,
+   "hz_model": 21.51
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "kmin",
+   "ta": 7.0,
+   "tw": 36.0,
+   "q": 1.1,
+   "p": 0.23294358309725519,
+   "p_model": 0.2569,
+   "hz_model": 15.5
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "kmin",
+   "ta": 12.0,
+   "tw": 30.0,
+   "q": 1.4,
+   "p": 0.1855435830972552,
+   "p_model": 0.2103,
+   "hz_model": 15.5
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "kmod",
+   "ta": -10.0,
+   "tw": 55.0,
+   "q": 2.9,
+   "p": 1.7316435830972554,
+   "p_model": 1.7362,
+   "hz_model": 50.34
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "kmod",
+   "ta": -7.0,
+   "tw": 30.0,
+   "q": 1.8,
+   "p": 0.5367435830972552,
+   "p_model": 0.4771,
+   "hz_model": 32.26
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "kmin",
+   "ta": 2.0,
+   "tw": 27.0,
+   "q": 1.75,
+   "p": 0.3231435830972552,
+   "p_model": 0.2073,
+   "hz_model": 15.5
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "kmin",
+   "ta": 7.0,
+   "tw": 25.0,
+   "q": 1.3,
+   "p": 0.1703435830972552,
+   "p_model": 0.1884,
+   "hz_model": 15.5
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "kmin",
+   "ta": 12.0,
+   "tw": 24.0,
+   "q": 1.55,
+   "p": 0.15684358309725518,
+   "p_model": 0.1712,
+   "hz_model": 15.5
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "kmax",
+   "ta": -22.0,
+   "tw": 35.0,
+   "q": 2.0,
+   "p": 1.0896435830972553,
+   "p_model": 1.2718,
+   "hz_model": 58.72
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "kmod",
+   "ta": -20.0,
+   "tw": 34.14,
+   "q": 2.84,
+   "p": 1.5624435830972554,
+   "p_model": 1.3903,
+   "hz_model": 68.14
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "kmod",
+   "ta": -15.0,
+   "tw": 32.0,
+   "q": 2.4,
+   "p": 1.0326435830972553,
+   "p_model": 0.9087,
+   "hz_model": 53.88
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "kmod",
+   "ta": -7.0,
+   "tw": 44.0,
+   "q": 1.21,
+   "p": 0.5448435830972552,
+   "p_model": 0.4405,
+   "hz_model": 20.48
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "kmin",
+   "ta": 2.0,
+   "tw": 37.0,
+   "q": 1.41,
+   "p": 0.3557435830972552,
+   "p_model": 0.2685,
+   "hz_model": 15.5
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "kmin",
+   "ta": 7.0,
+   "tw": 32.0,
+   "q": 1.19,
+   "p": 0.2202435830972552,
+   "p_model": 0.2312,
+   "hz_model": 15.5
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "kmin",
+   "ta": 12.0,
+   "tw": 28.0,
+   "q": 1.51,
+   "p": 0.18334358309725518,
+   "p_model": 0.1973,
+   "hz_model": 15.5
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "kmod",
+   "ta": -22.0,
+   "tw": 55.0,
+   "q": 1.96,
+   "p": 1.8513435830972553,
+   "p_model": 1.5121,
+   "hz_model": 33.97
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "kmod",
+   "ta": -20.0,
+   "tw": 53.29,
+   "q": 1.84,
+   "p": 1.3375435830972553,
+   "p_model": 1.3896,
+   "hz_model": 28.92
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "kmod",
+   "ta": -15.0,
+   "tw": 49.0,
+   "q": 1.66,
+   "p": 0.9278435830972552,
+   "p_model": 0.9413,
+   "hz_model": 31.23
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "kmod",
+   "ta": 2.0,
+   "tw": 35.0,
+   "q": 3.95,
+   "p": 1.2386435830972553,
+   "p_model": 1.3083,
+   "hz_model": 75.75
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "kmod",
+   "ta": 7.0,
+   "tw": 31.0,
+   "q": 2.6,
+   "p": 0.4481435830972552,
+   "p_model": 0.4467,
+   "hz_model": 30.73
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "kmin",
+   "ta": 12.0,
+   "tw": 26.0,
+   "q": 1.5,
+   "p": 0.1642435830972552,
+   "p_model": 0.1841,
+   "hz_model": 15.5
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "kmod",
+   "ta": 2.0,
+   "tw": 55.0,
+   "q": 3.9,
+   "p": 2.151343583097255,
+   "p_model": 1.9033,
+   "hz_model": 66.79
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "kmod",
+   "ta": 7.0,
+   "tw": 46.0,
+   "q": 2.52,
+   "p": 0.6945435830972552,
+   "p_model": 0.6475,
+   "hz_model": 30.44
+  },
+  {
+   "model": "UDZ03KE5",
+   "src": "kmin",
+   "ta": 12.0,
+   "tw": 34.0,
+   "q": 1.4,
+   "p": 0.2179435830972552,
+   "p_model": 0.2372,
+   "hz_model": 15.5
+  }
+ ],
+ "props_cache_check": {
+  "max_score_diff": 0.0,
+  "all_exact": {
+   "n": 53,
+   "mape": 9.13,
+   "bias": -2.35
+  },
+  "ok": true
+ }
+}

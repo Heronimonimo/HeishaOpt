@@ -422,9 +422,19 @@ $$
 
 per all, KEYMARK, Panasonic, per Model and per Model and group. The [unit pages](models/index.md) show these scores per Model.
 
+### The tilt {#tilt}
+
+A low MAPE can hide an error that drifts across the table: too good at one corner, too poor at the opposite one. The **tilt** (`unit_pages/data.py` `tilt`) fits the COP error of each point, $e_i = 100 \cdot (\text{COP}_i / \text{COP}_i^{obs} - 1)$ (model against table, the COP as printed), as a plane over the outdoor and the flow temperature, by least squares, separately for the KEYMARK and the Panasonic points:
+
+$$
+e \approx c + a \cdot T_a + w \cdot T_w
+$$
+
+It reports the slopes $a$ and $w$ (% per K), $R^2$ (the share of the error's variance the plane explains) and the plane's value at four corners: −15/55, −7/35, 7/55 and 12/35 °C (outdoor / flow). Near-zero slopes and corners within a few % mean no systematic drift. The unit pages show it per Model and per Series (all the Series' Models pooled) next to the scores.
+
 ### Recipes and rounds {#rounds}
 
-- A **Recipe** is how a Series is fitted: its sources, free parameters, bounds and options. ADR-0011 puts one shared recipe with per-Series overrides in `tools/modelbuild/config/recipes.yaml`; that file does not exist yet. Today a Series' recipe is the flag line of its fit job (for R0 the study rounds' `studies/rounds/*.yaml`; for a new Series `config/round_templates/new_series.yaml`), and the options it ran with are stored in each set's `opt`.
-- A **Fit round** lives in `tools/modelbuild/rounds/<ROUND>/`: `round.yaml` lists one parameter set per Series (`params/<SERIES>.json`, as `model.py` writes it: `models`, `opt`, `free_final`, `params`, the scores) and the round's Fitted maxima (`fitted_max`). R0 was assembled without refitting from the 13 sets current before ADR-0011.
+- A **Recipe** is how a Series is fitted: its sources, free and fixed parameters, bounds, which maxima are fitted, options, weights and search. The recipes are named in [`config/recipes.yaml`](https://github.com/Heronimonimo/HeishaOpt/blob/dev/tools/modelbuild/config/recipes.yaml) (ADR-0011 decision 6): `shared`, one recipe for every Series, whose per-Series overrides each name the hardware feature behind them; the recipes the R0 sets were made with (`r0_j`, `r0_l`, `r0_fitmax`, `r0_keymark`); and small study recipes (`tilt_*`) composed onto another with `+`. `python -m tools.modelbuild.recipes <spec> <SERIES>` prints the fit's flag line; the options a set ran with are also stored in its `opt`.
+- A **Fit round** lives in `tools/modelbuild/rounds/<ROUND>/`: `round.yaml` lists one parameter set per Series (`params/<SERIES>.json`, as `model.py` writes it: `models`, `opt`, `free_final`, `params`, the scores) and the round's Fitted maxima (`fitted_max`). R0 was assembled without refitting from the 13 sets current before ADR-0011. A round may hold **variants** instead (R1: `A`, the shared recipe; `B`, the per-Series recipes; partial variants for studies of one Series): each with its sets (`params/<VARIANT>/<SERIES>.json`, each naming its recipe and flag line) and its Fitted maxima, named `R1/A`; one full variant is kept.
 - The **Current round** is named in `tools/modelbuild/config/current_round.yaml` (today R0). Accepting a round is the owner's decision, one line in a commit.
 - A map is built only from the Current round: its parameter set with the options it was fitted with (`opt`), and the limits as `limits.resolve` gives them with the round's Fitted maxima. Studies (`studies/`) are never current and never the source of a map.

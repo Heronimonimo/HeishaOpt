@@ -8,8 +8,10 @@ from tools.modelbuild import current as CUR
 
 # sources: every round, the current one marked, then the study sets
 rounds, studies = D.list_rounds(), D.list_studies()
-assert [r["name"] for r in rounds] == sorted(n for n in os.listdir(CUR.ROUNDS)
-                                             if os.path.exists(os.path.join(CUR.ROUNDS, n, "round.yaml")))
+dirs = sorted(n for n in os.listdir(CUR.ROUNDS) if os.path.exists(os.path.join(CUR.ROUNDS, n, "round.yaml")))
+assert [r["name"] for r in rounds] == [x for n in dirs for x in ([n] + [f"{n}/{v}" for v in CUR.variants(n)])]
+for r in rounds:                                                 # a round with variants: its name, then each variant
+    assert r["sets"] == CUR.sets(r["name"]) and (("/" in r["name"]) == ("partial" in r))
 cur = CUR.current()["round"]
 assert [r["name"] for r in rounds if r["current"]] == [cur] and rounds[[r["name"] for r in rounds].index(cur)]["label"].endswith("(current)")
 r0 = next(r for r in rounds if r["name"] == "R0")
@@ -53,5 +55,22 @@ b = {x["param"]: (x["lo"], x["hi"]) for x in prm}
 assert b["r0"] == (2.0, 4.5) and b["ks"] == (0.0, 0.5) and b["fs_MDC07J3E5"] == (0.7, 1.8), b
 assert D.bound_flag(4.5, 2.0, 4.5) == "at upper" and D.bound_flag(2.04, 2.0, 4.5) == "near lower"
 assert D.bound_flag(3.0, 2.0, 4.5) == "" and D.bound_flag(1.0, None, None) == ""
+
+# the tilt: a plane through the COP error over outdoor and flow, per source; exact on a synthetic plane
+syn = [{"source": "KEYMARK", "outdoor_c": t, "flow_c": w, "err_cop_pct": 1.0 + 0.5 * t - 0.25 * w}
+       for t in (-15, -7, 2, 7, 12) for w in (35, 45, 55)]
+syn += [{"source": "Panasonic", "outdoor_c": 7, "flow_c": 35, "err_cop_pct": 3.0}] * 3     # too few: left out
+tl = D.tilt(syn)
+assert set(tl) == {"KEYMARK"} and tl["KEYMARK"]["outdoor"] == 0.5 and tl["KEYMARK"]["flow"] == -0.25, tl
+assert tl["KEYMARK"]["r2"] == 1.0 and tl["KEYMARK"]["corners"]["-15/55"] == round(1 - 7.5 - 13.75, 3), tl
+assert D.tilt_fit([(7, 35)] * 5, [1, 2, 3, 4, 5]) is None                     # no spread: no plane
+# R0's J and L, Series pooled: the owner's reference numbers (16 Dec 2026)
+tj, tlr = D.set_tilt(r0["sets"]["J"], cache_dir=tmp), D.set_tilt(r0["sets"]["L"], cache_dir=tmp)
+assert (round(tj["KEYMARK"]["outdoor"], 2), round(tj["KEYMARK"]["flow"], 2)) == (0.35, 0.32), tj
+assert round(tj["KEYMARK"]["corners"]["7/55"], 1) == 9.8, tj
+assert (round(tlr["Panasonic"]["outdoor"], 2), round(tlr["Panasonic"]["flow"], 2)) == (0.39, -0.59), tlr
+assert round(tlr["Panasonic"]["corners"]["12/35"], 1) == 15.6 and round(tlr["KEYMARK"]["corners"]["-15/55"], 1) == -9.5
+mt, prob = D.model_tilt("WDG07LE5", "round:R0", cache_dir=tmp)
+assert prob is None and set(mt) == {"KEYMARK", "Panasonic"}
 
 print(f"unit pages data ok (2 Models scored in {dt:.1f} s)")

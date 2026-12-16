@@ -122,6 +122,25 @@ current round, checks every round, writes a round's fitted maxima. Partial or ex
    two sets as `studies/params/<name>_kmA.json` / `_kmB.json` and validate on the Series' public units (one
    `validate_oem` job per Model and set, as SVA19V). After that the Models join a map round.
 
+## Recipes and Fit-round variants (ADR-0011)
+
+- **Recipes** (`config/recipes.yaml`, `recipes.py`): named recipes, each the sources, free and fixed parameters,
+  bounds, fitted maxima (`fit_max`), options, weights and search of a fit; per-Series `overrides` must name their
+  `hardware` feature. `shared` is the one recipe for every Series (R1 variant A), `shared2` its revision after R1/A
+  (kw and t0 only with a fitted maximum, the T-CAPs without one); `r0_j`, `r0_l`, `r0_fitmax`, `r0_keymark` are the
+  recipes the R0 sets were made with (variant B); `tilt_*` are study options composed with `+` (`r0_l+tilt_bsplit`).
+  The `models:` block lists each Series' Fittable Models (the reference first).
+  `python -m tools.modelbuild.recipes <spec> <SERIES>` prints the flag line for
+  `python -m tools.modelbuild.cycle_model.model <SERIES> --name <set> <flags>`; `--check` validates the file.
+- **Variants**: a round's `round.yaml` may hold `variants:` (each with its `sets`, every set naming its `recipe` and
+  `flags`, and its `fitted_max`; `partial: true` for a study of some Series), stored as
+  `rounds/<ROUND>/params/<VARIANT>/<SERIES>.json`. A variant is named `R1/A`; `current.py`, `limits.py`, the map
+  build's `--round` and the unit pages take that spec (`--compare R0 R1/B`). `python -m tools.modelbuild.current
+  --fitted-max R1/A` writes a variant's fitted maxima; `--check` checks every round and variant.
+- **Tilt** (`unit_pages/data.py` `tilt`, `set_tilt`): the COP error % fitted as a plane over the outdoor and the flow
+  temperature per source, its slopes in % per K and its value at −15/55, −7/35, 7/55 and 12/35 °C; on the unit pages
+  (Points vs model, and per Series in the overview).
+
 ## Frequency limits: verified, proposed, fitted (ADR-0011)
 
 - **Verified limits** live in the Model file only: `frequency_limits` rows on the Series grid and
