@@ -31,15 +31,15 @@ setting's explanation behind its (i):
 
 | Fold-out (order) | Settings |
 |---|---|
-| Mode (open) | `mode` (also in the top bar) |
+| Mode (open) | `mode` (also in the top bar); the action *Plan again now* |
 | Comfort (open) | `target_temp`, `soft_band`, `hard_band`, `night_reduction`, `day_start`, `night_start`, `night_transition_min` |
 | Costs and tariff | read-only (setup): `tariff` and its `tariff_*` values, `price_incl`, `markup`, `energy_tax`, `vat`, `price_forecast` |
 | Power limits | `power_limit`, `power_limit_plan`, the Power limit schedules (edited here) |
 | Steering (mode on) | `control_target`, `control_curve`, `control_hp_off`, `control_pump`, `control_heater` |
 | Second heat source | `hybrid_available`, `hybrid_gas_price`; read-only (setup): `hybrid` and the other `hybrid_*` values |
 | Sources and sensors | read-only (setup): the sources, the HeishaMon device and address, `hp_model`, the Other heat sources |
-| Learned values | the `p_*` values (a manual override) |
-| Advanced | `flow_min`, `flow_max`, `target_low`, `fallback_target`, `min_on`, `min_off`, `pump_min_flow`, `pump_dt_k`, `heater_kw`, `use_alt`, `control_alt`, `alt_offset_k`, `alt_slope` (with the defrost guard), `fit_days`, `fit_auto_apply`, `correct_water_temps`; *HeishaMon*: check and turn on HeishaMon's setup, install HeishaOpt's rules (each after a confirmation); the panel's own *Hide the panel* |
+| Learned values | the actions *Busy with* (status), *Learn now*, *Use the learned values*; the `p_*` values (a manual override) |
+| Advanced | `flow_min`, `flow_max`, `target_low`, `fallback_target`, `min_on`, `min_off`, `pump_min_flow`, `pump_dt_k`, the action *Calibrate the pump*, `heater_kw`, `use_alt`, `control_alt`, `alt_offset_k`, `alt_slope` (with the defrost guard), `fit_days`, `fit_auto_apply`, `correct_water_temps`; *HeishaMon*: check and turn on HeishaMon's setup, install HeishaOpt's rules (each after a confirmation); the panel's own *Hide the panel* |
 
 There are no hot-water settings. The Group column in the tables below is the approved grouping of the flows and entities.
 

@@ -69,7 +69,7 @@ pump curve was measured with the compressor off; the pipes and water are the sam
    meter with watt resolution, such as an S0 kWh meter on the heat pump. HeishaMon's own consumption in 200 W
    steps is too coarse; without a usable power curve the duty is chosen for a fixed ΔT instead (*Pump: ΔT to aim
    for*, default 3.2 K).
-2. **Press *Calibrate the pump*** (mode `on`). The calibration waits for a moment when the compressor is off and the
+2. **Press *Calibrate the pump*** (the panel's Settings → Advanced → Pump; mode `on`). The calibration waits for a moment when the compressor is off and the
    plan keeps it off for the whole calibration plus 5 minutes. It then steps the max pump duty through 10 values
    around your own (from 20 below to 16 above, in steps of 4). Where the Model's duty floor is known (J and L: 80; a lower
    duty runs as 80: the J measured above, the L from the owners' Leisha User Sheet) the 10 values start at the floor
