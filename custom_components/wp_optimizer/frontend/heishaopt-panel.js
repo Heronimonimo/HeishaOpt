@@ -1348,7 +1348,7 @@
     pg.append(h('div', { class: 'grid2' }, p.xyCard(HEAT_CURVE), p.xyCard(WATER_LOOP)));
     pg.append(h('div', { class: 'grid2' }, p.xyCard(FREQ_LIMITS), p.xyCard(COP_SCATTER)));
     pg.append(h('div', { class: 'grid2' }, p.xyCard(MODEL_CHECK), p.xyCard(MODEL_ERROR)));
-    const pump = p.xyCard(PUMP_CURVE); pump.append(p.text(() => pumpCal(p) ? '' : NO_PUMP_CAL, 'note nopumpcal'));
+    const pump = p.xyCard(PUMP_CURVE); pump.append(p.text(() => pumpCal(p) ? '' : NO_PUMP_CAL, 'derived nopumpcal'));
     pg.append(h('div', { class: 'grid2' }, pump));
     pg.append(h('div', { class: 'note' }, 'Learn now and the other actions: Settings → Learned values.'));
   }
