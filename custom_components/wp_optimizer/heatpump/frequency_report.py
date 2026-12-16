@@ -9,11 +9,13 @@ whole running heating hours (the hour's lowest frequency ≥ min_run_hz: no stop
 of the outdoor reading left out), per 1 °C of the unit's OWN outdoor reading (it limits by what it reads) the lowest
 and highest hourly mean frequency and how many hours lay within near_hz of them (a level held for hours is a limit; a
 single hour may be demand). A defrost lasts minutes, so it barely moves an hourly mean. Only these aggregates, the
-Model and the HeishaOpt version go into the prefilled GitHub issue (form frequency_report.yml); the user reviews and
-submits it on GitHub, nothing is sent automatically. Pure Python except the part's fetch."""
+unit (the Model; for an unsupported one HeishaMon's model string and the unit codes in it) and the HeishaOpt version
+go into the prefilled GitHub issue (form frequency_report.yml); the user reviews and submits it on GitHub, nothing is
+sent automatically. Pure Python except the part's fetch."""
 from __future__ import annotations
 
 import logging
+import re
 from urllib.parse import urlencode
 
 from ..config import CFG
@@ -74,12 +76,37 @@ def hourly_limits(rows: list[dict], min_run_hz: float, dhw_kw: float = DHW_KW,
     return {"bins": out, "hours": len(used), "period": (min(used), max(used)) if used else None}
 
 
+_UNIT = re.compile(r"^(?:(?:WH|KIT)-)?[A-Z]{2,4}\d{2,4}[A-Z0-9]{1,6}$")
+
+
+def unit_codes(raw: str | None) -> list[str]:
+    """The Panasonic unit codes in HeishaMon's model string (TOP92 label, e.g. "WH-SXC09H3E5 9 1ph T-CAP" or
+    "WH-UD09JE5 / WH-SDC0709J3E5"): what tells the maintainer the unit when HeishaOpt has no Model for it. The
+    10-byte signature has none (it goes into the report as it is)."""
+    out: list[str] = []
+    for w in re.split(r"[\s/,;()]+", str(raw or "").upper()):
+        if _UNIT.match(w) and w not in out:
+            out.append(w)
+    return out[:4]
+
+
 def report(model_code: str | None, version: str | None, res: dict, period_dates: tuple[str, str] | None,
-           signature: str | None = None) -> dict:
-    return {"heishaopt_frequency_report": FORMAT, "model": model_code or "unknown", "top92": signature,
+           signature: str | None = None, hp_model_setting: str | None = None) -> dict:
+    """The report's fields. For a Model HeishaOpt does not know (no manifest entry: model None) what IS known names
+    the unit: HeishaMon's model string (top92: the 10 bytes or its label), the unit codes in it and a Model chosen by
+    hand in the setup (not auto / none)."""
+    hand = hp_model_setting if hp_model_setting not in (None, "", "auto", "none") else None
+    return {"heishaopt_frequency_report": FORMAT, "model": model_code or None, "top92": signature,
+            "unit_codes": unit_codes(signature), "hp_model_setting": hand,
             "heishaopt_version": version or "unknown",
             "period": list(period_dates) if period_dates else None, "running_hours": res.get("hours", 0),
             "bins": res.get("bins") or []}
+
+
+def title(rep: dict) -> str:
+    """The issue title: the Model, else the first unit code HeishaMon reports, else its model string."""
+    name = rep.get("model") or (rep.get("unit_codes") or [None])[0] or rep.get("hp_model_setting") or rep.get("top92")
+    return "Frequency report: " + (str(name)[:40] if name else "unknown Model")
 
 
 def to_yaml(rep: dict) -> str:
@@ -91,7 +118,11 @@ def to_yaml(rep: dict) -> str:
             return '"' + x.replace('"', "'") + '"'
         return f"{x:g}" if isinstance(x, float) else str(x)
     lines = [f"heishaopt_frequency_report: {rep['heishaopt_frequency_report']}", f"model: {v(rep['model'])}",
-             f"top92: {v(rep.get('top92'))}", f"heishaopt_version: {v(rep['heishaopt_version'])}",
+             f"top92: {v(rep.get('top92'))}",
+             "unit_codes: [" + ", ".join(v(u) for u in rep.get("unit_codes") or []) + "]"]
+    if rep.get("hp_model_setting"):
+        lines.append(f"hp_model_setting: {v(rep['hp_model_setting'])}")
+    lines += [f"heishaopt_version: {v(rep['heishaopt_version'])}",
              "period: " + ("[" + ", ".join(v(p) for p in rep["period"]) + "]" if rep.get("period") else "null"),
              f"running_hours: {rep['running_hours']}",
              "# per 1 C of the unit's own outdoor reading: [outdoor_c, hours, min_hz, max_hz, near_min_hours, "
@@ -103,11 +134,22 @@ def to_yaml(rep: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+MAX_URL = 8000      # GitHub refuses longer /issues/new links (~8 KB); one line per 1 °C stays far below it
+
+
 def issue_url(rep: dict) -> str:
-    body = "```yaml\n" + to_yaml(rep) + "```"
-    q = urlencode({"template": "frequency_report.yml", "labels": "frequency-report",
-                   "title": f"Frequency report: {rep.get('model') or 'unknown'}", "report": body})
-    return f"{REPO}/issues/new?{q}"
+    """The prefilled issue (form frequency_report.yml, field `report`). Over MAX_URL (cannot happen with one line per
+    1 °C, a defence) the bins with the fewest hours are dropped first, so the link still opens."""
+    rep = dict(rep)
+    while True:
+        body = "```yaml\n" + to_yaml(rep) + "```"
+        q = urlencode({"template": "frequency_report.yml", "labels": "frequency-report", "title": title(rep),
+                       "report": body})
+        url = f"{REPO}/issues/new?{q}"
+        if len(url) <= MAX_URL or not rep["bins"]:
+            return url
+        drop = min(rep["bins"], key=lambda b: b["hours"])
+        rep["bins"] = [b for b in rep["bins"] if b is not drop]
 
 
 # ------------------------------------------------------------------------------------------------ the coordinator part
@@ -194,8 +236,11 @@ class FrequencyReport(Part):
         out = {**st, "model": getattr(self.coord.local_fit, "model_code", None), "hours": res.get("hours", 0), "min_hours": MIN_HOURS,
                "missing": res.get("missing"), "error": res.get("error"), "ready": self._freq_report is not None,
                "url": None, "bins": len(res.get("bins") or [])}
+        raw = self._model_raw()
+        out["top92"], out["units"] = raw, unit_codes(raw)    # the panel names the unit by these when no Model is known
         if st["state"] != SUPPORTED and res.get("hours", 0) >= MIN_HOURS:
-            rep = report(out["model"], _integration_version(), res, res.get("period_dates"), self._model_raw())
+            rep = report(out["model"], _integration_version(), res, res.get("period_dates"), raw,
+                         self.settings.get("hp_model"))
             out["url"] = issue_url(rep)
             out["yaml"] = to_yaml(rep)
         return out

@@ -267,6 +267,18 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   p._onHass(true); await sleep(200);
   const ban = root.querySelector('.banner.error');
   check(ban && /Heat pump error H62/.test(ban.textContent) && /Water flow switch/.test(ban.textContent) && /first seen/.test(ban.textContent), 'heat pump error: the banner at the top');
+  // an unsupported Model (heatpump/frequency_report.py support_panel): the box at the top names the unit by HeishaMon's
+  // model string and asks for its frequency data; Share frequency data once the history gives the link
+  const shareBtn = () => { const b = root.querySelector('.banner.support'); return b && [...b.querySelectorAll('a.chipbtn')].find((a) => a.textContent === 'Share frequency data'); };
+  p.ws.support = { state: 'unsupported', reason: 'no unit map', model: null, top92: 'WH-SXC09H3E5 9 1ph T-CAP', units: ['WH-SXC09H3E5'], hours: 12, min_hours: 50, ready: true, missing: null, error: null, url: null, bins: 3 };
+  p.renderBanners(); await sleep(50);
+  let supb = root.querySelector('.banner.support');
+  check(supb && /does not support WH-SXC09H3E5 yet/.test(supb.textContent) && /12 of 50 whole running hours/.test(supb.textContent) && !shareBtn(), 'unsupported Model: the box names the unit, no Share button below min_hours');
+  p.ws.support = Object.assign({}, p.ws.support, { hours: 400, bins: 30, url: 'https://github.com/Heronimonimo/HeishaOpt/issues/new?template=frequency_report.yml&labels=frequency-report&title=Frequency+report%3A+WH-SXC09H3E5&report=%60%60%60yaml' });
+  p.renderBanners(); await sleep(50);
+  check(shareBtn() && /issues\/new\?template=frequency_report\.yml/.test(shareBtn().href) && !/Not enough history/.test(root.querySelector('.banner.support').textContent), 'unsupported Model: Share frequency data opens the prefilled issue');
+  p.ws.support = null; p.renderBanners(); await sleep(50);
+  check(!root.querySelector('.banner.support'), 'supported Model: no support box');
   // the setup / Configure settings: read-only rows from panel_data
   p.showTab('settings'); await sleep(300);
   check([...root.querySelectorAll('.settings .ro')].length >= 10, 'setup and Configure settings: read-only rows');
