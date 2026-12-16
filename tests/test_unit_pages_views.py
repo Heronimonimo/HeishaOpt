@@ -117,8 +117,10 @@ assert set(v["readings"][0]) == set(FL.KEYS)
 res = LIM.resolve("MDC05J3E5", "R0")
 assert [(r["outdoor_c"], r["min_hz"], r["max_hz"]) for r in v["rows"]] == [(r["outdoor_c"], r["min_hz"], r["max_hz"])
                                                                           for r in res["rows"]]
-u = D.frequency_view("UD05JE5", "R0")                                        # fitted maximum, no map yet
-assert u["state"] == "unsupported" and u["manifest_state"] is None and u["proposal"]
+u = D.frequency_view("UD05JE5", "R0")                                        # fitted maximum; a map since 2026.12.16-1
+assert u["state"] == "supported" and u["manifest_state"] == "supported" and u["proposal"]
+n = D.frequency_view("UD16HE8", "R0")                                        # no map (no HeishaMon name)
+assert n["state"] == "unsupported" and n["manifest_state"] is None
 assert any(r["max_hz_kind"] == "fitted" and r["max_hz_origin"] == "fitted (R0)" for r in u["rows"])
 k = D.frequency_view(CODE, "R0")                                             # a proposal, readings in the K3 log
 assert {r["min_hz_kind"] for r in k["rows"]} == {"proposal"} and k["readings"] and k["rounds"]
