@@ -122,8 +122,8 @@ def plan_frames(p, steps: list[dict], room0: float | None, irr_slow0: tuple | No
         hs = [r["house"] for r in g if r.get("house")]
         if hs:
             keys = [k for k in hs[0] if k != "stored_kw"]
-            hb = {k: rnd(sum(x.get(k) or 0.0 for x in hs) / len(hs), "energy_kwh" if k == "stored_kwh" else "power_kw")
-                  for k in keys}
+            mean = lambda k: sum(x.get(k) or 0.0 for x in hs) / len(hs)
+            hb = {k: rnd(mean(k), "energy_kwh") if k == "stored_kwh" else rnd(mean(k), "power_kw") for k in keys}
             hb["stored_kwh"] = hs[-1].get("stored_kwh")       # the heat in the house at the hour's end
             hb["stored_kw"] = rnd(sum(hb[k] for k in IN_KEYS) - sum(hb[k] for k in OUT_KEYS), "power_kw")
             if "stored_air_kw" in hb:
