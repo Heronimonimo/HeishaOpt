@@ -1,7 +1,8 @@
 # HP KEYMARK subtypes of the Panasonic Models (ADR-0011): the raw CSV export of each is <subtype>.csv here.
 # Holder Panasonic Marketing Europe GmbH (heatpumpkeymark.com holder 519); certification body DIN CERTCO. One subtype per
-# Model: the unit alone where listed, else the first tank combination (space heating is the same). From the coverage
-# inventory of 9 Dec 2026 (all 40 Panasonic heating subtypes; tank and AiO duplicates left out).
+# Model: the unit alone where listed, else the first tank combination (space heating is the same). All 40 Panasonic
+# air-to-water subtypes listed on 16 Dec 2026 are here; the tank, AiO and second-listing ones have `models: []` (no Model
+# reads them; kept for reference and comparison).
 #   subtype, certificate, certified (date), models (that take their data from it), fetched (date of the CSV here),
 #   note; exclusions: a Model's climate + application rows the fit leaves out (simple/model.py km_excluded), with the
 #   reason; corrections: a Model's points whose COP the fit corrects (km_fix: a data-entry slip), with the source.
@@ -162,6 +163,90 @@ subtypes:
     models: ["WDG09ME8", "WDG12ME5", "WDG12ME8", "WDG16ME5", "WDG16ME8"]
     fetched: "2026-12-16"
     note: "Aquarea STD 9-16 kW (M series)"
+  - subtype: 3379
+    certificate: "011-1W0563"
+    certified: "2022-12-22"
+    models: []
+    fetched: "2026-12-16"
+    note: "Aquarea Monobloc 16 kW T-CAP (J Series) + TD23; not used by any Model (the Models take 3378); space heating (EN 14825 rows) against 3378: 180 rows in common, 0 differ"
+  - subtype: 7592
+    certificate: "011-1W0564"
+    certified: "2022-12-22"
+    models: []
+    fetched: "2026-12-16"
+    note: "Aquarea Monobloc 16 kW T-CAP (J Series) + TD30; not used by any Model (the Models take 3378); space heating (EN 14825 rows) against 3378: 180 rows in common, 0 differ"
+  - subtype: 3380
+    certificate: "011-1W0565"
+    certified: "2022-12-22"
+    models: []
+    fetched: "2026-12-16"
+    note: "Aquarea Monobloc 9-12 kW T-CAP (J Series) + TD23; not used by any Model (the Models take 7523); space heating (EN 14825 rows) against 7523: 76 rows in common, 0 differ"
+  - subtype: 2763
+    certificate: "011-1W0464"
+    certified: "2021-11-10"
+    models: []
+    fetched: "2026-12-16"
+    note: "Aquarea Monobloc 9-12 kW T-CAP (J Series) + TD30; not used by any Model (the Models take 7523); space heating (EN 14825 rows) against 7523: 76 rows in common, 0 differ"
+  - subtype: 7596
+    certificate: "011-1W1260"
+    certified: "2026-05-22"
+    models: []
+    fetched: "2026-12-16"
+    note: "Aquarea Split 16 kW STD 3ph 260L (K Series); not used by any Model (the Models take 7595); space heating (EN 14825 rows) against 7595: 199 rows in common, 0 differ"
+  - subtype: 7205
+    certificate: "011-1W0604"
+    certified: "2023-04-28"
+    models: []
+    fetched: "2026-12-16"
+    note: "Aquarea Split 3 kW STD (K Series); not used by any Model (the Models take 3802); space heating (EN 14825 rows) against 3802: 199 rows in common, 26 differ"
+  - subtype: 7183
+    certificate: "011-1W0605"
+    certified: "2023-04-28"
+    models: []
+    fetched: "2026-12-16"
+    note: "Aquarea Split 5-9 kW STD (K Series); not used by any Model (the Models take 4685); space heating (EN 14825 rows) against 4685: 199 rows in common, 62 differ; one modelID covers two indoor units with different values: parse() would mix them, so never map a Model here without splitting"
+  - subtype: 7234
+    certificate: "011-1W1204"
+    certified: "2026-01-26"
+    models: []
+    fetched: "2026-12-16"
+    note: "Aquarea Split 9-12 kW T-CAP AiO 260L (K Series); not used by any Model (the Models take 7236); space heating (EN 14825 rows) against 7236: 199 rows in common, 0 differ"
+  - subtype: 7597
+    certificate: "011-1W1261"
+    certified: "2026-05-22"
+    models: []
+    fetched: "2026-12-16"
+    note: "Aquarea Split 9-16 kW STD 260L (K Series); not used by any Model (the Models take 7594); space heating (EN 14825 rows) against 7594: 199 rows in common, 0 differ"
+  - subtype: 8188
+    certificate: "011-1W1375"
+    certified: "2026-10-28"
+    models: []
+    fetched: "2026-12-16"
+    note: "Aquarea STD 9-16 kW 120L (M Series); not used by any Model (the Models take 8187); space heating (EN 14825 rows) against 8187: 218 rows in common, 0 differ"
+  - subtype: 8189
+    certificate: "011-1W1376"
+    certified: "2026-10-28"
+    models: []
+    fetched: "2026-12-16"
+    note: "Aquarea STD 9-16 kW 260L (M Series); not used by any Model (the Models take 8187); space heating (EN 14825 rows) against 8187: 218 rows in common, 0 differ"
+  - subtype: 6526
+    certificate: "011-1W1056"
+    certified: "2025-06-20"
+    models: []
+    fetched: "2026-12-16"
+    note: "Aquarea T-CAP 16 kW (M Series) + HRS 750; not used by any Model (the Models take 5982); space heating (EN 14825 rows) against 5982: 212 rows in common, 0 differ"
+  - subtype: 6527
+    certificate: "011-1W1055"
+    certified: "2025-06-20"
+    models: []
+    fetched: "2026-12-16"
+    note: "Aquarea T-CAP 16 kW (M Series) + TD20; not used by any Model (the Models take 5982); space heating (EN 14825 rows) against 5982: 212 rows in common, 0 differ"
+  - subtype: 6528
+    certificate: "011-1W1057"
+    certified: "2025-07-03"
+    models: []
+    fetched: "2026-12-16"
+    note: "Aquarea T-CAP 16 kW (M Series) + TD30; not used by any Model (the Models take 5982); space heating (EN 14825 rows) against 5982: 212 rows in common, 0 differ"
 exclusions:
   - model: "MDC09J3E5"
     climate: "average"
