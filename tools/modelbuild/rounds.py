@@ -40,8 +40,9 @@ from . import core
 DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'config')
 ROUNDS = os.path.join(os.path.dirname(DIR), 'studies', 'rounds')   # CI rounds are studies (ADR-0011); a Fit round is rounds/<R>/
 RENAMED = {'props': 'refrigerant_props', 'oem': 'oem_data',     # older module names (historical rounds)
-           'studies.build_maps': 'build_maps', 'studies.validate_oem': 'validate_oem', 'studies.simple_v9d': 'simple.model',
-           'simple_v9d': 'simple.model', 'studies.eplus_defrost': 'simple.defrost_eplus'}
+           'studies.build_maps': 'build_maps', 'studies.validate_oem': 'validate_oem', 'studies.simple_v9d': 'cycle_model.model',
+           'simple_v9d': 'cycle_model.model', 'studies.eplus_defrost': 'cycle_model.defrost_eplus',
+           'simple.model': 'cycle_model.model', 'simple.defrost_eplus': 'cycle_model.defrost_eplus'}   # 16 Dec 2026
 JOB_KEYS = ('name', 'units', 'interval', 'python', 'rows', 'outer', 'seed', 'days', 'module', 'flags', 'add_flags',
             'drop_flags', 'bounds', 'extra', 'note')
 

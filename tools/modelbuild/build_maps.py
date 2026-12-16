@@ -1,4 +1,4 @@
-"""Unit maps (ADR-0009): the validated Simple model of a Series solved on a fine grid per Model, one file per Model.
+"""Unit maps (ADR-0009): the validated Cycle model of a Series solved on a fine grid per Model, one file per Model.
 
 Axes (the ranges from the Series / Model files, the steps from tools/modelbuild/config/maps.yaml):
   rh   outdoor humidity %        maps.yaml rh_pct
@@ -38,7 +38,7 @@ import time
 from . import aux_loads as AUX
 from . import core
 from . import limits as LIM
-from .simple import model as M
+from .cycle_model import model as M
 
 _CFG = core.load_module('config')
 MF = core.load_module('models.map_file')               # the map format, its column rules and its lookup (the integration's)

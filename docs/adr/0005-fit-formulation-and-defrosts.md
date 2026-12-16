@@ -1,5 +1,7 @@
 # The fit formulation of the cycle model and how defrosts enter it
 
+> Note (16 Dec 2026): "cycle model" / "Cycle model" here means the first cycle model (v9), retired; since 16 Dec 2026 the name Cycle model belongs to the model formerly called the Simple model (`tools/modelbuild/cycle_model/`).
+
 Status: superseded by [ADR-0009](0009-unit-maps-built-per-model.md) (11 Dec 2026). The integration runs no model any more, and the Cycle-model fit pipeline (joint fit, start values, selection gate) left the model build; the maps are built from the Simple model fitted on KEYMARK points, with the defrosts on average. Kept as a record.
 
 Original status: accepted (grilling session with the user, 10 Dec 2026); not implemented yet. Supersedes the steady-rows-only fit and

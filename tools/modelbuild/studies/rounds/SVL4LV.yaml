@@ -1,4 +1,4 @@
-# Round SVL4LV (13 Dec 2026, owner): the L judged by validation. The L candidate simple/params/svl4_l_cv1_kmB.json
+# Round SVL4LV (13 Dec 2026, owner): the L judged by validation. The L candidate cycle_model/params/svl4_l_cv1_kmB.json
 # (SVL4-cv1-kmB: floor and ceiling rules, cv at its 0.01 bound, accepted for validation) on the public L units, one job
 # per Model (05: 644, 648; 07: 405; 09: 429, 672, 936; 375 excluded), as SVA19V (weather air, S0, full slots); J m7 B
 # (svl4_jm7_kmB.json) on the 7J units for comparison. validate_oem now also reports the bias by outdoor (<= -7 / -7..2 /

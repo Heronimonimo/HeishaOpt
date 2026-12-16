@@ -400,7 +400,7 @@ def _params_part(run: Run, code: str) -> str:
     p = run.set_of(code)
     if not p:
         return ''
-    from tools.modelbuild.simple import model as SM
+    from tools.modelbuild.cycle_model import model as SM
     sdoc = D._set_doc(p)
     fitted = set(D.fitted_names(sdoc))
     bounds = {r['param']: r for r in D.set_parameters(p)}

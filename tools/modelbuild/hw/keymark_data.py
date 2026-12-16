@@ -204,7 +204,7 @@ def points_for(code: str, tables: list[dict], data: str = DATA):
 
 
 def model_rules(code: str, data: str = DATA) -> tuple[list, dict]:
-    """(exclusions, corrections) of a Model from subtypes.yaml, in the shape the fit reads (simple/model.py
+    """(exclusions, corrections) of a Model from subtypes.yaml, in the shape the fit reads (cycle_model/model.py
     km_excluded / km_fix): [{climate, application, source}], {points: [{outdoor_c, water_c, cop, ...}], source}."""
     d = subtypes(data)
     exc = [{k: v for k, v in e.items() if k != "model"} for e in d.get("exclusions") or [] if e.get("model") == code]

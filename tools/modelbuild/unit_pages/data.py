@@ -3,7 +3,7 @@
     sources()                      every Fit round (rounds/*/round.yaml; the current one marked from
                                    config/current_round.yaml), then every study set (studies/params/*.json)
     score_set(path)                one parameter set scored on its own Models and options, the way
-                                   `simple.model --score-only` scores it (simple/model.py residuals, climate_scores
+                                   `cycle_model.model --score-only` scores it (cycle_model/model.py residuals, climate_scores
                                    and the build's MAPE/bias aggregation fan_curve._grp): per Model the KEYMARK and
                                    Panasonic table-electricity error and the EN 14825 weather-weighted error
     scores(keys, series=None)      rows per source and Model, with the change against the current round
@@ -47,14 +47,14 @@ STUDY_PARAMS = os.path.join(CUR.STUDIES, 'params')
 SCORE_VERSION = 1            # bump when the scoring below changes: old cache files are then ignored
 NEAR = 0.02                  # a parameter within 2 % of its bound range from a bound is "near"; within 0.1 % "at"
 AT = 0.001
-_LOCK = threading.Lock()     # simple.model keeps its options and the Series in module state: one scoring at a time
+_LOCK = threading.Lock()     # cycle_model.model keeps its options and the Series in module state: one scoring at a time
 
 
 # ---------------------------------------------------------------------------------------------------- sources
 
 @contextmanager
 def _models_once(SM):
-    """simple.model reads every Model file (with its KEYMARK and Panasonic data) again on each _models() call, a few
+    """cycle_model.model reads every Model file (with its KEYMARK and Panasonic data) again on each _models() call, a few
     per point: within one scoring the files do not change, so they are read once (minutes become seconds). Hold
     _LOCK."""
     orig = SM._models
@@ -70,7 +70,7 @@ def _series_of_set(doc: dict) -> str | None:
     if doc.get('series'):
         return str(doc['series'])
     try:
-        from tools.modelbuild.simple import cycle
+        from tools.modelbuild.cycle_model import cycle
         return cycle.series_of(doc.get('models') or [])
     except BaseException:                    # series_of raises SystemExit for an unknown Model
         return None
@@ -135,8 +135,8 @@ def file_hash(path: str) -> str:
 
 
 def _score_opt(sdoc: dict) -> dict:
-    """simple.model's options as `--score-only` sets them: main()'s argparse defaults, then the options a set predates
-    off, then the set's own opt (simple/model.py main, the `sdoc is not None` branch)."""
+    """cycle_model.model's options as `--score-only` sets them: main()'s argparse defaults, then the options a set predates
+    off, then the set's own opt (cycle_model/model.py main, the `sdoc is not None` branch)."""
     opt = {'pmax': False, 'skip_low': False, 'pin_above': -99.0, 'pin_plaus': 0.0, 'cool': False, 'w_cool': 1.0,
            'dedupe': False, 'pan_nofrost': False, 'pin_max': 'none', 'with25': False, 'max_steps': 'grid',
            'min_floor': True, 'max_ceiling': True, 'max_penalty': True, 'fit_max_models': [], 'pin_max_models': [],
@@ -149,12 +149,12 @@ def _score_opt(sdoc: dict) -> dict:
 
 
 def _score_uncached(path: str) -> dict:
-    """The set scored as `simple.model --score-only` does: its Models' table points (load_points), the residuals at the
+    """The set scored as `cycle_model.model --score-only` does: its Models' table points (load_points), the residuals at the
     set's parameters, the plain MAPE/bias per Model and source group with the build's aggregation (fan_curve._grp) and
     the EN 14825 weighting (climate_scores). Groups as climate_scores makes them: KEYMARK = kmod/kmin/kmax points,
     Panasonic = pan points and Panasonic cells pinned at the maximum (was pan)."""
-    from tools.modelbuild.simple import model as SM
-    from tools.modelbuild.simple import fan_curve as v9c
+    from tools.modelbuild.cycle_model import model as SM
+    from tools.modelbuild.cycle_model import fan_curve as v9c
     with open(path, encoding='utf-8') as f:
         sdoc = json.load(f)
     models = list(sdoc['models'])
@@ -291,10 +291,10 @@ def scores(keys, series=None, models=None, score=score_set) -> tuple[list[dict],
 # ---------------------------------------------------------------------------------------------------- parameters
 
 def _probe_bounds(sdoc: dict, par: dict) -> dict[str, tuple]:
-    """{name: (lo, hi)} of the set's fitted parameters, read from simple.model.make_unpack, the one place the fit
+    """{name: (lo, hi)} of the set's fitted parameters, read from cycle_model.model.make_unpack, the one place the fit
     clamps them (min/max per parameter, some from the set itself: cv_range, pf_range, e1_rel): each parameter is
     set far above, far below and to 0 with the others at the set's values; None on a side the fit leaves open."""
-    from tools.modelbuild.simple import model as SM
+    from tools.modelbuild.cycle_model import model as SM
     free = set(sdoc.get('free_final') or sdoc.get('free') or [])
     out = {}
     with _LOCK:
@@ -346,9 +346,9 @@ def bound_flag(v, lo, hi) -> str:
 
 
 def fitted_names(sdoc: dict) -> list[str]:
-    """The parameters a set fitted: simple.model's base parameters (BASE: cv, e0, e1, g, d) less those the set fixed
+    """The parameters a set fitted: cycle_model.model's base parameters (BASE: cv, e0, e1, g, d) less those the set fixed
     (_fixed), then its free_final (else free)."""
-    from tools.modelbuild.simple import model as SM
+    from tools.modelbuild.cycle_model import model as SM
     fixed = set((sdoc.get('params') or {}).get('_fixed') or ())
     base = [n for n in SM.BASE if n not in fixed]
     return base + [n for n in sdoc.get('free_final') or sdoc.get('free') or [] if n not in base]
@@ -516,12 +516,12 @@ def _pct(a, b):
 
 
 def _point_rows_uncached(path: str) -> dict:
-    """Every public heating point of the set's Models against the set's model, as `simple.model --score-only` sees it
+    """Every public heating point of the set's Models against the set's model, as `cycle_model.model --score-only` sees it
     (load_points with the set's options, residuals): the electricity the model needs at the point's heat (at a fixed
     frequency for KEYMARK min-load points and points pinned at or beyond the maximum or below the minimum: then also
     the heat it makes there). A public point the score leaves out (above 15 °C, a keymark_exclusions entry) is listed
     without a prediction."""
-    from tools.modelbuild.simple import model as SM
+    from tools.modelbuild.cycle_model import model as SM
     sdoc = _set_doc(path)
     models = list(sdoc['models'])
     with _LOCK, _models_once(SM):
@@ -744,12 +744,12 @@ def _in_range(rng: dict, ta: float, tw: float) -> bool:
 
 def _solver_params(code: str, path: str):
     """cell(hz, ta, tw) -> (heat, Map electricity) kW or None, from a parameter set as build_maps solves a map cell
-    (simple.model.power at a fixed frequency, no Auxiliary load, the maps.yaml COP cap, the current limit as the map's
+    (cycle_model.model.power at a fixed frequency, no Auxiliary load, the maps.yaml COP cap, the current limit as the map's
     column end: heat where the electricity reaches the limit less the Electronics). Call it under _LOCK."""
     from tools.modelbuild import aux_loads as AUX
     from tools.modelbuild import core
-    from tools.modelbuild.simple import cycle
-    from tools.modelbuild.simple import model as SM
+    from tools.modelbuild.cycle_model import cycle
+    from tools.modelbuild.cycle_model import model as SM
     cfg = core.load_module('config').load(os.path.join(MB, 'config', 'maps.yaml'))
     sdoc = _set_doc(path)
     par = SM.load_params(path)
@@ -812,7 +812,7 @@ def _solver_map(path: str):
     (outlet) tw: the pump flow that carries the heat at DT_K, not below the map's lowest flow (the Series' minimum),
     the return from the heat and that flow."""
     from tools.modelbuild import core
-    from tools.modelbuild.simple import cycle
+    from tools.modelbuild.cycle_model import cycle
     MF = core.load_module('models.map_file')
     cw = core.load_module('models.physics').CW
     head, vals = _map(path)
@@ -842,7 +842,7 @@ def _grid_uncached(code: str, key: str, lim: dict, basis: str, solver_of, airs, 
     rng = (sf.get('operating_range') or {}).get('heating') or {}
     rows = []
     t0 = time.time()
-    from tools.modelbuild.simple import model as SM
+    from tools.modelbuild.cycle_model import model as SM
     with _LOCK, _models_once(SM):
         saved = dict(SM.OPT)
         try:
@@ -870,7 +870,7 @@ def model_grid(code: str, key: str, cache_dir: str | None = None, use_cache: boo
     """One Model's map of a source on an outdoor × flow grid (GRID_AIR × GRID_FLOW by default): per cell the heat,
     Map electricity and COP at the maximum and at the minimum frequency of that outdoor temperature (source_limits),
     at the flow (outlet) temperature with the water's ΔT DT_K (a smaller ΔT where that would take less than the
-    Series' minimum flow), the test humidity (simple.cycle.rh_test). A development map is read
+    Series' minimum flow), the test humidity (cycle_model.cycle.rh_test). A development map is read
     (map_file.MapUnit); a round or study set is solved from its parameter set as build_maps solves a cell (without the
     map's interpolation). Cells outside the Series' operating range are None. Cached on disk by the set's or map's
     hash, the limits and the grid."""

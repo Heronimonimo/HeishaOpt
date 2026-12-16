@@ -1,5 +1,5 @@
 # Physical constants: the one definition for the integration and the model build (models/physics.py reads this file; no
-# module writes these numbers itself). The values are the ones the Simple model and its maps were fitted with.
+# module writes these numbers itself). The values are the ones the Cycle model and its maps were fitted with.
 # Same YAML subset as settings.yaml (config.py).
 version: 1
 

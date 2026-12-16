@@ -175,7 +175,7 @@ def fit_plan(code: str, name: str = 'ROUND') -> tuple[str, str]:
     lines = txt.splitlines()
     while lines and lines[0].startswith('#'):        # the template's own comment: see config/round_templates
         lines.pop(0)
-    head = (f'# Round {name}: the first Simple-model fit of the Series {sid} (template config/round_templates/new_series.yaml).'
+    head = (f'# Round {name}: the first Cycle-model fit of the Series {sid} (template config/round_templates/new_series.yaml).'
             if case == 'new Series' else
             f'# Round {name}: {code} added to the Series {sid} on {base} (template config/round_templates/add_model.yaml).')
     body = head + '\n' + '\n'.join(lines)
@@ -204,10 +204,10 @@ def _heishamon_names(code: str, m: dict) -> list[str]:
 
 
 def vol_eff(params_file: str, series: str) -> dict | None:
-    """The fitted set's volumetric efficiency against the reference map of its refrigerant (simple.model.VOL_EFF_CHECK;
+    """The fitted set's volumetric efficiency against the reference map of its refrigerant (cycle_model.model.VOL_EFF_CHECK;
     a check, not fit data), or None (no reference for the refrigerant, or the set does not load)."""
     try:
-        from .simple import model as SM
+        from .cycle_model import model as SM
         SM.apply_series(series)
         return SM.vol_eff_check(SM.load_params(os.path.join(HERE, '..', '..', params_file)))
     except Exception:                                # information only: never blocks a check
@@ -266,7 +266,7 @@ def check(code: str) -> list[tuple[str, bool, str]]:
         out.append(('climate-weighted table score', True,
                     f"{fit}: EN 14825 {cs['climate']} MAPE/bias hours {cs['hours'][code]['mape']}/{cs['hours'][code]['bias']}, "
                     f"energy {cs['energy'][code]['mape']}/{cs['energy'][code]['bias']} %" if cs and code in cs['hours'] else
-                    f'{fit}: not stored (python -m tools.modelbuild.simple.model SERIES --score-only {fit})'))
+                    f'{fit}: not stored (python -m tools.modelbuild.cycle_model.model SERIES --score-only {fit})'))
     known = LIM.has_maximum(res)
     out.append(('max frequency', known, 'known' if known else
                 'add frequency_max_steps, or max_hz at 3 or more points of the Series grid (a Proposal)'))

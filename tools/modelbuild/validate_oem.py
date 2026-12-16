@@ -1,9 +1,9 @@
-"""Validate a table-only fit (simple/model.py parameters) on public OEM units: the electricity predicted from the
+"""Validate a table-only fit (cycle_model/model.py parameters) on public OEM units: the electricity predicted from the
 measured heat, as HeishaOpt's plan uses the model. No fitting on the OEM data: this is the "OEM validated" check of
 docs/supported-models.md (config/map_validation.yaml).
 
 Per unit (1-minute heatpumpmonitor.org data, the heating months, CC BY 4.0), in 5-minute rows:
-  running     heat > 50 W or electricity > 200 W; predicted = simple.model.power(params, heat, air, flow temperature,
+  running     heat > 50 W or electricity > 200 W; predicted = cycle_model.model.power(params, heat, air, flow temperature,
               humidity) (the Map electricity) + the pump and the Electronics (P_TO); heat = the row's net
               metered heat (defrosts included, as the model's defrost loss is an average), at least 0.3 kW
   off         P_TO when the flow meter sees flow (≥ 3 l/min), else P_SB (KEYMARK 4130: 44 / 10 W)
@@ -32,7 +32,7 @@ import time
 from collections import defaultdict
 
 from . import oem_data as oem
-from .simple import model as SV9
+from .cycle_model import model as SV9
 
 P_SB, P_TO, PUMP_LPM, ON_W = 0.010, 0.044, 3.0, 200.0
 CACHE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cache')
@@ -174,7 +174,7 @@ ANCHOR = None
 
 def predict(par, rows, model):
     """x['preds'][option] (kW, 5-min mean) for every usable row."""
-    from .simple import cycle as v9
+    from .cycle_model import cycle as v9
     lim = v9.read_model(model)[1]
     n_bad = 0
     for x in rows:
@@ -530,7 +530,7 @@ def main():
     t0 = time.time()
     global ANCHOR
     if a.anchor:
-        from .simple import anchor as AN
+        from .cycle_model import anchor as AN
         fn, key = a.anchor.rsplit(':', 1)
         ANCHOR = AN.Field(json.load(open(fn))['anchors'][key])
     pdoc = json.load(open(a.params))

@@ -10,12 +10,12 @@ Series and Model files (`tools/modelbuild/hw/hardware/`), the limits not verifie
 ("Frequency limits" below), the table points from `hw/data/`; `units.py` / `config/units.yaml` say
 which public monitored units belong to which build label.
 
-Layout: `simple/` is the Simple model (`model.py` with `cycle.py` and `fan_curve.py` under it, fitted parameter sets
+Layout: `cycle_model/` is the Cycle model (`model.py` with `cycle.py` and `fan_curve.py` under it, fitted parameter sets
 in `studies/params/`; the current ones in `rounds/<ROUND>/params/`, ADR-0011); `build_maps.py` solves it into the maps; `validate_oem.py` checks a parameter set on public
 units; `check_model.py`, `publish_maps.py`, `map_manifest.py` and `support_table.py` take a Model from its files to
 the integration.
 
-- **Fit** — `simple/model.py`: the Simple model fitted on the Panasonic table points and the HP KEYMARK points of the
+- **Fit** — `cycle_model/model.py`: the Cycle model fitted on the Panasonic table points and the HP KEYMARK points of the
   Model files (no live data); the parameter sets go to `studies/params/` (round SVA19).
 - **Validate** — `validate_oem.py`: the electricity a parameter set predicts on public OEM units, no fitting on them
   (round SVA19V); the result goes into `config/map_validation.yaml`.
@@ -26,7 +26,7 @@ the integration.
   `user_reports.py` adds accepted user model reports (workflow *User reports*).
 - **Table points** — `table_points.py` / `keymark.py` (re)write the `table_points` of the Model files.
 - **Refrigerant states** — the build computes every refrigerant state with CoolProp's equation of state
-  (`simple/props.py`; `pip install CoolProp`, the build and test jobs install it). A round that computes states says
+  (`cycle_model/props.py`; `pip install CoolProp`, the build and test jobs install it). A round that computes states says
   `props: "coolprop"`; rounds from before 13 Dec 2026 ran on polynomial fits and stop with a message.
 - **Refrigerant saturation temperature** — `python -m tools.modelbuild.refrigerant_props --yaml` (needs CoolProp)
   rewrites `hw/hardware/refrigerants/<name>.yaml`: only the saturation temperature by pressure, which the integration
@@ -64,7 +64,7 @@ By hand instead of step 4: download the artifacts, `python -m tools.modelbuild.p
 4. **Fit**, when no parameter set includes the Model yet. `check_model <code>` says which case applies, and
    `python -m tools.modelbuild.check_model <code> --round <NAME>` prints the round to save as
    `studies/rounds/<NAME>.yaml`:
-   - *Add Model* — its Series has a set in the current Fit round. The round runs `simple.model --base <that set>
+   - *Add Model* — its Series has a set in the current Fit round. The round runs `cycle_model.model --base <that set>
      --models <its Models>,<code>` with the set's own flags: every shared Series parameter and the base Models' own
      stay fixed; only the new Model's fan scale (`--model-fan`; start: its rated fan speed / the reference Model's)
      is fitted, on its own table points. The output covers the base Models and the new one: save it as
@@ -92,7 +92,7 @@ current round, checks every round, writes a round's fitted maxima. Partial or ex
    - `compressor_datasheet` (evaporating, condensing, superheat, liquid, rps, cooling and input kW) — the anchor
      `--w-datasheet` weighs (without: no datasheet anchor; the fit prints a note);
    - `fan_curve: {value: [[Hz, rpm], [Hz, rpm], [Hz, rpm]], source}` — the fan speed over the frequency (without:
-     the J curve of `simple/fan_curve.py`). With a Series curve every fan scale starts at 1.0.
+     the J curve of `cycle_model/fan_curve.py`). With a Series curve every fan scale starts at 1.0.
 2. **Model files** as in "How to add a Model" (steps 1–3), each with `fan_rated_rpm`: the fan-scale start of every
    Model but the reference (the first in `--models`) is its rated fan speed / the reference's.
 3. **Fit round**: `python -m tools.modelbuild.check_model <code> --round <NAME>` fills
@@ -161,7 +161,7 @@ What a run on GitHub Actions does is a **round**, in YAML (`rounds.py`):
 - `config/run.yaml`: `round: "<name>"`, the round a push to `dev` that changes this file runs.
 
 `python -m tools.modelbuild.rounds <name>` shows the jobs a round resolves to; `--list` lists the rounds. Older rounds
-and the retired Cycle-model pipeline are in the git history. Files stay in the integration's strict YAML subset.
+and the retired pipeline of the first cycle model (v9) are in the git history. Files stay in the integration's strict YAML subset.
 
 **One data cache:** GitHub Actions caches are branch-scoped, so every run is on `dev`. The data job saves the cache only
 when it fetched something new, and deletes the branch's older data caches, so the repository keeps one copy.
@@ -176,7 +176,7 @@ Generated documentation pages per Model (ADR-0011 decision 16, amended 16 Dec 20
 
 - **Overview** (`docs/models/index.md`): per Model its Series, state, and scores (the table-electricity MAPE % on the
   KEYMARK points, on the Panasonic points and weighted by the EN 14825 average climate), scored as
-  `simple.model --score-only` scores a set (`residuals`, `climate_scores`), with the change against the previous round
+  `cycle_model.model --score-only` scores a set (`residuals`, `climate_scores`), with the change against the previous round
   when there is one, and then a page `round-diff.md`: per Model the largest and mean |ΔCOP| and |Δheat| of the two
   rounds' maps and the change of the climate-weighted score.
 - **A page per Model file** (51, fitted or not): the state (Unsupported / Supported / Steerable) in plain words and,

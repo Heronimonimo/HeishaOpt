@@ -1,7 +1,7 @@
 # Round UB1 (15 Dec 2026, owner: "WH-UD07/09JE5: Series JS needs another frequency step below 10 degrees like the J
 # monoblock that goes to the observed 95Hz and 86Hz"; "The max frequency steps should be used as an upper boundary for
 # fit and integration"): the split J 7 / 9 kW get an owner step up to and including -11 C (UD09 95 Hz, UD07 86 Hz) and
-# a known step is an upper bound in the fit (simple/model.py step_cap: always a hard ceiling, never a pinned value);
+# a known step is an upper bound in the fit (cycle_model/model.py step_cap: always a hard ceiling, never a pinned value);
 # the bands above it fitted as before. NH1's JS recipe, run locally. Table electricity MAPE, all 80 points:
 #   nh1_js 5.45 % -> ub1_js 4.51 % (UD07 5.05 -> 3.59, UD09 5.67 -> 5.03); with the step pinned (not a bound) 8.97 / 7.45.
 #   Whole unit, KEYMARK / Panasonic: nh1_js 3.71 / 6.67 -> ub1_js 3.97 / 4.95.
@@ -16,7 +16,7 @@ rows: 0
 outer: 1
 jobs:
   - name: "UB1-JS"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [0]
     interval: 60
     python: "3.12"

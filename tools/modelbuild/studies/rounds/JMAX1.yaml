@@ -18,7 +18,7 @@ rows: 0
 outer: 1
 jobs:
   - name: "JMAX1-J-B"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"
@@ -26,7 +26,7 @@ jobs:
     flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --fan-tie 1.0 --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --km-fix --cv-range 0.01,0.045 --fix fw=3 --free ks,r0,hzs --sources all --max-steps file --no-max-penalty"
     extra: ""
   - name: "JMAX1-J-C"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"

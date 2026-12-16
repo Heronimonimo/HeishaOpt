@@ -130,7 +130,7 @@ def known_cold_steps(steps) -> list | None:
 
 
 def band_of(outdoor_c) -> str:
-    """The fit's band of an outdoor temperature (simple/model.py fm_<code>_c/m/w): <= -7 cold, -7..5 mid, >= 5 warm;
+    """The fit's band of an outdoor temperature (cycle_model/model.py fm_<code>_c/m/w): <= -7 cold, -7..5 mid, >= 5 warm;
     None (the warmest step) is warm."""
     if outdoor_c is None:
         return 'w'

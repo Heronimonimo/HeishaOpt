@@ -20,7 +20,7 @@ from . import limits as LIM
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PARAMS_DIR = os.path.join(ROOT, 'tools/modelbuild/studies/params')
 TAG = LIM.FIT_TAG
-BANDS = (('c', None, -7.0), ('m', -7.0, 5.0), ('w', 5.0, None))     # the fit's bands (simple/model.py fm_<code>_c/m/w)
+BANDS = (('c', None, -7.0), ('m', -7.0, 5.0), ('w', 5.0, None))     # the fit's bands (cycle_model/model.py fm_<code>_c/m/w)
 
 
 def band_of(outdoor_c: float) -> str:

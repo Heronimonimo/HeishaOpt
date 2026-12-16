@@ -1,5 +1,7 @@
 # The unit map holds the refrigerant cycle only; every Auxiliary load is declared in its header
 
+> Note (16 Dec 2026): since 16 Dec 2026 the Simple model is called the **Cycle model** (code: `tools/modelbuild/cycle_model/`, formerly `tools/modelbuild/simple/`); the text below keeps the old name.
+
 Status: accepted (14 Dec 2026, owner decisions in the conversation of that day); not implemented yet. Supersedes ADR-0009's electricity split ("Electricity", the anchor paragraph under its Rules) and its rule that the build "takes the study's 10 W controls term off"; the rest of ADR-0009 stands. Its rules on where frequency limits and the current parameter set come from are superseded by [ADR-0011](0011-fit-rounds-verified-limits-and-dashboard.md) (16 Dec 2026).
 
 The unit map's values are **Map electricity**: compressor with its inverter, outdoor fan and defrosts on average, nothing else. Every **Auxiliary load** (the Electronics, the circulation pump and each Unit heater) is declared per Model in the map header and added by the integration where it runs. The model build cleans every KEYMARK point of the Auxiliary loads it contains before fitting, so each load is counted once.

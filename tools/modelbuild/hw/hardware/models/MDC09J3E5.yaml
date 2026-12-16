@@ -230,4 +230,4 @@ cooling_table:
       heat_w: 7400
       elec_w: 2560
 
-# KEYMARK rows left out of the fit (ADR-0010; simple.model.km_excluded): per climate and application, with the reason.
+# KEYMARK rows left out of the fit (ADR-0010; cycle_model.model.km_excluded): per climate and application, with the reason.

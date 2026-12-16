@@ -1,6 +1,6 @@
 # The unit model and its fit
 
-HeishaOpt's unit maps are solved from one physical model of the heat pump, the **Simple model**. This page describes it as the code computes it ([`simple/model.py`](https://github.com/Heronimonimo/HeishaOpt/blob/dev/tools/modelbuild/simple/model.py), [`simple/cycle.py`](https://github.com/Heronimonimo/HeishaOpt/blob/dev/tools/modelbuild/simple/cycle.py)), how it is fitted, and how a map is built from it. The terms (Model, Series, Fit round, Recipe, Verified limit, Fitted maximum, Map electricity, Auxiliary load, ...) are those of the [GLOSSARY](https://github.com/Heronimonimo/HeishaOpt/blob/dev/GLOSSARY.md).
+HeishaOpt's unit maps are solved from one physical model of the heat pump, the **Cycle model** (called the Simple model until 16 Dec 2026). This page describes it as the code computes it ([`cycle_model/model.py`](https://github.com/Heronimonimo/HeishaOpt/blob/dev/tools/modelbuild/cycle_model/model.py), [`cycle_model/cycle.py`](https://github.com/Heronimonimo/HeishaOpt/blob/dev/tools/modelbuild/cycle_model/cycle.py)), how it is fitted, and how a map is built from it. The terms (Model, Series, Fit round, Recipe, Verified limit, Fitted maximum, Map electricity, Auxiliary load, ...) are those of the [GLOSSARY](https://github.com/Heronimonimo/HeishaOpt/blob/dev/GLOSSARY.md).
 
 - **What is modelled:** one outdoor unit in heating, in steady state: compressor, condenser (the plate exchanger), outdoor coil with its fan, and the average cost of frost and defrosts. Hot water, cooling (except an optional fit check) and start-ups are not in it.
 - **What it is fitted on:** public data only: the Panasonic capacity tables of the service manuals and the HP KEYMARK declared points (EN 14825 / EN 14511). No data of a live unit enters the fit.
@@ -11,7 +11,7 @@ One parameter set covers one Series. Most parameters are shared by the Series' M
 
 ## The model step by step {#the-model}
 
-The model answers one question: at outdoor air $T_a$, relative humidity $\varphi$, water outlet $T_w$ and return $T_r$, what frequency $f$ and electricity $P$ give the heat $Q$? With the frequency given instead (as the map build does), it returns the heat at that frequency. Refrigerant states (saturation pressure, densities, enthalpies, the isentropic compression) come from CoolProp's equation of state for the Series' refrigerant ([`simple/props.py`](https://github.com/Heronimonimo/HeishaOpt/blob/dev/tools/modelbuild/simple/props.py)).
+The model answers one question: at outdoor air $T_a$, relative humidity $\varphi$, water outlet $T_w$ and return $T_r$, what frequency $f$ and electricity $P$ give the heat $Q$? With the frequency given instead (as the map build does), it returns the heat at that frequency. Refrigerant states (saturation pressure, densities, enthalpies, the isentropic compression) come from CoolProp's equation of state for the Series' refrigerant ([`cycle_model/props.py`](https://github.com/Heronimonimo/HeishaOpt/blob/dev/tools/modelbuild/cycle_model/props.py)).
 
 ### Condensing temperature {#condensing}
 
@@ -321,7 +321,7 @@ All are optional: absent from a set, they take the default shown and the term th
 | <a id="p-dtw"></a>$d_{tw}$ | `dtw` | K | Half-width of the `tri` form | 8; 2–20 | per Series |
 | <a id="p-pfac"></a>$p_{fac}$ | `pfac` | – | Share of 230 V × the current limit the Map electricity may reach at the maximum (fit only) | off; 0.7–1.3 | per Series |
 | <a id="p-tdis"></a> | `tdis` | °C | Discharge temperature cap at the maximum (fit only; not usable with this cycle) | off; 80–140 | per Series |
-| <a id="p-mat"></a><a id="p-mal"></a><a id="p-mwl"></a><a id="p-mvic"></a><a id="p-mad"></a> | `mat`, `mal`, `mwl`, `mvic`, `mad` | – | Factors of the alternative Molinaroli compressor (option `--comp moli`, `simple/molinaroli.py`); replaces $\eta_{vol}$, $\eta_{is}$ | not in R0 | per Series |
+| <a id="p-mat"></a><a id="p-mal"></a><a id="p-mwl"></a><a id="p-mvic"></a><a id="p-mad"></a> | `mat`, `mal`, `mwl`, `mvic`, `mad` | – | Factors of the alternative Molinaroli compressor (option `--comp moli`, `cycle_model/molinaroli.py`); replaces $\eta_{vol}$, $\eta_{is}$ | not in R0 | per Series |
 
 `hzs`, a fitted flow scale, was removed on 15 Dec 2026: a set that has one is refused by the map build.
 
@@ -365,7 +365,7 @@ The Series file's plate exchanger data (`plate_hex`) is not read by the model: t
 
 ## How the fit works {#the-fit}
 
-A fit covers one Series: all its Models' points at once ([`model.py`](https://github.com/Heronimonimo/HeishaOpt/blob/dev/tools/modelbuild/simple/model.py) `main`, `load_points`, `cost`, `fit`).
+A fit covers one Series: all its Models' points at once ([`model.py`](https://github.com/Heronimonimo/HeishaOpt/blob/dev/tools/modelbuild/cycle_model/model.py) `main`, `load_points`, `cost`, `fit`).
 
 ### The points {#points}
 
@@ -399,7 +399,7 @@ where
 
 - $K$: the KEYMARK points and the rated Panasonic cells (electricity compared); $P_i$ the model's Map electricity (plus `off_<code>` if set), $P_i^{obs}$ the cleaned value;
 - $A$: the points computed at a frequency limit (minimum, maximum, floor, ceiling), whose heat $Q_i$ is compared with the table's $Q_i^{obs}$;
-- $w_i$ ([`set_weights`](https://github.com/Heronimonimo/HeishaOpt/blob/dev/tools/modelbuild/simple/model.py)): 1 per heating point, times `--w-part` for KEYMARK points, normalised to mean 1. With `--weight-climate` the weight is the EN 14825 climate's heating energy (bin hours × $(16 - T_j)$) of the bins nearest to the point's outdoor temperature, shared over that Model's points there. No R0 set used climate weights;
+- $w_i$ ([`set_weights`](https://github.com/Heronimonimo/HeishaOpt/blob/dev/tools/modelbuild/cycle_model/model.py)): 1 per heating point, times `--w-part` for KEYMARK points, normalised to mean 1. With `--weight-climate` the weight is the EN 14825 climate's heating energy (bin hours × $(16 - T_j)$) of the bins nearest to the point's outdoor temperature, shared over that Model's points there. No R0 set used climate weights;
 - $\Pi$: penalties, unweighted: $(3 \ln(f_{min}/f))^2$ for a solved frequency below 0.97 × the minimum (without the floor), $(3 \ln(f/f_{max}))^2$ above 1.03 × the maximum (unless `--no-max-penalty`, as in every R0 set), the maximum input with `--pmax`, the η_vol anchor with `--w-voleff`, and 25 for a point that does not solve;
 - the last term: the **datasheet anchor**, the bare compressor's cooling capacity and input at the Series' `compressor_datasheet` point, weighted by $w_{ds}$ (`w_datasheet`, 2000 in R0; only the J and L Series have a datasheet).
 
