@@ -51,6 +51,7 @@ jobs:
         run: |
           mkdir -p site/demo
           node tests/js/build_preview.mjs site/demo/index.html
+          cp custom_components/wp_optimizer/frontend/heishaopt-logo.svg site/demo/   # the panel loads its logo next to itself
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
