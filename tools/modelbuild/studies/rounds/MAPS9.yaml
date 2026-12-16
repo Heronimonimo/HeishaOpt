@@ -1,0 +1,300 @@
+# Round MAPS9 (16 Dec 2026, owner: "Go ahead with the production maps build from R1-B"): unit maps 2026.12.16-1,
+# format 2, for every ready Model of the current Fit round R1 variant B (tools/modelbuild/config/current_round.yaml),
+# each from its Series' R1/B set, with the limits that round resolves (verified, else proposal, else fitted).
+# 36 Models of 13 Series; not built: UD16HE8 (no HeishaMon name). The L override (R1/tilt-bsplitcoil) is not in it.
+# BUILD ONLY: publishing is a separate run (publish_run) after the owner's review.
+round: "MAPS9"
+props: "coolprop"
+note: "MAPS9 (16 Dec 2026): maps 2026.12.16-1 (format 2) for the 36 ready Models of Fit round R1/B, built, not published."
+series: "J"
+rows: 0
+outer: 1
+jobs:
+  - name: "MAPS9-UD12HE5"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/rounds/R1/params/B/HS12.json --models UD12HE5 --map-version 2026.12.16-1"
+    extra: ""
+  - name: "MAPS9-UD12HE8"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/rounds/R1/params/B/HS12.json --models UD12HE8 --map-version 2026.12.16-1"
+    extra: ""
+  - name: "MAPS9-UD16HE5"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/rounds/R1/params/B/HS12.json --models UD16HE5 --map-version 2026.12.16-1"
+    extra: ""
+  - name: "MAPS9-MDC05J3E5"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/rounds/R1/params/B/J.json --models MDC05J3E5 --map-version 2026.12.16-1"
+    extra: ""
+  - name: "MAPS9-MDC07J3E5"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/rounds/R1/params/B/J.json --models MDC07J3E5 --map-version 2026.12.16-1"
+    extra: ""
+  - name: "MAPS9-MDC09J3E5"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/rounds/R1/params/B/J.json --models MDC09J3E5 --map-version 2026.12.16-1"
+    extra: ""
+  - name: "MAPS9-UD09JE5"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/rounds/R1/params/B/JS.json --models UD09JE5 --map-version 2026.12.16-1"
+    extra: ""
+  - name: "MAPS9-UD07JE5"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/rounds/R1/params/B/JS.json --models UD07JE5 --map-version 2026.12.16-1"
+    extra: ""
+  - name: "MAPS9-UD05JE5"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/rounds/R1/params/B/JS5.json --models UD05JE5 --map-version 2026.12.16-1"
+    extra: ""
+  - name: "MAPS9-UD03JE5"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/rounds/R1/params/B/JS5.json --models UD03JE5 --map-version 2026.12.16-1"
+    extra: ""
+  - name: "MAPS9-UDZ07KE5"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/rounds/R1/params/B/K.json --models UDZ07KE5 --map-version 2026.12.16-1"
+    extra: ""
+  - name: "MAPS9-UDZ05KE5"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/rounds/R1/params/B/K.json --models UDZ05KE5 --map-version 2026.12.16-1"
+    extra: ""
+  - name: "MAPS9-UDZ09KE5"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/rounds/R1/params/B/K.json --models UDZ09KE5 --map-version 2026.12.16-1"
+    extra: ""
+  - name: "MAPS9-UDZ03KE5"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/rounds/R1/params/B/K3.json --models UDZ03KE5 --map-version 2026.12.16-1"
+    extra: ""
+  - name: "MAPS9-WDG05LE5"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/rounds/R1/params/B/L.json --models WDG05LE5 --map-version 2026.12.16-1"
+    extra: ""
+  - name: "MAPS9-WDG07LE5"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/rounds/R1/params/B/L.json --models WDG07LE5 --map-version 2026.12.16-1"
+    extra: ""
+  - name: "MAPS9-WDG09LE5"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/rounds/R1/params/B/L.json --models WDG09LE5 --map-version 2026.12.16-1"
+    extra: ""
+  - name: "MAPS9-MXC12J9E8"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/rounds/R1/params/B/TC.json --models MXC12J9E8 --map-version 2026.12.16-1"
+    extra: ""
+  - name: "MAPS9-MXC09J3E8"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/rounds/R1/params/B/TC.json --models MXC09J3E8 --map-version 2026.12.16-1"
+    extra: ""
+  - name: "MAPS9-MXC09J3E5"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/rounds/R1/params/B/TC.json --models MXC09J3E5 --map-version 2026.12.16-1"
+    extra: ""
+  - name: "MAPS9-MXC12J6E5"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/rounds/R1/params/B/TC.json --models MXC12J6E5 --map-version 2026.12.16-1"
+    extra: ""
+  - name: "MAPS9-MXC16J9E8"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/rounds/R1/params/B/TC16.json --models MXC16J9E8 --map-version 2026.12.16-1"
+    extra: ""
+  - name: "MAPS9-MXC09H3E8"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/rounds/R1/params/B/TCH.json --models MXC09H3E8 --map-version 2026.12.16-1"
+    extra: ""
+  - name: "MAPS9-MXC12H9E8"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/rounds/R1/params/B/TCH.json --models MXC12H9E8 --map-version 2026.12.16-1"
+    extra: ""
+  - name: "MAPS9-UX09HE5"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/rounds/R1/params/B/TCHS.json --models UX09HE5 --map-version 2026.12.16-1"
+    extra: ""
+  - name: "MAPS9-UX09HE8"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/rounds/R1/params/B/TCHS.json --models UX09HE8 --map-version 2026.12.16-1"
+    extra: ""
+  - name: "MAPS9-UX12HE5"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/rounds/R1/params/B/TCHS.json --models UX12HE5 --map-version 2026.12.16-1"
+    extra: ""
+  - name: "MAPS9-UX12HE8"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/rounds/R1/params/B/TCHS.json --models UX12HE8 --map-version 2026.12.16-1"
+    extra: ""
+  - name: "MAPS9-UQ09HE8"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/rounds/R1/params/B/TCHS.json --models UQ09HE8 --map-version 2026.12.16-1"
+    extra: ""
+  - name: "MAPS9-UQ12HE8"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/rounds/R1/params/B/TCHS.json --models UQ12HE8 --map-version 2026.12.16-1"
+    extra: ""
+  - name: "MAPS9-UQ16HE8"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/rounds/R1/params/B/TCHS16.json --models UQ16HE8 --map-version 2026.12.16-1"
+    extra: ""
+  - name: "MAPS9-UX16HE8"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/rounds/R1/params/B/TCHS16.json --models UX16HE8 --map-version 2026.12.16-1"
+    extra: ""
+  - name: "MAPS9-UXZ09KE5"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/rounds/R1/params/B/TCK.json --models UXZ09KE5 --map-version 2026.12.16-1"
+    extra: ""
+  - name: "MAPS9-UXZ09KE8"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/rounds/R1/params/B/TCK.json --models UXZ09KE8 --map-version 2026.12.16-1"
+    extra: ""
+  - name: "MAPS9-UXZ12KE5"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/rounds/R1/params/B/TCK.json --models UXZ12KE5 --map-version 2026.12.16-1"
+    extra: ""
+  - name: "MAPS9-UXZ12KE8"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/rounds/R1/params/B/TCK.json --models UXZ12KE8 --map-version 2026.12.16-1"
+    extra: ""
