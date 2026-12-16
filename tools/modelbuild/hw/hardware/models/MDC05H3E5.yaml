@@ -16,9 +16,6 @@ backup_heater:
   stages_kw:
     value: [3]
     source: "Panasonic service manual PAPAMY1709003CE (Mono Bloc Unit WH-MDC05H3E5 / WH-MDC07H3E5 / WH-MDC09H3E5, 2017) p.8: integrated electric heater 3.00 kW"
-heishamon_codes:
-  value: ["MDC05H3E5"]
-  source: "HeishaMon HeatPumpType.md (the model table HeishaMon decodes TOP92 with): #0 'WH-MDC05H3E5' (Monoblock 5 kW 1ph)"
 own_fit: []
 frequency_limits:
   - outdoor_c: -20

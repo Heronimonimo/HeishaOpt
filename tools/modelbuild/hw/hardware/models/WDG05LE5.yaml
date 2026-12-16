@@ -148,9 +148,6 @@ en14511_a2w35_cop:
   value: 3.52
   source: "Panasonic service manual PAPAMY2303060CE §3.1 Specifications (WH-ADC0509L3E5 WH-WDG05LE5), Performance Test Condition EN 14511 / EN14825 p12: A2/W35 COP"
 own_fit: []
-top92_labels:
-  value: ["WH-ADC0509L3E5AN 5 1ph HP - split L-series 3kW elec heating - AN", "WH-SDC0509L3E5 5 1ph HP - split L-series 3kW elec heating"]
-  source: "HeishaMon HeatPumpType.md entries #51, #52 as the Home Assistant aquarea integration labels them (hardware/heishamon_models.yaml)"
 table_points:
   # Manufacturer table points (ADR-0006, tools/modelbuild/table_points.py): every point with its source.
   # sources: one entry per document (id, kind panasonic / keymark, the reference); points: src = the source id.

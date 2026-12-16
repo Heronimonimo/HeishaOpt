@@ -13,9 +13,6 @@ backup_heater:
   stages_kw:
     value: null
     note: "in the indoor unit (split): its code is not part of the outdoor model"
-top92_labels:
-  value: ["WH-SXC09K3E8 9 3ph T-CAP"]
-  source: "HeishaMon HeatPumpType.md entries #84 as the Home Assistant aquarea integration labels them (hardware/heishamon_models.yaml)"
 keymark_certificates:
   value: ["011-1W0606", "011-1W1204"]
   source: "heatpumpkeymark.com, holder Panasonic Marketing Europe GmbH (9 Dec 2026)"

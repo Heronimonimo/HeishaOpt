@@ -17,9 +17,6 @@ constants:
   coil_airflow_520rpm_m3_per_s:
     value: 1.3081761006289307
     source: "Panasonic service manual PAPAMY2104016CE (WH-ADC1216H6E5C + WH-UD12/16HE5, WH-UX09/12HE5) p.6-7: 80.0 m3/min at 510 (top) / 550 (bottom) rpm heating; scaled to 520 rpm"
-top92_labels:
-  value: ["WH-ADC1216H6E5 12 1ph T-CAP", "WH-ADC1216H6E5C 12 1ph HP - All-In-One Compact", "WH-SDC12H6E5 12 1ph HP"]
-  source: "HeishaMon HeatPumpType.md entries #25, #33, #66 as the Home Assistant aquarea integration labels them (hardware/heishamon_models.yaml)"
 keymark_certificates:
   value: ["011-1W0515"]
   source: "heatpumpkeymark.com, holder Panasonic Marketing Europe GmbH (9 Dec 2026)"

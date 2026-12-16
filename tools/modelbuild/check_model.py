@@ -18,7 +18,7 @@ Build (build_maps.py can solve the map):
                    rounds/<ROUND>/round.yaml; ADR-0011)
 Ship (map_manifest.py puts it in the integration's manifest, so HeishaOpt steers it):
   max frequency    map_manifest.has_frequency_limits: frequency_max_steps, or max_hz at 3 grid points or more
-  HeishaMon name   heishamon_models.yaml (outdoor_code / same_as) or the Model file's heishamon_codes
+  HeishaMon name   heishamon_models.yaml (outdoor_code / same_as, or aliases)
 Information only: the standby power (KEYMARK P_SB: the electronics in the values), already supported, validated."""
 from __future__ import annotations
 
@@ -198,7 +198,7 @@ def _heishamon_names(code: str, m: dict) -> list[str]:
     hm = [h for h in cfg.load(os.path.join(HC.DIR, 'heishamon_models.yaml')).get('models') or [] if isinstance(h, dict)]
     names = [h.get('top92_label') or h.get('outdoor_code') for h in hm
              if code in (h.get('outdoor_code'), h.get('same_as'))]
-    return names + [c for c in (HC.value(m.get('heishamon_codes')) or []) if c]
+    return names + HC.aliases().get(code, [])
 
 
 def vol_eff(params_file: str, series: str) -> dict | None:

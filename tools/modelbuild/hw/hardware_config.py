@@ -447,7 +447,7 @@ def validate(directory: str = DIR) -> list[str]:
         for code in s.get("models") or []:
             if code not in models:
                 errors.append(f"{w}: model {code} has no file in hardware/models")
-    owners = alias_owner(models)
+    check_aliases(models, directory, errors)
     for code, m in models.items():
         w = f"models/{code}.yaml"
         if m.get("code") != code:
@@ -459,15 +459,11 @@ def validate(directory: str = DIR) -> list[str]:
         if code not in (s.get("models") or []):
             errors.append(f"{w}: not listed in series/{m['series']}.yaml models")
         _check_block(m, ("capacity_kw", "fan_rated_rpm", "refrigerant_charge_kg", "refrigerant", "constants",
-                         "plate_hex", "backup_heater", "pump", "reference_table", "heishamon_codes", "max_input_kw",
+                         "plate_hex", "backup_heater", "pump", "reference_table", "max_input_kw",
                          "max_current_a", "current_limit_a", "fan_cooling_rpm", "en14511_a2w35_heat_kw", "en14511_a2w35_cop"), w, errors)
-        hm = value(m.get("heishamon_codes"))
-        if hm is not None and (not isinstance(hm, list) or not all(isinstance(c, str) and c for c in hm)):
-            errors.append(f"{w}: heishamon_codes: a list of model codes")
-        for c in hm or []:
-            other = owners.get(_code_key(c))
-            if other not in (None, code):
-                errors.append(f"{w}: heishamon_codes {c} is also claimed by models/{other}.yaml")
+        for k in ("heishamon_codes", "top92_labels"):
+            if k in m:
+                errors.append(f"{w}: {k}: HeishaMon identity lives in heishamon_models.yaml (ADR-0011)")
         check_deice(m.get("deice"), w, errors)
         fl = value((m.get("pump") or {}).get("duty_floor"))
         if fl is not None and (not isinstance(fl, int) or not 0 < fl < 255):
@@ -511,11 +507,58 @@ def _code_key(s) -> str:
     return re.sub(r"[^A-Z0-9]", "", str(s).upper())
 
 
-def alias_owner(models: dict) -> dict[str, str]:
-    """{code as HeishaMon may report it: Model code} from the Model files' heishamon_codes (e.g. the 1-phase
-    MXC09H3E5, taken as the MXC09H3E8)."""
+def _heishamon(directory: str = DIR) -> dict:
+    return _load(os.path.join(directory, "heishamon_models.yaml")) or {}
+
+
+def heishamon_entries(directory: str = DIR) -> list[dict]:
+    """HeishaMon's model table (heishamon_models.yaml models): one entry per HeishaMon index."""
+    return [h for h in _heishamon(directory).get("models") or [] if isinstance(h, dict)]
+
+
+def aliases(directory: str = DIR) -> dict[str, list[str]]:
+    """{Model code: other unit codes HeishaMon may report that are this Model} (heishamon_models.yaml aliases, e.g.
+    the 1-phase MXC09H3E5 taken as the MXC09H3E8; a Model not in HeishaMon's table yet by its own code)."""
+    out: dict[str, list[str]] = {}
+    for a in _heishamon(directory).get("aliases") or []:
+        if isinstance(a, dict) and a.get("model"):
+            out.setdefault(a["model"], []).extend(c for c in a.get("codes") or [] if c)
+    return out
+
+
+def top92_labels(code: str, directory: str = DIR) -> list[str]:
+    """The labels of HeishaMon's entries for this Model (outdoor_code = the Model), in index order, each once."""
+    out: list[str] = []
+    for h in heishamon_entries(directory):
+        if h.get("outdoor_code") == code and h.get("top92_label") and h["top92_label"] not in out:
+            out.append(h["top92_label"])
+    return out
+
+
+def alias_owner(models: dict | None = None, directory: str = DIR) -> dict[str, str]:
+    """{code as HeishaMon may report it: Model code} from heishamon_models.yaml aliases."""
     out: dict[str, str] = {}
-    for code, m in models.items():
-        for c in value(m.get("heishamon_codes")) or []:
+    for code, cs in aliases(directory).items():
+        for c in cs:
             out.setdefault(_code_key(c), code)
     return out
+
+
+def check_aliases(models: dict, directory: str, errors: list[str]) -> None:
+    """heishamon_models.yaml aliases: each {model: a Model file, codes: a list of codes, source}; a code claimed once."""
+    seen: dict[str, str] = {}
+    for i, a in enumerate(_heishamon(directory).get("aliases") or []):
+        w = f"heishamon_models.yaml aliases[{i}]"
+        if not isinstance(a, dict) or a.get("model") not in models:
+            errors.append(f"{w}: model must name a Model file")
+            continue
+        cs = a.get("codes")
+        if not isinstance(cs, list) or not cs or not all(isinstance(c, str) and c for c in cs):
+            errors.append(f"{w}: codes: a list of model codes")
+            continue
+        if not a.get("source"):
+            errors.append(f"{w}: no source")
+        for c in cs:
+            other = seen.setdefault(_code_key(c), a["model"])
+            if other != a["model"]:
+                errors.append(f"{w}: {c} is also claimed by {other}")

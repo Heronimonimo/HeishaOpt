@@ -26,15 +26,9 @@ constants:
   compressor_displacement_m3:
     value: 1.38e-05
     source: "Panasonic service manual PAPAMY2306062CE (WH-SDC0309K3E5/K6E5 + WH-UDZ03/05/07/09KE5) p.80, p.316 (parts list): 9RD138ZAB21; displacement decoded from the part number (<refrigerant digit><family>D<cm3 x 10>, as 9JD420 = 42.0 cm3)"
-top92_labels:
-  value: null
-  note: "not in HeishaMon's model table"
 keymark_certificates:
   value: ["011-1W0604"]
   source: "heatpumpkeymark.com, holder Panasonic Marketing Europe GmbH (9 Dec 2026)"
-heishamon_codes:
-  value: ["UDZ03KE5"]
-  source: "not in HeishaMon's model table yet (HeatPumpType.md @ 09e40df, 12 Nov 2026, checked 16 Dec 2026; no owner has published its TOP92 bytes): recognised by this code in the model string, else chosen by hand; HeishaMon has the K 5-9 kW with the same indoor units WH-SDC0309K3E5 / WH-ADC0309K3E5 (#37, #46); as the MXC12H6E5 in models/MXC12H9E8.yaml"
 own_fit: []
 frequency_limits:
   - outdoor_c: -20

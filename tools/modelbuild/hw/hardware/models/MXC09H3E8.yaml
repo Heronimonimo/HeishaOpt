@@ -16,9 +16,6 @@ backup_heater:
   stages_kw:
     value: [3]
     source: "Panasonic model code: the digit before E5/E8 is the backup heater kW (H3)"
-heishamon_codes:
-  value: ["MXC09H3E8", "MXC09H3E5"]
-  source: "HeishaMon HeatPumpType.md (the model table HeishaMon decodes TOP92 with): #11 'WH-MXC09H3E5' (Monoblock T-CAP 9 kW 1ph); the 1-phase E5 taken as this E8 (no E5 service manual found; as the T-CAP J E5/E8 in tools/modelbuild/units.py)"
 own_fit: []
 frequency_limits:
   - outdoor_c: -20

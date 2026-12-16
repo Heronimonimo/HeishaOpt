@@ -12,6 +12,9 @@
 #   keymark      HP KEYMARK certificates (heatpumpkeymark.com, holder Panasonic Marketing Europe GmbH; validity
 #                from the KEYMARK DB API, null where not listed there), 9 Dec 2026
 #   panasonic_table  the Panasonic capacity-table source; gaps: what no public source has
+# aliases: other unit codes HeishaMon may report that are a Model (a 1-phase sibling taken as the 3-phase Model, or a
+# Model not in HeishaMon's table yet: recognised by its code in the model string), each with its source (ADR-0011:
+# all HeishaMon identity lives here; a Model's TOP92 labels are its entries above, outdoor_code = the Model).
 models:
   - index: 0
     top92_bytes: "E2 CF 0B 13 33 32 D1 0C 16 33"
@@ -1949,3 +1952,31 @@ models:
     heishaopt:
       reference_table: "UDZ09KE5"
     gaps: []
+aliases:
+  - model: "MDC05H3E5"
+    codes: ["MDC05H3E5"]
+    source: "HeishaMon HeatPumpType.md (the model table HeishaMon decodes TOP92 with): #0 'WH-MDC05H3E5' (Monoblock 5 kW 1ph)"
+  - model: "MDC07H3E5"
+    codes: ["MDC07H3E5"]
+    source: "HeishaMon HeatPumpType.md (the model table HeishaMon decodes TOP92 with): #1 'WH-MDC07H3E5' (Monoblock 7 kW 1ph)"
+  - model: "MDC09H3E5"
+    codes: ["MDC09H3E5"]
+    source: "HeishaMon HeatPumpType.md (the model table HeishaMon decodes TOP92 with): #10 'WH-MDC09H3E5' (Monoblock 9 kW 1ph)"
+  - model: "MXC09H3E8"
+    codes: ["MXC09H3E8", "MXC09H3E5"]
+    source: "HeishaMon HeatPumpType.md (the model table HeishaMon decodes TOP92 with): #11 'WH-MXC09H3E5' (Monoblock T-CAP 9 kW 1ph); the 1-phase E5 taken as this E8 (no E5 service manual found; as the T-CAP J E5/E8 in tools/modelbuild/units.py)"
+  - model: "MXC12H9E8"
+    codes: ["MXC12H9E8", "MXC12H6E5"]
+    source: "HeishaMon HeatPumpType.md (the model table HeishaMon decodes TOP92 with): #50 'WH-MXC12H9E8' (Monoblock T-CAP 12 kW 3ph); WH-MXC12H6E5 (1-phase, not in HeishaMon's table yet) taken as this E8 (no E5 service manual found)"
+  - model: "MXC16H9E8"
+    codes: ["MXC16H9E8"]
+    source: "model code (not in HeishaMon's model table yet)"
+  - model: "UD16HE5"
+    codes: ["UD16HE5"]
+    source: "not in HeishaMon's model table yet (HeatPumpType.md @ 09e40df, 12 Nov 2026, checked 16 Dec 2026; no owner has published its TOP92 bytes: HeishaMon issues and discussions searched): recognised by this code in the model string, else chosen by hand; HeishaMon has the same indoor unit WH-ADC1216H6E5 with the WH-UD12HE5 (#25, #33); as the MXC12H6E5 in models/MXC12H9E8.yaml"
+  - model: "UDZ03KE5"
+    codes: ["UDZ03KE5"]
+    source: "not in HeishaMon's model table yet (HeatPumpType.md @ 09e40df, 12 Nov 2026, checked 16 Dec 2026; no owner has published its TOP92 bytes): recognised by this code in the model string, else chosen by hand; HeishaMon has the K 5-9 kW with the same indoor units WH-SDC0309K3E5 / WH-ADC0309K3E5 (#37, #46); as the MXC12H6E5 in models/MXC12H9E8.yaml"
+  - model: "UXZ09KE5"
+    codes: ["UXZ09KE5"]
+    source: "not in HeishaMon's model table yet (HeatPumpType.md @ 09e40df, 12 Nov 2026, checked 16 Dec 2026; no owner has published its TOP92 bytes): recognised by this code in the model string, else chosen by hand; HeishaMon has its 12 kW sibling WH-UXZ12KE5 (#79, WH-SXC12K6E5); as the MXC12H6E5 in models/MXC12H9E8.yaml"

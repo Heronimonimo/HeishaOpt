@@ -133,4 +133,19 @@ print("validation ok")
 # the YAML writer is the parser's inverse (the model build writes the refrigerant and fitted-model files with it)
 x = {"a": [1.0, 2.4e-05, -1e-12, 1e22], "s": 'q"uo\\te', "nothing": None, "rows": [{"outdoor_c": -20, "max_hz": 69.0}]}
 assert CFG.parse(CFG.dump(x)) == x
+# HeishaMon identity lives in heishamon_models.yaml (ADR-0011): aliases checked there, none in a Model file
+assert HC.aliases()["MXC09H3E8"] == ["MXC09H3E8", "MXC09H3E5"] and HC.alias_owner()["MXC12H6E5"] == "MXC12H9E8"
+assert HC.top92_labels("UX09HE5") == ["WH-SXC09H3E5 9 1ph T-CAP"]          # each label once
+assert not any(k in m for m in HC.load_models().values() for k in ("heishamon_codes", "top92_labels"))
+_d = tempfile.mkdtemp()
+try:
+    shutil.copytree(HC.DIR, os.path.join(_d, "hw"))
+    _p = os.path.join(_d, "hw", "heishamon_models.yaml")
+    with open(_p, "a", encoding="utf-8") as f:
+        f.write('  - model: "NOSUCH"\n    codes: ["X1"]\n    source: "x"\n'
+                '  - model: "UD16HE8"\n    codes: ["MXC09H3E5"]\n    source: "x"\n')
+    _e = [e for e in HC.validate(os.path.join(_d, "hw")) if "aliases" in e]
+    assert len(_e) == 2 and "Model file" in _e[0] and "also claimed by MXC09H3E8" in _e[1], _e
+finally:
+    shutil.rmtree(_d)
 print("hardware config tests ok")

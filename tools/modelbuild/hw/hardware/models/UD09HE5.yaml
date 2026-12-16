@@ -17,9 +17,6 @@ constants:
   coil_airflow_520rpm_m3_per_s:
     value: 0.690625
     source: "Panasonic service manual PAPAMY1703036CE (WH-SDC0x / WH-UD03/05/07/09HE5-1, 2017) p.15-16: 51.0 m3/min at 640 rpm heating; scaled to 520 rpm"
-top92_labels:
-  value: ["WH-SDC09H3E5 9 1 ph HP", "WH-ADC0309H3E5 9 1 ph HP - All-In-One"]
-  source: "HeishaMon HeatPumpType.md entries #15, #16 as the Home Assistant aquarea integration labels them (hardware/heishamon_models.yaml)"
 keymark_certificates:
   value: null
   note: "no HP KEYMARK certificate found"

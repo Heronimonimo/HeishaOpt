@@ -112,9 +112,6 @@ pump:
     value: 55.0
     source: "as the WH-MXC12J9E8 (PAPAMY2110029CE p.16: 55 kPa): Series TC takes the 1-phase E5 as the 3-phase E8; the E5 manual's own value not checked"
 own_fit: []
-top92_labels:
-  value: ["WH-MXC12J6E5 12 1ph T-CAP"]
-  source: "HeishaMon HeatPumpType.md entries #44 as the Home Assistant aquarea integration labels them (hardware/heishamon_models.yaml)"
 table_points:
   # Manufacturer table points (ADR-0006, tools/modelbuild/table_points.py): every point with its source.
   # sources: one entry per document (id, kind panasonic / keymark, the reference); points: src = the source id.
