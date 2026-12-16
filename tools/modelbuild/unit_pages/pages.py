@@ -119,13 +119,14 @@ def _work(job):
     return kind, args, round(time.time() - t, 1)
 
 
-def precompute(keys: list[str], models: dict[str, list[str]], flows, jobs: int) -> None:
-    """Fill the disk cache in parallel: the points and scores of every set of the sources, the grid of every Model."""
+def precompute(keys: list[str], models: dict[str, list[str]], flows, jobs: int, wanted) -> None:
+    """Fill the disk cache in parallel: the points and scores of the sources' sets that fit a wanted Model, the grid of
+    every Model."""
     work = []
     for k in keys:
         if not k.startswith('devmap:'):
             for p in sorted(set(D._by_key([k])[0]['sets'].values())):
-                if os.path.exists(p):
+                if os.path.exists(p) and set(D._set_doc(p).get('models') or []) & set(wanted):
                     work += [('points', (p,)), ('score', (p,))]
         work += [('grid', (c, k, flows)) for c in models[k]]
     if jobs <= 1:
@@ -199,7 +200,7 @@ def _m(g):
     return (g or {}).get('mape')
 
 
-def _state_words(v: dict) -> tuple[str, str, str]:
+def _state_words(v: dict, fitted: str | None = None) -> tuple[str, str, str]:
     """(admonition type, title, text) of a Model's state in plain words."""
     report = (f'To get it steered, send a **frequency report**: the panel\'s *Share frequency data* button, or the '
               f'[issue form]({REPORT_URL}). Each verified minimum and maximum brings the Model closer.')
@@ -212,9 +213,15 @@ def _state_words(v: dict) -> tuple[str, str, str]:
                 'A unit map ships for this Model and HeishaOpt plans for it, but it runs in shadow mode: it shows what '
                 'it would send without sending it, because the minimum and maximum frequency are not all verified '
                 'yet. ' + report)
+    if fitted:
+        why = (f'It is fitted in {fitted} (the map slices below are solved from that fit), but its map is not '
+               'published yet: maps are built and published with the owner\'s OK. ')
+    else:
+        why = ('A map needs a fit (table points and a parameter set in a Fit round) and frequency limits; this Model '
+               'is not fitted yet. ')
     return ('warning', 'Unsupported',
-            'No unit map ships for this Model yet, so HeishaOpt cannot plan for it. A map needs a fit (table points '
-            'and a parameter set in a Fit round) and frequency limits; steering needs those limits verified. ' + report)
+            'No unit map ships for this Model yet, so HeishaOpt cannot plan for it. ' + why + 'Steering then needs the '
+            'minimum and maximum frequency verified. ' + report)
 
 
 # ------------------------------------------------------------------------------------------------ page parts
@@ -240,7 +247,8 @@ def _basics(code: str) -> str:
             ('Heating range', f"outdoor {oc.get('min')} to {oc.get('max')} °C; outlet {wo.get('min')} to {wmax} °C; "
                               f"flow {fl.get('min')} to {fl.get('max')} l/min"),
             ('Current limit', f"{v(mf.get('current_limit_a'))} A" if v(mf.get('current_limit_a')) is not None else '–')]
-    return '| | |\n|---|---|\n' + '\n'.join(f'| {a} | {_cell(b)} |' for a, b in rows) + '\n'
+    return ('## Series and hardware\n\n| | Value |\n|---|---|\n' + '\n'.join(f'| {a} | {_cell(b)} |' for a, b in rows)
+            + '\n')
 
 
 def _limits_part(code: str, round_name: str | None) -> tuple[str, dict]:
@@ -422,8 +430,8 @@ def model_page(run: Run, code: str) -> str:
     from tools.modelbuild import core
     mf = core.load_module('hardware_config').load_model_files().get(code) or {}
     lim_md, v = _limits_part(code, run.round)
-    kind, title, text = _state_words(v)
     fitted = code in run.fitted
+    kind, title, text = _state_words(v, run.label if fitted else None)
     out = [f'# {mf.get("model", code)}', '',
            f'Model code `{code}`, Series {v["series"]}. Shown with **{run.label}**'
            + ('' if fitted else ' (this Model is **not fitted** in it yet: no prediction and no map slices)') + '.', '',
@@ -561,7 +569,8 @@ def generate(key: str, other: str | None, out: str, models=None, flows=PAGE_FLOW
     jobs = jobs or min(8, os.cpu_count() or 1)
     keys = [key] + ([other] if other else [])
     precompute(keys, {key: [m for m in run.fitted if m in run.models],
-                      **({other: [m for m in run.ofitted if m in run.models]} if other else {})}, flows, jobs)
+                      **({other: [m for m in run.ofitted if m in run.models]} if other else {})}, flows, jobs,
+               run.models)
     if os.path.isdir(out):
         for fn in os.listdir(out):
             if fn.endswith('.md'):
@@ -575,8 +584,11 @@ def generate(key: str, other: str | None, out: str, models=None, flows=PAGE_FLOW
     for c in run.models:
         _write(os.path.join(out, f'{c}.md'), model_page(run, c))
     if compare_pages and other:
-        for c in sorted(set(run.fitted) & set(run.ofitted)):
+        both = sorted(set(run.fitted) & set(run.ofitted) & set(run.models))
+        for c in both:
             _write(os.path.join(out, f'{c}-diff.md'), compare_page(run, c))
+        with open(os.path.join(out, 'index.md'), 'a', encoding='utf-8', newline='\n') as f:
+            f.write(f'\n## {run.label} − {run.olabel} per Model\n\n' + ''.join(f'- [{c}]({c}-diff.md)\n' for c in both))
     size = sum(os.path.getsize(os.path.join(dp, f)) for dp, _d, fs in os.walk(out) for f in fs)
     return {'pages': len(run.models) + 1 + diff, 'seconds': round(time.time() - t0, 1), 'bytes': size}
 

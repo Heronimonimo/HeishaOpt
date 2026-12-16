@@ -136,7 +136,7 @@ current round, checks every round, writes a round's fitted maxima. Partial or ex
   research round imports its readings (`python -m tools.modelbuild.frequency_log import FILE.json --round FRn --date
   ... --note ...`), `summary` shows them per Model and outdoor band. `tests/test_frequency_log.py` validates every file.
 - **Fitted maxima** live in the Fit round (`rounds/<ROUND>/round.yaml`, `fitted_max`).
-- **Which value a Unit uses** (`limits.py`, one call for the build, the manifest, `check_model` and the dashboard;
+- **Which value a Unit uses** (`limits.py`, one call for the build, the manifest, `check_model` and the unit pages;
   `python -m tools.modelbuild.limits <code>` shows it): the maximum is verified, else the current round's Fitted
   maximum (except under a Proposal's known colder step, which the fit keeps), else the Proposal; the minimum (and the
   minimum stable frequency) verified, else the Proposal. Every value carries its origin: verified with its date,
@@ -166,56 +166,55 @@ and the retired Cycle-model pipeline are in the git history. Files stay in the i
 **One data cache:** GitHub Actions caches are branch-scoped, so every run is on `dev`. The data job saves the cache only
 when it fetched something new, and deletes the branch's older data caches, so the repository keeps one copy.
 
-## Dashboard
+## Unit pages
 
-A local, read-only Streamlit app that compares Fit rounds and study sets (ADR-0011 decision 16). Not used by CI or
-the integration.
+Generated documentation pages per Model (ADR-0011 decision 16, amended 16 Dec 2026), from `unit_pages/`:
 
-    pip install -r requirements-dashboard.txt        # streamlit, plotly (the scoring also needs CoolProp)
-    streamlit run tools/modelbuild/dashboard/app.py
+    pip install -r requirements-docs.txt              # mkdocs, CoolProp (the model), plotly (its plotly.min.js)
+    python -m tools.modelbuild.unit_pages             # the current round -> docs/models/ (git-ignored)
+    mkdocs serve                                      # Supported heat pumps > Unit maps per Model
 
-The sidebar chooses the rounds (`rounds/*/round.yaml`, the current one marked) and study sets (`studies/params/`).
+- **Overview** (`docs/models/index.md`): per Model its Series, state, and scores (the table-electricity MAPE % on the
+  KEYMARK points, on the Panasonic points and weighted by the EN 14825 average climate), scored as
+  `simple.model --score-only` scores a set (`residuals`, `climate_scores`), with the change against the previous round
+  when there is one, and then a page `round-diff.md`: per Model the largest and mean |ΔCOP| and |Δheat| of the two
+  rounds' maps and the change of the climate-weighted score.
+- **A page per Model file** (51, fitted or not): the state (Unsupported / Supported / Steerable) in plain words and,
+  when not Steerable, how to get it steered (a Frequency report); the Series and hardware basics; the frequency limits
+  per outdoor grid point and the maximum steps with each value's origin (`limits.resolve`) and the Frequency log's
+  readings; map slices (COP and heat at the maximum and the minimum frequency against the outdoor temperature at 35,
+  45 and 55 °C flow, solved from the round's parameter set as `build_maps` solves a cell: COP cap and current limit
+  included, water ΔT 5 K, no less than the minimum flow); every public heating point against the model, as the score
+  sees it, with the ten worst ringed; the fitted parameter values in a fold-out, each linked to its entry on
+  [The unit model and its fit](../../docs/unit-model.md). A Model the round does not fit shows its points without a
+  prediction.
+- Charts are Plotly (hover, zoom), drawn by `docs/javascripts/unit-charts.js` from JSON in the page, with
+  `plotly.min.js` copied from the plotly package into `docs/models/assets/` (no CDN), in the site's light or dark
+  palette. The math of `docs/unit-model.md` becomes MathML at build time (`tools/docs_hooks.py`).
+- The Pages and Tests workflows run the generator before `mkdocs build --strict`; the pages are not committed.
+  Without them, `tools/docs_hooks.py` adds placeholder pages, so a plain local `mkdocs build --strict` passes.
 
-- **Scores** — per Model and source: the table-electricity error (MAPE %, with n) on the KEYMARK points and on the
-  Panasonic points, and weighted by the EN 14825 average climate (bin hours; also by energy), each with its change
-  against the current round. Scored as `simple.model --score-only` scores a set (`residuals`, `climate_scores`).
-  Sortable; filter by Series; a chart per Model. Scoring a round takes a while the first time: the scores are cached
-  (in the session and in the git-ignored `tools/modelbuild/.cache/dashboard/`, by the set file's hash). Delete that
-  folder after a change to the model code or the table points.
-- **Parameters** — each fitted parameter of a Series across the chosen rounds and sets: a table with the bounds and
-  a flag where a value is at or near a bound (the fit's own clamps in `simple/model.py` `make_unpack`), a chart of
-  every parameter's place within its bounds, and one parameter's value across the sources.
-- **Points vs model** — per Model, every public heating point (KEYMARK: its subtype, climate, application and bin;
-  Panasonic) against the model of a round or set as the score sees it: the electricity at the point's heat (at a
-  fixed frequency for min-load points and points capped at the maximum or floored at the minimum, which then also give
-  the model's heat). Two charts, heat and COP, model against table with a 1:1 line or the error against the outdoor
-  temperature, coloured by flow temperature; the worst points (largest |electricity error|) ringed and ranked; a
-  sortable table with the electricity, COP and heat errors (%). A public point the score leaves out (above 15 °C, a
-  KEYMARK exclusion) is listed without a prediction.
-- **Frequency limits** — per Model (every Model file, Fittable or not) and round: the minimum, maximum and minimum
-  stable frequency per outdoor grid point and the maximum steps, each with its origin (verified with its date,
-  proposal from the Frequency log, fitted with its round: `limits.resolve`), the Model's state (Unsupported /
-  Supported / Steerable, from those limits and the maps manifest, next to the state the manifest records), its
-  Proposal, and the Frequency log's readings of the Model (also those from imported Frequency reports), in a chart
-  and tables.
-- **Map slices** — per Model, COP and heat at the maximum and at the minimum frequency against the outdoor temperature
-  at chosen flow temperatures (water ΔT 5 K, less where that would take less than the minimum flow; the test
-  humidity), with a second round, set, development map or Model overlaid (dashed). A round or set is solved from its parameter set as `build_maps` solves a map cell (COP cap
-  and current limit included, no interpolation); a development map is read with the integration's `MapUnit`. The
-  frequency limits are `limits.resolve` for a round (a study set: the current round's), a map's own header.
-- **Map difference** — two rounds, sets or development maps of one Model as a heatmap over outdoor × flow
-  temperature of ΔCOP or Δheat (%) at the maximum or the minimum frequency, and on request a table across every
-  Model both cover: the largest and the mean |ΔCOP|, the largest |Δheat| and the change of the weather-weighted
-  score. With one Fit round, compare it with a study set or a development map.
+**Fitting work:** the same generator for a study set, development maps or two sources, as a small standalone site in
+the git-ignored `tools/modelbuild/.cache/unit-pages/` (open `site/models/index.html` in a browser, no server needed):
 
-Development maps for these views: `python -m tools.modelbuild.build_maps <SERIES> --name dev --params
+    python -m tools.modelbuild.unit_pages --set <study set stem>              # studies/params/<stem>.json
+    python -m tools.modelbuild.unit_pages --maps tools/modelbuild/.cache/maps/<dir>
+    python -m tools.modelbuild.unit_pages --compare R0 study:<stem>           # B − A; sources: a round name,
+                                                                              # round:R, study:stem, devmap:dir
+    (--models a,b limits the Models; --jobs N the worker processes)
+
+With `--compare`, each Model both cover also gets a page of ΔCOP and Δheat heatmaps over outdoor × flow temperature
+at the maximum and the minimum frequency.
+
+Development maps for these: `python -m tools.modelbuild.build_maps <SERIES> --name dev --params
 tools/modelbuild/rounds/R0/params/<SERIES>.json --models <code> --map-version dev --out
-tools/modelbuild/.cache/maps/R0` (about ten minutes per Model; a coarser `--maps-config` for a quick look). Every
-`.cache/maps/<folder>/` is offered as a source; never commit or ship them (ADR-0011 decision 15).
+tools/modelbuild/.cache/maps/R0` (about ten minutes per Model; a coarser `--maps-config` for a quick look). Never
+commit or ship them (ADR-0011 decision 15).
 
-The data layer, `dashboard/data.py`, is plain Python (no Streamlit; `tests/test_dashboard_data.py`,
-`tests/test_dashboard_views.py`); the app writes nothing but its caches (scores, points and map grids, by the set's or
-map's hash, in `tools/modelbuild/.cache/dashboard/`).
+The data layer, `unit_pages/data.py`, is plain Python (`tests/test_unit_pages_data.py`,
+`tests/test_unit_pages_views.py`; the generator: `tests/test_unit_pages.py`); scores, points and map grids are cached
+in `tools/modelbuild/.cache/unit-pages/data/` by the set's or map's hash. Delete that folder after a change to the
+model code or the table points.
 
 ## Data cache
 

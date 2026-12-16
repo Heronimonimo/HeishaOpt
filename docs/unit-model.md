@@ -420,7 +420,7 @@ $$
 \text{MAPE}_w = \frac{\sum_i w_i \cdot |e_i|}{\sum_i w_i}, \quad e_i = 100 \cdot \left(\frac{P_i}{P_i^{obs}} - 1\right)
 $$
 
-per all, KEYMARK, Panasonic, per Model and per Model and group. The dashboard shows these scores per round.
+per all, KEYMARK, Panasonic, per Model and per Model and group. The [unit pages](models/index.md) show these scores per Model.
 
 ### Recipes and rounds {#rounds}
 
