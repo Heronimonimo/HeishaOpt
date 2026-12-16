@@ -1,5 +1,5 @@
 """The frequency limits a Model's Units use, each value with its origin (ADR-0011 decisions 1, 11-13): one call for the
-build, the manifest, check_model and the dashboard.
+build, the manifest, check_model and the unit pages.
 
 Where the limits live:
   Verified limits   the Model file (hw/hardware/models/<code>.yaml): frequency_limits rows on the Series grid and

@@ -1,9 +1,9 @@
-"""The model-build dashboard's data layer (tools/modelbuild/dashboard/data.py, ADR-0011 decision 16) without Streamlit:
+"""The unit pages' data layer (tools/modelbuild/unit_pages/data.py, ADR-0011 decision 16) without the generator:
 the rounds and study sets, the scores of two Models of R0 (the build's own scoring, checked against summarize), the
 disk cache by the set's hash, and the parameters with their bounds. Needs CoolProp, as the model build."""
 import json, os, sys, tempfile, time
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE); sys.path.insert(0, ROOT)
-from tools.modelbuild.dashboard import data as D
+from tools.modelbuild.unit_pages import data as D
 from tools.modelbuild import current as CUR
 
 # sources: every round, the current one marked, then the study sets
@@ -47,10 +47,11 @@ assert d["keymark"]["n"] + d["pan"]["n"] == d["all"]["n"]
 # parameters: every fitted parameter of the J set, with the fit's bounds; known clamps read back from make_unpack
 prm = D.parameters("J", ["round:R0"])
 jset = json.load(open(r0["sets"]["J"], encoding="utf-8"))
-assert sorted(x["param"] for x in prm) == sorted(jset["free_final"]) and all(x["source"] == "R0 (current)" for x in prm)
+assert sorted(x["param"] for x in prm) == sorted(["cv", "e0", "e1", "g"] + jset["free_final"])   # d: fixed in J
+assert all(x["source"] == "R0 (current)" for x in prm)
 b = {x["param"]: (x["lo"], x["hi"]) for x in prm}
 assert b["r0"] == (2.0, 4.5) and b["ks"] == (0.0, 0.5) and b["fs_MDC07J3E5"] == (0.7, 1.8), b
 assert D.bound_flag(4.5, 2.0, 4.5) == "at upper" and D.bound_flag(2.04, 2.0, 4.5) == "near lower"
 assert D.bound_flag(3.0, 2.0, 4.5) == "" and D.bound_flag(1.0, None, None) == ""
 
-print(f"dashboard data ok (2 Models scored in {dt:.1f} s)")
+print(f"unit pages data ok (2 Models scored in {dt:.1f} s)")

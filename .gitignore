@@ -3,3 +3,4 @@ __pycache__/
 .venv/
 tools/modelbuild/cache/
 tools/modelbuild/.cache/
+docs/models/

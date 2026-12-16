@@ -1,9 +1,9 @@
-"""The model-build dashboard's data for the views Points vs model, Map slices and Map difference
-(tools/modelbuild/dashboard/data.py, ADR-0011 decision 16), without Streamlit: one Model of R0 (K3, UDZ03KE5) solved in
+"""The unit pages' data for points vs model, map slices and map differences
+(tools/modelbuild/unit_pages/data.py, ADR-0011 decision 16): one Model of R0 (K3, UDZ03KE5) solved in
 a temporary cache. Needs CoolProp, as the model build."""
 import json, os, sys, tempfile, time
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE); sys.path.insert(0, ROOT)
-from tools.modelbuild.dashboard import data as D
+from tools.modelbuild.unit_pages import data as D
 
 CODE, KEY = "UDZ03KE5", "round:R0"
 tmp = tempfile.mkdtemp()
@@ -123,4 +123,4 @@ assert any(r["max_hz_kind"] == "fitted" and r["max_hz_origin"] == "fitted (R0)" 
 k = D.frequency_view(CODE, "R0")                                             # a proposal, readings in the K3 log
 assert {r["min_hz_kind"] for r in k["rows"]} == {"proposal"} and k["readings"] and k["rounds"]
 
-print(f"dashboard views ok (points of {CODE} in {dt:.1f} s, a 6-cell grid in {gdt:.1f} s)")
+print(f"unit pages views ok (points of {CODE} in {dt:.1f} s, a 6-cell grid in {gdt:.1f} s)")

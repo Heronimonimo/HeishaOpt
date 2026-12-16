@@ -10,3 +10,7 @@
   width: 360px;
   max-width: 100%;
 }
+
+/* the unit model page: display formulas (MathML, tools/docs_hooks.py) scroll on narrow screens */
+.md-typeset .unit-math { overflow-x: auto; overflow-y: hidden; padding: 0.2em 0; }
+.md-typeset .unit-chart { width: 100%; }

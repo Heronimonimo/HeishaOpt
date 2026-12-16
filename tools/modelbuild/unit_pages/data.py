@@ -1,4 +1,4 @@
-"""The model-build dashboard's data (ADR-0011 decision 16): plain functions, no Streamlit, read-only on the repository.
+"""The unit pages' data (ADR-0011 decision 16, amended 16 Dec 2026): plain functions, read-only on the repository.
 
     sources()                      every Fit round (rounds/*/round.yaml; the current one marked from
                                    config/current_round.yaml), then every study set (studies/params/*.json)
@@ -18,7 +18,7 @@
     grid_diff(a, b), diff_summary(key_a, key_b)   B - A of two grids; per Model across the Models both cover
 
 A source key is 'round:<NAME>', 'study:<stem>' or (map views) 'devmap:<folder>'. Scores, points and grids are
-cached on disk under the git-ignored tools/modelbuild/.cache/dashboard/, keyed by the set's (or map's) SHA-256 and a
+cached on disk under the git-ignored tools/modelbuild/.cache/unit-pages/data/, keyed by the set's (or map's) SHA-256 and a
 version: a change to the set gives a new key (a grid also by its frequency limits). A change to the model code or to the Model files does not: delete the
 cache folder then. Nothing else is written.
 """
@@ -42,7 +42,7 @@ if ROOT not in sys.path:
 
 from tools.modelbuild import current as CUR                  # noqa: E402
 
-CACHE = os.environ.get('HEISHAOPT_DASHBOARD_CACHE') or os.path.join(MB, '.cache', 'dashboard')
+CACHE = os.environ.get('HEISHAOPT_UNIT_PAGES_CACHE') or os.path.join(MB, '.cache', 'unit-pages', 'data')
 STUDY_PARAMS = os.path.join(CUR.STUDIES, 'params')
 SCORE_VERSION = 1            # bump when the scoring below changes: old cache files are then ignored
 NEAR = 0.02                  # a parameter within 2 % of its bound range from a bound is "near"; within 0.1 % "at"
@@ -345,8 +345,17 @@ def bound_flag(v, lo, hi) -> str:
     return best
 
 
+def fitted_names(sdoc: dict) -> list[str]:
+    """The parameters a set fitted: simple.model's base parameters (BASE: cv, e0, e1, g, d) less those the set fixed
+    (_fixed), then its free_final (else free)."""
+    from tools.modelbuild.simple import model as SM
+    fixed = set((sdoc.get('params') or {}).get('_fixed') or ())
+    base = [n for n in SM.BASE if n not in fixed]
+    return base + [n for n in sdoc.get('free_final') or sdoc.get('free') or [] if n not in base]
+
+
 def set_parameters(path: str) -> list[dict]:
-    """[{param, value, lo, hi, flag}] of one set's fitted parameters (its free_final, else free)."""
+    """[{param, value, lo, hi, flag}] of one set's fitted parameters (fitted_names), by name."""
     with open(path, encoding='utf-8') as f:
         sdoc = json.load(f)
     par = sdoc.get('params') or {}
@@ -359,7 +368,7 @@ def set_parameters(path: str) -> list[dict]:
             raise
         bounds = {}
     rows = []
-    for n in sorted(sdoc.get('free_final') or sdoc.get('free') or []):
+    for n in sorted(fitted_names(sdoc)):
         v = par.get(n)
         lo, hi = bounds.get(n, (None, None))
         rows.append({'param': n, 'value': v, 'lo': lo, 'hi': hi, 'flag': bound_flag(v, lo, hi)})
