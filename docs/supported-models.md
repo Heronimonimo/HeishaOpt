@@ -6,7 +6,7 @@ Every heat pump Model HeishaMon supports (43), one row per outdoor / monobloc un
 
 - **Steers** (6): Models with verified frequency limits (Steerable): MDC05J3E5, MDC07J3E5, MDC09J3E5, WDG05LE5, WDG07LE5, WDG09LE5.
 - **Plans, doesn't steer yet** (0): Models with a unit map but no verified limits (Supported, shadow mode): none yet; more Models follow with the next unit maps. Steering needs verified limits: a [frequency report](https://github.com/Heronimonimo/HeishaOpt/issues/new?template=frequency_report.yml) from the panel helps verify them.
-- **Other Models** (37): no unit map yet, so no plan.
+- **Other Models** (37): no unit map yet, so HeishaOpt installs but makes no plan; [help add yours](model-reports.md).
 
 Each Model with a Model file links to its page: its state, frequency limits, unit map and fit ([Unit maps per Model](models/index.md)).
 
