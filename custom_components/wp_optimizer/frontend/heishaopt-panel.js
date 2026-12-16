@@ -1348,6 +1348,8 @@
     pg.append(h('div', { class: 'grid2' }, p.xyCard(HEAT_CURVE), p.xyCard(WATER_LOOP)));
     pg.append(h('div', { class: 'grid2' }, p.xyCard(FREQ_LIMITS), p.xyCard(COP_SCATTER)));
     pg.append(h('div', { class: 'grid2' }, p.xyCard(MODEL_CHECK), p.xyCard(MODEL_ERROR)));
+    const pump = p.xyCard(PUMP_CURVE); pump.append(p.text(() => pumpCal(p) ? '' : NO_PUMP_CAL, 'note nopumpcal'));
+    pg.append(h('div', { class: 'grid2' }, pump));
     pg.append(h('div', { class: 'note' }, 'Learn now and the other actions: Settings → Learned values.'));
   }
   // the actions (buttons): on the Settings tab, next to what they change
@@ -1758,6 +1760,33 @@
       if (!series.length) return null;
       const m = xyMerge(sets); series.forEach((s, i) => { s.values = m.ys[i]; if (s.points) s.colors = m.cs[i]; s.spanGaps = !s.points; });
       return { x: m.x, xLabel: 'ΔT', xAxis: 'Water mean − room (K)', xFmt: (v) => fx(v, 1) + ' K', series, units: ['kW'], scales: { kW: { range: (uu, a, b) => [0, Math.max(2, b * 1.05)] } } };
+    } };
+  // the pump calibration (heatpump/pump_live.py, sensor.wpo_pump: points [duty, rpm, l/min, W] and curve_line
+  // [[l/min, W]]): the whole unit with the compressor off, as measured; with the hours the pump ran alone
+  const NO_PUMP_CAL = 'No pump calibration yet: Settings → Advanced → Pump → Calibrate the pump.';
+  const pumpCal = (p) => { const a = p.attr('pump'); return (a.points || []).length ? a : null; };
+  function pumpCalText(p) {
+    const a = pumpCal(p); if (!a) return '';
+    const at = isoS(a.calibrated), basis = (a.electricity || {}).basis;
+    return md('**Calibrated** ' + (at ? tf(at, 'dmhm') + ' (' + ago(at) + ')' : '–') + ', ' + a.points.length + ' points' + (a.aux_w != null ? '; besides the pump the unit drew ' + fx(a.aux_w, 0) + ' W then' : '') + '.' +
+      (basis ? ' The pump\'s share of the electricity now comes from: ' + (basis === 'calibration' ? 'this curve' : basis === 'history' ? 'the hours the pump ran alone' : 'nothing yet') + '.' : ''));
+  }
+  const PUMP_CURVE = { title: 'Pump: flow against power', h: 240, empty: 'No pump measurements yet.',
+    note: 'The pump calibration (*Calibrate the pump*, mode on) steps the pump\'s maximum duty through about ten values while the compressor is off and measures the flow and the electricity at each. Points: those measurements, coloured by the duty (dark: low, yellow: high); line: the curve fitted to them (power rises with the speed cubed). HeishaOpt uses it to choose the duty for the flow the plan wants (*Steer the pump duty*) and to count the pump\'s share of the electricity. Grey: hours in the last 30 days with the pump running and the compressor off. The power is the whole unit\'s with the compressor off, as the calibration measured it.',
+    tipExtra: (p) => { const t = pumpCalText(p); return t ? '<hr>' + t : ''; },
+    data: async (p) => {
+      const a = p.attr('pump'), pts = (a.points || []).filter((q) => num(q[2]) != null && num(q[3]) != null), line = (a.curve_line || []).filter((q) => num(q[0]) != null && num(q[1]) != null);
+      const sets = [], series = [];
+      if (line.length) { sets.push(line.map((q) => [q[0], q[1]])); series.push({ label: 'Calibrated curve', unit: 'W', color: PAL.plan, width: 2 }); }
+      if (pts.length) { const d = pts.map((q) => q[0]), lo = Math.min(...d), hi = Math.max(...d);
+        sets.push(pts.map((q) => [q[2], q[3], ramp(q[0], lo, hi === lo ? lo + 1 : hi)])); series.push({ label: 'Calibration (by duty)', unit: 'W', color: PAL.plan, points: true, size: 4 }); }
+      const rows = await hourly(p, [['E:corrected_flow_rate', 'S:pump_flow'], 'S:elec_power', 'S:compressor_freq', 'E:hot_water_heat_power'], 30);
+      const meas = rows.filter(([, c]) => c[0] && c[0].mean > 3 && c[1] && c[2] && c[2].max != null && c[2].max <= 0 && !(c[3] && c[3].mean > 0.05))
+        .map(([, c]) => [c[0].mean, kwOf(c[1]) * 1000]).filter((q) => q[1] > 0 && q[1] < 500);
+      if (meas.length) { sets.push(meas); series.push({ label: 'Pump running, compressor off (hourly)', unit: 'W', color: p.theme.meas, points: true, size: 2.5 }); }
+      if (!series.length) return null;
+      const m = xyMerge(sets); series.forEach((sr, i) => { sr.values = m.ys[i]; if (sr.points) sr.colors = m.cs[i]; sr.spanGaps = !sr.points; });
+      return { x: m.x, xLabel: 'Flow', xAxis: 'Pump flow (l/min)', xFmt: (v) => fx(v, 1) + ' l/min', series, units: ['W'], scales: { W: { range: (uu, lo, hi) => [0, Math.max(20, hi * 1.1)] } } };
     } };
   // the unit's frequency steps go by its own outdoor reading; with the alternative sensor on it reads
   // T + offset + slope·T (lower), so a step holds up to a warmer real air: T = (reading − offset) / (1 + slope)

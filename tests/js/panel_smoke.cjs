@@ -247,6 +247,19 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
     const on95 = at('Steps with the alternative sensor on', 95), off95 = at('Steps without the alternative sensor', 95);
     check(Math.abs(off95 + 11) < 0.05 && Math.abs(on95 - ((-11 + 6) / 0.84 + 0.39)) < 0.05, 'frequency limits: 95 Hz up to reading -11 = air -11 °C off, ' + on95.toFixed(2) + ' °C with the sensor (T = (reading − offset)/(1 + slope))');
   }
+  // the pump calibration: points coloured by duty and the fitted curve on What it learned; without one a pointer
+  const pc = (p.xy || []).find((c) => c.spec.title === 'Pump: flow against power');
+  const pcs = pc && pc.u ? pc.u.series.slice(1).map((s) => s.label) : [];
+  const pcol = (l) => pc.u.data[pcs.indexOf(l) + 1].filter((v) => v != null).length;
+  check(!!pc && p.$pages.learned.contains(pc.el) && pcs.includes('Calibrated curve') && pcs.includes('Calibration (by duty)') && pcol('Calibration (by duty)') === 11 && pcol('Calibrated curve') >= 10,
+    'pump graph on What it learned: 11 calibration points and the curve (' + pcs.join(', ') + ')');
+  check(!!pc && pc.u.data[0].every((x) => x >= 7 && x <= 19) && pc.u.data[pcs.indexOf('Calibrated curve') + 1].every((v) => v == null || (v >= 20 && v <= 70)), 'pump graph: about 8-18 l/min, 20-70 W');
+  const npc = p.$pages.learned.querySelector('.nopumpcal');
+  check(!!npc && npc.textContent === '', 'pump graph: no pointer while calibrated');
+  const pumpSt = hass.states['sensor.wpo_pump']; delete hass.states['sensor.wpo_pump'];
+  for (const b of p.blocks) b.update(); pc.builtFor = null; await p.refreshXY(); await sleep(200);
+  check(/No pump calibration yet: Settings → Advanced → Pump → Calibrate the pump/.test(npc.textContent) && !(pc.u && pc.u.series.some((s) => s.label === 'Calibrated curve')), 'pump graph without a calibration: the pointer, no curve');
+  hass.states['sensor.wpo_pump'] = pumpSt; for (const b of p.blocks) b.update(); pc.builtFor = null;
   const hzs = (p.charts.get('hz') || {}).u;
   check(!hzs || hzs.series.some((s) => s.label === 'Max frequency without the alternative sensor'), 'frequency graph: the max without the sensor');
   // a fixed tariff: kWh saved first in the cost tiles, the measured price from the tariff, no price bands

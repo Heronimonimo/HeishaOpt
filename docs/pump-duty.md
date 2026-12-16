@@ -78,7 +78,9 @@ pump curve was measured with the compressor off; the pipes and water are the sam
    - The calibration stops and sets your duty back when the compressor starts, hot water or a defrost begins, a
      pump reading goes missing, or the mode leaves `on`.
    - Your duty is stored first, so a restart of Home Assistant in between sets it back too.
-   - The result is in `sensor.wpo_pump`: the fitted curve, the measured points and the calibration status.
+   - The result is in `sensor.wpo_pump`: the fitted curve (also as `curve_line`, flow and power pairs), the measured
+     points (`points`: duty, speed, flow, power) and the calibration status. The panel draws it on *What it learned* →
+     **Pump: flow against power**: the points coloured by duty and the fitted curve.
 3. ***Steer the pump duty*** (off by default; it can be turned on only after a calibration). In mode `on` it sets:
    - planned off and the compressor off: the lowest duty, but not below *Pump: minimum flow while running*
      (default 10 l/min, in case the heat pump starts by itself);

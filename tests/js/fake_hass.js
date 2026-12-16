@@ -186,6 +186,17 @@
     const cLow = Math.round(neededFlow(-10) + OFFS), cHigh = Math.round(neededFlow(16) + OFFS);
     set('sensor.wpo_heat_curve', cLow + ' °C at -10 °C, ' + cHigh + ' °C from 16 °C', { curve: { outside_low: -10, target_low: cLow, outside_high: 16, target_high: cHigh }, flow_lpm: LPM, room: TARGET, coldest_outdoor: -10 });
     for (const [k, v] of Object.entries({ outside_low: -10, target_low: cLow + 3, outside_high: 15, target_high: cHigh + 2 })) set('number.hp_z1_heat_curve_' + k + '_temp', v, { unit_of_measurement: '°C', min: -20, max: 60, step: 1 });
+    // the pump calibration (sensor.wpo_pump; heatpump/pump_live.py): a Grundfos-type pump, the speed at its floor up to
+    // duty 80, then up with the duty; flow 8-18 l/min; the unit's electricity with the compressor off (8 W besides the
+    // pump), measured with a little seeded noise; the curve p0 + p3·(rpm/2000)³ as the integration fits it
+    if (!opts.noPumpCal) {
+      const rpmOf = (d) => Math.max(1400, 1400 + (d - 80) * 37.5), flowOf = (r) => 0.0068 * r - 1.5, wOf = (r) => 20 + 14 * Math.pow(r / 2000, 3);
+      const pts = []; for (let d = 76; d <= 116; d += 4) { const r = rpmOf(d) + Math.round((hsh(d) - 0.5) * 30); pts.push([d, r, +(flowOf(r) + (hsh(d + 1) - 0.5) * 0.3).toFixed(2), +(wOf(r) + (hsh(d + 2) - 0.5) * 1.2).toFixed(1)]); }
+      const line = []; for (let d = 76; d <= 116; d += 2) { const r = rpmOf(d); line.push([+flowOf(r).toFixed(2), +wOf(r).toFixed(1)]); }
+      set('sensor.wpo_pump', 107, { steering: true, state: 'steered', user_duty: 96, wanted: 107, flow_now: +lpm(now).toFixed(1), calibrated: iso(now - 9 * D), points: pts, curve_line: line, aux_w: 8,
+        curve: { rpm: 'max(1400, -1600 + 37.5·duty)', flow_l_min: '0.00680·rpm -1.50', pump_w: '20.0 + 14.0·(rpm/2000)³', floor_duty: 80, max_duty: 116 }, electricity: { basis: 'calibration' },
+        calibration: '09-12 03:10: done, 11 points' });
+    }
     set('sensor.wpo_activity', 'idle', { fit: { state: 'done', finished: fittedAt, duration_s: 41, result: 'ok' }, pump_calibration: {} });
     Object.assign(S['sensor.wpo_corrected_flow_rate'].attributes, { flow_sensor: { zero_offset_lpm: 0.72 } });
     set('sensor.wpo_unit_map', 'in use', { status: 'fitted model J (round R0), in use', unit_map: { source: 'unit map', map_version: '2026.12.11-2' }, now: running(now) && !dhw(now) ? { power_kw: +elec(now).toFixed(2), hz: hz(now), heat_kw: +heat(now).toFixed(2), power_measured_kw: +(elec(now) * 1.03).toFixed(2), hz_measured: hz(now) } : null, last_day: { minutes: 1190, power_model_kwh: 21.4, power_measured_kwh: 22.0, bias_pct: -3 } });
