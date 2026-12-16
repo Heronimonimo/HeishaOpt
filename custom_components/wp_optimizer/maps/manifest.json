@@ -6,6 +6,7 @@
    "code": "MDC05J3E5",
    "model": "WH-MDC05J3E5",
    "series": "J",
+   "state": "steerable",
    "heishamon": [
     {
      "bytes": "C2 D3 0B 33 65 B2 D3 0B 94 65",
@@ -233,6 +234,7 @@
    "code": "MDC07J3E5",
    "model": "WH-MDC07J3E5",
    "series": "J",
+   "state": "steerable",
    "heishamon": [
     {
      "bytes": "C2 D3 0B 34 65 B2 D3 0B 95 65",
@@ -450,6 +452,7 @@
    "code": "MDC09J3E5",
    "model": "WH-MDC09J3E5",
    "series": "J",
+   "state": "steerable",
    "heishamon": [
     {
      "bytes": "C2 D3 0B 35 65 B2 D3 0B 96 65",
@@ -672,6 +675,7 @@
    "code": "WDG05LE5",
    "model": "WH-WDG05LE5",
    "series": "L",
+   "state": "steerable",
    "heishamon": [
     {
      "bytes": "E2 D5 0C 67 00 83 92 0C 27 98",
@@ -879,6 +883,7 @@
    "code": "WDG07LE5",
    "model": "WH-WDG07LE5",
    "series": "L",
+   "state": "steerable",
    "heishamon": [
     {
      "bytes": "E2 D5 0C 29 99 83 92 0C 28 98",
@@ -1091,6 +1096,7 @@
    "code": "WDG09LE5",
    "model": "WH-WDG09LE5",
    "series": "L",
+   "state": "steerable",
    "heishamon": [
     {
      "bytes": "E2 D5 0B 34 99 83 92 0C 29 98",

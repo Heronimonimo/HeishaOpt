@@ -70,14 +70,18 @@ def readme_row(version: str, maps: list[dict], note: str, run: str | None) -> st
 
 
 def frequency_mismatch(found: list, hardware: str = core.HARDWARE) -> list[str]:
-    """The maps whose header frequency limits differ from their Model file's (or that have no Model file)."""
+    """The maps whose header frequency limits differ from their sources (or that have no Model file): every limit with
+    its origin as limits.header gives it now, so a verified value is checked against the Model file, a proposed one
+    against the Frequency log and a fitted one against the round its origin names (ADR-0011 decision 12)."""
+    from . import limits as LIM
+    LIM.clear_cache()
     off = []
     for head, _data, name in found:
         path = os.path.join(hardware, 'models', f"{head.get('code')}.yaml")
         if not os.path.exists(path):
             off.append(f'{name}: no Model file')
             continue
-        want = core.frequency_header(core.load_module('config').load(path))
+        want = LIM.header(head.get('code'), LIM.round_of_header(head), hardware)
         bad = [k for k, v in want.items() if head.get(k) != v]
         if bad:
             off.append(f"{name}: {', '.join(bad)}")
@@ -89,7 +93,8 @@ def publish(artifacts: str, maps_dir: str, note: str = '', run: str | None = Non
     found = collect(artifacts)
     off = frequency_mismatch(found, hardware)
     if off:
-        raise SystemExit('the frequency limits differ from the Model file (its one source, ADR-0010): '
+        raise SystemExit('the frequency limits differ from their sources (Model file, Frequency log, round; '
+                         'ADR-0011): '
                          + '; '.join(off) + ': rebuild these maps')
     version = found[0][0]['map_version']
     man_path, old_path = os.path.join(maps_dir, INDEX), os.path.join(maps_dir, OLD_INDEX)

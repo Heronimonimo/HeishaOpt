@@ -42,9 +42,9 @@ def setup(forecast, settled=True):
     async def _no_download():                          # no network in the tests: the stand-in is the map
         return True
     coord.unit_map.async_load_unit_mapfile = _no_download
-    # the stand-in unit has no Model sensor: taken as a Model with known frequency limits (else mode on runs as shadow,
-    # heatpump/frequency_report.py; tested there and in test_frequency_report)
-    coord.frequency_report._support_cache = (None, {"state": "supported", "points": 10, "reason": None})
+    # the stand-in unit has no Model sensor: taken as a Steerable Model, its frequency limits verified (else mode on
+    # runs as shadow, heatpump/frequency_report.py; tested there, in test_frequency_report and test_mode_select)
+    coord.frequency_report._support_cache = (None, {"state": "steerable", "points": 10, "reason": None})
     if settled:
         coord._started -= importlib.import_module("wpo.plan.replan").ROOM_SETTLE_S              # as if started a while ago
     return hass, coord

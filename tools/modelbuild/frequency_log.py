@@ -1,11 +1,16 @@
-"""The frequency log: every compressor-frequency reading behind the Model files' frequency limits, one file per Series
-(owner, 16 Dec 2026: "set up a structured way to log these per series").
+"""The Frequency log: every compressor-frequency reading behind a Series' frequency limits, and the Proposals made from
+them; one file per Series (owner, 16 Dec 2026: "set up a structured way to log these per series"; ADR-0011).
 
-hw/hardware/frequency_log/<SERIES>.yaml holds the Series' research rounds and its readings. A reading is one fact
-from one source: an owner's HeishaMon / Service Cloud value, a manual's table, a forum post. The Model files keep the
-limits in use (frequency_limits, frequency_max_steps) with their sources; this log keeps all the evidence, also the
-weak and the contradicting, so a later round can weigh it again. Research rounds append (FR0, FR1, ...), they do not
-rewrite earlier readings.
+hw/hardware/frequency_log/<SERIES>.yaml holds the Series' research rounds, its readings and its Proposals. A reading
+is one fact from one source: an owner's HeishaMon / Service Cloud value, a manual's table, a forum post; the log keeps
+all the evidence, also the weak and the contradicting, so a later round can weigh it again. Research rounds append
+(FR0, FR1, ...), they do not rewrite earlier readings.
+
+A Proposal (proposals: at most one per Model) is the limits proposed for a Model and not verified yet: model, date,
+note, frequency_limits (rows on the Series grid) and frequency_max_steps, shaped and checked as the Model file's
+(hardware_config.check_frequency_limits / check_max_steps), every value with its source and confidence. The owner
+decides what becomes a Proposal or a Verified limit (the Model file, `verified: <date>`); tools/modelbuild/limits.py
+decides which value a Unit uses.
 
   python -m tools.modelbuild.frequency_log summary [SERIES ...]        per Model and outdoor band: max / run / min
   python -m tools.modelbuild.frequency_log import FILE.json --round FR1 --date 2026-12-16 --note "..."
@@ -93,6 +98,42 @@ def validate() -> list[str]:
                 errors.append(f'{at}: a source')
             if x.get('round') not in ids:
                 errors.append(f'{at}: round {x.get("round")!r} not among the file\'s rounds')
+        errors += check_proposals(s, doc.get('proposals'), sm.get(s, []))
+    return errors
+
+
+PROPOSAL_KEYS = ('model', 'date', 'note', 'frequency_limits', 'frequency_max_steps')
+
+
+def check_proposals(series: str, proposals, codes: list) -> list[str]:
+    """A Proposal: a Model of the Series, once; a date; rows and steps as the Model file's (one row per grid point,
+    a source per value, the maximum never higher when colder for R410A / R32)."""
+    sys.path.insert(0, ROOT)
+    from tools.modelbuild import core
+    HC = core.load_module('hardware_config')
+    errors, seen, w = [], set(), f'frequency_log/{series}.yaml'
+    if proposals is None:
+        return errors
+    if not isinstance(proposals, list):
+        return [f'{w}: proposals: a list']
+    s = HC.load_series().get(series) or {}
+    for i, p in enumerate(proposals):
+        at = f'{w} proposals[{i}]'
+        if not isinstance(p, dict):
+            errors.append(f'{at}: a mapping')
+            continue
+        if set(p) - set(PROPOSAL_KEYS):
+            errors.append(f'{at}: unknown keys {sorted(set(p) - set(PROPOSAL_KEYS))}')
+        if p.get('model') not in codes:
+            errors.append(f'{at}: model {p.get("model")!r} is not a Model of Series {series}')
+        if p.get('model') in seen:
+            errors.append(f'{at}: a second Proposal for {p.get("model")} (one per Model: edit it)')
+        seen.add(p.get('model'))
+        if not p.get('date'):
+            errors.append(f'{at}: a date')
+        mono = HC.max_monotonic(HC.value(s.get('refrigerant')))
+        HC.check_frequency_limits(p.get('frequency_limits'), s.get('frequency_grid_outdoor_c') or [], at, errors, mono)
+        HC.check_max_steps(p.get('frequency_max_steps'), p.get('frequency_limits'), at, errors, mono)
     return errors
 
 
@@ -106,14 +147,18 @@ def _q(v) -> str:
     return json.dumps(str(v), ensure_ascii=False)          # a YAML double-quoted scalar
 
 
-HEADER = ('# The frequency log of Series {s} (tools/modelbuild/frequency_log.py): every compressor-frequency reading\n'
-          '# behind its Model files\' frequency limits, also the weak and the contradicting. Research rounds append.\n')
+HEADER = ('# The Frequency log of Series {s} (tools/modelbuild/frequency_log.py): every compressor-frequency reading\n'
+          '# behind its frequency limits, also the weak and the contradicting, and the Proposals made from them (not\n'
+          '# verified yet; a Verified limit lives in the Model file). Research rounds append.\n')
 
 
 def dump(doc: dict) -> str:
-    out = [HEADER.format(s=doc['series']), f'series: {_q(doc["series"])}', 'rounds:']
+    out = [HEADER.format(s=doc['series']), f'series: {_q(doc["series"])}', 'rounds:' if doc.get('rounds') else 'rounds: []']
     for r in doc.get('rounds') or []:
         out += [f'  - id: {_q(r["id"])}', f'    date: {_q(r["date"])}', f'    note: {_q(r["note"])}']
+    if doc.get('proposals'):
+        from tools.modelbuild import core
+        out.append(core.load_module('config').dump({'proposals': doc['proposals']}).rstrip('\n'))
     out.append('readings:' if doc.get('readings') else 'readings: []')
     for x in doc.get('readings') or []:
         out.append(f'  - {KEYS[0]}: {_q(x.get(KEYS[0]))}')

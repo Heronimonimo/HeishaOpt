@@ -5,14 +5,15 @@ hardware/series/<id>.yaml    one Series: refrigerant, compressor, the outdoor-te
                              the constants its Models share and the service manual's deice condition (each value with
                              its source)
 hardware/models/<code>.yaml  one Model: what differs from its Series (a Model overrides its Series one level deep),
-                             capacity, charge, backup heater, frequency limits on the Series grid, and its table
-                             points (table_points: the Panasonic capacity table and the HP KEYMARK declared points,
-                             each with its source; ADR-0006)
+                             capacity, charge, backup heater and its Verified limits only (ADR-0011): frequency limits
+                             on the Series grid and frequency_max_steps, every row with `verified: <date>`; limits not
+                             verified yet are Proposals in the Series' Frequency log (frequency_log.py), the limits a
+                             Unit uses come from limits.py
 hardware/refrigerants/       one file per refrigerant (refrigerant.py reads them)
 
 A value is a mapping {value: ..., source: "..."}; an unknown value is {value: null, note: "..."}. validate() checks
-the schema, the Series grid, the maximum frequency (never lower when colder), the Unit heaters (unit_heaters,
-ADR-0010) and a source per value. Pure Python, no
+the schema, the Series grid, the maximum frequency (never lower when colder), a verified date on every limit row
+(check_verified), the Unit heaters (unit_heaters, ADR-0010) and a source per value. Pure Python, no
 Home Assistant."""
 from __future__ import annotations
 
@@ -445,6 +446,23 @@ def check_max_steps(steps, rows, where: str, errors: list[str], monotonic: bool 
             errors.append(f"{where}.frequency_limits at {g} °C: max_hz {mx} differs from frequency_max_steps ({want})")
 
 
+VERIFIED_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+
+
+def check_verified(m: dict, where: str, errors: list[str]) -> None:
+    """A Model file holds Verified limits only (ADR-0011): every frequency_limits row and frequency_max_steps entry
+    carries `verified: <YYYY-MM-DD>`, the day the owner signed it off; a limit not verified yet is a Proposal in the
+    Series' Frequency log."""
+    for key, at in (("frequency_limits", "outdoor_c"), ("frequency_max_steps", "up_to_c")):
+        for i, r in enumerate(m.get(key) or []):
+            if not isinstance(r, dict):
+                continue
+            v = r.get("verified")
+            if not (isinstance(v, str) and VERIFIED_DATE.fullmatch(v)):
+                errors.append(f"{where}.{key}[{i}] ({at} {r.get(at)}): verified: <YYYY-MM-DD> missing (a limit not "
+                              "verified yet is a Proposal in the Series' Frequency log, ADR-0011)")
+
+
 TP_SOURCE_KEYS = {"panasonic": ("name", "document", "outdoor_c", "water_c", "conditions", "source"),
                   "keymark": ("subtype", "certificate", "certified", "unit", "url", "fetched", "source")}
 TP_KEYMARK_KEYS = ("standard", "climate", "application", "bin", "cop", "min_load")
@@ -561,6 +579,7 @@ def validate(directory: str = DIR) -> list[str]:
         mono = max_monotonic(value(m.get("refrigerant")) or value(s.get("refrigerant")))
         check_frequency_limits(m.get("frequency_limits"), s.get("frequency_grid_outdoor_c") or [], w, errors, mono)
         check_max_steps(m.get("frequency_max_steps"), m.get("frequency_limits"), w, errors, mono)
+        check_verified(m, w, errors)
         check_table_points(m.get("table_points"), w, errors)
     return errors
 

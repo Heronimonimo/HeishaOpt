@@ -1,5 +1,6 @@
-# The frequency log of Series L (tools/modelbuild/frequency_log.py): every compressor-frequency reading
-# behind its Model files' frequency limits, also the weak and the contradicting. Research rounds append.
+# The Frequency log of Series L (tools/modelbuild/frequency_log.py): every compressor-frequency reading
+# behind its frequency limits, also the weak and the contradicting, and the Proposals made from them (not
+# verified yet; a Verified limit lives in the Model file). Research rounds append.
 
 series: "L"
 rounds:

@@ -21,12 +21,3 @@ def load_module(name: str):
         pkg.__path__ = [PKG_DIR, HW_DIR]                      # a namespace for the relative imports; __init__ (HA) is not run
         sys.modules['wpocore'] = pkg
     return importlib.import_module(f'wpocore.{name}')
-
-
-def frequency_header(mf: dict) -> dict:
-    """A Model file's frequency limits as a unit map's header carries them (the Model file is their one source,
-    ADR-0010: build_maps writes this, publish_maps refuses a map whose header differs)."""
-    return {'frequency_limits': [{k: r.get(k) for k in ('outdoor_c', 'min_hz', 'max_hz', 'min_stable_hz')}
-                                 for r in mf.get('frequency_limits') or [] if isinstance(r, dict)],
-            'frequency_max_steps': [{k: r.get(k) for k in ('up_to_c', 'max_hz')}
-                                    for r in mf.get('frequency_max_steps') or [] if isinstance(r, dict)] or None}

@@ -1,5 +1,5 @@
-"""Steering needs the Model's frequency limits (heatpump/frequency_report.py, ADR-0009): the gate per Model, the hourly
-aggregation of the recorder's statistics and the prefilled issue link."""
+"""Steering needs the Model's verified frequency limits (heatpump/frequency_report.py, ADR-0009, ADR-0011): the gate per
+Model, the hourly aggregation of the recorder's statistics and the prefilled issue link."""
 import importlib, os, sys, types
 from urllib.parse import parse_qs, urlparse
 PKG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "custom_components", "wp_optimizer")
@@ -7,12 +7,18 @@ pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules.setdefault("wpo
 FR = importlib.import_module("wpo.heatpump.frequency_report")
 MF = importlib.import_module("wpo.models.unit_map")
 
-# ---- the gate: a Model in the manifest is supported (its map and frequency limits come with it), any other is not
+# ---- the gate (ADR-0011): a Model in the manifest is Supported (shadow); Steerable (mode on) only when its entry's
+#      state says so (its minimum and maximum frequency verified); any other Model is Unsupported
 gate = lambda code: FR.steering_support(code, MF.entry_for(code))["state"]
-assert gate("MDC05J3E5") == FR.SUPPORTED and gate("MDC09J3E5") == FR.SUPPORTED
-assert gate("WDG09LE5") == FR.SUPPORTED                       # the L maps (2026.12.13-3)
+assert gate("MDC05J3E5") == FR.STEERABLE and gate("MDC09J3E5") == FR.STEERABLE   # the J monobloc: verified
+assert gate("WDG09LE5") == FR.STEERABLE                       # the L: verified too (16 Dec 2026)
+_sup = dict(MF.entry_for("WDG09LE5"), state="supported")      # a Supported entry (limits not verified): shadow
+assert FR.steering_support("WDG09LE5", _sup)["state"] == FR.SUPPORTED
+assert "not verified" in FR.steering_support("WDG09LE5", _sup)["reason"]
 assert gate("MDC05H3E5") == FR.UNSUPPORTED                    # no unit map (yet)
 assert FR.steering_support(None, None)["state"] == FR.UNSUPPORTED
+_old = {k: v for k, v in MF.entry_for("MDC05J3E5").items() if k != "state"}   # a manifest before ADR-0011: no state
+assert FR.steering_support("MDC05J3E5", _old)["state"] == FR.SUPPORTED          # the safe side: shadow, no crash
 
 # ---- the hourly aggregation
 H = 3600

@@ -54,6 +54,7 @@ frequency_limits:
     min_hz: 40.0
     max_hz: 94.0
     min_stable_hz: null
+    verified: "2026-12-16"
     source: "heating limits on the unit's own outdoor reading (R290 L Series, research 15 Dec 2026; hot water runs higher: about 56-70 Hz, up to 95 Hz for immediate hot water; quiet levels and Powerful are not in these limits); minimum: Hurzi photovoltaikforum.com 189605 #27.738: 40 Hz below -10 C; bagbag #25.842 (resistor): min 40; maximum: frequency_max_steps"
     min_hz_confidence: "medium"
     max_hz_confidence: "medium"
@@ -61,6 +62,7 @@ frequency_limits:
     min_hz: 40.0
     max_hz: 94.0
     min_stable_hz: null
+    verified: "2026-12-16"
     source: "heating limits on the unit's own outdoor reading (R290 L Series, research 15 Dec 2026; hot water runs higher: about 56-70 Hz, up to 95 Hz for immediate hot water; quiet levels and Powerful are not in these limits); minimum: Hurzi photovoltaikforum.com 189605 #27.738: 40 Hz below -10 C; bagbag #25.842 (resistor): min 40; maximum: frequency_max_steps"
     min_hz_confidence: "medium"
     max_hz_confidence: "medium"
@@ -68,6 +70,7 @@ frequency_limits:
     min_hz: 25.0
     max_hz: 82.0
     min_stable_hz: null
+    verified: "2026-12-16"
     source: "heating limits on the unit's own outdoor reading (R290 L Series, research 15 Dec 2026; hot water runs higher: about 56-70 Hz, up to 95 Hz for immediate hot water; quiet levels and Powerful are not in these limits); minimum: no L9 report: as the L5 and L7 (25 Hz at -4 C and colder); maximum: frequency_max_steps"
     min_hz_confidence: "low"
     max_hz_confidence: "high"
@@ -75,6 +78,7 @@ frequency_limits:
     min_hz: 25.0
     max_hz: 82.0
     min_stable_hz: null
+    verified: "2026-12-16"
     source: "heating limits on the unit's own outdoor reading (R290 L Series, research 15 Dec 2026; hot water runs higher: about 56-70 Hz, up to 95 Hz for immediate hot water; quiet levels and Powerful are not in these limits); minimum: no L9 report: as the L5 and L7 (25 Hz at -4 C and colder); maximum: frequency_max_steps"
     min_hz_confidence: "low"
     max_hz_confidence: "high"
@@ -82,6 +86,7 @@ frequency_limits:
     min_hz: 19.5
     max_hz: 72.0
     min_stable_hz: null
+    verified: "2026-12-16"
     source: "heating limits on the unit's own outdoor reading (R290 L Series, research 15 Dec 2026; hot water runs higher: about 56-70 Hz, up to 95 Hz for immediate hot water; quiet levels and Powerful are not in these limits); minimum: owner reports (photovoltaikforum.com threads 219455 and 189605, tweakers.net 2178982): 19-20 Hz above -4 C; maximum: frequency_max_steps"
     min_hz_confidence: "high"
     max_hz_confidence: "high"
@@ -89,6 +94,7 @@ frequency_limits:
     min_hz: 19.5
     max_hz: 72.0
     min_stable_hz: null
+    verified: "2026-12-16"
     source: "heating limits on the unit's own outdoor reading (R290 L Series, research 15 Dec 2026; hot water runs higher: about 56-70 Hz, up to 95 Hz for immediate hot water; quiet levels and Powerful are not in these limits); minimum: owner reports (photovoltaikforum.com threads 219455 and 189605, tweakers.net 2178982): 19-20 Hz above -4 C; maximum: frequency_max_steps"
     min_hz_confidence: "high"
     max_hz_confidence: "high"
@@ -96,6 +102,7 @@ frequency_limits:
     min_hz: 19.5
     max_hz: 65.0
     min_stable_hz: null
+    verified: "2026-12-16"
     source: "heating limits on the unit's own outdoor reading (R290 L Series, research 15 Dec 2026; hot water runs higher: about 56-70 Hz, up to 95 Hz for immediate hot water; quiet levels and Powerful are not in these limits); minimum: owner reports (photovoltaikforum.com threads 219455 and 189605, tweakers.net 2178982): 19-20 Hz above -4 C; maximum: frequency_max_steps"
     min_hz_confidence: "high"
     max_hz_confidence: "low"
@@ -103,6 +110,7 @@ frequency_limits:
     min_hz: 19.5
     max_hz: 62.0
     min_stable_hz: null
+    verified: "2026-12-16"
     source: "heating limits on the unit's own outdoor reading (R290 L Series, research 15 Dec 2026; hot water runs higher: about 56-70 Hz, up to 95 Hz for immediate hot water; quiet levels and Powerful are not in these limits); minimum: owner reports (photovoltaikforum.com threads 219455 and 189605, tweakers.net 2178982): 19-20 Hz above -4 C; maximum: frequency_max_steps"
     min_hz_confidence: "high"
     max_hz_confidence: "low"
@@ -110,6 +118,7 @@ frequency_limits:
     min_hz: 19.5
     max_hz: 62.0
     min_stable_hz: null
+    verified: "2026-12-16"
     source: "heating limits on the unit's own outdoor reading (R290 L Series, research 15 Dec 2026; hot water runs higher: about 56-70 Hz, up to 95 Hz for immediate hot water; quiet levels and Powerful are not in these limits); minimum: owner reports (photovoltaikforum.com threads 219455 and 189605, tweakers.net 2178982): 19-20 Hz above -4 C; maximum: frequency_max_steps"
     min_hz_confidence: "high"
     max_hz_confidence: "low"
@@ -117,6 +126,7 @@ frequency_limits:
     min_hz: 19.5
     max_hz: 62.0
     min_stable_hz: null
+    verified: "2026-12-16"
     source: "heating limits on the unit's own outdoor reading (R290 L Series, research 15 Dec 2026; hot water runs higher: about 56-70 Hz, up to 95 Hz for immediate hot water; quiet levels and Powerful are not in these limits); minimum: owner reports (photovoltaikforum.com threads 219455 and 189605, tweakers.net 2178982): 19-20 Hz above -4 C; maximum: frequency_max_steps"
     min_hz_confidence: "high"
     max_hz_confidence: "low"
@@ -127,22 +137,27 @@ frequency_max_steps:
   - up_to_c: -11
     max_hz: 94.0
     confidence: "high"
+    verified: "2026-12-16"
     source: "Aquarama photovoltaikforum.com 189605 #26.214 / #28.131 (2025-11): max 94 Hz at -11 C and colder; bagbag #25.842 (cold simulated with a resistor): 94; the owners' crowd sheet 'Leisha User Sheet' (Google Sheets, tab FM, linked by sollner haustechnikdialog.de p/3829942, 2025-03-13; one source): 94 at -11 C"
   - up_to_c: -4
     max_hz: 82.0
     confidence: "high"
+    verified: "2026-12-16"
     source: "DV_Neuling_2023 photovoltaikforum.com 189605 #27.285 (2025-12-25): 82 Hz at -8 C; j.jp.flip 256526 (2026-01-19): 82 colder than +1 C; bartvl tweakers.net 2178982 (2024-01): toward 82 at about -4 C; the owners' crowd sheet 'Leisha User Sheet' (Google Sheets, tab FM, linked by sollner haustechnikdialog.de p/3829942, 2025-03-13; one source): 82 at -4 C"
   - up_to_c: 4
     max_hz: 72.0
     confidence: "high"
+    verified: "2026-12-16"
     source: "j.jp.flip photovoltaikforum.com 256526 (2026-01-19): constant 72 Hz at +1 C; boecki 189605 #26.192: max 72 at 0 C; PVipsi #32.179; the owners' crowd sheet 'Leisha User Sheet' (Google Sheets, tab FM, linked by sollner haustechnikdialog.de p/3829942, 2025-03-13; one source): 72 at -2 C; contrary: pavlos100 #20.654 77 at 0 C, Martin 007 #27.293 79 at a faked +4 C"
   - up_to_c: 9
     max_hz: 65.0
     confidence: "low"
+    verified: "2026-12-16"
     source: "the owners' crowd sheet 'Leisha User Sheet' (Google Sheets, tab FM, linked by sollner haustechnikdialog.de p/3829942, 2025-03-13; one source): 65 Hz at +6 C (one source)"
   - up_to_c: null
     max_hz: 62.0
     confidence: "low"
+    verified: "2026-12-16"
     source: "Martin 007 photovoltaikforum.com 189605 #27.293 (2025-12-26): 62 Hz at a real +12..+14 C (one owner)"
 reference_table:
   value: "WDG09LE5"

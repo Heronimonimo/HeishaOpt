@@ -187,18 +187,20 @@ def _hc():
     return core.load_module('hardware_config')
 
 
+def fit_limits(code):
+    """The frequency limits the fit reads: [(outdoor_c, min_hz, max_hz or None)] of the rows with a minimum, from the
+    Verified limits and the Proposals (limits.inputs: never a fitted value); a known maximum somewhere: the rows
+    without one are left out; all unknown: kept, the maximum None (not known yet)."""
+    from tools.modelbuild import limits as LIM
+    lim = [(float(r['outdoor_c']), float(r['min_hz']), None if r.get('max_hz') is None else float(r['max_hz']))
+           for r in LIM.inputs(code)['frequency_limits'] if r.get('min_hz') is not None]
+    if any(r[2] is not None for r in lim):
+        lim = [r for r in lim if r[2] is not None]
+    return sorted(lim)
+
+
 def read_model(code, tmax=15.0):
-    txt = open(os.path.join(ROOT, 'tools/modelbuild/hw/hardware/models', f'{code}.yaml')).read()
-    lim = []
-    fl = txt.split('frequency_limits:')[1]
-    for m in re.finditer(r'outdoor_c: ([-\d.]+)[^\n]*\n?\s*min_hz: ([\d.]+)[^\n]*\n?\s*max_hz: ([\d.]+|null)', fl):
-        lim.append(tuple(None if v == 'null' else float(v) for v in m.groups()))   # max_hz null: not known yet
-    if any(r[2] is not None for r in lim):        # a known maximum somewhere: the rows without one are left out (as
-        lim = [r for r in lim if r[2] is not None]   # before); all unknown: kept, the maximum None (not known yet)
-    if not lim:   # inline form
-        for m in re.finditer(r'outdoor_c: ([-\d.]+), min_hz: ([\d.]+), max_hz: ([\d.]+)', fl):
-            lim.append(tuple(float(v) for v in m.groups()))
-    lim.sort()
+    lim = fit_limits(code)
     pts = []
     tp = (_hc().load_model(code) or {}).get('table_points') or {}   # the public data (ADR-0011: hw/data, not the file)
     for p in tp.get('points') or []:

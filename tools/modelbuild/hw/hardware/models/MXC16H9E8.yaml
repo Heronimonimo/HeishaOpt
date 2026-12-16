@@ -17,57 +17,6 @@ backup_heater:
     value: [9]
     source: "Panasonic model code: the digit before E5/E8 is the backup heater kW (H9)"
 own_fit: []
-frequency_limits:
-  - outdoor_c: -20
-    min_hz: null
-    max_hz: null
-    min_stable_hz: null
-    note: "not in the service manual (only the running-current limits X/Y); learned at runtime; contributions welcome"
-  - outdoor_c: -15
-    min_hz: null
-    max_hz: null
-    min_stable_hz: null
-    note: "not in the service manual (only the running-current limits X/Y); learned at runtime; contributions welcome"
-  - outdoor_c: -10
-    min_hz: null
-    max_hz: null
-    min_stable_hz: null
-    note: "not in the service manual (only the running-current limits X/Y); learned at runtime; contributions welcome"
-  - outdoor_c: -7
-    min_hz: null
-    max_hz: null
-    min_stable_hz: null
-    note: "not in the service manual (only the running-current limits X/Y); learned at runtime; contributions welcome"
-  - outdoor_c: -2
-    min_hz: null
-    max_hz: null
-    min_stable_hz: null
-    note: "not in the service manual (only the running-current limits X/Y); learned at runtime; contributions welcome"
-  - outdoor_c: 2
-    min_hz: null
-    max_hz: null
-    min_stable_hz: null
-    note: "not in the service manual (only the running-current limits X/Y); learned at runtime; contributions welcome"
-  - outdoor_c: 7
-    min_hz: null
-    max_hz: null
-    min_stable_hz: null
-    note: "not in the service manual (only the running-current limits X/Y); learned at runtime; contributions welcome"
-  - outdoor_c: 12
-    min_hz: null
-    max_hz: null
-    min_stable_hz: null
-    note: "not in the service manual (only the running-current limits X/Y); learned at runtime; contributions welcome"
-  - outdoor_c: 15
-    min_hz: null
-    max_hz: null
-    min_stable_hz: null
-    note: "not in the service manual (only the running-current limits X/Y); learned at runtime; contributions welcome"
-  - outdoor_c: 20
-    min_hz: null
-    max_hz: null
-    min_stable_hz: null
-    note: "not in the service manual (only the running-current limits X/Y); learned at runtime; contributions welcome"
 reference_table:
   value: "MXC16H9E8"
   source: "service-manual capacity table in table_points below (the integration's fallback)"

@@ -1,12 +1,16 @@
 """Write the integration's maps/manifest.json (ADR-0009): per Model everything the integration needs at runtime.
 
-A Model in the manifest is supported; one that is not, is not. Per entry:
+A Model in the manifest is Supported (a map: HeishaOpt plans for it, shadow mode); one that is not, is Unsupported.
+Per entry:
   code, model, series      the Model (outdoor / monobloc code) and its Series
+  state                    "steerable" (the minimum and maximum verified at every grid point: mode on allowed) or
+                           "supported" (shadow only) (ADR-0011 decision 13; limits.state)
   heishamon                the HeishaMon entries that are this Model (TOP92 bytes, label, kW): several names can share
                            one map (hardware/heishamon_models.yaml: outdoor_code or same_as)
   aliases                  other unit codes that are this Model (heishamon_models.yaml aliases)
   map                      version, file, raw URL pinned to a commit of the `maps` branch, size, SHA-256
-  frequency                grid (the unit's own outdoor reading), the Model and Series rows, frequency_max_steps
+  frequency                grid (the unit's own outdoor reading), the Model's rows and steps as a Unit uses them
+                           (limits.resolve: verified, proposed or fitted, each value with its origin), Series rows
   operating_range          heating and cooling: outdoor, outlet, pump flow
   pump                     duty_floor: the lowest max pump duty that changes anything (the pump calibration starts there)
   deice                    the service manual's defrost condition (the HeishaMon defrost guard's rules)
@@ -36,12 +40,11 @@ STEP_KEYS = ("up_to_c", "max_hz", "confidence")
 MIN_MAX_POINTS = 3          # max_hz at this many grid points at least, without frequency_max_steps
 
 
-def has_frequency_limits(m: dict) -> bool:
-    """The Model's maximum frequency is known: frequency_max_steps, or max_hz at MIN_MAX_POINTS grid points or more
-    (the rule for a Model in the manifest; docs/supported-models.md shows it too)."""
-    steps = _rows(m.get("frequency_max_steps"), STEP_KEYS) or []
-    rows = _rows(m.get("frequency_limits"), LIMIT_KEYS) or []
-    return bool(steps) or sum(1 for r in rows if r.get("max_hz") is not None) >= MIN_MAX_POINTS
+def has_frequency_limits(code: str) -> bool:
+    """The Model's maximum frequency is known (verified, proposed or fitted: limits.resolve): steps, or max_hz at
+    MIN_MAX_POINTS grid points or more (the rule for a Model in the manifest; docs/supported-models.md shows it too)."""
+    from . import limits as LIM
+    return LIM.has_maximum(LIM.resolve(code), MIN_MAX_POINTS)
 
 
 def _plain(v):
@@ -96,20 +99,23 @@ def _heater_kw(res: dict) -> float | None:
 
 
 def entry(code: str, m: dict, s: dict, hm: list[dict], mp: dict, sha: str, val: dict) -> dict:
+    from . import limits as LIM
     HC = core.load_module("hardware_config")
+    lim = LIM.resolve(code)
     res = HC.resolve(m, s)
     cond = HC.deice_condition(res)
     return {
         "code": code, "model": m.get("model"), "series": m.get("series"),
+        "state": LIM.state(lim, has_map=True),
         "heishamon": [{"bytes": h.get("top92_bytes"), "label": h.get("top92_label"), "kw": h.get("kw")}
                       for h in hm if h.get("outdoor_code") == code or h.get("same_as") == code],
         "aliases": HC.aliases().get(code, []),
         "map": {"version": mp["map_version"], "file": os.path.basename(mp["path"]),
                 "url": RAW.format(sha=sha, path=mp["path"]), "size": mp["size"], "sha256": mp["sha256"]},
         "frequency": {"grid": list(s.get("frequency_grid_outdoor_c") or []),
-                      "model_rows": _rows(m.get("frequency_limits"), LIMIT_KEYS),
+                      "model_rows": _rows(lim["rows"], LIMIT_KEYS + ("origin",)),
                       "series_rows": _rows(s.get("frequency_limits"), LIMIT_KEYS),
-                      "max_steps": _rows(m.get("frequency_max_steps"), STEP_KEYS),
+                      "max_steps": _rows(lim["max_steps"], STEP_KEYS + ("origin",)),
                       "max_monotonic": HC.max_monotonic(HC.value(res.get("refrigerant")))},
         "operating_range": _plain(res.get("operating_range") or {}),
         "standby": _standby(m),
@@ -136,9 +142,9 @@ def build(maps_dir: str, sha: str) -> dict:
         code = mp["code"]
         m = models[code]
         e = entry(code, m, series[m["series"]], hm, mp, sha, val)
-        if not has_frequency_limits(m):
+        if not has_frequency_limits(code):
             raise SystemExit(f"{code}: no frequency_max_steps and max_hz at fewer than {MIN_MAX_POINTS} grid points; "
-                             "a Model in the manifest is steered, so its maximum frequency must be known")
+                             "a Model in the manifest is planned for, so its maximum frequency must be known")
         if not e["heishamon"] and not e["aliases"]:
             raise SystemExit(f"{code}: no HeishaMon entry is this Model (heishamon_models.yaml)")
         out.append(e)

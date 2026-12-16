@@ -46,10 +46,13 @@ try:
     hw = os.path.join(tmp, "hardware")
     os.makedirs(art); os.makedirs(os.path.join(maps, "J")); os.makedirs(os.path.join(hw, "models"))
     open(os.path.join(hw, "models", "A1.yaml"), "w").write(
-        "code: \"A1\"\nfrequency_limits:\n  - outdoor_c: -20\n    min_hz: 16\n    max_hz: 70\n"
-        "  - outdoor_c: 7\n    min_hz: 16\n    max_hz: 60\n")
-    FH = core.frequency_header(core.load_module("config").load(os.path.join(hw, "models", "A1.yaml")))
-    assert FH["frequency_limits"][1] == {"outdoor_c": 7, "min_hz": 16, "max_hz": 60, "min_stable_hz": None}
+        "code: \"A1\"\nfrequency_limits:\n  - outdoor_c: -20\n    min_hz: 16\n    max_hz: 70\n    verified: \"2026-12-16\"\n"
+        "  - outdoor_c: 7\n    min_hz: 16\n    max_hz: 60\n    verified: \"2026-12-16\"\n")
+    from tools.modelbuild import limits as LIM
+    FH = LIM.header("A1", hardware=hw)                   # every limit with its origin (ADR-0011 decision 12)
+    V = {"origin": "verified", "date": "2026-12-16"}
+    assert FH["frequency_limits"][1] == {"outdoor_c": 7, "min_hz": 16, "max_hz": 60, "min_stable_hz": None,
+                                         "origin": {"min_hz": V, "max_hz": V, "min_stable_hz": None}}, FH
     def mk(code, ver, v=1.0, fh=None):
         head = {"format": MF.FORMAT, "code": code, "name": f"WH-{code} test", "model": f"WH-{code}", "series": "J",
                 "map_version": ver, "points": 1, "built_at": "2026-12-12T00:00:00Z", "source": {"params": "x/p.json"},

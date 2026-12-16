@@ -185,7 +185,7 @@ A frequency limit proposed in a Series' Frequency log from owner reports, manual
 _Avoid_: suggested limit, estimate (alone)
 
 **Fitted maximum**:
-The maximum frequency per outdoor band that a Fit round infers from the Panasonic full-load heat; used where there is neither a Verified limit nor a Proposal.
+The maximum frequency per outdoor band that a Fit round infers from the Panasonic full-load heat; used where there is no Verified limit, except where the fit does not identify the maximum (then the Proposal).
 _Avoid_: inferred maximum, implied Hz, estimated maximum
 
 **Frequency log**:

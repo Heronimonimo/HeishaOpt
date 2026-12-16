@@ -24,10 +24,10 @@ class WpoSelect(WpoEntity, SelectEntity, RestoreEntity):
         self._attr_icon = icon
 
     def _steers(self) -> bool:
-        """Mode on is offered only for a Model in the maps manifest (frequency_report.steering_support, ADR-0009); the
-        manifest build makes sure each listed Model has its frequency limits."""
+        """Mode on is offered only for a Steerable Model: in the maps manifest with verified minimum and maximum
+        frequency (frequency_report.steering_support, ADR-0011); a Supported Model runs in shadow mode."""
         try:
-            return self.coordinator.frequency_report.steering_support()["state"] == "supported"
+            return self.coordinator.frequency_report.steering_support()["state"] == "steerable"
         except Exception:  # noqa: BLE001 - before the coordinator is ready: offered
             return True
 
@@ -58,7 +58,7 @@ class WpoSelect(WpoEntity, SelectEntity, RestoreEntity):
     def current_option(self) -> str:
         v = self.coordinator.settings[self.key]
         if self.key == "mode" and v == "on" and not self._steers():
-            return "shadow"                            # what it does: no steering for a Model not in the manifest
+            return "shadow"                            # what it does: no steering for a Model that is not Steerable
         return v
 
     async def async_select_option(self, option: str) -> None:

@@ -8,6 +8,8 @@
                                    Panasonic table-electricity error and the EN 14825 weather-weighted error
     scores(keys, series=None)      rows per source and Model, with the change against the current round
     parameters(series, keys)       rows per source and fitted parameter of a Series: value, bounds, at / near a bound
+    frequency_limits(code, round)  per grid point the minimum, maximum and minimum stable frequency a Unit uses, each
+                                   with its origin (verified / proposal / fitted: limits.resolve)
 
 A source key is 'round:<NAME>' or 'study:<stem>'. Scores are cached on disk under the git-ignored
 tools/modelbuild/.cache/dashboard/, keyed by the set file's SHA-256 (and SCORE_VERSION): a change to the set gives a
@@ -358,3 +360,15 @@ def parameters(series: str, keys) -> list[dict]:
             rows.append({'source': src['label'], 'kind': src['kind'], 'set': CUR.rel(p), **r,
                          'pos': None if pos is None else round(pos, 4)})
     return rows
+
+
+# ---------------------------------------------------------------------------------------------------- frequency limits
+
+def frequency_limits(code: str, round_name: str | None = None) -> list[dict]:
+    """The limits a Unit of this Model uses per grid point (limits.resolve, the one source the build and the manifest
+    use too): outdoor_c, min_hz, max_hz, min_stable_hz and each value's origin as text ('verified 2026-12-16',
+    'proposal 2026-12-15 (frequency_log/L.yaml)', 'fitted (R0)'); round_name: whose Fitted maxima (default current)."""
+    from tools.modelbuild import limits as LIM
+    res = LIM.resolve(code, round_name)
+    return [{'outdoor_c': r['outdoor_c'], **{k: r[k] for k in LIM.VALUES},
+             **{f'{k}_origin': LIM.describe(r['origin'][k]) for k in LIM.VALUES}} for r in res['rows']]

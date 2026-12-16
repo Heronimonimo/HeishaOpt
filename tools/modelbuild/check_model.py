@@ -12,14 +12,16 @@ Build (build_maps.py can solve the map):
   model file       tools/modelbuild/hw/hardware/models/<code>.yaml
   valid            hardware_config.validate() reports nothing for the Model or its Series file
   operating range  the Series file's operating_range.heating: outdoor_c, outlet_c, flow_lpm (min and max)
-  frequency range  frequency_limits rows with min_hz and max_hz (the map's frequency axis)
+  frequency range  a minimum and a maximum frequency a Unit uses (limits.resolve: Verified in the Model file, a
+                   Proposal in the Frequency log, or the current round's Fitted maximum): the map's frequency axis
   table points     Panasonic and/or HP KEYMARK points (hw/data/panasonic, hw/data/keymark; ADR-0011)
   fitted           the current Fit round's set of the Model's Series includes it (config/current_round.yaml,
                    rounds/<ROUND>/round.yaml; ADR-0011)
 Ship (map_manifest.py puts it in the integration's manifest, so HeishaOpt steers it):
   max frequency    map_manifest.has_frequency_limits: frequency_max_steps, or max_hz at 3 grid points or more
   HeishaMon name   heishamon_models.yaml (outdoor_code / same_as, or aliases)
-Information only: the standby power (KEYMARK P_SB: the electronics in the values), already supported, validated."""
+Information only: the standby power (KEYMARK P_SB: the electronics in the values), already supported, verified
+limits (Steerable: the minimum and maximum verified at every grid point, ADR-0011), validated."""
 from __future__ import annotations
 
 import argparse
@@ -29,7 +31,7 @@ import os
 import sys
 
 from . import core
-from .map_manifest import OUT as MANIFEST, VALIDATION, has_frequency_limits
+from .map_manifest import OUT as MANIFEST, VALIDATION
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PARAMS = os.path.join(HERE, 'studies', 'params')       # the parameter sets of studies (before ADR-0011)
@@ -232,11 +234,13 @@ def check(code: str) -> list[tuple[str, bool, str]]:
             if (rng.get(k) or {}).get(x) is None]
     out.append(('operating range', not miss, f'add to series/{sid}.yaml operating_range.heating: ' + ', '.join(miss)
                 if miss else 'heating: outdoor, outlet and flow ranges'))
-    lim = [r for r in m.get('frequency_limits') or [] if isinstance(r, dict)]
-    lo = [r['min_hz'] for r in lim if isinstance(r.get('min_hz'), (int, float))]
-    hi = [r['max_hz'] for r in lim if isinstance(r.get('max_hz'), (int, float))]
+    from . import limits as LIM
+    res = LIM.resolve(code)
+    lo = [r['min_hz'] for r in res['rows'] if isinstance(r.get('min_hz'), (int, float))]
+    hi = [r['max_hz'] for r in res['rows'] if isinstance(r.get('max_hz'), (int, float))]
     out.append(('frequency range', bool(lo and hi), f'{min(lo):g}–{max(hi):g} Hz' if lo and hi else
-                'add frequency_limits rows with min_hz and max_hz (service manual / HeishaMon logs)'))
+                f'add a Proposal with min_hz and max_hz to frequency_log/{sid}.yaml (service manual / HeishaMon logs), '
+                'or fit the maximum'))
     pts = (m.get('table_points') or {}).get('points') or []
     kinds = sorted({x.get('kind') for x in (m.get('table_points') or {}).get('sources') or []})
     out.append(('table points', bool(pts), f'{len(pts)} points ({", ".join(kinds)})' if pts else
@@ -263,8 +267,9 @@ def check(code: str) -> list[tuple[str, bool, str]]:
                     f"{fit}: EN 14825 {cs['climate']} MAPE/bias hours {cs['hours'][code]['mape']}/{cs['hours'][code]['bias']}, "
                     f"energy {cs['energy'][code]['mape']}/{cs['energy'][code]['bias']} %" if cs and code in cs['hours'] else
                     f'{fit}: not stored (python -m tools.modelbuild.simple.model SERIES --score-only {fit})'))
-    out.append(('max frequency', has_frequency_limits(m), 'known' if has_frequency_limits(m) else
-                'add frequency_max_steps, or max_hz at 3 or more points of the Series grid'))
+    known = LIM.has_maximum(res)
+    out.append(('max frequency', known, 'known' if known else
+                'add frequency_max_steps, or max_hz at 3 or more points of the Series grid (a Proposal)'))
     names = _heishamon_names(code, m)
     out.append(('HeishaMon name', bool(names), ', '.join(names[:3]) if names else
                 'add an entry with outdoor_code / same_as to hw/hardware/heishamon_models.yaml'))
@@ -275,6 +280,10 @@ def check(code: str) -> list[tuple[str, bool, str]]:
         ship = {e['code']: e for e in json.load(f).get('maps') or []}
     e = ship.get(code)
     out.append(('supported now', bool(e), f"map {e['map']['version']}" if e else 'not in maps/manifest.json yet'))
+    kinds = sorted({(r['origin'].get(k) or {}).get('origin') for r in res['rows'] for k in ('min_hz', 'max_hz')} - {None})
+    out.append(('verified limits', res['steerable'], 'steerable: the minimum and maximum verified at every grid point'
+                if res['steerable'] else 'not steerable (shadow only): the limits are ' + (', '.join(kinds) or 'unknown')
+                + '; the owner verifies them in the Model file (frequency reports help)'))
     val = core.load_module('config').load(VALIDATION) or {}
     v = val.get(code) or {}
     out.append(('validated', bool(v.get('oem_validated') or v.get('user_validated')),
