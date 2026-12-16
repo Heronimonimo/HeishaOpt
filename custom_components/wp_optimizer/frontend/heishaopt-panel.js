@@ -1348,11 +1348,13 @@
     pg.append(h('div', { class: 'grid2' }, p.xyCard(HEAT_CURVE), p.xyCard(WATER_LOOP)));
     pg.append(h('div', { class: 'grid2' }, p.xyCard(FREQ_LIMITS), p.xyCard(COP_SCATTER)));
     pg.append(h('div', { class: 'grid2' }, p.xyCard(MODEL_CHECK), p.xyCard(MODEL_ERROR)));
-    pg.append(h('div', { class: 'card' }, p.settings('Learning', [
-      { key: 'activity', dom: 'sensor', name: 'Busy with' }, { key: 'fit_now', dom: 'button', name: 'Learn now' }, { key: 'apply_fit', dom: 'button', name: 'Use the learned values' },
-      { key: 'calibrate_pump', dom: 'button', name: 'Calibrate the pump (at the next off block, mode on)' }, { key: 'replan_now', dom: 'button', name: 'Plan again now' }]),
-      p.text(() => activityText(p), 'note')));
+    pg.append(h('div', { class: 'note' }, 'Learn now and the other actions: Settings → Learned values.'));
   }
+  // the actions (buttons): on the Settings tab, next to what they change
+  const LEARN_ACTIONS = [{ section: 'Learn' }, { key: 'activity', dom: 'sensor', name: 'Busy with', tip: 'What HeishaOpt is doing now: learning, a pump calibration, or nothing.' },
+    { key: 'fit_now', dom: 'button', name: 'Learn now', tip: 'Fit the House and Water loop models on your own history now, instead of waiting for the nightly fit. A second press is refused until it is done.' },
+    { key: 'apply_fit', dom: 'button', name: 'Use the learned values', tip: 'Take the last fit\'s values into use now (with *Apply a fit automatically* off, a fit is only used after this).' }];
+  const PLAN_ACTION = [{ key: 'replan_now', dom: 'button', name: 'Plan again now', tip: 'Make a new plan now instead of at the next 15-minute step.' }];
   function buildExplore(p) {
     const pg = p.$pages.explore, card = h('div', { class: 'card' }), picker = h('div', { class: 'picker' });
     const hash = (location.hash.match(/explore=([\w,]+)/) || [])[1];
@@ -1408,6 +1410,7 @@
     { key: 'target_low', dom: 'number', name: 'Lowest water target', tip: 'The lowest water target HeishaOpt sends.' }, { key: 'fallback_target', dom: 'number', name: 'Fallback water target (mode on, no valid plan)', tip: 'Sent once in mode on when there is no valid plan; then it waits.' },
     { section: 'Controller' }, { key: 'min_on', dom: 'number', name: 'Run at least', tip: 'Also enforced live on the heat pump.' }, { key: 'min_off', dom: 'number', name: 'Stay off at least', tip: 'Also enforced live on the heat pump.' },
     { section: 'Pump' }, { key: 'pump_min_flow', dom: 'number', name: 'Minimum flow while running', tip: 'The pump steering never sets less while the heat pump runs.' }, { key: 'pump_dt_k', dom: 'number', name: 'ΔT to aim for without a pump curve', tip: 'Without a pump calibration the pump steering aims for this difference between flow and return.' },
+    { key: 'calibrate_pump', dom: 'button', name: 'Calibrate the pump (at the next off block, mode on)', tip: 'Measures the pump curve during the next long enough off block (mode on), so *Steer the pump duty* can aim for a flow.' },
     { section: 'Backup heater' }, { key: 'heater_kw', dom: 'number', name: 'Backup heater power (0: from HeishaMon or the model code)', tip: '0: the capacity set on the heat pump (HeishaMon TOP147), else the Model\'s.' },
     { section: 'Alternative outdoor sensor' }, { key: 'use_alt', dom: 'switch', name: 'Use the alternative outdoor sensor (see README)', tip: 'An NTC on the heat pump\'s alternative outdoor input reads about 4–5 K low, which unlocks higher frequency steps at a lower COP. At your own risk (README).' }, { key: 'control_alt', dom: 'switch', name: 'Steer the alternative outdoor sensor', tip: 'Let HeishaOpt switch the alternative sensor on and off in mode on; needs the defrost guard on HeishaMon.' },
     { key: 'alt_offset_k', dom: 'number', name: 'Reading offset at 0 °C', tip: 'The sensor\'s reading = T + offset + slope × T.' }, { key: 'alt_slope', dom: 'number', name: 'Offset slope per K outdoor', tip: 'The sensor\'s reading = T + offset + slope × T.' }];
@@ -1465,7 +1468,7 @@
     const sub = (title, tip) => h('h3', {}, title, tip ? p.tip(tip) : null);
     const setupHint = () => h('div', { class: 'note setup-hint', html: md('Set during setup: [Settings → Devices & services → HeishaOpt → Reconfigure](' + cfg + ')') });
     pg.append(h('div', { class: 'note' }, 'Every setting is edited here, except the setup’s choices (shown greyed; changed under Reconfigure). A change to an advanced setting or a schedule reloads HeishaOpt for a few seconds.'),
-      sec('mode', 'Mode', true, null, p.settings(null, [{ key: 'mode', dom: 'select', name: 'Mode', tip: '**Off**: does nothing. **Shadow**: only plans and shows what it would do (safe to try). **On**: steers the heat pump through HeishaMon. Also in the top bar.' }])),
+      sec('mode', 'Mode', true, null, p.settings(null, [{ key: 'mode', dom: 'select', name: 'Mode', tip: '**Off**: does nothing. **Shadow**: only plans and shows what it would do (safe to try). **On**: steers the heat pump through HeishaMon. Also in the top bar.' }].concat(PLAN_ACTION))),
       sec('comfort', 'Comfort', true, 'The plan uses the whole comfort band: it heats when electricity is cheap and lets the room drift when it is dear.', p.settings(null, COMFORT_ROWS)),
       sec('costs', 'Costs and tariff', false, 'The all-in price per kWh = (price + markup + energy tax) × (1 + VAT); with *Price already includes tax and VAT* on, the price as it is. A dynamic tariff takes the price sensor under Sources and sensors.',
         p.text(() => md('**Tariff now**: ' + ((p.ws.tariff || {}).text || 'dynamic tariff')), 'note'), p.settings(null, TARIFF_ROWS), p.settings(null, PRICE_ROWS), setupHint()),
@@ -1480,7 +1483,7 @@
         p.settings(null, [{ key: 'hp_model', dom: 'select', name: 'Heat pump Model (auto: from HeishaMon)', tip: 'auto: from HeishaMon; the setup can choose one to override it. Its Frequency limits are drawn under What it learned.' }, { key: 'model', dom: 'sensor', name: 'Model in use' }]),
         p.text(() => md(supportBadge(p).replace(/^ · /, '')), 'note'),
         sub('Other heat sources', 'Heat in the house that HeishaOpt observes but does not steer (a room heater, an airco used on its own, a stove). The plan counts the heat they give now and lets it fade out.'), p.heatSourcesView(), setupHint()),
-      sec('learned', 'Learned values', false, 'Fitted from your own history. A value set here is used at once; the next fit replaces it when *Apply a fit automatically* is on. The buttons under What it learned learn now.', p.settings(null, LEARNED_ROWS)),
+      sec('learned', 'Learned values', false, 'Fitted from your own history. A value set here is used at once; the next fit replaces it when *Apply a fit automatically* is on. *Learn now* fits at once.', p.settings(null, LEARN_ACTIONS), p.text(() => activityText(p), 'note'), p.settings(null, LEARNED_ROWS)),
       sec('advanced', 'Advanced', false, 'Settings most installs never change.', p.settings(null, OPTIONS_ROWS), guardBox(p), p.settings(null, OPTIONS_ROWS_2),
         sub('HeishaMon', '**Check HeishaMon’s settings**: HeishaOpt works best with *Installer settings* and *Publish rule executions to MQTT* on; it can turn them on (it reads HeishaMon’s settings and sends them back unchanged with only these on; passwords stay as they are). **Install HeishaOpt’s rules**: HeishaOpt reads HeishaMon’s rules first and says what installing does (other rules: backed up, then overwritten); nothing changes before you confirm. Only in mode on: the fallback in the rules steers.'),
         p.heishamonBox(),

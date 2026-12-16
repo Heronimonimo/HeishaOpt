@@ -282,6 +282,16 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   // the setup / Configure settings: read-only rows from panel_data
   p.showTab('settings'); await sleep(300);
   check([...root.querySelectorAll('.settings .ro')].length >= 10, 'setup and Configure settings: read-only rows');
+  // the actions: on the Settings tab next to what they change, not on What it learned; the same services
+  const actRow = (name) => [...root.querySelectorAll('details.sset .srow')].find((r) => r.querySelector('.sname') && r.querySelector('.sname').textContent.startsWith(name));
+  const actSec = (name) => { const r = actRow(name); return r ? r.closest('details.sset').dataset.sec : null; };
+  check(actSec('Busy with') === 'learned' && actSec('Learn now') === 'learned' && actSec('Use the learned values') === 'learned' && actSec('Calibrate the pump') === 'advanced' && actSec('Plan again now') === 'mode',
+    'actions on Settings: Learned values (Busy with, Learn now, Use the learned values), Advanced (Calibrate the pump), Mode (Plan again now)');
+  check(['Learn now', 'Use the learned values', 'Calibrate the pump', 'Plan again now'].every((n) => { const r = actRow(n); return r && r.querySelector('button') && r.querySelector('.tip'); }), 'actions: a button and an (i) each');
+  actRow('Learn now').querySelector('button').click(); await sleep(50);
+  check(hass.calls.some((c) => c[0] === 'button' && c[1] === 'press' && c[2].entity_id === 'button.wpo_fit_now'), 'Learn now presses button.wpo_fit_now');
+  check(![...p.$pages.learned.querySelectorAll('.srow')].some((r) => /Learn now|Plan again now|Calibrate the pump/.test(r.textContent)), 'What it learned: no action buttons');
+  check(/Learn now and the other actions: Settings → Learned values/.test(p.$pages.learned.textContent), 'What it learned: a pointer to the actions');
   p.showTab('learned'); await sleep(300);
   const repl = [...root.querySelectorAll('a.chipbtn')].find((a) => a.textContent === 'Report model accuracy');
   check(repl && /issues\/new\?template=model_report\.yml/.test(repl.href) && /SDC0709J3E5: supported \(validated on users' units\), map 2026\.12\.11-2/.test(root.textContent), 'Your Model: support badge and the Report model accuracy link');

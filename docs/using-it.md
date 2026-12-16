@@ -126,7 +126,7 @@ menu's value (HeishaMon TOP147, if published), else the Model's heater from the 
   heat pump off (HeishaMon SET1) in a planned off step once the compressor has stopped, and on again 3 minutes before
   the next heating step. It only switches on what it switched off itself, and never stops a heat pump with a
   hot-water tank. That saves the pump's 10–22 W and the heat the circulating water loses outside.
-- **Pump duty:** press *Calibrate the pump* once (mode `on`): during the next long enough off block HeishaOpt measures
+- **Pump duty:** press *Calibrate the pump* once (the panel's Settings → Advanced → Pump; mode `on`): during the next long enough off block HeishaOpt measures
   what HeishaMon's *Max pump duty* does on your heat pump (speed, flow and watts, about 37 minutes) and sets your duty
   back. *Steer the pump duty* can be switched on only after a calibration; the plan then picks per heating step the
   pump flow with the least heat pump + pump electricity, and the steering sets the lowest duty that gives it. See
