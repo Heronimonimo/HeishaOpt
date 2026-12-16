@@ -1,4 +1,0 @@
-# The model-build dashboard (ADR-0011 decision 16; tools/modelbuild/dashboard): local only, not used by CI or the
-# integration. pip install -r requirements-dashboard.txt; the model build itself also needs CoolProp.
-streamlit==1.68.0
-plotly==7.2.0

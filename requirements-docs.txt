@@ -4,3 +4,9 @@ mkdocs==1.6.1
 mkdocs-material==9.8.2
 pymdown-extensions==14.0
 mdx_truly_sane_lists==1.3
+# the formulas as MathML at build time (tools/docs_hooks.py)
+latex2mathml==3.81.1
+# the unit pages (python -m tools.modelbuild.unit_pages, run before mkdocs by the workflows): the model's refrigerant
+# states, and plotly.min.js (copied from the package; the site loads it from its own assets, no CDN)
+CoolProp==8.1.0
+plotly==7.2.0

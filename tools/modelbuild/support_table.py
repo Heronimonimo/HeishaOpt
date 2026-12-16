@@ -56,6 +56,7 @@ def rows() -> list[dict]:
         r['marks'] = (code in man, (man.get(code) or {}).get('state') == 'steerable', 'panasonic' in kinds,
                       'keymark' in kinds, bool(m) and has_frequency_limits(code),
                       bool(v.get('oem_validated')), bool(v.get('user_validated')) or code in reported)
+        r['page'] = bool(m)                           # a Model file: the docs have its unit page (models/<code>.md)
     return sorted(out.values(), key=lambda r: (not r['marks'][0], not r['marks'][1], str(r['series']), float(r['kw'] or 0),
                                                r['code']))
 
@@ -71,6 +72,8 @@ def render(rs: list[dict]) -> str:
              f'Every heat pump Model HeishaMon supports ({len(rs)}), one row per outdoor / monobloc unit; '
              f'HeishaOpt supports the first {n} (a unit map ships for each: HeishaOpt plans for it) and '
              f'steers the first {ns} (mode on).', '',
+             'Each Model with a Model file links to its page: its state, frequency limits, unit map and fit '
+             '([Unit maps per Model](models/index.md)).', '',
              '- **HeishaOpt**: a Supported Model, in HeishaOpt\'s Model catalogue (a unit map ships for it): '
              'HeishaOpt plans for it and shows what it would send (shadow mode).',
              '- **Steerable**: its minimum and maximum compressor frequency are verified (Verified limits), so '
@@ -86,7 +89,8 @@ def render(rs: list[dict]) -> str:
              '|---|---|---|---|' + '---|' * len(COLS)]
     for r in rs:
         kw = '' if r['kw'] is None else f"{float(r['kw']):g}"
-        lines.append(f"| {r['code']} | {r['series'] or ''} | {kw} | {r['type'] or ''} | "
+        name = f"[{r['code']}](models/{r['code']}.md)" if r.get('page') else r['code']
+        lines.append(f"| {name} | {r['series'] or ''} | {kw} | {r['type'] or ''} | "
                      + ' | '.join(YES if x else NO for x in r['marks']) + ' |')
     return '\n'.join(lines) + '\n'
 

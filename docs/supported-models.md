@@ -4,6 +4,8 @@
 
 Every heat pump Model HeishaMon supports (43), one row per outdoor / monobloc unit; HeishaOpt supports the first 6 (a unit map ships for each: HeishaOpt plans for it) and steers the first 6 (mode on).
 
+Each Model with a Model file links to its page: its state, frequency limits, unit map and fit ([Unit maps per Model](models/index.md)).
+
 - **HeishaOpt**: a Supported Model, in HeishaOpt's Model catalogue (a unit map ships for it): HeishaOpt plans for it and shows what it would send (shadow mode).
 - **Steerable**: its minimum and maximum compressor frequency are verified (Verified limits), so HeishaOpt may steer it (mode on). A Supported Model runs in shadow mode until then: a *Frequency report* from the panel helps verify them.
 - **Panasonic**: Panasonic capacity-table points (`tools/modelbuild/hw/data/panasonic`).
@@ -14,46 +16,46 @@ Every heat pump Model HeishaMon supports (43), one row per outdoor / monobloc un
 
 | Model | Series | kW | Type | HeishaOpt | Steerable | Panasonic | KEYMARK | Freq. limits | OEM validated | User validated |
 |---|---|---|---|---|---|---|---|---|---|---|
-| MDC05J3E5 | J | 5 | monobloc | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ |
-| MDC07J3E5 | J | 7 | monobloc | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — |
-| MDC09J3E5 | J | 9 | monobloc | ✅ | ✅ | ✅ | ✅ | ✅ | — | — |
-| WDG05LE5 | L | 5 | hydro split (all-in-one indoor) | ✅ | ✅ | ✅ | ✅ | ✅ | — | — |
-| WDG07LE5 | L | 7 | hydro split (all-in-one indoor) | ✅ | ✅ | ✅ | ✅ | ✅ | — | — |
-| WDG09LE5 | L | 9 | hydro split | ✅ | ✅ | ✅ | ✅ | ✅ | — | — |
-| MDC05H3E5 | H | 5 | monobloc | — | — | ✅ | — | — | — | — |
-| UD05HE5 | H | 5 | split | — | — | ✅ | — | — | — | — |
-| MDC07H3E5 | H | 7 | monobloc | — | — | ✅ | — | — | — | — |
-| UD07HE5 | H | 7 | split | — | — | ✅ | — | — | — | — |
-| MDC09H3E5 | H | 9 | monobloc | — | — | ✅ | — | — | — | — |
-| UD09HE5 | H | 9 | split | — | — | ✅ | — | — | — | — |
-| UD09HE8 | H | 9 | split | — | — | ✅ | — | — | — | — |
-| UD12HE5 | H | 12 | split (all-in-one indoor) | — | — | ✅ | ✅ | ✅ | — | — |
-| UD12HE8 | H | 12 | split | — | — | ✅ | ✅ | ✅ | — | — |
-| UQ09HE8 | H (T-CAP Super Quiet) | 9 | split | — | — | ✅ | ✅ | ✅ | — | — |
-| UQ12HE8 | H (T-CAP Super Quiet) | 12 | split | — | — | ✅ | ✅ | ✅ | — | — |
-| UQ16HE8 | H (T-CAP Super Quiet) | 16 | split | — | — | ✅ | ✅ | ✅ | — | — |
+| [MDC05J3E5](models/MDC05J3E5.md) | J | 5 | monobloc | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ |
+| [MDC07J3E5](models/MDC07J3E5.md) | J | 7 | monobloc | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — |
+| [MDC09J3E5](models/MDC09J3E5.md) | J | 9 | monobloc | ✅ | ✅ | ✅ | ✅ | ✅ | — | — |
+| [WDG05LE5](models/WDG05LE5.md) | L | 5 | hydro split (all-in-one indoor) | ✅ | ✅ | ✅ | ✅ | ✅ | — | — |
+| [WDG07LE5](models/WDG07LE5.md) | L | 7 | hydro split (all-in-one indoor) | ✅ | ✅ | ✅ | ✅ | ✅ | — | — |
+| [WDG09LE5](models/WDG09LE5.md) | L | 9 | hydro split | ✅ | ✅ | ✅ | ✅ | ✅ | — | — |
+| [MDC05H3E5](models/MDC05H3E5.md) | H | 5 | monobloc | — | — | ✅ | — | — | — | — |
+| [UD05HE5](models/UD05HE5.md) | H | 5 | split | — | — | ✅ | — | — | — | — |
+| [MDC07H3E5](models/MDC07H3E5.md) | H | 7 | monobloc | — | — | ✅ | — | — | — | — |
+| [UD07HE5](models/UD07HE5.md) | H | 7 | split | — | — | ✅ | — | — | — | — |
+| [MDC09H3E5](models/MDC09H3E5.md) | H | 9 | monobloc | — | — | ✅ | — | — | — | — |
+| [UD09HE5](models/UD09HE5.md) | H | 9 | split | — | — | ✅ | — | — | — | — |
+| [UD09HE8](models/UD09HE8.md) | H | 9 | split | — | — | ✅ | — | — | — | — |
+| [UD12HE5](models/UD12HE5.md) | H | 12 | split (all-in-one indoor) | — | — | ✅ | ✅ | ✅ | — | — |
+| [UD12HE8](models/UD12HE8.md) | H | 12 | split | — | — | ✅ | ✅ | ✅ | — | — |
+| [UQ09HE8](models/UQ09HE8.md) | H (T-CAP Super Quiet) | 9 | split | — | — | ✅ | ✅ | ✅ | — | — |
+| [UQ12HE8](models/UQ12HE8.md) | H (T-CAP Super Quiet) | 12 | split | — | — | ✅ | ✅ | ✅ | — | — |
+| [UQ16HE8](models/UQ16HE8.md) | H (T-CAP Super Quiet) | 16 | split | — | — | ✅ | ✅ | ✅ | — | — |
 | MXC09H3E5 | H (T-CAP) | 9 | monobloc | — | — | — | — | — | — | — |
-| UX09HE5 | H (T-CAP) | 9 | split | — | — | ✅ | ✅ | ✅ | — | — |
-| UX09HE8 | H (T-CAP) | 9 | split | — | — | ✅ | ✅ | ✅ | — | — |
-| MXC12H9E8 | H (T-CAP) | 12 | monobloc | — | — | ✅ | ✅ | ✅ | — | — |
-| UX12HE5 | H (T-CAP) | 12 | split | — | — | ✅ | ✅ | ✅ | — | — |
-| UX12HE8 | H (T-CAP) | 12 | split | — | — | ✅ | ✅ | ✅ | — | — |
-| UX16HE8 | H (T-CAP) | 16 | split | — | — | ✅ | ✅ | ✅ | — | — |
-| UD03JE5 | J | 3.2 | split (all-in-one indoor) | — | — | ✅ | ✅ | ✅ | — | — |
-| UD05JE5 | J | 5 | split (all-in-one indoor) | — | — | ✅ | ✅ | ✅ | — | — |
-| UD07JE5 | J | 7 | split | — | — | ✅ | ✅ | ✅ | — | — |
-| UD09JE5 | J | 9 | split | — | — | ✅ | ✅ | ✅ | — | — |
-| MXC09J3E5 | J (T-CAP) | 9 | monobloc | — | — | ✅ | ✅ | ✅ | — | — |
-| MXC09J3E8 | J (T-CAP) | 9 | monobloc | — | — | ✅ | ✅ | ✅ | — | — |
-| MXC12J6E5 | J (T-CAP) | 12 | monobloc | — | — | ✅ | ✅ | ✅ | — | — |
-| MXC12J9E8 | J (T-CAP) | 12 | monobloc | — | — | ✅ | ✅ | ✅ | — | — |
-| MXC16J9E8 | J (T-CAP) | 16 | monobloc | — | — | ✅ | ✅ | ✅ | — | — |
-| UDZ05KE5 | K | 5 | split | — | — | ✅ | ✅ | ✅ | — | — |
-| UDZ07KE5 | K | 7 | split (all-in-one indoor) | — | — | ✅ | ✅ | ✅ | — | — |
-| UDZ09KE5 | K | 9 | split (all-in-one indoor) | — | — | ✅ | ✅ | ✅ | — | — |
+| [UX09HE5](models/UX09HE5.md) | H (T-CAP) | 9 | split | — | — | ✅ | ✅ | ✅ | — | — |
+| [UX09HE8](models/UX09HE8.md) | H (T-CAP) | 9 | split | — | — | ✅ | ✅ | ✅ | — | — |
+| [MXC12H9E8](models/MXC12H9E8.md) | H (T-CAP) | 12 | monobloc | — | — | ✅ | ✅ | ✅ | — | — |
+| [UX12HE5](models/UX12HE5.md) | H (T-CAP) | 12 | split | — | — | ✅ | ✅ | ✅ | — | — |
+| [UX12HE8](models/UX12HE8.md) | H (T-CAP) | 12 | split | — | — | ✅ | ✅ | ✅ | — | — |
+| [UX16HE8](models/UX16HE8.md) | H (T-CAP) | 16 | split | — | — | ✅ | ✅ | ✅ | — | — |
+| [UD03JE5](models/UD03JE5.md) | J | 3.2 | split (all-in-one indoor) | — | — | ✅ | ✅ | ✅ | — | — |
+| [UD05JE5](models/UD05JE5.md) | J | 5 | split (all-in-one indoor) | — | — | ✅ | ✅ | ✅ | — | — |
+| [UD07JE5](models/UD07JE5.md) | J | 7 | split | — | — | ✅ | ✅ | ✅ | — | — |
+| [UD09JE5](models/UD09JE5.md) | J | 9 | split | — | — | ✅ | ✅ | ✅ | — | — |
+| [MXC09J3E5](models/MXC09J3E5.md) | J (T-CAP) | 9 | monobloc | — | — | ✅ | ✅ | ✅ | — | — |
+| [MXC09J3E8](models/MXC09J3E8.md) | J (T-CAP) | 9 | monobloc | — | — | ✅ | ✅ | ✅ | — | — |
+| [MXC12J6E5](models/MXC12J6E5.md) | J (T-CAP) | 12 | monobloc | — | — | ✅ | ✅ | ✅ | — | — |
+| [MXC12J9E8](models/MXC12J9E8.md) | J (T-CAP) | 12 | monobloc | — | — | ✅ | ✅ | ✅ | — | — |
+| [MXC16J9E8](models/MXC16J9E8.md) | J (T-CAP) | 16 | monobloc | — | — | ✅ | ✅ | ✅ | — | — |
+| [UDZ05KE5](models/UDZ05KE5.md) | K | 5 | split | — | — | ✅ | ✅ | ✅ | — | — |
+| [UDZ07KE5](models/UDZ07KE5.md) | K | 7 | split (all-in-one indoor) | — | — | ✅ | ✅ | ✅ | — | — |
+| [UDZ09KE5](models/UDZ09KE5.md) | K | 9 | split (all-in-one indoor) | — | — | ✅ | ✅ | ✅ | — | — |
 | UDZ09KE8 | K | 9 | split | — | — | — | — | — | — | — |
-| UXZ09KE8 | K (T-CAP) | 9 | split | — | — | ✅ | ✅ | ✅ | — | — |
-| UXZ12KE5 | K (T-CAP) | 12 | split | — | — | ✅ | ✅ | ✅ | — | — |
-| UXZ12KE8 | K (T-CAP) | 12 | split | — | — | ✅ | ✅ | ✅ | — | — |
-| WXG09ME8 | M (T-CAP) | 9 | hydro split (all-in-one indoor) | — | — | ✅ | ✅ | — | — | — |
-| WXG12ME8 | M (T-CAP) | 12 | hydro split | — | — | ✅ | ✅ | — | — | — |
+| [UXZ09KE8](models/UXZ09KE8.md) | K (T-CAP) | 9 | split | — | — | ✅ | ✅ | ✅ | — | — |
+| [UXZ12KE5](models/UXZ12KE5.md) | K (T-CAP) | 12 | split | — | — | ✅ | ✅ | ✅ | — | — |
+| [UXZ12KE8](models/UXZ12KE8.md) | K (T-CAP) | 12 | split | — | — | ✅ | ✅ | ✅ | — | — |
+| [WXG09ME8](models/WXG09ME8.md) | M (T-CAP) | 9 | hydro split (all-in-one indoor) | — | — | ✅ | ✅ | — | — | — |
+| [WXG12ME8](models/WXG12ME8.md) | M (T-CAP) | 12 | hydro split | — | — | ✅ | ✅ | — | — | — |

@@ -236,9 +236,35 @@ def load_params(fn: str) -> dict:
         par['cv_range'] = tuple(par['cv_range'])
     return par
 
-def _models() -> dict:
+_MODELS = {'stamp': None, 'checked': 0.0, 'models': None}
+_MODELS_RECHECK_S = 2.0       # look for changed hardware files at most this often
+
+
+def _hw_stamp() -> tuple:
+    """Every file under hw/hardware and hw/data with its mtime and size: what load_models reads."""
     from .. import core
-    return core.load_module('hardware_config').load_models()
+    out = []
+    for d in (core.HARDWARE, os.path.join(core.HW_DIR, 'data')):
+        for dp, _dn, fs in os.walk(d):
+            for f in fs:
+                st = os.stat(os.path.join(dp, f))
+                out.append((dp, f, st.st_mtime_ns, st.st_size))
+    return tuple(sorted(out))
+
+
+def _models() -> dict:
+    """The Model files with their public data (hardware_config.load_models), cached: they were read again a few times
+    per point and evaluation (minutes per scoring). The cache is checked against the files' mtimes and sizes at most
+    every _MODELS_RECHECK_S seconds and reloaded when one changed; callers only read it."""
+    now = time.monotonic()
+    if _MODELS['models'] is None or now - _MODELS['checked'] >= _MODELS_RECHECK_S:
+        stamp = _hw_stamp()
+        if _MODELS['models'] is None or stamp != _MODELS['stamp']:
+            from .. import core
+            _MODELS['models'] = core.load_module('hardware_config').load_models()
+            _MODELS['stamp'] = stamp
+        _MODELS['checked'] = now
+    return _MODELS['models']
 
 
 def _hv(model, key):
