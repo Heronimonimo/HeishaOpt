@@ -15,8 +15,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.14"
-      - name: CoolProp (the model build's refrigerant states; its tests need it, as in Tests)
-        run: pip install -q CoolProp
+      - name: CoolProp, plotly and latex2mathml (the model build and the unit pages; their tests need them, as in Tests)
+        run: pip install -q CoolProp plotly==7.2.0 latex2mathml==3.81.1
       - name: Manifest matches the tag
         if: startsWith(github.ref, 'refs/tags/v')
         run: |

@@ -36,7 +36,7 @@ HC = core.load_module("hardware_config")
 assert not any("params_set" in s for s in HC.load_series().values())    # the current set is the round's, not the Series file's
 _cov = sum(len(CUR.set_models(p)) for p in CUR.sets().values())
 assert _cov == 37, _cov                                                 # the current round covers every Fittable Model
-assert set(R.maps_codes("ready", "J")) | set(R.maps_codes("ready", "L")) >= set(shipped)
+assert all(CM.ready(c) for c in shipped), [c for c in shipped if not CM.ready(c)]   # every shipped Model is ready
 print("check_model ok")
 
 # ---- publish_maps on a scratch maps branch

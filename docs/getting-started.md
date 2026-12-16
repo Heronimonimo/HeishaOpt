@@ -54,8 +54,9 @@ electricity, outlet and outdoor temperature, and with a dynamic tariff the price
     - **Steers** (Steerable: a unit map and verified frequency limits): the **J monobloc 5, 7 and 9 kW**
       (WH-MDC05J3E5, WH-MDC07J3E5, WH-MDC09J3E5) and the **L Series 5, 7 and 9 kW** (split and All-In-One, outdoor
       units WH-WDG05/07/09LE5; not yet tried on a real install).
-    - **Plans, doesn't steer yet** (Supported: a unit map, frequency limits not verified yet): none yet; more Models
-      follow with the next unit maps. Such a Model gets a plan in `shadow`; steering needs verified limits, and a
+    - **Plans, doesn't steer yet** (Supported: a unit map, frequency limits not verified yet): the T-CAP J and H, the
+      split J, H and K, and the T-CAP split H and K: 30 Models, listed on [Supported heat pumps](supported-models.md).
+      Such a Model gets a plan in `shadow`; steering needs verified limits, and a
       frequency report from the panel helps ([how to help](model-reports.md)).
     - **Other Models** (Unsupported: no unit map yet): HeishaOpt installs but makes no plan.
 2. **A room temperature sensor**, the comfort reference: one sensor, or better an average over the main rooms:
