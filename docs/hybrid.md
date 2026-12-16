@@ -189,7 +189,7 @@ set the maximum output to what the boiler gives, and use only `sensor.wpo_second
 In `shadow` mode, or whenever the boiler also runs on its own thermostat, the boiler heats the house without the
 integration knowing. The house model then sees the room stay warm with little measured heat, and the fit can fail
 with *no physical solution* ([issue #2](https://github.com/Heronimonimo/HeishaOpt/issues/2)). Set the optional
-source **Second heat source active** (*Settings → Devices & services → HeishaOpt → Configure*) to a sensor that shows
+source **Second heat source active** (*Settings → Devices & services → HeishaOpt → Reconfigure*, *More settings*) to a sensor that shows
 when the boiler heats:
 
 - with OpenTherm, preferably **central heating active** (`ch_active`): it is on only while the boiler heats the

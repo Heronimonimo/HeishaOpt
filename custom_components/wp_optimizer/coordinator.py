@@ -433,7 +433,7 @@ class WpoCoordinator:
                 self.settings[k] = v
 
     async def async_set_learned(self, values: dict) -> list[str]:
-        """A manual override of learned values (Configure → Learned values): set, stored at once, and a new plan.
+        """A manual override of learned values (the panel's Settings → Learned values): set, stored at once, and a new plan.
         The keys changed."""
         changed = []
         for k, v in values.items():

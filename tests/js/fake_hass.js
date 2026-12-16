@@ -223,7 +223,7 @@
     hp_model: { dom: 'select', place: 'setup', options: ['auto', 'SDC0709J3E5'] }, hybrid_source: { dom: 'select', place: 'setup', options: ['gas_boiler', 'electric_element', 'pellet_stove', 'airco'] },
     flow_max: { dom: 'number', place: 'options', min: 25, max: 65, step: 0.5, unit: '°C' }, use_alt: { dom: 'switch', place: 'options' },
     p_heat_loss: { dom: 'number', place: 'learned', min: 0.01, max: 2, step: 0.001, unit: 'kW/K' }, hide_panel: { dom: 'switch', place: 'panel' } };
-  const OPTIONS_VIEW = { sources: { room: 'sensor.living_room_temperature' }, device: null, schedules: [{ entity_id: 'schedule.cooking', kw: 2 }], heat_sources: [],
+  const OPTIONS_VIEW = { sources: { room: 'sensor.living_room_temperature' }, device: null, host: null, schedules: [{ entity_id: 'schedule.cooking', kw: 2 }], heat_sources: [],
     hide_panel: false, schedules_key: 'power_schedules', heat_sources_key: 'heat_sources', device_label: 'HeishaMon device',
     source_info: [{ key: 'room', label: 'Room temperature', domains: ['sensor'], required: true }, { key: 'price', label: 'Electricity price', domains: ['sensor'], required: true }] };
   const SOURCES = { room: 'sensor.living_room_temperature', outdoor: 'sensor.knmi_temperature', irradiance: 'sensor.knmi_irradiance', wind: 'sensor.knmi_wind_speed', humidity: 'sensor.knmi_humidity',
@@ -253,10 +253,21 @@
           const ents = {}; for (const id of Object.keys(hass.states)) { const m = id.match(/^\w+\.wpo_(.+)$/); if (m) ents[m[1]] = id; }
           return { version: 'preview', entry_id: 'preview', sources: SOURCES, entities: ents, attributes: {}, settings: Object.assign({ mode: 'shadow' }, WS_SETTINGS), learned: LEARNED, setting_meta: SETTING_META, options: OPTIONS_VIEW, defrost_guard: { status: 'ok', marker: 'heishaopt_r1_0123abcd', rules: 'on heishaopt_r1_0123abcd then\n   #hoRules = 1;\nend\n\non deice then\n   (preview)\nend\n' }, tariff: opts.tariff || { kind: 'dynamic', text: 'dynamic tariff' }, model_report: { url: 'https://github.com/Heronimonimo/HeishaOpt/issues/new?template=model_report.yml&labels=model-report', report: { model: 'SDC0709J3E5' } }, air: AIR, notices: opts.notices || [], saving: savingDays(now()) };
         }
-        if (/^wp_optimizer\/set_(setting|source|list)$/.test(msg.type)) {   // the Settings tab's editors
+        if (/^wp_optimizer\/set_(setting|list)$/.test(msg.type)) {   // the Settings tab's editors (setup values: Reconfigure)
           hass.calls.push(['ws', msg.type, msg]);
+          if (msg.type === 'wp_optimizer/set_setting' && (SETTING_META[msg.key] || {}).place === 'setup') throw new Error(msg.key + ' is set during setup');
           if (msg.type === 'wp_optimizer/set_setting') WS_SETTINGS[msg.key] = msg.value;
           return { ok: true };
+        }
+        if (msg.type === 'wp_optimizer/heishamon') {                    // the HeishaMon setup and rules (a pretend HeishaMon)
+          hass.calls.push(['ws', msg.type, msg]);
+          const R = { setup_check: { host: '192.0.2.10', lines: ['Installer settings: on', 'Publish rule executions to MQTT: off'], off: ['Publish rule executions to MQTT'] },
+            setup_turn_on: { host: '192.0.2.10', done: true, ok: true, result: 'turned on: Publish rule executions to MQTT' },
+            rules_view: { marker: 'heishaopt_r1_0123abcd', rules: 'on heishaopt_r1_0123abcd then\nend\n', state: 'ok', mode_on: false },
+            rules_check: { kind: 'own', marker: 'heishaopt_r1_0123abcd', foreign: [], what: 'HeishaMon holds HeishaOpt\'s rules heishaopt_r0_89abcdef; they are replaced by heishaopt_r1_0123abcd and read back.' },
+            rules_install: { ok: true, result: '- Read back: the same as sent\n- Rules running (rules/state): yes' } };
+          if (!R[msg.action]) throw new Error(msg.action + ' is not a HeishaMon action');
+          return R[msg.action];
         }
         if (msg.type === 'history/history_during_period') {
           const a = Date.parse(msg.start_time) / 1000, b = Math.min(Date.parse(msg.end_time) / 1000, now()), r = {}, step = b - a > 3 * D ? 300 : 60;

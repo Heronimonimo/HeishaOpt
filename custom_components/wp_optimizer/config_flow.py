@@ -9,8 +9,9 @@ Setup (also Reconfigure, for an existing install: the same questions with its va
   4. hybrid (Advanced): a second heat source.
 Everything else is found automatically (ha/discovery.py).
 
-Configure (the options flow, expert): the expert settings in groups, a manual override of the learned values, the
-HeishaMon setup (Installer settings, rule executions; heatpump/heishamon_web.py) and hiding the panel.
+Configure (the options flow): only *Hide the HeishaOpt panel in the sidebar*, so the panel can be brought back while
+it is hidden. Every other setting (the advanced settings, the learned values, the Power limit schedules) and the
+HeishaMon actions (the HeishaMon setup, HeishaOpt's rules) are on the panel's Settings tab (ha/panel_settings.py).
 
 The values live in the config entry: the sources at the top level of entry.options (as before), the settings in
 entry.options["settings"] (ha/settings_migrate.py), the HeishaMon device in entry.options["heishamon_device"]."""
@@ -24,7 +25,7 @@ from homeassistant.config_entries import ConfigFlow, ConfigFlowResult, OptionsFl
 from homeassistant.core import callback
 from homeassistant.helpers import selector
 
-from .const import (DOMAIN, LEARNED_KEYS, NAME, NUM_BY_KEY, OPT_DEVICE, OPT_SETTINGS, REQUIRED_SOURCES,
+from .const import (DOMAIN, NAME, NUM_BY_KEY, OPT_DEVICE, OPT_SETTINGS, REQUIRED_SOURCES,
                     SELECTS, SRC_MODEL, SRC_PRICE, SRC_ROOM, SWITCHES)
 from .plan import tariff
 from .const import ORDER, SOURCE_KEYS, source_domain as _source_domain
@@ -33,7 +34,6 @@ from .heatpump.heishamon_rules import OPT_HOST
 from .ha.panel import OPT_HIDE_PANEL
 from .ha.settings_migrate import coerce, entry_settings
 from .models.other_heat import OPT_KEY as OPT_HEAT_SOURCES, clean_sources as _clean_heat_sources
-from .heatpump.power_limit_schedule import OPT_KEY as OPT_SCHEDULES, parse_links
 
 
 # the setup's settings per step (settings_placement: "setup")
@@ -65,15 +65,6 @@ def _tariff_selector(key: str):
 HYBRID_SETTINGS = ("hybrid", "hybrid_source", "hybrid_modulating", "hybrid_parallel", "hybrid_boiler_min_kw",
                    "hybrid_boiler_max_kw", "hybrid_boiler_flow_max", "hybrid_gas_kwh_m3", "hybrid_boiler_eff",
                    "hybrid_cop_7", "hybrid_cop_m7", "hybrid_min_on", "hybrid_min_off")
-# Configure → Expert settings, in groups (settings_placement: "options")
-OPTION_GROUPS = {
-    "water": ("flow_min", "flow_max", "target_low", "fallback_target"),
-    "controller": ("min_on", "min_off"),
-    "pump": ("pump_min_flow", "pump_dt_k"),
-    "backup_heater": ("heater_kw",),
-    "alt_sensor": ("use_alt", "control_alt", "alt_offset_k", "alt_slope"),
-    "fitting": ("fit_days", "fit_auto_apply", "correct_water_temps"),
-}
 ADVANCED = "advanced"
 HEISHAMON_INTEGRATIONS = ("aquarea", "heishamon")
 
@@ -111,17 +102,6 @@ def _take_settings(keys, user_input: dict, settings: dict) -> None:
         v = coerce(k, user_input.get(k))
         if v is not None:
             settings[k] = v
-
-
-def _schedule_selector():
-    """*Power limit schedules*: a list of {schedule helper, kW} (an object selector with fields, HA 2025.6+)."""
-    return selector.ObjectSelector(selector.ObjectSelectorConfig(
-        multiple=True, label_field="entity_id",
-        fields={"entity_id": {"label": "Schedule helper", "required": True,
-                              "selector": {"entity": {"domain": "schedule"}}},
-                "kw": {"label": "Power limit while it is on (kW)", "required": True,
-                       "selector": {"number": {"min": 0.1, "max": 20, "step": 0.1, "unit_of_measurement": "kW",
-                                               "mode": "box"}}}}))
 
 
 def _summary(notes: dict[str, str]) -> str:
@@ -367,105 +347,12 @@ class WpoConfigFlow(SetupSteps, ConfigFlow, domain=DOMAIN):
 
 
 class WpoOptionsFlow(OptionsFlow):
-    """Configure: the expert settings, the learned values, the HeishaMon setup and the panel."""
-
-    def _entry_options(self) -> dict:
-        return dict(self.config_entry.options or {})
-
-    def _coord(self):
-        return getattr(self.config_entry, "runtime_data", None)
+    """Configure: hide the panel in the sidebar (reachable while the panel is hidden; the panel has the same switch)."""
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        return self.async_show_menu(step_id="init", menu_options=["settings", "schedules", "learned", "heishamon", "rules",
-                                                                       "panel"])
-
-    async def async_step_schedules(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Power limit schedules (heatpump/power_limit_schedule.py): HA schedule helpers, each with a kW limit while it is on."""
-        opts = self._entry_options()
-        if user_input is not None:
-            opts[OPT_SCHEDULES] = parse_links(user_input.get(OPT_SCHEDULES) or [])
-            return self.async_create_entry(data=opts)
-        return self.async_show_form(step_id="schedules", data_schema=vol.Schema(
-            {vol.Optional(OPT_SCHEDULES, default=list(opts.get(OPT_SCHEDULES) or [])): _schedule_selector()}))
-
-    async def async_step_settings(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        from homeassistant.data_entry_flow import section
-        opts = self._entry_options()
-        s = entry_settings(opts)
-        errors, placeholders = {}, {"reason": ""}
-        if user_input is not None:
-            was_alt = bool(s.get("use_alt"))
-            for group, keys in OPTION_GROUPS.items():
-                _take_settings(keys, user_input.get(group) or {}, s)
-            refused = await self._alt_gate(s) if s.get("use_alt") and not was_alt else None
-            if refused:
-                s["use_alt"] = False                     # the form again, the boost off, the reason shown
-                errors["base"] = "use_alt_refused"
-                placeholders["reason"] = refused
-            else:
-                opts[OPT_SETTINGS] = s
-                return self.async_create_entry(data=opts)
-        fields = {vol.Required(group): section(vol.Schema(_setting_fields(keys, s)), {"collapsed": group != "water"})
-                  for group, keys in OPTION_GROUPS.items()}
-        return self.async_show_form(step_id="settings", data_schema=vol.Schema(fields), errors=errors,
-                                    description_placeholders=placeholders)
-
-    async def _alt_gate(self, s: dict) -> str | None:
-        """The alternative-sensor boost only with HeishaOpt's defrost guard in HeishaMon's rules (heatpump/defrost_guard.py):
-        checked (read-only GET /rules) with the offset and slope just entered; None: allowed."""
-        coord = self._coord()
-        if coord is None or not hasattr(coord.defrost_guard, "async_use_alt_gate"):
-            return "HeishaOpt is not running, so HeishaMon's defrost guard cannot be checked; try again once it runs."
-        keys = [k for k in ("alt_offset_k", "alt_slope") if k in s]
-        old = {k: coord.settings[k] for k in keys if k in coord.settings}
-        for k in keys:                                  # the rules carry them: check against the new values
-            coord.settings[k] = s[k]
-        try:
-            return await coord.defrost_guard.async_use_alt_gate()
-        finally:                                        # never left in the running settings: saving the form reloads
-            for k in keys:                              # the entry with them, refusing or leaving it keeps the old ones
-                if k in old:
-                    coord.settings[k] = old[k]
-                else:
-                    coord.settings.pop(k, None)
-
-    async def async_step_learned(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """A manual override of the learned model values: stored at once (no reload); the next fit (with Apply fit
-        automatically on) replaces them again."""
-        coord = self._coord()
-        if coord is None:
-            return self.async_abort(reason="not_loaded")
-        if user_input is not None:
-            await coord.async_set_learned({k: v for k, v in user_input.items() if k in LEARNED_KEYS})
-            return self.async_create_entry(data=self._entry_options())       # options unchanged: no reload
-        fields = {vol.Optional(k, **_suggest(coord.settings.get(k))): setting_selector(k) for k in LEARNED_KEYS}
-        return self.async_show_form(step_id="learned", data_schema=vol.Schema(fields))
-
-    async def async_step_panel(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        opts = self._entry_options()
+        opts = dict(self.config_entry.options or {})
         if user_input is not None:
             opts[OPT_HIDE_PANEL] = bool(user_input.get(OPT_HIDE_PANEL))
             return self.async_create_entry(data=opts)
-        return self.async_show_form(step_id="panel", data_schema=vol.Schema(
+        return self.async_show_form(step_id="init", data_schema=vol.Schema(
             {vol.Required(OPT_HIDE_PANEL, default=bool(opts.get(OPT_HIDE_PANEL))): selector.BooleanSelector()}))
-
-    async def async_step_heishamon(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        from .heatpump.heishamon_web import options_step
-        return await options_step(self, user_input)
-
-    # HeishaOpt's rules for HeishaMon (heatpump/rules_delivery.py): to copy, and an opt-in install with a confirmation
-    async def async_step_rules(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        from .heatpump.rules_delivery import options_rules
-        return await options_rules(self, user_input)
-
-    async def async_step_rules_confirm(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        from .heatpump.rules_delivery import options_rules_confirm
-        return await options_rules_confirm(self, user_input)
-
-    async def async_step_rules_overwrite(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Other rules on HeishaMon: back them up, then overwrite (after a confirmation)."""
-        from .heatpump.rules_delivery import options_rules_confirm
-        return await options_rules_confirm(self, user_input, overwrite=True)
-
-    async def async_step_rules_keep(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        return self.async_abort(reason="rules_untouched")

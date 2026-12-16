@@ -639,6 +639,8 @@
     .u-legend .u-series > * { padding: 1px 4px; } .u-legend tr { margin-right: 6px; } .u-legend .u-marker { width: .9em; height: .9em; }
     .u-select { background: rgba(127,127,127,.15); }
     .hide { display: none !important; }
+    .reloading { margin: 6px 12px 0; padding: 6px 10px; border-radius: 6px; font-size: 13px; background: rgba(245, 166, 35, 0.16); color: var(--primary-text-color); }
+    .settings .ro { flex: 2; min-width: 0; color: var(--secondary-text-color); overflow-wrap: anywhere; }
     @container (max-width: 860px) { .row2 { grid-template-columns: 1fr; } .grid2 { grid-template-columns: 1fr; } .picker .gl { width: 100%; } .card { padding: 10px; } }
     @media (max-width: 600px) { .wrap { padding: 8px; --gap: 8px; } .bar .title { font-size: 18px; } }
   `;
@@ -710,7 +712,8 @@
       this.$tabs = h('div', { class: 'tabs' }, TABS.map(([id, l]) => h('button', { class: 'tab', 'data-tab': id, onclick: () => this.showTab(id) }, l)));
       this.$zoom = this.zoomBar();
       this.$status = h('div', { class: 'hstatus' });       // the status chips: right below the title, above the tabs
-      this.shadowRoot.append(h('div', { class: 'top' }, h('div', { class: 'bar' }, this._menu, h('div', { class: 'title' }, h('span', { class: 'logo', role: 'img', 'aria-label': 'HeishaOpt', title: 'HeishaOpt', style: `--logo:url("${base}/heishaopt-logo.svg?v=${ver}")` })), this.$badges), this.$status, this.$tabs, this.$zoom));
+      this.$reload = h('div', { class: 'reloading hide', role: 'status', 'aria-live': 'polite' });   // after an options change
+      this.shadowRoot.append(h('div', { class: 'top' }, h('div', { class: 'bar' }, this._menu, h('div', { class: 'title' }, h('span', { class: 'logo', role: 'img', 'aria-label': 'HeishaOpt', title: 'HeishaOpt', style: `--logo:url("${base}/heishaopt-logo.svg?v=${ver}")` })), this.$badges), this.$status, this.$reload, this.$tabs, this.$zoom));
       this.$wrap = h('div', { class: 'wrap' });
       this.$tip = h('div', { class: 'tipbox', role: 'tooltip', id: 'wpo-tip' });
       this.shadowRoot.append(this.$wrap, this.$tip);
@@ -1094,8 +1097,13 @@
           if (r.section) return h('div', { class: 'ssec' }, L(r.section));
           if (r.when && !r.when(self)) return null;
           const eid = self.Ed(r.key, r.dom), s = self.liveSt(r.key, r.dom);
-          if (!s) {                                 // a setup / Configure / learned setting (no entity): edited through the panel
+          if (!s) {                                 // an advanced / learned setting (no entity): edited through the panel
             const v = (self.ws.settings || {})[r.key], m = (self.ws.setting_meta || {})[r.key];
+            if (m && m.place === 'setup') {         // set during setup: read-only here (Reconfigure)
+              if (v === undefined || v === null) return null;
+              const txt = v === true ? 'on' : v === false ? 'off' : r.key === 'hybrid_source' && SRC_KINDS[v] ? SRC_KINDS[v][0] : String(v);
+              return h('div', { class: 'srow', title: 'Set during setup (Reconfigure)' }, h('span', { class: 'sname' }, L(r.name), r.tip ? self.tip(r.tip) : null), h('span', { class: 'ro' }, txt), h('span', { class: 'unit' }, r.unit || m.unit || ''));
+            }
             if (!m) {
               if (v === undefined || v === null) return null;
               const txt = v === true ? 'on' : v === false ? 'off' : String(v);
@@ -1124,13 +1132,36 @@
       this.blocks.push(b); b.update();
       return h('div', {}, head, el);
     }
-    // ---- the Settings tab's editors (ha/panel_settings.py): every setting without Reconfigure / Configure
+    // ---- the Settings tab's editors (ha/panel_settings.py): every setting except the setup's (Reconfigure)
     async setOpt(type, data, label) {
-      try {
-        await this._hass.callWS(Object.assign({ type: 'wp_optimizer/' + type }, data));
-        this.toast((label || 'Saved') + (type === 'set_setting' && (((this.ws.setting_meta || {})[data.key] || {}).place === 'learned') ? '' : ': HeishaOpt reloads with it (a few seconds)'));
-      } catch (e) { this.toast('Not saved: ' + (e && e.message || e)); }
-      clearTimeout(this._optT); this._optT = setTimeout(() => this.fetchPanelData().then(() => { for (const b of this.blocks) b.update(); }), 6000);
+      const place = type === 'set_setting' ? ((this.ws.setting_meta || {})[data.key] || {}).place : 'options';
+      try { await this._hass.callWS(Object.assign({ type: 'wp_optimizer/' + type }, data)); }
+      catch (e) { this.toast('Not saved: ' + (e && e.message || e)); for (const b of this.blocks) b.update(); return; }
+      if (place === 'learned') {                          // no reload: a learned value is set at once
+        this.toast(label || 'Saved');
+        clearTimeout(this._optT); this._optT = setTimeout(() => this.fetchPanelData().then(() => { for (const b of this.blocks) b.update(); }), 3000);
+        return;
+      }
+      this.reloading();
+    }
+    // an options change reloads HeishaOpt (the update listener, as the options flow did): "reloading…" until
+    // panel_data answers again (after it failed once, or 5 s), then everything is drawn from the new values
+    reloading() {
+      const t0 = Date.now(), id = (this._reloadId || 0) + 1; let failed = false;
+      this._reloadId = id; this.$reload.textContent = 'Saved: HeishaOpt is reloading…'; this.$reload.classList.remove('hide');
+      const poll = async () => {
+        if (this._reloadId !== id) return;
+        let ok = false;
+        try { ok = !!(await this._hass.callWS({ type: 'wp_optimizer/panel_data' })); } catch (e) { failed = true; }
+        if (this._reloadId !== id) return;
+        if (ok && (failed || Date.now() - t0 > 5000)) {
+          await this.fetchPanelData(); this.$reload.classList.add('hide'); this._onHass(true); for (const b of this.blocks) b.update();
+          return;
+        }
+        if (Date.now() - t0 > 90000) { this.$reload.textContent = 'HeishaOpt did not come back after the change: reload this page, or see the log.'; return; }
+        setTimeout(poll, 1500);
+      };
+      setTimeout(poll, 1500);
     }
     optCtl(key, m, v) {
       const set = (value) => this.setOpt('set_setting', { key, value });
@@ -1147,23 +1178,54 @@
       const inp = h('input', { type: 'text', value: value || '', placeholder: placeholder || '', list: id, style: 'min-width:0;width:100%', onchange: (e) => onSet(e.target.value.trim() || null) });
       return h('span', { style: 'flex:2;min-width:0' }, inp, h('datalist', { id }, ids.map((e) => h('option', { value: e }, (this._hass.states[e].attributes || {}).friendly_name || ''))));
     }
-    sourcesEditor() {
+    // the sources (entity mappings), the HeishaMon device and address: set during setup, shown read-only
+    sourcesView() {
       const el = h('div', { class: 'settings' }), self = this;
+      const row = (name, txt, title) => h('div', { class: 'srow' }, h('span', { class: 'sname', title: title || '' }, name), h('span', { class: 'ro' }, txt), h('span', { class: 'unit' }, ''));
       const b = { update() {
-        if (el.contains(self.shadowRoot.activeElement)) return;
-        const o = self.ws.options || {}, own = o.sources || {}, used = self.ws.sources || {};
-        const devs = Object.values(self._hass.devices || {}).filter((d) => /heisha/i.test((d.name || '') + ' ' + (d.model || '') + ' ' + (d.manufacturer || '')));
-        const dev = h('select', { onchange: (e) => self.setOpt('set_source', { key: 'heishamon_device', entity_id: e.target.value || null }) },
-          h('option', { value: '' }, 'auto'), devs.map((d) => h('option', { value: d.id, selected: d.id === o.device }, d.name_by_user || d.name || d.id)));
-        el.replaceChildren(h('div', { class: 'srow' }, h('span', { class: 'sname' }, o.device_label || 'HeishaMon device'), dev, h('span', { class: 'unit' }, '')),
-          ...(o.source_info || []).map((si) => h('div', { class: 'srow' }, h('span', { class: 'sname', title: si.label }, si.label.replace(/ \(.*$/, '') + (si.required ? ' *' : '')),
-            self.entityInput(si.domains, own[si.key], used[si.key] ? 'auto: ' + used[si.key] : 'none', (eid) => self.setOpt('set_source', { key: si.key, entity_id: eid })),
-            h('span', { class: 'unit' }, ''))));
+        const o = self.ws.options || {}, own = o.sources || {}, used = self.ws.sources || {}, dv = (self._hass.devices || {})[o.device];
+        el.replaceChildren(row(o.device_label || 'HeishaMon device', o.device ? (dv && (dv.name_by_user || dv.name)) || o.device : 'auto'),
+          row('HeishaMon address', o.host || 'from the HeishaMon device'),
+          ...(o.source_info || []).map((si) => row(si.label.replace(/ \(.*$/, '') + (si.required ? ' *' : ''), own[si.key] || (used[si.key] ? 'auto: ' + used[si.key] : 'none'), si.label)));
       } };
       this.blocks.push(b); b.update();
-      return h('div', {}, h('div', { class: 'note' }, 'Empty: found automatically (shown greyed). * needed. Saving reloads HeishaOpt.'), el);
+      return h('div', {}, h('div', { class: 'note' }, 'auto: found automatically. * needed.'), el);
     }
-    listEditor(kind) {
+    // the Other heat sources: set during setup, shown read-only
+    heatSourcesView() {
+      const KIND = { electric: 'electric heater', airco: 'airco', fuel: 'stove / fuel' };
+      return this.text(() => { const l = (this.ws.options || {}).heat_sources || [];
+        return l.length ? md(l.map((x) => '- **' + (x.name || '–') + '** (' + (KIND[x.kind] || x.kind || '') + '): on when ' + (x.on_entity || '–') + (x.power_entity ? ', electricity ' + x.power_entity : '')).join('\n')) : 'none'; }, 'note');
+    }
+    // HeishaMon's setup and HeishaOpt's rules on HeishaMon (wp_optimizer/heishamon): read first, change only after a confirmation
+    heishamonBox() {
+      const self = this, out = h('div', { class: 'note' }), btns = h('div', { class: 'chips', style: 'margin-top:6px' });
+      const say = (t) => { out.innerHTML = md(t); };
+      const call = async (action, extra) => {
+        try { return await self._hass.callWS(Object.assign({ type: 'wp_optimizer/heishamon', action }, extra || {})); }
+        catch (e) { say('⛔ ' + (e && e.message || e)); return null; }
+      };
+      const btn = (label, fn) => h('button', { class: 'chipbtn', onclick: fn }, label);
+      const reset = () => btns.replaceChildren(btn('Check HeishaMon’s settings', setupCheck), btn('Install HeishaOpt’s rules on HeishaMon…', rulesCheck));
+      const setupCheck = async () => {
+        say('Reading HeishaMon’s settings…'); const r = await call('setup_check'); reset(); if (!r) return;
+        say('**HeishaMon at ' + r.host + '**\n' + r.lines.map((l) => '- ' + l).join('\n'));
+        if (r.off.length) btns.replaceChildren(btn('Turn on: ' + r.off.join(', '), async () => {
+          say('Saving HeishaMon’s settings…'); const x = await call('setup_turn_on'); reset(); if (x) say((x.ok ? '✅ ' : '⚠️ ') + x.result); }),
+        btn('Cancel', () => { say('Nothing was changed on HeishaMon.'); reset(); }));
+      };
+      const rulesCheck = async () => {
+        say('Reading HeishaMon’s rules…'); const r = await call('rules_check'); reset(); if (!r) return;
+        say(r.what);
+        btns.replaceChildren(btn(r.kind === 'other' ? 'Back up and overwrite' : 'Install ' + r.marker, async () => {
+          say('Installing…'); const x = await call('rules_install', { overwrite: r.kind === 'other' }); reset();
+          if (x) say((x.ok ? '✅ Installed.' : '⚠️ Not installed as sent.') + '\n' + x.result); }),
+        btn('Cancel', () => { say('Nothing was changed on HeishaMon.'); reset(); }));
+      };
+      reset();
+      return h('div', {}, btns, out);
+    }
+    listEditor(kind) {                               // the Power limit schedules (the Other heat sources: heatSourcesView)
       const el = h('div', { class: 'settings' }), self = this, sched = kind === 'schedules';
       let rows = null;
       const key = () => (self.ws.options || {})[sched ? 'schedules_key' : 'heat_sources_key'];
@@ -1397,26 +1459,28 @@
       return h('div', { class: 'card' }, d);
     };
     const sub = (title, tip) => h('h3', {}, title, tip ? p.tip(tip) : null);
-    pg.append(h('div', { class: 'note' }, 'Every setting is here. A change to a setup or advanced setting reloads HeishaOpt for a few seconds.'),
+    const setupHint = () => h('div', { class: 'note setup-hint', html: md('Set during setup: [Settings → Devices & services → HeishaOpt → Reconfigure](' + cfg + ')') });
+    pg.append(h('div', { class: 'note' }, 'Every setting is edited here, except the setup’s choices (shown greyed; changed under Reconfigure). A change to an advanced setting or a schedule reloads HeishaOpt for a few seconds.'),
       sec('mode', 'Mode', true, null, p.settings(null, [{ key: 'mode', dom: 'select', name: 'Mode', tip: '**Off**: does nothing. **Shadow**: only plans and shows what it would do (safe to try). **On**: steers the heat pump through HeishaMon. Also in the top bar.' }])),
       sec('comfort', 'Comfort', true, 'The plan uses the whole comfort band: it heats when electricity is cheap and lets the room drift when it is dear.', p.settings(null, COMFORT_ROWS)),
       sec('costs', 'Costs and tariff', false, 'The all-in price per kWh = (price + markup + energy tax) × (1 + VAT); with *Price already includes tax and VAT* on, the price as it is. A dynamic tariff takes the price sensor under Sources and sensors.',
-        p.text(() => md('**Tariff now**: ' + ((p.ws.tariff || {}).text || 'dynamic tariff')), 'note'), p.settings(null, TARIFF_ROWS), p.settings(null, PRICE_ROWS)),
+        p.text(() => md('**Tariff now**: ' + ((p.ws.tariff || {}).text || 'dynamic tariff')), 'note'), p.settings(null, TARIFF_ROWS), p.settings(null, PRICE_ROWS), setupHint()),
       sec('power', 'Power limits', false, () => limitsText(p), p.settings(null, POWER_ROWS),
         sub('Power limit schedules', 'A schedule helper and a kW limit: while the helper is on, the heat pump stays under that limit. Each plan step takes the lowest of the plan\'s limit and the schedules on in that step.'), p.listEditor('schedules')),
       sec('steering', 'Steering (mode on)', false, 'What HeishaOpt may send to the heat pump in mode on. In mode shadow nothing is sent; the Heat pump tab shows what would be.', p.settings(null, STEER_ROWS)),
       sec('hybrid', 'Second heat source: {src}', false, 'A gas boiler, electric element, pellet stove or airco next to the heat pump. Whether it is available now and its fuel price are entities, for automations.',
-        p.settings(null, HYBRID_NOW_ROWS.concat([{ section: 'Setup' }], HYBRID_SETUP_ROWS))),
+        p.settings(null, HYBRID_NOW_ROWS.concat([{ section: 'Setup' }], HYBRID_SETUP_ROWS)), setupHint()),
       sec('sources', 'Sources and sensors', false, null,
-        sub('Sources'), p.sourcesEditor(),
-        sub('Heat pump', 'The Model comes from HeishaMon; choose it here to override. Its Frequency limits are drawn under What it learned.'),
-        p.settings(null, [{ key: 'hp_model', dom: 'select', name: 'Heat pump Model (auto: from HeishaMon)', tip: 'auto: from HeishaMon. Choose one to override; its Frequency limits are drawn under What it learned.' }, { key: 'model', dom: 'sensor', name: 'Model in use' }]),
+        sub('Sources'), p.sourcesView(),
+        sub('Heat pump', 'The Model comes from HeishaMon, unless the setup chose one. Its Frequency limits are drawn under What it learned.'),
+        p.settings(null, [{ key: 'hp_model', dom: 'select', name: 'Heat pump Model (auto: from HeishaMon)', tip: 'auto: from HeishaMon; the setup can choose one to override it. Its Frequency limits are drawn under What it learned.' }, { key: 'model', dom: 'sensor', name: 'Model in use' }]),
         p.text(() => md(supportBadge(p).replace(/^ · /, '')), 'note'),
-        h('div', { class: 'note', html: md('HeishaMon’s address and the rules: [Configure → HeishaMon](' + cfg + ') (the panel never handles passwords).') }),
-        sub('Other heat sources', 'Heat in the house that HeishaOpt observes but does not steer (a room heater, an airco used on its own, a stove). The plan counts the heat they give now and lets it fade out.'), p.listEditor('heat_sources')),
+        sub('Other heat sources', 'Heat in the house that HeishaOpt observes but does not steer (a room heater, an airco used on its own, a stove). The plan counts the heat they give now and lets it fade out.'), p.heatSourcesView(), setupHint()),
       sec('learned', 'Learned values', false, 'Fitted from your own history. A value set here is used at once; the next fit replaces it when *Apply a fit automatically* is on. The buttons under What it learned learn now.', p.settings(null, LEARNED_ROWS)),
       sec('advanced', 'Advanced', false, 'Settings most installs never change.', p.settings(null, OPTIONS_ROWS), guardBox(p), p.settings(null, OPTIONS_ROWS_2),
-        p.settings('Panel', [{ key: 'hide_panel', dom: 'switch', name: 'Hide the HeishaOpt panel in the sidebar' }])));
+        sub('HeishaMon', '**Check HeishaMon’s settings**: HeishaOpt works best with *Installer settings* and *Publish rule executions to MQTT* on; it can turn them on (it reads HeishaMon’s settings and sends them back unchanged with only these on; passwords stay as they are). **Install HeishaOpt’s rules**: HeishaOpt reads HeishaMon’s rules first and says what installing does (other rules: backed up, then overwritten); nothing changes before you confirm. Only in mode on: the fallback in the rules steers.'),
+        p.heishamonBox(),
+        p.settings('Panel', [{ key: 'hide_panel', dom: 'switch', name: 'Hide the HeishaOpt panel in the sidebar', tip: 'Also under Settings → Devices & services → HeishaOpt → Configure, to bring it back while it is hidden.' }])));
   }
 
 

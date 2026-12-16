@@ -97,8 +97,8 @@ def is_expert(key: str) -> bool:
 
 
 # Where each setting lives since step 8 (settings.yaml `place`, docs/settings-placement.md): "setup" (the setup
-# questions, also Reconfigure), "options" (Configure, expert), "learned" (the p_* model values: read-only in the panel,
-# a manual override under Configure) or "entity" (daily use and automations: only these are entities).
+# questions, also Reconfigure; read-only in the panel), "options" (advanced: the panel's Settings tab), "learned" (the p_*
+# model values: a manual override on the panel's Settings tab) or "entity" (daily use and automations: only these are entities).
 PLACE = {k: ("learned" if k.startswith("p_") else e.get("place", "entity")) for k, e in _ALL.items()}
 ENTITY_KEYS = frozenset(k for k, v in PLACE.items() if v == "entity")
 SETUP_KEYS = tuple(k for k, v in PLACE.items() if v == "setup")
@@ -167,10 +167,9 @@ REPLACED_ENTITIES = {"refrigerant_model": "sensor.wpo_unit_map (Unit map: power 
                         for k in ("test_mode", "test_target", "test_max_min", "test_freq")},
                      **{k: "Settings → Devices & services → HeishaOpt → Reconfigure (the value is kept)" for k in SETUP_KEYS
                         if k not in NEVER_ENTITIES},
-                     **{k: "Settings → Devices & services → HeishaOpt → Configure → Expert settings (the value is kept)"
-                        for k in OPTION_KEYS},
-                     **{k: "read-only in the HeishaOpt panel (What it learned); a manual override: Configure → Learned "
-                           "values (the value is kept)" for k in LEARNED_KEYS}}
+                     **{k: "the HeishaOpt panel → Settings (the value is kept)" for k in OPTION_KEYS},
+                     **{k: "the HeishaOpt panel → Settings → Learned values, a manual override (the value is kept)"
+                        for k in LEARNED_KEYS}}
 # Entities renamed to the glossary's terms (0.28): (platform, old key, new key). The unique id and, when it was the
 # default, the entity id move to the new key at setup (history and statistics stay); a repair issue lists them.
 # net_heat_power (into the house only) moves to house_heat_power, its meaning; heat_power is all heat incl. the tank

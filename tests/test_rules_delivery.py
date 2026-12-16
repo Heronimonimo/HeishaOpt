@@ -1,7 +1,8 @@
 """HeishaOpt's rules on HeishaMon (heatpump/rules_delivery.py) against a fake HeishaMon (no network): what is there (empty,
 HeishaOpt's own older rules, other rules), the conflict check (other blocks writing steered commands), the install
 (backup into the config dir with a timestamp, POST, read-back, a parse failure that keeps the old rules), and the
-Configure steps: only after the opt-in tick and a confirmation, other rules: back up and overwrite or do nothing."""
+panel's actions (Settings → Advanced): view, check (nothing written), install only after the confirmation, other rules only
+with overwrite (backed up first), only in mode on."""
 import asyncio, importlib, os, sys, tempfile, types
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -86,7 +87,7 @@ assert "Problem:" in RD.result_text(res)
 print("install ok")
 
 
-# ---- Configure → HeishaMon rules
+# ---- the panel's HeishaMon rules (Settings → Advanced)
 class Coord:
     def __init__(self, hm, mode="on"):
         flat(self)
@@ -107,47 +108,31 @@ class Coord:
         self.checked.append(why)
 
 
-CF = importlib.import_module("wpo.config_flow")
-
-
-def options(coord):
-    of = CF.WpoOptionsFlow()
-    of.hass = hass
-    hass.async_create_task = lambda c: asyncio.ensure_future(c)
-    of.config_entry = types.SimpleNamespace(options={"room": "sensor.r"}, runtime_data=coord)
-    of._rules_sleep = nosleep
-    return of
-
+hass.async_create_task = lambda c: asyncio.ensure_future(c)
+pr = lambda coord, action, overwrite=False: run(RD.panel_rules(hass, coord, action, overwrite=overwrite, sleep=nosleep))
 hm = FakeHM(old.text)
-of = options(Coord(hm))
-r = run(of.async_step_rules())
-assert r["step_id"] == "rules" and want.marker in r["description_placeholders"]["rules"] and not hm.saved
-r = run(of.async_step_rules({"install": False}))                                  # only copied: nothing sent
-assert r["type"] == "create_entry" and not hm.saved
-r = run(of.async_step_rules({"install": True}))
-assert r["step_id"] == "rules_confirm" and old.marker in r["description_placeholders"]["what"], r
-r = run(of.async_step_rules_confirm({"confirm": False}))
-assert r["type"] == "abort" and r["reason"] == "rules_untouched" and not hm.saved
-of = options(Coord(hm))
-run(of.async_step_rules({"install": True}))
-r = run(of.async_step_rules_confirm({"confirm": True}))
+co = Coord(hm)
+r, err = pr(co, "view")
+assert err is None and r["marker"] == want.marker and r["rules"] == want.text and r["state"] == "outdated" and r["mode_on"]
+r, err = pr(co, "check")                                                         # read only: nothing sent
+assert err is None and r["kind"] == "own" and old.marker in r["what"] and not hm.saved, r
+r, err = pr(co, "install")
 run(asyncio.sleep(0))
-assert r["reason"] == "rules_installed" and hm.saved == [want.text] and of._coord().checked == ["after the install"], r
-# other rules: back up and overwrite, or do nothing
+assert err is None and r["ok"] and hm.saved == [want.text] and co.checked == ["after the install"], r
+# other rules: refused without overwrite; with it backed up and overwritten
 hm = FakeHM(MINE)
-of = options(Coord(hm))
-r = run(of.async_step_rules({"install": True}))
-assert r["type"] == "menu" and r["menu_options"] == ["rules_overwrite", "rules_keep"] and "timer=10" in r["description_placeholders"]["blocks"]
-assert run(of.async_step_rules_keep())["reason"] == "rules_untouched" and not hm.saved
-r = run(of.async_step_rules_overwrite())
-assert r["step_id"] == "rules_overwrite" and "backed up" in r["description_placeholders"]["what"]
-r = run(of.async_step_rules_overwrite({"confirm": True}))
-assert r["reason"] == "rules_installed" and hm.rules == want.text and "heishamon_rules_backup_" in r["description_placeholders"]["result"]
-# not in mode on: refused (the fallback steers)
-of = options(Coord(FakeHM(""), mode="shadow"))
-r = run(of.async_step_rules({"install": True}))
-assert r["errors"] == {"base": "rules_mode_on"}
-print("configure ok")
+co = Coord(hm)
+r, err = pr(co, "check")
+assert r["kind"] == "other" and "timer=10" in ", ".join(r["foreign"]) and "backs them up" in r["what"], r
+r, err = pr(co, "install")
+assert r is None and "overwriting" in err and not hm.saved
+r, err = pr(co, "install", overwrite=True)
+assert r["ok"] and hm.rules == want.text and "heishamon_rules_backup_" in r["result"], r
+# not in mode on: refused (the fallback steers); not running: refused; viewing works in any mode
+co = Coord(FakeHM(""), mode="shadow")
+assert pr(co, "install")[1] == RD.MODE_ON and pr(co, "check")[1] == RD.MODE_ON and pr(co, "view")[1] is None
+assert "not running" in pr(None, "view")[1]
+print("panel ok")
 
 # ---- the read-only check (after a start, daily): repairs for out of date and conflicts; nothing is written
 IR = types.SimpleNamespace(issues={}, IssueSeverity=types.SimpleNamespace(WARNING="warning", ERROR="error"))

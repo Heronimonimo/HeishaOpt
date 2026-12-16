@@ -3,10 +3,10 @@
 The rules text comes from heishamon_rules.generate (via the coordinator's guard_rules: this Model's deice values, the
 user's alternative-sensor offset and slope and pump duty). This module never generates rules itself.
 
-* Delivery: Configure → *HeishaMon rules* shows them to copy and paste; the service ``wp_optimizer.heishamon_rules``
+* Delivery: the panel's Settings → Advanced → *HeishaMon rules* shows them to copy and paste; the service ``wp_optimizer.heishamon_rules``
   returns them; docs/heishamon-rules.md explains the blocks.
 * Install on HeishaMon (opt-in, never automatic): ``GET /rules`` first. Empty or only HeishaOpt's own (older) rules:
-  replaced after a confirmation. Other rules present: the user chooses *back up and overwrite* or *do nothing* (no
+  replaced after a confirmation. Other rules present: the user confirms *back up and overwrite*, or does nothing (no
   merging). A backup of what was there goes into the HA config directory with a timestamp. Then ``POST /saverules``
   (as HeishaMon's own editor: ``rules=<text>`` url-encoded), and a read-back of ``/rules`` (HeishaMon falls back to the
   old rules when the new ones do not parse) and its retained MQTT topic ``<base>/rules/state`` (1: rules running).
@@ -243,71 +243,58 @@ class RulesCheck:
         unsubs.append(async_track_time_change(self.hass, _daily, hour=CHECK_HOUR, minute=CHECK_MINUTE, second=0))
 
 
-# ------------------------------------------------------------------------------------------------- the options flow
-async def options_rules(flow, user_input):
-    """Configure → HeishaMon rules: the rules to copy, and the opt-in install."""
-    import voluptuous as vol
-    from homeassistant.helpers import selector
-    coord = flow._coord()
+# ------------------------------------------------------------------------------------------------------ the panel
+MODE_ON = ("Install the rules only with HeishaOpt in mode on (the fallback in them steers the heat pump when no new "
+           "water target comes).")
+
+
+def what_text(a: dict, want: HR.Rules) -> str:
+    """What installing does, for the confirmation."""
+    if a["kind"] == "other":
+        return ("HeishaMon's rules hold blocks that are not HeishaOpt's (" + (", ".join(f"on {n}" for n in a["foreign"]) or "-")
+                + "). Installing backs them up into a file heishamon_rules_backup_YYYYMMDD-HHMMSS.txt in your Home "
+                  "Assistant configuration folder and overwrites them; rules are not merged.")
+    if a["kind"] == "empty":
+        return f"HeishaMon has no rules yet; HeishaOpt sends its rules ({want.marker}) and reads them back."
+    return (f"HeishaMon holds HeishaOpt's rules {', '.join(a['markers'])}; they are replaced by {want.marker} and read "
+            "back.")
+
+
+async def panel_rules(hass, coord, action: str, overwrite: bool = False, sleep=asyncio.sleep
+                      ) -> tuple[dict | None, str | None]:
+    """The panel's HeishaMon rules (Settings → Advanced). "view": the rules to copy and the last read-only check;
+    "check": what is on HeishaMon and what installing would do (nothing written); "install": after the user confirmed
+    what check showed (other rules only with overwrite: backed up first). (result, None) or (None, why not)."""
     if coord is None or not hasattr(coord.defrost_guard, "guard_rules"):
-        return flow.async_abort(reason="not_running")
+        return None, "HeishaOpt is not running; try again once it runs."
     want, no_rules = coord.defrost_guard.guard_rules()
     if want is None:
-        return flow.async_abort(reason="rules_unavailable", description_placeholders={"reason": str(no_rules)})
-    flow._rules_want = want
-    errors = {}
-    if user_input is not None:
-        if not user_input.get("install"):
-            return flow.async_create_entry(data=flow._entry_options())
-        if not coord.frequency_report.steering_live():
-            errors["base"] = "rules_mode_on"
-        else:
-            base, _src = coord.defrost_guard.heishamon_host()
-            if base is None:
-                errors["base"] = "no_host"
-            else:
-                flow._rules_client = coord.rules.client(base)
-                try:
-                    flow._rules_existing = await flow._rules_client.read()
-                except Exception:  # noqa: BLE001
-                    errors["base"] = "cannot_connect"
-                else:
-                    a = analyse(flow._rules_existing, want)
-                    flow._rules_analysis = a
-                    if a["kind"] == "other":
-                        return flow.async_show_menu(
-                            step_id="rules_other", menu_options=["rules_overwrite", "rules_keep"],
-                            description_placeholders={"blocks": ", ".join(f"`on {n}`" for n in a["foreign"]) or "-"})
-                    return await flow.async_step_rules_confirm()
-    st = getattr(getattr(coord, "rules", None), "state", None) or {}
-    return flow.async_show_form(
-        step_id="rules", data_schema=vol.Schema({vol.Required("install", default=False): selector.BooleanSelector()}),
-        errors=errors, description_placeholders={"marker": want.marker, "rules": want.text,
-                                                 "state": str(st.get("status") or "not checked yet")})
-
-
-async def options_rules_confirm(flow, user_input, overwrite: bool = False):
-    """The confirmation before replacing (empty / HeishaOpt's own older rules) or overwriting (with a backup)."""
-    import voluptuous as vol
-    from homeassistant.helpers import selector
-    a, want = flow._rules_analysis, flow._rules_want
-    if user_input is not None:
-        if not user_input.get("confirm"):
-            return flow.async_abort(reason="rules_untouched")
-        try:
-            res = await install(flow.hass, flow._rules_client, want.text, flow._rules_existing, want,
-                                sleep=getattr(flow, "_rules_sleep", asyncio.sleep))
-        except Exception as err:  # noqa: BLE001
-            return flow.async_abort(reason="rules_failed", description_placeholders={"result": type(err).__name__})
-        coord = flow._coord()
-        if coord is not None and hasattr(coord, "rules"):
-            flow.hass.async_create_task(coord.rules.check("after the install"))
-        return flow.async_abort(reason="rules_installed" if res["ok"] else "rules_failed",
-                                description_placeholders={"result": result_text(res)})
-    what = ("Other rules are there; they are backed up and replaced by HeishaOpt's rules." if overwrite else
-            "HeishaMon has no rules yet." if a["kind"] == "empty" else
-            f"HeishaMon holds HeishaOpt's rules {', '.join(a['markers'])}; they are replaced by {want.marker}.")
-    return flow.async_show_form(step_id="rules_overwrite" if overwrite else "rules_confirm",
-                                data_schema=vol.Schema({vol.Required("confirm", default=False):
-                                                        selector.BooleanSelector()}),
-                                description_placeholders={"what": what, "marker": want.marker})
+        return None, f"No rules for this heat pump: {no_rules}"
+    if action == "view":
+        st = getattr(getattr(coord, "rules", None), "state", None) or {}
+        return {"marker": want.marker, "rules": want.text, "state": str(st.get("status") or "not checked yet"),
+                "mode_on": bool(coord.frequency_report.steering_live())}, None
+    if not coord.frequency_report.steering_live():
+        return None, MODE_ON
+    base, _src = coord.defrost_guard.heishamon_host()
+    if base is None:
+        return None, ("HeishaMon's address is not known; it is set during setup: Settings → Devices & services → "
+                      "HeishaOpt → Reconfigure (More settings → HeishaMon address).")
+    client = coord.rules.client(base)
+    try:
+        existing = await client.read()
+    except Exception:  # noqa: BLE001 - unreachable
+        return None, "HeishaMon did not answer."
+    a = analyse(existing, want)
+    if action == "check":
+        return {"kind": a["kind"], "marker": want.marker, "foreign": list(a.get("foreign") or []),
+                "what": what_text(a, want)}, None
+    if a["kind"] == "other" and not overwrite:
+        return None, "HeishaMon holds other rules: confirm backing them up and overwriting them."
+    try:
+        res = await install(hass, client, want.text, existing, want, sleep=sleep)
+    except Exception as err:  # noqa: BLE001
+        return None, f"The rules were not installed: {type(err).__name__}"
+    if hasattr(coord, "rules"):
+        hass.async_create_task(coord.rules.check("after the install"))
+    return {"ok": bool(res["ok"]), "result": result_text(res)}, None

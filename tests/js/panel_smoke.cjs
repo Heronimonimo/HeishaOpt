@@ -106,14 +106,38 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   inp.value = '21.5'; inp.dispatchEvent(new w.Event('change'));
   await sleep(100);
   check(hass.calls.some((c) => c[0] === 'number' && c[1] === 'set_value'), 'a setting writes number.set_value');
-  // a setup setting without an entity: edited in the panel through wp_optimizer/set_setting (no Configure needed)
-  const mk = [...root.querySelectorAll('.settings .srow')].find((r) => /Supplier markup/.test(r.textContent));
-  const mi = mk && mk.querySelector('input[type=number]');
-  check(!!mi, 'setup setting (markup) is editable');
-  if (mi) { mi.value = '0.02'; mi.dispatchEvent(new w.Event('change')); await sleep(100); }
-  check(hass.calls.some((c) => c[0] === 'ws' && c[1] === 'wp_optimizer/set_setting' && c[2].key === 'markup' && c[2].value === 0.02), 'markup writes wp_optimizer/set_setting');
-  check(/Sources/.test(root.textContent) && /Power limit schedules/.test(root.textContent) && /Other heat sources/.test(root.textContent), 'settings: sources and lists editable');
-  check(!/Reconfigure \(setup\)|Configure \(options\)/.test(root.textContent), 'no Reconfigure / Configure buttons');
+  // a setup value (markup): read-only here, with the Reconfigure hint in its fold-out; the sources read-only too
+  const srows = () => [...root.querySelectorAll('.settings .srow')];
+  const mk = srows().find((r) => /Supplier markup/.test(r.textContent));
+  check(!!mk && !mk.querySelector('input,select') && !!mk.querySelector('.ro'), 'setup value (markup): read-only');
+  const hints = [...root.querySelectorAll('details.sset .setup-hint')].map((x) => x.closest('details').dataset.sec);
+  check(['costs', 'hybrid', 'sources'].every((id) => hints.includes(id)) && hints.length === 3 && /Settings → Devices & services → HeishaOpt → Reconfigure/.test(root.querySelector('.setup-hint').textContent), 'one Reconfigure hint per fold-out with setup values (' + hints.join(', ') + ')');
+  const srcSec = root.querySelector('details.sset[data-sec=sources]');
+  check(!!srcSec && !srcSec.querySelector('input,select') && /HeishaMon address/.test(srcSec.textContent) && /Room temperature \*/.test(srcSec.textContent), 'sources, Model and other heat sources: read-only');
+  // an advanced setting: wp_optimizer/set_setting, then "reloading…" until panel_data answers again
+  const fm = srows().find((r) => /Highest flow temperature/.test(r.textContent)), fi = fm && fm.querySelector('input[type=number]');
+  check(!!fi, 'advanced setting (flow_max) is editable');
+  if (fi) { fi.value = '50'; fi.dispatchEvent(new w.Event('change')); await sleep(100); }
+  check(hass.calls.some((c) => c[0] === 'ws' && c[1] === 'wp_optimizer/set_setting' && c[2].key === 'flow_max' && c[2].value === 50), 'flow_max writes wp_optimizer/set_setting');
+  check(!p.$reload.classList.contains('hide') && /reloading/.test(p.$reload.textContent), 'an advanced change: "reloading…" shown');
+  await sleep(7600);
+  check(p.$reload.classList.contains('hide'), '"reloading…" gone once panel_data answers again');
+  // a learned value: set at once, no reload
+  const hl = srows().find((r) => r.closest('details.sset[data-sec=learned]') && r.querySelector('input[type=number]'));
+  if (hl) { const li = hl.querySelector('input'); li.value = '0.25'; li.dispatchEvent(new w.Event('change')); await sleep(100); }
+  check(!!hl && p.$reload.classList.contains('hide') && hass.calls.some((c) => c[1] === 'wp_optimizer/set_setting' && c[2].value === 0.25), 'a learned override: written, no reload');
+  check(/Power limit schedules/.test(root.textContent) && !!root.querySelector('details.sset[data-sec=power] input[type=number]'), 'settings: the Power limit schedules editable');
+  // HeishaMon: read first, change only after a confirmation
+  const adv = root.querySelector('details.sset[data-sec=advanced]'), hbtn = (re) => [...adv.querySelectorAll('button')].find((x) => re.test(x.textContent));
+  hbtn(/Check HeishaMon/).click(); await sleep(100);
+  check(/Publish rule executions to MQTT: off/.test(adv.textContent) && !hass.calls.some((c) => c[2] && c[2].action === 'setup_turn_on'), 'HeishaMon setup: the state shown, nothing changed');
+  hbtn(/^Turn on:/).click(); await sleep(100);
+  check(hass.calls.some((c) => c[2] && c[2].action === 'setup_turn_on') && /turned on/.test(adv.textContent), 'HeishaMon setup: turned on after the confirmation');
+  hbtn(/Install HeishaOpt/).click(); await sleep(100);
+  check(/replaced by heishaopt_r1_0123abcd/.test(adv.textContent) && !hass.calls.some((c) => c[2] && c[2].action === 'rules_install'), 'rules: what installing does, nothing sent yet');
+  hbtn(/^Install heishaopt_r1/).click(); await sleep(100);
+  check(hass.calls.some((c) => c[2] && c[2].action === 'rules_install' && c[2].overwrite === false) && /Installed/.test(adv.textContent), 'rules: installed after the confirmation');
+  check(!/Configure → HeishaMon|Configure \(options\)/.test(root.textContent), 'no pointers to Configure for settings');
   p.showTab('contribute'); await sleep(200);
   check(/Report model accuracy/.test(root.textContent) && /Share frequency data/.test(root.textContent) && /Export hardware data/.test(root.textContent) && /Open an issue/.test(root.textContent), 'contribute tab');
   // the time under the cursor next to the window's time
