@@ -144,6 +144,29 @@ and the retired Cycle-model pipeline are in the git history. Files stay in the i
 **One data cache:** GitHub Actions caches are branch-scoped, so every run is on `dev`. The data job saves the cache only
 when it fetched something new, and deletes the branch's older data caches, so the repository keeps one copy.
 
+## Dashboard
+
+A local, read-only Streamlit app that compares Fit rounds and study sets (ADR-0011 decision 16). Not used by CI or
+the integration.
+
+    pip install -r requirements-dashboard.txt        # streamlit, plotly (the scoring also needs CoolProp)
+    streamlit run tools/modelbuild/dashboard/app.py
+
+The sidebar chooses the rounds (`rounds/*/round.yaml`, the current one marked) and study sets (`studies/params/`).
+
+- **Scores** — per Model and source: the table-electricity error (MAPE %, with n) on the KEYMARK points and on the
+  Panasonic points, and weighted by the EN 14825 average climate (bin hours; also by energy), each with its change
+  against the current round. Scored as `simple.model --score-only` scores a set (`residuals`, `climate_scores`).
+  Sortable; filter by Series; a chart per Model. Scoring a round takes a while the first time: the scores are cached
+  (in the session and in the git-ignored `tools/modelbuild/.cache/dashboard/`, by the set file's hash). Delete that
+  folder after a change to the model code or the table points.
+- **Parameters** — each fitted parameter of a Series across the chosen rounds and sets: a table with the bounds and
+  a flag where a value is at or near a bound (the fit's own clamps in `simple/model.py` `make_unpack`), a chart of
+  every parameter's place within its bounds, and one parameter's value across the sources.
+
+The data layer, `dashboard/data.py`, is plain Python (no Streamlit; `tests/test_dashboard_data.py`); the app writes
+nothing but the score cache.
+
 ## Data cache
 
 `python -m tools.modelbuild.oem_data --cache tools/modelbuild/cache --units 607,159 --interval 60` fetches what is missing:
