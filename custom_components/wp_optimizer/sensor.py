@@ -278,8 +278,11 @@ def _control_state(c):
         return "off"
     if mode != "on":
         return "shadow"
-    if c.frequency_report.steering_support()["state"] != "supported":
+    st = c.frequency_report.steering_support()["state"]
+    if st == "unsupported":
         return "shadow (Model not supported)"
+    if st != "steerable":
+        return "shadow (limits not verified)"
     return "paused" if any(c.live.controller.is_paused(_time.time(), i) for i in ("target", "alt", "defrost", "pump")) else "on"
 
 
@@ -291,7 +294,7 @@ def _control_attrs(c) -> dict:
             "items": {k: c.settings.get(f"control_{k}") for k in ("target", "alt", "pump")},
             "steering_support": c.frequency_report.steering_support(),
             "note": "mode shadow: the log shows what would be sent (dry run); mode on: what was sent (only for a "
-                    "Model with known frequency limits; else shadow)"}
+                    "Steerable Model, its frequency limits verified; else shadow)"}
 
 
 def _alt_now(c):

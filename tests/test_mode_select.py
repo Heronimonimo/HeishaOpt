@@ -1,4 +1,5 @@
-"""The Mode select (select.py): "on" is offered only for a supported Model; once the Model's support is known the
+"""The Mode select (select.py): "on" is offered only for a Steerable Model (ADR-0011: a Supported one runs in shadow mode,
+with a repair issue while "on" is chosen); once the Model's support is known the
 select is redrawn (11 Dec: it kept showing off/shadow, "on" not selectable); after a restart the chosen mode comes
 back, not the shown one (a chosen "on" shown as "shadow" before the Model was known became shadow)."""
 import asyncio, os, sys, types
@@ -40,6 +41,27 @@ assert ent.current_option == "shadow" and "on" not in ent.options and ent.extra_
 co.local_fit.model_code = "MDC05J3E5"
 co.frequency_report.steering_support()
 assert writes and writes[-1] == ("on", ["off", "shadow", "on"]), writes
+assert co.frequency_report.steering_live()                    # the J monobloc is Steerable (verified limits)
+
+# a Supported Model whose limits are not verified (ADR-0011; none ships today: a stand-in entry): "on" not offered, a
+# chosen "on" runs as shadow and a repair issue says why and how to help; leaving mode on clears it
+ir = sys.modules["homeassistant.helpers.issue_registry"]
+ir.ISSUES.clear(); ir.DELETED.clear()
+UM = importlib.import_module("wpo.models.unit_map")
+_entry_for = UM.entry_for
+UM.entry_for = lambda code, man=None: dict(_entry_for("WDG07LE5"), state="supported") if code == "WDG07LE5" else _entry_for(code, man)
+co.local_fit.model_code = "WDG07LE5"
+assert co.frequency_report.steering_support()["state"] == "supported"
+assert ent.current_option == "shadow" and "on" not in ent.options and ent.extra_state_attributes == {"chosen": "on"}
+assert not co.frequency_report.steering_live() and not co.frequency_report.steering_live()
+assert [i for _d, i, _k in ir.ISSUES] == [FR.ISSUE], ir.ISSUES                       # raised once
+kw = ir.ISSUES[0][2]
+assert kw["translation_key"] == FR.ISSUE and kw["translation_placeholders"]["model"] == "WH-WDG07LE5"
+assert "not verified" in kw["translation_placeholders"]["reason"]
+co.settings["mode"] = "shadow"
+assert not co.frequency_report.steering_live() and [i for _d, i in ir.DELETED] == [FR.ISSUE]
+co.settings["mode"] = "on"
+UM.entry_for = _entry_for
 
 
 # after a restart: the chosen "on" comes back even though "shadow" was shown

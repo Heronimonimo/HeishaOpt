@@ -1,0 +1,106 @@
+"""The limits a Unit uses (tools/modelbuild/limits.py, ADR-0011 decisions 11-13): per grid point the maximum verified,
+else the round's Fitted maximum, else the Proposal (a known colder step the fit keeps stays the Proposal's); the
+minimum verified, else the Proposal; every value with its origin; Steerable only with the minimum and maximum verified;
+the map header and the manifest's state from the same call."""
+import os, shutil, sys, tempfile
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE); sys.path.insert(0, ROOT)
+from tools.modelbuild import limits as LIM, map_manifest as MM, core
+
+V = lambda d: {"origin": "verified", "date": d}
+
+
+def at(res, t):
+    return next(r for r in res["rows"] if r["outdoor_c"] == t)
+
+
+# ---- the shipped files
+j5 = LIM.resolve("MDC05J3E5")                                  # the J monobloc: verified 16 Dec 2026 (owner)
+assert j5["steerable"] and LIM.state(j5, has_map=True) == LIM.STEERABLE
+assert at(j5, -10)["max_hz"] == 58.5 and at(j5, -10)["origin"]["max_hz"] == V("2026-12-16")
+assert at(j5, 7)["min_hz"] == 19.5 and at(j5, 7)["origin"]["min_hz"] == V("2026-12-16")
+assert at(j5, 7)["min_stable_hz"] is None and at(j5, 7)["origin"]["min_stable_hz"] is None
+assert [s["max_hz"] for s in j5["max_steps"]] == [68.5, 58.5, 46.5, 33.5]
+assert all(s["origin"] == V("2026-12-16") for s in j5["max_steps"])
+assert at(j5, -2)["confidence"] == "high"                        # the source row's confidences as written
+
+l7 = LIM.resolve("WDG07LE5")                                   # the L: verified 16 Dec 2026 too (owner)
+assert l7["steerable"] and LIM.state(l7, has_map=True) == LIM.STEERABLE
+assert at(l7, -20)["max_hz"] == 77.0 and at(l7, -20)["min_hz"] == 40.0
+assert at(l7, -20)["origin"]["max_hz"] == V("2026-12-16") and all(s["origin"] == V("2026-12-16") for s in l7["max_steps"])
+t9 = LIM.resolve("MXC09J3E8")                                  # T-CAP J: Proposals only, no fitted maximum in R0
+assert not t9["steerable"] and LIM.state(t9, has_map=True) == LIM.SUPPORTED
+o = at(t9, -20)["origin"]["max_hz"]
+assert o["origin"] == "proposal" and o["source"] == "frequency_log/TC.yaml" and o["date"], o
+
+u7 = LIM.resolve("UD07JE5")                                    # the split J 7: R0 fitted its maximum (UB1 set)
+assert at(u7, -20)["max_hz"] == 86.0 and at(u7, -20)["origin"]["max_hz"]["origin"] == "proposal"   # the known step
+assert at(u7, -10)["max_hz"] == 63.5 and at(u7, -10)["origin"]["max_hz"] == {"origin": "fitted", "round": "R0"}
+assert at(u7, -10)["origin"]["min_hz"]["origin"] == "proposal"
+assert at(u7, -10)["max_hz_confidence"] == "low" and at(u7, -10)["min_hz_confidence"] == "medium"
+assert [(s["up_to_c"], s["origin"]["origin"]) for s in u7["max_steps"]][:2] == [(-11, "proposal"), (-7, "fitted")]
+assert LIM.state(u7, has_map=False) == LIM.UNSUPPORTED
+
+k3 = LIM.resolve("UDZ03KE5")                                   # fitted in a study (K3M1), not in R0: a Proposal
+assert all(r["origin"]["max_hz"]["origin"] == "proposal" for r in k3["rows"])
+tck = LIM.resolve("UXZ09KE5")                                  # T-CAP K: the fit does not identify the maximum
+assert LIM.has_maximum(tck) and all(r["origin"]["max_hz"]["origin"] == "proposal" for r in tck["rows"] if r["max_hz"])
+assert at(LIM.resolve("UDZ05KE5", fitted={"c": 70.0, "m": 60.0, "w": 50.0}), 2)["max_hz"] == 60.0   # a round being built
+
+# what the fit reads: verified, else proposed, never fitted
+assert [r["max_hz"] for r in LIM.inputs("UD07JE5")["frequency_limits"]][2] == 63.5      # the Proposal's (UB1) value
+assert LIM.inputs("MDC09J3E5")["frequency_max_steps"][0]["verified"] == "2026-12-16"
+
+# the map header: every value with its origin; the round it names
+h = LIM.header("UD07JE5")
+assert set(h["frequency_limits"][0]) == {"outdoor_c", "min_hz", "max_hz", "min_stable_hz", "origin"}
+assert LIM.round_of_header(h) == "R0" and LIM.round_of_header(LIM.header("MDC05J3E5")) is None
+assert set(h["frequency_max_steps"][0]) == {"up_to_c", "max_hz", "origin"}
+
+# the manifest entry: its state and the rows as a Unit uses them
+HC = core.load_module("hardware_config")
+models, series = HC.load_models(), HC.load_series()
+mp = {"map_version": "v", "path": "L/x.map.gz", "size": 1, "sha256": "0"}
+for code, want in (("MDC07J3E5", "steerable"), ("WDG05LE5", "steerable"), ("MXC09J3E8", "supported")):
+    e = MM.entry(code, models[code], series[models[code]["series"]], [], mp, "sha", {})
+    assert e["state"] == want, (code, e["state"])
+    assert e["frequency"]["model_rows"][0]["origin"]["max_hz"]["origin"] == ("verified" if want == "steerable" else "proposal")
+assert MM.has_frequency_limits("WDG05LE5") and not MM.has_frequency_limits("MDC05H3E5")
+
+# ---- a scratch hardware directory: verified wins per value, a Proposal fills the rest, Steerable needs both verified
+d = tempfile.mkdtemp()
+try:
+    for sub in ("models", "series", "frequency_log"):
+        os.makedirs(os.path.join(d, sub))
+    open(os.path.join(d, "series", "S.yaml"), "w").write('series: "S"\nfrequency_grid_outdoor_c: [-10, 7]\n')
+    open(os.path.join(d, "models", "A1.yaml"), "w").write(
+        'code: "A1"\nseries: "S"\nfrequency_limits:\n'
+        '  - outdoor_c: -10\n    min_hz: 20.0\n    max_hz: null\n    verified: "2026-12-20"\n    source: "owner"\n'
+        '  - outdoor_c: 7\n    min_hz: 20.0\n    max_hz: 40.0\n    verified: "2026-12-20"\n    source: "owner"\n')
+    open(os.path.join(d, "frequency_log", "S.yaml"), "w").write(
+        'series: "S"\nrounds: []\nproposals:\n  - model: "A1"\n    date: "2026-12-18"\n    frequency_limits:\n'
+        '      - outdoor_c: -10\n        min_hz: 18.0\n        max_hz: 60.0\n        min_stable_hz: 22.0\n'
+        '        source: "forum"\n        confidence: "medium"\n'
+        '      - outdoor_c: 7\n        min_hz: 18.0\n        max_hz: 45.0\n        source: "forum"\nreadings: []\n')
+    r = LIM.resolve("A1", hardware=d)
+    c, w = at(r, -10), at(r, 7)
+    assert (c["min_hz"], c["max_hz"], c["min_stable_hz"]) == (20.0, 60.0, 22.0)
+    assert c["origin"]["min_hz"] == V("2026-12-20")
+    assert c["origin"]["max_hz"] == {"origin": "proposal", "date": "2026-12-18", "source": "frequency_log/S.yaml"}
+    assert c["max_hz_confidence"] == "medium" and "min_hz_confidence" not in c       # per value: the owner's has none
+    assert (w["min_hz"], w["max_hz"]) == (20.0, 40.0) and w["origin"]["max_hz"]["origin"] == "verified"
+    assert not r["steerable"]                                         # the -10 C maximum is only proposed
+    f = LIM.resolve("A1", hardware=d, fitted={"c": 55.0, "m": 50.0, "w": 42.0})
+    assert at(f, -10)["max_hz"] == 55.0 and at(f, -10)["origin"]["max_hz"]["origin"] == "fitted"   # fitted over proposed
+    assert at(f, 7)["max_hz"] == 40.0                                                            # verified over fitted
+    m = LIM.inputs("A1", hardware=d)["frequency_limits"][0]                                     # the fit: no fitted value
+    assert (m["min_hz"], m["max_hz"]) == (20.0, 60.0)
+    open(os.path.join(d, "models", "A1.yaml"), "a").write("")
+    LIM.clear_cache()
+    txt = open(os.path.join(d, "models", "A1.yaml")).read().replace("max_hz: null", "max_hz: 65.0")
+    open(os.path.join(d, "models", "A1.yaml"), "w").write(txt)
+    r = LIM.resolve("A1", hardware=d)
+    assert r["steerable"] and LIM.state(r, True) == LIM.STEERABLE and at(r, -10)["max_hz"] == 65.0
+finally:
+    shutil.rmtree(d)
+    LIM.clear_cache()
+print("limits ok")

@@ -1,8 +1,11 @@
 """The steering gate and the frequency report (ADR-0009).
 
-Steering gate (steering_support): a Model steers (mode on) only when the maps manifest lists it. Its unit map and its
-frequency limits come with it; the manifest build (tools/modelbuild/map_manifest.py) refuses a Model without them.
-A Model not in the manifest is unsupported: no plan and no steering.
+Steering gate (steering_support, ADR-0011 decision 13): a Model in the maps manifest is Supported (its unit map and
+frequency limits come with it: HeishaOpt plans, shadow mode); it steers (mode on) only when its entry's state is
+"steerable": its minimum and maximum frequency are Verified limits (tools/modelbuild/limits.py, map_manifest.py). A
+Supported Model with mode on runs as shadow and a repair issue says why and how to help (the frequency report). An
+entry without a state (a manifest from before ADR-0011) counts as Supported: steering needs verified limits. A Model
+not in the manifest is Unsupported: no plan and no steering.
 
 Frequency report: from the recorder's hourly long-term statistics (years, not the ~10 days of 5-minute statistics):
 whole running heating hours (the hour's lowest frequency ≥ min_run_hz: no stop; hot water, backup heater and a jump
@@ -34,15 +37,20 @@ NEAR_HZ = float(_C["near_hz"])
 MIN_HOURS = int(_C["min_hours"])
 
 FORMAT = 1
-SUPPORTED, UNSUPPORTED = "supported", "unsupported"
+STEERABLE, SUPPORTED, UNSUPPORTED = "steerable", "supported", "unsupported"
+ISSUE = "limits_not_verified"           # the repair issue: mode on chosen for a Supported (not Steerable) Model
 
 
 # ------------------------------------------------------------------------------------------------ the steering gate
 def steering_support(model_code: str | None, entry: dict | None) -> dict:
-    """{state, reason}: SUPPORTED when the manifest lists the Model (its map and frequency limits come with it, checked
-    by tools/modelbuild/map_manifest.py), else UNSUPPORTED."""
+    """{state, reason}: STEERABLE when the manifest entry says so (its minimum and maximum frequency verified),
+    SUPPORTED for any other entry (shadow only; also an entry without a state, from a manifest before ADR-0011),
+    UNSUPPORTED without an entry."""
+    if entry and entry.get("state") == STEERABLE:
+        return {"state": STEERABLE, "reason": None}
     if entry:
-        return {"state": SUPPORTED, "reason": None}
+        return {"state": SUPPORTED,
+                "reason": f"the frequency limits of {model_code or 'this Model'} are not verified yet: shadow only"}
     return {"state": UNSUPPORTED,
             "reason": f"no unit map for {model_code or 'this heat pump (model unknown)'}: not supported"}
 
@@ -163,9 +171,35 @@ class FrequencyReport(Part):
 
     _support_cache: tuple | None = None
 
+    _issue_open: bool | None = None
+
     def steering_live(self) -> bool:
-        """Mode on and the Model supported (in the manifest): HeishaOpt writes to the heat pump (else shadow)."""
-        return self.settings.get("mode") == "on" and self.steering_support()["state"] == SUPPORTED
+        """Mode on and the Model Steerable (verified limits): HeishaOpt writes to the heat pump (else shadow). Mode on
+        for a Supported Model raises the repair issue (limits not verified), anything else clears it."""
+        on = self.settings.get("mode") == "on"
+        st = self.steering_support()
+        self._limits_issue(on and st["state"] == SUPPORTED, st)
+        return on and st["state"] == STEERABLE
+
+    def _limits_issue(self, want: bool, st: dict) -> None:
+        """The repair issue "limits not verified": raised once while mode on runs as shadow for a Supported Model."""
+        if want == bool(self._issue_open):
+            return
+        self._issue_open = want
+        try:
+            from homeassistant.helpers import issue_registry as ir
+            from ..const import DOMAIN
+            if not want:
+                ir.async_delete_issue(self.hass, DOMAIN, ISSUE)
+                return
+            code = getattr(self.coord.local_fit, "model_code", None)
+            ir.async_create_issue(self.hass, DOMAIN, ISSUE, is_fixable=False, is_persistent=False,
+                                  severity=ir.IssueSeverity.WARNING, translation_key=ISSUE,
+                                  translation_placeholders={"model": f"WH-{code}" if code else "this heat pump",
+                                                            "reason": str(st.get("reason")),
+                                                            "docs": f"{REPO}/blob/main/docs/supported-models.md"})
+        except Exception as err:  # noqa: BLE001 - a notice only: never break the control tick
+            _LOGGER.debug("limits issue: %s", err)
 
     def steering_support(self) -> dict:
         """The gate for this unit's Model (cached per Model: called on every control tick)."""
@@ -177,10 +211,10 @@ class FrequencyReport(Part):
         self._support_cache = (code, st)
         if st["state"] != self._support_logged:
             self._support_logged = st["state"]
-            ent = getattr(self.coord, "_entities", {}).get("mode")   # the Mode select offers "on" only when supported:
+            ent = getattr(self.coord, "_entities", {}).get("mode")   # the Mode select offers "on" only when steerable:
             if ent is not None and getattr(ent, "hass", None) is not None:   # redraw it (its options and state)
                 self.hass.loop.call_soon_threadsafe(ent.async_write_ha_state)
-            if st["state"] != SUPPORTED:
+            if st["state"] != STEERABLE:
                 _LOGGER.info("HeishaOpt does not steer %s (%s); mode on runs as shadow. The panel asks for the "
                              "unit's frequency data.", code or "this heat pump", st["reason"])
         return st
@@ -238,7 +272,7 @@ class FrequencyReport(Part):
                "url": None, "bins": len(res.get("bins") or [])}
         raw = self._model_raw()
         out["top92"], out["units"] = raw, unit_codes(raw)    # the panel names the unit by these when no Model is known
-        if st["state"] != SUPPORTED and res.get("hours", 0) >= MIN_HOURS:
+        if st["state"] != STEERABLE and res.get("hours", 0) >= MIN_HOURS:
             rep = report(out["model"], _integration_version(), res, res.get("period_dates"), raw,
                          self.settings.get("hp_model"))
             out["url"] = issue_url(rep)

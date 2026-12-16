@@ -1,5 +1,6 @@
-# The frequency log of Series K (tools/modelbuild/frequency_log.py): every compressor-frequency reading
-# behind its Model files' frequency limits, also the weak and the contradicting. Research rounds append.
+# The Frequency log of Series K (tools/modelbuild/frequency_log.py): every compressor-frequency reading
+# behind its frequency limits, also the weak and the contradicting, and the Proposals made from them (not
+# verified yet; a Verified limit lives in the Model file). Research rounds append.
 
 series: "K"
 rounds:
@@ -9,6 +10,229 @@ rounds:
   - id: "FR1"
     date: "2026-12-16"
     note: "research round FR1 (16 Dec 2026): J and K splits, K3, T-CAP K (no reading found for the T-CAP K); haustechnikdialog.de 403 (snippets only), elektroda/murator timeouts"
+proposals:
+  - model: "UDZ05KE5"
+    date: "2026-12-15"
+    note: "the limits of models/UDZ05KE5.yaml before ADR-0011 (moved unchanged on 2026-12-16; date: the last change of those rows)"
+    frequency_limits:
+      - outdoor_c: -20
+        min_hz: 19.5
+        max_hz: 69.5
+        min_stable_hz: null
+        source: "minimum: owner reports, 3 independent (photovoltaikforum.com threads 189605 #32.505 and 219455 p.15; haustechnikdialog.de 290039): 19-20 Hz; maximum: estimated from the fit (round NH1, set nh1_k: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 69.6 / 54.0 / 42.3 Hz, lowered in the cold at high water by kw 0.032, t0 14.7 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
+        min_hz_confidence: "high"
+        max_hz_confidence: "low"
+      - outdoor_c: -15
+        min_hz: 19.5
+        max_hz: 69.5
+        min_stable_hz: null
+        source: "minimum: owner reports, 3 independent (photovoltaikforum.com threads 189605 #32.505 and 219455 p.15; haustechnikdialog.de 290039): 19-20 Hz; maximum: estimated from the fit (round NH1, set nh1_k: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 69.6 / 54.0 / 42.3 Hz, lowered in the cold at high water by kw 0.032, t0 14.7 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
+        min_hz_confidence: "high"
+        max_hz_confidence: "low"
+      - outdoor_c: -10
+        min_hz: 19.5
+        max_hz: 69.5
+        min_stable_hz: null
+        source: "minimum: owner reports, 3 independent (photovoltaikforum.com threads 189605 #32.505 and 219455 p.15; haustechnikdialog.de 290039): 19-20 Hz; maximum: estimated from the fit (round NH1, set nh1_k: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 69.6 / 54.0 / 42.3 Hz, lowered in the cold at high water by kw 0.032, t0 14.7 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
+        min_hz_confidence: "high"
+        max_hz_confidence: "low"
+      - outdoor_c: -7
+        min_hz: 19.5
+        max_hz: 69.5
+        min_stable_hz: null
+        source: "minimum: owner reports, 3 independent (photovoltaikforum.com threads 189605 #32.505 and 219455 p.15; haustechnikdialog.de 290039): 19-20 Hz; maximum: estimated from the fit (round NH1, set nh1_k: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 69.6 / 54.0 / 42.3 Hz, lowered in the cold at high water by kw 0.032, t0 14.7 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
+        min_hz_confidence: "high"
+        max_hz_confidence: "low"
+      - outdoor_c: -2
+        min_hz: 19.5
+        max_hz: 54.0
+        min_stable_hz: null
+        source: "minimum: owner reports, 3 independent (photovoltaikforum.com threads 189605 #32.505 and 219455 p.15; haustechnikdialog.de 290039): 19-20 Hz; maximum: estimated from the fit (round NH1, set nh1_k: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 69.6 / 54.0 / 42.3 Hz, lowered in the cold at high water by kw 0.032, t0 14.7 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
+        min_hz_confidence: "high"
+        max_hz_confidence: "low"
+      - outdoor_c: 2
+        min_hz: 19.5
+        max_hz: 54.0
+        min_stable_hz: null
+        source: "minimum: owner reports, 3 independent (photovoltaikforum.com threads 189605 #32.505 and 219455 p.15; haustechnikdialog.de 290039): 19-20 Hz; maximum: estimated from the fit (round NH1, set nh1_k: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 69.6 / 54.0 / 42.3 Hz, lowered in the cold at high water by kw 0.032, t0 14.7 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
+        min_hz_confidence: "high"
+        max_hz_confidence: "low"
+      - outdoor_c: 7
+        min_hz: 19.5
+        max_hz: 42.5
+        min_stable_hz: null
+        source: "minimum: owner reports, 3 independent (photovoltaikforum.com threads 189605 #32.505 and 219455 p.15; haustechnikdialog.de 290039): 19-20 Hz; maximum: estimated from the fit (round NH1, set nh1_k: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 69.6 / 54.0 / 42.3 Hz, lowered in the cold at high water by kw 0.032, t0 14.7 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
+        min_hz_confidence: "high"
+        max_hz_confidence: "low"
+      - outdoor_c: 12
+        min_hz: 19.5
+        max_hz: 42.5
+        min_stable_hz: null
+        source: "minimum: owner reports, 3 independent (photovoltaikforum.com threads 189605 #32.505 and 219455 p.15; haustechnikdialog.de 290039): 19-20 Hz; maximum: estimated from the fit (round NH1, set nh1_k: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 69.6 / 54.0 / 42.3 Hz, lowered in the cold at high water by kw 0.032, t0 14.7 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
+        min_hz_confidence: "high"
+        max_hz_confidence: "low"
+      - outdoor_c: 15
+        min_hz: 19.5
+        max_hz: 42.5
+        min_stable_hz: null
+        source: "minimum: owner reports, 3 independent (photovoltaikforum.com threads 189605 #32.505 and 219455 p.15; haustechnikdialog.de 290039): 19-20 Hz; maximum: estimated from the fit (round NH1, set nh1_k: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 69.6 / 54.0 / 42.3 Hz, lowered in the cold at high water by kw 0.032, t0 14.7 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
+        min_hz_confidence: "high"
+        max_hz_confidence: "low"
+      - outdoor_c: 20
+        min_hz: 19.5
+        max_hz: 42.5
+        min_stable_hz: null
+        source: "minimum: owner reports, 3 independent (photovoltaikforum.com threads 189605 #32.505 and 219455 p.15; haustechnikdialog.de 290039): 19-20 Hz; maximum: estimated from the fit (round NH1, set nh1_k: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 69.6 / 54.0 / 42.3 Hz, lowered in the cold at high water by kw 0.032, t0 14.7 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
+        min_hz_confidence: "high"
+        max_hz_confidence: "low"
+  - model: "UDZ07KE5"
+    date: "2026-12-15"
+    note: "the limits of models/UDZ07KE5.yaml before ADR-0011 (moved unchanged on 2026-12-16; date: the last change of those rows)"
+    frequency_limits:
+      - outdoor_c: -20
+        min_hz: 19.5
+        max_hz: 80.0
+        min_stable_hz: null
+        source: "minimum: one measured owner report and one unconfirmed (github.com/heishamon/HeishaMon issue 718; haustechnikdialog.de 290039): 19-20 Hz; maximum: estimated from the fit (round NH1, set nh1_k: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 80.2 / 73.9 / 120.0 Hz, lowered in the cold at high water by kw 0.032, t0 14.7 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
+        min_hz_confidence: "medium"
+        max_hz_confidence: "low"
+      - outdoor_c: -15
+        min_hz: 19.5
+        max_hz: 80.0
+        min_stable_hz: null
+        source: "minimum: one measured owner report and one unconfirmed (github.com/heishamon/HeishaMon issue 718; haustechnikdialog.de 290039): 19-20 Hz; maximum: estimated from the fit (round NH1, set nh1_k: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 80.2 / 73.9 / 120.0 Hz, lowered in the cold at high water by kw 0.032, t0 14.7 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
+        min_hz_confidence: "medium"
+        max_hz_confidence: "low"
+      - outdoor_c: -10
+        min_hz: 19.5
+        max_hz: 80.0
+        min_stable_hz: null
+        source: "minimum: one measured owner report and one unconfirmed (github.com/heishamon/HeishaMon issue 718; haustechnikdialog.de 290039): 19-20 Hz; maximum: estimated from the fit (round NH1, set nh1_k: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 80.2 / 73.9 / 120.0 Hz, lowered in the cold at high water by kw 0.032, t0 14.7 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
+        min_hz_confidence: "medium"
+        max_hz_confidence: "low"
+      - outdoor_c: -7
+        min_hz: 19.5
+        max_hz: 80.0
+        min_stable_hz: null
+        source: "minimum: one measured owner report and one unconfirmed (github.com/heishamon/HeishaMon issue 718; haustechnikdialog.de 290039): 19-20 Hz; maximum: estimated from the fit (round NH1, set nh1_k: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 80.2 / 73.9 / 120.0 Hz, lowered in the cold at high water by kw 0.032, t0 14.7 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
+        min_hz_confidence: "medium"
+        max_hz_confidence: "low"
+      - outdoor_c: -2
+        min_hz: 19.5
+        max_hz: 74.0
+        min_stable_hz: null
+        source: "minimum: one measured owner report and one unconfirmed (github.com/heishamon/HeishaMon issue 718; haustechnikdialog.de 290039): 19-20 Hz; maximum: estimated from the fit (round NH1, set nh1_k: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 80.2 / 73.9 / 120.0 Hz, lowered in the cold at high water by kw 0.032, t0 14.7 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
+        min_hz_confidence: "medium"
+        max_hz_confidence: "low"
+      - outdoor_c: 2
+        min_hz: 19.5
+        max_hz: 74.0
+        min_stable_hz: null
+        source: "minimum: one measured owner report and one unconfirmed (github.com/heishamon/HeishaMon issue 718; haustechnikdialog.de 290039): 19-20 Hz; maximum: estimated from the fit (round NH1, set nh1_k: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 80.2 / 73.9 / 120.0 Hz, lowered in the cold at high water by kw 0.032, t0 14.7 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
+        min_hz_confidence: "medium"
+        max_hz_confidence: "low"
+      - outdoor_c: 7
+        min_hz: 19.5
+        max_hz: 74.0
+        min_stable_hz: null
+        source: "minimum: one measured owner report and one unconfirmed (github.com/heishamon/HeishaMon issue 718; haustechnikdialog.de 290039): 19-20 Hz; maximum: estimated from the fit (round NH1, set nh1_k: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 80.2 / 73.9 / 120.0 Hz, lowered in the cold at high water by kw 0.032, t0 14.7 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
+        min_hz_confidence: "medium"
+        max_hz_confidence: "low"
+      - outdoor_c: 12
+        min_hz: 19.5
+        max_hz: 74.0
+        min_stable_hz: null
+        source: "minimum: one measured owner report and one unconfirmed (github.com/heishamon/HeishaMon issue 718; haustechnikdialog.de 290039): 19-20 Hz; maximum: estimated from the fit (round NH1, set nh1_k: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 80.2 / 73.9 / 120.0 Hz, lowered in the cold at high water by kw 0.032, t0 14.7 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
+        min_hz_confidence: "medium"
+        max_hz_confidence: "low"
+      - outdoor_c: 15
+        min_hz: 19.5
+        max_hz: 74.0
+        min_stable_hz: null
+        source: "minimum: one measured owner report and one unconfirmed (github.com/heishamon/HeishaMon issue 718; haustechnikdialog.de 290039): 19-20 Hz; maximum: estimated from the fit (round NH1, set nh1_k: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 80.2 / 73.9 / 120.0 Hz, lowered in the cold at high water by kw 0.032, t0 14.7 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
+        min_hz_confidence: "medium"
+        max_hz_confidence: "low"
+      - outdoor_c: 20
+        min_hz: 19.5
+        max_hz: 74.0
+        min_stable_hz: null
+        source: "minimum: one measured owner report and one unconfirmed (github.com/heishamon/HeishaMon issue 718; haustechnikdialog.de 290039): 19-20 Hz; maximum: estimated from the fit (round NH1, set nh1_k: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 80.2 / 73.9 / 120.0 Hz, lowered in the cold at high water by kw 0.032, t0 14.7 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
+        min_hz_confidence: "medium"
+        max_hz_confidence: "low"
+  - model: "UDZ09KE5"
+    date: "2026-12-15"
+    note: "the limits of models/UDZ09KE5.yaml before ADR-0011 (moved unchanged on 2026-12-16; date: the last change of those rows)"
+    frequency_limits:
+      - outdoor_c: -20
+        min_hz: 19.5
+        max_hz: 87.5
+        min_stable_hz: null
+        source: "minimum: one measured owner report (photovoltaikforum.com thread 245049 p.6-10): 19-20 Hz, held for hours; maximum: estimated from the fit (round NH1, set nh1_k: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 87.7 / 81.1 / 78.6 Hz, lowered in the cold at high water by kw 0.032, t0 14.7 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
+        min_hz_confidence: "medium"
+        max_hz_confidence: "low"
+      - outdoor_c: -15
+        min_hz: 19.5
+        max_hz: 87.5
+        min_stable_hz: null
+        source: "minimum: one measured owner report (photovoltaikforum.com thread 245049 p.6-10): 19-20 Hz, held for hours; maximum: estimated from the fit (round NH1, set nh1_k: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 87.7 / 81.1 / 78.6 Hz, lowered in the cold at high water by kw 0.032, t0 14.7 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
+        min_hz_confidence: "medium"
+        max_hz_confidence: "low"
+      - outdoor_c: -10
+        min_hz: 19.5
+        max_hz: 87.5
+        min_stable_hz: null
+        source: "minimum: one measured owner report (photovoltaikforum.com thread 245049 p.6-10): 19-20 Hz, held for hours; maximum: estimated from the fit (round NH1, set nh1_k: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 87.7 / 81.1 / 78.6 Hz, lowered in the cold at high water by kw 0.032, t0 14.7 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
+        min_hz_confidence: "medium"
+        max_hz_confidence: "low"
+      - outdoor_c: -7
+        min_hz: 19.5
+        max_hz: 87.5
+        min_stable_hz: null
+        source: "minimum: one measured owner report (photovoltaikforum.com thread 245049 p.6-10): 19-20 Hz, held for hours; maximum: estimated from the fit (round NH1, set nh1_k: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 87.7 / 81.1 / 78.6 Hz, lowered in the cold at high water by kw 0.032, t0 14.7 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
+        min_hz_confidence: "medium"
+        max_hz_confidence: "low"
+      - outdoor_c: -2
+        min_hz: 19.5
+        max_hz: 81.0
+        min_stable_hz: null
+        source: "minimum: one measured owner report (photovoltaikforum.com thread 245049 p.6-10): 19-20 Hz, held for hours; maximum: estimated from the fit (round NH1, set nh1_k: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 87.7 / 81.1 / 78.6 Hz, lowered in the cold at high water by kw 0.032, t0 14.7 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
+        min_hz_confidence: "medium"
+        max_hz_confidence: "low"
+      - outdoor_c: 2
+        min_hz: 19.5
+        max_hz: 81.0
+        min_stable_hz: null
+        source: "minimum: one measured owner report (photovoltaikforum.com thread 245049 p.6-10): 19-20 Hz, held for hours; maximum: estimated from the fit (round NH1, set nh1_k: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 87.7 / 81.1 / 78.6 Hz, lowered in the cold at high water by kw 0.032, t0 14.7 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
+        min_hz_confidence: "medium"
+        max_hz_confidence: "low"
+      - outdoor_c: 7
+        min_hz: 19.5
+        max_hz: 78.5
+        min_stable_hz: null
+        source: "minimum: one measured owner report (photovoltaikforum.com thread 245049 p.6-10): 19-20 Hz, held for hours; maximum: estimated from the fit (round NH1, set nh1_k: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 87.7 / 81.1 / 78.6 Hz, lowered in the cold at high water by kw 0.032, t0 14.7 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
+        min_hz_confidence: "medium"
+        max_hz_confidence: "low"
+      - outdoor_c: 12
+        min_hz: 19.5
+        max_hz: 78.5
+        min_stable_hz: null
+        source: "minimum: one measured owner report (photovoltaikforum.com thread 245049 p.6-10): 19-20 Hz, held for hours; maximum: estimated from the fit (round NH1, set nh1_k: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 87.7 / 81.1 / 78.6 Hz, lowered in the cold at high water by kw 0.032, t0 14.7 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
+        min_hz_confidence: "medium"
+        max_hz_confidence: "low"
+      - outdoor_c: 15
+        min_hz: 19.5
+        max_hz: 78.5
+        min_stable_hz: null
+        source: "minimum: one measured owner report (photovoltaikforum.com thread 245049 p.6-10): 19-20 Hz, held for hours; maximum: estimated from the fit (round NH1, set nh1_k: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 87.7 / 81.1 / 78.6 Hz, lowered in the cold at high water by kw 0.032, t0 14.7 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
+        min_hz_confidence: "medium"
+        max_hz_confidence: "low"
+      - outdoor_c: 20
+        min_hz: 19.5
+        max_hz: 78.5
+        min_stable_hz: null
+        source: "minimum: one measured owner report (photovoltaikforum.com thread 245049 p.6-10): 19-20 Hz, held for hours; maximum: estimated from the fit (round NH1, set nh1_k: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 87.7 / 81.1 / 78.6 Hz, lowered in the cold at high water by kw 0.032, t0 14.7 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
+        min_hz_confidence: "medium"
+        max_hz_confidence: "low"
 readings:
   - model: "UDZ09KE5"
     size_kw: null

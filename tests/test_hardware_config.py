@@ -111,13 +111,19 @@ assert any("never decreases" in e for e in broken(colder_lower))
 assert HC.max_monotonic("R32") and HC.max_monotonic("R410A") and HC.max_monotonic(None) and not HC.max_monotonic("R290")
 
 
-def r290_colder_lower(d):                                  # an R290 Model (the L) may dip in the cold
-    def f(doc):
-        doc["frequency_limits"][0]["max_hz"] = 30.0
-    rewrite(os.path.join(d, "models", "WDG05LE5.yaml"), f)
-
-
-assert not any("never decreases" in e for e in broken(r290_colder_lower))
+_dip = [{"outdoor_c": -20, "min_hz": 20.0, "max_hz": 30.0, "source": "s"}, {"outdoor_c": 2, "min_hz": 20.0, "max_hz": 49.0, "source": "s"}]
+_err = []
+HC.check_frequency_limits(_dip, [-20, 2], "x", _err, HC.max_monotonic("R290"))   # an R290 Model (the L) may dip in the cold
+assert not _err, _err
+HC.check_frequency_limits(_dip, [-20, 2], "x", _err, HC.max_monotonic("R32"))
+assert any("never decreases" in e for e in _err), _err
+# ADR-0011: a Model file holds Verified limits only: a limit row or step without verified: <date> is refused
+assert any("verified: <YYYY-MM-DD> missing" in e and "frequency_limits[0]" in e for e in broken(lambda d: rewrite(
+    os.path.join(d, "models", "MDC05J3E5.yaml"), lambda doc: doc["frequency_limits"][0].pop("verified"))))
+assert any("verified: <YYYY-MM-DD> missing" in e and "frequency_max_steps[1]" in e for e in broken(lambda d: rewrite(
+    os.path.join(d, "models", "MDC07J3E5.yaml"), lambda doc: doc["frequency_max_steps"][1].update(verified="soon"))))
+assert all(not m.get("frequency_limits") for c, m in HC.load_model_files().items()
+           if c not in ("MDC05J3E5", "MDC07J3E5", "MDC09J3E5", "WDG05LE5", "WDG07LE5", "WDG09LE5")), "only the J monobloc and the L are verified (16 Dec 2026)"
 assert any("needs a source" in e for e in broken(lambda d: rewrite(os.path.join(d, "models", "MDC07J3E5.yaml"),
                                                                    lambda doc: doc["capacity_kw"].pop("source"))))
 assert any("needs a note" in e for e in broken(lambda d: rewrite(os.path.join(d, "models", "WDG05LE5.yaml"),

@@ -1006,13 +1006,16 @@
       const sup = this.supportBox();
       this.$banner.replaceChildren(...(sup ? [sup] : []), ...boxes);
     }
-    // A Model without a unit map (not in the manifest) is not supported: no plan, no steering; the panel asks for the
-    // unit's frequency data (a prefilled GitHub issue the user submits; heatpump/frequency_report.py).
+    // A Model without a unit map (not in the manifest) is not supported: no plan, no steering; a Supported Model whose
+    // frequency limits are not verified runs in shadow mode (ADR-0011). The panel asks for the unit's frequency data
+    // (a prefilled GitHub issue the user submits; heatpump/frequency_report.py).
     supportBox() {
       const s = this.ws.support;
-      if (!s || s.state === 'supported' || (LS.get('supportHideUntil', 0) > Date.now())) return null;
+      if (!s || s.state === 'steerable' || (LS.get('supportHideUntil', 0) > Date.now())) return null;
       const model = s.model ? 'WH-' + s.model : (s.units && s.units.length ? s.units.join(' / ') : 'your heat pump');
-      const t = '**HeishaOpt does not support ' + model + ' yet.** It has no unit map for this Model, so it makes no plan and does not steer. A Model is supported once its unit map is built from public data (Heat Pump KEYMARK points, Panasonic tables) and its compressor frequency limits are known.\n\n' +
+      const t = (s.state === 'supported'
+        ? '**HeishaOpt does not steer ' + model + ' yet.** It plans for this Model and shows what it would send (shadow mode), but its minimum and maximum compressor frequency are not verified yet, so it does not write to the heat pump.\n\n'
+        : '**HeishaOpt does not support ' + model + ' yet.** It has no unit map for this Model, so it makes no plan and does not steer. A Model is supported once its unit map is built from public data (Heat Pump KEYMARK points, Panasonic tables) and its compressor frequency limits are known.\n\n') +
         'Your Home Assistant history probably holds the frequency limits. **Share frequency data** prepares a GitHub issue with only the lowest and highest hourly frequency per 1 °C of your unit\'s own outdoor reading, how many hours each value rests on, your Model as HeishaMon reports it and the HeishaOpt version: no location, names or time series. You review it and submit it yourself on GitHub; nothing is sent automatically. Once enough reports agree, steering is enabled for your Model in an update.';
       let status = null;
       if (s.missing && s.missing.length) status = 'Needs the compressor frequency and the heat pump\'s own outdoor temperature sensors (HeishaMon) in the settings.';

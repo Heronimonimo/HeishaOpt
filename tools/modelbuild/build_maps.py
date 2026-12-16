@@ -5,10 +5,12 @@ Axes (the ranges from the Series / Model files, the steps from tools/modelbuild/
   lpm  pump flow l/min           Series operating_range.heating.flow_lpm, geometric steps (flow_ratio)
   air  outdoor air °C            Series operating_range.outdoor_c, step air_step_k
   ret  return water °C           operating_range.outlet_c min − return_below_outlet_min_k .. the highest outlet max
-  hz   compressor frequency      the Model's frequency_limits: lowest min_hz .. highest max_hz, step hz_step
+  hz   compressor frequency      the limits a Unit uses (limits.resolve: Verified, Proposed or the round's Fitted
+                                 maximum): lowest min_hz .. highest max_hz, step hz_step
 Values per point: heat to the water (kW) and the Map electricity (kW, ADR-0010): compressor with its inverter, outdoor
 fan and the defrosts on average, no Auxiliary load. The header declares the Auxiliary loads the integration adds (the
-Electronics, the pump, the Unit heaters: aux_loads.py) and the Model's frequency steps (frequency_max_steps). The
+Electronics, the pump, the Unit heaters: aux_loads.py) and every frequency limit with its origin (limits.header:
+verified with its date, proposal with its date and Frequency log, fitted with its round; ADR-0011). The
 current limit (the whole unit's input) cuts the Map electricity at the limit less the Electronics.
 
 The file format and the column-end rules are the integration's models/map_file.py (one module for writing and
@@ -35,6 +37,7 @@ import time
 
 from . import aux_loads as AUX
 from . import core
+from . import limits as LIM
 from .simple import model as M
 
 _CFG = core.load_module('config')
@@ -70,7 +73,7 @@ def grange(lo: float, hi: float, ratio: float) -> list[float]:
     return xs + [round(float(hi), 2)]
 
 
-def axes_for(model: str, cfg: dict) -> tuple[dict, dict, dict]:
+def axes_for(model: str, cfg: dict, round_name: str | None = None) -> tuple[dict, dict, dict]:
     mf = read_yaml(os.path.join(HW, 'models', f'{model}.yaml'))
     sf = read_yaml(os.path.join(HW, 'series', f"{mf['series']}.yaml"))
     rng = (sf.get('operating_range') or {}).get('heating') or {}       # the map is the heating map
@@ -79,7 +82,7 @@ def axes_for(model: str, cfg: dict) -> tuple[dict, dict, dict]:
         raise SystemExit(f"{model}: the Series file's operating_range.heating is incomplete (outdoor_c, outlet_c, flow_lpm "
                          f"min/max): {rng}")
     wmax = wo['max'] if isinstance(wo['max'], (int, float)) else max(r['max'] for r in wo['max'])
-    lim = [r for r in mf.get('frequency_limits') or [] if isinstance(r, dict)]
+    lim = LIM.resolve(model, round_name)['rows']
     lo = min(r['min_hz'] for r in lim if isinstance(r.get('min_hz'), (int, float)))
     hi = max(r['max_hz'] for r in lim if isinstance(r.get('max_hz'), (int, float)))
     rh = cfg['rh_pct']
@@ -171,7 +174,7 @@ def current_limit(mf: dict) -> tuple[float | None, dict]:
 
 def build(model: str, a, cfg: dict) -> dict:
     """Build one Model's map from the run's arguments a and maps.yaml cfg; write it and return its build-report entry."""
-    ax, mf, rng = axes_for(model, cfg)
+    ax, mf, rng = axes_for(model, cfg, a.round)
     M.apply_series(M.series_of([model]))               # this process too: the interpolation check below runs here
     plim, plim_info = current_limit(mf)
     aux = AUX.header(model)                            # refuses a Model without its Electronics or pump data (ADR-0010)
@@ -209,7 +212,7 @@ def build(model: str, a, cfg: dict) -> dict:
             'current_limit': plim_info,
             'cop_cap': cfg.get('cop_cap'), 'cells_cop_capped': capped, 'cells_at_current_limit': at_lim,
             'operating_range': {'heating': {k: {kk: vv for kk, vv in v.items() if kk != 'source'} for k, v in rng.items()}},
-            **core.frequency_header(mf),
+            **LIM.header(model, a.round),
             'points': npts, 'nan_points': nan, 'build_s': round(build_s, 1)}
     # the interpolation-error report: random off-grid points against the model itself
     shipped = MF.MapUnit(head, vals)                   # the integration's lookup, its own values (at_return: no aux)
@@ -265,6 +268,8 @@ def main(argv=None) -> None:
     ap.add_argument('--params', required=True, help='the parameter set (its "params" and the "opt" it was fitted with)')
     ap.add_argument('--models', required=True)
     ap.add_argument('--map-version', required=True)
+    ap.add_argument('--round', default=None, help="the Fit round whose Fitted maxima the limits use (default: the "
+                                                  "current round, config/current_round.yaml)")
     ap.add_argument('--maps-config', default=os.path.join(ROOT, 'tools/modelbuild/config/maps.yaml'))
     ap.add_argument('--out', default=OUT)
     ap.add_argument('--workers', type=int, default=0)

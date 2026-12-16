@@ -5,8 +5,9 @@ air, humidity, return water, pump flow and compressor frequency, shipped in `cus
 `manifest.json`. The integration only looks up the map and fits the house and water loop locally. Pure Python ≥ 3.10,
 no Home Assistant; run from the repository root. Builds run on GitHub Actions, not on the Home Assistant machine.
 
-The hardware (refrigerant, displacement, fans, plate exchanger, frequency limits, table points, KEYMARK aux powers)
-comes from the Series and Model files (`tools/modelbuild/hw/hardware/`); `units.py` / `config/units.yaml` say
+The hardware (refrigerant, displacement, fans, plate exchanger, Verified limits, KEYMARK aux powers) comes from the
+Series and Model files (`tools/modelbuild/hw/hardware/`), the limits not verified yet from the Frequency logs
+("Frequency limits" below), the table points from `hw/data/`; `units.py` / `config/units.yaml` say
 which public monitored units belong to which build label.
 
 Layout: `simple/` is the Simple model (`model.py` with `cycle.py` and `fan_curve.py` under it, fitted parameter sets
@@ -105,28 +106,49 @@ current round, checks every round, writes a round's fitted maxima. Partial or ex
    The minimum frequency is a hard floor for every Series: the min-load (kmin) points run at the Model's `min_hz`,
    and any other point that solves below it is computed at `min_hz` too (heat and electricity compared;
    `at_min_floor` in the output counts them per Model). `--no-min-floor` is the old rule (SVA19).
-   The maximum is a hard ceiling likewise (`at_max_ceiling`; the Model file's maximum, or the fitted one with
-   `--fit-max-models`; none for a low-confidence maximum with `--skip-low-maxhz`); `--no-max-ceiling`: the old rule.
+   The maximum is a hard ceiling likewise (`at_max_ceiling`; the Model's maximum as the fit reads it: verified, else
+   proposed, `limits.inputs`; or the fitted one with `--fit-max-models`; none for a low-confidence maximum with
+   `--skip-low-maxhz`); `--no-max-ceiling`: the old rule.
    `--fit-max-models M,M`: those Models' maximum frequency is fitted (`fm_<code>_c/m/w` for outdoor ≤ −7 / −7..5 /
-   ≥ 5 °C) instead of read from the Model file; their cells are pinned at it where `--pin-max` pins them.
-   **Every round that fits a maximum updates the Model files with it** (owner, 15 Dec 2026), in the same commit as
-   the kept set: `python -m tools.modelbuild.fitted_max --params studies/params/<set>.json --round <NAME> --write`.
-   It writes only rows whose maximum is the fit's own (`max_hz_confidence: low`, source "maximum: estimated from
-   the fit (...)"), to 0.5 Hz and never rising with the outdoor temperature; an owner's or a manual's maximum is
-   never overwritten. `tests/test_fitted_max.py` checks every such row against the set its source names.
+   ≥ 5 °C) instead of read from the limits; their cells are pinned at it where `--pin-max` pins them. A round keeps
+   its Fitted maxima in its `round.yaml` (`python -m tools.modelbuild.current --fitted-max <ROUND>`: to 0.5 Hz, never
+   rising with the outdoor temperature, under a known colder step; `fitted_max.py`); nothing is written into the Model
+   files (ADR-0011).
    A known step in `frequency_max_steps` (an owner's or a manual's) is an upper bound, never a target: the fit
    always caps a point's frequency at it (whatever `--no-max-ceiling`, `--skip-low-maxhz` or `--max-steps`) and never
    pins a cell at it; a `--fit-max-models` Model keeps its known colder steps and fits its bands above them.
-   **The frequency log** (`hw/hardware/frequency_log/<SERIES>.yaml`, `frequency_log.py`, owner 16 Dec 2026) keeps
-   every reading behind those limits, one entry per source (kind cap / step / run / min / dhw / quiet / defrost /
-   start; status verified / snippet / unverified / manual), the weak and the contradicting included. A research
-   round imports its readings (`python -m tools.modelbuild.frequency_log import FILE.json --round FRn --date ...
-   --note ...`), `summary` shows them per Model and outdoor band, and the Model files change only where the log
-   supports it. `tests/test_frequency_log.py` validates every file.
 4. **Plausible?** No parameter at a bound (`fs_` 0.7–1.8, `pfac` 0.7–1.3, `cv` at its `--cv-range`
    ends, `fm_` 25–120) and the table electricity MAPE near the J's (SVA19: all points 7.0 % A, 7.7 % B). Then save the
    two sets as `studies/params/<name>_kmA.json` / `_kmB.json` and validate on the Series' public units (one
    `validate_oem` job per Model and set, as SVA19V). After that the Models join a map round.
+
+## Frequency limits: verified, proposed, fitted (ADR-0011)
+
+- **Verified limits** live in the Model file only: `frequency_limits` rows on the Series grid and
+  `frequency_max_steps`, every row with `verified: <YYYY-MM-DD>` (the day the owner signed it off) next to its source;
+  `hardware_config.validate()` refuses a row or step without it. Verifying is the owner's decision. Today: the J
+  monobloc (MDC05/07/09J3E5) and the L (WDG05/07/09LE5), 16 Dec 2026.
+- **Proposals** live in the Series' **Frequency log** (`hw/hardware/frequency_log/<SERIES>.yaml`, `frequency_log.py`):
+  `proposals`, at most one per Model, with its date, a note and the same rows and steps, every value with its source
+  and confidence. The limits not verified at the switch moved there unchanged (date: the last change of those rows).
+  The log also keeps every reading behind them, one entry per source (kind cap / step / run / min / dhw / quiet /
+  defrost / start; status verified / snippet / unverified / manual), the weak and the contradicting included. A
+  research round imports its readings (`python -m tools.modelbuild.frequency_log import FILE.json --round FRn --date
+  ... --note ...`), `summary` shows them per Model and outdoor band. `tests/test_frequency_log.py` validates every file.
+- **Fitted maxima** live in the Fit round (`rounds/<ROUND>/round.yaml`, `fitted_max`).
+- **Which value a Unit uses** (`limits.py`, one call for the build, the manifest, `check_model` and the dashboard;
+  `python -m tools.modelbuild.limits <code>` shows it): the maximum is verified, else the current round's Fitted
+  maximum (except under a Proposal's known colder step, which the fit keeps), else the Proposal; the minimum (and the
+  minimum stable frequency) verified, else the Proposal. Every value carries its origin: verified with its date,
+  proposal with its date and log, fitted with its round. The fit itself reads only verified and proposed values
+  (`limits.inputs`), never its own output.
+- **The map header** carries every limit with its origin (`frequency_limits[].origin`, `frequency_max_steps[].origin`);
+  `publish_maps` refuses a map whose header differs from what `limits.header` gives now (the verified values against
+  the Model file, the proposed against the log, the fitted against the round the header names): verifying a limit
+  means a new map.
+- **Model states** (the manifest's `state`, `docs/supported-models.md`): *Unsupported* (no map), *Supported* (a map:
+  shadow mode only), *Steerable* (the minimum and maximum verified at every grid point: mode on allowed). The
+  integration steers only a Steerable Model; mode on for a Supported one runs as shadow with a repair issue.
 
 ## Rounds
 

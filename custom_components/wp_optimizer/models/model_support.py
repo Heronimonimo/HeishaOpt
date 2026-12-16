@@ -1,6 +1,7 @@
 """The Model behind a HeishaMon model string and whether it is supported: for the setup flow ("confirm the Model"), the
-Model sensor and the panel's badge. A Model is supported when the manifest (maps/manifest.json, models/unit_map.py) lists it;
-oem_validated / user_validated are labels only (its map was checked on OEM data / on users' own units) and gate
+Model sensor and the panel's badge. A Model is supported when the manifest (maps/manifest.json, models/unit_map.py) lists it
+(HeishaOpt plans for it, shadow mode) and steerable when its entry's state is "steerable" (its minimum and maximum
+frequency verified: mode on, ADR-0011); oem_validated / user_validated are labels only (its map was checked on OEM data / on users' own units) and gate
 nothing. Pure Python, no Home Assistant."""
 from __future__ import annotations
 
@@ -17,9 +18,9 @@ def model_for(raw: str | None) -> str | None:
 
 
 def support_of(model: str | None) -> dict:
-    """{model, series, supported, oem_validated, user_validated, map_version, help_url} of a Model."""
+    """{model, series, supported, steerable, oem_validated, user_validated, map_version, help_url} of a Model."""
     e = MF.entry_for(model) or {}
-    return {"model": model, "series": e.get("series"), "supported": bool(e),
+    return {"model": model, "series": e.get("series"), "supported": bool(e), "steerable": e.get("state") == "steerable",
             "oem_validated": bool(e.get("oem_validated")), "user_validated": bool(e.get("user_validated")),
             "map_version": (e.get("map") or {}).get("version"), "help_url": DOCS}
 
@@ -50,5 +51,7 @@ def summary(info: dict) -> str:
         return head + f": **not supported**. [Supported Models]({info['help_url']})"
     tags = [t for t, on in (("validated on OEM data", info.get("oem_validated")),
                             ("validated on users' units", info.get("user_validated"))) if on]
+    steer = ("HeishaOpt may steer it (mode on)" if info.get("steerable") else
+             "shadow mode only until its frequency limits are verified (a frequency report from the panel helps)")
     return f"{head}, **supported**" + (f" ({', '.join(tags)})" if tags else "") + \
-        f". [Supported Models]({info['help_url']})"
+        f": {steer}. [Supported Models]({info['help_url']})"

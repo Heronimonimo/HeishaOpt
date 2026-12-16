@@ -158,6 +158,10 @@
     }
   },
   "issues": {
+    "limits_not_verified": {
+      "title": "HeishaOpt runs in shadow mode: frequency limits not verified",
+      "description": "Mode is set to **on**, but HeishaOpt does not steer {model}: {reason}. HeishaOpt steers only a Model whose minimum and maximum compressor frequency are verified, so it keeps planning and shows what it would send (shadow mode) without writing to the heat pump.\n\nYou can help verify them: the HeishaOpt panel offers **Share frequency data**, a prefilled GitHub issue with only the lowest and highest hourly frequency per 1 °C of your unit's own outdoor reading (you review and submit it yourself). Steering is enabled in an update once the limits are verified. [Supported Models]({docs})"
+    },
     "entities_replaced": {
       "title": "HeishaOpt entities replaced",
       "description": "HeishaOpt removed these entities; their successors are listed. Update dashboards, automations and scripts that use them:\n\n{replaced}"

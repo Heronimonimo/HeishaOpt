@@ -1,11 +1,161 @@
-# The frequency log of Series HS5 (tools/modelbuild/frequency_log.py): every compressor-frequency reading
-# behind its Model files' frequency limits, also the weak and the contradicting. Research rounds append.
+# The Frequency log of Series HS5 (tools/modelbuild/frequency_log.py): every compressor-frequency reading
+# behind its frequency limits, also the weak and the contradicting, and the Proposals made from them (not
+# verified yet; a Verified limit lives in the Model file). Research rounds append.
 
 series: "HS5"
 rounds:
   - id: "FR1"
     date: "2026-12-16"
     note: "research round FR1 (16 Dec 2026): H generation and T-CAP H; tweakers.net, haustechnikdialog.de, murator, info-ogrzewanie 403 or not searchable (snippets only); the full TCHS service manual PAPAMY1707075CE (11.5 MB) not downloaded"
+proposals:
+  - model: "UD03HE5"
+    date: "2026-12-11"
+    note: "the limits of models/UD03HE5.yaml before ADR-0011 (moved unchanged on 2026-12-16; date: the last change of those rows)"
+    frequency_limits:
+      - outdoor_c: -20
+        min_hz: 18.0
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: as the UD05HE5 (the same outdoor unit family, 1.20 kg): one measured owner report of the 5 kW (photovoltaikforum.com thread 164577 p.294, p.303), 18 Hz"
+        confidence: "low"
+        note: "maximum not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: -15
+        min_hz: 18.0
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: as the UD05HE5 (the same outdoor unit family, 1.20 kg): one measured owner report of the 5 kW (photovoltaikforum.com thread 164577 p.294, p.303), 18 Hz"
+        confidence: "low"
+        note: "maximum not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: -10
+        min_hz: 18.0
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: as the UD05HE5 (the same outdoor unit family, 1.20 kg): one measured owner report of the 5 kW (photovoltaikforum.com thread 164577 p.294, p.303), 18 Hz"
+        confidence: "low"
+        note: "maximum not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: -7
+        min_hz: 18.0
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: as the UD05HE5 (the same outdoor unit family, 1.20 kg): one measured owner report of the 5 kW (photovoltaikforum.com thread 164577 p.294, p.303), 18 Hz"
+        confidence: "low"
+        note: "maximum not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: -2
+        min_hz: 18.0
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: as the UD05HE5 (the same outdoor unit family, 1.20 kg): one measured owner report of the 5 kW (photovoltaikforum.com thread 164577 p.294, p.303), 18 Hz"
+        confidence: "low"
+        note: "maximum not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: 2
+        min_hz: 18.0
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: as the UD05HE5 (the same outdoor unit family, 1.20 kg): one measured owner report of the 5 kW (photovoltaikforum.com thread 164577 p.294, p.303), 18 Hz"
+        confidence: "low"
+        note: "maximum not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: 7
+        min_hz: 18.0
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: as the UD05HE5 (the same outdoor unit family, 1.20 kg): one measured owner report of the 5 kW (photovoltaikforum.com thread 164577 p.294, p.303), 18 Hz"
+        confidence: "low"
+        note: "maximum not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: 12
+        min_hz: 18.0
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: as the UD05HE5 (the same outdoor unit family, 1.20 kg): one measured owner report of the 5 kW (photovoltaikforum.com thread 164577 p.294, p.303), 18 Hz"
+        confidence: "low"
+        note: "maximum not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: 15
+        min_hz: 18.0
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: as the UD05HE5 (the same outdoor unit family, 1.20 kg): one measured owner report of the 5 kW (photovoltaikforum.com thread 164577 p.294, p.303), 18 Hz"
+        confidence: "low"
+        note: "maximum not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: 20
+        min_hz: 18.0
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: as the UD05HE5 (the same outdoor unit family, 1.20 kg): one measured owner report of the 5 kW (photovoltaikforum.com thread 164577 p.294, p.303), 18 Hz"
+        confidence: "low"
+        note: "maximum not known yet (learned at runtime; contributions welcome)"
+  - model: "UD05HE5"
+    date: "2026-12-11"
+    note: "the limits of models/UD05HE5.yaml before ADR-0011 (moved unchanged on 2026-12-16; date: the last change of those rows)"
+    frequency_limits:
+      - outdoor_c: -20
+        min_hz: 18.0
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: one measured owner report (photovoltaikforum.com thread 164577 p.294, p.303): 18 Hz at about 220 W (H 5 kW split)"
+        confidence: "medium"
+        note: "maximum not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: -15
+        min_hz: 18.0
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: one measured owner report (photovoltaikforum.com thread 164577 p.294, p.303): 18 Hz at about 220 W (H 5 kW split)"
+        confidence: "medium"
+        note: "maximum not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: -10
+        min_hz: 18.0
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: one measured owner report (photovoltaikforum.com thread 164577 p.294, p.303): 18 Hz at about 220 W (H 5 kW split)"
+        confidence: "medium"
+        note: "maximum not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: -7
+        min_hz: 18.0
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: one measured owner report (photovoltaikforum.com thread 164577 p.294, p.303): 18 Hz at about 220 W (H 5 kW split)"
+        confidence: "medium"
+        note: "maximum not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: -2
+        min_hz: 18.0
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: one measured owner report (photovoltaikforum.com thread 164577 p.294, p.303): 18 Hz at about 220 W (H 5 kW split)"
+        confidence: "medium"
+        note: "maximum not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: 2
+        min_hz: 18.0
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: one measured owner report (photovoltaikforum.com thread 164577 p.294, p.303): 18 Hz at about 220 W (H 5 kW split)"
+        confidence: "medium"
+        note: "maximum not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: 7
+        min_hz: 18.0
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: one measured owner report (photovoltaikforum.com thread 164577 p.294, p.303): 18 Hz at about 220 W (H 5 kW split)"
+        confidence: "medium"
+        note: "maximum not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: 12
+        min_hz: 18.0
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: one measured owner report (photovoltaikforum.com thread 164577 p.294, p.303): 18 Hz at about 220 W (H 5 kW split)"
+        confidence: "medium"
+        note: "maximum not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: 15
+        min_hz: 18.0
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: one measured owner report (photovoltaikforum.com thread 164577 p.294, p.303): 18 Hz at about 220 W (H 5 kW split)"
+        confidence: "medium"
+        note: "maximum not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: 20
+        min_hz: 18.0
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: one measured owner report (photovoltaikforum.com thread 164577 p.294, p.303): 18 Hz at about 220 W (H 5 kW split)"
+        confidence: "medium"
+        note: "maximum not known yet (learned at runtime; contributions welcome)"
 readings:
   - model: null
     size_kw: 5

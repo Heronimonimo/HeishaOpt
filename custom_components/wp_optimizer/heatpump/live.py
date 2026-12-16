@@ -445,10 +445,10 @@ class LiveControl(Part):
     def _control(self, now: float, step: dict | None) -> None:
         """Steer the heat pump (mode on) or record what would be sent (mode shadow)."""
         mode = self.settings["mode"]
-        if mode == "off":
+        live = self.coord.frequency_report.steering_live()   # mode on and the Model Steerable (else shadow); raises or
+        if mode == "off":                                    # clears the "limits not verified" repair issue
             self.control_last = []
             return
-        live = self.coord.frequency_report.steering_live()                  # mode on and the frequency limits known (else shadow)
         if live != self._was_live:
             self.controller = Controller()           # a clean start when going live (or back)
             self._was_live = live

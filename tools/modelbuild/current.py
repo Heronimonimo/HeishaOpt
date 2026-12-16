@@ -84,16 +84,14 @@ def model_set(code: str, name: str | None = None) -> str | None:
 
 def fitted_maxima(name: str | None = None) -> dict[str, dict]:
     """{Model: {c, m, w, series}} of a round's sets, computed as fitted_max.bands does (0.5 Hz, never rising with the
-    outdoor temperature, the cold band not above a known colder step of the Model file)."""
+    outdoor temperature, the cold band not above a known colder step: Verified, else Proposed, limits.inputs)."""
     from . import fitted_max as FM
     out = {}
     for series, p in sorted(sets(name).items()):
         with open(p, encoding='utf-8') as f:
             par = json.load(f)['params']
         for code in FM.fitted_models(par):
-            fn = os.path.join(FM.MODELS_DIR, f'{code}.yaml')
-            cap = FM.known_cap(open(fn, encoding='utf-8').read()) if os.path.exists(fn) else None
-            b = FM.bands(par, code, cap)
+            b = FM.bands(par, code, FM.model_cap(code))
             if b:
                 out[code] = {'c': b['c'], 'm': b['m'], 'w': b['w'], 'series': series}
     return out
@@ -113,6 +111,8 @@ def write_fitted_max(name: str) -> dict:
         raise ValueError(f'{path}: does not round-trip through the YAML subset')
     with open(path, 'w', encoding='utf-8', newline='\n') as f:
         f.write(header + body)
+    from . import limits as LIM
+    LIM.clear_cache()
     return fm
 
 

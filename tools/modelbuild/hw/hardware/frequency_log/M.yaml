@@ -1,0 +1,337 @@
+# The Frequency log of Series M (tools/modelbuild/frequency_log.py): every compressor-frequency reading
+# behind its frequency limits, also the weak and the contradicting, and the Proposals made from them (not
+# verified yet; a Verified limit lives in the Model file). Research rounds append.
+
+series: "M"
+rounds: []
+proposals:
+  - model: "WXG09ME5"
+    date: "2026-12-11"
+    note: "the limits of models/WXG09ME5.yaml before ADR-0011 (moved unchanged on 2026-12-16; date: the last change of those rows)"
+    frequency_limits:
+      - outdoor_c: -20
+        min_hz: null
+        max_hz: null
+        min_stable_hz: null
+        note: "not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: -15
+        min_hz: null
+        max_hz: null
+        min_stable_hz: null
+        note: "not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: -10
+        min_hz: null
+        max_hz: null
+        min_stable_hz: null
+        note: "not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: -7
+        min_hz: null
+        max_hz: null
+        min_stable_hz: null
+        note: "not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: -2
+        min_hz: null
+        max_hz: null
+        min_stable_hz: null
+        note: "not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: 2
+        min_hz: null
+        max_hz: null
+        min_stable_hz: null
+        note: "not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: 7
+        min_hz: null
+        max_hz: null
+        min_stable_hz: null
+        note: "not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: 12
+        min_hz: null
+        max_hz: null
+        min_stable_hz: null
+        note: "not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: 15
+        min_hz: null
+        max_hz: null
+        min_stable_hz: null
+        note: "not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: 20
+        min_hz: null
+        max_hz: null
+        min_stable_hz: null
+        note: "not known yet (learned at runtime; contributions welcome)"
+  - model: "WXG09ME8"
+    date: "2026-12-11"
+    note: "the limits of models/WXG09ME8.yaml before ADR-0011 (moved unchanged on 2026-12-16; date: the last change of those rows)"
+    frequency_limits:
+      - outdoor_c: -20
+        min_hz: 16.0
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: owner reports, 3 (one second-hand; photovoltaikforum.com thread 253868 p.1, p.2, p.27, p.30-31): 16 Hz at about 800 W electrical, held to about 4 C"
+        confidence: "medium"
+        note: "maximum not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: -15
+        min_hz: 16.0
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: owner reports, 3 (one second-hand; photovoltaikforum.com thread 253868 p.1, p.2, p.27, p.30-31): 16 Hz at about 800 W electrical, held to about 4 C"
+        confidence: "medium"
+        note: "maximum not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: -10
+        min_hz: 16.0
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: owner reports, 3 (one second-hand; photovoltaikforum.com thread 253868 p.1, p.2, p.27, p.30-31): 16 Hz at about 800 W electrical, held to about 4 C"
+        confidence: "medium"
+        note: "maximum not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: -7
+        min_hz: 16.0
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: owner reports, 3 (one second-hand; photovoltaikforum.com thread 253868 p.1, p.2, p.27, p.30-31): 16 Hz at about 800 W electrical, held to about 4 C"
+        confidence: "medium"
+        note: "maximum not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: -2
+        min_hz: 16.0
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: owner reports, 3 (one second-hand; photovoltaikforum.com thread 253868 p.1, p.2, p.27, p.30-31): 16 Hz at about 800 W electrical, held to about 4 C"
+        confidence: "medium"
+        note: "maximum not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: 2
+        min_hz: 16.0
+        max_hz: 94.0
+        min_stable_hz: null
+        source: "minimum: owner reports, 3 (one second-hand; photovoltaikforum.com thread 253868 p.1, p.2, p.27, p.30-31): 16 Hz at about 800 W electrical, held to about 4 C; maximum: owner reports (photovoltaikforum.com thread 253868): 82-94 Hz seen at about 0..+1 C (an observed level: the cap may be higher)"
+        confidence: "medium"
+      - outdoor_c: 7
+        min_hz: 16.0
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: owner reports, 3 (one second-hand; photovoltaikforum.com thread 253868 p.1, p.2, p.27, p.30-31): 16 Hz at about 800 W electrical, held to about 4 C"
+        confidence: "medium"
+        note: "maximum not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: 12
+        min_hz: 16.0
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: owner reports, 3 (one second-hand; photovoltaikforum.com thread 253868 p.1, p.2, p.27, p.30-31): 16 Hz at about 800 W electrical, held to about 4 C"
+        confidence: "medium"
+        note: "maximum not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: 15
+        min_hz: 16.0
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: owner reports, 3 (one second-hand; photovoltaikforum.com thread 253868 p.1, p.2, p.27, p.30-31): 16 Hz at about 800 W electrical, held to about 4 C"
+        confidence: "medium"
+        note: "maximum not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: 20
+        min_hz: 16.0
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: owner reports, 3 (one second-hand; photovoltaikforum.com thread 253868 p.1, p.2, p.27, p.30-31): 16 Hz at about 800 W electrical, held to about 4 C"
+        confidence: "medium"
+        note: "maximum not known yet (learned at runtime; contributions welcome)"
+  - model: "WXG12ME5"
+    date: "2026-12-11"
+    note: "the limits of models/WXG12ME5.yaml before ADR-0011 (moved unchanged on 2026-12-16; date: the last change of those rows)"
+    frequency_limits:
+      - outdoor_c: -20
+        min_hz: null
+        max_hz: null
+        min_stable_hz: null
+        note: "not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: -15
+        min_hz: null
+        max_hz: null
+        min_stable_hz: null
+        note: "not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: -10
+        min_hz: null
+        max_hz: null
+        min_stable_hz: null
+        note: "not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: -7
+        min_hz: null
+        max_hz: null
+        min_stable_hz: null
+        note: "not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: -2
+        min_hz: null
+        max_hz: null
+        min_stable_hz: null
+        note: "not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: 2
+        min_hz: null
+        max_hz: null
+        min_stable_hz: null
+        note: "not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: 7
+        min_hz: null
+        max_hz: null
+        min_stable_hz: null
+        note: "not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: 12
+        min_hz: null
+        max_hz: null
+        min_stable_hz: null
+        note: "not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: 15
+        min_hz: null
+        max_hz: null
+        min_stable_hz: null
+        note: "not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: 20
+        min_hz: null
+        max_hz: null
+        min_stable_hz: null
+        note: "not known yet (learned at runtime; contributions welcome)"
+  - model: "WXG12ME8"
+    date: "2026-12-11"
+    note: "the limits of models/WXG12ME8.yaml before ADR-0011 (moved unchanged on 2026-12-16; date: the last change of those rows)"
+    frequency_limits:
+      - outdoor_c: -20
+        min_hz: 16.0
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: assumed as the 9 kW (same compressor family, unconfirmed; photovoltaikforum.com threads 253868 and 258110: the 16 kW about 1,000 W electrical minimum, no Hz)"
+        confidence: "low"
+        note: "maximum not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: -15
+        min_hz: 16.0
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: assumed as the 9 kW (same compressor family, unconfirmed; photovoltaikforum.com threads 253868 and 258110: the 16 kW about 1,000 W electrical minimum, no Hz)"
+        confidence: "low"
+        note: "maximum not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: -10
+        min_hz: 16.0
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: assumed as the 9 kW (same compressor family, unconfirmed; photovoltaikforum.com threads 253868 and 258110: the 16 kW about 1,000 W electrical minimum, no Hz)"
+        confidence: "low"
+        note: "maximum not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: -7
+        min_hz: 16.0
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: assumed as the 9 kW (same compressor family, unconfirmed; photovoltaikforum.com threads 253868 and 258110: the 16 kW about 1,000 W electrical minimum, no Hz)"
+        confidence: "low"
+        note: "maximum not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: -2
+        min_hz: 16.0
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: assumed as the 9 kW (same compressor family, unconfirmed; photovoltaikforum.com threads 253868 and 258110: the 16 kW about 1,000 W electrical minimum, no Hz)"
+        confidence: "low"
+        note: "maximum not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: 2
+        min_hz: 16.0
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: assumed as the 9 kW (same compressor family, unconfirmed; photovoltaikforum.com threads 253868 and 258110: the 16 kW about 1,000 W electrical minimum, no Hz)"
+        confidence: "low"
+        note: "maximum not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: 7
+        min_hz: 16.0
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: assumed as the 9 kW (same compressor family, unconfirmed; photovoltaikforum.com threads 253868 and 258110: the 16 kW about 1,000 W electrical minimum, no Hz)"
+        confidence: "low"
+        note: "maximum not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: 12
+        min_hz: 16.0
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: assumed as the 9 kW (same compressor family, unconfirmed; photovoltaikforum.com threads 253868 and 258110: the 16 kW about 1,000 W electrical minimum, no Hz)"
+        confidence: "low"
+        note: "maximum not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: 15
+        min_hz: 16.0
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: assumed as the 9 kW (same compressor family, unconfirmed; photovoltaikforum.com threads 253868 and 258110: the 16 kW about 1,000 W electrical minimum, no Hz)"
+        confidence: "low"
+        note: "maximum not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: 20
+        min_hz: 16.0
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: assumed as the 9 kW (same compressor family, unconfirmed; photovoltaikforum.com threads 253868 and 258110: the 16 kW about 1,000 W electrical minimum, no Hz)"
+        confidence: "low"
+        note: "maximum not known yet (learned at runtime; contributions welcome)"
+  - model: "WXG16ME8"
+    date: "2026-12-11"
+    note: "the limits of models/WXG16ME8.yaml before ADR-0011 (moved unchanged on 2026-12-16; date: the last change of those rows)"
+    frequency_limits:
+      - outdoor_c: -20
+        min_hz: 16.0
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: assumed as the 9 kW (same compressor family, unconfirmed; photovoltaikforum.com threads 253868 and 258110: the 16 kW about 1,000 W electrical minimum, no Hz)"
+        confidence: "low"
+        note: "maximum not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: -15
+        min_hz: 16.0
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: assumed as the 9 kW (same compressor family, unconfirmed; photovoltaikforum.com threads 253868 and 258110: the 16 kW about 1,000 W electrical minimum, no Hz)"
+        confidence: "low"
+        note: "maximum not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: -10
+        min_hz: 16.0
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: assumed as the 9 kW (same compressor family, unconfirmed; photovoltaikforum.com threads 253868 and 258110: the 16 kW about 1,000 W electrical minimum, no Hz)"
+        confidence: "low"
+        note: "maximum not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: -7
+        min_hz: 16.0
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: assumed as the 9 kW (same compressor family, unconfirmed; photovoltaikforum.com threads 253868 and 258110: the 16 kW about 1,000 W electrical minimum, no Hz)"
+        confidence: "low"
+        note: "maximum not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: -2
+        min_hz: 16.0
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: assumed as the 9 kW (same compressor family, unconfirmed; photovoltaikforum.com threads 253868 and 258110: the 16 kW about 1,000 W electrical minimum, no Hz)"
+        confidence: "low"
+        note: "maximum not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: 2
+        min_hz: 16.0
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: assumed as the 9 kW (same compressor family, unconfirmed; photovoltaikforum.com threads 253868 and 258110: the 16 kW about 1,000 W electrical minimum, no Hz)"
+        confidence: "low"
+        note: "maximum not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: 7
+        min_hz: 16.0
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: assumed as the 9 kW (same compressor family, unconfirmed; photovoltaikforum.com threads 253868 and 258110: the 16 kW about 1,000 W electrical minimum, no Hz)"
+        confidence: "low"
+        note: "maximum not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: 12
+        min_hz: 16.0
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: assumed as the 9 kW (same compressor family, unconfirmed; photovoltaikforum.com threads 253868 and 258110: the 16 kW about 1,000 W electrical minimum, no Hz)"
+        confidence: "low"
+        note: "maximum not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: 15
+        min_hz: 16.0
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: assumed as the 9 kW (same compressor family, unconfirmed; photovoltaikforum.com threads 253868 and 258110: the 16 kW about 1,000 W electrical minimum, no Hz)"
+        confidence: "low"
+        note: "maximum not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: 20
+        min_hz: 16.0
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: assumed as the 9 kW (same compressor family, unconfirmed; photovoltaikforum.com threads 253868 and 258110: the 16 kW about 1,000 W electrical minimum, no Hz)"
+        confidence: "low"
+        note: "maximum not known yet (learned at runtime; contributions welcome)"
+readings: []

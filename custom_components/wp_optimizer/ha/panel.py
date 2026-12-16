@@ -237,9 +237,9 @@ def panel_data(hass, entry) -> dict:
             report = None
     support = None
     if coord is not None:
-        try:                                  # steering needs the Model in the manifest (heatpump/frequency_report.py)
+        try:                                  # steering needs a Steerable Model (heatpump/frequency_report.py)
             support = coord.frequency_report.support_panel()
-            if support.get("state") != "supported":
+            if support.get("state") != "steerable":
                 hass.async_create_task(coord.frequency_report.async_frequency_report())   # refreshed at most daily
         except Exception:  # noqa: BLE001 - the panel works without it
             support = None

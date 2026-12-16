@@ -1,9 +1,381 @@
-# The frequency log of Series HS12 (tools/modelbuild/frequency_log.py): every compressor-frequency reading
-# behind its Model files' frequency limits, also the weak and the contradicting. Research rounds append.
+# The Frequency log of Series HS12 (tools/modelbuild/frequency_log.py): every compressor-frequency reading
+# behind its frequency limits, also the weak and the contradicting, and the Proposals made from them (not
+# verified yet; a Verified limit lives in the Model file). Research rounds append.
 
 series: "HS12"
 rounds:
   - id: "FR2"
     date: "2026-12-16"
     note: "service manual PAPAMY1707075CE rev. 9 (WH-UD12HE5/UD16HE5/UX09HE5/UX12HE5) read in full: no compressor frequency in Hz (no table, no test-run frequency); the heating maximum is set by Total Running Current Control (X: UD12HE5 24.1 A, UD16HE5 26.1 A, UX09HE5 24.1 A, UX12HE5 28.1 A; lowered above 14 C outdoor), now current_limit_a in the Model files; the T-CAP H maximum stays the T-CAP J analogy"
+proposals:
+  - model: "UD09HE8"
+    date: "2026-12-16"
+    note: "the limits of models/UD09HE8.yaml before ADR-0011 (moved unchanged on 2026-12-16; date: the last change of those rows)"
+    frequency_limits:
+      - outdoor_c: -20
+        min_hz: 19.5
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: not known (no KEYMARK certificate with a standby power: not in round H1; learned at runtime)"
+        min_hz_confidence: "low"
+        max_hz_confidence: "low"
+      - outdoor_c: -15
+        min_hz: 19.5
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: not known (no KEYMARK certificate with a standby power: not in round H1; learned at runtime)"
+        min_hz_confidence: "low"
+        max_hz_confidence: "low"
+      - outdoor_c: -10
+        min_hz: 19.5
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: not known (no KEYMARK certificate with a standby power: not in round H1; learned at runtime)"
+        min_hz_confidence: "low"
+        max_hz_confidence: "low"
+      - outdoor_c: -7
+        min_hz: 19.5
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: not known (no KEYMARK certificate with a standby power: not in round H1; learned at runtime)"
+        min_hz_confidence: "low"
+        max_hz_confidence: "low"
+      - outdoor_c: -2
+        min_hz: 19.5
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: not known (no KEYMARK certificate with a standby power: not in round H1; learned at runtime)"
+        min_hz_confidence: "low"
+        max_hz_confidence: "low"
+      - outdoor_c: 2
+        min_hz: 19.5
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: not known (no KEYMARK certificate with a standby power: not in round H1; learned at runtime)"
+        min_hz_confidence: "low"
+        max_hz_confidence: "low"
+      - outdoor_c: 7
+        min_hz: 19.5
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: not known (no KEYMARK certificate with a standby power: not in round H1; learned at runtime)"
+        min_hz_confidence: "low"
+        max_hz_confidence: "low"
+      - outdoor_c: 12
+        min_hz: 19.5
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: not known (no KEYMARK certificate with a standby power: not in round H1; learned at runtime)"
+        min_hz_confidence: "low"
+        max_hz_confidence: "low"
+      - outdoor_c: 15
+        min_hz: 19.5
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: not known (no KEYMARK certificate with a standby power: not in round H1; learned at runtime)"
+        min_hz_confidence: "low"
+        max_hz_confidence: "low"
+      - outdoor_c: 20
+        min_hz: 19.5
+        max_hz: null
+        min_stable_hz: null
+        source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: not known (no KEYMARK certificate with a standby power: not in round H1; learned at runtime)"
+        min_hz_confidence: "low"
+        max_hz_confidence: "low"
+  - model: "UD12HE5"
+    date: "2026-12-16"
+    note: "the limits of models/UD12HE5.yaml before ADR-0011 (moved unchanged on 2026-12-16; date: the last change of those rows)"
+    frequency_limits:
+      - outdoor_c: -20
+        min_hz: 19.5
+        max_hz: 63.0
+        min_stable_hz: null
+        source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: no HS12 reading (FR1); estimated from a fit of it (round H1 set h1_hs12, 16 Dec 2026, --fit-max-models: the Panasonic and KEYMARK full-load cells): 63 Hz at and below -7 C, 54 Hz above; the warm band (>= 5 C) not identified, taken as the -7..5 C band"
+        min_hz_confidence: "low"
+        max_hz_confidence: "low"
+      - outdoor_c: -15
+        min_hz: 19.5
+        max_hz: 63.0
+        min_stable_hz: null
+        source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: no HS12 reading (FR1); estimated from a fit of it (round H1 set h1_hs12, 16 Dec 2026, --fit-max-models: the Panasonic and KEYMARK full-load cells): 63 Hz at and below -7 C, 54 Hz above; the warm band (>= 5 C) not identified, taken as the -7..5 C band"
+        min_hz_confidence: "low"
+        max_hz_confidence: "low"
+      - outdoor_c: -10
+        min_hz: 19.5
+        max_hz: 63.0
+        min_stable_hz: null
+        source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: no HS12 reading (FR1); estimated from a fit of it (round H1 set h1_hs12, 16 Dec 2026, --fit-max-models: the Panasonic and KEYMARK full-load cells): 63 Hz at and below -7 C, 54 Hz above; the warm band (>= 5 C) not identified, taken as the -7..5 C band"
+        min_hz_confidence: "low"
+        max_hz_confidence: "low"
+      - outdoor_c: -7
+        min_hz: 19.5
+        max_hz: 63.0
+        min_stable_hz: null
+        source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: no HS12 reading (FR1); estimated from a fit of it (round H1 set h1_hs12, 16 Dec 2026, --fit-max-models: the Panasonic and KEYMARK full-load cells): 63 Hz at and below -7 C, 54 Hz above; the warm band (>= 5 C) not identified, taken as the -7..5 C band"
+        min_hz_confidence: "low"
+        max_hz_confidence: "low"
+      - outdoor_c: -2
+        min_hz: 19.5
+        max_hz: 54.0
+        min_stable_hz: null
+        source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: no HS12 reading (FR1); estimated from a fit of it (round H1 set h1_hs12, 16 Dec 2026, --fit-max-models: the Panasonic and KEYMARK full-load cells): 63 Hz at and below -7 C, 54 Hz above; the warm band (>= 5 C) not identified, taken as the -7..5 C band"
+        min_hz_confidence: "low"
+        max_hz_confidence: "low"
+      - outdoor_c: 2
+        min_hz: 19.5
+        max_hz: 54.0
+        min_stable_hz: null
+        source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: no HS12 reading (FR1); estimated from a fit of it (round H1 set h1_hs12, 16 Dec 2026, --fit-max-models: the Panasonic and KEYMARK full-load cells): 63 Hz at and below -7 C, 54 Hz above; the warm band (>= 5 C) not identified, taken as the -7..5 C band"
+        min_hz_confidence: "low"
+        max_hz_confidence: "low"
+      - outdoor_c: 7
+        min_hz: 19.5
+        max_hz: 54.0
+        min_stable_hz: null
+        source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: no HS12 reading (FR1); estimated from a fit of it (round H1 set h1_hs12, 16 Dec 2026, --fit-max-models: the Panasonic and KEYMARK full-load cells): 63 Hz at and below -7 C, 54 Hz above; the warm band (>= 5 C) not identified, taken as the -7..5 C band"
+        min_hz_confidence: "low"
+        max_hz_confidence: "low"
+      - outdoor_c: 12
+        min_hz: 19.5
+        max_hz: 54.0
+        min_stable_hz: null
+        source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: no HS12 reading (FR1); estimated from a fit of it (round H1 set h1_hs12, 16 Dec 2026, --fit-max-models: the Panasonic and KEYMARK full-load cells): 63 Hz at and below -7 C, 54 Hz above; the warm band (>= 5 C) not identified, taken as the -7..5 C band"
+        min_hz_confidence: "low"
+        max_hz_confidence: "low"
+      - outdoor_c: 15
+        min_hz: 19.5
+        max_hz: 54.0
+        min_stable_hz: null
+        source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: no HS12 reading (FR1); estimated from a fit of it (round H1 set h1_hs12, 16 Dec 2026, --fit-max-models: the Panasonic and KEYMARK full-load cells): 63 Hz at and below -7 C, 54 Hz above; the warm band (>= 5 C) not identified, taken as the -7..5 C band"
+        min_hz_confidence: "low"
+        max_hz_confidence: "low"
+      - outdoor_c: 20
+        min_hz: 19.5
+        max_hz: 54.0
+        min_stable_hz: null
+        source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: no HS12 reading (FR1); estimated from a fit of it (round H1 set h1_hs12, 16 Dec 2026, --fit-max-models: the Panasonic and KEYMARK full-load cells): 63 Hz at and below -7 C, 54 Hz above; the warm band (>= 5 C) not identified, taken as the -7..5 C band"
+        min_hz_confidence: "low"
+        max_hz_confidence: "low"
+  - model: "UD12HE8"
+    date: "2026-12-16"
+    note: "the limits of models/UD12HE8.yaml before ADR-0011 (moved unchanged on 2026-12-16; date: the last change of those rows)"
+    frequency_limits:
+      - outdoor_c: -20
+        min_hz: 19.5
+        max_hz: 65.0
+        min_stable_hz: null
+        source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: no HS12 reading (FR1); estimated from a fit of it (round H1 set h1_hs12, 16 Dec 2026, --fit-max-models: the Panasonic and KEYMARK full-load cells): 65 Hz at and below -7 C, 56.5 Hz above; the warm band (>= 5 C) not identified, taken as the -7..5 C band"
+        min_hz_confidence: "low"
+        max_hz_confidence: "low"
+      - outdoor_c: -15
+        min_hz: 19.5
+        max_hz: 65.0
+        min_stable_hz: null
+        source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: no HS12 reading (FR1); estimated from a fit of it (round H1 set h1_hs12, 16 Dec 2026, --fit-max-models: the Panasonic and KEYMARK full-load cells): 65 Hz at and below -7 C, 56.5 Hz above; the warm band (>= 5 C) not identified, taken as the -7..5 C band"
+        min_hz_confidence: "low"
+        max_hz_confidence: "low"
+      - outdoor_c: -10
+        min_hz: 19.5
+        max_hz: 65.0
+        min_stable_hz: null
+        source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: no HS12 reading (FR1); estimated from a fit of it (round H1 set h1_hs12, 16 Dec 2026, --fit-max-models: the Panasonic and KEYMARK full-load cells): 65 Hz at and below -7 C, 56.5 Hz above; the warm band (>= 5 C) not identified, taken as the -7..5 C band"
+        min_hz_confidence: "low"
+        max_hz_confidence: "low"
+      - outdoor_c: -7
+        min_hz: 19.5
+        max_hz: 65.0
+        min_stable_hz: null
+        source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: no HS12 reading (FR1); estimated from a fit of it (round H1 set h1_hs12, 16 Dec 2026, --fit-max-models: the Panasonic and KEYMARK full-load cells): 65 Hz at and below -7 C, 56.5 Hz above; the warm band (>= 5 C) not identified, taken as the -7..5 C band"
+        min_hz_confidence: "low"
+        max_hz_confidence: "low"
+      - outdoor_c: -2
+        min_hz: 19.5
+        max_hz: 56.5
+        min_stable_hz: null
+        source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: no HS12 reading (FR1); estimated from a fit of it (round H1 set h1_hs12, 16 Dec 2026, --fit-max-models: the Panasonic and KEYMARK full-load cells): 65 Hz at and below -7 C, 56.5 Hz above; the warm band (>= 5 C) not identified, taken as the -7..5 C band"
+        min_hz_confidence: "low"
+        max_hz_confidence: "low"
+      - outdoor_c: 2
+        min_hz: 19.5
+        max_hz: 56.5
+        min_stable_hz: null
+        source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: no HS12 reading (FR1); estimated from a fit of it (round H1 set h1_hs12, 16 Dec 2026, --fit-max-models: the Panasonic and KEYMARK full-load cells): 65 Hz at and below -7 C, 56.5 Hz above; the warm band (>= 5 C) not identified, taken as the -7..5 C band"
+        min_hz_confidence: "low"
+        max_hz_confidence: "low"
+      - outdoor_c: 7
+        min_hz: 19.5
+        max_hz: 56.5
+        min_stable_hz: null
+        source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: no HS12 reading (FR1); estimated from a fit of it (round H1 set h1_hs12, 16 Dec 2026, --fit-max-models: the Panasonic and KEYMARK full-load cells): 65 Hz at and below -7 C, 56.5 Hz above; the warm band (>= 5 C) not identified, taken as the -7..5 C band"
+        min_hz_confidence: "low"
+        max_hz_confidence: "low"
+      - outdoor_c: 12
+        min_hz: 19.5
+        max_hz: 56.5
+        min_stable_hz: null
+        source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: no HS12 reading (FR1); estimated from a fit of it (round H1 set h1_hs12, 16 Dec 2026, --fit-max-models: the Panasonic and KEYMARK full-load cells): 65 Hz at and below -7 C, 56.5 Hz above; the warm band (>= 5 C) not identified, taken as the -7..5 C band"
+        min_hz_confidence: "low"
+        max_hz_confidence: "low"
+      - outdoor_c: 15
+        min_hz: 19.5
+        max_hz: 56.5
+        min_stable_hz: null
+        source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: no HS12 reading (FR1); estimated from a fit of it (round H1 set h1_hs12, 16 Dec 2026, --fit-max-models: the Panasonic and KEYMARK full-load cells): 65 Hz at and below -7 C, 56.5 Hz above; the warm band (>= 5 C) not identified, taken as the -7..5 C band"
+        min_hz_confidence: "low"
+        max_hz_confidence: "low"
+      - outdoor_c: 20
+        min_hz: 19.5
+        max_hz: 56.5
+        min_stable_hz: null
+        source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: no HS12 reading (FR1); estimated from a fit of it (round H1 set h1_hs12, 16 Dec 2026, --fit-max-models: the Panasonic and KEYMARK full-load cells): 65 Hz at and below -7 C, 56.5 Hz above; the warm band (>= 5 C) not identified, taken as the -7..5 C band"
+        min_hz_confidence: "low"
+        max_hz_confidence: "low"
+  - model: "UD16HE5"
+    date: "2026-12-16"
+    note: "the limits of models/UD16HE5.yaml before ADR-0011 (moved unchanged on 2026-12-16; date: the last change of those rows)"
+    frequency_limits:
+      - outdoor_c: -20
+        min_hz: 19.5
+        max_hz: 71.0
+        min_stable_hz: null
+        source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: no HS12 reading (FR1); estimated from a fit of it (round H1 set h1_hs12, 16 Dec 2026, --fit-max-models: the Panasonic and KEYMARK full-load cells): 71 Hz at and below -7 C, 62 Hz above; the warm band (>= 5 C) not identified, taken as the -7..5 C band"
+        min_hz_confidence: "low"
+        max_hz_confidence: "low"
+      - outdoor_c: -15
+        min_hz: 19.5
+        max_hz: 71.0
+        min_stable_hz: null
+        source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: no HS12 reading (FR1); estimated from a fit of it (round H1 set h1_hs12, 16 Dec 2026, --fit-max-models: the Panasonic and KEYMARK full-load cells): 71 Hz at and below -7 C, 62 Hz above; the warm band (>= 5 C) not identified, taken as the -7..5 C band"
+        min_hz_confidence: "low"
+        max_hz_confidence: "low"
+      - outdoor_c: -10
+        min_hz: 19.5
+        max_hz: 71.0
+        min_stable_hz: null
+        source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: no HS12 reading (FR1); estimated from a fit of it (round H1 set h1_hs12, 16 Dec 2026, --fit-max-models: the Panasonic and KEYMARK full-load cells): 71 Hz at and below -7 C, 62 Hz above; the warm band (>= 5 C) not identified, taken as the -7..5 C band"
+        min_hz_confidence: "low"
+        max_hz_confidence: "low"
+      - outdoor_c: -7
+        min_hz: 19.5
+        max_hz: 71.0
+        min_stable_hz: null
+        source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: no HS12 reading (FR1); estimated from a fit of it (round H1 set h1_hs12, 16 Dec 2026, --fit-max-models: the Panasonic and KEYMARK full-load cells): 71 Hz at and below -7 C, 62 Hz above; the warm band (>= 5 C) not identified, taken as the -7..5 C band"
+        min_hz_confidence: "low"
+        max_hz_confidence: "low"
+      - outdoor_c: -2
+        min_hz: 19.5
+        max_hz: 62.0
+        min_stable_hz: null
+        source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: no HS12 reading (FR1); estimated from a fit of it (round H1 set h1_hs12, 16 Dec 2026, --fit-max-models: the Panasonic and KEYMARK full-load cells): 71 Hz at and below -7 C, 62 Hz above; the warm band (>= 5 C) not identified, taken as the -7..5 C band"
+        min_hz_confidence: "low"
+        max_hz_confidence: "low"
+      - outdoor_c: 2
+        min_hz: 19.5
+        max_hz: 62.0
+        min_stable_hz: null
+        source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: no HS12 reading (FR1); estimated from a fit of it (round H1 set h1_hs12, 16 Dec 2026, --fit-max-models: the Panasonic and KEYMARK full-load cells): 71 Hz at and below -7 C, 62 Hz above; the warm band (>= 5 C) not identified, taken as the -7..5 C band"
+        min_hz_confidence: "low"
+        max_hz_confidence: "low"
+      - outdoor_c: 7
+        min_hz: 19.5
+        max_hz: 62.0
+        min_stable_hz: null
+        source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: no HS12 reading (FR1); estimated from a fit of it (round H1 set h1_hs12, 16 Dec 2026, --fit-max-models: the Panasonic and KEYMARK full-load cells): 71 Hz at and below -7 C, 62 Hz above; the warm band (>= 5 C) not identified, taken as the -7..5 C band"
+        min_hz_confidence: "low"
+        max_hz_confidence: "low"
+      - outdoor_c: 12
+        min_hz: 19.5
+        max_hz: 62.0
+        min_stable_hz: null
+        source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: no HS12 reading (FR1); estimated from a fit of it (round H1 set h1_hs12, 16 Dec 2026, --fit-max-models: the Panasonic and KEYMARK full-load cells): 71 Hz at and below -7 C, 62 Hz above; the warm band (>= 5 C) not identified, taken as the -7..5 C band"
+        min_hz_confidence: "low"
+        max_hz_confidence: "low"
+      - outdoor_c: 15
+        min_hz: 19.5
+        max_hz: 62.0
+        min_stable_hz: null
+        source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: no HS12 reading (FR1); estimated from a fit of it (round H1 set h1_hs12, 16 Dec 2026, --fit-max-models: the Panasonic and KEYMARK full-load cells): 71 Hz at and below -7 C, 62 Hz above; the warm band (>= 5 C) not identified, taken as the -7..5 C band"
+        min_hz_confidence: "low"
+        max_hz_confidence: "low"
+      - outdoor_c: 20
+        min_hz: 19.5
+        max_hz: 62.0
+        min_stable_hz: null
+        source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: no HS12 reading (FR1); estimated from a fit of it (round H1 set h1_hs12, 16 Dec 2026, --fit-max-models: the Panasonic and KEYMARK full-load cells): 71 Hz at and below -7 C, 62 Hz above; the warm band (>= 5 C) not identified, taken as the -7..5 C band"
+        min_hz_confidence: "low"
+        max_hz_confidence: "low"
+  - model: "UD16HE8"
+    date: "2026-12-16"
+    note: "the limits of models/UD16HE8.yaml before ADR-0011 (moved unchanged on 2026-12-16; date: the last change of those rows)"
+    frequency_limits:
+      - outdoor_c: -20
+        min_hz: 19.5
+        max_hz: 71.0
+        min_stable_hz: null
+        source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: no HS12 reading (FR1); estimated from a fit of it (round H1 set h1_hs12, 16 Dec 2026, --fit-max-models: the Panasonic and KEYMARK full-load cells): 71 Hz at and below -7 C, 59 Hz above; the warm band (>= 5 C) not identified, taken as the -7..5 C band"
+        min_hz_confidence: "low"
+        max_hz_confidence: "low"
+      - outdoor_c: -15
+        min_hz: 19.5
+        max_hz: 71.0
+        min_stable_hz: null
+        source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: no HS12 reading (FR1); estimated from a fit of it (round H1 set h1_hs12, 16 Dec 2026, --fit-max-models: the Panasonic and KEYMARK full-load cells): 71 Hz at and below -7 C, 59 Hz above; the warm band (>= 5 C) not identified, taken as the -7..5 C band"
+        min_hz_confidence: "low"
+        max_hz_confidence: "low"
+      - outdoor_c: -10
+        min_hz: 19.5
+        max_hz: 71.0
+        min_stable_hz: null
+        source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: no HS12 reading (FR1); estimated from a fit of it (round H1 set h1_hs12, 16 Dec 2026, --fit-max-models: the Panasonic and KEYMARK full-load cells): 71 Hz at and below -7 C, 59 Hz above; the warm band (>= 5 C) not identified, taken as the -7..5 C band"
+        min_hz_confidence: "low"
+        max_hz_confidence: "low"
+      - outdoor_c: -7
+        min_hz: 19.5
+        max_hz: 71.0
+        min_stable_hz: null
+        source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: no HS12 reading (FR1); estimated from a fit of it (round H1 set h1_hs12, 16 Dec 2026, --fit-max-models: the Panasonic and KEYMARK full-load cells): 71 Hz at and below -7 C, 59 Hz above; the warm band (>= 5 C) not identified, taken as the -7..5 C band"
+        min_hz_confidence: "low"
+        max_hz_confidence: "low"
+      - outdoor_c: -2
+        min_hz: 19.5
+        max_hz: 59.0
+        min_stable_hz: null
+        source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: no HS12 reading (FR1); estimated from a fit of it (round H1 set h1_hs12, 16 Dec 2026, --fit-max-models: the Panasonic and KEYMARK full-load cells): 71 Hz at and below -7 C, 59 Hz above; the warm band (>= 5 C) not identified, taken as the -7..5 C band"
+        min_hz_confidence: "low"
+        max_hz_confidence: "low"
+      - outdoor_c: 2
+        min_hz: 19.5
+        max_hz: 59.0
+        min_stable_hz: null
+        source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: no HS12 reading (FR1); estimated from a fit of it (round H1 set h1_hs12, 16 Dec 2026, --fit-max-models: the Panasonic and KEYMARK full-load cells): 71 Hz at and below -7 C, 59 Hz above; the warm band (>= 5 C) not identified, taken as the -7..5 C band"
+        min_hz_confidence: "low"
+        max_hz_confidence: "low"
+      - outdoor_c: 7
+        min_hz: 19.5
+        max_hz: 59.0
+        min_stable_hz: null
+        source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: no HS12 reading (FR1); estimated from a fit of it (round H1 set h1_hs12, 16 Dec 2026, --fit-max-models: the Panasonic and KEYMARK full-load cells): 71 Hz at and below -7 C, 59 Hz above; the warm band (>= 5 C) not identified, taken as the -7..5 C band"
+        min_hz_confidence: "low"
+        max_hz_confidence: "low"
+      - outdoor_c: 12
+        min_hz: 19.5
+        max_hz: 59.0
+        min_stable_hz: null
+        source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: no HS12 reading (FR1); estimated from a fit of it (round H1 set h1_hs12, 16 Dec 2026, --fit-max-models: the Panasonic and KEYMARK full-load cells): 71 Hz at and below -7 C, 59 Hz above; the warm band (>= 5 C) not identified, taken as the -7..5 C band"
+        min_hz_confidence: "low"
+        max_hz_confidence: "low"
+      - outdoor_c: 15
+        min_hz: 19.5
+        max_hz: 59.0
+        min_stable_hz: null
+        source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: no HS12 reading (FR1); estimated from a fit of it (round H1 set h1_hs12, 16 Dec 2026, --fit-max-models: the Panasonic and KEYMARK full-load cells): 71 Hz at and below -7 C, 59 Hz above; the warm band (>= 5 C) not identified, taken as the -7..5 C band"
+        min_hz_confidence: "low"
+        max_hz_confidence: "low"
+      - outdoor_c: 20
+        min_hz: 19.5
+        max_hz: 59.0
+        min_stable_hz: null
+        source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: no HS12 reading (FR1); estimated from a fit of it (round H1 set h1_hs12, 16 Dec 2026, --fit-max-models: the Panasonic and KEYMARK full-load cells): 71 Hz at and below -7 C, 59 Hz above; the warm band (>= 5 C) not identified, taken as the -7..5 C band"
+        min_hz_confidence: "low"
+        max_hz_confidence: "low"
 readings: []

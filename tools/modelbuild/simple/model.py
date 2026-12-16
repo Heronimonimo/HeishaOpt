@@ -427,38 +427,23 @@ def discharge_temp(par, te, tc, f, ta=7.0):
 
 
 def file_steps(model):
-    """The Model file's frequency_max_steps as [(up_to_c or None, max_hz or None)] (a reading up to and including
-    up_to_c takes max_hz; null max_hz: unknown there), or None."""
-    import re as _re
-    txt = open(os.path.join(v9.ROOT, 'tools/modelbuild/hw/hardware/models', f'{model}.yaml')).read()
-    if 'frequency_max_steps:' not in txt:
-        return None
-    blk = _re.split(r'\n(?=[a-z_]+:)', txt.split('frequency_max_steps:\n', 1)[1], maxsplit=1)[0]
-    out = []
-    for m in _re.finditer(r'- up_to_c: ([-\d.]+|null)\n\s+max_hz: ([\d.]+|null)', blk):
-        out.append((None if m.group(1) == 'null' else float(m.group(1)),
-                    None if m.group(2) == 'null' else float(m.group(2))))
+    """The Model's frequency_max_steps as the fit reads them (limits.inputs: verified, else the Proposal's) as
+    [(up_to_c or None, max_hz or None)] (a reading up to and including up_to_c takes max_hz; null max_hz: unknown
+    there), or None."""
+    from tools.modelbuild import limits as LIM
+    st = LIM.inputs(model)['frequency_max_steps']
+    out = [(None if x.get('up_to_c') is None else float(x['up_to_c']),
+            None if x.get('max_hz') is None else float(x['max_hz'])) for x in st or []]
     return out or None
 
 
 def known_cold_steps(model):
-    """[(up_to_c, max_hz)]: the colder Model-file steps that are not the fit's own (an owner's or a manual's maximum,
-    e.g. the split J's step below -10 C), up to the first fitted or unknown step; None without such a step. A
-    --fit-max-models Model keeps them: its fitted bands apply only warmer (owner, 15 Dec 2026)."""
-    import re as _re
-    txt = open(os.path.join(v9.ROOT, 'tools/modelbuild/hw/hardware/models', f'{model}.yaml'), encoding='utf-8').read()
-    if 'frequency_max_steps:' not in txt:
-        return None
-    blk = _re.split(r'\n(?=[a-z_]+:)', txt.split('frequency_max_steps:\n', 1)[1], maxsplit=1)[0]
-    out = []
-    for st in _re.split(r'\n(?=  - up_to_c: )', blk):
-        m = _re.search(r'- up_to_c: ([-\d.]+|null)\n\s+max_hz: ([\d.]+|null)', st)
-        if not m:
-            continue
-        if m.group(1) == 'null' or m.group(2) == 'null' or 'maximum: estimated from the fit (' in st:
-            break
-        out.append((float(m.group(1)), float(m.group(2))))
-    return out or None
+    """[(up_to_c, max_hz)]: the colder steps that are not a fit's own (an owner's or a manual's maximum, e.g. the
+    split J's step below -10 C), up to the first fitted or unknown step; None without such a step
+    (limits.known_cold_steps). A --fit-max-models Model keeps them: its fitted bands apply only warmer (owner, 15 Dec
+    2026)."""
+    from tools.modelbuild import limits as LIM
+    return LIM.known_cold_steps(LIM.inputs(model)['frequency_max_steps'])
 
 
 def step_cap(x):
@@ -1019,7 +1004,9 @@ def load_points(models):
         p = [x for x in p if x['ta'] <= 15 or x['src'] == 'pan']
         p = [x for x in p if x['src'] == 'pan' or not km_excluded(m, x)]
         txt = open(os.path.join(v9.ROOT, 'tools/modelbuild/hw/hardware/models', f'{m}.yaml')).read()
-        conf = 'low' if 'max_hz_confidence: "low"' in txt else 'medium'
+        from tools.modelbuild import limits as LIM
+        conf = ('low' if any(r.get('max_hz_confidence') == 'low' for r in LIM.inputs(m)['frequency_limits'])
+                else 'medium')
         import re as _re
         mq = _re.search(r'rated_w35_heat_kw:\s*([0-9.]+)', txt)
         qr = float(mq.group(1)) if mq else None
