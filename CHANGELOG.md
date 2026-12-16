@@ -26,6 +26,12 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
     current and pump data are from Panasonic manuals; the minimum is the T-CAPs' (19.5 / 35 Hz), the T-CAP H maximum
     the T-CAP J's by analogy and HS12's from its fit (cold and mid bands), all low confidence. The other H Models
     gain their maximum current.
+  - The K3 (WH-UDZ03KE5) has a maximum frequency: no owner reading or manual gives one, so it is fitted as the K's
+    (round K3M1): 58.5 / 53 / 37 Hz at outdoor <= -7 / -7..5 / >= 5 C, low confidence; its heating current limit
+    (11.0 A), maximum current (12.0 A) and input (2.59 kW) from service manual PAPAMY2306062CE. Its set nh1_k3 is
+    unchanged (a refit under the maxima gives the same errors). The K3 is now ready to build. An owner's minimum
+    table (32 Hz to about -2 C, 24 / 20 / 15 Hz warmer; frequency log round FR2) is logged, not applied: with it the
+    fit worsens (Panasonic 6.0 -> 8.6 %) and the fitted maximum moves to about 67 / 67 / 41 Hz.
   - The split H generation service manual (PAPAMY1707075CE rev. 9) has no compressor frequencies in Hz; its heating
     current limit (Total Running Current Control X) is now in the Model files of WH-UD12HE5 / UD16HE5 / UX09HE5 /
     UX12HE5 (24.1 / 26.1 / 24.1 / 28.1 A) with their maximum input power; the UX09HE5's maximum current is 29.0 A
