@@ -10,12 +10,14 @@ tools/modelbuild/.cache/dashboard/.
 """
 from __future__ import annotations
 
+import html
 import os
 import sys
 
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+import streamlit.components.v1 as components
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import data as D  # noqa: E402
@@ -52,13 +54,71 @@ def _parameters(series: str, keys: tuple, digests: tuple):
     return D.parameters(series, list(keys))
 
 
+TWO = ('%', 'Δ')          # columns shown with 2 decimals: the scores and their changes
+
+
+def _fmt(col: str, v) -> str:
+    if v is None or (isinstance(v, float) and v != v):
+        return ''
+    if isinstance(v, float):
+        return f'{v:.2f}' if any(t in col for t in TWO) else f'{v:.4g}'
+    return html.escape(str(v))
+
+
+def _sortable(df: pd.DataFrame, index: bool = True) -> None:
+    """A sortable HTML table (click a header; again to reverse): sticky header, striped rows, numbers right-aligned,
+    a negative Δ (better) tinted green and a positive one red. Used where st.dataframe cannot run (no pyarrow)."""
+    if index:
+        df = df.reset_index()
+    dark = (getattr(st.context, 'theme', None) and st.context.theme.type) != 'light'
+    fg, bg, head, stripe, line = (('#e6e6e6', '#0e1117', '#262730', '#161a22', '#333') if dark else
+                                  ('#262730', '#ffffff', '#f0f2f6', '#f8f9fb', '#ddd'))
+    good, bad = ('rgba(46,160,67,.25)', 'rgba(248,81,73,.25)')
+    cols = [str(c) for c in df.columns]
+    rows = []
+    for rec in df.itertuples(index=False):
+        tds = []
+        for c, v in zip(cols, rec):
+            num = isinstance(v, (int, float)) and not isinstance(v, bool) and v == v
+            tint = ''
+            if num and c.startswith('Δ') and abs(v) >= 0.005:
+                tint = f' style="background:{good if v < 0 else bad}"'
+            key = f' data-v="{v}"' if num else ''
+            tds.append(f'<td class="{"n" if num else "t"}"{key}{tint}>{_fmt(c, v)}</td>')
+        rows.append('<tr>' + ''.join(tds) + '</tr>')
+    ths = ''.join(f'<th data-i="{i}">{html.escape(c)}<span></span></th>' for i, c in enumerate(cols))
+    height = min(640, 38 + 31 * len(rows))
+    components.html(f"""<style>
+body{{margin:0;font:13px "Source Sans Pro",sans-serif;color:{fg};background:{bg}}}
+.w{{max-height:{height}px;overflow:auto;border:1px solid {line};border-radius:6px}}
+table{{border-collapse:collapse;width:100%}}
+th{{position:sticky;top:0;background:{head};text-align:left;padding:6px 8px;cursor:pointer;white-space:nowrap;
+   border-bottom:1px solid {line};user-select:none}}
+th span{{opacity:.6;margin-left:4px}}
+td{{padding:5px 8px;border-bottom:1px solid {line};white-space:nowrap}}
+td.n{{text-align:right;font-variant-numeric:tabular-nums}}
+tbody tr:nth-child(even){{background:{stripe}}}
+tbody tr:hover{{outline:1px solid {line}}}
+</style><div class="w"><table><thead><tr>{ths}</tr></thead><tbody>{''.join(rows)}</tbody></table></div>
+<script>
+const tb=document.querySelector('tbody');let last=-1,dir=1;
+document.querySelectorAll('th').forEach(th=>th.onclick=()=>{{
+  const i=+th.dataset.i;dir=(i===last)?-dir:1;last=i;
+  document.querySelectorAll('th span').forEach(s=>s.textContent='');th.querySelector('span').textContent=dir>0?'▲':'▼';
+  const key=td=>td.dataset.v!==undefined?parseFloat(td.dataset.v):null;
+  [...tb.rows].sort((a,b)=>{{const x=a.cells[i],y=b.cells[i],kx=key(x),ky=key(y);
+    if(kx===null&&ky===null)return dir*x.textContent.localeCompare(y.textContent,undefined,{{numeric:true}});
+    if(kx===null)return 1;if(ky===null)return -1;return dir*(kx-ky);}}).forEach(r=>tb.appendChild(r));
+}});
+</script>""", height=height + 4, scrolling=False)
+
+
 def _table(df: pd.DataFrame, **kw) -> None:
-    """A sortable st.dataframe; without pyarrow a plain HTML table (not sortable)."""
+    """st.dataframe where pyarrow is installed; else the sortable HTML table (_sortable)."""
     if ARROW:
         st.dataframe(df, width='stretch', **kw)
     else:
-        st.caption('pyarrow is not installed: a plain table (not sortable); `pip install pyarrow` for the sortable one.')
-        st.html(df.to_html(na_rep='', float_format=lambda v: f'{v:.4g}', index=kw.get('hide_index') is not True))
+        _sortable(df, index=kw.get('hide_index') is not True)
 
 
 def _fig(title: str, ytitle: str, xtitle: str = '') -> go.Figure:
