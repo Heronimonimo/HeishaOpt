@@ -10,6 +10,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 - **Unit maps format 2** (ADR-0010): a map's electricity is the Map electricity, the refrigerant cycle alone (compressor with its inverter, outdoor fan, defrosts on average). Its header declares the Auxiliary loads (`aux_loads`: the Electronics, the pump's data, the Unit heaters) and the column rules (`column_end`), and the integration adds the Electronics from the header. Format-1 maps (2026.12.11-3 and older, the electronics in their values) are refused: the maps are rebuilt for the release that brings this.
 
+### Added
+
+- **Model-build dashboard** (ADR-0011 decision 16, first version): `streamlit run tools/modelbuild/dashboard/app.py`, a local read-only app (dependencies in `requirements-dashboard.txt`; CI and the integration unchanged). Views *Scores* (KEYMARK, Panasonic and EN 14825 weather-weighted error per Model across rounds and study sets, with the change against the current round; cached by the set's hash in the git-ignored `tools/modelbuild/.cache/dashboard/`) and *Parameters* (each fitted parameter of a Series across rounds and sets, flagged at or near the fit's bounds).
+
 ### Changed
 
 - **HeishaMon identity in one file** (ADR-0011): the Model files' `heishamon_codes` move to `hw/hardware/heishamon_models.yaml` as `aliases` (model, codes, source; `validate` checks that each code is claimed once), and their `top92_labels` are dropped: a Model's labels are its entries in that file (`hardware_config.top92_labels`). The manifest's aliases and the map header's name are unchanged.
