@@ -51,6 +51,15 @@ PUMP_PLAN_FLOWS = CFG["pump"]["plan_flows"]   # pump flows the plan chooses from
 DUTY_RANGE = CFG["pump"]["duty_range_default"]   # HeishaMon's max pump duty range when not reported
 DUTY_JUDGE_S = CFG["pump"]["duty_judge_s"]   # s a differing duty reading must stand before the pump's flow judges it (stale or real)
 
+def curve_line(c: PumpCurve | None) -> list | None:
+    """The calibrated curve as [[l/min, W], ...] from the lowest calibrated duty to the highest (the whole unit with
+    the compressor off, as the calibration measured it); None without a curve or without a usable power curve."""
+    if c is None or c.p0 is None or not c.points:
+        return None
+    lo = int(min(p[0] for p in c.points))
+    return [[rnd(c.flow(d), "flow_lpm"), rnd(c.watts(d), "power_w")] for d in range(lo, c.duty_max + 1, 2)]
+
+
 def cal_drop(ct: dict | None) -> dict | None:
     """The water's drop over the unit (inlet − outlet) per calibration point and its fit against (water − air) / flow:
     a heat loss in the outdoor unit grows with that, a sensor difference does not."""
@@ -598,6 +607,8 @@ class Pump(Part):
                "curve": c.summary() if c else None,
                "calibrated": dt_util.as_local(dt_util.utc_from_timestamp(c.ts)).isoformat() if c and c.ts else None,
                "points": [[p[0], round(p[1]), rnd(p[2], "flow_lpm"), None if p[3] is None else rnd(p[3], "power_w")] for p in c.points] if c else None}
+        out["curve_line"] = curve_line(c)          # the panel's graph "Pump: flow against power"
+        out["aux_w"] = None if c is None or c.aux_w is None else rnd(c.aux_w, "power_w")
         if cl is not None and cur is not None:
             out["flow_at_duty_now"] = rnd(cl.flow(cur), "flow_lpm")
         out["live_correction"] = self.pump_live.info(c, now)

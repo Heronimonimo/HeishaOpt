@@ -156,6 +156,13 @@ async def main():
     assert co.pump.pump_curve is c                                             # unchanged
     a = co.pump.pump_attrs()
     assert a["curve"]["floor_duty"] == 80 and a["user_duty"] == 96, a
+    # the panel's graph: the measured points and the fitted curve as [l/min, W] over the calibrated duties
+    cl = a["curve_line"]
+    assert a["points"] and len(a["points"][0]) == 4
+    assert c.p0 is not None and cl and cl[0][0] < cl[-1][0] and all(cl[i][1] <= cl[i + 1][1] for i in range(len(cl) - 1)), cl
+    assert abs(cl[-1][0] - c.flow(c.duty_max)) < 0.1 and abs(cl[-1][1] - c.watts(c.duty_max)) < 0.6, (cl[-1], c.duty_max)
+    from wpo.heatpump.pump_live import curve_line
+    assert curve_line(None) is None
     # a restart during a calibration: the stored duty is put back
     hass2, co2 = T.setup(T.fc)
     hass2.states.set("number.pump_duty", 76.0, {"min": 64, "max": 254}); hass2.states.set("sensor.pump_rpm", 1400)

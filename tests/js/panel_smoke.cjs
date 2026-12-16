@@ -247,6 +247,19 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
     const on95 = at('Steps with the alternative sensor on', 95), off95 = at('Steps without the alternative sensor', 95);
     check(Math.abs(off95 + 11) < 0.05 && Math.abs(on95 - ((-11 + 6) / 0.84 + 0.39)) < 0.05, 'frequency limits: 95 Hz up to reading -11 = air -11 °C off, ' + on95.toFixed(2) + ' °C with the sensor (T = (reading − offset)/(1 + slope))');
   }
+  // the pump calibration: points coloured by duty and the fitted curve on What it learned; without one a pointer
+  const pc = (p.xy || []).find((c) => c.spec.title === 'Pump: flow against power');
+  const pcs = pc && pc.u ? pc.u.series.slice(1).map((s) => s.label) : [];
+  const pcol = (l) => pc.u.data[pcs.indexOf(l) + 1].filter((v) => v != null).length;
+  check(!!pc && p.$pages.learned.contains(pc.el) && pcs.includes('Calibrated curve') && pcs.includes('Calibration (by duty)') && pcol('Calibration (by duty)') === 11 && pcol('Calibrated curve') >= 10,
+    'pump graph on What it learned: 11 calibration points and the curve (' + pcs.join(', ') + ')');
+  check(!!pc && pc.u.data[0].every((x) => x >= 7 && x <= 19) && pc.u.data[pcs.indexOf('Calibrated curve') + 1].every((v) => v == null || (v >= 20 && v <= 70)), 'pump graph: about 8-18 l/min, 20-70 W');
+  const npc = p.$pages.learned.querySelector('.nopumpcal');
+  check(!!npc && npc.textContent === '', 'pump graph: no pointer while calibrated');
+  const pumpSt = hass.states['sensor.wpo_pump']; delete hass.states['sensor.wpo_pump'];
+  for (const b of p.blocks) b.update(); pc.builtFor = null; await p.refreshXY(); await sleep(200);
+  check(/No pump calibration yet: Settings → Advanced → Pump → Calibrate the pump/.test(npc.textContent) && !(pc.u && pc.u.series.some((s) => s.label === 'Calibrated curve')), 'pump graph without a calibration: the pointer, no curve');
+  hass.states['sensor.wpo_pump'] = pumpSt; for (const b of p.blocks) b.update(); pc.builtFor = null;
   const hzs = (p.charts.get('hz') || {}).u;
   check(!hzs || hzs.series.some((s) => s.label === 'Max frequency without the alternative sensor'), 'frequency graph: the max without the sensor');
   // a fixed tariff: kWh saved first in the cost tiles, the measured price from the tariff, no price bands
@@ -282,6 +295,16 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   // the setup / Configure settings: read-only rows from panel_data
   p.showTab('settings'); await sleep(300);
   check([...root.querySelectorAll('.settings .ro')].length >= 10, 'setup and Configure settings: read-only rows');
+  // the actions: on the Settings tab next to what they change, not on What it learned; the same services
+  const actRow = (name) => [...root.querySelectorAll('details.sset .srow')].find((r) => r.querySelector('.sname') && r.querySelector('.sname').textContent.startsWith(name));
+  const actSec = (name) => { const r = actRow(name); return r ? r.closest('details.sset').dataset.sec : null; };
+  check(actSec('Busy with') === 'learned' && actSec('Learn now') === 'learned' && actSec('Use the learned values') === 'learned' && actSec('Calibrate the pump') === 'advanced' && actSec('Plan again now') === 'mode',
+    'actions on Settings: Learned values (Busy with, Learn now, Use the learned values), Advanced (Calibrate the pump), Mode (Plan again now)');
+  check(['Learn now', 'Use the learned values', 'Calibrate the pump', 'Plan again now'].every((n) => { const r = actRow(n); return r && r.querySelector('button') && r.querySelector('.tip'); }), 'actions: a button and an (i) each');
+  actRow('Learn now').querySelector('button').click(); await sleep(50);
+  check(hass.calls.some((c) => c[0] === 'button' && c[1] === 'press' && c[2].entity_id === 'button.wpo_fit_now'), 'Learn now presses button.wpo_fit_now');
+  check(![...p.$pages.learned.querySelectorAll('.srow')].some((r) => /Learn now|Plan again now|Calibrate the pump/.test(r.textContent)), 'What it learned: no action buttons');
+  check(/Learn now and the other actions: Settings → Learned values/.test(p.$pages.learned.textContent), 'What it learned: a pointer to the actions');
   p.showTab('learned'); await sleep(300);
   const repl = [...root.querySelectorAll('a.chipbtn')].find((a) => a.textContent === 'Report model accuracy');
   check(repl && /issues\/new\?template=model_report\.yml/.test(repl.href) && /SDC0709J3E5: supported \(validated on users' units\), map 2026\.12\.11-2/.test(root.textContent), 'Your Model: support badge and the Report model accuracy link');

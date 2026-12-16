@@ -69,7 +69,7 @@ pump curve was measured with the compressor off; the pipes and water are the sam
    meter with watt resolution, such as an S0 kWh meter on the heat pump. HeishaMon's own consumption in 200 W
    steps is too coarse; without a usable power curve the duty is chosen for a fixed ΔT instead (*Pump: ΔT to aim
    for*, default 3.2 K).
-2. **Press *Calibrate the pump*** (mode `on`). The calibration waits for a moment when the compressor is off and the
+2. **Press *Calibrate the pump*** (the panel's Settings → Advanced → Pump; mode `on`). The calibration waits for a moment when the compressor is off and the
    plan keeps it off for the whole calibration plus 5 minutes. It then steps the max pump duty through 10 values
    around your own (from 20 below to 16 above, in steps of 4). Where the Model's duty floor is known (J and L: 80; a lower
    duty runs as 80: the J measured above, the L from the owners' Leisha User Sheet) the 10 values start at the floor
@@ -78,7 +78,9 @@ pump curve was measured with the compressor off; the pipes and water are the sam
    - The calibration stops and sets your duty back when the compressor starts, hot water or a defrost begins, a
      pump reading goes missing, or the mode leaves `on`.
    - Your duty is stored first, so a restart of Home Assistant in between sets it back too.
-   - The result is in `sensor.wpo_pump`: the fitted curve, the measured points and the calibration status.
+   - The result is in `sensor.wpo_pump`: the fitted curve (also as `curve_line`, flow and power pairs), the measured
+     points (`points`: duty, speed, flow, power) and the calibration status. The panel draws it on *What it learned* →
+     **Pump: flow against power**: the points coloured by duty and the fitted curve.
 3. ***Steer the pump duty*** (off by default; it can be turned on only after a calibration). In mode `on` it sets:
    - planned off and the compressor off: the lowest duty, but not below *Pump: minimum flow while running*
      (default 10 l/min, in case the heat pump starts by itself);
