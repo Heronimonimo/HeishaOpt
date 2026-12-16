@@ -4,7 +4,7 @@ minimum verified, else the Proposal; every value with its origin; Steerable only
 the map header and the manifest's state from the same call."""
 import os, shutil, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE); sys.path.insert(0, ROOT)
-from tools.modelbuild import limits as LIM, map_manifest as MM, core
+from tools.modelbuild import limits as LIM, map_manifest as MM, core, current as CUR
 
 V = lambda d: {"origin": "verified", "date": d}
 
@@ -34,7 +34,7 @@ assert o["origin"] == "proposal" and o["source"] == "frequency_log/TC.yaml" and 
 
 u7 = LIM.resolve("UD07JE5")                                    # the split J 7: R0 fitted its maximum (UB1 set)
 assert at(u7, -20)["max_hz"] == 86.0 and at(u7, -20)["origin"]["max_hz"]["origin"] == "proposal"   # the known step
-assert at(u7, -10)["max_hz"] == 63.5 and at(u7, -10)["origin"]["max_hz"] == {"origin": "fitted", "round": "R0"}
+assert at(u7, -10)["max_hz"] == 63.5 and at(u7, -10)["origin"]["max_hz"] == {"origin": "fitted", "round": CUR.current_spec()}
 assert at(u7, -10)["origin"]["min_hz"]["origin"] == "proposal"
 assert at(u7, -10)["max_hz_confidence"] == "low" and at(u7, -10)["min_hz_confidence"] == "medium"
 assert [(s["up_to_c"], s["origin"]["origin"]) for s in u7["max_steps"]][:2] == [(-11, "proposal"), (-7, "fitted")]
@@ -53,7 +53,7 @@ assert LIM.inputs("MDC09J3E5")["frequency_max_steps"][0]["verified"] == "2026-12
 # the map header: every value with its origin; the round it names
 h = LIM.header("UD07JE5")
 assert set(h["frequency_limits"][0]) == {"outdoor_c", "min_hz", "max_hz", "min_stable_hz", "origin"}
-assert LIM.round_of_header(h) == "R0" and LIM.round_of_header(LIM.header("MDC05J3E5")) is None
+assert LIM.round_of_header(h) == CUR.current_spec() and LIM.round_of_header(LIM.header("MDC05J3E5")) is None
 assert set(h["frequency_max_steps"][0]) == {"up_to_c", "max_hz", "origin"}
 
 # the manifest entry: its state and the rows as a Unit uses them

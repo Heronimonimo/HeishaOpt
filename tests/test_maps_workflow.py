@@ -30,12 +30,12 @@ assert not CM.ready("MDC09H3E5") and not rows["fitted"][0] and rows["fitted"][1]
 assert CM.check("NOSUCH1")[0][:2] == ("model file", False)
 # the fitted set is the current Fit round's set of the Series (ADR-0011), and the current round is consistent
 from tools.modelbuild import current as CUR
-assert dict((k, d) for k, _ok, d in CM.check("UDZ03KE5"))["fitted"] == "tools/modelbuild/rounds/R0/params/K3.json"
-assert CUR.current()["round"] == "R0" and not CUR.check(), CUR.check()
+assert dict((k, d) for k, _ok, d in CM.check("UDZ03KE5"))["fitted"] == CUR.series_set("K3") == "tools/modelbuild/rounds/R1/params/B/K3.json"
+assert CUR.current()["round"] == "R1" and CUR.current()["variant"] == "B" and not CUR.check(), CUR.check()
 HC = core.load_module("hardware_config")
 assert not any("params_set" in s for s in HC.load_series().values())    # the current set is the round's, not the Series file's
 _cov = sum(len(CUR.set_models(p)) for p in CUR.sets().values())
-assert _cov == 37, _cov                                                 # R0 covers every Fittable Model
+assert _cov == 37, _cov                                                 # the current round covers every Fittable Model
 assert set(R.maps_codes("ready", "J")) | set(R.maps_codes("ready", "L")) >= set(shipped)
 print("check_model ok")
 
