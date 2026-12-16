@@ -11,7 +11,9 @@ cfg = core.load_module('config'); HC = core.load_module('hardware_config')
 hm = cfg.load(os.path.join(HC.DIR, 'heishamon_models.yaml'))['models']
 assert sorted(r['code'] for r in rows) == sorted({h['outdoor_code'] for h in hm}), 'one row per HeishaMon Model'
 man = json.load(open(ST.MANIFEST, encoding='utf-8'))
-supported = {e['code'] for e in man['maps']}
+# the shipped Models with a row (one row per HeishaMon Model; a Model HeishaMon does not list yet, recognised by its
+# code through an alias, has none: MXC09H3E8, UD16HE5, UDZ03KE5, UXZ09KE5 in maps 2026.12.16-1)
+supported = {e['code'] for e in man['maps']} & {r['code'] for r in rows}
 first = [r['code'] for r in rows[:len(supported)]]
 assert set(first) == supported and all(r['marks'][0] for r in rows[:len(supported)]), first
 assert not any(r['marks'][0] for r in rows[len(supported):])
