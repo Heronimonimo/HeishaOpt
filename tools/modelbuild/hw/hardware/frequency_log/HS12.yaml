@@ -1,0 +1,9 @@
+# The frequency log of Series HS12 (tools/modelbuild/frequency_log.py): every compressor-frequency reading
+# behind its Model files' frequency limits, also the weak and the contradicting. Research rounds append.
+
+series: "HS12"
+rounds:
+  - id: "FR2"
+    date: "2026-12-16"
+    note: "service manual PAPAMY1707075CE rev. 9 (WH-UD12HE5/UD16HE5/UX09HE5/UX12HE5) read in full: no compressor frequency in Hz (no table, no test-run frequency); the heating maximum is set by Total Running Current Control (X: UD12HE5 24.1 A, UD16HE5 26.1 A, UX09HE5 24.1 A, UX12HE5 28.1 A; lowered above 14 C outdoor), now current_limit_a in the Model files; the T-CAP H maximum stays the T-CAP J analogy"
+readings: []
