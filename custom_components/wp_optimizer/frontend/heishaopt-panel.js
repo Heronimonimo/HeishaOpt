@@ -89,7 +89,9 @@
   // units: what a value is shown in, and how readings in other units convert
   const UNIT_DEC = { 'kW': 2, '°C': 1, 'K': 2, 'Hz': 0, '€/kWh': 3, '€/h': 3, '€': 2, 'l/min': 1, '%': 0, 'W/m²': 0, 'km/h': 0, 'COP': 2, 'kWh': 1 };
   const fmtU = (v, u) => v == null ? '–' : fx(v, UNIT_DEC[u] ?? 2) + (u === 'COP' ? '' : ' ' + u);
-  const fmtAxis = (v, u) => u === '€/kWh' ? Math.round(v * 100) + ' ct' : u === '€/h' ? fx(v, 2) : (Math.abs(v) < 10 && v % 1 ? fx(v, 1) : fx(v, 0));
+  const fmtAxis = (v, u, d) => u === '€/kWh' ? Math.round(v * 100) + ' ct' : u === '€/h' ? fx(v, 2) : d != null ? fx(v, d) : (Math.abs(v) < 10 && v % 1 ? fx(v, 1) : fx(v, 0));
+  // decimals the tick step needs (a 0.5 step on 20-23 °C: 20.5, not 21 twice)
+  const tickDec = (vals) => { const s = vals.length > 1 ? Math.abs(vals[1] - vals[0]) : 1; return s >= 1 || !s ? 0 : s >= 0.1 ? 1 : 2; };
   function convFactor(unit, q) {
     const u = (unit || '').trim();
     if (q === 'kW') return u === 'W' ? 0.001 : u === 'MW' ? 1000 : 1;
@@ -501,7 +503,7 @@
       const axes = [{ stroke: th.text, grid: { stroke: th.grid, width: 1 }, ticks: { show: false }, font: '11px ' + th.font, size: 36, label: r.xAxis, labelSize: 16, labelFont: '11px ' + th.font,
         values: r.xValues || undefined }]
         .concat(units.map((un, i) => ({ scale: un, side: i ? 1 : 3, stroke: th.text, size: 46, font: '11px ' + th.font, grid: { show: i === 0, stroke: th.grid, width: 1 }, ticks: { show: false },
-          label: (r.axisLabels || {})[un] || un, labelSize: 14, labelFont: '11px ' + th.font, values: (r.axisValues || {})[un] || ((u, vals) => vals.map((v) => fmtAxis(v, un))) })));
+          label: (r.axisLabels || {})[un] || un, labelSize: 14, labelFont: '11px ' + th.font, values: (r.axisValues || {})[un] || ((u, vals) => { const d = tickDec(vals); return vals.map((v) => fmtAxis(v, un, d)); }) })));
       const scales = Object.assign({ x: { time: !!r.time, range: r.xRange ? () => r.xRange : undefined } }, r.scales || {});
       const opts = { width: Math.max(280, this.el.clientWidth || 600), height: this.spec.h || 220, series, axes, scales, padding: [8, 4, 0, 4],
         bands: (r.bands || []).map(([a, b, c, al]) => ({ series: [a + 1, b + 1], fill: alpha(c, al) })),

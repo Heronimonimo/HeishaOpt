@@ -1,0 +1,12 @@
+/* The HeishaOpt wordmark in the header: wider than Material's square logo slot. */
+.md-header__button.md-logo img,
+.md-header__button.md-logo svg {
+  height: 1.5rem;
+  width: auto;
+}
+
+/* The wordmark at the top of the home page. */
+.md-content img[src*="heishaopt-logo"] {
+  width: 360px;
+  max-width: 100%;
+}

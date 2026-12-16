@@ -1,6 +1,6 @@
 # Setup, Reconfigure and Configure
 
-The details behind the [README](../README.md#install-and-set-up). Where every single setting lives:
+The details behind [Getting started](getting-started.md#install-and-set-up). Where every single setting lives:
 [settings-placement.md](settings-placement.md).
 
 ## The setup (and Reconfigure)
@@ -10,6 +10,7 @@ Settings → Devices & services → Add integration → **HeishaOpt**. The same 
 kept, and HeishaOpt reloads.
 
 **First screen** (four questions and a tick box):
+
 - **HeishaMon (heat pump):** the HeishaMon device; found automatically.
 - **Model:** *auto* takes the Model HeishaMon reports; pick another to override. The screen says whether HeishaOpt
   supports it. A Model without a unit map is not supported: no plan, no steering
@@ -19,6 +20,7 @@ kept, and HeishaOpt reloads.
 - **More settings:** extra steps after this form: the sources, a second heat source (hybrid) and other heat sources.
 
 **Then, per tariff:**
+
 - *Dynamic:* the price sensor (found automatically), *Price already includes tax and VAT* and *Plan past the last
   known price with a price forecast* (NL, [stroomvoorspeller.nl](https://stroomvoorspeller.nl)).
 - *Fixed:* the price per kWh and *Price already includes tax and VAT*. No price sensor.
@@ -67,6 +69,7 @@ measures everything behind it, hot water included; hot-water hours are already l
 Every setting is edited on the HeishaOpt panel's **Settings** tab (admin only, the same ranges and checks as the setup),
 except the setup's choices above: the panel shows those read-only, with a pointer to **Reconfigure** in each fold-out
 that has them (Costs and tariff, Second heat source, Sources and sensors). Edited there:
+
 - **Advanced:** *water* (min / max flow temperature, lowest water target, fallback water target), *controller* (min on /
   off time), *pump* (minimum flow, ΔT without a power curve), *backup heater* (its power), *alternative sensor* (use it,
   steer it, the reading's offset and slope), *fitting* (fit window, apply fit automatically, correct the water

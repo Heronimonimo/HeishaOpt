@@ -1,0 +1,65 @@
+name: Docs and demo (GitHub Pages)
+# One Pages deployment with two parts, published on every push to dev that changes either:
+# - the documentation site (MkDocs with the Material theme, mkdocs.yml, from docs/) at
+#   https://heronimonimo.github.io/HeishaOpt/;
+# - the interactive panel demo at https://heronimonimo.github.io/HeishaOpt/demo/: the HeishaOpt panel with synthetic
+#   data (tests/js/fake_hass.js), built by tests/js/build_preview.mjs. No Home Assistant, no user data: everything in
+#   the page is simulated.
+# MkDocs builds first (it empties site/), then the demo goes into site/demo/.
+on:
+  push:
+    branches: [dev]
+    paths:
+      - custom_components/wp_optimizer/frontend/**
+      - tests/js/fake_hass.js
+      - tests/js/build_preview.mjs
+      - docs/**
+      - mkdocs.yml
+      - requirements-docs.txt
+      - README.md
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-docs.txt
+      - name: Build the documentation site
+        run: |
+          pip install -q -r requirements-docs.txt
+          mkdocs build --strict --site-dir site
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Build the demo
+        run: |
+          mkdir -p site/demo
+          node tests/js/build_preview.mjs site/demo/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

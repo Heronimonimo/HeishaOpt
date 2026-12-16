@@ -45,6 +45,7 @@ The maps are anchored on **Heat Pump KEYMARK points only**; the Panasonic capaci
 The J build uses **SVA19 A**: KEYMARK EN 14825 points plus the EN 14511 rated A7/W35 and A7/W55 points, with the 5J warmer-climate data-entry slip corrected (KEYMARK lists two values for the same +2 °C test; W35 COP 3.05 and W55 COP 2.46 kept), defrost level fitted freely (ramp form). Public 7J units: day error 8.63 % (bias +4.1 %), 6.25 % with a unit factor; the owner's 5J 2.5 %/day.
 
 Rejected the same day:
+
 - Panasonic's EN 14511 A2/W35 declarations (15–21 % above KEYMARK at the same load and flow; only A7 is lab-tested by KEYMARK, A2/W35 is never certified). As clean-coil points (SVA19 B) they improve the OEM check but do not pin the defrost term.
 - The whole Panasonic table as clean-coil figures (SVA20): good on the OEM units (6.90 %) but 7.8 % too optimistic on KEYMARK's −7..+2 °C points, and the table's own drop from +7 to +2 °C needs a defrost loss, so the table is not clean coil.
 - A refrigerant-side coil gap Te = Ts − ue·qe instead of the fixed 2 K (SVA21): worse (day error 10.4–10.6 %, the owner's 5J 7.8–8.6 %).
@@ -65,6 +66,7 @@ Known weakness: without the tables the model overestimates power at high load (+
   | Pump flow | 3 l/min | 7…31 l/min | a lookup axis, not folded to one flow: the pump steering varies it (3 l/min: ~0.45 %; COP +0.55 % per l/min at fixed return) |
 
   About 1 million points per Model. The build reports the interpolation error on random off-grid points against the model itself.
+
 - **Electricity**: the refrigerant cycle only (compressor + outdoor fan); the build takes the study's 10 W controls term off, the integration adds the pump (from its flow) and the electronics (the manifest's `electronics_kw`).
 - **Download per Model** (owner): the files live on the orphan branch `maps` (no shared history with the code branches, so they do not grow them; owner, 11 Dec: for now, instead of release assets, which HACS would take for integration versions); the integration's `maps/manifest.json` lists name, code, version, a raw URL pinned to a commit of that branch, size and SHA-256. A separate maps repository (own release cycle) was considered and deferred. Rule 4's "table map in the codebase" is dropped for now: a Model without a downloaded map keeps today's sources (the fitted model's grid, the table, the defaults).
 - **File format**: gzip of a JSON header line and little-endian float32 [heat, electricity] per point; NaN ends a column (no solve, heat no longer rising, the current limit). In Home Assistant the values stay a compact array (~10 MB per Model).
