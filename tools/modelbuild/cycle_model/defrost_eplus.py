@@ -8,10 +8,10 @@ Measured, model-free, on 1-minute data per clock hour of space heating (no hot w
 on >= 45 of 60 minutes counting defrost minutes): the defrost time fraction (negative-heat minutes / on minutes),
 defrost starts per hour, and the defrost cost: clean episodes' extra electricity beyond delivering the same net heat
 at the pre-defrost COP (defrostdiag.unit_diag, kWh per defrost) × all defrost starts, as a share of the electricity.
-Compared per air × humidity bin with EnergyPlus's t_frac and penalty, and with the Simple model's frost term
-(simple.model.power with and without frost) for the given parameter files. Aggregates only (heatpumpmonitor.org, CC BY 4.0).
+Compared per air × humidity bin with EnergyPlus's t_frac and penalty, and with the Cycle model's frost term
+(cycle_model.model.power with and without frost) for the given parameter files. Aggregates only (heatpumpmonitor.org, CC BY 4.0).
 
-    python -m tools.modelbuild.simple.defrost_eplus J --units 159,548,607,731 --name X --offline \
+    python -m tools.modelbuild.cycle_model.defrost_eplus J --units 159,548,607,731 --name X --offline \
         --params tools/modelbuild/studies/params/sva14_ramp3.json,tools/modelbuild/studies/params/sva18_keymark.json
 """
 from __future__ import annotations
@@ -180,7 +180,7 @@ def main(argv=None):
                      + ' | '.join(str(v.get('m_' + n)) for n in pars) + ' |')
     lines += ['', 'penalty meas: median clean-episode cost (kWh, by air band) × defrost starts / electricity. E+ penalty: '
               '1 − (0.875/0.954) on the COP below 5 °C, i.e. the multipliers only (the defrost EIR term not included). '
-              'Model columns: 1 − P(no frost)/P (Simple model frost term at the hour\'s mean heat).']
+              'Model columns: 1 − P(no frost)/P (Cycle model frost term at the hour\'s mean heat).']
     for sid, u in doc['units'].items():
         lines.append(f"\nunit {sid}: episodes {u.get('_episodes')}")
     open(f'models/{a.name}_units.md', 'w').write('\n'.join(lines) + '\n')

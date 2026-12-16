@@ -86,9 +86,9 @@ unit_heaters:
       value: "TOP114"
       source: "HeishaMon MQTT-Topics.md (github.com/heishamon/HeishaMon): TOP114 main/External_Pad_Heater (SET26 SetExternalPadHeater: 0 disabled, 1 type-A, 2 type-B)"
 frequency_grid_outdoor_c: [-20, -15, -10, -7, -2, 2, 7, 12, 15, 20]
-# The outdoor fan speed over the compressor frequency (Simple model fit: rpm(f), linear between the points). An estimate:
+# The outdoor fan speed over the compressor frequency (Cycle model fit: rpm(f), linear between the points). An estimate:
 # PAPAMY2303060CE §16.1.12 Outdoor Fan Motor Operation p310 gives no curve ("Outdoor fan motor is adjusted according to
-# operation condition"), so the J curve's shape (simple/fan_curve.py: 520 / 560 / 670 rpm at 33 / 47 / 60 Hz) is
+# operation condition"), so the J curve's shape (cycle_model/fan_curve.py: 520 / 560 / 670 rpm at 33 / 47 / 60 Hz) is
 # scaled to the L heating rated speeds 440 / 490 / 560 rpm (§3.1 p13, §3.2 p17, §3.3 p21: Fan Speed, Heating).
 fan_curve:
   value: [[33.0, 440.0], [47.0, 490.0], [60.0, 560.0]]

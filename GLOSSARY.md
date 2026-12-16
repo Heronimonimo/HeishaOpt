@@ -2,7 +2,7 @@
 
 A Home Assistant integration that plans and steers a Panasonic Aquarea heat pump through HeishaMon. The heat pump's side comes from a Unit map per Model, built from public data in the model build; the house and the water loop are fitted locally.
 
-Lower-case *model* means a computation (House model, Simple model); capitalised **Model** is always the hardware (one outdoor-unit code).
+Lower-case *model* means a computation (House model, Cycle model); capitalised **Model** is always the hardware (one outdoor-unit code).
 
 ## Steering
 
@@ -245,7 +245,7 @@ _Avoid_: air conditioner (in UI text), second heat pump
 ## Model build
 
 **Model build**:
-The offline pipeline, on public data only, that fits the Simple model in Fit rounds and builds the Unit maps; maps that ship are built on GitHub Actions only.
+The offline pipeline, on public data only, that fits the Cycle model in Fit rounds and builds the Unit maps; maps that ship are built on GitHub Actions only.
 _Avoid_: training, model pipeline
 
 **Fit round**:
@@ -276,12 +276,12 @@ _Avoid_: hardware type file
 One published operating point of a Model (heat and electricity at given air, water and frequency or capacity), from Panasonic's tables (one points file per Model) or a KEYMARK test (the raw KEYMARK CSV per subtype).
 _Avoid_: datasheet point, rating (alone)
 
-**Simple model**:
-The physical model of the heat pump the model build fits per Series and solves on a grid into the Unit maps: compressor, condenser, outdoor coil and the frost term.
-_Avoid_: v9, SVA (in docs), series model, cycle model, refrigerant model
+**Cycle model**:
+The physical model of the heat pump the model build fits per Series and solves on a grid into the Unit maps: compressor, condenser, outdoor coil and the frost term (`tools/modelbuild/cycle_model/`). Formerly called the **Simple model** (until 16 Dec 2026). The earlier, never released model fitted on live data (retired per ADR-0008) is *the first cycle model (v9)*; older ADRs call it the cycle model.
+_Avoid_: Simple model (the old name), v9, SVA (in docs), series model, refrigerant model
 
 **Frost term**:
-The Simple model's average cost of frost and defrosts on the outdoor coil, as a function of the outdoor air and humidity.
+The Cycle model's average cost of frost and defrosts on the outdoor coil, as a function of the outdoor air and humidity.
 _Avoid_: defrost factor, ice factor
 
 **Unit map**:
@@ -317,7 +317,7 @@ The part of the circulation pump's electricity that a Table point includes under
 _Avoid_: pump correction, pump fraction
 
 **Parameter set**:
-The Simple model's fitted parameters for one Series in one Fit round or Study; the integration ships only the Unit maps built from it.
+The Cycle model's fitted parameters for one Series in one Fit round or Study; the integration ships only the Unit maps built from it.
 _Avoid_: fitted model, series model, series parameters, params
 
 **Meter scale error**:

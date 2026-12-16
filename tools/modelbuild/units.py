@@ -113,7 +113,7 @@ for _label in UNITS:
 
 def _view(label: str) -> dict:
     """The label's definition as the build modules use it: the unit lists here, the hardware from the files ('hw': the
-    cycle-model constants of the label's hardware, its Series' under its own; 'fan_rated' from the Model files)."""
+    constants (the first cycle model's (v9) names) of the label's hardware, its Series' under its own; 'fan_rated' from the Model files)."""
     HC = core.load_module('hardware_config')
     series, models = HC.load_series(), HC.load_models()
     hw = LABEL_HW[label]

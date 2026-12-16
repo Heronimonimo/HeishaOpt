@@ -4,7 +4,7 @@
 # air-to-water subtypes listed on 16 Dec 2026 are here; the tank, AiO and second-listing ones have `models: []` (no Model
 # reads them; kept for reference and comparison).
 #   subtype, certificate, certified (date), models (that take their data from it), fetched (date of the CSV here),
-#   note; exclusions: a Model's climate + application rows the fit leaves out (simple/model.py km_excluded), with the
+#   note; exclusions: a Model's climate + application rows the fit leaves out (cycle_model/model.py km_excluded), with the
 #   reason; corrections: a Model's points whose COP the fit corrects (km_fix: a data-entry slip), with the source.
 subtypes:
   - subtype: 7523

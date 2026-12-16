@@ -1,7 +1,7 @@
 """The refrigerant saturation-temperature fit for the integration (hw/refrigerant.py), from CoolProp (REFPROP-grade
 equations of state, IIR reference state). Only what the integration needs at runtime is generated: the saturation
 temperature by ln(p / MPa) (the maps manifest carries it to the water-sensor check). The model build computes every
-refrigerant state with CoolProp itself (simple/props.py); the other fits were removed on 13 Dec 2026.
+refrigerant state with CoolProp itself (cycle_model/props.py); the other fits were removed on 13 Dec 2026.
 
     python -m tools.modelbuild.refrigerant_props <series> --name X [--fluids R290,R32] [--yaml]   (CI: pip install CoolProp numpy)
 

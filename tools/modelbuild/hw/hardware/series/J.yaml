@@ -110,7 +110,7 @@ constants:
   rated_volumetric_efficiency:
     value: 0.88
     source: "Panasonic Industry model page 9KD240XBD21: 6855 W cooling, 2515 W input at P-JIS (evaporating 7, condensing 55, suction 18, liquid 55 C, 57.5 rps; condition table: Panasonic rotary compressor catalogue 2020); mass flow = capacity / (h_suction - h_liquid) = 31.06 g/s, / (24.0 cm3 x 57.5 rps x 25.51 kg/m3) = 0.882 (R32 tables, Climalife). Was 0.857 (variant XCA21 with suction 15 C, the P-JIS-A condition; 13 Dec 2026)"
-# The compressor datasheet point the Simple model fit anchors to (--w-datasheet): its capacity and input at one rated
+# The compressor datasheet point the Cycle model fit anchors to (--w-datasheet): its capacity and input at one rated
 # condition and speed. A Series without one: the fit has no datasheet anchor.
 compressor_datasheet:
   evaporating_c:

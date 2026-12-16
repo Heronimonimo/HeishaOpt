@@ -1,4 +1,4 @@
-"""The rolling-piston compressor of Molinaroli et al. (2017) as the Simple model's compressor (--comp moli): a cross-check
+"""The rolling-piston compressor of Molinaroli et al. (2017) as the Cycle model's compressor (--comp moli): a cross-check
 of the η_vol / η_is formula, not a candidate model.
 
     L. Molinaroli, C. Joppolo, S. De Antonellis (2017), "A semi-empirical model for hermetic rolling piston
@@ -251,7 +251,7 @@ def residuals(P: Props, c: dict, pe, pc, t_suc, f, t_amb, o) -> list:
             (w_loss + m * (h4 - h_dis) - m * (o['h1'] - h_s) - q_amb) / w_int]
 
 
-# ---- the Simple model's hooks (model.py with OPT['comp'] == 'moli') ----------------------------------------------
+# ---- the Cycle model's hooks (model.py with OPT['comp'] == 'moli') ----------------------------------------------
 
 def _point(par, v9, te, tc, f, ta, sh, key=None):
     P = props(v9.SERIES_FLUID, BACKEND)

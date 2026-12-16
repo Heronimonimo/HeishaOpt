@@ -1,5 +1,5 @@
 # Round SVKW (13 Dec 2026, owner): no fits. The table electricity error of existing sets weighted by the EN 14825
-# average climate (simple.model --score-only: climate_scores, hour- and energy-weighted, per Model and pooled, KEYMARK /
+# average climate (cycle_model.model --score-only: climate_scores, hour- and energy-weighted, per Model and pooled, KEYMARK /
 # Panasonic / all), next to the plain MAPE; each set is scored on its own models and options (the file's opt) and the
 # plain score is checked against the stored one (reproduces).
 round: "SVKW"
@@ -9,7 +9,7 @@ rows: 0
 outer: 1
 jobs:
   - name: "SVKW-svk1_j_A"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"
@@ -17,7 +17,7 @@ jobs:
     flags: "--score-only tools/modelbuild/studies/params/svk1_j_A.json"
     extra: ""
   - name: "SVKW-svk1_l_A"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"
@@ -25,7 +25,7 @@ jobs:
     flags: "--score-only tools/modelbuild/studies/params/svk1_l_A.json"
     extra: ""
   - name: "SVKW-svk2_j_A"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"
@@ -33,7 +33,7 @@ jobs:
     flags: "--score-only tools/modelbuild/studies/params/svk2_j_A.json"
     extra: ""
   - name: "SVKW-svk2_l_A"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"
@@ -41,7 +41,7 @@ jobs:
     flags: "--score-only tools/modelbuild/studies/params/svk2_l_A.json"
     extra: ""
   - name: "SVKW-svk3_j_A"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"
@@ -49,7 +49,7 @@ jobs:
     flags: "--score-only tools/modelbuild/studies/params/svk3_j_A.json"
     extra: ""
   - name: "SVKW-svk3_l_A"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"
@@ -57,7 +57,7 @@ jobs:
     flags: "--score-only tools/modelbuild/studies/params/svk3_l_A.json"
     extra: ""
   - name: "SVKW-sva19_kmA"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"
@@ -65,7 +65,7 @@ jobs:
     flags: "--score-only tools/modelbuild/studies/params/sva19_kmA.json"
     extra: ""
   - name: "SVKW-svl4_l_cv1_kmB"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"

@@ -121,7 +121,7 @@ jobs:
     flags: "--params tools/modelbuild/studies/params/svp3_l_d.json --model WDG05LE5 --unit-models 644:WDG05LE5,648:WDG05LE5,405:WDG07LE5,672:WDG09LE5,936:WDG09LE5 --air wx --start-opts S0 --full-slots --trends"
     extra: ""
   - name: "SVP3V-ds-svp2_j_3"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"
@@ -129,7 +129,7 @@ jobs:
     flags: "--score-only tools/modelbuild/studies/params/svp2_j_3.json"
     extra: ""
   - name: "SVP3V-ds-svk3_j_A"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"
@@ -137,7 +137,7 @@ jobs:
     flags: "--score-only tools/modelbuild/studies/params/svk3_j_A.json"
     extra: ""
   - name: "SVP3V-ds-svp1_j_7a_kcu_rho"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"

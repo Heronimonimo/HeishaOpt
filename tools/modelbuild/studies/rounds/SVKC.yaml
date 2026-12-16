@@ -8,7 +8,7 @@ rows: 0
 outer: 1
 jobs:
   - name: "SVKC-svk3_j_A-fit"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"
@@ -16,7 +16,7 @@ jobs:
     flags: "--score-only tools/modelbuild/studies/params/svk3_j_A.json"
     extra: ""
   - name: "SVKC-svk3_j_A-clean"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"
@@ -24,7 +24,7 @@ jobs:
     flags: "--score-only tools/modelbuild/studies/params/svk3_j_A.json --score-opt pan_nofrost=1"
     extra: ""
   - name: "SVKC-svk7_j_7a_kcu_rho-fit"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"
@@ -32,7 +32,7 @@ jobs:
     flags: "--score-only tools/modelbuild/studies/params/svk7_j_7a_kcu_rho.json"
     extra: ""
   - name: "SVKC-svk7_j_7a_kcu_rho-clean"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"
@@ -40,7 +40,7 @@ jobs:
     flags: "--score-only tools/modelbuild/studies/params/svk7_j_7a_kcu_rho.json --score-opt pan_nofrost=1"
     extra: ""
   - name: "SVKC-svk6_j_1a_kcu-fit"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"
@@ -48,7 +48,7 @@ jobs:
     flags: "--score-only tools/modelbuild/studies/params/svk6_j_1a_kcu.json"
     extra: ""
   - name: "SVKC-svk6_j_1a_kcu-clean"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"
@@ -56,7 +56,7 @@ jobs:
     flags: "--score-only tools/modelbuild/studies/params/svk6_j_1a_kcu.json --score-opt pan_nofrost=1"
     extra: ""
   - name: "SVKC-svk3_l_A-fit"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"
@@ -64,7 +64,7 @@ jobs:
     flags: "--score-only tools/modelbuild/studies/params/svk3_l_A.json"
     extra: ""
   - name: "SVKC-svk3_l_A-clean"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"
@@ -72,7 +72,7 @@ jobs:
     flags: "--score-only tools/modelbuild/studies/params/svk3_l_A.json --score-opt pan_nofrost=1"
     extra: ""
   - name: "SVKC-svk7_l_7b_kcu_pf-fit"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"
@@ -80,7 +80,7 @@ jobs:
     flags: "--score-only tools/modelbuild/studies/params/svk7_l_7b_kcu_pf.json"
     extra: ""
   - name: "SVKC-svk7_l_7b_kcu_pf-clean"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"
@@ -88,7 +88,7 @@ jobs:
     flags: "--score-only tools/modelbuild/studies/params/svk7_l_7b_kcu_pf.json --score-opt pan_nofrost=1"
     extra: ""
   - name: "SVKC-svk6_l_1a_kcu-fit"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"
@@ -96,7 +96,7 @@ jobs:
     flags: "--score-only tools/modelbuild/studies/params/svk6_l_1a_kcu.json"
     extra: ""
   - name: "SVKC-svk6_l_1a_kcu-clean"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"

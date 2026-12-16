@@ -1,9 +1,9 @@
-"""The Simple-model fit is Series-generic (12 Dec 2026): the Series' hardware comes from its Series file (refrigerant,
+"""The Cycle-model fit is Series-generic (12 Dec 2026): the Series' hardware comes from its Series file (refrigerant,
 displacement, rps per Hz, compressor datasheet, fan curve), per-Model parameters get start values for any Model, the
 fan tie and the reference Model are data, and --base adds one Model to a fitted Series. The J keeps its values."""
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE); sys.path.insert(0, ROOT)
-from tools.modelbuild.simple import model as M, cycle as C, fan_curve as F
+from tools.modelbuild.cycle_model import model as M, cycle as C, fan_curve as F
 from tools.modelbuild import check_model as CM
 
 J = ["MDC05J3E5", "MDC07J3E5", "MDC09J3E5"]
@@ -69,7 +69,7 @@ for bad in ({"ks"}, set()):
 import json, shutil, tempfile
 from tools.modelbuild import current as CUR
 _P, _sets = CM.PARAMS, CUR.sets
-CM.PARAMS = tempfile.mkdtemp(dir=os.path.join(ROOT, "tools/modelbuild/simple"))
+CM.PARAMS = tempfile.mkdtemp(dir=os.path.join(ROOT, "tools/modelbuild/cycle_model"))
 shutil.copy(os.path.join(_P, "sva19_kmA.json"), CM.PARAMS)
 CUR.sets = lambda name=None: {"J": os.path.join(CM.PARAMS, "sva19_kmA.json")}
 try:
@@ -78,7 +78,7 @@ finally:
     shutil.rmtree(CM.PARAMS)
     CM.PARAMS = _P
 assert case == "new Series" and '--models WDG05LE5,WDG07LE5,WDG09LE5' in body and 'round: "SVX"' in body and "--base" not in body
-tmp = tempfile.mkdtemp(dir=os.path.join(ROOT, "tools/modelbuild/simple"))    # a J set without the 9J: one Model added
+tmp = tempfile.mkdtemp(dir=os.path.join(ROOT, "tools/modelbuild/cycle_model"))    # a J set without the 9J: one Model added
 try:
     d = json.load(open(os.path.join(CM.PARAMS, "sva19_kmA.json")))
     d["models"] = ["MDC05J3E5", "MDC07J3E5"]
@@ -87,7 +87,7 @@ try:
     CUR.sets = lambda name=None: {"J": os.path.join(tmp, "sva19_kmA.json")}
     assert [r for r in CM.check("MDC09J3E5") if r[0] == "fitted"][0][2].startswith("add Model")
     case, body = CM.fit_plan("MDC09J3E5", "SVX9")
-    assert case == "add Model" and "--base tools/modelbuild/simple/" in body and "/sva19_kmA.json" in body, body
+    assert case == "add Model" and "--base tools/modelbuild/cycle_model/" in body and "/sva19_kmA.json" in body, body
     assert "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 " in body and "--km-fix" in body and "--model-fan" in body
     assert "--fan-tie" not in body
 finally:
@@ -95,7 +95,7 @@ finally:
     CM.PARAMS, CUR.sets = _P, _sets
 # a set of the current round points back to the study it came from (its flags)
 assert CM._study_of("tools/modelbuild/rounds/R0/params/K3.json") == "tools/modelbuild/studies/params/nh1_k3.json"
-print("simple series-generic fit ok")
+print("cycle model series-generic fit ok")
 
 # ---- the L fan curve (Series file) and the per-Model air flow (--model-airflow)
 M.apply_series("L")
@@ -192,7 +192,7 @@ assert abs(_un[1](_th)["kleak"] - _cap) < 1e-12 and 0.02 < _cap < 0.04, _cap
 _vc = M.vol_eff_check(_pj)
 assert abs(_vc["ratio"] - 6.75) < 0.02 and 0.76 < _vc["model"][30.0] < 0.81 and not _vc["in_band"], _vc
 # the refrigerant states (CoolProp HEOS at grid nodes, linear between them) within 1e-5 of the equation of state
-from tools.modelbuild.simple import props as PX
+from tools.modelbuild.cycle_model import props as PX
 for _te, _tc, _tl in ((-7.03, 41.37, 33.2), (2.51, 55.08, 49.9), (-21.9, 30.2, 24.0)):
     _g = (PX.psat(_tc), PX.suction(_te, 5.0), PX.dh_is(_te, 5.0, _tc), PX.h_liq(_tc, _tl))
     _x = (PX._psat(_tc), PX._suction(_te, 5.0), PX._dh_is(_te, 5.0, _tc), PX._h_liq(_tc, _tl))

@@ -1,4 +1,4 @@
-"""The Simple model (ADR-0008, ADR-0009): the physical heat pump model the model build fits per Series on the
+"""The Cycle model (ADR-0008, ADR-0009): the physical heat pump model the model build fits per Series on the
 Model files' table points and solves into the Unit maps (build_maps.py).
 
   cycle.py          the closed-form R32 cycle (evaporator from moist air, condenser, compressor) and its fit (v9)

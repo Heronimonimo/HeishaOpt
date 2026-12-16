@@ -23,7 +23,7 @@ rows: 0
 outer: 1
 jobs:
   - name: "NH1-J"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [0]
     interval: 60
     python: "3.12"
@@ -31,7 +31,7 @@ jobs:
     flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-tie 1.0 --km-fix --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --cv-range 0.01,0.045 --defrost-heat --fix fw=3,d=0.2045 --free ks,r0 --sources all --max-steps file --no-max-penalty"
     extra: ""
   - name: "NH1-L"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [0]
     interval: 60
     python: "3.12"
@@ -39,7 +39,7 @@ jobs:
     flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --cv-range 0.01,0.045 --defrost-heat --fix fw=3,d=0.230 --free ks,r0 --sources all --max-steps file --no-max-penalty"
     extra: ""
   - name: "NH1-TC"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [0]
     interval: 60
     python: "3.12"
@@ -47,7 +47,7 @@ jobs:
     flags: "--models MXC12J9E8,MXC09J3E8,MXC09J3E5,MXC12J6E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --cv-range 0.01,0.045 --defrost-heat --skip-low-maxhz --sources keymark --no-max-ceiling --no-max-penalty --fix fw=3,d=0.2045 --free ks,r0"
     extra: ""
   - name: "NH1-TC16"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [0]
     interval: 60
     python: "3.12"
@@ -55,7 +55,7 @@ jobs:
     flags: "--models MXC16J9E8 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --cv-range 0.01,0.045 --defrost-heat --skip-low-maxhz --no-max-ceiling --no-max-penalty --sources keymark --fix fw=3,d=0.2045 --free ks,r0"
     extra: ""
   - name: "NH1-JS"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [0]
     interval: 60
     python: "3.12"
@@ -63,7 +63,7 @@ jobs:
     flags: "--models UD09JE5,UD07JE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --cv-range 0.01,0.045 --defrost-heat --skip-low-maxhz --no-max-ceiling --no-max-penalty --sources all --fix fw=3,d=0.2045 --free ks,r0,kw,t0 --pin-max below --fit-max-models UD09JE5,UD07JE5"
     extra: ""
   - name: "NH1-JS5"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [0]
     interval: 60
     python: "3.12"
@@ -71,7 +71,7 @@ jobs:
     flags: "--models UD05JE5,UD03JE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --cv-range 0.01,0.045 --defrost-heat --skip-low-maxhz --no-max-ceiling --no-max-penalty --sources all --fix fw=3,d=0.2045 --free ks,r0,kw,t0 --pin-max below --fit-max-models UD05JE5,UD03JE5"
     extra: ""
   - name: "NH1-K"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [0]
     interval: 60
     python: "3.12"
@@ -79,7 +79,7 @@ jobs:
     flags: "--models UDZ07KE5,UDZ05KE5,UDZ09KE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --cv-range 0.01,0.045 --defrost-heat --skip-low-maxhz --no-max-ceiling --no-max-penalty --sources all --fix fw=3,d=0.2045 --free ks,r0,kw,t0 --pin-max below --fit-max-models UDZ07KE5,UDZ05KE5,UDZ09KE5"
     extra: ""
   - name: "NH1-K3"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [0]
     interval: 60
     python: "3.12"

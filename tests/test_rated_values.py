@@ -1,4 +1,4 @@
-"""The EN 14511 rated points the fit uses (simple.model.rated_values / load_points): read from the loaded Model's KEYMARK
+"""The EN 14511 rated points the fit uses (cycle_model.model.rated_values / load_points): read from the loaded Model's KEYMARK
 source (hw/keymark_data.py, from the CSV), not from the Model file's text. Since ADR-0011 moved the table points out
 of the Model files, a regex on the file found nothing: no nominal capacity, no rated Panasonic cells, no Panasonic
 cell pinned at the maximum and every KEYMARK point's return at outlet - 5 K. Frozen per Model of J, L and K with
@@ -9,7 +9,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-from tools.modelbuild.simple import model as SM          # noqa: E402
+from tools.modelbuild.cycle_model import model as SM          # noqa: E402
 from tools.modelbuild.unit_pages import data as D        # noqa: E402
 
 # Model: (R0 set, nominal kW, {water: (rated heat, rated elec)}, points, rated cells, pinned at the maximum,

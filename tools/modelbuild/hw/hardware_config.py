@@ -23,7 +23,7 @@ import re
 from . import refrigerant as RF
 from .config import ConfigError, load as _load
 
-# the names a Series or Model file may use under constants and own_fit (the retired Cycle model's parameters,
+# the names a Series or Model file may use under constants and own_fit (the parameters of the first cycle model (v9), retired,
 # kept as the hardware files' vocabulary)
 CONSTANT_NAMES = frozenset({
     "antifreeze_heater_kw",

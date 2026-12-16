@@ -14,7 +14,7 @@ import argparse
 import json
 
 from . import build_maps as B
-from .simple import model as M
+from .cycle_model import model as M
 
 CAP_SHARE = 0.95               # a cell at or above this share of the nominal capacity is capped, not at the maximum
 LOW_WATER_C = 35.0             # °C: the cells up to this outlet give the unthrottled maximum

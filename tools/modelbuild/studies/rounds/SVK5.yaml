@@ -8,7 +8,7 @@ rows: 0
 outer: 1
 jobs:
   - name: "SVK5-J-5a-khr-r0k"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"
@@ -16,7 +16,7 @@ jobs:
     flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 0 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --fan-tie 1.0 --cv-range 0.01,0.045 --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --fix fw=3,hzs=1,ks=0,khr=0.1,r0k=0.3 --free r0 --sources keymark-only --km-fix --no-max-ceiling --no-max-penalty"
     extra: ""
   - name: "SVK5-J-5b-khr-r0k-voleff"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"
@@ -24,7 +24,7 @@ jobs:
     flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 0 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --fan-tie 1.0 --cv-range 0.01,0.045 --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --fix fw=3,hzs=1,ks=0,khr=0.1,r0k=0.3 --free r0 --sources keymark-only --km-fix --no-max-ceiling --no-max-penalty --w-voleff 10"
     extra: ""
   - name: "SVK5-J-5c-khr-voleff"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"
@@ -32,7 +32,7 @@ jobs:
     flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 0 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --fan-tie 1.0 --cv-range 0.01,0.045 --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --fix fw=3,hzs=1,ks=0,khr=0.1 --free r0 --sources keymark-only --km-fix --no-max-ceiling --no-max-penalty --w-voleff 10"
     extra: ""
   - name: "SVK5-J-5d-khr-split"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"
@@ -40,7 +40,7 @@ jobs:
     flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 0 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --fan-tie 1.0 --cv-range 0.01,0.045 --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --fix fw=3,hzs=1,ks=0,khr=0.1 --free r0,split --sources keymark-only --km-fix --no-max-ceiling --no-max-penalty"
     extra: ""
   - name: "SVK5-L-5a-khr-r0k"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"

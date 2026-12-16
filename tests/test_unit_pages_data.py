@@ -34,8 +34,8 @@ again, _ = D.scores(["round:R0"], series=["K3", "TC16"], models=["UDZ03KE5", "MX
 assert again == rows and time.time() - t1 < 1.0
 assert D.score_set(r0["sets"]["K3"], cache_dir=tmp)["cached"]
 
-# the same numbers as the build's summarize (simple.model --score-only) for K3: per Model all points, weighted
-from tools.modelbuild.simple import model as SM
+# the same numbers as the build's summarize (cycle_model.model --score-only) for K3: per Model all points, weighted
+from tools.modelbuild.cycle_model import model as SM
 p = r0["sets"]["K3"]; sd = json.load(open(p, encoding="utf-8"))
 SM.apply_series("K3"); SM.OPT.clear(); SM.OPT.update(D._score_opt(sd))
 s = SM.summarize(SM.load_params(p), SM.load_points(sd["models"]), sd.get("xref", 5.0))

@@ -1,9 +1,9 @@
-"""The Molinaroli et al. (2017) rolling-piston compressor (simple/molinaroli.py, --comp moli) is a CI cross-check
+"""The Molinaroli et al. (2017) rolling-piston compressor (cycle_model/molinaroli.py, --comp moli) is a CI cross-check
 behind a flag: the default cycle is unchanged, and the compressor solve closes the paper's five equations (CoolProp's
 equation of state; the Tests job installs CoolProp)."""
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE); sys.path.insert(0, ROOT)
-from tools.modelbuild.simple import model as M, cycle as C, molinaroli as MO
+from tools.modelbuild.cycle_model import model as M, cycle as C, molinaroli as MO
 
 M.apply_series("J")
 par = {"cv": 0.03, "e0": 0.7, "e1": 0.2, "sh": 5.0}
@@ -27,7 +27,7 @@ for mad in (86.1, 1.0):
 c = MO.scaled({}, C.V)                                 # compressor B by displacement (24 / 16.11 cm3 for the J)
 assert abs(c["ua_suc"] - 16.05 * 24 / 16.11) < 1e-9 and abs(c["a_dis"] - 86.1e-6 * 24 / 16.11) < 1e-15
 
-# ---- through the Simple model's cycle with --comp moli, and back
+# ---- through the Cycle model's cycle with --comp moli, and back
 M.OPT["comp"] = "moli"
 q, p = M.cycle(par, -5.0, 40.0, 50.0, None, 2.0)
 assert q > 0 and p > 0 and q / p > 1.5

@@ -3,7 +3,7 @@
     tools/modelbuild/config/current_round.yaml   the round the owner accepted: round, variant, date, why
     tools/modelbuild/rounds/<ROUND>/round.yaml   one Fit round: its parameter sets (one per Series), each with
                                                  where it came from, and its fitted maxima
-    tools/modelbuild/rounds/<ROUND>/params/      the round's parameter sets (<SERIES>.json, as simple/model.py
+    tools/modelbuild/rounds/<ROUND>/params/      the round's parameter sets (<SERIES>.json, as cycle_model/model.py
                                                  writes them)
     tools/modelbuild/studies/                    partial and experimental fits (the rounds and sets before
                                                  ADR-0011): never current, never the source of a map

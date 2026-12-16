@@ -8,7 +8,7 @@ rows: 0
 outer: 1
 jobs:
   - name: "SVM1L-PROP"
-    module: "simple.prop_check"
+    module: "cycle_model.prop_check"
     units: [644]
     interval: 60
     python: "3.12"
@@ -16,7 +16,7 @@ jobs:
     flags: "--sets tools/modelbuild/studies/params/svk8_l_1a_kcu.json,tools/modelbuild/studies/params/svk3_l_A.json"
     extra: ""
   - name: "SVM1L-svk8_l_1a_kcu-exact"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"
@@ -24,7 +24,7 @@ jobs:
     flags: "--score-only tools/modelbuild/studies/params/svk8_l_1a_kcu.json --score-opt props=exact"
     extra: ""
   - name: "SVM1L-svk3_l_A-exact"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"

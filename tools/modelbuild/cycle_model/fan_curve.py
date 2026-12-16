@@ -1,4 +1,4 @@
-"""The Series' fan curve rpm(f) for the Simple model (model.py): one shared curve over the compressor frequency
+"""The Series' fan curve rpm(f) for the Cycle model (model.py): one shared curve over the compressor frequency
 (the J's three rated points: 520 / 560 / 670 rpm at about 33 / 47 / 60 Hz; a Series file's fan_curve replaces it), and
 the score grouping helper. The v9b/v9c study fits that lived here (polynomial properties) were removed on 13 Dec 2026.
 """

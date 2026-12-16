@@ -16,7 +16,7 @@ rows: 0
 outer: 1
 jobs:
   - name: "NS1-JS-A"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"
@@ -24,7 +24,7 @@ jobs:
     flags: "--models UD09JE5,UD07JE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --no-max-ceiling --no-max-penalty --cv-range 0.01,0.045 --sources keymark --fix fw=3,hzs=1 --free ks,r0"
     extra: ""
   - name: "NS1-JS-B"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"
@@ -32,7 +32,7 @@ jobs:
     flags: "--models UD09JE5,UD07JE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --no-max-ceiling --no-max-penalty --cv-range 0.01,0.045 --sources keymark --fix fw=3 --free ks,r0,hzs"
     extra: ""
   - name: "NS1-JS5-A"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"
@@ -40,7 +40,7 @@ jobs:
     flags: "--models UD05JE5,UD03JE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --no-max-ceiling --no-max-penalty --cv-range 0.01,0.045 --sources keymark --fix fw=3,hzs=1 --free ks,r0"
     extra: ""
   - name: "NS1-JS5-B"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"
@@ -48,7 +48,7 @@ jobs:
     flags: "--models UD05JE5,UD03JE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --no-max-ceiling --no-max-penalty --cv-range 0.01,0.045 --sources keymark --fix fw=3 --free ks,r0,hzs"
     extra: ""
   - name: "NS1-TC16-A"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"
@@ -56,7 +56,7 @@ jobs:
     flags: "--models MXC16J9E8 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --no-max-ceiling --no-max-penalty --cv-range 0.01,0.045 --sources keymark --fix fw=3,hzs=1 --free ks,r0"
     extra: ""
   - name: "NS1-TC16-B"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"
@@ -64,7 +64,7 @@ jobs:
     flags: "--models MXC16J9E8 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --no-max-ceiling --no-max-penalty --cv-range 0.01,0.045 --sources keymark --fix fw=3 --free ks,r0,hzs"
     extra: ""
   - name: "NS1-K-A"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"
@@ -72,7 +72,7 @@ jobs:
     flags: "--models UDZ07KE5,UDZ05KE5,UDZ09KE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --no-max-ceiling --no-max-penalty --cv-range 0.01,0.045 --sources keymark --fix fw=3,hzs=1 --free ks,r0"
     extra: ""
   - name: "NS1-K-B"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"
@@ -80,7 +80,7 @@ jobs:
     flags: "--models UDZ07KE5,UDZ05KE5,UDZ09KE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --no-max-ceiling --no-max-penalty --cv-range 0.01,0.045 --sources keymark --fix fw=3 --free ks,r0,hzs"
     extra: ""
   - name: "NS1-K3-A"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"

@@ -10,7 +10,7 @@ rows: 0
 outer: 1
 jobs:
   - name: "SVM2-PROP"
-    module: "simple.prop_check"
+    module: "cycle_model.prop_check"
     units: [644]
     interval: 60
     python: "3.12"
@@ -18,7 +18,7 @@ jobs:
     flags: "--sets tools/modelbuild/studies/params/svk7_j_7a_kcu_rho.json,tools/modelbuild/studies/params/svk6_j_1a_kcu.json,tools/modelbuild/studies/params/svk3_j_A.json,tools/modelbuild/studies/params/svk8_l_1a_kcu.json,tools/modelbuild/studies/params/svk3_l_A.json"
     extra: ""
   - name: "SVM2-L-moli-a-adis-free"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"
@@ -26,7 +26,7 @@ jobs:
     flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 0 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.01,0.045 --dedupe --sc-mode ret --iter 4000 --starts 2 --defrost-form ramp --fix fw=3,hzs=1 --free mat,mal,mwl,mvic,mad --sources keymark-only --no-max-ceiling --no-max-penalty --comp moli"
     extra: ""
   - name: "SVM2-L-moli-b-adis-86"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"

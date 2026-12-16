@@ -8,7 +8,7 @@ rows: 0
 outer: 1
 jobs:
   - name: "SVK8-L-1a-kcu-nor0k"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"

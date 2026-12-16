@@ -22,6 +22,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Changed
 
+- Model build: the **Simple model is now called the Cycle model** (owner, 16 Dec 2026; the first cycle model, v9, was never released). The package moves from `tools/modelbuild/simple/` to `tools/modelbuild/cycle_model/`: run `python -m tools.modelbuild.cycle_model.model` (and `cycle_model.defrost_eplus`); rounds that name `simple.model` still resolve. Nothing changes in the fit or the maps.
 - **Panel: graph axes** show the decimals their tick step needs on every axis (the room temperature 22.5, 22, 21.5 instead of 23, 22, 22), the prices included.
 - **Panel: light / dark button** next to the Mode in the bar: the panel follows Home Assistant's light or dark theme until you click it; the choice is kept in this browser only, and clicking back to Home Assistant's own scheme follows it again. The demo opens in dark; its own bar keeps only the title and the hint (the light / dark and phone-width buttons are gone), and the docs screenshot is cut from the panel itself, whatever the bar's height.
 - **Panel: pump graph:** *What it learned* shows **Pump: flow against power**: the pump calibration's points (coloured by duty) and its fitted curve, the hours the pump ran with the compressor off, and a pointer to *Calibrate the pump* when there is no calibration yet; `sensor.wpo_pump` gains `curve_line` (the fitted curve as flow and power pairs) and `aux_w`.

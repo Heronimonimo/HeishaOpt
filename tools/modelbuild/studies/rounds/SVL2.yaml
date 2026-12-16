@@ -1,5 +1,5 @@
-# Round SVL2: the Simple-model fit made Series-generic (12 Dec 2026). Two parts in one run:
-# - the J check: SVA19-kmA / -kmB again, flags unchanged; their parameters must equal simple/params/sva19_kmA.json /
+# Round SVL2: the Cycle-model fit made Series-generic (12 Dec 2026). Two parts in one run:
+# - the J check: SVA19-kmA / -kmB again, flags unchanged; their parameters must equal cycle_model/params/sva19_kmA.json /
 #   sva19_kmB.json (within 1e-9): the J reads its refrigerant, displacement, rps per Hz and datasheet from series/J.yaml now;
 # - the L fit as SVL1 (A: defrost level free; B: plus the EN 14511 A2/W35 declarations) with the L's own refrigerant
 #   (R290), displacement (42 cm3), hzs fitted from 1.0, no datasheet anchor (series/L.yaml has none) and fan-scale starts
@@ -11,7 +11,7 @@ rows: 0
 outer: 1
 jobs:
   - name: "SVL2-J-kmA"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"
@@ -19,7 +19,7 @@ jobs:
     flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --fan-tie 1.0 --cv-range 0.02,0.05 --dedupe --sc-mode ret --pin-max below --max-steps file --pin-max-models MDC05J3E5 --iter 4000 --starts 3 --defrost-form ramp --fix fw=3 --free hzs,ks,pfac --sources keymark --km-fix"
     extra: ""
   - name: "SVL2-J-kmB"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"
@@ -27,7 +27,7 @@ jobs:
     flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --fan-tie 1.0 --cv-range 0.02,0.05 --dedupe --sc-mode ret --pin-max below --max-steps file --pin-max-models MDC05J3E5 --iter 4000 --starts 3 --defrost-form ramp --fix fw=3 --free hzs,ks,pfac --sources keymark --km-fix --cert --cert-nofrost"
     extra: ""
   - name: "SVL2-kmA"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"
@@ -35,7 +35,7 @@ jobs:
     flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.02,0.05 --dedupe --sc-mode ret --pin-max below --max-steps file --iter 4000 --starts 3 --defrost-form ramp --fix fw=3 --free hzs,ks,pfac --sources keymark"
     extra: ""
   - name: "SVL2-kmB"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"

@@ -1,4 +1,4 @@
-"""The Simple model as the build uses it (v9d): v9c with switches, for a grid of variants in one round.
+"""The Cycle model as the build uses it (v9d): v9c with switches, for a grid of variants in one round.
 
 The R32 cycle of v9/v9b/v9c (see their docstrings) with every option a flag, stored in the parameter set so one
 function (power) evaluates any variant:
@@ -1490,7 +1490,7 @@ def main():
     os.makedirs('models', exist_ok=True)
     json.dump(doc, open(f'models/{a.name}.json', 'w'), indent=1)
     s = doc['scores']
-    lines = [f"# {a.name}: simple v9d on {', '.join(models)} (free {', '.join(sorted(free)) or '-'})", '',
+    lines = [f"# {a.name}: Cycle model (v9d) on {', '.join(models)} (free {', '.join(sorted(free)) or '-'})", '',
              'params: ' + ', '.join(f'{k}={v:.4g}' if isinstance(v, (int, float)) else f'{k}={v}' for k, v in par.items()),
              'table electricity n/MAPE/bias: ' + '  '.join(f"{k} {v['n']}/{v['mape']}/{v['bias']:+}"
                                                            for k, v in sorted(s.items()) if v),

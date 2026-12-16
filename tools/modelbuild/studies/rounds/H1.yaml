@@ -22,7 +22,7 @@ rows: 0
 outer: 1
 jobs:
   - name: "H1-HS12"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [0]
     interval: 60
     python: "3.12"
@@ -30,7 +30,7 @@ jobs:
     flags: "--models UD12HE5,UD12HE8,UD16HE5,UD16HE8 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --cv-range 0.01,0.045 --defrost-heat --skip-low-maxhz --no-max-ceiling --no-max-penalty --fix fw=3,d=0.2045 --sources keymark --free ks,r0"
     extra: ""
   - name: "H1-TCH"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [0]
     interval: 60
     python: "3.12"
@@ -38,7 +38,7 @@ jobs:
     flags: "--models MXC09H3E8,MXC12H9E8 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --cv-range 0.01,0.045 --defrost-heat --skip-low-maxhz --no-max-ceiling --no-max-penalty --fix fw=3,d=0.2045 --sources keymark --free ks,r0"
     extra: ""
   - name: "H1-TCHS"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [0]
     interval: 60
     python: "3.12"
@@ -46,7 +46,7 @@ jobs:
     flags: "--models UX09HE5,UX09HE8,UX12HE5,UX12HE8,UQ09HE8,UQ12HE8 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --cv-range 0.01,0.045 --defrost-heat --skip-low-maxhz --no-max-ceiling --no-max-penalty --fix fw=3,d=0.2045 --sources keymark --free ks,r0"
     extra: ""
   - name: "H1-TCHS16"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [0]
     interval: 60
     python: "3.12"

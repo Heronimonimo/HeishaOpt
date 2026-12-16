@@ -10,7 +10,7 @@ rows: 0
 outer: 1
 jobs:
   - name: "SVL5-fan-kmA"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"
@@ -18,7 +18,7 @@ jobs:
     flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.01,0.05 --dedupe --sc-mode ret --pin-max below --max-steps file --iter 4000 --starts 3 --defrost-form ramp --fix fw=3 --free hzs,ks,pfac,fan_sc --sources keymark"
     extra: ""
   - name: "SVL5-fan-kmB"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"
@@ -26,7 +26,7 @@ jobs:
     flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.01,0.05 --dedupe --sc-mode ret --pin-max below --max-steps file --iter 4000 --starts 3 --defrost-form ramp --fix fw=3 --free hzs,ks,pfac,fan_sc --sources keymark --cert --cert-nofrost"
     extra: ""
   - name: "SVL5-sh-kmA"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"
@@ -34,7 +34,7 @@ jobs:
     flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.01,0.05 --dedupe --sc-mode ret --pin-max below --max-steps file --iter 4000 --starts 3 --defrost-form ramp --fix fw=3 --free hzs,ks,pfac,sh --sources keymark"
     extra: ""
   - name: "SVL5-sh-kmB"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"
@@ -42,7 +42,7 @@ jobs:
     flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.01,0.05 --dedupe --sc-mode ret --pin-max below --max-steps file --iter 4000 --starts 3 --defrost-form ramp --fix fw=3 --free hzs,ks,pfac,sh --sources keymark --cert --cert-nofrost"
     extra: ""
   - name: "SVL5-b-kmA"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"
@@ -50,7 +50,7 @@ jobs:
     flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.01,0.05 --dedupe --sc-mode ret --pin-max below --max-steps file --iter 4000 --starts 3 --defrost-form ramp --fix fw=3 --free hzs,ks,pfac,b --sources keymark"
     extra: ""
   - name: "SVL5-b-kmB"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"
@@ -58,7 +58,7 @@ jobs:
     flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.01,0.05 --dedupe --sc-mode ret --pin-max below --max-steps file --iter 4000 --starts 3 --defrost-form ramp --fix fw=3 --free hzs,ks,pfac,b --sources keymark --cert --cert-nofrost"
     extra: ""
   - name: "SVL5-all-kmA"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"
@@ -66,7 +66,7 @@ jobs:
     flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.01,0.05 --dedupe --sc-mode ret --pin-max below --max-steps file --iter 4000 --starts 3 --defrost-form ramp --fix fw=3 --free hzs,ks,pfac,fan_sc,sh,b --sources keymark"
     extra: ""
   - name: "SVL5-all-kmB"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"
@@ -74,7 +74,7 @@ jobs:
     flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 5 --skip-low-maxhz --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --cv-range 0.01,0.05 --dedupe --sc-mode ret --pin-max below --max-steps file --iter 4000 --starts 3 --defrost-form ramp --fix fw=3 --free hzs,ks,pfac,fan_sc,sh,b --sources keymark --cert --cert-nofrost"
     extra: ""
   - name: "SVL5-J-m7-all-kmB"
-    module: "simple.model"
+    module: "cycle_model.model"
     units: [644]
     interval: 60
     python: "3.12"

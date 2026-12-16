@@ -34,8 +34,8 @@ Model"). A CI run is a round: `tools/modelbuild/studies/rounds/<name>.yaml` (onl
 maps round is a `maps:` block), selected by `config/run.yaml` (a push to `dev` that changes it runs it) or by a manual
 run of `.github/workflows/modelbuild.yml` with `round`. Check a round locally with `python -m tools.modelbuild.rounds
 <name>`, a Model with `python -m tools.modelbuild.check_model <code>`. A manual run with `publish_run: <run id>`
-publishes that run's maps to the orphan branch `maps` and opens the manifest pull request into `dev`. The Simple model
-is `tools/modelbuild/simple/`; ask the owner before starting any build or publish run.
+publishes that run's maps to the orphan branch `maps` and opens the manifest pull request into `dev`. The Cycle model
+is `tools/modelbuild/cycle_model/`; ask the owner before starting any build or publish run.
 The current fit is one Fit round (ADR-0011): `config/current_round.yaml` names it, `rounds/<ROUND>/` holds its
 parameter sets and fitted maxima (`python -m tools.modelbuild.current`); the rounds and sets before it are studies
 (`tools/modelbuild/studies/`), never current.

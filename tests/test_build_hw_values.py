@@ -4,10 +4,10 @@ KEYMARK corrections and the electronics level; no hardware dictionaries in the b
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE); sys.path.insert(0, ROOT)
 from tools.modelbuild import build_maps as B
-from tools.modelbuild.simple import model as M
+from tools.modelbuild.cycle_model import model as M
 
 for name in ("PMAX", "COOL", "COOL_FAN", "ILIM_A", "CERT_A2W35", "KM_FIX"):
-    assert not hasattr(M, name), f"simple.model.{name}: a hardware table in code (move it to the Model file)"
+    assert not hasattr(M, name), f"cycle_model.model.{name}: a hardware table in code (move it to the Model file)"
 assert not hasattr(B, "ELECTRONICS_KW")
 assert [M.current_limit_a(m) for m in ("MDC05J3E5", "MDC07J3E5", "MDC09J3E5")] == [11.0, 15.0, 15.0]
 assert M._hv("MDC05J3E5", "max_input_kw") == 2.59 and M.cert_a2w35("MDC09J3E5") == (7.45, 3.13)

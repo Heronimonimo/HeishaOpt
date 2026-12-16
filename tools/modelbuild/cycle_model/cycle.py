@@ -1,4 +1,4 @@
-"""The Simple model's shared parts (model.py): the Series' hardware (use_series), the coil's moist-air surface and
+"""The Cycle model's shared parts (model.py): the Series' hardware (use_series), the coil's moist-air surface and
 frost, the table points and frequency limits of a Model file, Nelder-Mead. The refrigerant cycle is model.py's, with
 CoolProp states (props.py); the old v9 study fit that lived here (polynomial properties) was removed on 13 Dec 2026.
 """
@@ -73,7 +73,7 @@ def series_of(models) -> str:
     return next(iter(found.values()))
 
 
-# ------------------------------------------------------------------------ moist air (same as the simple model)
+# ------------------------------------------------------------------------ moist air (same as the cycle model)
 psat_w = PH.psat
 h_air = PH.h_air
 
