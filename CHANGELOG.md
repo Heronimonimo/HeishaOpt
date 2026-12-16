@@ -26,6 +26,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
     current and pump data are from Panasonic manuals; the minimum is the T-CAPs' (19.5 / 35 Hz), the T-CAP H maximum
     the T-CAP J's by analogy and HS12's from its fit (cold and mid bands), all low confidence. The other H Models
     gain their maximum current.
+  - Every fitted Series file names its current parameter set (`params_set`); `check_model` reports and scores a
+    Model with it instead of the alphabetically first set that includes the Model (an older set for the J, K, K3
+    and T-CAP J), and adds a Model to it (`--base`). `hardware_config.validate()` checks the set exists and covers
+    only the Series' Models.
   - The K3 (WH-UDZ03KE5) has a maximum frequency: no owner reading or manual gives one, so it is fitted as the K's
     (round K3M1): 58.5 / 53 / 37 Hz at outdoor <= -7 / -7..5 / >= 5 C, low confidence; its heating current limit
     (11.0 A), maximum current (12.0 A) and input (2.59 kW) from service manual PAPAMY2306062CE. Its set nh1_k3 is

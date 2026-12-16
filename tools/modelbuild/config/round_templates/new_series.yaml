@@ -5,7 +5,8 @@
 # optional (without: 1.0, no datasheet anchor, the J fan curve). A: defrost level free; B: the
 # Models' EN 14511 A2/W35 declarations added as clean-coil points (--cert --cert-nofrost). Plausible when no parameter
 # sits at a bound and the table electricity MAPE is near the J's (SVA19: all points 7.0 % A, 7.7 % B); then save models/<ROUND>-km*.json
-# as simple/params/<round>_kmA.json / _kmB.json and validate on the public units (validate_oem, as SVA19V).
+# as simple/params/<round>_kmA.json / _kmB.json and validate on the public units (validate_oem, as SVA19V); name the
+# kept one in the Series file's params_set.
 round: "ROUND"
 props: "coolprop"
 note: "ROUND: first Simple-model fit of the SERIES Series (KEYMARK only, A and B)."

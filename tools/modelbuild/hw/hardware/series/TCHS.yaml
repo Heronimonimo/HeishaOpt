@@ -3,6 +3,9 @@
 series: "TCHS"
 name: "Aquarea T-CAP H generation split 9/12 kW (WH-UX09/12HE5/HE8, Super Quiet UQ09/12HE8 outdoor unit), R410A"
 models: ["UX09HE5", "UX12HE5", "UX09HE8", "UX12HE8", "UQ09HE8", "UQ12HE8"]
+params_set:              # the current parameter set (simple/params/<value>.json): a fit round that keeps a new set updates it
+  value: "h2_tchs_t"
+  source: "round H1 (16 Dec 2026): the H generation with KEYMARK, refitted under the maxima"
 refrigerant:
   value: "R410A"
   source: "Panasonic service manual PAPAMY1611081CE / PAPAMY1711064CE / PAPAMY2104016CE"

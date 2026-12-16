@@ -14,7 +14,8 @@ Build (build_maps.py can solve the map):
   operating range  the Series file's operating_range.heating: outdoor_c, outlet_c, flow_lpm (min and max)
   frequency range  frequency_limits rows with min_hz and max_hz (the map's frequency axis)
   table points     Panasonic and/or HP KEYMARK points in the Model file (table_points.py / keymark.py)
-  fitted           a parameter set in simple/params/ whose fit included the Model (its "models")
+  fitted           the Series' current parameter set (its Series file's params_set, simple/params/<name>.json)
+                   includes the Model (its "models"); a Series without params_set: the first set that does
 Ship (map_manifest.py puts it in the integration's manifest, so HeishaOpt steers it):
   max frequency    map_manifest.has_frequency_limits: frequency_max_steps, or max_hz at 3 grid points or more
   HeishaMon name   heishamon_models.yaml (outdoor_code / same_as) or the Model file's heishamon_codes
@@ -47,6 +48,29 @@ def series_codes(series: str) -> list[str]:
     return sorted(c for c, m in _hc().load_models().items() if m.get('series') == series)
 
 
+def current_set(series: str) -> str | None:
+    """The Series' current parameter set (its Series file's params_set: the set the latest round kept), as a path
+    relative to the repository; None when the Series file declares none or the file is not in PARAMS."""
+    s = _hc().load_series().get(series) or {}
+    name = _hc().value(s.get('params_set'))
+    fn = os.path.join(PARAMS, f'{name}.json') if name else None
+    return _rel(fn) if fn and os.path.exists(fn) else None
+
+
+def _set_models(rel: str) -> list[str]:
+    with open(os.path.join(HERE, '..', '..', rel), encoding='utf-8') as f:
+        return list(json.load(f).get('models') or [])
+
+
+def fitted_set(code: str, series: str) -> str | None:
+    """The parameter set a Model is fitted in: its Series' current set when that includes it (None when it does not);
+    without a current set, the first set in PARAMS that includes it."""
+    cur = current_set(series)
+    if cur:
+        return cur if code in _set_models(cur) else None
+    return fitted_codes().get(code)
+
+
 def fitted_codes() -> dict[str, str]:
     """Model code → the parameter file (simple/params/*.json) whose fit included it."""
     out = {}
@@ -62,10 +86,14 @@ def _rel(path: str) -> str:
 
 
 def series_base(series: str, exclude: str | None = None) -> str | None:
-    """The parameter set a new Model of this Series is added to (--base): a simple/params file whose fit covered
-    Models of the Series (other than `exclude`). Preferred: the one a map round builds from, then the one covering the
-    most Models, then the name."""
+    """The parameter set a new Model of this Series is added to (--base): the Series' current set (params_set) when it
+    covers Models of the Series other than `exclude`; else a simple/params file whose fit covered Models of the Series
+    (other than `exclude`). Preferred: the one a map round builds from, then the one covering the most Models, then the
+    name."""
     codes = set(series_codes(series)) - {exclude}
+    cur = current_set(series)
+    if cur and set(_set_models(cur)) & codes:
+        return cur
     used = set()
     for fn in glob.glob(os.path.join(ROUNDS, '*.yaml')):
         r = core.load_module('config').load(fn) or {}
@@ -203,9 +231,10 @@ def check(code: str) -> list[tuple[str, bool, str]]:
     kinds = sorted({x.get('kind') for x in (m.get('table_points') or {}).get('sources') or []})
     out.append(('table points', bool(pts), f'{len(pts)} points ({", ".join(kinds)})' if pts else
                 'add table_points: python -m tools.modelbuild.table_points / python -m tools.modelbuild.keymark'))
-    fit = fitted_codes().get(code)
+    fit = fitted_set(code, sid)
     if fit:
-        out.append(('fitted', True, fit))
+        out.append(('fitted', True, fit if current_set(sid) else
+                    f'{fit} (series/{sid}.yaml declares no params_set: the first set that includes the Model)'))
     else:
         case = 'add Model' if series_base(sid, exclude=code) else 'new Series'
         out.append(('fitted', False, f'{case}: write the round with python -m tools.modelbuild.check_model {code} '

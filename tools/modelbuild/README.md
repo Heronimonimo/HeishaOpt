@@ -63,11 +63,11 @@ By hand instead of step 4: download the artifacts, `python -m tools.modelbuild.p
 4. **Fit**, when no parameter set includes the Model yet. `check_model <code>` says which case applies, and
    `python -m tools.modelbuild.check_model <code> --round <NAME>` prints the round to save as
    `config/rounds/<NAME>.yaml`:
-   - *Add Model* — its Series has a fitted set in `simple/params/`. The round runs `simple.model --base <that set>
+   - *Add Model* — its Series has a current set (the Series file's `params_set`). The round runs `simple.model --base <that set>
      --models <its Models>,<code>` with the set's own flags: every shared Series parameter and the base Models' own
      stay fixed; only the new Model's fan scale (`--model-fan`; start: its rated fan speed / the reference Model's)
      is fitted, on its own table points. The output covers the base Models and the new one: save it as
-     `simple/params/<name>_km*.json`.
+     `simple/params/<name>_km*.json` and name it in the Series file's `params_set`.
    - *New Series* — see "How to add a Series" below.
 
    Then validate (`validate_oem.py`, a round like SVA19V: `--params <set> --model <code> --air wx --start-opts S0
@@ -76,6 +76,11 @@ By hand instead of step 4: download the artifacts, `python -m tools.modelbuild.p
    request is merged the Model is supported: `docs/supported-models.md` shows it.
 
 ## How to add a Series
+
+Every fitted Series names its current parameter set in its Series file: `params_set: {value: <name of
+simple/params/<name>.json>, source: <the round>}`. `check_model` reports a Model as fitted, and scores it, with that
+set (a Model the set does not include is not fitted yet). A round that keeps a new set updates it in the same commit;
+a round that only tries variants or fits the maximum (K3M1) leaves it.
 
 1. **Series file** `hw/hardware/series/<S>.yaml` with, for the fit: `refrigerant` (one of `hw/hardware/refrigerants`),
    `constants.compressor_displacement_m3`, `frequency_grid_outdoor_c` and `operating_range.heating`. Optional:
