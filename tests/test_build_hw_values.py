@@ -52,7 +52,7 @@ print("KEYMARK points cleaned ok")
 
 # the map's electricity is the Map electricity: no Electronics, whatever the Model
 M.apply_series(M.series_of(["WDG05LE5"]))
-B._init(os.path.join(ROOT, "tools/modelbuild/simple/params/svp3_l_a.json"), [])
+B._init(os.path.join(ROOT, "tools/modelbuild/studies/params/svp3_l_a.json"), [])
 import inspect
 q9, e9 = B.point("WDG05LE5", 40.0, 2.0, 30.0, 85.0, 15.0)
 assert q9 > 0 and e9 > 0 and list(inspect.signature(B.point).parameters) == ["model", "hz", "air", "ret", "rh", "lpm"]

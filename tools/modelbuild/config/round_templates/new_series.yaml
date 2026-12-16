@@ -1,12 +1,12 @@
 # Template: the first Simple-model fit of a new Series (check_model fills it in: python -m tools.modelbuild.check_model
-# <code>). Copy to config/rounds/<ROUND>.yaml. Every Model of the Series with table points goes in --models; the
+# <code>). Copy to studies/rounds/<ROUND>.yaml. Every Model of the Series with table points goes in --models; the
 # first is the reference (the fan scale of the others starts at their rated fan speed / its). The Series file needs
 # refrigerant and constants.compressor_displacement_m3; compressor_rps_per_hz, compressor_datasheet and fan_curve are
 # optional (without: 1.0, no datasheet anchor, the J fan curve). A: defrost level free; B: the
 # Models' EN 14511 A2/W35 declarations added as clean-coil points (--cert --cert-nofrost). Plausible when no parameter
 # sits at a bound and the table electricity MAPE is near the J's (SVA19: all points 7.0 % A, 7.7 % B); then save models/<ROUND>-km*.json
-# as simple/params/<round>_kmA.json / _kmB.json and validate on the public units (validate_oem, as SVA19V); name the
-# kept one in the Series file's params_set.
+# as studies/params/<round>_kmA.json / _kmB.json and validate on the public units (validate_oem, as SVA19V); name the
+# kept one in the next Fit round (rounds/<ROUND>/, ADR-0011).
 round: "ROUND"
 props: "coolprop"
 note: "ROUND: first Simple-model fit of the SERIES Series (KEYMARK only, A and B)."

@@ -10,12 +10,12 @@ comes from the Series and Model files (`tools/modelbuild/hw/hardware/`); `units.
 which public monitored units belong to which build label.
 
 Layout: `simple/` is the Simple model (`model.py` with `cycle.py` and `fan_curve.py` under it, fitted parameter sets
-in `simple/params/`); `build_maps.py` solves it into the maps; `validate_oem.py` checks a parameter set on public
+in `studies/params/`; the current ones in `rounds/<ROUND>/params/`, ADR-0011); `build_maps.py` solves it into the maps; `validate_oem.py` checks a parameter set on public
 units; `check_model.py`, `publish_maps.py`, `map_manifest.py` and `support_table.py` take a Model from its files to
 the integration.
 
 - **Fit** — `simple/model.py`: the Simple model fitted on the Panasonic table points and the HP KEYMARK points of the
-  Model files (no live data); the parameter sets go to `simple/params/` (round SVA19).
+  Model files (no live data); the parameter sets go to `studies/params/` (round SVA19).
 - **Validate** — `validate_oem.py`: the electricity a parameter set predicts on public OEM units, no fitting on them
   (round SVA19V); the result goes into `config/map_validation.yaml`.
 - **Maps** — `build_maps.py`: the validated parameter set solved on the grid, one file per Model (round MAPS3).
@@ -33,7 +33,7 @@ the integration.
 
 ## How to update the maps
 
-1. **Round.** Add `config/rounds/<NAME>.yaml` with `props: "coolprop"` and a `maps:` block (see `rounds.py`; MAPS3 is an example) and a new
+1. **Round.** Add `studies/rounds/<NAME>.yaml` with `props: "coolprop"` and a `maps:` block (see `rounds.py`; MAPS3 is an example) and a new
    `maps.version` (CalVer `YYYY.M.D-n`). `models: "supported"` rebuilds every shipped Model, `"ready"` every Model
    `check_model.py` calls ready, or list the codes. Check it: `python -m tools.modelbuild.rounds <NAME>`.
 2. **Build.** Either set `config/run.yaml` to the round and push that to `dev` (the run uses that commit's code), or
@@ -62,12 +62,12 @@ By hand instead of step 4: download the artifacts, `python -m tools.modelbuild.p
    operating range (Series file), frequency range and maximum, table points, a fitted parameter set, the HeishaMon name.
 4. **Fit**, when no parameter set includes the Model yet. `check_model <code>` says which case applies, and
    `python -m tools.modelbuild.check_model <code> --round <NAME>` prints the round to save as
-   `config/rounds/<NAME>.yaml`:
-   - *Add Model* — its Series has a current set (the Series file's `params_set`). The round runs `simple.model --base <that set>
+   `studies/rounds/<NAME>.yaml`:
+   - *Add Model* — its Series has a set in the current Fit round. The round runs `simple.model --base <that set>
      --models <its Models>,<code>` with the set's own flags: every shared Series parameter and the base Models' own
      stay fixed; only the new Model's fan scale (`--model-fan`; start: its rated fan speed / the reference Model's)
      is fitted, on its own table points. The output covers the base Models and the new one: save it as
-     `simple/params/<name>_km*.json` and name it in the Series file's `params_set`.
+     `studies/params/<name>_km*.json`; it becomes current through the next Fit round.
    - *New Series* — see "How to add a Series" below.
 
    Then validate (`validate_oem.py`, a round like SVA19V: `--params <set> --model <code> --air wx --start-opts S0
@@ -77,10 +77,13 @@ By hand instead of step 4: download the artifacts, `python -m tools.modelbuild.p
 
 ## How to add a Series
 
-Every fitted Series names its current parameter set in its Series file: `params_set: {value: <name of
-simple/params/<name>.json>, source: <the round>}`. `check_model` reports a Model as fitted, and scores it, with that
-set (a Model the set does not include is not fitted yet). A round that keeps a new set updates it in the same commit;
-a round that only tries variants or fits the maximum (K3M1) leaves it.
+The current fit is one Fit round (ADR-0011): `config/current_round.yaml` names it (round, variant, date, why) and
+`rounds/<ROUND>/round.yaml` lists its parameter set per Series (`rounds/<ROUND>/params/<SERIES>.json`, each with the
+study it came from) and its fitted maxima. `check_model` reports a Model as fitted, and scores it, with that round's
+set of its Series (a Model the round does not include is not fitted yet). Accepting a round is the owner's decision:
+one commit that changes `current_round.yaml`. `python -m tools.modelbuild.current [--check | --fitted-max R]` shows the
+current round, checks every round, writes a round's fitted maxima. Partial or experimental fits are studies
+(`studies/rounds/`, `studies/params/`): never current. R0 is the baseline, assembled from the 13 sets current before.
 
 1. **Series file** `hw/hardware/series/<S>.yaml` with, for the fit: `refrigerant` (one of `hw/hardware/refrigerants`),
    `constants.compressor_displacement_m3`, `frequency_grid_outdoor_c` and `operating_range.heating`. Optional:
@@ -107,7 +110,7 @@ a round that only tries variants or fits the maximum (K3M1) leaves it.
    `--fit-max-models M,M`: those Models' maximum frequency is fitted (`fm_<code>_c/m/w` for outdoor ≤ −7 / −7..5 /
    ≥ 5 °C) instead of read from the Model file; their cells are pinned at it where `--pin-max` pins them.
    **Every round that fits a maximum updates the Model files with it** (owner, 15 Dec 2026), in the same commit as
-   the kept set: `python -m tools.modelbuild.fitted_max --params simple/params/<set>.json --round <NAME> --write`.
+   the kept set: `python -m tools.modelbuild.fitted_max --params studies/params/<set>.json --round <NAME> --write`.
    It writes only rows whose maximum is the fit's own (`max_hz_confidence: low`, source "maximum: estimated from
    the fit (...)"), to 0.5 Hz and never rising with the outdoor temperature; an owner's or a manual's maximum is
    never overwritten. `tests/test_fitted_max.py` checks every such row against the set its source names.
@@ -122,7 +125,7 @@ a round that only tries variants or fits the maximum (K3M1) leaves it.
    supports it. `tests/test_frequency_log.py` validates every file.
 4. **Plausible?** No parameter at a bound (`fs_` 0.7–1.8, `pfac` 0.7–1.3, `cv` at its `--cv-range`
    ends, `fm_` 25–120) and the table electricity MAPE near the J's (SVA19: all points 7.0 % A, 7.7 % B). Then save the
-   two sets as `simple/params/<name>_kmA.json` / `_kmB.json` and validate on the Series' public units (one
+   two sets as `studies/params/<name>_kmA.json` / `_kmB.json` and validate on the Series' public units (one
    `validate_oem` job per Model and set, as SVA19V). After that the Models join a map round.
 
 ## Rounds
@@ -130,7 +133,7 @@ a round that only tries variants or fits the maximum (K3M1) leaves it.
 What a run on GitHub Actions does is a **round**, in YAML (`rounds.py`):
 
 - `config/base.yaml`: the defaults (module, Python, rows, 1-minute data, data months, unit sets).
-- `config/rounds/<name>.yaml`: one round, only what differs: its `jobs` (each a `name`, `module`, `units`, `flags`, …)
+- `studies/rounds/<name>.yaml`: one CI round, only what differs: its `jobs` (each a `name`, `module`, `units`, `flags`, …)
   or, for maps, a `maps:` block that becomes one `build_maps` job per Model. Units are unit ids, build labels of
   `units.py` (`"J"`, …) or unit sets of `base.yaml`.
 - `config/run.yaml`: `round: "<name>"`, the round a push to `dev` that changes this file runs.

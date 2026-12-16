@@ -3,9 +3,6 @@
 series: "HS12"
 name: "Aquarea H generation split 9-16 kW STD (WH-UD09/12/16HE8 3-phase, UD12/16HE5 1-phase outdoor unit), R410A"
 models: ["UD09HE8", "UD12HE8", "UD16HE8", "UD12HE5", "UD16HE5"]
-params_set:              # the current parameter set (simple/params/<value>.json): a fit round that keeps a new set updates it
-  value: "h2_hs12_t"
-  source: "round H1 (16 Dec 2026): the H generation with KEYMARK, refitted under the maxima"
 refrigerant:
   value: "R410A"
   source: "Panasonic service manual PAPAMY1611081CE / PAPAMY1711064CE / PAPAMY2104016CE"

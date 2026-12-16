@@ -1,8 +1,8 @@
 # Template: one more Model of a Series that is fitted already (check_model fills it in: python -m
-# tools.modelbuild.check_model <code>). Copy to config/rounds/<ROUND>.yaml. --base fixes every parameter of the
+# tools.modelbuild.check_model <code>). Copy to studies/rounds/<ROUND>.yaml. --base fixes every parameter of the
 # Series' set (its shared terms and the base Models' own); fitted are only the new Model's fan scale (--model-fan)
 # and its points are the only ones scored. The output set covers the base Models and the new one: save it as
-# simple/params/<round>_km*.json next to the base set, name it in the Series file's params_set, then validate the new
+# studies/params/<round>_km*.json next to the base set, take it into the next Fit round (ADR-0011), then validate the new
 # Model on public units (validate_oem).
 round: "ROUND"
 props: "coolprop"

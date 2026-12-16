@@ -5,9 +5,6 @@
 series: "K3"
 name: "Aquarea K generation split STD 3 kW (WH-UDZ03KE5 outdoor unit, refrigerant circuit split: plate exchanger indoors; a smaller compressor than the 5/7/9)"
 models: ["UDZ03KE5"]
-params_set:              # the current parameter set (simple/params/<value>.json): a fit round that keeps a new set updates it
-  value: "nh1_k3"
-  source: "round NH1 (15 Dec 2026); kept by round K3M1 (16 Dec 2026: a refit under the fitted maxima is the same)"
 refrigerant:
   value: "R32"
   source: "Panasonic Aquarea range 2025/2026 catalogue (K Series, R32)"

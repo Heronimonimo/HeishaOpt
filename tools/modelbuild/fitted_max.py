@@ -5,8 +5,8 @@ Where no owner or manual states a Model's maximum frequency, its Model file hold
 outdoor band (fm_<code>_c / _m / _w: outdoor <= -7 / -7..5 / >= 5 C). This tool writes a set's bands into those rows,
 so every fit round that refits the maximum updates the files in the same commit:
 
-  python -m tools.modelbuild.fitted_max --params tools/modelbuild/simple/params/nh1_k.json --round NH1          # show
-  python -m tools.modelbuild.fitted_max --params tools/modelbuild/simple/params/nh1_k.json --round NH1 --write  # write
+  python -m tools.modelbuild.fitted_max --params tools/modelbuild/studies/params/nh1_k.json --round NH1          # show
+  python -m tools.modelbuild.fitted_max --params tools/modelbuild/studies/params/nh1_k.json --round NH1 --write  # write
 
 Rules: to 0.5 Hz; the maximum never rises with the outdoor temperature (mid <= cold, warm <= mid: the J family's steps,
 R32), the cold band not above a known colder step (an owner's step below -10 C, as the split J 7 / 9 kW: the fit keeps
@@ -22,7 +22,7 @@ import re
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 MODELS_DIR = os.path.join(ROOT, 'tools/modelbuild/hw/hardware/models')
-PARAMS_DIR = os.path.join(ROOT, 'tools/modelbuild/simple/params')
+PARAMS_DIR = os.path.join(ROOT, 'tools/modelbuild/studies/params')
 TAG = 'maximum: estimated from the fit ('
 BANDS = (('c', None, -7.0), ('m', -7.0, 5.0), ('w', 5.0, None))     # the fit's bands (simple/model.py fm_<code>_c/m/w)
 
@@ -176,8 +176,8 @@ def check() -> list:
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    ap.add_argument('--params', required=True, help='the round\'s kept set (simple/params/<set>.json)')
-    ap.add_argument('--round', required=True, help='the round that fitted it (its config/rounds/<NAME>.yaml)')
+    ap.add_argument('--params', required=True, help='the round\'s kept set (studies/params/<set>.json)')
+    ap.add_argument('--round', required=True, help='the round that fitted it (its studies/rounds/<NAME>.yaml)')
     ap.add_argument('--models', default='', help='Models to write (default: every Model the set fitted a maximum for)')
     ap.add_argument('--write', action='store_true', help='write the Model files (else only show the changes)')
     a = ap.parse_args()

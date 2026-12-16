@@ -12,7 +12,7 @@ Compared per air × humidity bin with EnergyPlus's t_frac and penalty, and with 
 (simple.model.power with and without frost) for the given parameter files. Aggregates only (heatpumpmonitor.org, CC BY 4.0).
 
     python -m tools.modelbuild.simple.defrost_eplus J --units 159,548,607,731 --name X --offline \
-        --params tools/modelbuild/simple/params/sva14_ramp3.json,tools/modelbuild/simple/params/sva18_keymark.json
+        --params tools/modelbuild/studies/params/sva14_ramp3.json,tools/modelbuild/studies/params/sva18_keymark.json
 """
 from __future__ import annotations
 

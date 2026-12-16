@@ -1,0 +1,105 @@
+# Round SVKC (13 Dec 2026, owner): no fits. "And if Panasonic is clean coil?": six sets scored as fitted and with the
+# Panasonic table cells as clean-coil figures (--score-opt pan_nofrost=1: no defrost term on the Panasonic cells; the
+# KEYMARK points unchanged, a sanity check).
+round: "SVKC"
+note: "SVKC (13 Dec 2026): SVK3/6/7 sets scored with the Panasonic cells as fitted and as clean coil (no fits)."
+series: "L"
+rows: 0
+outer: 1
+jobs:
+  - name: "SVKC-svk3_j_A-fit"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--score-only tools/modelbuild/studies/params/svk3_j_A.json"
+    extra: ""
+  - name: "SVKC-svk3_j_A-clean"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--score-only tools/modelbuild/studies/params/svk3_j_A.json --score-opt pan_nofrost=1"
+    extra: ""
+  - name: "SVKC-svk7_j_7a_kcu_rho-fit"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--score-only tools/modelbuild/studies/params/svk7_j_7a_kcu_rho.json"
+    extra: ""
+  - name: "SVKC-svk7_j_7a_kcu_rho-clean"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--score-only tools/modelbuild/studies/params/svk7_j_7a_kcu_rho.json --score-opt pan_nofrost=1"
+    extra: ""
+  - name: "SVKC-svk6_j_1a_kcu-fit"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--score-only tools/modelbuild/studies/params/svk6_j_1a_kcu.json"
+    extra: ""
+  - name: "SVKC-svk6_j_1a_kcu-clean"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--score-only tools/modelbuild/studies/params/svk6_j_1a_kcu.json --score-opt pan_nofrost=1"
+    extra: ""
+  - name: "SVKC-svk3_l_A-fit"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--score-only tools/modelbuild/studies/params/svk3_l_A.json"
+    extra: ""
+  - name: "SVKC-svk3_l_A-clean"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--score-only tools/modelbuild/studies/params/svk3_l_A.json --score-opt pan_nofrost=1"
+    extra: ""
+  - name: "SVKC-svk7_l_7b_kcu_pf-fit"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--score-only tools/modelbuild/studies/params/svk7_l_7b_kcu_pf.json"
+    extra: ""
+  - name: "SVKC-svk7_l_7b_kcu_pf-clean"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--score-only tools/modelbuild/studies/params/svk7_l_7b_kcu_pf.json --score-opt pan_nofrost=1"
+    extra: ""
+  - name: "SVKC-svk6_l_1a_kcu-fit"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--score-only tools/modelbuild/studies/params/svk6_l_1a_kcu.json"
+    extra: ""
+  - name: "SVKC-svk6_l_1a_kcu-clean"
+    module: "simple.model"
+    units: [644]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--score-only tools/modelbuild/studies/params/svk6_l_1a_kcu.json --score-opt pan_nofrost=1"
+    extra: ""

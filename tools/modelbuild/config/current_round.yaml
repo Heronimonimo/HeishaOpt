@@ -1,0 +1,6 @@
+# The current Fit round (ADR-0011): the one maps are built from. Accepting a round is the owner's decision: change
+# these lines in one commit. variant: the kept variant of a round with variants ("" without).
+round: "R0"
+variant: ""
+date: "2026-12-16"
+why: "the baseline: the 13 parameter sets current before ADR-0011, assembled without refitting"

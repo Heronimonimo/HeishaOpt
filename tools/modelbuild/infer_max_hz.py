@@ -5,7 +5,7 @@ below (the unit throttles its maximum at a warm outlet: the cells above it give 
 temperature), compared with the Model file's max_hz. Panasonic heat only: its electricity is never used. The 5J is skipped by
 default: its limits are the owner's measurements.
 
-    python -m tools.modelbuild.infer_max_hz --params tools/modelbuild/simple/params/<set>.json --models A,B [--out f.json]
+    python -m tools.modelbuild.infer_max_hz --params tools/modelbuild/studies/params/<set>.json --models A,B [--out f.json]
 
 Writes nothing into the Model files: the report says what to adopt (as max_hz with origin "inferred")."""
 from __future__ import annotations
