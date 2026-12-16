@@ -11,7 +11,7 @@ A sidebar entry **HeishaOpt**, served by the integration itself: nothing to past
 
 ## Tabs
 
-- *Now & plan*: heat, electricity and price; the room temperature with the comfort band.
+- *Now & plan*: the *Energy flows* schematic ([details](using-it.md#energy-flows)); heat, electricity and price; the room temperature with the comfort band.
 - *Heat pump*: heat, the hybrid, electricity with the power limits, COP, compressor frequency with the frequency control's moves, water temperatures, pump flow, and what the heat pump does now.
 - *Costs*: the electricity price and the cost per hour (on the shared time axis), the plan's cost and saving, and per day, week or month from the long-term statistics: heat, electricity, COP, cost and the **Measured saving** against a plain thermostat simulated on the same day ([how](how-it-works.md#measured-saving)).
 - *Weather*: outdoor temperature, sun, wind and humidity, measured and forecast, and the learned air at the outdoor unit.

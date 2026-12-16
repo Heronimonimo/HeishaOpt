@@ -9,7 +9,8 @@ Home Assistant install type without pasting a dashboard or installing HACS cards
   key, the large attributes the panel draws (plan, fit results, water loop model, frequency limits, …) and the local
   air shift's parameters (the forecast of the air at the outdoor unit). The panel shows the integration's own
   corrected values where it has them (corrected water temperatures and flow, the heat powers, the air at the
-  outdoor unit), the raw readings as optional series. The
+  outdoor unit), the raw readings as optional series; and the Energy flows card's hours (``energy_flow``,
+  ha/energy_flow.py). The
   panel reads everything else from the ``hass`` object it gets (states, history, statistics).
 
 Home Assistant imports stay inside the functions so the module can be tested with the stubs in tests/ha_stub.py."""
@@ -373,7 +374,14 @@ async def _ws_panel_data(hass, connection, msg) -> None:
     if entry is None:
         connection.send_error(msg["id"], "not_loaded", f"{NAME} is not loaded")
         return
-    connection.send_result(msg["id"], panel_data(hass, entry))
+    data = panel_data(hass, entry)
+    try:                                       # the Energy flows card (ha/energy_flow.py): reads the recorder, so here
+        from .energy_flow import async_energy_flow
+        data["energy_flow"] = await async_energy_flow(hass, entry, data.get("entities"))
+    except Exception as err:  # noqa: BLE001 - the panel works without it
+        _LOGGER.debug("HeishaOpt energy flow not computed: %s", err)
+        data["energy_flow"] = None
+    connection.send_result(msg["id"], data)
 
 
 ws_panel_data = _make_ws()

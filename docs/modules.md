@@ -29,6 +29,7 @@ Pure Python, no Home Assistant: the physics, the house and unit models and the f
 - `models/aux_loads.py`: The Auxiliary loads at runtime (ADR-0010): what the heat pump draws besides the Map electricity, from the unit map's header (aux_loads) and the HeishaMon settings that enable them.
 - `models/capacity.py`: The compressor's frequency limit by the heat pump's own outdoor reading and the alternative outdoor sensor.
 - `models/defrost.py`: Defrost helpers: heat power, the ΔT sensor offset, the defrost state and defrost hours.
+- `models/energy_balance.py`: The house's energy balance per period from the fitted House model (the panel's energy-flow schematic).
 - `models/fit.py`: The Local fit's maths on the measured history: the House model (models/house_model.py), the Water loop model (emitters, water mass), the start-up profile and the lowest steady frequency, over one window of heating days.
 - `models/frequency_limits.py`: Frequency limits per Model (GLOSSARY: Frequency limits, Minimum stable frequency; ADR-0004, ADR-0011).
 - `models/heat_curve.py`: The heat pump's own heating curve (weather compensation), set from the House model after each nightly fit, so the HeishaMon fallback rules (and the heat pump itself without HeishaOpt) heat about right (refactor step 7).
@@ -100,6 +101,7 @@ Other Home Assistant glue: the panel, discovery, the settings migration, the ent
 
 - `ha/activity.py`: What the integration is busy with (fit, plan, pump calibration): shown at once on a button press, and used to refuse a second press while the first still runs (issue #6).
 - `ha/discovery.py`: Find the source entities automatically.
+- `ha/energy_flow.py`: The panel's energy-flow schematic (frontend: the Energy flows card on Now & plan): per hour of the last 24 h and the plan's next hours, and now, the heat pump's split (heat = electricity + air) and the house's energy balance from the fitted House model (models/energy_balance.py), sent with panel_data as `energy_flow`.
 - `ha/entity.py`: Common base entity.
 - `ha/model_report.py`: Report model accuracy (step 8, docs/model-reports.md "Model reports"): a prefilled GitHub issue from the *Model report* form (.github/ISSUE_TEMPLATE/model_report.yml, label model-report) with only the local accuracy numbers, the Model and the HeishaOpt version: no location, no entity names, no raw data.
 - `ha/panel.py`: The HeishaOpt sidebar panel: a web component served by the integration itself (frontend/), so it works on every Home Assistant install type without pasting a dashboard or installing HACS cards.

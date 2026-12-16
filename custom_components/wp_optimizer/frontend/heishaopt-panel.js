@@ -684,6 +684,35 @@
     .notime .u-legend .u-series:first-child { display: none; }   /* no "Time" row: the range line and the x axis show it */
     .u-legend .u-series > * { padding: 1px 4px; } .u-legend tr { margin-right: 6px; } .u-legend .u-marker { width: .9em; height: .9em; }
     .u-select { background: rgba(127,127,127,.15); }
+    /* the Energy flows card: a flat schematic, the panel's colours and fonts */
+    .ef-svg { width: 100%; } .ef-draw { display: block; width: 100%; max-width: 1180px; height: auto; margin: 0 auto; font-family: inherit; }
+    .ef-time { display: flex; flex-direction: column; gap: 4px; margin-bottom: 6px; }
+    .ef-ctl { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .ef-when { font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
+    .ef-when.plan { color: var(--primary-color); }
+    .ef-strip { display: flex; align-items: flex-end; gap: 1px; height: 26px; padding: 0 2px; border-bottom: 1px solid var(--divider-color); cursor: pointer; outline-offset: 2px; }
+    .ef-strip:focus-visible { outline: 2px solid var(--primary-color); }
+    .ef-h { flex: 1 1 0; min-width: 3px; height: 100%; display: flex; align-items: flex-end; border-radius: 2px 2px 0 0; }
+    .ef-h i { display: block; width: 100%; border-radius: 2px 2px 0 0; opacity: .75; } .ef-h:hover i { opacity: 1; }
+    .ef-h.on { box-shadow: inset 0 0 0 2px var(--primary-text-color); } .ef-h.on i { opacity: 1; }
+    .ef-now { flex: none; width: 3px; height: 100%; background: var(--primary-text-color); opacity: .45; margin: 0 2px; border-radius: 1px; } .ef-now.on { opacity: 1; }
+    .ef-axis { display: flex; justify-content: space-between; font-size: 11px; color: var(--secondary-text-color); }
+    .ef-box { fill: var(--card-background-color, #fff); stroke: var(--divider-color); stroke-width: 1; } .ef-box.model, .ef-pill.model { stroke-dasharray: 4 3; stroke: var(--secondary-text-color); }
+    .ef-lab { font-size: 11px; fill: var(--secondary-text-color); } .ef-val { font-size: 15px; font-weight: 500; fill: var(--primary-text-color); font-variant-numeric: tabular-nums; }
+    .ef-val.big { font-size: 19px; } .ef-sub { font-size: 11px; fill: var(--secondary-text-color); } .ef-stamp { font-size: 11px; font-weight: 600; letter-spacing: .06em; }
+    .ef-pill { fill: var(--card-background-color, #fff); stroke: var(--divider-color); } .ef-pl { font-size: 12px; fill: var(--secondary-text-color); } .ef-pv { font-weight: 600; fill: var(--primary-text-color); }
+    .ef-arrow { opacity: .8; } .ef-head { opacity: .8; } .ef-a:hover .ef-arrow, .ef-a:hover .ef-head, .ef-a:focus .ef-arrow, .ef-a:focus .ef-head { opacity: 1; }
+    .ef-part circle, .ef-part rect, .ef-part polygon, .ef-part ellipse { fill: var(--card-background-color, #fff); stroke: var(--secondary-text-color); stroke-width: 1.5; }
+    .ef-part ellipse { fill: none; } .ef-part .hub { fill: var(--secondary-text-color); } .ef-part .fin, .ef-part .ln { stroke: var(--secondary-text-color); stroke-width: 1; fill: none; }
+    .ef-part.ef-tank rect { stroke-width: 1.5; } .ef-gauge rect.model { fill: none; stroke: var(--secondary-text-color); stroke-dasharray: 4 3; } .ef-mid { stroke: var(--secondary-text-color); stroke-width: 1; }
+    .ef-house .roof { fill: none; stroke: var(--divider-color); stroke-width: 2; stroke-linejoin: round; } .ef-house .walls { fill: var(--secondary-background-color, rgba(127,127,127,.08)); fill-opacity: .35; stroke: var(--divider-color); stroke-width: 2; }
+    .ef-ref { fill: none; stroke-width: 3; opacity: .55; } .ef-pipe { fill: none; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; opacity: .35; }
+    .ef-halo { fill: none; stroke: var(--card-background-color, #fff); stroke-width: 13; stroke-linejoin: round; }
+    .ef-flow { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 0.1 11.9; animation: ef-dash 1s linear infinite; }
+    .ef-flow.ef-rf { stroke-width: 2.5; } .ef-flow.still { animation: none; }
+    @keyframes ef-dash { to { stroke-dashoffset: -24; } }
+    @media (prefers-reduced-motion: reduce) { .ef-flow { animation: none; } }
+    .ef-track { fill: var(--divider-color); } .ef-mark { fill: var(--primary-text-color); } .ef-bolt { fill: var(--secondary-text-color); }
+    .ef-hit { cursor: pointer; outline: none; } .ef-hit:focus-visible .ef-box, .ef-hit:focus-visible .ef-pill, .ef-hit:focus-visible circle, .ef-hit:focus-visible rect { stroke: var(--primary-color); stroke-width: 2; }
     .hide { display: none !important; }
     .reloading { margin: 6px 12px 0; padding: 6px 10px; border-radius: 6px; font-size: 13px; background: rgba(245, 166, 35, 0.16); color: var(--primary-text-color); }
     .settings .ro { flex: 2; min-width: 0; color: var(--secondary-text-color); overflow-wrap: anywhere; }
@@ -1354,6 +1383,7 @@
   // ------------------------------------------------------------------ pages
   function buildNow(p) {
     const pg = p.$pages.now;
+    pg.append(energyCard(p));
     pg.append(p.chartCard('overview', { note: 'Grey: measured. Blue: the plan (heating), orange: the plan at minimum load (the lowest compressor frequency); dark: its electricity. Line: the all-in price (right axis), dashed where it is a price forecast. ▼ a planned start; along the bottom: hot water (pink) and defrosts (light blue). Hover or tap for the values; COP and cost at that moment appear under the graph.' }));
     pg.append(p.chartCard('room', { note: 'Grey: measured (the room sensor). Blue: the plan; dotted in the legend: HeishaOpt\'s estimate the plan starts from (the reading filtered through the House model), off until clicked. Green: the allowed range, from the day or night minimum to the maximum; orange: the hard limits.' }));
   }
@@ -2004,6 +2034,378 @@
         { label: 'Measured saving, cumulative', unit: '€ total', color: PAL.wanted, width: 2, spanGaps: true, values: (() => { let c = 0, any = false; return A.map((a) => { if (a.nOk) { c += a.sv; any = true; } return any ? c : null; }); })(), fmt: (v) => '€ ' + fx(v, 2) }] };
   }
 
+  // ------------------------------------------------------------------ the Energy flows card (Now & plan, at the top)
+  // A flat schematic of the heat pump, the water loop and the house with the energy flows as arrows, their widths on
+  // one kW scale for every hour shown: the heat pump's air + electricity = heat (measured, corrected), the water loop
+  // (corrected flow, return and pump flow; the heat meter's with one), and the house's balance from the fitted House
+  // model (ha/energy_flow.py: sun, emitters, people and appliances, losses by the temperature difference and by wind,
+  // the heat stored in or drawn from the house). Now: the live values; the hours of the last day and of the plan from
+  // panel_data's energy_flow. Colours: the panel's own (Okabe-Ito, PAL; electricity the graphs' electricity grey).
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  function sv(tag, attrs, ...kids) {
+    const e = document.createElementNS(SVGNS, tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v === undefined || v === null || v === false) continue;
+      if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? '' : v);
+    }
+    for (const c of kids.flat()) if (c != null && c !== false) e.append(c);
+    return e;
+  }
+  // the quantities' colours: the same as in the graphs where they have one (hot water pink, the second heat source
+  // vermillion, other heat sources brown, the comfort band green, electricity the graphs' electricity grey); the rest
+  // from the same Okabe-Ito set: the cold side / outdoor air sky blue, the warm side / heat orange, sun yellow,
+  // the loss through the walls blue; the heat stored in the house the graphs' measured grey
+  const efCol = (th) => ({ air: PAL.plan2, heat: PAL.low, elec: th.measDark, sun: PAL.yellow, trans: PAL.plan, wind: PAL.plan2,
+    internal: PAL.other[0], other: PAL.other[0], hybrid: PAL.cap, dhw: PAL.hw, store: th.measDark, comfort: PAL.comfort });   // store: validated against the house's other arrows (dataviz validator, both modes)
+  const EF_KW = (v) => v == null || !Number.isFinite(+v) ? '–' : fx(v, Math.abs(v) < 9.95 ? 1 : 0) + ' kW';
+  const EF_SIGNED = (v) => v == null || !Number.isFinite(+v) ? '–' : (v > 0.05 ? '+' : v < -0.05 ? '−' : '') + fx(Math.abs(v), 1) + ' kW';
+  const EF_W = 26, EF_MIN = 3;                     // px of the widest arrow; the thinnest drawn
+  // what each flow is and where it comes from (the tooltips)
+  const EF_INFO = {
+    air: ['Energy from the outdoor air', 'The heat the outdoor coil (evaporator) takes from the outdoor air: heat − electricity.'],
+    elec: ['Electricity', 'The heat pump\'s electricity (compressor, fan, pump and controls).'],
+    heat: ['Heat into the water', 'The heat the condenser gives the heating water: air + electricity (house and hot water together).'],
+    cop: ['COP', 'Heat ÷ electricity: how many kW of heat per kW of electricity.'],
+    hz: ['Compressor', 'The compressor frequency.'],
+    emit: ['Emitters', 'The heat the radiators, underfloor heating or fancoils give the house.'],
+    sun: ['Sun', 'Sun through the windows: the House model\'s solar gain on the irradiance (Open-Meteo), part at once and part via the 3 h smoothed irradiance.'],
+    internal: ['People and appliances', 'The internal heat gains the House model learned (people, cooking, appliances), with their daily profile. Below 0: the house loses more than the model\'s losses (e.g. ventilation).'],
+    other: ['Other heat sources', 'The observed other heat sources (a stove, an airco, an electric heater).'],
+    hybrid: ['{src}', 'The second heat source\'s heat into the house.'],
+    trans: ['Loss through the walls', 'Transmission: heat loss × (room − outdoor). The House model\'s fitted heat loss (kW/K).'],
+    wind: ['Loss by wind', 'The extra loss in wind: the fitted wind term × wind speed × (room − outdoor).'],
+    store: ['Stored in the house', 'Heat in − heat out: stored in the room air, furnishings, walls and floors (+), or drawn from them (−).'],
+    room: ['Room', 'The room temperature and the comfort band.'],
+    dhw: ['Hot water', 'The heat pump heats the hot-water tank instead of the house (the three-way valve on the tank).'],
+    flow: ['Flow temperature', 'The water to the house.'], ret: ['Return temperature', 'The water back from the house.'],
+    lpm: ['Pump flow', 'The water flow through the heat pump.'], out: ['Outdoor air', ''], wind_s: ['Wind', 'Wind speed (Open-Meteo).'],
+    irr: ['Sun', 'Solar irradiance on a horizontal surface (Open-Meteo).'], fan: ['Fan', 'The outdoor fan\'s speed (raw HeishaMon).'],
+    dis: ['Hot gas', 'The compressor\'s discharge temperature (raw HeishaMon).'], eva: ['Evaporator outlet', 'The refrigerant leaving the outdoor coil (raw HeishaMon).'],
+  };
+
+  class EnergyFlow {
+    constructor(p) {
+      this.p = p; this.selTs = null; this.key = null; this.ups = [];
+      this.$time = h('div', { class: 'ef-time' }); this.$svg = h('div', { class: 'ef-svg' });
+      this.$legend = h('div', { class: 'derived ef-legend' });
+      this.el = h('div', { class: 'ef' }, this.$time, this.$svg, this.$legend);
+      if (typeof ResizeObserver !== 'undefined') { this._ro = new ResizeObserver(() => this.update()); this._ro.observe(this.el); }
+    }
+    data() { return this.p.ws.energy_flow || null; }
+    frames() { const d = this.data(); return (d && Array.isArray(d.frames) ? d.frames : []).filter((f) => isoS(f.ts) != null); }
+    // now: the live values (measured, corrected), the house's balance from panel_data (the House model on them)
+    live() {
+      const p = this.p, d = this.data() || {}, nw = d.now || {}, eu = ((p.st(p.S('elec_power')) || {}).attributes || {}).unit_of_measurement;
+      const el0 = p.sv(p.S('elec_power')), el = el0 == null || isEnergy(eu) ? null : el0 * convFactor(eu, 'kW');
+      const heat = p.sv(p.E('heat_power')), on = heat != null && el != null && heat > 0.05 && el > 0.02, corr = p.waterCorr() != null;
+      const valve = p.st(p.S('three_way_valve')), dfr = p.st(p.S('defrost'));
+      const lpE = p.st(p.E('corrected_flow_rate')) ? p.E('corrected_flow_rate') : p.S('pump_flow');
+      const air = p.airOn() ? p.sv(p.E('outdoor_air')) : null;
+      return { kind: 'now', ts: new Date().toISOString(), heat_kw: heat, elec_kw: el, air_kw: on ? heat - el : null, cop: on ? heat / el : null,
+        hz: p.sv(p.S('compressor_freq')), flow: p.sv(corr ? p.E('corrected_flow_temperature') : p.S('outlet')), ret: p.sv(corr ? p.E('corrected_return_temperature') : p.S('inlet')),
+        lpm: p.sv(lpE), t_air: air, t_out: num(nw.t_out), wind: num(nw.wind), irr: num(nw.irr), room: p.sv(p.S('room')),
+        target: num(nw.target) != null ? num(nw.target) : num(p.setting('target_temp', 'number')), tmin: num(nw.tmin), tmax: num(nw.tmax),
+        house: nw.house || null, house_kw: p.sv(p.E('house_heat_power')), dhw_kw: p.sv(p.E('hot_water_heat_power')), radiators_kw: num(nw.radiators_kw), emit_from: nw.emit_from,
+        tank: !!(valve && /^(tank|dhw|hot.?water|on|1|true)$/i.test(valve.state)), defrost: !!(dfr && /^(on|1|true|defrost.*)$/i.test(dfr.state)),
+        fan: p.sv(p.S('fan_speed')), dis: p.sv(p.S('discharge_temp')), eva: p.sv(p.S('eva_outlet')), cop15: p.sv(p.E('cop_now')) };
+    }
+    frame() {
+      if (this.selTs == null) return this.live();
+      const f = this.frames().find((x) => x.ts === this.selTs);
+      if (!f) { this.selTs = null; return this.live(); }
+      return f;
+    }
+    // one kW scale for every hour shown and now: the largest flow is EF_W px wide
+    scale(cur) {
+      let mx = 1;
+      const look = (f) => { if (!f) return; for (const k of ['heat_kw', 'air_kw', 'elec_kw', 'boiler_kw']) { const v = num(f[k]); if (v != null) mx = Math.max(mx, Math.abs(v)); }
+        const hb = f.house; if (hb) for (const k of ['emit_kw', 'sun_kw', 'internal_kw', 'other_kw', 'trans_kw', 'wind_kw', 'stored_kw', 'boiler_kw']) { const v = num(hb[k]); if (v != null) mx = Math.max(mx, Math.abs(v)); } };
+      for (const f of this.frames()) look(f); look(cur);
+      return EF_W / mx;
+    }
+    narrow() { const w = this.el.clientWidth || this.p.clientWidth || 1000; return w < 640; }
+    select(ts) { this.selTs = ts; this.update(); }
+    step(dir) {
+      const fr = this.frames(), n = nowS(); if (!fr.length) return;
+      const idx = this.selTs == null ? fr.findIndex((f) => isoS(f.ts) + 3600 > n) : fr.findIndex((f) => f.ts === this.selTs);
+      const cur = idx < 0 ? (dir < 0 ? fr.length : -1) : idx, j = clamp(cur + dir, 0, fr.length - 1);
+      this.select(fr[j].ts);
+    }
+    update() {
+      if (this.p._tipAt && this.el.contains(this.p._tipAt) && this.p._tipPinned) return;   // an open (pinned) tooltip: keep it
+      const f = this.frame(), d = this.data() || {}, nar = this.narrow();
+      const fitted = !!d.fitted, hyb = !!d.hybrid && this.p.setting('hybrid', 'switch') === true;
+      const p = this.p, extras = ['fan_speed', 'discharge_temp', 'eva_outlet'].filter((k) => p.st(p.S(k))).join(',');
+      const dhw = !!p.st(p.S('three_way_valve')) || this.frames().some((x) => (num(x.dhw_kw) || 0) > 0.3);
+      const key = [nar, fitted, hyb, dhw, extras, p.themeKey, SRC.name].join('|');
+      if (key !== this.key) { this.key = key; this.build(nar, fitted, hyb, dhw); }
+      this.px = this.scale(f);
+      this.cur = f;
+      for (const u of this.ups) { try { u(f); } catch (e) { console.error('HeishaOpt energy flow', e); } }
+      this.renderTime(f);
+      this.$legend.textContent = !fitted ? 'The house\'s flows (sun, losses, storage) appear after the first fit of the House model; until then the heat pump side only.'
+        : 'Arrow widths on one kW scale for every hour shown. Dashed outline: an estimate from the fitted House model; solid: measured (corrected)' + (f.kind === 'plan' ? ', here planned.' : '.');
+    }
+    // the time control: Now, a step back and forward, and the hours as a strip (measured grey, plan blue, as in the graphs)
+    renderTime(f) {
+      const fr = this.frames(), n = nowS(), th = this.p.theme;
+      const t = isoS(f.ts), lab = f.kind === 'now' ? 'Now · live' : f.kind === 'plan' ? tf(t, 'dhm') + ' · planned (' + (f.hours && f.hours < 0.99 ? Math.round(f.hours * 60) + ' min' : 'hourly mean') + ')' : tf(t, 'dhm') + ' · measured (hourly mean)';
+      const mx = Math.max(1, ...fr.map((x) => num(x.heat_kw) || 0));
+      const strip = h('div', { class: 'ef-strip', role: 'slider', tabindex: '0', 'aria-label': 'Hour shown', 'aria-valuemin': '0', 'aria-valuemax': String(Math.max(0, fr.length - 1)),
+        'aria-valuenow': String(Math.max(0, fr.findIndex((x) => x.ts === this.selTs))), 'aria-valuetext': lab,
+        onkeydown: (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); this.step(e.key === 'ArrowLeft' ? -1 : 1); this.$time.querySelector('.ef-strip').focus(); } else if (e.key === 'Home' || e.key === 'Escape') this.select(null); } });
+      let nowDone = false;
+      for (const x of fr) {
+        const tx = isoS(x.ts);
+        if (!nowDone && tx > n - 1800 && x.kind === 'plan') { strip.append(h('span', { class: 'ef-now' + (this.selTs == null ? ' on' : ''), title: 'Now', onclick: () => this.select(null) })); nowDone = true; }
+        const v = num(x.heat_kw) || 0, col = x.kind === 'plan' ? PAL.plan : th.meas;
+        strip.append(h('span', { class: 'ef-h' + (x.ts === this.selTs ? ' on' : ''), title: tf(tx, 'dhm') + ' · ' + (x.kind === 'plan' ? 'plan' : 'measured') + ' · heat ' + EF_KW(v),
+          onclick: () => this.select(x.ts) }, h('i', { style: 'height:' + Math.max(2, Math.round(22 * v / mx)) + 'px;background:' + col })));
+      }
+      if (!nowDone) strip.append(h('span', { class: 'ef-now' + (this.selTs == null ? ' on' : ''), title: 'Now', onclick: () => this.select(null) }));
+      const focus = this.p.shadowRoot && this.p.shadowRoot.activeElement && this.$time.contains(this.p.shadowRoot.activeElement);
+      this.$time.replaceChildren(h('div', { class: 'ef-ctl' },
+        h('button', { class: 'chipbtn' + (this.selTs == null ? ' on' : ''), onclick: () => this.select(null) }, 'Now'),
+        h('button', { class: 'chipbtn', title: 'An hour back', 'aria-label': 'An hour back', onclick: () => this.step(-1), disabled: !fr.length }, '◀'),
+        h('button', { class: 'chipbtn', title: 'An hour on', 'aria-label': 'An hour on', onclick: () => this.step(1), disabled: !fr.length }, '▶'),
+        h('span', { class: 'ef-when' + (f.kind === 'plan' ? ' plan' : '') }, lab)), fr.length ? strip : null,
+        fr.length ? h('div', { class: 'ef-axis' }, h('span', {}, 'last 24 h, measured'), h('span', {}, 'the plan')) : null);
+      if (focus) { const s = this.$time.querySelector('.ef-strip'); if (s) s.focus(); }
+    }
+
+    // ---- the drawing (built once per layout; the updaters set the values)
+    build(nar, fitted, hyb, dhwShown) {
+      const p = this.p, th = p.theme, C = efCol(th), ups = this.ups = [];
+      const G = nar ? { hx: 20, hy: 64, ux: 20, uy: 64 + 480, W: 490, H: 64 + 480 + 350 } : { hx: 10, hy: 64, ux: 620, uy: 64, W: 1070, H: 64 + 380 };
+      const svg = sv('svg', { viewBox: '0 0 ' + G.W + ' ' + G.H, class: 'ef-draw', role: 'img', 'aria-label': 'Energy flows: heat pump, water loop and house' });
+      const lay = { bands: sv('g', {}), pipes: sv('g', {}), parts: sv('g', {}), labels: sv('g', {}) };
+      svg.append(lay.pipes, lay.bands, lay.parts, lay.labels);
+      const tipOn = (el, k, fn) => {         // hover / tap / focus: the panel's tooltip box with the value and its source
+        el.setAttribute('tabindex', '0'); el.setAttribute('role', 'button'); el.setAttribute('aria-label', L(EF_INFO[k] ? EF_INFO[k][0] : k)); el.classList.add('ef-hit');
+        el._tip = () => { const f = this.cur || {}, [name, what] = EF_INFO[k] || [k, '']; const r = fn ? fn(f) : {};
+          return '<p><b>' + esc(L(name)) + (r.v != null ? ': ' + esc(r.v) : '') + '</b></p>' + (what ? '<p>' + esc(L(what)) + '</p>' : '') + (r.src ? '<p><i>' + esc(r.src) + '</i></p>' : ''); };
+        el.addEventListener('mouseenter', () => { if (!p._tipPinned) p.tipOpen(el, false); });
+        el.addEventListener('mouseleave', () => { if (p._tipAt === el && !p._tipPinned) p.tipClose(); });
+        el.addEventListener('focus', () => { if (p._tipAt !== el) p.tipOpen(el, false); });
+        el.addEventListener('blur', () => { if (p._tipAt === el && !p._tipPinned) p.tipClose(); });
+        el.addEventListener('click', (e) => { e.stopPropagation(); if (p._tipAt === el && p._tipPinned) p.tipClose(); else p.tipOpen(el, true); });
+        el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (p._tipAt === el && p._tipPinned) p.tipClose(); else p.tipOpen(el, true); } });
+        return el;
+      };
+      const src = (f, what) => f.kind === 'plan' ? 'The plan for this hour (' + what.plan + ').' : f.kind === 'measured' ? 'Measured: the hourly mean of ' + what.hist + '.' : 'Measured now: ' + what.now + '.';
+      const model = (f) => f.kind === 'plan' ? 'Estimate from the fitted House model on the plan\'s heat, room and weather forecast.' : f.kind === 'measured'
+        ? 'Estimate from the fitted House model on the measured heat and room and Open-Meteo\'s weather for that hour.' : 'Estimate from the fitted House model on the heat now (' + ((this.cur || {}).emit_from || 'radiators') + '), the room and the weather now (forecast).';
+      const meter = (this.data() || {}).meter;
+      const corrNow = meter ? 'the heat meter' : 'HeishaOpt\'s corrected sensors';
+      // a value box: label above, value below (a sub line optional); dashed: a model estimate
+      const box = (x, y, label, k, val, opts = {}) => {
+        const w = opts.w || 104, hh = opts.sub ? 52 : 42;
+        const r = sv('rect', { x, y, width: w, height: hh, rx: 6, class: 'ef-box' + (opts.model ? ' model' : '') });
+        const tl = sv('text', { x: x + w / 2, y: y + 14, class: 'ef-lab', 'text-anchor': 'middle', text: label });
+        const tv = sv('text', { x: x + w / 2, y: y + 32, class: 'ef-val', 'text-anchor': 'middle' });
+        const ts = opts.sub ? sv('text', { x: x + w / 2, y: y + 46, class: 'ef-sub', 'text-anchor': 'middle' }) : null;
+        const g = tipOn(sv('g', { class: 'ef-b ef-k-' + k }, r, tl, tv, ts), k, opts.tip);
+        if (opts.swatch) g.append(sv('rect', { x: x + 6, y: y + 8, width: 8, height: 8, rx: 2, fill: opts.swatch }));
+        ups.push((f) => { const v = val(f); tv.textContent = v == null ? '–' : v; if (ts) ts.textContent = opts.sub(f) || ''; if (opts.show) g.style.display = opts.show(f) ? '' : 'none'; });
+        lay.labels.append(g); return g;
+      };
+      // an energy arrow along points (the last segment gives the head), width on the kW scale; a pill with its value
+      const arrow = (pts, k, col, getV, opts = {}) => {
+        const path = sv('path', { class: 'ef-arrow' + (opts.model ? ' model' : ''), fill: 'none', stroke: col, 'stroke-linejoin': 'round', 'stroke-linecap': 'butt' });
+        const head = opts.head === false ? null : sv('polygon', { fill: col, class: 'ef-head' });
+        const g = sv('g', { class: 'ef-a ef-k-' + k }, path, head);
+        let pill = null, pt = null, pv = null;
+        if (opts.pill) {
+          const [px, py] = opts.pill;
+          pill = sv('rect', { x: px, y: py, height: 22, rx: 11, class: 'ef-pill' + (opts.model ? ' model' : '') });
+          pt = sv('text', { x: px + 10, y: py + 15, class: 'ef-pl' });
+          pv = sv('tspan', { class: 'ef-pv' }); pt.append(L(opts.name) + ' ', pv);
+          g.append(pill, pt);
+        }
+        tipOn(g, k, (f) => ({ v: EF_KW(getV(f)), src: opts.src ? opts.src(f) : '' }));
+        ups.push((f) => {
+          let v = num(getV(f)); const show = v != null && Math.abs(v) >= 0.05 && (!opts.show || opts.show(f));
+          g.style.display = show ? '' : 'none'; if (!show) return;
+          const w = Math.max(EF_MIN, Math.abs(v) * this.px), P = v < 0 && opts.reverse !== false ? pts.slice().reverse() : pts;
+          const [ax, ay] = P[P.length - 2], [bx, by] = P[P.length - 1], L0 = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / L0, uy = (by - ay) / L0;
+          const hl = head ? Math.min(L0 * 0.8, 5 + w * 0.55) : 0, hw = w / 2 + 4;
+          const end = [bx - ux * hl, by - uy * hl];
+          path.setAttribute('d', 'M' + P.slice(0, -1).map((q) => q.join(' ')).join(' L') + ' L' + end.join(' '));
+          path.setAttribute('stroke-width', w.toFixed(1));
+          if (head) head.setAttribute('points', [[bx, by], [end[0] - uy * hw, end[1] + ux * hw], [end[0] + uy * hw, end[1] - ux * hw]].map((q) => q.map((c) => c.toFixed(1)).join(',')).join(' '));
+          if (pill) { if (opts.nameFn) pt.firstChild.textContent = opts.nameFn(v) + ' ';
+            pv.textContent = opts.signed ? EF_SIGNED(v) : EF_KW(Math.abs(v)); const tw = (pt.firstChild.textContent.length + pv.textContent.length) * 6.6 + 20; pill.setAttribute('width', tw.toFixed(0)); }
+        });
+        (opts.layer || lay.bands).append(g); return g;
+      };
+      // a water pipe: a surface halo under it (bridges at a crossing), coloured by its temperature, dashes moving with the flow
+      const pipe = (pts, getT, getLpm) => {
+        const d = 'M' + pts.map((q) => q.join(' ')).join(' L');
+        const halo = sv('path', { d, class: 'ef-halo' }), line = sv('path', { d, class: 'ef-pipe' }), dots = sv('path', { d, class: 'ef-flow' });
+        lay.pipes.append(halo, line, dots);
+        ups.push((f) => { const t = getT(f), col = t == null ? th.meas : ramp(t, 18, 34, [PAL.plan2, th.meas, PAL.low]); line.setAttribute('stroke', col); dots.setAttribute('stroke', col);
+          const q = num(getLpm(f)); dots.style.animationDuration = q > 0.5 ? (24 / (q * 4)).toFixed(2) + 's' : '0s'; dots.classList.toggle('still', !(q > 0.5)); });
+      };
+      const O = (x, y) => [G.hx + x, G.hy + y], U = (x, y) => [G.ux + x, G.uy + y];
+      const W = (f) => (this.data() || {}).meter;
+
+      // -------- outdoor (above the heat pump)
+      box(...O(0, -56), 'Outdoor air', 'out', (f) => fmtU(f.t_air != null ? f.t_air : f.t_out, '°C'), { tip: (f) => ({ v: fmtU(f.t_air != null ? f.t_air : f.t_out, '°C'), src: f.t_air != null ? 'The air at the outdoor unit: Open-Meteo + the learned local shift (' + (f.kind === 'now' ? 'corrected sensor' : f.kind === 'plan' ? 'forecast' : 'hourly') + ').' : 'Open-Meteo (forecast for now).' }) });
+      box(...O(112, -56), 'Wind', 'wind_s', (f) => fmtU(f.wind, 'km/h'), { tip: (f) => ({ v: fmtU(f.wind, 'km/h'), src: f.kind === 'measured' ? 'Open-Meteo\'s history for that hour.' : 'Open-Meteo\'s forecast.' }) });
+      box(...O(224, -56), 'Sun', 'irr', (f) => fmtU(f.irr, 'W/m²'), { tip: (f) => ({ v: fmtU(f.irr, 'W/m²'), src: f.kind === 'measured' ? 'Open-Meteo\'s history for that hour.' : 'Open-Meteo\'s forecast.' }) });
+
+      // -------- the heat pump: fan, evaporator, expansion valve, compressor, condenser; the energy bands
+      const hpSrc = (f, now, hist, plan) => src(f, { now, hist, plan });
+      arrow([O(0, 200), O(116, 200), O(116, 284), O(244, 284)], 'air', C.air, (f) => f.air_kw, { head: false, pill: O(0, 140), name: 'Air',
+        src: (f) => hpSrc(f, 'heat − electricity, from ' + corrNow, 'heat − electricity', 'planned heat − planned electricity') });
+      arrow([O(244, 340), O(244, 284)], 'elec', C.elec, (f) => f.elec_kw, { head: false, pill: O(258, 302), name: 'Electricity',
+        src: (f) => hpSrc(f, 'the electricity sensor', 'the electricity', 'the unit map\'s electricity for the planned heat') });
+      arrow([O(244, 284), O(368, 284), O(368, 190), O(436, 190)], 'heat', C.heat, (f) => f.heat_kw, { pill: O(250, 176), name: 'Heat',
+        src: (f) => hpSrc(f, 'corrected flow × corrected ΔT' + (meter ? ' (the heat meter)' : ''), 'the heat power (corrected)', 'planned heat into the water') });
+      const P = lay.parts;
+      // the refrigerant circuit: cold after the expansion valve and through the coil, hot after the compressor
+      const ref = (pts, col) => { const d = 'M' + pts.map((q) => q.join(' ')).join(' L'); P.append(sv('path', { d, class: 'ef-ref', stroke: col })); const m = sv('path', { d, class: 'ef-flow ef-rf', stroke: col }); P.append(m);
+        ups.push((f) => { const hz = num(f.hz); m.style.animationDuration = hz > 1 ? (24 / (hz * 1.2)).toFixed(2) + 's' : '0s'; m.classList.toggle('still', !(hz > 1)); }); };
+      ref([O(368, 96), O(116, 96), O(116, 110)], C.air); ref([O(116, 284), O(220, 284)], C.air); ref([O(268, 284), O(368, 284), O(368, 270)], C.heat);
+      // fan and evaporator coil
+      const fan = sv('g', { class: 'ef-part' }, sv('circle', { cx: O(52, 200)[0], cy: O(52, 200)[1], r: 36 }),
+        ...[0, 72, 144, 216, 288].map((a) => sv('ellipse', { cx: O(52, 200)[0], cy: O(52, 200)[1] - 16, rx: 7, ry: 15, transform: 'rotate(' + a + ' ' + O(52, 200).join(' ') + ')' })),
+        sv('circle', { cx: O(52, 200)[0], cy: O(52, 200)[1], r: 4, class: 'hub' }));
+      P.append(tipOn(fan, 'fan', (f) => ({ v: f.fan != null ? fmtU(f.fan, '') + ' rpm' : null, src: 'The outdoor fan draws the outdoor air through the coil.' })));
+      const coil = sv('g', { class: 'ef-part' }, sv('rect', { x: O(104, 84)[0], y: O(104, 84)[1], width: 24, height: 212, rx: 5 }),
+        ...[0, 1, 2, 3].map((i) => sv('line', { x1: O(109 + i * 5, 96)[0], y1: O(0, 96)[1], x2: O(109 + i * 5, 284)[0], y2: O(0, 284)[1], class: 'fin' })));
+      P.append(tipOn(coil, 'air', (f) => ({ v: EF_KW(f.air_kw), src: 'The evaporator (outdoor coil): the refrigerant takes heat from the outdoor air. ' + (f.kind === 'plan' ? 'Planned.' : 'Heat − electricity, measured.') })));
+      const vx = O(244, 96);
+      P.append(tipOn(sv('g', { class: 'ef-part' }, sv('polygon', { points: [[vx[0] - 14, vx[1] - 9], [vx[0] + 14, vx[1] + 9], [vx[0] + 14, vx[1] - 9], [vx[0] - 14, vx[1] + 9]].map((q) => q.join(',')).join(' ') })), 'hz',
+        () => ({ v: null, src: 'The expansion valve: the refrigerant expands, gets cold and goes to the outdoor coil.' })));
+      const cx = O(244, 284);
+      const comp = sv('g', { class: 'ef-part' }, sv('circle', { cx: cx[0], cy: cx[1], r: 24 }), sv('path', { d: 'M' + (cx[0] - 10) + ' ' + (cx[1] + 8) + ' L' + (cx[0] + 10) + ' ' + (cx[1] - 8) + ' M' + (cx[0] - 10) + ' ' + (cx[1] - 8) + ' L' + (cx[0] + 4) + ' ' + (cx[1] - 8), class: 'ln' }));
+      P.append(tipOn(comp, 'hz', (f) => ({ v: fmtU(f.hz, 'Hz'), src: f.kind === 'plan' ? 'The plan\'s frequency for the planned heat (the unit map).' : 'Measured (HeishaMon).' })));
+      const cond = sv('g', { class: 'ef-part' }, sv('rect', { x: O(356, 84)[0], y: O(356, 84)[1], width: 24, height: 212, rx: 5 }),
+        ...[0, 1, 2, 3].map((i) => sv('line', { x1: O(361 + i * 5, 96)[0], y1: O(0, 96)[1], x2: O(361 + i * 5, 284)[0], y2: O(0, 284)[1], class: 'fin' })));
+      P.append(tipOn(cond, 'heat', (f) => ({ v: EF_KW(f.heat_kw), src: 'The condenser (plate heat exchanger): the hot refrigerant gives its heat to the heating water.' })));
+      // the heat pump's values
+      box(...O(132, 108), 'Compressor', 'hz', (f) => fmtU(f.hz, 'Hz'), { tip: (f) => ({ v: fmtU(f.hz, 'Hz'), src: f.kind === 'plan' ? 'Planned (the unit map).' : f.kind === 'measured' ? 'The hourly mean (HeishaMon).' : 'Measured (HeishaMon).' }) });
+      box(...O(244, 108), 'COP', 'cop', (f) => f.cop == null ? '–' : fx(f.cop, 1), { sub: (f) => f.kind === 'now' && f.cop15 != null ? '15 min: ' + fx(f.cop15, 1) : '',
+        tip: (f) => ({ v: f.cop == null ? '–' : fx(f.cop, 2), src: f.kind === 'plan' ? 'Planned heat ÷ planned electricity.' : 'Heat ÷ electricity, measured' + (f.kind === 'now' ? ' now (the COP now sensor is the 15-minute mean).' : ', the hourly means.') }) });
+      box(...O(132, 216), 'State', 'dhw', (f) => f.defrost ? 'Defrost' : (f.tank || (f.dhw_kw > 0.3 && !(f.house_kw > 0.3))) ? 'Hot water' : (num(f.heat_kw) || 0) > 0.05 || (num(f.hz) || 0) > 1 ? 'Heating' : 'Off',
+        { tip: (f) => ({ v: f.defrost ? 'defrost' : f.tank ? 'hot water' : null, src: 'Heating the house, the hot-water tank, defrosting the outdoor coil, or off.' }) });
+      if (p.st(p.S('fan_speed'))) box(...O(0, 252), 'Fan', 'fan', (f) => f.fan == null ? '–' : fx(f.fan, 0) + ' rpm', { show: (f) => f.kind === 'now' });
+      if (p.st(p.S('discharge_temp'))) box(...O(244, 216), 'Hot gas', 'dis', (f) => fmtU(f.dis, '°C'), { show: (f) => f.kind === 'now' });
+      if (p.st(p.S('eva_outlet'))) box(...O(132, 162), 'Evaporator out', 'eva', (f) => fmtU(f.eva, '°C'), { show: (f) => f.kind === 'now' });
+      const bz = O(228, 322); P.append(sv('path', { d: 'M' + (bz[0] + 3) + ' ' + bz[1] + ' l-5 9 h5 l-3 8 l8 -11 h-5 l3 -6 z', class: 'ef-bolt' }));
+
+      // -------- the water loop: flow to the house, return to the heat pump, the pump; the hot-water tank
+      const flowT = (f) => f.flow, retT = (f) => f.ret, lpm = (f) => f.lpm;
+      const mx = (G.hx + 380 + G.ux) / 2;
+      let flowPts, retPts, bxFlow, bxRet, bxLpm, pumpAt, dhwAt;
+      if (!nar) {
+        flowPts = [O(380, 190), [mx - 30, G.hy + 190], [mx - 30, G.uy + 214], U(52, 214)];
+        retPts = [U(52, 300), [mx + 30, G.uy + 300], [mx + 30, G.hy + 270], O(380, 270)];
+        bxFlow = [mx - 20, G.hy + 128]; bxRet = [mx - 52 + 20, G.uy + 312]; bxLpm = [mx - 52, G.hy + 216]; pumpAt = [G.ux - 20, G.uy + 300]; dhwAt = O(437, 52);
+      } else {
+        flowPts = [O(380, 190), O(460, 190), O(460, 370), O(64, 370), U(64, 206)];
+        retPts = [U(84, 206), O(84, 446), O(448, 446), O(448, 270), O(380, 270)];
+        bxFlow = O(0, 378); bxRet = O(112, 378); bxLpm = O(224, 378); pumpAt = O(180, 446); dhwAt = O(437, 52);
+      }
+      pipe(retPts, retT, lpm); pipe(flowPts, flowT, lpm);
+      for (const e of lay.pipes.querySelectorAll('.ef-flow')) e.classList.add('ef-house-pipe');
+      const pmp = sv('g', { class: 'ef-part' }, sv('circle', { cx: pumpAt[0], cy: pumpAt[1], r: 12 }), sv('path', { d: 'M' + (pumpAt[0] + 4) + ' ' + (pumpAt[1] - 6) + ' L' + (pumpAt[0] - 4) + ' ' + pumpAt[1] + ' L' + (pumpAt[0] + 4) + ' ' + (pumpAt[1] + 6), class: 'ln' }));
+      P.append(tipOn(pmp, 'lpm', (f) => ({ v: fmtU(f.lpm, 'l/min'), src: 'The circulation pump.' })));
+      const wsrc = (f, what) => f.kind === 'plan' ? 'Planned.' : (f.kind === 'measured' ? 'The hourly mean of ' : 'Measured now: ') + (W() ? 'the heat meter\'s ' + what : p.waterLabel(what).toLowerCase()) + '.';
+      box(...bxFlow, W() ? 'Flow (meter)' : 'Flow', 'flow', (f) => fmtU(f.flow, '°C'), { sub: (f) => f.flow != null && f.ret != null ? 'spread ' + fx(f.flow - f.ret, 1) + ' K' : '', swatch: C.heat,
+        tip: (f) => ({ v: fmtU(f.flow, '°C'), src: wsrc(f, 'flow temperature') + (f.flow != null && f.ret != null ? ' Spread (flow − return): ' + fx(f.flow - f.ret, 1) + ' K.' : '') }) });
+      box(...bxRet, W() ? 'Return (meter)' : 'Return', 'ret', (f) => fmtU(f.ret, '°C'), { swatch: C.air, tip: (f) => ({ v: fmtU(f.ret, '°C'), src: wsrc(f, 'return temperature') }) });
+      box(...bxLpm, W() ? 'Flow rate (meter)' : 'Pump flow', 'lpm', (f) => fmtU(f.lpm, 'l/min'), { tip: (f) => ({ v: fmtU(f.lpm, 'l/min'), src: f.kind === 'plan' ? 'The flow the pump steering is expected to set.' : wsrc(f, 'flow rate') }) });
+      // the hot-water tank on the three-way valve right after the condenser: lit, and the water going there, while it heats it
+      const tankOn = (f) => !!f.tank || (num(f.dhw_kw) || 0) > 0.3;
+      if (dhwShown) {
+      const vt = O(450, 190), branch = sv('path', { d: 'M' + vt[0] + ' ' + vt[1] + ' V' + (dhwAt[1] + 6), class: 'ef-pipe ef-branch' }), bdots = sv('path', { d: 'M' + vt[0] + ' ' + vt[1] + ' V' + (dhwAt[1] + 6), class: 'ef-flow' });
+      const valve = sv('g', { class: 'ef-part' }, sv('polygon', { points: [[vt[0] - 9, vt[1] - 6], [vt[0] + 9, vt[1] - 6], [vt[0], vt[1] + 1]].map((q) => q.join(',')).join(' ') }), sv('polygon', { points: [[vt[0] - 6, vt[1] - 15], [vt[0] - 6, vt[1] + 3], [vt[0] + 1, vt[1] - 6]].map((q) => q.join(',')).join(' ') }));
+      lay.pipes.append(branch, bdots); P.append(tipOn(valve, 'dhw', (f) => ({ v: tankOn(f) ? 'to the tank' : 'to the house', src: 'The three-way valve sends the heated water to the house or to the hot-water tank.' })));
+      ups.push((f) => { const on = tankOn(f), q = num(f.lpm); branch.setAttribute('stroke', on ? C.dhw : th.meas); bdots.setAttribute('stroke', C.dhw); bdots.style.display = on ? '' : 'none';
+        bdots.style.animationDuration = q > 0.5 ? (24 / (q * 4)).toFixed(2) + 's' : '0s'; bdots.classList.toggle('still', !(on && q > 0.5)); });
+      const tank = sv('g', { class: 'ef-part ef-tank' }, sv('rect', { x: dhwAt[0], y: dhwAt[1] - 34, width: 26, height: 40, rx: 8 }));
+      const tankLab = sv('text', { x: dhwAt[0] + 13, y: dhwAt[1] + 20, class: 'ef-sub', 'text-anchor': 'middle', text: 'DHW' });
+      tank.append(tankLab); P.append(tipOn(tank, 'dhw', (f) => ({ v: f.dhw_kw > 0.05 ? EF_KW(f.dhw_kw) : 'not now', src: f.kind === 'plan' ? 'The plan does not plan the hot water.' : 'The hot water heat power (corrected).' })));
+      ups.push((f) => { const on = tankOn(f); tank.firstChild.setAttribute('fill', on ? alpha(C.dhw, 0.55) : 'none'); tank.firstChild.setAttribute('stroke', on ? C.dhw : th.meas); });
+      }
+      // while the tank is heated the house's pipes stand still
+      ups.push((f) => { for (const e of lay.pipes.querySelectorAll('.ef-house-pipe')) e.classList.toggle('still', tankOn(f) || !(num(f.lpm) > 0.5)); });
+      if (hyb) arrow(nar ? [O(-40, 330), O(-14, 330)] : [[mx - 30, G.hy + 120], [mx - 30, G.hy + 186]], 'hybrid', C.hybrid, (f) => f.boiler_kw != null ? f.boiler_kw : (f.house || {}).boiler_kw,
+        { pill: nar ? O(0, 324) : [mx - 22, G.hy + 82], name: SRC.name, src: (f) => f.kind === 'plan' ? 'Planned.' : f.kind === 'measured' ? 'The planned heat of that hour (the integration\'s own record).' : 'Now.' });
+
+      // -------- the house: emitters, the room, the heat stored, the losses, sun and people
+      const hs = sv('g', { class: 'ef-house' },
+        sv('polygon', { points: [U(6, 86), U(220, 12), U(434, 86)].map((q) => q.join(',')).join(' '), class: 'roof' }),
+        sv('rect', { x: U(24, 86)[0], y: U(0, 86)[1], width: 392, height: 246, rx: 4, class: 'walls' }));
+      P.append(hs);
+      const rad = sv('g', { class: 'ef-part' }, sv('rect', { x: U(52, 206)[0], y: U(0, 206)[1], width: 44, height: 104, rx: 5 }),
+        ...[0, 1, 2, 3, 4].map((i) => sv('line', { x1: U(58 + i * 8, 212)[0], y1: U(0, 212)[1], x2: U(58 + i * 8, 304)[0], y2: U(0, 304)[1], class: 'fin' })));
+      P.append(tipOn(rad, 'emit', (f) => ({ v: EF_KW(f.house ? f.house.emit_kw : f.house_kw), src: f.kind === 'now' ? (f.emit_from === 'radiators' ? 'The emitter law on the corrected water temperatures (HeishaOpt\'s water node).' : 'The house heat power (corrected).') : f.kind === 'plan' ? 'The planned heat into the water, about what the emitters give over the hour.' : 'The house heat power, hourly mean (corrected).' })));
+      const sunC = U(30, 34);
+      const sunG = sv('g', { class: 'ef-sunglyph' }, sv('circle', { cx: sunC[0], cy: sunC[1], r: 10, fill: C.sun, stroke: 'none' }),
+        ...[0, 45, 90, 135, 180, 225, 270, 315].map((a) => { const r = a * Math.PI / 180; return sv('line', { x1: sunC[0] + 14 * Math.cos(r), y1: sunC[1] + 14 * Math.sin(r), x2: sunC[0] + 19 * Math.cos(r), y2: sunC[1] + 19 * Math.sin(r), stroke: C.sun, 'stroke-width': 2.5, 'stroke-linecap': 'round' }); }));
+      P.append(tipOn(sunG, 'irr', (f) => ({ v: fmtU(f.irr, 'W/m²'), src: 'Open-Meteo.' })));
+      ups.push((f) => { const ir = num(f.irr) || 0, c = ir > 5 ? C.sun : th.meas; sunG.style.opacity = ir > 5 ? (0.55 + 0.45 * clamp(ir / 300, 0, 1)).toFixed(2) : '0.45';
+        for (const e of sunG.children) { if (e.tagName === 'circle') e.setAttribute('fill', c); else e.setAttribute('stroke', c); } });
+      const R = { x: U(150, 158)[0], y: U(0, 158)[1], w: 124, h: 66 };
+      const hb = (k) => (f) => f.house ? f.house[k] : null;
+      if (fitted) {
+        const msrc = (f) => model(f);
+        arrow([U(40, 46), U(96, 104), U(172, 158)], 'sun', C.sun, hb('sun_kw'), { model: true, pill: U(30, 112), name: 'Sun', src: msrc, reverse: false });
+        arrow([U(96, 258), U(134, 258), U(160, 224)], 'emit', C.heat, (f) => f.house ? f.house.emit_kw : null, { pill: U(104, 268), name: 'Emitters',
+          src: (f) => (f.kind === 'now' ? (f.emit_from === 'radiators' ? 'The emitter law on the corrected water temperatures (HeishaOpt\'s water node): what the emitters give the rooms now. It differs from the heat pump\'s heat into the water while the water warms up or cools down (the water stores heat), and by the hot water.' : 'The house heat power now (corrected).') : f.kind === 'plan' ? 'The planned heat into the water (the emitters give about this over the hour).' : 'The house heat power, hourly mean (corrected): the heat pump\'s heat without the hot water.') });
+        if (hyb) arrow([U(96, 286), U(176, 286), U(190, 224)], 'hybrid', C.hybrid, hb('boiler_kw'), { show: (f) => !!f.house, layer: lay.bands });
+        arrow([U(212, 326), U(212, 224)], 'internal', C.internal, hb('internal_kw'), { model: true, pill: U(100, 298), name: 'People', src: msrc });
+        arrow([U(196, 326), U(196, 224)], 'other', C.other, hb('other_kw'), { show: (f) => f.house && f.house.other_kw > 0.05, src: (f) => f.kind === 'plan' ? 'The plan\'s assumption: the heat now, fading out.' : 'Observed (sensor.wpo_other_heat).' });
+        arrow([U(274, 210), U(442, 210)], 'trans', C.trans, hb('trans_kw'), { model: true, pill: U(290, 160), name: 'Walls', src: msrc });
+        arrow([U(262, 158), U(330, 118), U(446, 98)], 'wind', C.wind, hb('wind_kw'), { model: true, pill: U(318, 62), name: 'Wind', src: msrc });
+        // the heat stored in the house: a level (relative to the comfort target) and its change
+        const gx = U(380, 236), gw = 30, gh = 88;
+        const gFill = sv('rect', { x: gx[0], width: gw, rx: 4, fill: alpha(C.store, 0.55) }), gMid = sv('line', { x1: gx[0] - 4, x2: gx[0] + gw + 4, y1: gx[1] + gh / 2, y2: gx[1] + gh / 2, class: 'ef-mid' });
+        const gT = sv('text', { x: gx[0] - 6, y: gx[1] + 12, class: 'ef-sub', 'text-anchor': 'end' });
+        const gauge = sv('g', { class: 'ef-part ef-gauge' }, sv('rect', { x: gx[0], y: gx[1], width: gw, height: gh, rx: 4, class: 'model' }), gFill, gMid, gT,
+          sv('text', { x: gx[0] - 6, y: gx[1] + 26, class: 'ef-sub', 'text-anchor': 'end', text: 'vs target' }));
+        P.append(tipOn(gauge, 'store', (f) => ({ v: f.house && f.house.stored_kwh != null ? (f.house.stored_kwh >= 0 ? '+' : '−') + fx(Math.abs(f.house.stored_kwh), 1) + ' kWh against the comfort target' : EF_SIGNED(f.house ? f.house.stored_kw : null),
+          src: 'The heat in the house compared with the house at the comfort target throughout: the room air and furnishings (' + fx((this.data() || {}).mass_kwh_k, 1) + ' kWh/K) × (room − target) plus the walls and floors × (their temperature − target). The line in the middle: at the target; below it the house holds less heat than at the target, above it more. ' + model(f) })));
+        const span = () => { let m = 2; for (const x of [...this.frames(), this.cur || {}]) if (x.house && x.house.stored_kwh != null) m = Math.max(m, Math.abs(x.house.stored_kwh)); return m; };
+        ups.push((f) => { const s = f.house && f.house.stored_kwh != null ? f.house.stored_kwh : null; gauge.style.display = f.house ? '' : 'none';
+          const lv = s == null ? 0.5 : clamp(0.5 + s / (2 * span()), 0.03, 1); gFill.setAttribute('y', (gx[1] + gh * (1 - lv)).toFixed(1)); gFill.setAttribute('height', (gh * lv).toFixed(1));
+          gT.textContent = s == null ? '' : (s >= 0 ? '+' : '−') + fx(Math.abs(s), 1) + ' kWh'; });
+        arrow([U(262, 224), U(300, 286), U(378, 286)], 'store', C.store, hb('stored_kw'), { model: true, signed: true, pill: U(218, 304), name: 'Stored', nameFn: (v) => v >= 0 ? 'Stored' : 'From storage',
+          src: (f) => { const hb2 = f.house || {}; return 'Heat in − heat out (it closes: in = out + stored). ' + (hb2.stored_air_kw != null ? 'Room air and furnishings ' + EF_SIGNED(hb2.stored_air_kw) + ' (the room\'s change × the fitted heat capacity), the rest ' + EF_SIGNED(hb2.stored_mass_kw) + ' into the walls and floors' + (f.kind === 'measured' ? ' (with what the model does not explain)' : '') + '. ' : '') + model(f); } });
+      } else {
+        arrow([U(96, 258), U(134, 258), U(160, 224)], 'emit', C.heat, (f) => f.house_kw, { pill: U(104, 268), name: 'Emitters', src: (f) => f.kind === 'plan' ? 'Planned heat.' : 'The house heat power (corrected).' });
+        lay.labels.append(sv('text', { x: U(220, 120)[0], y: U(0, 120)[1], class: 'ef-sub', 'text-anchor': 'middle', text: 'Sun, losses and storage: after the first fit' }));
+      }
+      // the room: its temperature and the comfort band
+      const rg = sv('g', { class: 'ef-b ef-room' }, sv('rect', { x: R.x, y: R.y, width: R.w, height: R.h, rx: 8, class: 'ef-box' }),
+        sv('text', { x: R.x + R.w / 2, y: R.y + 15, class: 'ef-lab', 'text-anchor': 'middle', text: 'Room' }));
+      const rv = sv('text', { x: R.x + R.w / 2, y: R.y + 37, class: 'ef-val big', 'text-anchor': 'middle' });
+      const bandBg = sv('rect', { x: R.x + 12, y: R.y + 48, width: R.w - 24, height: 6, rx: 3, class: 'ef-track' });
+      const band = sv('rect', { y: R.y + 48, height: 6, rx: 3, fill: C.comfort }), mark = sv('rect', { y: R.y + 45, width: 3, height: 12, rx: 1, class: 'ef-mark' });
+      rg.append(rv, bandBg, band, mark); lay.labels.append(tipOn(rg, 'room', (f) => ({ v: fmtU(f.room, '°C'),
+        src: (f.tmin != null && f.tmax != null ? 'Comfort band ' + fx(f.tmin, 2) + '–' + fx(f.tmax, 2) + ' °C' : '') + (f.target != null ? ', target ' + fx(f.target, 2) + ' °C. ' : '. ') + (f.kind === 'plan' ? 'The plan\'s room.' : f.kind === 'measured' ? 'The room sensor, hourly mean.' : 'The room sensor now.') })));
+      ups.push((f) => { rv.textContent = fmtU(f.room, '°C'); const lo = f.tmin != null ? f.tmin : f.target != null ? f.target - 0.25 : null, hi = f.tmax != null ? f.tmax : f.target != null ? f.target + 0.25 : null;
+        const a = (lo != null ? lo : 20) - 1, b = (hi != null ? hi : 22) + 1, X = (v) => R.x + 12 + (R.w - 24) * clamp((v - a) / (b - a), 0, 1);
+        band.style.display = lo != null && hi != null ? '' : 'none'; if (lo != null && hi != null) { band.setAttribute('x', X(lo).toFixed(1)); band.setAttribute('width', Math.max(2, X(hi) - X(lo)).toFixed(1)); }
+        mark.style.display = f.room != null ? '' : 'none'; if (f.room != null) mark.setAttribute('x', (X(f.room) - 1.5).toFixed(1)); });
+      // a "planned" stamp on the drawing
+      const stamp = sv('text', { x: G.W - 8, y: 18, class: 'ef-stamp', 'text-anchor': 'end' });
+      lay.labels.append(stamp);
+      ups.push((f) => { stamp.textContent = f.kind === 'plan' ? 'PLAN' : f.kind === 'measured' ? 'MEASURED · HOURLY MEAN' : ''; stamp.setAttribute('fill', f.kind === 'plan' ? PAL.plan : th.text); });
+      this.$svg.replaceChildren(svg);
+    }
+  }
+  function energyCard(p) {
+    const ef = new EnergyFlow(p); p.energyFlow = ef;
+    const card = h('div', { class: 'card ef-card' }, h('h2', {}, 'Energy flows', p.tip(() => md('The heat pump takes energy from the **outdoor air** and adds **electricity**: together the **heat** into the heating water (arrow widths in kW, one scale). The water loop carries it to the **emitters**; the house also gains **sun** and the heat of **people and appliances**, loses heat **through the walls** (by the temperature difference) and **by wind**, and **stores** the rest in its air, walls and floors (or draws on that store). '
+      + 'Measured values are HeishaOpt\'s corrected ones (with a heat meter: its values); the house\'s flows are estimates from the fitted House model. **Now** shows the live values; ◀ ▶ or the strip go through the last 24 hours (hourly means) and the plan. Hover or tap any part for its value and where it comes from.'), 'About the energy flows')), ef.el);
+    p.blocks.push({ update: () => ef.update() });
+    return card;
+  }
+
   customElements.define(TAG, HeishaOptPanel);
-  window.HeishaOptPanel = { SERIES, QUANT, CHARTS, resample, bucketFor, tf, isoS, tzOffset, axisVals, timeVals, hour12, priceNowText };   // for the smoke test
+  window.HeishaOptPanel = { SERIES, QUANT, CHARTS, resample, bucketFor, tf, isoS, tzOffset, axisVals, timeVals, hour12, priceNowText, EnergyFlow };   // for the smoke test
 })();

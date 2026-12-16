@@ -102,6 +102,10 @@ _Avoid_: thermal model (alone), building model, "Model …" (in setting names)
 The model of the heating water circuit: the emitter law (U and exponent n), the water mass and the flow, fitted locally before the House model, which takes its emitter law and water mass from it.
 _Avoid_: hydraulics model, hydraulic model, emitter model (for the whole loop)
 
+**Stored heat**:
+The heat the house takes up (or gives back) in its room air and in its walls and floors: the House model's heat in minus heat out over a period; as an amount, compared with the house at the comfort target throughout. Shown in the panel's *Energy flows* card.
+_Avoid_: buffer, battery (for the house)
+
 **Emitter**:
 What gives the water's heat to the house: radiators, a fancoil, underfloor heating.
 _Avoid_: radiator (for every kind), heat exchanger
