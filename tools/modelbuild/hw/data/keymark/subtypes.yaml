@@ -1,0 +1,176 @@
+# HP KEYMARK subtypes of the Panasonic Models (ADR-0011): the raw CSV export of each is <subtype>.csv here.
+# Holder Panasonic Marketing Europe GmbH (heatpumpkeymark.com holder 519); certification body DIN CERTCO. One subtype per
+# Model: the unit alone where listed, else the first tank combination (space heating is the same). From the coverage
+# inventory of 9 Dec 2026 (all 40 Panasonic heating subtypes; tank and AiO duplicates left out).
+#   subtype, certificate, certified (date), models (that take their data from it), fetched (date of the CSV here),
+#   note; exclusions: a Model's climate + application rows the fit leaves out (simple/model.py km_excluded), with the
+#   reason; corrections: a Model's points whose COP the fit corrects (km_fix: a data-entry slip), with the source.
+subtypes:
+  - subtype: 7523
+    certificate: "011-1W0463"
+    certified: "2021-11-10"
+    models: ["MXC09J3E5", "MXC09J3E8", "MXC12J6E5", "MXC12J9E8"]
+    fetched: "2026-12-16"
+    note: "Aquarea Monobloc 9-12 kW T-CAP (J Series) + TD20 (lists the unit alone); checked 14 Dec 2026: + TD23 (3380) and + TD30 (2763) repeat its data; the 9 and 12 kW share the part-load bins (Prated 9 kW) and differ only in the EN 14511 rated points"
+  - subtype: 3378
+    certificate: "011-1W0562"
+    certified: "2022-12-22"
+    models: ["MXC16J9E8"]
+    fetched: "2026-12-16"
+    note: "Aquarea Monobloc 16 kW T-CAP (J Series) + TD20"
+  - subtype: 3802
+    certificate: "011-1W0604"
+    certified: "2023-04-28"
+    models: ["UDZ03KE5"]
+    fetched: "2026-12-16"
+    note: "Aquarea Split 3 kW STD (K Series)"
+  - subtype: 3812
+    certificate: "011-1W0631"
+    certified: "2023-05-22"
+    models: ["WDG05LE5", "WDG07LE5"]
+    fetched: "2026-12-16"
+    note: "Aquarea Hydro Split 5-7 kW STD (L Series)"
+  - subtype: 3813
+    certificate: "011-1W0632"
+    certified: "2023-05-22"
+    models: ["WDG09LE5"]
+    fetched: "2026-12-16"
+    note: "Aquarea Hydro Split 9 kW STD (L Series)"
+  - subtype: 4129
+    certificate: "011-1W0509"
+    certified: "2021-12-08"
+    models: ["MDC12H6E5", "MDC16H6E5"]
+    fetched: "2026-12-16"
+    note: "Aquarea Monobloc 12-16 kW STD (H Series)"
+  - subtype: 4130
+    certificate: "011-1W0398"
+    certified: "2020-08-06"
+    models: ["MDC05J3E5"]
+    fetched: "2026-12-16"
+    note: "Aquarea Monobloc 5 kW STD (J Series)"
+  - subtype: 4133
+    certificate: "011-1W0206"
+    certified: "2020-01-08"
+    models: ["MXC09H3E5", "MXC09H3E8", "MXC12H6E5", "MXC12H9E8"]
+    fetched: "2026-12-16"
+    note: "Aquarea Monobloc 9-12 kW T-CAP (H Series)"
+  - subtype: 4134
+    certificate: "011-1W0515"
+    certified: "2021-12-08"
+    models: ["UD12HE5", "UD12HE8", "UD16HE5", "UD16HE8"]
+    fetched: "2026-12-16"
+    note: "Aquarea Split 12-16 kW STD (H Series)"
+  - subtype: 4135
+    certificate: "011-1W0510"
+    certified: "2021-12-08"
+    models: ["UQ16HE8", "UX16HE8"]
+    fetched: "2026-12-16"
+    note: "Aquarea Split 16 kW T-CAP (H Series)"
+  - subtype: 4136
+    certificate: "011-1W0207"
+    certified: "2020-01-08"
+    models: ["UD03JE5", "UD05JE5"]
+    fetched: "2026-12-16"
+    note: "Aquarea Split 3-5 kW STD (J Series)"
+  - subtype: 4137
+    certificate: "011-1W0208"
+    certified: "2020-01-08"
+    models: ["UD07JE5"]
+    fetched: "2026-12-16"
+    note: "Aquarea Split 7 kW STD (J Series)"
+  - subtype: 4138
+    certificate: "011-1W0209"
+    certified: "2020-01-08"
+    models: ["UD09JE5"]
+    fetched: "2026-12-16"
+    note: "Aquarea Split 9 kW STD (J Series)"
+  - subtype: 4139
+    certificate: "011-1W0511"
+    certified: "2021-11-09"
+    models: ["UQ09HE8", "UQ12HE8", "UX09HE5", "UX09HE8", "UX12HE5", "UX12HE8"]
+    fetched: "2026-12-16"
+    note: "Aquarea Split 9-12 kW T-CAP (H Series)"
+  - subtype: 4685
+    certificate: "011-1W0605"
+    certified: "2023-04-28"
+    models: ["UDZ05KE5", "UDZ07KE5", "UDZ09KE5"]
+    fetched: "2026-12-16"
+    note: "Aquarea Split 5-9 kW STD (K Series)"
+  - subtype: 5928
+    certificate: "011-1W0925"
+    certified: "2024-11-14"
+    models: ["WXG20ME8", "WXG25ME8"]
+    fetched: "2026-12-16"
+    note: "Aquarea T-CAP 20-25 kW (M Series)"
+  - subtype: 5982
+    certificate: "011-1W0924"
+    certified: "2024-11-27"
+    models: ["WXG16ME8"]
+    fetched: "2026-12-16"
+    note: "Aquarea T-CAP 16 kW (M Series)"
+  - subtype: 6889
+    certificate: "011-1W0400"
+    certified: "2020-08-06"
+    models: ["MDC09J3E5"]
+    fetched: "2026-12-16"
+    note: "Aquarea Monobloc 9 kW STD (J Series)"
+  - subtype: 7168
+    certificate: "011-1W1146"
+    certified: "2026-01-01"
+    models: ["WXG30ME8"]
+    fetched: "2026-12-16"
+    note: "Aquarea T-CAP 30 kW (M Series)"
+  - subtype: 7170
+    certificate: "011-1W0399"
+    certified: "2020-08-06"
+    models: ["MDC07J3E5"]
+    fetched: "2026-12-16"
+    note: "Aquarea Monobloc 7 kW STD (J Series)"
+  - subtype: 7184
+    certificate: "011-1W0850"
+    certified: "2024-07-22"
+    models: ["WXG09ME5", "WXG09ME8", "WXG12ME5", "WXG12ME8"]
+    fetched: "2026-12-16"
+    note: "Aquarea T-CAP 9-12 kW (M Series)"
+  - subtype: 7236
+    certificate: "011-1W0606"
+    certified: "2023-04-28"
+    models: ["UQZ09KE8", "UQZ12KE8", "UXZ09KE5", "UXZ09KE8", "UXZ12KE5", "UXZ12KE8"]
+    fetched: "2026-12-16"
+    note: "Aquarea Split 9-12 kW T-CAP (K Series)"
+  - subtype: 7594
+    certificate: "011-1W1108"
+    certified: "2025-10-13"
+    models: ["UDZ09KE8", "UDZ12KE5", "UDZ12KE8", "UDZ16KE5"]
+    fetched: "2026-12-16"
+    note: "Aquarea Split 9-16 kW STD (K Series)"
+  - subtype: 7595
+    certificate: "011-1W1107"
+    certified: "2025-10-13"
+    models: ["UDZ16KE8"]
+    fetched: "2026-12-16"
+    note: "Aquarea Split 16 kW STD 3ph. (K Series)"
+  - subtype: 8168
+    certificate: "011-1W0780"
+    certified: "2024-04-15"
+    models: ["UQZ16KE8", "UXZ16KE8"]
+    fetched: "2026-12-16"
+    note: "Aquarea Split 16 kW T-CAP (K series)"
+  - subtype: 8187
+    certificate: "011-1W1374"
+    certified: "2026-10-28"
+    models: ["WDG09ME8", "WDG12ME5", "WDG12ME8", "WDG16ME5", "WDG16ME8"]
+    fetched: "2026-12-16"
+    note: "Aquarea STD 9-16 kW (M series)"
+exclusions:
+  - model: "MDC09J3E5"
+    climate: "average"
+    application: "W55"
+    source: "ADR-0010 (owner, 14 Dec 2026): certificate 011-1W0400's average-climate W55 rows give 27-28 % more heat than the 7J at a higher COP on the same compressor, with a flat Cdh 0.98; implausible, left out until a 9J owner's data can check them. The W35 rows stay in (more heat at a lower COP, as physics expects); the colder and warmer rows are the 7J's (--dedupe)."
+corrections:
+  - model: "MDC05J3E5"
+    source: "HP KEYMARK data-entry slips (study keymark_definitions, 11 Dec 2026): in the warmer climate (Tj = Tbiv = TOL = +2 °C, one test) the Tj and Tbiv/TOL fields disagree; the declared SCOP and physics favour W35 COP 3.05 (Tj field) and W55 COP 2.46 (Tbiv/TOL field)"
+    points:
+      - outdoor_c: 2
+        water_c: 55
+        cop: 2.46

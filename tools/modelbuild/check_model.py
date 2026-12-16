@@ -13,7 +13,7 @@ Build (build_maps.py can solve the map):
   valid            hardware_config.validate() reports nothing for the Model or its Series file
   operating range  the Series file's operating_range.heating: outdoor_c, outlet_c, flow_lpm (min and max)
   frequency range  frequency_limits rows with min_hz and max_hz (the map's frequency axis)
-  table points     Panasonic and/or HP KEYMARK points in the Model file (table_points.py / keymark.py)
+  table points     Panasonic and/or HP KEYMARK points (hw/data/panasonic, hw/data/keymark; ADR-0011)
   fitted           the current Fit round's set of the Model's Series includes it (config/current_round.yaml,
                    rounds/<ROUND>/round.yaml; ADR-0011)
 Ship (map_manifest.py puts it in the integration's manifest, so HeishaOpt steers it):
@@ -240,7 +240,7 @@ def check(code: str) -> list[tuple[str, bool, str]]:
     pts = (m.get('table_points') or {}).get('points') or []
     kinds = sorted({x.get('kind') for x in (m.get('table_points') or {}).get('sources') or []})
     out.append(('table points', bool(pts), f'{len(pts)} points ({", ".join(kinds)})' if pts else
-                'add table_points: python -m tools.modelbuild.table_points / python -m tools.modelbuild.keymark'))
+                'add its Panasonic table (tools/extract_*_tables.py → hw/data/panasonic) or its KEYMARK subtype (hw/data/keymark/subtypes.yaml + the CSV)'))
     fit = fitted_set(code, sid)
     if fit:
         out.append(('fitted', True, fit))
