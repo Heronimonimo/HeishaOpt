@@ -49,14 +49,14 @@ The details behind the [README](../README.md#using-it). How the models and the p
 
 ## Comfort
 
-Set a *Comfort target* (default 21.5 °C), a *Free band* (± 0.3 K) and *Hard limits* (± 0.5 K) around it, a *Night
-reduction* (0.5 K), and when the night (22:00) and day (06:00) start. Inside the free band the plan is free: it heats
-more when it is cheap and lets the room drift when it is expensive. Between the free band and the hard limits the room
-may go, at a cost that grows smoothly; beyond the hard limits the cost is steep. At night only the lower side drops by
-the night reduction, so cheap night hours can still pre-heat. With a *Day/night transition* (minutes, 0 by default)
-the drop happens linearly over that many minutes: the morning rise ends at the day start and the evening drop begins
-at the night start. The plan starts from a filtered room temperature (the heat stored in the house), so a fast room
-sensor doesn't make it chase noise.
+In the panel's **Settings** tab, card *Comfort*: set a *Comfort target* (default 21.5 °C), a *Free band* (± 0.3 K)
+and *Hard limits* (± 0.5 K) around it, a *Night reduction* (0.5 K), and when the night (22:00) and day (06:00) start.
+Inside the free band the plan is free: it heats more when it is cheap and lets the room drift when it is expensive.
+Between the free band and the hard limits the room may go, at a cost that grows smoothly; beyond the hard limits the
+cost is steep. At night only the lower side drops by the night reduction, so cheap night hours can still pre-heat.
+With a *Day/night transition* (minutes, 0 by default) the drop happens linearly over that many minutes: the morning
+rise ends at the day start and the evening drop begins at the night start. The plan starts from a filtered room
+temperature (the heat stored in the house), so a fast room sensor doesn't make it chase noise.
 
 ## Tariff, prices and forecast
 

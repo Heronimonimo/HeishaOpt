@@ -320,6 +320,7 @@
     pump: { title: 'Pump flow (l/min)', h: 160, series: ['pump_m', 'pump_p', 'pump_raw'], shade: true },
   };
 
+  const HIST_PRESETS = ['7 d', '30 d'];               // history only: not on Now & plan, whose graphs are about the plan
   const VIEW_PRESETS = [['4 h', -2 * H, 2 * H], ['24 h', -6 * H, 18 * H], ['48 h plan', -6 * H, null], ['7 d', -7 * D, 0.5 * D], ['30 d', -30 * D, 0.5 * D]];
   function bucketFor(span) { return span <= 5 * H ? 60 : span <= 36 * H ? 300 : span <= 10 * D ? 900 : 3600; }
 
@@ -763,6 +764,7 @@
       for (const b of this.$tabs.children) b.classList.toggle('on', b.dataset.tab === id);
       for (const [k, el] of Object.entries(this.$pages)) el.classList.toggle('hide', k !== id);
       this.$zoom.classList.toggle('hide', !['now', 'hp', 'explore'].includes(id));
+      for (const b of this.$zoom.querySelectorAll('button[data-p]')) b.classList.toggle('hide', id === 'now' && HIST_PRESETS.includes(b.dataset.p));
       this.refreshCharts(); this.refreshXY();
     }
 
@@ -1173,8 +1175,7 @@
   function buildNow(p) {
     const pg = p.$pages.now;
     pg.append(p.chartCard('overview', { note: 'Grey: measured. Blue: the plan (heating), orange: the plan at minimum load (the lowest compressor frequency); dark: its electricity. Line: the all-in price (right axis), dashed where it is a price forecast. ▼ a planned start; along the bottom: hot water (pink) and defrosts (light blue). Hover or tap for the values; COP and cost at that moment appear under the graph.' }));
-    pg.append(inline(p, 'room', p.settings('Comfort', COMFORT_ROWS),
-      'Grey: measured (the room sensor). Blue: the plan; dotted in the legend: HeishaOpt\'s estimate the plan starts from (the reading filtered through the House model), off until clicked. Green: the allowed range, from the day or night minimum to the maximum; orange: the hard limits.'));
+    pg.append(p.chartCard('room', { note: 'Grey: measured (the room sensor). Blue: the plan; dotted in the legend: HeishaOpt\'s estimate the plan starts from (the reading filtered through the House model), off until clicked. Green: the allowed range, from the day or night minimum to the maximum; orange: the hard limits. Comfort settings: Settings → Comfort.' }));
     pg.append(inline(p, 'price', h('div', {}, p.text(() => priceSummary(p)), h('div', { class: 'note', style: 'margin-top:8px' }, 'Price settings: Settings → Costs.')),
       'Grey: measured. Blue: the plan; dashed: a price forecast from [stroomvoorspeller.nl](https://stroomvoorspeller.nl), until the real prices are published. Green background: the cheapest third of the plan\'s hours, red: the dearest third. Shaded: when it ran (grey) and when the plan runs it (blue; orange at minimum load).'));
     pg.append(p.chartCard('cost', { note: 'Grey: the measured electricity × the all-in price. Blue: the plan.' }));

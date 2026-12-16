@@ -58,11 +58,11 @@ Count (approved list): 1. Setup flow 19, 3. Entities 17, 2. Options flow 40 (of 
 
 | Key | Name | Default | Expert now | Group |
 |---|---|---|---|---|
-| `target_temp` | Comfort target | 21.5 °C |  | Comfort (room graph) |
-| `night_reduction` | Night reduction (lower side) | 0.5 K |  | Comfort (room graph) |
-| `night_transition_min` | Day/night transition (warm by the day start, cooling from the night start) | 0 min |  | Comfort (room graph) |
-| `soft_band` | Free band around the target (±) | 0.3 K |  | Comfort (room graph) |
-| `hard_band` | Hard limits around the target (±) | 0.5 K |  | Comfort (room graph) |
+| `target_temp` | Comfort target | 21.5 °C |  | Comfort (Settings tab) |
+| `night_reduction` | Night reduction (lower side) | 0.5 K |  | Comfort (Settings tab) |
+| `night_transition_min` | Day/night transition (warm by the day start, cooling from the night start) | 0 min |  | Comfort (Settings tab) |
+| `soft_band` | Free band around the target (±) | 0.3 K |  | Comfort (Settings tab) |
+| `hard_band` | Hard limits around the target (±) | 0.5 K |  | Comfort (Settings tab) |
 | `hybrid_gas_price` | Hybrid: fuel price (gas per m³, pellets per kg) | 1.40 € |  | Hybrid section |
 | `power_limit` | Power limit now (0: none) | 0 W |  | Power graph |
 | `power_limit_plan` | Power limit for the plan (0: none) | 0 W |  | Power graph |
@@ -73,8 +73,8 @@ Count (approved list): 1. Setup flow 19, 3. Entities 17, 2. Options flow 40 (of 
 | `hybrid_available` | Hybrid: second heat source available now (off: the plan leaves it off; for an automation, e.g. home or away) | true |  | Hybrid section |
 | `control_hp_off` | Stop the heat pump and its pump in planned off steps (mode on; not with a hot-water tank) | true |  | Steering |
 | `control_pump` | Steer the pump duty (mode on; needs a pump calibration) | true |  | Steering |
-| `night_start` | Night start | 22:00 |  | Comfort (room graph) |
-| `day_start` | Day start | 06:00 |  | Comfort (room graph) |
+| `night_start` | Night start | 22:00 |  | Comfort (Settings tab) |
+| `day_start` | Day start | 06:00 |  | Comfort (Settings tab) |
 
 ## 2. Options flow (Configure), not an entity (40)
 

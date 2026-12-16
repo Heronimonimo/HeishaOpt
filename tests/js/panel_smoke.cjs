@@ -54,6 +54,12 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
     check(!root.querySelector('.page:not(.hide)') || true, 'tab ' + tab);
   }
   p.showTab('now'); await sleep(800);
+  const zb = (n) => root.querySelector('.zoom button[data-p="' + n + '"]');
+  check(zb('7 d').classList.contains('hide') && zb('30 d').classList.contains('hide') && !zb('48 h plan').classList.contains('hide'), 'Now & plan: no 7 d / 30 d zoom buttons');
+  check(!/Comfort target/.test(p.$pages.now.textContent) && /Comfort target/.test(p.$pages.settings.textContent), 'the Comfort settings on the Settings tab, not on Now & plan');
+  p.showTab('hp'); await sleep(100);
+  check(!zb('7 d').classList.contains('hide') && !zb('30 d').classList.contains('hide'), 'Heat pump tab: 7 d / 30 d zoom buttons');
+  p.showTab('now'); await sleep(800);
   const built = [...p.charts.values()].filter((c) => c.u);
   check(built.length >= 6, 'time graphs built: ' + built.map((c) => c.id).join(', '));
   const xy = (p.xy || []).filter((c) => c.u);

@@ -52,10 +52,10 @@ Later: **Reconfigure** (⋮ on the integration) asks the setup questions again w
 ## The HeishaOpt panel
 A sidebar entry **HeishaOpt**, served by the integration itself: nothing to paste, no HACS cards, for every user, on a phone too; it follows your light or dark theme. (The YAML dashboard of earlier versions is gone; a copy you pasted can be deleted, with the HACS cards it needed if nothing else uses them.)
 - **At the top:** the Mode, *Sensor health* and *Steering*; chips with what the heat pump does now, the power limits, the backup heater and the second heat source, and when the last fit and plan were made (red when old); banners when something needs a look (a heat-pump error, a Model that is not supported).
-- **One zoomable time axis** for every graph: presets 4 h, 24 h, 48 h plan, 7 d and 30 d; drag to zoom, Ctrl/⌘ + wheel or pinch, a double-click resets. Grey is measured, blue the plan, orange minimum load.
+- **One zoomable time axis** for every graph: presets 4 h, 24 h, 48 h plan, 7 d and 30 d (7 d and 30 d not on *Now & plan*); drag to zoom, Ctrl/⌘ + wheel or pinch, a double-click resets. Grey is measured, blue the plan, orange minimum load.
 - **HeishaOpt's own corrected values** are shown (water sensors' offset, flow sensor's zero, the air at the outdoor unit); the raw HeishaMon readings are in each graph's legend.
 - **Tabs:**
-  - *Now & plan*: heat, electricity and price; the room temperature with the comfort band (and the comfort settings next to it); price; cost.
+  - *Now & plan*: heat, electricity and price; the room temperature with the comfort band; price; cost. The comfort settings are on the *Settings* tab.
   - *Heat pump*: heat, the hybrid, electricity with the power limits, COP, compressor frequency with the frequency control's moves, water temperatures, pump flow, and what the heat pump does now.
   - *Costs*: the plan's cost and saving, and per day, week or month from the long-term statistics: heat, electricity, COP, cost and the **Measured saving** against a plain thermostat simulated on the same day ([how](docs/how-it-works.md#measured-saving)).
   - *Weather*: outdoor temperature, sun, wind and humidity, measured and forecast, and the learned air at the outdoor unit.
