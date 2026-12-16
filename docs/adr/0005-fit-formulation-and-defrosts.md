@@ -6,6 +6,7 @@ Original status: accepted (grilling session with the user, 10 Dec 2026); not imp
 the defrost cost table on top of it (defrost_plan.RATE / HP_KWH) once the acceptance below is met.
 
 ## Context
+
 - The cycle model is a steady-state refrigerant cycle (compressor, 3-zone plate exchanger, outdoor coil). It is fitted on 1-minute
   "steady" rows of public MID-metered units: residuals on electricity, heat (× unit heat factor, − start-up deficit) and outlet
   temperature. Rows 15 min before to 10 min after a defrost are dropped; the icing minutes before that are kept as "steady".
@@ -24,6 +25,7 @@ the defrost cost table on top of it (defrost_plan.RATE / HP_KWH) once the accept
   Since a start: electricity −8..−11 % for 5-45 min at all air temperatures (a start/high-load offset, not ice).
 
 ## Decisions
+
 1. **Three parts, one formulation** (user, 10 Dec): the model is the clean coil at an instant, plus two explicit time-dependent
    parts on top, all fitted together:
    - **clean coil**: the steady cycle (compressor, plate exchanger, dry/wet coil without ice);
@@ -98,6 +100,7 @@ vs observed.
 In the plan: the same model run forward on the forecast (ice state, trigger, events), so defrosts are planned, not averaged.
 
 ## Consequences
+
 - The model build needs per-row states (ice, minutes since start/defrost/stop) in oem_data, the defrost and stop minutes kept,
   a time-stepping table average, and the interval residual.
 - The integration's plan steps the ice state forward; defrost_plan's rate table and HP_KWH become checks; the Unit defrost

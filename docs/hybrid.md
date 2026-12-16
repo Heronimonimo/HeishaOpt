@@ -43,6 +43,7 @@ heat pump cannot keep up (at its maximum output) and the room would otherwise fa
 For example, gas at €2.00/m³ and 95 % is €0.215 per kWh of heat; pellets at €0.40/kg, 4.8 kWh/kg and 88 % €0.095.
 
 **Rules the plan follows:**
+
 - The second source keeps its own minimum on and off times (else the heat pump's *Min on time*, *Min off time*).
 - Alongside the second source the heat pump gets its own best output (until 0.28 it was fixed at its maximum there,
   which in practice made "both" impossible for a boiler: the warmer water cut the heat pump's capacity below it).
@@ -99,7 +100,7 @@ actions:
 
 **Example for an ESPHome OpenTherm controller** (contributed by vajpeters in
 [issue #1](https://github.com/Heronimonimo/HeishaOpt/issues/1); verified in `shadow` mode, the active handover is not
-yet tested): [`docs/examples/esphome-opentherm-remeha.yaml`](examples/esphome-opentherm-remeha.yaml). The design
+yet tested): [`docs/examples/esphome-opentherm-remeha.yaml`](https://github.com/Heronimonimo/HeishaOpt/blob/dev/docs/examples/esphome-opentherm-remeha.yaml). The design
 points, worth copying whatever controller you use:
 
 - **One writer to `t_set`.** The controller's own room PID gives the default request. HeishaOpt's request is an
@@ -257,6 +258,7 @@ out of the fits.
    - `sensor.wpo_second_heat_source`.
 
    Does it choose the boiler when you'd expect it to? Are the water temperatures sensible for your radiators?
+
 4. **Wire the outputs** with an automation like the one above, first with a notification instead of the boiler
    action. Then, when it looks right, **switch *Mode* to `on`**.
 5. **Report in [issue #1](https://github.com/Heronimonimo/HeishaOpt/issues/1):**

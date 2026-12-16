@@ -1,7 +1,17 @@
 # Using HeishaOpt: the features in detail
 
-The details behind the [README](../README.md#using-it). How the models and the plan work inside:
+The details behind the [overview](index.md) and [the panel](panel.md). How the models and the plan work inside:
 [How it works](how-it-works.md). Where each setting lives: [settings-placement.md](settings-placement.md).
+
+## At a glance
+
+- **Mode** (`select.wpo_mode`): `off`, `shadow` (the default: plans, advice and a dry run in `sensor.wpo_steering`) or `on` (steers; only for a supported Model).
+- **Steering** goes only through the HeishaMon integration's entities, in direct mode: the water target (`SetZ1HeatRequestTemperature`), timed to the heat pump's once-a-minute check so the compressor goes to the planned frequency in one step ([how the Panasonic decides](panasonic-direct-mode.md)). Each item has its own switch: *Steer the water target* (on), *Set the heating curve from the House model after each fit* (on), *Stop the heat pump and its pump in planned off steps* (on), *Steer the pump duty* (off; needs a pump calibration), *Steer the backup heater* (off) and, expert, *Steer the alternative outdoor sensor* (off). Defrosts are not steered.
+- **Heating curve:** after each nightly fit HeishaOpt writes the heat pump's own zone 1 curve from the House model (`sensor.wpo_heat_curve`), the curve the heat pump runs when HeishaOpt is gone. In direct mode the curve's high point is the water target itself, so it is left to the steering.
+- **Safety net:** HeishaOpt's HeishaMon rules take over with the heating curve after 3 hours without a new water target; in mode `on` the target changes at least every 2 hours so they stay quiet. Writes to the heat pump are counted in `sensor.wpo_hp_writes` (a repair issue above 60 an hour; nothing is throttled).
+- **Comfort:** a *Comfort target* (21.5 °C), a *Free band* (± 0.3 K) where the plan is free, *Hard limits* (± 0.5 K), a *Night reduction* (0.5 K) of the lower side between *Night start* and *Day start*, and an optional *Day/night transition*.
+- **Power limits:** *Power limit now* (`number.wpo_power_limit`, live, e.g. from your own load balancing), *Power limit for the plan* (`number.wpo_power_limit_plan`, a lasting cap the plan knows about) and *Power limit schedules* (schedule helpers with a kW limit).
+- **More:** pump duty steering, the backup heater, other heat sources (stove, airco) the plan takes into account, a second heat source ([hybrid](hybrid.md), test version), the price forecast (NL), the corrected water sensors and heat counters for the Energy dashboard, and the alternative outdoor sensor (expert, needs HeishaOpt's defrost guard on HeishaMon). All in detail below.
 
 ## Mode and steering
 
@@ -203,6 +213,7 @@ HeishaOpt's *defrost guard*: rules that evaluate your Model's deice condition fr
 outdoor temperature behind the lowered reading and force the defrost, plus a dead-man fallback (after 3 hours without
 a new water target from HeishaOpt: the alternative sensor back to normal, the heat pump on, your pump duty, the water
 target from the heating curve). HeishaOpt generates them with your Model's values and your offset and slope:
+
 1. Get the rules: the panel → Settings → Advanced → *HeishaMon rules to paste*, or the service
    `wp_optimizer.heishamon_rules`.
 2. Paste them into HeishaMon's web page → *Rules* → *Save Rules*, or press *Install HeishaOpt's rules on HeishaMon* in

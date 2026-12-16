@@ -1,7 +1,11 @@
-name: Demo (GitHub Pages)
-# The interactive panel demo: the HeishaOpt panel with synthetic data (tests/js/fake_hass.js), built by
-# tests/js/build_preview.mjs and published at https://heronimonimo.github.io/HeishaOpt/demo/ on every push to dev that
-# changes the panel or its synthetic data. No Home Assistant, no user data: everything in the page is simulated.
+name: Docs and demo (GitHub Pages)
+# One Pages deployment with two parts, published on every push to dev that changes either:
+# - the documentation site (MkDocs with the Material theme, mkdocs.yml, from docs/) at
+#   https://heronimonimo.github.io/HeishaOpt/;
+# - the interactive panel demo at https://heronimonimo.github.io/HeishaOpt/demo/: the HeishaOpt panel with synthetic
+#   data (tests/js/fake_hass.js), built by tests/js/build_preview.mjs. No Home Assistant, no user data: everything in
+#   the page is simulated.
+# MkDocs builds first (it empties site/), then the demo goes into site/demo/.
 on:
   push:
     branches: [dev]
@@ -9,6 +13,10 @@ on:
       - custom_components/wp_optimizer/frontend/**
       - tests/js/fake_hass.js
       - tests/js/build_preview.mjs
+      - docs/**
+      - mkdocs.yml
+      - requirements-docs.txt
+      - README.md
       - .github/workflows/pages.yml
   workflow_dispatch:
 
@@ -27,6 +35,15 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-docs.txt
+      - name: Build the documentation site
+        run: |
+          pip install -q -r requirements-docs.txt
+          mkdocs build --strict --site-dir site
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -34,7 +51,6 @@ jobs:
         run: |
           mkdir -p site/demo
           node tests/js/build_preview.mjs site/demo/index.html
-          printf '<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=demo/"><title>HeishaOpt</title><a href="demo/">HeishaOpt panel demo</a>\n' > site/index.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
@@ -43,7 +59,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}demo/
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4

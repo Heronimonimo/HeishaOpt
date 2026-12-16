@@ -5,6 +5,7 @@
 Original status: accepted (owner, 10 Dec 2026). Extends ADR-0004 (every value with its source; its "reference points").
 
 ## Context
+
 - The Panasonic capacity tables were Python dicts (`reference_tables_data.py`, `reference_tables_catalogue.py`, and
   `tools/modelbuild/tables.py` SUPPLEMENT); the HP KEYMARK data were fetched at build time and never committed; a few
   Model files carried a copy of KEYMARK's average-climate points (via the FZJ hplib CSVs) as `reference_points`.
@@ -21,6 +22,7 @@ Original status: accepted (owner, 10 Dec 2026). Extends ADR-0004 (every value wi
 - The EN 14511 rated points (A7/W35, A7/W55) of KEYMARK equal the Panasonic table point for nearly every Model.
 
 ## Decision
+
 1. Every Model file has a section `table_points` with `sources` (one entry per document: `id`, `kind` panasonic or
    keymark, and its reference: the service manual's order number and section, the catalogue page, the product sheet;
    for KEYMARK the subtype id, certificate number, certification date, unit, holder, CSV URL and fetch date) and `points`
@@ -50,6 +52,7 @@ Original status: accepted (owner, 10 Dec 2026). Extends ADR-0004 (every value wi
    checks the section (source references, point fields, axes, elec = heat/COP, a reason for each min_load point).
 
 ## Consequences
+
 - The fits read the filtered KEYMARK points from the files: no KEYMARK fetch in the fit jobs, and the warmer climate,
   the +12 °C bin and Tbiv/TOL enter the table fits where the unit modulates. `reference_points` (the hplib copy) is
   removed: the KEYMARK points replace it.

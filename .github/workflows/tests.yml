@@ -94,6 +94,24 @@ jobs:
         with:
           name: panel-preview
           path: panel_preview.html
+  docs:
+    # The documentation site (mkdocs.yml, docs/): mkdocs build --strict fails on a broken link or anchor, a page that is
+    # neither in the nav nor excluded, or a nav entry without a page. Published by pages.yml from dev.
+    needs: gate
+    if: needs.gate.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-docs.txt
+      - name: mkdocs build --strict
+        run: |
+          pip install -q -r requirements-docs.txt
+          mkdocs build --strict --site-dir /tmp/site
   heishamon-rules:
     # HeishaOpt's generated HeishaMon rules (heatpump/heishamon_rules.py) in HeishaMon's own rules engine: the host harness of
     # Egyras/HeishaMon (Examples/Rules/harness, the firmware's rules.cpp built with g++) parses every Series' rules and

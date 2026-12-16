@@ -89,6 +89,7 @@ pump curve was measured with the compressor off; the pipes and water are the sam
 
    Switched off, it sets your own duty back once. If you change the max pump duty by hand, that becomes your duty,
    and steering of the pump pauses for 2 hours, like the other steered items.
+
 4. **Shadow mode** shows what would be sent in the steering log without sending anything. The calibration only
    runs in mode `on`, because it does send commands.
 
@@ -135,6 +136,7 @@ pump's 10–22 W, and the circulating water loses heat in the outdoor unit and t
 loss was 0–40 W at 25 °C water and 8 °C outside, at the limit of what the sensors resolve, and it grows in the cold.
 *Stop the heat pump and its pump in planned off steps* (on by default) does what the developer's earlier Node-RED
 flow did:
+
 - In a planned off step, once the compressor has stopped, it switches the heat pump off (HeishaMon SET1).
 - It switches the heat pump on again 3 minutes before the next heating step, or earlier for test mode, a pump
   calibration or the switch turned off. A missing plan (after a restart the first plan takes a few minutes) switches

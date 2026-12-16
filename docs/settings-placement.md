@@ -42,6 +42,7 @@ setting's explanation behind its (i):
 | Advanced | `flow_min`, `flow_max`, `target_low`, `fallback_target`, `min_on`, `min_off`, `pump_min_flow`, `pump_dt_k`, `heater_kw`, `use_alt`, `control_alt`, `alt_offset_k`, `alt_slope` (with the defrost guard), `fit_days`, `fit_auto_apply`, `correct_water_temps`; *HeishaMon*: check and turn on HeishaMon's setup, install HeishaOpt's rules (each after a confirmation); the panel's own *Hide the panel* |
 
 There are no hot-water settings. The Group column in the tables below is the approved grouping of the flows and entities.
+
 5. **Dropped** in step 7 (fixed or removed).
 
 The place of each setting is its `place` in `custom_components/wp_optimizer/settings.yaml` (`setup`, `options`; no

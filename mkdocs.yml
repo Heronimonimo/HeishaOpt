@@ -1,0 +1,121 @@
+# The documentation site: https://heronimonimo.github.io/HeishaOpt/ (MkDocs with the Material theme, built from docs/
+# by .github/workflows/pages.yml together with the panel demo at /demo/). Local preview:
+#   pip install -r requirements-docs.txt && mkdocs serve        (check: mkdocs build --strict)
+site_name: HeishaOpt
+site_description: A heat pump optimiser for Panasonic Aquarea through HeishaMon, as a Home Assistant integration.
+site_url: https://heronimonimo.github.io/HeishaOpt/
+repo_url: https://github.com/Heronimonimo/HeishaOpt
+repo_name: Heronimonimo/HeishaOpt
+edit_uri: edit/dev/docs/
+docs_dir: docs
+
+theme:
+  name: material
+  logo: images/heishaopt-logo-dark.svg
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      accent: deep orange
+      toggle:
+        icon: material/weather-night
+        name: Dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      accent: deep orange
+      toggle:
+        icon: material/weather-sunny
+        name: Light mode
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - navigation.indexes
+    - navigation.footer
+    - search.suggest
+    - search.highlight
+    - content.action.edit
+    - toc.follow
+  icon:
+    repo: fontawesome/brands/github
+
+extra_css:
+  - stylesheets/extra.css
+
+plugins:
+  - search
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - footnotes
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+  - mdx_truly_sane_lists:
+      nested_indent: 2
+
+validation:
+  nav:
+    omitted_files: warn
+    not_found: warn
+    absolute_links: warn
+  links:
+    not_found: warn
+    anchors: warn
+    absolute_links: warn
+    unrecognized_links: warn
+
+# Not pages: the AI agents' instructions (read by AGENTS.md, not by users) and the ESPHome example (linked on GitHub
+# from hybrid.md).
+exclude_docs: |
+  agents/
+  examples/
+
+nav:
+  - Home: index.md
+  - Live demo: https://heronimonimo.github.io/HeishaOpt/demo/
+  - Getting started:
+      - What you need and install: getting-started.md
+      - Setup, Reconfigure and Configure: setup.md
+  - Using it:
+      - Using it: using-it.md
+      - The panel: panel.md
+      - Where each setting lives: settings-placement.md
+  - Supported heat pumps:
+      - Supported Models and unit maps: unit-maps.md
+      - Supported Models: supported-models.md
+      - "Model reports: how to help": model-reports.md
+      - Units of the model build: units.md
+  - How it works:
+      - How it works: how-it-works.md
+      - Hybrid (second heat source): hybrid.md
+      - Pump duty: pump-duty.md
+      - How the Panasonic decides: panasonic-direct-mode.md
+      - Rules for HeishaMon: heishamon-rules.md
+  - Troubleshooting: troubleshooting.md
+  - Reference:
+      - Development: development.md
+      - Module map: modules.md
+      - Architecture decisions:
+          - "0001 Integration and model build split": adr/0001-integration-and-model-build-split.md
+          - "0002 Pin to physical specs": adr/0002-pin-to-physical-specs.md
+          - "0003 Unit factors from daily values": adr/0003-unit-factors-from-daily-values.md
+          - "0004 Sourced values and contributions": adr/0004-sourced-values-and-contributions.md
+          - "0005 Fit formulation and defrosts": adr/0005-fit-formulation-and-defrosts.md
+          - "0006 Table points in the Model files": adr/0006-table-points-in-the-model-files.md
+          - "0007 Simple steady model from tables": adr/0007-simple-steady-model-from-tables.md
+          - "0008 Simple model replaces cycle model for J": adr/0008-simple-model-replaces-cycle-model-for-j.md
+          - "0009 Unit maps built per Model": adr/0009-unit-maps-built-per-model.md
+          - "0010 Map electricity and auxiliary loads": adr/0010-map-electricity-and-auxiliary-loads.md
+          - "0011 Fit rounds, verified limits and dashboard": adr/0011-fit-rounds-verified-limits-and-dashboard.md
+      - Model build (GitHub): https://github.com/Heronimonimo/HeishaOpt/blob/dev/tools/modelbuild/README.md
+      - Glossary (GitHub): https://github.com/Heronimonimo/HeishaOpt/blob/dev/GLOSSARY.md
+      - Changelog (GitHub): https://github.com/Heronimonimo/HeishaOpt/blob/dev/CHANGELOG.md
+      - Contributing (GitHub): https://github.com/Heronimonimo/HeishaOpt/blob/dev/CONTRIBUTING.md
