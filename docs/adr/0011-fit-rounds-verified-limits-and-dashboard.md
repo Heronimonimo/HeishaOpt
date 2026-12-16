@@ -24,7 +24,7 @@ The Model files had become the place for everything about a Model: hardware valu
 
 ### Limits
 
-11. **Which limit a Unit uses**: a Verified limit always wins. Without one, the maximum is the round's Fitted maximum, or a Proposal where the fit does not identify it (T-CAP K and H today); the minimum is a Proposal, or the fitted one where there is no Proposal.
+11. **Which limit a Unit uses**: a Verified limit always wins. Without one, the maximum is the round's Fitted maximum, or a Proposal where the fit does not identify it (T-CAP K and H today); the minimum is a Proposal, or the fitted one where there is no Proposal. The integration uses these limits as its map and manifest carry them and learns none on site (owner, 16 Dec 2026): the unit's own history feeds only the Frequency report, the way a Model's limits get verified.
 12. **The map header carries every limit with its origin** (verified with its date, proposed, or fitted with its round). Publishing checks verified limits against the Model file, proposed ones against the Frequency log and fitted ones against the round.
 13. **Model states**: an **Unsupported Model** has no map and cannot use the integration yet. A **Supported Model** has a map and runs in shadow mode. A **Steerable Model** has a map whose minimum and maximum are verified, and may run with mode on. The integration's steering gate reads the map's limit origins, not the manifest's list of Models.
 14. **Verifying limits means a new map**: the map's frequency axis is built from the limits, and verified values will almost always differ slightly from fitted ones, so the map is rebuilt and republished; no separate limits channel in the manifest.

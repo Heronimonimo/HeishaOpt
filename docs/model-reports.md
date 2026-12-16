@@ -7,8 +7,8 @@ frequency limits, which a Model needs before HeishaOpt steers it).
 
 A report *contradicts* the map when its electricity bias is beyond ±`reports.demote_bias_pct` %
 (`tools/modelbuild/config/base.yaml`), or the defrost behaviour contradicts the deice rule; it then does not validate
-the Model. Reported frequency limits are collected per Model as medians with their count, as proposals for the Model
-file.
+the Model. HeishaOpt learns no frequency limits on site: a Model's limits come only from the table it ships with, and
+the way to get them in (and your Model steered) is a Frequency report.
 
 ## Model reports
 
@@ -22,24 +22,18 @@ heishaopt_version: "2026.12.0b1"
 map_version: "2026.12.11-2"        # the unit map's version (Diagnostics)
 electricity_mae_pct: 3.0           # the model's electricity at your measured heat: mean abs error, %
 electricity_bias_pct: 0.0          # ... and mean error, %
-frequency_limits:                  # optional: learned limits per outdoor range (°C)
-  - outdoor_c: [-2, 2]
-    min_hz: 19.5
-    min_stable_hz: 19.5
-    max_hz: 46.5
-  - outdoor_c: 7
-    max_hz_at_least: 32.6          # only a lower bound seen
 deice_rule_contradicted: false     # optional
 note: "short, no personal data"    # optional
 ```
 
-Only these fields are kept. No location, no entity names, no raw data. A maintainer accepts a report with the label
+Only these fields are kept (a report from an older version may still carry `frequency_limits`, learned on site; they are
+read as before, but new reports leave them out). No location, no entity names, no raw data. A maintainer accepts a report with the label
 `accepted`; the workflow *User model reports* then updates `tools/modelbuild/config/user_reports.yaml` (issue number,
 Model, version and the numbers; no author) and [Supported Models](supported-models.md).
 
-## Steering needs frequency limits (ADR-0009)
+## Steering needs verified frequency limits (ADR-0009, ADR-0011)
 
-HeishaOpt steers a heat pump (mode on) only when it is in HeishaOpt's Model catalogue (a unit map ships for it), and that needs its Model file to give the compressor's maximum frequency per outdoor temperature (at least 3 points of the Series grid, or `frequency_max_steps`). Without them it runs in shadow mode and the panel asks for a *Frequency report*: per 1 °C of the unit's own outdoor reading the lowest and highest hourly mean frequency over whole running heating hours, from the recorder's hourly statistics, opened as a prefilled GitHub issue (label `frequency-report`; the panel's *Share frequency data*, once the history holds `frequency_report.min_hours` such hours) that the user reviews and submits. Accepted reports that agree become the Model file's limits, with the issues as their source. A heat pump with neither a Panasonic table nor KEYMARK data (no Model file) is unsupported.
+HeishaOpt steers a heat pump (mode on) only when it is *Steerable*: in HeishaOpt's Model catalogue (a unit map ships for it) with its minimum and maximum compressor frequency verified at every point of the Series grid. HeishaOpt does not learn the limits from your history; it uses the table it ships with. Otherwise it runs in shadow mode and the panel asks for a *Frequency report*: per 1 °C of the unit's own outdoor reading the lowest and highest hourly mean frequency over whole running heating hours, from the recorder's hourly statistics, opened as a prefilled GitHub issue (label `frequency-report`; the panel's *Share frequency data*, once the history holds `frequency_report.min_hours` such hours) that the user reviews and submits. Accepted reports that agree become the Model file's limits, with the issues as their source. A heat pump with neither a Panasonic table nor KEYMARK data (no Model file) is unsupported.
 
 A Frequency report holds one YAML block (form *Frequency report*, field *Report*):
 

@@ -16,7 +16,7 @@ Values are whole °C, clamped to the allowed range. During defrost nothing chang
 Against jitter (the outlet reads in 0.25 K steps): the heat pump's current target is kept as the
 hold while it is still safely below the outlet.
 
-Stepping down (a target below the hold) is done from step_down_hz above the learned minimum
+Stepping down (a target below the hold) is done from step_down_hz above the Model's minimum
 frequency (the reading alternates between two values at any level, so minimum 19 reads 19/20 and
 21 Hz or more means above it). The hold alone, at most ~1.5 K below the outlet in whole degrees,
 turns the heat pump down only slowly and leaves it above the minimum. A deeper target can be more
@@ -58,7 +58,7 @@ from ..models.rounding import rnd
 
 _T = CFG["target"]
 UP_BAND_MAX = _T["up_band_max"]        # Hz: the band to aim at a check (HZ_BAND, heatpump/frequency_control.py) going up at most this
-MIN_AIM_HZ = _T["min_aim_hz"]          # minimum load aims this far above the learned minimum frequency
+MIN_AIM_HZ = _T["min_aim_hz"]          # minimum load aims this far above the Model's minimum frequency
 STEPDOWN_END_HZ = _T["stepdown_end_hz"]  # a step-down in progress goes on until within this of the minimum
 CMD_DELAY_S = _T["cmd_delay_s"]        # the command delay: the frequency is projected this far ahead
 
@@ -85,7 +85,7 @@ class Live:
     outlet: float | None
     running: bool                  # compressor running
     freq: float | None
-    min_freq: float | None         # learned lowest steady frequency
+    min_freq: float | None         # the Model's minimum stable frequency (the shipped table)
     defrost: bool
     current: float | None = None   # the heat pump's current target (to keep against jitter)
     deep_ok: bool = True           # a step-down target is allowed now (Pulse: not resting)

@@ -162,7 +162,7 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   check(hass.calls.some((c) => c[2] && c[2].action === 'rules_install' && c[2].overwrite === false) && /Installed/.test(adv.textContent), 'rules: installed after the confirmation');
   check(!/Configure → HeishaMon|Configure \(options\)/.test(root.textContent), 'no pointers to Configure for settings');
   p.showTab('contribute'); await sleep(200);
-  check(/Report model accuracy/.test(root.textContent) && /Share frequency data/.test(root.textContent) && /Export hardware data/.test(root.textContent) && /Open an issue/.test(root.textContent), 'contribute tab');
+  check(/Report model accuracy/.test(root.textContent) && /Share frequency data/.test(root.textContent) && /Hardware data form/.test(root.textContent) && !/Export hardware data/.test(root.textContent) && /Open an issue/.test(root.textContent), 'contribute tab');
   // the time under the cursor next to the window's time
   p.hoverTime(Date.parse('2026-12-12T10:15:00Z') / 1000);
   check(/\d\d:\d\d/.test(root.querySelector('.zoom .hover').textContent), 'hovered time shown next to the window');

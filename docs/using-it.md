@@ -229,11 +229,12 @@ is gone or outdated the boost is switched off at once with a repair issue. The s
 Advanced* and in the `defrost_guard` attribute of `sensor.wpo_alt_sensor`. HeishaOpt never changes HeishaMon's rules on
 its own (only through the opt-in install).
 
-## Sharing your heat pump's hardware data
+## Sharing your heat pump's frequency limits and hardware data
 
-The hardware files of the model build (`tools/modelbuild/hw/hardware/`) hold what is known per Model, each value with
-its source. You can help other owners of the same Model: press **Export hardware data** (the panel's *Contribute*
-tab, or the service `wp_optimizer.export_hardware_data`). A notification shows a draft (aggregated values only: no
-time series, no location, no entity names); review it and paste it into the **Hardware data** issue form on GitHub.
-The *Contribute* tab also opens a prefilled *Model report* (your local model accuracy) and a *Frequency report*; see
-[Model reports](model-reports.md).
+HeishaOpt does not learn the compressor's frequency limits from your history: it uses the table it ships with, and
+steers a Model only once its limits there are verified. To get your Model's limits in (or corrected), send a
+**Frequency report**: *Share frequency data* on the panel's *Contribute* tab opens a prefilled GitHub issue with only the
+lowest and highest hourly frequency per 1 °C of your unit's own outdoor reading (no time series, no location, no entity
+names); you review and submit it. The *Contribute* tab also opens a prefilled *Model report* (your local model
+accuracy); see [Model reports](model-reports.md). A correction of another value in the hardware files
+(`tools/modelbuild/hw/hardware/`, each value with its source) goes through the **Hardware data** issue form.

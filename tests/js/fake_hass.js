@@ -195,7 +195,7 @@
       circuit_now: { lpm_per_krpm: 7.9, shift: 0.01, changed: false }, inside_envelope: true });
     set('sensor.wpo_model', 'SDC0709J3E5', { name: 'WH-SDC0709J3E5 (split J, 9 kW)', support: { model: 'SDC0709J3E5', series: 'J', supported: true, oem_validated: false, user_validated: true, map_version: '2026.12.11-2', help_url: 'https://github.com/Heronimonimo/HeishaOpt/blob/main/docs/supported-models.md' }, frequency_steps: [{ reading_up_to: -11, max_hz: 95 }, { reading_up_to: null, max_hz: 72.5 }],
       alt_reading: { available: true, in_use: true, offset_k: ALT.offset_k, slope: ALT.slope, reading_offset_off: AIR.offset, state: altOn(now) ? 'on' : 'off' },
-      frequency_limits: [-20, -15, -10, -7, -2, 2, 7, 12, 15, 20].map((t) => ({ outdoor_c: t, max_hz: t < -11 ? 95 : t < 5 ? 72.5 : 72, min_hz: 19, min_stable_hz: null, origin: t === 2 || t === 7 ? 'learned' : t > 12 ? 'interpolated' : 'model' })) });
+      frequency_limits: [-20, -15, -10, -7, -2, 2, 7, 12, 15, 20].map((t) => ({ outdoor_c: t, max_hz: t < -11 ? 95 : t < 5 ? 72.5 : 72, min_hz: 19, min_stable_hz: null, origin: t > 12 ? 'interpolated' : t === 2 || t === 7 ? 'series' : 'model' })) });
     const cLow = Math.round(neededFlow(-10) + OFFS), cHigh = Math.round(neededFlow(16) + OFFS);
     set('sensor.wpo_heat_curve', cLow + ' °C at -10 °C, ' + cHigh + ' °C from 16 °C', { curve: { outside_low: -10, target_low: cLow, outside_high: 16, target_high: cHigh }, flow_lpm: LPM, room: TARGET, coldest_outdoor: -10 });
     for (const [k, v] of Object.entries({ outside_low: -10, target_low: cLow + 3, outside_high: 15, target_high: cHigh + 2 })) set('number.hp_z1_heat_curve_' + k + '_temp', v, { unit_of_measurement: '°C', min: -20, max: 60, step: 1 });

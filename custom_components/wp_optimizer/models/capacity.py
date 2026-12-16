@@ -106,7 +106,7 @@ def plan_reading(reading: float | None) -> int | None:
     """The reading the plan looks a frequency limit up at, from an expected reading: judged PLAN_MARGIN_K warmer and
     rounded to whole degrees (as freq_limit), so a step is only counted on half a degree inside it (the reading is
     whole degrees; near a step a forecast 0.1 K off would swing the limit). The one rule for every plan limit:
-    plan_limit (the learned steps) and unit_view.min_hz / max_hz (the steps or the Model's rows)."""
+    plan_limit (the Model's steps) and unit_view.min_hz / max_hz (the steps or the Model's rows)."""
     return round(reading + PLAN_MARGIN_K) if _ok(reading) else None
 
 
