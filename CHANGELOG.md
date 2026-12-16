@@ -84,6 +84,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
   - Per Series: pump motor input and Unit heaters (expansion vessel, base pan, T-CAP crankcase), checked by the validator.
   - T-CAP: heating operating range (flow 5–41 l/min).
 
+### Fixed
+
+- **Frequency report** (panel box for an unsupported Model): the *Share frequency data* button never showed (it was hidden for exactly the Models the box is for); it now shows once the history gives the link (`min_hours` whole running hours). A report from an unsupported Model no longer names the Model "unknown": `model` is null and the unit is named by HeishaMon's model string (`top92`, its label or the 10 bytes) and the unit codes in it (new field `unit_codes`; a hand-chosen Model goes along as `hp_model_setting`); the issue title uses the first unit code, and the box names the unit the same way. The link is capped at 8000 characters (bins with the fewest hours dropped first; one line per 1 °C stays far below it).
+
 ## [2026.12.0b1] - 2026-12-13
 
 The first calendar-versioned release (beta), with everything since 0.27.0 (the 0.28.0 betas included). Versions are now `YYYY.M.P` like Home Assistant (betas `YYYY.M.PbN`, development builds `YYYY.M.P.devN`).

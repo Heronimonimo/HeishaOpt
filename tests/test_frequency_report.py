@@ -47,4 +47,54 @@ assert q["title"] == ["Frequency report: UDZ05KE5"] and q["report"][0].startswit
 # a long history stays a short link (one line per 1 C)
 big = FR.hourly_limits([{"ts": i * H, "f": 30.0 + (i % 40), "fmin": 20.0, "hp_out": -20 + (i % 41)} for i in range(40000)], 15.0)
 assert len(FR.issue_url(FR.report("M", "v", big, None))) < 8000
+# ---- an unsupported Model (no manifest entry: model None) is named by what IS known: HeishaMon's model string (TOP92:
+# label or the 10 bytes), the unit codes in it and a Model chosen by hand; never "unknown"
+assert FR.unit_codes("WH-SXC09H3E5 9 1ph T-CAP") == ["WH-SXC09H3E5"]
+assert FR.unit_codes("WH-UD09JE5 / WH-SDC0709J3E5, KIT-WC09J3E5") == ["WH-UD09JE5", "WH-SDC0709J3E5", "KIT-WC09J3E5"]
+assert FR.unit_codes("E2 CF 0D 77 09 12 D0 0B 05 11") == [] and FR.unit_codes(None) == []
+rep = FR.report(None, "2026.12.1", res, ("2021-01-01", "2026-12-10"), "WH-SXC09H3E5 9 1ph T-CAP", "auto")
+y = FR.to_yaml(rep)
+assert "unknown" not in y and 'model: null' in y and 'top92: "WH-SXC09H3E5 9 1ph T-CAP"' in y, y
+assert 'unit_codes: ["WH-SXC09H3E5"]' in y and "hp_model_setting" not in y, y
+q = parse_qs(urlparse(FR.issue_url(rep)).query)
+assert q["title"] == ["Frequency report: WH-SXC09H3E5"] and 'unit_codes: ["WH-SXC09H3E5"]' in q["report"][0], q
+# the 10-byte signature alone: the bytes go in as they are (the maintainer looks them up in heishamon_models.yaml)
+rep = FR.report(None, "2026.12.1", res, None, "E2 CF 0D 77 09 12 D0 0B 05 11")
+y = FR.to_yaml(rep)
+assert 'top92: "E2 CF 0D 77 09 12 D0 0B 05 11"' in y and "unit_codes: []" in y and "model: null" in y, y
+assert parse_qs(urlparse(FR.issue_url(rep)).query)["title"] == ["Frequency report: E2 CF 0D 77 09 12 D0 0B 05 11"]
+# a hand-chosen Model that is not in the manifest (any more) goes along; auto / none do not
+assert 'hp_model_setting: "MDC05H3E5"' in FR.to_yaml(FR.report(None, "v", res, None, None, "MDC05H3E5"))
+assert parse_qs(urlparse(FR.issue_url(FR.report(None, "v", res, None, None, "none"))).query)["title"] == \
+    ["Frequency report: unknown Model"]
+# the form's field: the link fills the form's `report` textarea (.github/ISSUE_TEMPLATE/frequency_report.yml)
+FORM = open(os.path.join(PKG, "..", "..", ".github", "ISSUE_TEMPLATE", "frequency_report.yml"), encoding="utf-8").read()
+assert "id: report" in FORM and "frequency-report" in FORM and "top92:" in FORM and "unit_codes:" in FORM
+# the worst case stays a link GitHub opens: -30..20 C, big counts, the longest model string; a defence drops the bins
+# with the fewest hours when a link would still be too long
+wide = [{"outdoor_c": t, "hours": 99999, "min_hz": 18.5, "max_hz": 120.5, "near_min_hours": 99999, "near_max_hours": 99999}
+        for t in range(-30, 21)]
+assert len(FR.issue_url(FR.report(None, "2026.12.10b9", {"hours": 9999999, "bins": wide}, ("2021-01-01", "2026-12-10"),
+                                  "x" * 80, "MDC05H3E5"))) <= FR.MAX_URL
+huge = [dict(b, outdoor_c=t, hours=t + 1000) for t, b in enumerate(wide * 3)]
+url = FR.issue_url(FR.report(None, "v", {"hours": 1, "bins": huge}, None))
+body = parse_qs(urlparse(url).query)["report"][0]
+assert len(url) <= FR.MAX_URL and body.endswith("```") and f"  - [{len(huge) - 1}, " in body and "  - [0, " not in body
+
+# ---- the part: the panel's box for an unsupported Model carries HeishaMon's model string and the link
+class _St:
+    def __init__(self, state): self.state = state
+class _Hass:
+    def __init__(self, states): self.states = types.SimpleNamespace(get=states.get)
+coord = types.SimpleNamespace(hass=_Hass({"sensor.hp_model": _St("WH-SXC09H3E5 9 1ph T-CAP")}), entry=None,
+                              settings={"hp_model": "auto", "mode": "shadow"}, sources={"model": "sensor.hp_model"},
+                              local_fit=types.SimpleNamespace(model_code=None), _entities={})
+part = FR.FrequencyReport(coord)
+part._freq_report = dict(res, period_dates=("2021-01-01", "2026-12-10"))
+sp = part.support_panel()
+assert sp["state"] == FR.UNSUPPORTED and sp["url"] and sp["units"] == ["WH-SXC09H3E5"] and sp["top92"].startswith("WH-SX")
+assert 'top92: "WH-SXC09H3E5 9 1ph T-CAP"' in sp["yaml"] and "unknown" not in sp["yaml"].split("heishaopt_version")[0]
+assert "sensor.hp_model" not in sp["url"] and "sensor.hp_model" not in sp["yaml"]
+part._freq_report = {"hours": FR.MIN_HOURS - 1, "bins": [], "period": None}
+assert part.support_panel()["url"] is None                    # below min_hours: no link yet (the panel says why)
 print("frequency report ok")

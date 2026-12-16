@@ -39,4 +39,19 @@ Model, version and the numbers; no author) and [Supported Models](supported-mode
 
 ## Steering needs frequency limits (ADR-0009)
 
-HeishaOpt steers a heat pump (mode on) only when it is in HeishaOpt's Model catalogue (a unit map ships for it), and that needs its Model file to give the compressor's maximum frequency per outdoor temperature (at least 3 points of the Series grid, or `frequency_max_steps`). Without them it runs in shadow mode and the panel asks for a *Frequency report*: per 1 °C of the unit's own outdoor reading the lowest and highest hourly mean frequency over whole running heating hours, from the recorder's hourly statistics, opened as a prefilled GitHub issue (label `frequency-report`) that the user reviews and submits. Accepted reports that agree become the Model file's limits, with the issues as their source. A heat pump with neither a Panasonic table nor KEYMARK data (no Model file) is unsupported.
+HeishaOpt steers a heat pump (mode on) only when it is in HeishaOpt's Model catalogue (a unit map ships for it), and that needs its Model file to give the compressor's maximum frequency per outdoor temperature (at least 3 points of the Series grid, or `frequency_max_steps`). Without them it runs in shadow mode and the panel asks for a *Frequency report*: per 1 °C of the unit's own outdoor reading the lowest and highest hourly mean frequency over whole running heating hours, from the recorder's hourly statistics, opened as a prefilled GitHub issue (label `frequency-report`; the panel's *Share frequency data*, once the history holds `frequency_report.min_hours` such hours) that the user reviews and submits. Accepted reports that agree become the Model file's limits, with the issues as their source. A heat pump with neither a Panasonic table nor KEYMARK data (no Model file) is unsupported.
+
+A Frequency report holds one YAML block (form *Frequency report*, field *Report*):
+
+```yaml
+heishaopt_frequency_report: 1                  # format version
+model: null                                    # the Model code; null for a Model HeishaOpt does not support yet
+top92: "WH-SXC09H3E5 9 1ph T-CAP"              # HeishaMon's model string (its label or the 10 bytes): names the unit
+unit_codes: ["WH-SXC09H3E5"]                   # the Panasonic unit codes in it
+hp_model_setting: "MDC05H3E5"                  # only when a Model was chosen by hand in the setup
+heishaopt_version: "2026.12.1"
+period: ["2022-10-03", "2026-12-15"]           # first and last hour used
+running_hours: 412
+bins:                                          # per 1 °C of the unit's own outdoor reading:
+  - [-7, 55, 31, 66.5, 3, 21]                  # [outdoor_c, hours, min_hz, max_hz, near_min_hours, near_max_hours]
+```

@@ -46,5 +46,5 @@ The Model files had become the place for everything about a Model: hardware valu
 ## Consequences
 
 - At the switch the L Models (WDG05/07/09LE5) drop from Steerable to Supported (shadow only) until their limits are verified.
-- The Frequency report flow must work for this to scale: today the form is not on the default branch `main`, the banner's *Share frequency data* button never shows, reports from Unsupported Models name the Model "unknown", and nothing imports accepted reports (checked 16 Dec 2026).
+- The Frequency report flow must work for this to scale: today the form is not on the default branch `main` and nothing imports accepted reports (checked 16 Dec 2026). The banner's *Share frequency data* button that never showed and reports from Unsupported Models that named the Model "unknown" are fixed (they now carry HeishaMon's model string and the unit codes in it).
 - `table_points.py`, the extractors, `check_model`, `fitted_max.py`, `build_maps.py`, `map_manifest.py`, `publish_maps.py` and the integration's steering gate change; the Model files shrink to their hardware.
