@@ -23,6 +23,9 @@ top92_labels:
 keymark_certificates:
   value: null
   note: "no HP KEYMARK certificate found"
+heishamon_codes:
+  value: ["UXZ09KE5"]
+  source: "not in HeishaMon's model table yet (HeatPumpType.md @ 09e40df, 12 Nov 2026, checked 16 Dec 2026; no owner has published its TOP92 bytes): recognised by this code in the model string, else chosen by hand; HeishaMon has its 12 kW sibling WH-UXZ12KE5 (#79, WH-SXC12K6E5); as the MXC12H6E5 in models/MXC12H9E8.yaml"
 own_fit: []
 frequency_limits:
   - outdoor_c: -20

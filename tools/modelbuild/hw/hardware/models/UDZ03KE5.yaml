@@ -32,6 +32,9 @@ top92_labels:
 keymark_certificates:
   value: ["011-1W0604"]
   source: "heatpumpkeymark.com, holder Panasonic Marketing Europe GmbH (9 Dec 2026)"
+heishamon_codes:
+  value: ["UDZ03KE5"]
+  source: "not in HeishaMon's model table yet (HeatPumpType.md @ 09e40df, 12 Nov 2026, checked 16 Dec 2026; no owner has published its TOP92 bytes): recognised by this code in the model string, else chosen by hand; HeishaMon has the K 5-9 kW with the same indoor units WH-SDC0309K3E5 / WH-ADC0309K3E5 (#37, #46); as the MXC12H6E5 in models/MXC12H9E8.yaml"
 own_fit: []
 frequency_limits:
   - outdoor_c: -20
