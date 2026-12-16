@@ -79,13 +79,12 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   check(['Last fit', 'Model error (24 h)', 'Model bias', 'Heat loss', 'Stored warmth', 'People and appliances', 'Falls short below (typical day)'].every((l) => ltl.includes(l)), 'What it learned: the key-figure tiles (' + ltl.join(', ') + ')');
   check(lt.every((t) => t.querySelector('.tip')) && !/Stored warmth:|Over a day at|Heat loss:/.test(p.$pages.learned.textContent), 'What it learned: every tile has an (i), no paragraphs');
   const zb = (n) => root.querySelector('.zoom button[data-p="' + n + '"]');
-  check(zb('7 d').classList.contains('hide') && zb('30 d').classList.contains('hide') && !zb('48 h plan').classList.contains('hide'), 'Now & plan: no 7 d / 30 d zoom buttons');
+  check(!zb('7 d') && !zb('30 d') && zb('48 h plan') && zb('24 h') && zb('4 h'), 'zoom presets: 4 h, 24 h, 48 h plan (no 7 d / 30 d)');
   check(!p.$pages.now.contains(p.charts.get('price').el) && !p.$pages.now.contains(p.charts.get('cost').el) && !/Cheapest electricity|Price settings: Settings/.test(p.$pages.now.textContent), 'Now & plan: no price or cost graph, no price text');
   const cpg = [...p.$pages.cost.children];
   check(cpg[0].contains(p.charts.get('price').el) && cpg[1].contains(p.charts.get('cost').el), 'Costs: the price and cost graphs first');
   check(!/Comfort target/.test(p.$pages.now.textContent) && /Comfort target/.test(p.$pages.settings.textContent), 'the Comfort settings on the Settings tab, not on Now & plan');
   p.showTab('hp'); await sleep(100);
-  check(!zb('7 d').classList.contains('hide') && !zb('30 d').classList.contains('hide'), 'Heat pump tab: 7 d / 30 d zoom buttons');
   p.showTab('cost'); await sleep(100);
   check(!root.querySelector('.zoom').classList.contains('hide'), 'Costs tab: the zoom row (price and cost graphs)');
   p.showTab('now'); await sleep(800);
@@ -94,11 +93,11 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   const xy = (p.xy || []).filter((c) => c.u);
   check(xy.length >= 6, 'x-y graphs built: ' + xy.map((c) => c.spec.title.slice(0, 24)).join(' | '));
   // zoom: a preset and a range; every graph follows
-  p.view.setPreset('7 d'); await sleep(1200);
+  const t0 = Date.now() / 1000; p.view.set(t0 - 7 * 86400, t0 + 43200); await sleep(1200);
   const ov = p.charts.get('overview');
-  check(ov.u && Math.abs(ov.u.scales.x.min - p.view.x0) < 1 && p._ctx.step === 900 && p._ctx.tier === '5minute', 'preset 7 d: 15-minute buckets from 5-minute statistics, the graphs follow');
-  p.view.setPreset('30 d'); await sleep(1200);
-  check(p._ctx.step === 3600 && p._ctx.tier === 'hour', 'preset 30 d: hourly statistics');
+  check(ov.u && Math.abs(ov.u.scales.x.min - p.view.x0) < 1 && p._ctx.step === 900 && p._ctx.tier === '5minute', 'zoomed out to 7 d: 15-minute buckets from 5-minute statistics, the graphs follow');
+  p.view.set(t0 - 30 * 86400, t0 + 43200); await sleep(1200);
+  check(p._ctx.step === 3600 && p._ctx.tier === 'hour', 'zoomed out to 30 d: hourly statistics');
   p.view.setPreset('4 h'); await sleep(1200);
   check(p._ctx.step === 60, 'preset 4 h: 1-minute buckets');
   // a setting: the inline number writes through the service

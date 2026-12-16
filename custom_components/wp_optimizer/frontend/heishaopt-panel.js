@@ -313,8 +313,7 @@
     pump: { title: 'Pump flow (l/min)', h: 160, series: ['pump_m', 'pump_p'], shade: true },
   };
 
-  const HIST_PRESETS = ['7 d', '30 d'];               // history only: not on Now & plan, whose graphs are about the plan
-  const VIEW_PRESETS = [['4 h', -2 * H, 2 * H], ['24 h', -6 * H, 18 * H], ['48 h plan', -6 * H, null], ['7 d', -7 * D, 0.5 * D], ['30 d', -30 * D, 0.5 * D]];
+  const VIEW_PRESETS = [['4 h', -2 * H, 2 * H], ['24 h', -6 * H, 18 * H], ['48 h plan', -6 * H, null]];                       // longer: zoom out (wheel, pinch) or Explore
   function bucketFor(span) { return span <= 5 * H ? 60 : span <= 36 * H ? 300 : span <= 10 * D ? 900 : 3600; }
 
   // the first plain wheel over a graph (it scrolls the page) shows once, per browser, how to zoom
@@ -543,7 +542,7 @@
     planEnd() { const a = this.p.attr('plan_heat'); return isoS(a.horizon_end) || (nowS() + 48 * H); }
     apply() {
       const n = nowS(), pr = VIEW_PRESETS.find((x) => x[0] === this.preset);
-      if (pr) { this.x0 = n + pr[1]; this.x1 = pr[2] == null ? this.planEnd() : Math.max(n + pr[2], pr[0] === '7 d' || pr[0] === '30 d' ? this.planEnd() : 0); }
+      if (pr) { this.x0 = n + pr[1]; this.x1 = pr[2] == null ? this.planEnd() : n + pr[2]; }
       else if (this.rel) { this.x0 = n + this.rel[0]; this.x1 = n + this.rel[1]; }
       else { this.preset = '48 h plan'; return this.apply(); }
     }
@@ -767,11 +766,11 @@
       if (pa !== this._planAt || fa !== this._fitAt) { this._planAt = pa; this._fitAt = fa; this.fetchPanelData().then(() => { this.refreshCharts(); this.refreshXY(); }); }
     }
     showTab(id) {
+      this.tipClose();                                                   // a tooltip of the page left behind
       this.tab = id; LS.set('tab', id);
       for (const b of this.$tabs.children) b.classList.toggle('on', b.dataset.tab === id);
       for (const [k, el] of Object.entries(this.$pages)) el.classList.toggle('hide', k !== id);
       this.$zoom.classList.toggle('hide', !['now', 'hp', 'cost', 'explore'].includes(id));
-      for (const b of this.$zoom.querySelectorAll('button[data-p]')) b.classList.toggle('hide', id === 'now' && HIST_PRESETS.includes(b.dataset.p));
       this.refreshCharts(); this.refreshXY();
     }
 
