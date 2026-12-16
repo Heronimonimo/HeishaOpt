@@ -1,0 +1,28 @@
+# Round K3M1 (16 Dec 2026, owner: "Find frequency limits for the K3"): the K3's (WH-UDZ03KE5) maximum frequency. No
+# owner reading of its maximum and no Hz table in the service manual PAPAMY2306062CE (frequency_log/K3.yaml, round FR2),
+# so it is fitted as the K 5/7/9's (round NH1, nh1_k): all sources, ks, r0, kw, t0 free, the Panasonic full-load cells
+# below the maximum (--pin-max below), the maximum per outdoor band fitted (--fit-max-models). Identified: 58.7 / 53.0 /
+# 36.9 Hz (outdoor <= -7 / -7..5 / >= 5 C; with kw, t0 fixed 57.9 / 53.8 / 37.3, 5 starts the same), written by
+# fitted_max.py (58.5 / 53 / 37 Hz, low confidence). The heating current limit (X 11.0 A, the same manual) is added to
+# the Model file. Refitted on the K3's NH1 recipe (KEYMARK, ks and r0 free) under these maxima: unchanged, so nh1_k3 stays
+# the K3's set. Run locally. Whole unit, mean |error| / bias %, KEYMARK / Panasonic:
+#   k3m1_m   9.71 / -1.1   7.92 / -3.3
+#   nh1_k3   9.37 / -0.1   5.99 / +0.5   (refit under the maxima: the same)
+# Not applied: an owner's minimum table (research FR2: 32 Hz to about -2 C, 24 at -1..+5, 20 at 6..7, 15 above 7 C).
+# With it the fitted maximum moves to 67.2 / 68.4 / 40.9 Hz and the fits worsen (k3m2_m 9.66 / 11.03, KEYMARK recipe
+# k3m2_t 9.75 / 8.55): it conflicts with the Panasonic table, so the minimum stays 15.5 Hz pending the owner's decision.
+round: "K3M1"
+props: "coolprop"
+note: "K3M1 (16 Dec 2026): the K3's maximum fitted as the K's (58.5 / 53 / 37 Hz); its set nh1_k3 unchanged."
+series: "K3"
+rows: 0
+outer: 1
+jobs:
+  - name: "K3M1-M"
+    module: "simple.model"
+    units: [0]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models UDZ03KE5 --fan-slope 0 --b 3 --split 0.5 --w-datasheet 2000 --pin-min-above 1.9 --pin-plaus 1.3 --model-fan --dedupe --sc-mode ret --iter 4000 --starts 3 --defrost-form ramp --cv-range 0.01,0.045 --defrost-heat --skip-low-maxhz --no-max-ceiling --no-max-penalty --fix fw=3,d=0.2045 --sources all --free ks,r0,kw,t0 --pin-max below --fit-max-models UDZ03KE5"
+    extra: ""

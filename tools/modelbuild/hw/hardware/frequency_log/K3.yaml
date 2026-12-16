@@ -6,6 +6,9 @@ rounds:
   - id: "FR1"
     date: "2026-12-16"
     note: "research round FR1 (16 Dec 2026): J and K splits, K3, T-CAP K (no reading found for the T-CAP K); haustechnikdialog.de 403 (snippets only), elektroda/murator timeouts"
+  - id: "FR2"
+    date: "2026-12-16"
+    note: "research round FR2 (16 Dec 2026): K3 maximum; no owner states a maximum in Hz (haustechnikdialog t/280010 asked twice, unanswered; photovoltaikforum sloodown's 26 pages of posts; HeishaMon; heatpumpmonitor.org: no 3 kW K); service manual PAPAMY2306062CE has no Hz table; indirect: full load from about -3 C (sloodown), 4-5 kW heat above 0 C (Didi73); the maximum is fitted (round K3M1)"
 readings:
   - model: "UDZ03KE5"
     size_kw: 3.2
@@ -55,3 +58,87 @@ readings:
     status: "snippet"
     round: "FR1"
     summary: "3.2 kW K owner: currently oscillating 15-16 Hz at minimum"
+  - model: "UDZ03KE5"
+    size_kw: 3.2
+    kind: "min"
+    hz: 32
+    outdoor_c: -2
+    water_c: null
+    source: "haustechnikdialog.de t/280010 post 3831849"
+    who: "Didi73"
+    date: "2025-03-19"
+    status: "verified"
+    round: "FR2"
+    summary: "owner's table: lowest reachable Hz depends on outdoor; down to about -2 C 32 Hz (~480 W el, ~1800 W heat)"
+  - model: "UDZ03KE5"
+    size_kw: 3.2
+    kind: "min"
+    hz: 24
+    outdoor_c: 2
+    water_c: null
+    source: "haustechnikdialog.de t/280010 post 3831849"
+    who: "Didi73"
+    date: "2025-03-19"
+    status: "verified"
+    round: "FR2"
+    summary: "owner's table: -1..+5 C minimum 24 Hz (~360 W el, ~1600 W heat)"
+  - model: "UDZ03KE5"
+    size_kw: 3.2
+    kind: "min"
+    hz: 20
+    outdoor_c: 6
+    water_c: null
+    source: "haustechnikdialog.de t/280010 post 3831849"
+    who: "Didi73"
+    date: "2025-03-19"
+    status: "verified"
+    round: "FR2"
+    summary: "owner's table: 6..7 C minimum 20 Hz (~280 W el, ~1300 W heat)"
+  - model: "UDZ03KE5"
+    size_kw: 3.2
+    kind: "min"
+    hz: 15
+    outdoor_c: 8
+    water_c: null
+    source: "haustechnikdialog.de t/280010 post 3831849"
+    who: "Didi73"
+    date: "2025-03-19"
+    status: "verified"
+    round: "FR2"
+    summary: "owner's table: above 7 C minimum 15 Hz (~170 W el, ~1200 W heat); 13 Hz seen once at commissioning"
+  - model: "UDZ03KE5"
+    size_kw: 3.2
+    kind: "run"
+    hz: 15
+    outdoor_c: 10
+    water_c: null
+    source: "haustechnikdialog.de t/280010 post 3831849"
+    who: "Didi73"
+    date: "2025-03-19"
+    status: "verified"
+    round: "FR2"
+    summary: "15 Hz at 10 C: 170 W el, ~1200 W heat (13 C: ~1400 W)"
+  - model: "UDZ03KE5"
+    size_kw: 3.2
+    kind: "min"
+    hz: 16
+    outdoor_c: 12
+    water_c: 29
+    source: "haustechnikdialog.de t/280010 post 3745431"
+    who: "sloodown"
+    date: "2024-09-22"
+    status: "verified"
+    round: "FR2"
+    summary: "lowest seen 16 Hz, 178 W (external meter), 1082 W heat, 8.61 l/min, flow/return 29/26; the question for max Hz (post 3747944) unanswered"
+  - model: "UDZ03KE5"
+    size_kw: 3.2
+    kind: "run"
+    hz: 16.5
+    outdoor_c: 11
+    water_c: null
+    source: "photovoltaikforum.com thread 189605 postID 4262627 (#22.880)"
+    who: "sloodown"
+    date: "2025-04-16"
+    status: "verified"
+    round: "FR2"
+    summary: "runs 6-8 h at 15-18 Hz between 8 and 14 C; 'full load from -3 C' (no Hz)"

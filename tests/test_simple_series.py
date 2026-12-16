@@ -139,8 +139,8 @@ assert M.fmax_nominal({"fm_WDG07LE5_c": 81.0, "fm_WDG07LE5_m": 70.0, "fm_WDG07LE
 M.OPT["fit_max_models"] = []
 M.apply_series("J")
 # a Model whose file knows no maximum (max_hz null): read as None, its fitted maximum starts at FM_START_UNKNOWN
-assert all(mx is None for _o, _mn, mx in C.read_model("UDZ03KE5")[1])
-assert M.start_step("fm_UDZ03KE5_c", ["UDZ03KE5"]) == (M.FM_START_UNKNOWN, 12.0)
+assert all(mx is None for _o, _mn, mx in C.read_model("UD09HE8")[1])
+assert M.start_step("fm_UD09HE8_c", ["UD09HE8"]) == (M.FM_START_UNKNOWN, 12.0)
 assert all(mx is not None for _o, _mn, mx in C.read_model("MXC09J3E8")[1])   # known somewhere: the null rows left out
 print("fit max models ok")
 
