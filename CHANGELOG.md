@@ -26,6 +26,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
     current and pump data are from Panasonic manuals; the minimum is the T-CAPs' (19.5 / 35 Hz), the T-CAP H maximum
     the T-CAP J's by analogy and HS12's from its fit (cold and mid bands), all low confidence. The other H Models
     gain their maximum current.
+  - The split H generation service manual (PAPAMY1707075CE rev. 9) has no compressor frequencies in Hz; its heating
+    current limit (Total Running Current Control X) is now in the Model files of WH-UD12HE5 / UD16HE5 / UX09HE5 /
+    UX12HE5 (24.1 / 26.1 / 24.1 / 28.1 A) with their maximum input power; the UX09HE5's maximum current is 29.0 A
+    (was 25.0 from the planning manual). The limit does not bind at any fit point: the H1 sets are unchanged.
   - The T-CAP K split (WH-UXZ09/12KE5/KE8, Series TCK) is fitted (round TCK1, the T-CAP J recipe; whole unit
     KEYMARK 10.7 %, Panasonic 7.1 %). No T-CAP K frequency reading exists: its minimum is the other T-CAPs' (19.5 Hz,
     35 Hz at and below +2 C) and its maximum the T-CAP J 12 kW's (82 / 68 / 46 Hz, the 9 kW x 9/12), low confidence;
