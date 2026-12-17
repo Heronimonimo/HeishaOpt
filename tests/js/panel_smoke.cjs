@@ -199,6 +199,20 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
     p.ws.tank = ws0; redo();
     check(t1.length === 1 && t1[0][0] === 'Hot-water tank' && t2.map((x) => x[0]).join() === 'Tank standing loss,Tank daily use,Tank heat capacity'
       && t2.every((x) => /\d/.test(x[1]) && !/NaN|undefined|null/.test(x[1])), 'What it learned: the tank tiles: learning, then loss, use and capacity (' + t2.map((x) => x.join(' ')).join(', ') + ')'); }
+  // the hot-water tank in the plan (ADR-0012 stage 2), only with a tank: the tank graph (planned tank temperature,
+  // planned Tank runs as a band), the runs' band on the overview and the tank settings under Advanced
+  { const card = p.$pages.now.querySelector('.tank-plan'), tset = p.$pages.settings.querySelector('.tank-settings'), tc = p.charts.get('tank'), ov = p.charts.get('overview');
+    const ws0 = p.ws.tank, redo = () => { for (const b of p.blocks) b.update(); }, ids = (c) => c.defs().map((d) => d.id), def = (c, id) => c.defs().find((d) => d.id === id);
+    check(!!card && !!tset && !!tc && (!!ws0 || (card.classList.contains('hide') && tset.classList.contains('hide') && !ids(ov).includes('elec_tank_p') && ids(tc).length === 0)),
+      'tank plan: no tank graph, band or settings without a tank');
+    p.ws.tank = { ok: true, runs: 12, capacity: 0.25, why: '12 Tank runs in 10 days' }; redo();
+    const row = { tank: true, tank_pel: 1.1, tank_temp: 46.5, p_el: 1.12 };
+    check(!card.classList.contains('hide') && !tset.classList.contains('hide') && /Tank floor/.test(tset.textContent) && /Minimum run time/.test(tset.textContent)
+      && ['tank_p', 'tank_run_p'].every((i) => ids(tc).includes(i)) && ids(ov).includes('elec_tank_p')
+      && def(tc, 'tank_run_p').src.plan(row) === 1.1 && def(tc, 'tank_p').src.plan(row) === 46.5 && def(ov, 'elec_tank_p').src.plan(row) === 1.12
+      && def(ov, 'elec_tank_p').src.plan({ q_set: 2, p_el: 0.6 }) === 0 && def(tc, 'tank_run_p').src.plan({ q_set: 2 }) === null,
+      'tank plan: with a tank the graph (tank temperature, Tank runs), the band on the overview and the settings (' + ids(tc).join() + ')');
+    p.ws.tank = ws0; redo(); }
   const zb = (n) => root.querySelector('.zoom button[data-p="' + n + '"]');
   check(!zb('7 d') && !zb('30 d') && zb('48 h plan') && zb('24 h') && zb('4 h'), 'zoom presets: 4 h, 24 h, 48 h plan (no 7 d / 30 d)');
   check(!p.$pages.now.contains(p.charts.get('price').el) && !p.$pages.now.contains(p.charts.get('cost').el) && !/Cheapest electricity|Price settings: Settings/.test(p.$pages.now.textContent), 'Now & plan: no price or cost graph, no price text');

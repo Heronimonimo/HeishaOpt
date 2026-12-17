@@ -119,7 +119,9 @@ def plan_frames(p, steps: list[dict], room0: float | None, irr_slow0: tuple | No
                "ret": (s["flow"] - 2 * outlet_rise(p, q)) if q > 0 and s.get("flow") is not None else None,
                "lpm": s.get("pump_lpm_plan") if q > 0 else None, "boiler": s.get("q_boiler") or 0.0,
                "other": s.get("q_other") or 0.0, "target": s.get("target"), "tmin": s.get("tmin"), "tmax": s.get("tmax"),
-               "hmin": s.get("hmin"), "hmax": s.get("hmax"), "rh": s.get("rh"), "p_limit": s.get("p_limit")}
+               "hmin": s.get("hmin"), "hmax": s.get("hmax"), "rh": s.get("rh"), "p_limit": s.get("p_limit"),
+               # the tank (ADR-0012): a planned Tank run's heat and the tank after the step, only when the plan holds it
+               "tank_q": s.get("tank_q"), "tank_temp": s.get("tank_temp")}
         if is_fitted and rec["t_out"] is not None:
             rec["house"] = house_balance(p, room=rec["room"], t_out=rec["t_out"], wind=rec["wind"], irr=rec["irr"],
                                          irr_slow=fs, hour=local_hour(s["ts"] + dt / 2), q_emit=q,
@@ -133,18 +135,21 @@ def plan_frames(p, steps: list[dict], room0: float | None, irr_slow0: tuple | No
     for h in sorted(groups)[:hours]:
         g = groups[h]
         m = mean_rows(g, ("room", "t_out", "t_air", "wind", "irr", "q", "pel", "hz", "flow", "ret", "lpm", "boiler",
-                          "target", "tmin", "tmax", "hmin", "hmax", "rh"))
+                          "target", "tmin", "tmax", "hmin", "hmax", "rh", "tank_q"))
         lims = [r["p_limit"] for r in g if r.get("p_limit")]
-        hw = hardware(m["q"], m["pel"])
+        # a Tank run's electricity is in the step's: the heat pump's heat is the house's and the tank's
+        hw = hardware(m["q"] if m["tank_q"] is None else m["q"] + m["tank_q"], m["pel"])
         fr = {"ts": _iso(g[0]["ts"]), "kind": "plan", "hours": rnd(len(g) * dt / 3600, "duration"),
               "t_out": _r(m["t_out"], "temperature"), "t_air": _r(m["t_air"], "temperature"), "wind": _r(m["wind"], "wind"),
               "irr": None if m["irr"] is None else round(m["irr"]), "room": _r(m["room"], "temperature"),
               "rh": None if m["rh"] is None else round(m["rh"]), "p_limit": _r(min(lims), "power_kw") if lims else None,
               "target": m["target"], "tmin": _r(m["tmin"], "temperature"), "tmax": _r(m["tmax"], "temperature"),
               "hmin": _r(m["hmin"], "temperature"), "hmax": _r(m["hmax"], "temperature"),
-              **hw, "house_kw": _r(m["q"], "power_kw"), "dhw_kw": None, "hz": _r(m["hz"], "frequency_hz"),
+              **hw, "house_kw": _r(m["q"], "power_kw"), "dhw_kw": _r(m["tank_q"], "power_kw"), "hz": _r(m["hz"], "frequency_hz"),
               "flow": _r(m["flow"], "temperature"), "ret": _r(m["ret"], "temperature"), "lpm": _r(m["lpm"], "flow_lpm"),
               "boiler_kw": _r(m["boiler"], "power_kw"), "house": None}
+        if g[-1].get("tank_temp") is not None:
+            fr["tank_temp"] = _r(g[-1]["tank_temp"], "temperature")
         hs = [r["house"] for r in g if r.get("house")]
         if hs:
             keys = [k for k in hs[0] if k != "stored_kw"]

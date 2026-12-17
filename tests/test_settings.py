@@ -1212,6 +1212,12 @@ for _n in _nums:
     _n["name"] = _gl(_n["name"])
 for _k, _v in SNAPSHOT["const.SWITCHES"].items():
     SNAPSHOT["const.SWITCHES"][_k] = (_gl(_v[0]),) + tuple(_v[1:])
+# 18 Dec 2026: the hot-water tank in the plan (ADR-0012 stage 2): Tank floor, Normal tank target, Minimum run time
+_after = next(i for i, n in enumerate(_nums) if n["key"] == "min_off") + 1
+_nums[_after:_after] = [
+    _num("tank_floor", "Tank floor (the plan never lets the tank fall below it)", 40, 55, 1, "°C", 40, "mdi:water-thermometer-outline"),
+    _num("tank_target_normal", "Normal tank target (a Tank run heats the tank to it)", 40, 60, 1, "°C", 48, "mdi:water-thermometer"),
+    _num("tank_min_run", "Minimum run time of a Tank run", 15, 120, 15, "min", 30, "mdi:timer-sand")]
 diffs = [d for k in SNAPSHOT for d in same(SNAPSHOT[k], now[k], k)]
 assert not diffs, "\n".join(diffs)
 

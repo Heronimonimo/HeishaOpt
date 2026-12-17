@@ -242,7 +242,12 @@ def _cost_attrs(c) -> dict:
             "heat_kwh": _r(p.energy_heat * f, "energy_kwh"), "electricity_kwh": _r(p.energy_el * f, "energy_kwh"),
             "starts": p.starts, "comfort_kh_below_target": _r(p.comfort_kh_below, "temperature"),
             **({"gas_m3": _r(p.gas_m3 * f, "gas_m3"), "gas_cost": _r(p.gas_cost * f, "money"), "electricity_cost": _r((p.cost - p.gas_cost) * f, "money")}
-               if c.settings.get("hybrid") else {})}
+               if c.settings.get("hybrid") else {}),
+            # the planned Tank runs (ADR-0012; included in the totals above), only when the plan holds the tank
+            **({"tank_cost": _r(getattr(p, "tank_cost", 0.0) * f, "money"),
+                "tank_electricity_kwh": _r(getattr(p, "tank_el_kwh", 0.0) * f, "energy_kwh"),
+                "tank_heat_kwh": _r(getattr(p, "tank_heat_kwh", 0.0) * f, "energy_kwh"), "tank_runs": getattr(p, "tank_runs", 0)}
+               if p.steps and "tank" in p.steps[0] else {})}
 
 
 def _radiator_heat(c):

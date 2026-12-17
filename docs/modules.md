@@ -57,6 +57,7 @@ Making the plan: inputs, forecasts, prices, the optimiser and the replan.
 - `plan/optimizer.py`: Heating schedule optimiser: dynamic programming over a room-temperature grid.
 - `plan/price_forecast.py`: Day-ahead price forecast (stroomvoorspeller.nl, NL) to extend the plan past the last known price.
 - `plan/replan.py`: Planning: the replan (forecasts, prices, steps, the optimiser), when it is due, the settings handed to the optimiser and the water target, and the plan step in force.
+- `plan/tank_plan.py`: The hot-water tank in the plan (ADR-0012 stage 2): the optimiser's tank input (optimizer.TankIn) from the Tank model (models/tank_model.py), the tank settings and the plan steps.
 - `plan/tariff.py`: Tariff (GLOSSARY: *Tariff*): where each plan step's electricity price comes from.
 
 ## `heatpump/`

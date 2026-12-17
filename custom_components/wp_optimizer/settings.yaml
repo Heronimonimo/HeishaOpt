@@ -501,6 +501,13 @@ tank:
   capacity_range: [0.05, 2.0]    # kWh/K: a tank's heat capacity (100 l: 0.116, 300 l: 0.35)
   band_k: 5.0                    # K: a run's heat, electricity and frequency per outdoor band this wide ...
   band_min_runs: 2               # ... from this many runs in the band (fewer: the plan takes the unit map there)
+  # the tank in the plan (plan/tank_plan.py, ADR-0012 stage 2): the tank temperature one more state of the plan
+  plan_node_k: 2.0               # K: the plan's tank nodes between the Tank floor and the Normal tank target at most this
+                                 # far apart (+ one node 1 K below the floor and 1 K above the target; 2 K: 7 nodes at
+                                 # 40/48 °C, a replan ~4x the time without a tank: 1.3 s vs 0.3 s
+                                 # here; 1 K: 11 nodes, ~5.5x; tests/test_tank_plan.py)
+  run_below_k: 0.5               # K: a planned run starts or goes on only with the tank this far below the target
+  run_water_k: 5.0               # K: a run's water above the tank, for the unit map's COP where no run was learned
 
 # ---------------------------------------------------------------- water sensors' offset (measured_history.WaterCal)
 water_cal:
@@ -957,6 +964,34 @@ settings_numbers:
     default: 15
     icon: "mdi:timer-stop"
     expert: true
+  # the hot-water tank in the plan (ADR-0012; plan/tank_plan.py): only with a tank and its Tank model
+  tank_floor:
+    place: "options"
+    name: "Tank floor (the plan never lets the tank fall below it)"
+    min: 40
+    max: 55
+    step: 1
+    unit: "°C"
+    default: 40
+    icon: "mdi:water-thermometer-outline"
+  tank_target_normal:
+    place: "options"
+    name: "Normal tank target (a Tank run heats the tank to it)"
+    min: 40
+    max: 60
+    step: 1
+    unit: "°C"
+    default: 48
+    icon: "mdi:water-thermometer"
+  tank_min_run:
+    place: "options"
+    name: "Minimum run time of a Tank run"
+    min: 15
+    max: 120
+    step: 15
+    unit: "min"
+    default: 30
+    icon: "mdi:timer-sand"
   # water target output (direct mode) with soft start
   target_low:
     place: "options"

@@ -27,9 +27,9 @@ The tab is a column of fold-outs, each setting's explanation behind its (i):
 | Second heat source | `hybrid_available`, `hybrid_gas_price`; read-only (setup): `hybrid` and the other `hybrid_*` values |
 | Sources and sensors | read-only (setup): the sources, the HeishaMon device and address, `hp_model`, the Other heat sources |
 | Learned values | the actions *Busy with* (status), *Learn now*, *Use the learned values*; the `p_*` values (a manual override) |
-| Advanced | `flow_min`, `flow_max`, `target_low`, `fallback_target`, `min_on`, `min_off`, `pump_min_flow`, `pump_dt_k`, the action *Calibrate the pump*, `heater_kw`, `use_alt`, `control_alt`, `alt_offset_k`, `alt_slope` (with the defrost guard), `fit_days`, `fit_auto_apply`, `correct_water_temps`; *HeishaMon*: check and turn on HeishaMon's setup, install HeishaOpt's rules (each after a confirmation); the panel's own *Hide the panel* |
+| Advanced | `flow_min`, `flow_max`, `target_low`, `fallback_target`, `min_on`, `min_off`, `pump_min_flow`, `pump_dt_k`, the action *Calibrate the pump*, `heater_kw`, `use_alt`, `control_alt`, `alt_offset_k`, `alt_slope` (with the defrost guard), `fit_days`, `fit_auto_apply`, `correct_water_temps`; *Hot-water tank* (only with a tank): `tank_floor`, `tank_target_normal`, `tank_min_run`; *HeishaMon*: check and turn on HeishaMon's setup, install HeishaOpt's rules (each after a confirmation); the panel's own *Hide the panel* |
 
-There are no hot-water settings.
+The hot-water settings (ADR-0012) are the three *Hot-water tank* rows under Advanced, shown only with a tank.
 
 ## Every setting
 
@@ -94,6 +94,9 @@ There are no hot-water settings.
 | `flow_min` | Min flow temperature | 22 °C |
 | `heater_kw` | Backup heater power (0: from HeishaMon TOP147 or the model code, e.g. WH-MDC05J3E5: 3 kW) | 0 kW |
 | `min_off` | Min off time | 15 min |
+| `tank_floor` | Tank floor (the plan never lets the tank fall below it) | 40 °C (40–55) |
+| `tank_target_normal` | Normal tank target (a Tank run heats the tank to it) | 48 °C (40–60) |
+| `tank_min_run` | Minimum run time of a Tank run | 30 min (15–120, steps of 15) |
 | `min_on` | Min on time | 15 min |
 | `pump_dt_k` | Pump: ΔT to aim for without a usable power curve (steer pump duty) | 3.2 K |
 | `pump_min_flow` | Pump: minimum flow while running (steer pump duty) | 10 L/min |

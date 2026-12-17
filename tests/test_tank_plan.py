@@ -1,0 +1,296 @@
+"""The hot-water tank in the plan (ADR-0012 stage 2; optimizer.TankIn, plan/tank_plan.py): a synthetic house and Tank
+model whose afternoon is cheap and warm.
+
+* The runs land in the cheap afternoon; the room is warmer just before a run than in the same plan without the tank
+  (pre-heated); the tank never falls below the Tank floor; every run lasts the Minimum run time unless it ends at the
+  Normal tank target (or the horizon); a power limit below the run's electricity blocks runs in its steps; a tank
+  below the floor now is reheated at once.
+* The numpy backward pass equals the pure-Python reference (_backward_py through options(), which now holds the tank
+  too) on the tank path: the learned run, the unit-map run (electricity linear in the tank), drop levels, a power
+  limit, a 45-minute Minimum run time (four run-timer states) and a second heat source.
+* Without the tank the plans are bit for bit those of the planner before the tank (fingerprints of the rounded plan
+  rows from commit b8c7a5a), and the replan gives the optimiser no tank without a tank source, without a usable model
+  and in mode on (stage 2 only shows the runs).
+* The replan time with and without the tank on tests/test_coordinator_smoke's setup (printed)."""
+import asyncio, hashlib, importlib, math, os, sys, time
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+import test_coordinator_smoke as S  # noqa: E402  (stand-in HA, the package as "wpo")
+from unit_fixture import DefaultUnit  # noqa: E402
+O = importlib.import_module("wpo.plan.optimizer")
+M = importlib.import_module("wpo.models.house_model")
+TM = importlib.import_module("wpo.models.tank_model")
+TP = importlib.import_module("wpo.plan.tank_plan")
+
+FLOOR, TARGET = 40.0, 48.0
+MIDNIGHT = time.mktime((2027, 1, 15, 0, 0, 0, 0, 0, -1))      # local midnight: the use profile's hours
+
+
+def params(**kw):
+    base = dict(heat_loss=0.23, thermal_mass=25.0, mass_coupling=0.0, internal_heat_gain=1.0, emitter_u=0.104,
+                emitter_n=1.4, off_drop=0.0, unit=DefaultUnit(qmin=2.3, qmin_out=0.08, hz_kw0=0.0975, hz_kw1=0.004,
+                                                              hz_c=0.49, cop_part=0.2))
+    return M.Params(**{**base, **kw})
+
+
+def tank_model(bands=(-2.5, 2.5, 7.5, 12.5, 17.5)):
+    """A 215-litre tank (0.25 kWh/K) losing 0.15 K/h, used in the morning (7-9 h) and the evening (19-21 h); a run
+    gives 3 kW (3 K per 15 minutes) for 1.2 kW of electricity at 0 °C outdoor, 0.75 kW at 15 °C, where learned."""
+    use = [0.0] * 24
+    use[7] = use[8] = 1.5
+    use[19] = use[20] = 1.5
+    run = lambda t: {"t_out": t, "heat_kw": 3.0, "elec_kw": 1.2 - 0.03 * (t or 0.0), "cop": None, "hz": 40.0,
+                     "length_h": 0.75, "runs": 5}
+    return TM.TankModel(ok=True, loss_k=0.15, use_h=use, capacity=0.25, run_bands=[run(t) for t in bands],
+                        run_all={**run(None), "runs": 5 * len(bands)}, runs=5 * len(bands), days=12)
+
+
+def day(n=96, cheap=(12, 17), warm=(11, 18), **kw):
+    """n quarter hours from local midnight: dear (0.35) but cheap in the afternoon, cold (0 °C) but warm then (15 °C).
+    A cheap window the house alone fills (it pre-heats there) takes the runs at its edges or before it: a run's lost
+    house heat is made up in the cheap window at once (tried: 3 cheap hours at 12 °C put the run at 11:30)."""
+    out = []
+    for k in range(n):
+        h = k / 4
+        extra = {a: (v[k] if isinstance(v, list) else v) for a, v in kw.items()}
+        out.append(O.Step(ts=MIDNIGHT + k * 900, dt_h=0.25, price=0.08 if cheap[0] <= h < cheap[1] else 0.35,
+                          t_out=15.0 if warm[0] <= h < warm[1] else 0.0, wind=3.0, irr=0.0, tmin=20.5, target=21.0,
+                          tmax=21.5, hmin=20.0, hmax=22.0, **extra))
+    return out
+
+
+def runs_of(plan):
+    """[(first, last) step of each planned run]."""
+    out, k, rows = [], 0, plan.steps
+    while k < len(rows):
+        if rows[k]["tank"]:
+            j = k
+            while j + 1 < len(rows) and rows[j + 1]["tank"]:
+                j += 1
+            out.append((k, j))
+            k = j + 1
+        else:
+            k += 1
+    return out
+
+
+def check_runs(plan, tk, name):
+    n = tk.min_run_steps
+    for a, b in runs_of(plan):
+        ends_at_target = plan.steps[b]["tank_temp"] >= tk.target - 1e-6
+        assert b - a + 1 >= n or ends_at_target or b == len(plan.steps) - 1, (name, a, b, plan.steps[b]["tank_temp"])
+    low = min(r["tank_temp"] for r in plan.steps)
+    assert low >= tk.floor - 1e-6, (name, "below the floor", low)
+
+
+p, s = params(), O.Settings(flow_max=45, min_on_steps=2, min_off_steps=2)
+
+# ---------------------------------------------------------------- 1. where the runs go, the room before them
+st = day()
+tk = TP.tank_input(tank_model(), st, p, floor=FLOOR, target=TARGET, min_run_min=30, t0=46.0)
+assert tk is not None and tk.nodes == [39.0, 40.0, 42.0, 44.0, 46.0, 48.0, 49.0] and tk.min_run_steps == 2, tk
+assert tk.pel1[0] == 0.0 and abs(tk.pel0[0] - 1.2) < 1e-12 and abs(tk.pel0[14 * 4] - 0.75) < 1e-12   # learned runs
+assert abs(tk.gain[0] - 3.0) < 1e-12
+t = time.perf_counter()
+plain = O.optimise(p, s, st, 21.0, False)
+t_plain = time.perf_counter() - t
+t = time.perf_counter()
+plan = O.optimise(p, s, st, 21.0, False, tank=tk)
+t_tank = time.perf_counter() - t
+assert plain.ok and plan.ok, (plain.message, plan.message)
+runs = runs_of(plan)
+hours = [plan.steps[k]["ts"] for a, b in runs for k in range(a, b + 1)]
+hours = sorted({(ts - MIDNIGHT) / 3600 for ts in hours})
+print(f"runs at {hours} h; tank {plan.steps[0]['tank_temp']} -> min {min(r['tank_temp'] for r in plan.steps)} -> "
+      f"end {plan.steps[-1]['tank_temp']} °C; tank €{plan.tank_cost:.3f} ({plan.tank_el_kwh:.2f} kWh, "
+      f"{plan.tank_heat_kwh:.2f} kWh heat, {plan.tank_runs} runs); plan €{plan.cost:.3f} (without the tank "
+      f"€{plain.cost:.3f}); {t_plain:.2f} s -> {t_tank:.2f} s")
+# every run in the warm afternoon, most of the runs' electricity in its cheap hours (a last top-up may follow them)
+assert runs and all(11.0 <= h < 18.0 for h in hours), hours
+cheap_kwh = sum(r["tank_pel"] * 0.25 for r in plan.steps if r["tank"] and r["price"] < 0.1)
+assert cheap_kwh >= 0.75 * plan.tank_el_kwh, (cheap_kwh, plan.tank_el_kwh)
+check_runs(plan, tk, "afternoon")
+assert all("tank" not in r for r in plain.steps)
+assert plan.tank_runs == len(runs) and plan.tank_cost > 0 and plan.tank_heat_kwh > 0
+# the tank's electricity is in the plan: its steps' electricity and cost
+k0 = runs[0][0]
+row = plan.steps[k0]
+assert row["q_set"] == 0 and row["tank_pel"] > 0 and abs(row["p_el"] - row["tank_pel"]) < 1e-3, row
+assert abs(sum(r["tank_pel"] * 0.25 for r in plan.steps if r["tank"]) - plan.tank_el_kwh) < 0.01
+# pre-heated: the room just before the first run warmer than in the plan without the tank
+before, without = plan.steps[k0 - 1]["t_room"], plain.steps[k0 - 1]["t_room"]
+print(f"room before the first run {before} °C (without the tank {without} °C)")
+assert before > without + 0.02, (before, without)
+print("runs in the cheap afternoon, the room pre-heated ok")
+# the Energy flows card's plan hours: a run's heat as the hot water's, the tank after the hour; none without the tank
+EF = importlib.import_module("wpo.ha.energy_flow")
+fr = EF.plan_frames(p, plan.steps, 21.0, None, True, hours=48)
+fr0 = EF.plan_frames(p, plain.steps, 21.0, None, True, hours=48)
+h_run = int((plan.steps[k0]["ts"] - plan.steps[0]["ts"]) // 3600)
+hr = [r for r in plan.steps if int((r["ts"] - plan.steps[0]["ts"]) // 3600) == h_run]
+assert fr[h_run]["dhw_kw"] > 0 and fr[h_run]["tank_temp"] == hr[-1]["tank_temp"], (fr[h_run], hr[-1])
+assert abs(fr[h_run]["heat_kw"] - fr[h_run]["house_kw"] - fr[h_run]["dhw_kw"]) < 0.02, fr[h_run]
+assert all(f["dhw_kw"] is None and "tank_temp" not in f for f in fr0)
+print(f"energy flows: the run hour {h_run}: hot water {fr[h_run]['dhw_kw']} kW, tank {fr[h_run]['tank_temp']} °C ok")
+
+# ---------------------------------------------------------------- 2. the Minimum run time, the floor, a cold tank
+tk3 = TP.tank_input(tank_model(), st, p, floor=FLOOR, target=TARGET, min_run_min=45, t0=41.0)
+assert tk3.min_run_steps == 3
+pl3 = O.optimise(p, s, st, 21.0, False, tank=tk3)
+check_runs(pl3, tk3, "45 min")
+cold = TP.tank_input(tank_model(), st, p, floor=FLOOR, target=TARGET, min_run_min=30, t0=37.0)
+plc = O.optimise(p, s, st, 21.0, False, tank=cold)
+assert plc.ok and plc.steps[0]["tank"] and plc.steps[1]["tank"], [r["tank"] for r in plc.steps[:4]]
+print(f"45-min runs {runs_of(pl3)}; a tank at 37 °C runs at once: {[r['tank_temp'] for r in plc.steps[:4]]} ok")
+
+# ---------------------------------------------------------------- 3. a power limit below the run's electricity
+blocked = [11 * 4 <= k < 18 * 4 for k in range(96)]                 # the whole warm afternoon: 0.7 kW < 0.75 kW
+stl = day(p_limit=[0.7 if b else None for b in blocked])
+tkl = TP.tank_input(tank_model(), stl, p, floor=FLOOR, target=TARGET, min_run_min=30, t0=46.0)
+assert all((tkl.gain[k] == 0.0) == blocked[k] for k in range(96))
+pll = O.optimise(p, s, stl, 21.0, False, tank=tkl)
+assert pll.ok and pll.tank_runs > 0 and not any(r["tank"] for r, b in zip(pll.steps, blocked) if b), \
+    [k for k, r in enumerate(pll.steps) if r["tank"]]
+check_runs(pll, tkl, "power limit")
+fits = TP.tank_input(tank_model(), day(p_limit=1.2), p, floor=FLOOR, target=TARGET, min_run_min=30, t0=46.0)
+assert all(g > 0 for g in fits.gain)                                    # exactly the run's electricity: fits
+print(f"power limit 0.7 kW 11-18 h: runs at {[(a / 4, b / 4) for a, b in runs_of(pll)]} h ok")
+
+# ---------------------------------------------------------------- 4. the tank input: the gate and the unit map
+assert TP.tank_input(None, st, p, floor=FLOOR, target=TARGET, min_run_min=30, t0=46.0) is None
+assert TP.tank_input(TM.TankModel(), st, p, floor=FLOOR, target=TARGET, min_run_min=30, t0=46.0) is None
+assert TP.tank_input(tank_model(), st, p, floor=FLOOR, target=TARGET, min_run_min=30, t0=None) is None
+assert TP.tank_input(tank_model(), st, p, floor=48, target=48, min_run_min=30, t0=46.0) is None
+um = TP.tank_input(tank_model(bands=(20.0,)), st, p, floor=FLOOR, target=TARGET, min_run_min=30, t0=46.0)
+assert um.pel1[0] > 0 and um.pel0[0] > 0, (um.pel0[0], um.pel1[0])  # no run learned near 0 °C: the unit map's COP
+assert um.pel0[0] > um.pel0[14 * 4] > 0                              # warmer: a better COP
+print(f"unit-map run at 0 °C: {um.pel0[0]:.3f} kW at the target, {um.pel1[0]:.4f} kW/K ok")
+
+# ---------------------------------------------------------------- 5. numpy = the pure-Python reference on the tank path
+NPB = O._backward
+
+
+def same_as_reference(name, p_, s_, st_, tk_, t0=21.0, on0=False, **kw):
+    stats = {"diff": 0.0, "mism": 0}
+    ref = []
+
+    def both(sp, steps_, mnom, options, V_end):
+        Vn = NPB(sp, steps_, mnom, options, V_end)
+        Vp = O._backward_py(sp, steps_, mnom, options, V_end)
+        for A, B in zip(Vn, Vp):
+            for ra, rb in zip(A.tolist(), B):
+                for a, b in zip(ra, rb):
+                    if math.isfinite(a) and math.isfinite(b):
+                        stats["diff"] = max(stats["diff"], abs(a - b))
+                    elif not (math.isnan(a) and math.isnan(b)) and a != b:
+                        stats["mism"] += 1
+        stats["states"] = (sp.NB, sp.NC, sp.TR, sp.NT)
+        ref.append(Vp)
+        return Vn
+    try:
+        O._backward = both
+        a = O.optimise(p_, s_, st_, t0, on0, tank=tk_, **kw)
+        O._backward = lambda *x: ref.pop(0)
+        b = O.optimise(p_, s_, st_, t0, on0, tank=tk_, **kw)
+    finally:
+        O._backward = NPB
+    assert a.ok and b.ok, (name, a.message, b.message)
+    print(f"{name:42s} states {stats['states']}: max value diff {stats['diff']:.1e}, inf mismatches {stats['mism']}, "
+          f"runs {runs_of(a)}")
+    assert stats["diff"] <= 1e-9 and stats["mism"] == 0, (name, stats)
+    assert a.steps == b.steps and a.cost == b.cost, name
+    return a
+
+
+short = day(16, cheap=(1.5, 3.5), warm=(1, 4))                          # 4 h: the reference is slow
+gas = dict(hybrid=True, gas_eur_kwh=0.2, gas_kwh_m3=9.77, boiler_eff=0.95, boiler_min_kw=7.0, boiler_max_kw=20.0,
+           boiler_flow_max=60.0, hybrid_parallel=True)
+args = dict(floor=FLOOR, target=TARGET, min_run_min=30)
+same_as_reference("learned run", p, s, short, TP.tank_input(tank_model(), short, p, t0=43.0, **args))
+same_as_reference("unit-map run, a run in progress", p, s, short,
+                  TP.tank_input(tank_model(bands=(20.0,)), short, p, t0=44.5, running=True, **args), on0=True)
+same_as_reference("drop levels, 45-minute runs", params(off_drop=0.25), s, short[:12],
+                  TP.tank_input(tank_model(), short[:12], p, t0=41.5, floor=FLOOR, target=TARGET, min_run_min=45),
+                  d0=-0.1)
+shl = day(16, cheap=(1.5, 3.5), warm=(1, 4), p_limit=[0.5 if 6 <= k < 10 else None for k in range(16)])
+same_as_reference("power limit, below the floor", p, s, shl, TP.tank_input(tank_model(), shl, p, t0=39.5, **args))
+same_as_reference("gas boiler in parallel", p, O.Settings(flow_max=45, min_on_steps=2, min_off_steps=2, **gas),
+                  short[:12], TP.tank_input(tank_model(), short[:12], p, t0=40.2, **args), t0=20.4)
+print("numpy backward pass = pure-Python reference on the tank path ok")
+
+# ---------------------------------------------------------------- 6. without the tank: the plans as before it
+# fingerprints of the rounded rows (q_set, q, t_room, p_el, cost per step) and the totals, from the planner before the
+# tank (commit b8c7a5a); the same arithmetic in the same order, so equal on every platform the other tests pass on
+GOLD = {"mild": "bc095876835f", "drop": "489312ed9455"}
+
+
+def fingerprint(pl):
+    rows = [(r["q_set"], r["q"], r["t_room"], r["p_el"], r["cost"]) for r in pl.steps]
+    return hashlib.sha256(repr((rows, round(pl.cost, 6), pl.starts)).encode()).hexdigest()[:12]
+
+
+sw = [0.10 if (k // 8) % 3 == 0 else 0.45 if (k // 8) % 3 == 1 else 0.25 for k in range(48)]
+
+
+def steps48(t_out):
+    return [O.Step(ts=1_800_000_000.0 + k * 900, dt_h=0.25, price=sw[k], t_out=t_out, wind=10.0, irr=0.0, tmin=20.5,
+                   target=21.0, tmax=21.5, hmin=20.0, hmax=22.0) for k in range(48)]
+
+
+fp = {"mild": fingerprint(O.optimise(p, O.Settings(flow_max=45, min_on_steps=2, min_off_steps=2), steps48(9.0), 21.0, False)),
+      "drop": fingerprint(O.optimise(params(off_drop=0.25), O.Settings(flow_max=45, min_on_steps=2, min_off_steps=2),
+                                     steps48(4.0), 21.0, True, d0=-0.1))}
+print("fingerprints without the tank", fp)
+assert fp == GOLD, (fp, GOLD)
+
+
+# the replan: the optimiser gets a tank only with a tank source, a usable model and not in mode on
+async def replan(tank_source=True, model=True, mode=None):
+    src = S.src                                        # the coordinator keeps the dict: a new one per setup
+    S.src = {**src, "tank_temp": "sensor.tank"} if tank_source else dict(src)
+    try:
+        hass, c = S.setup(S.fc)
+    finally:
+        S.src = src
+    hass.states.set("sensor.tank", 44.0)
+    if model:
+        c.local_fit.tank = tank_model()
+    if mode:
+        c.settings["mode"] = mode
+    c.live.update_target()
+    seen = []
+    orig = O.optimise
+
+    def spy(*a):
+        seen.append(a[10] if len(a) > 10 else None)
+        return orig(*a)
+    rp = importlib.import_module("wpo.plan.replan")
+    rp.optimise = spy
+    try:
+        t = time.perf_counter()
+        await c.planner.async_replan()
+        dt = time.perf_counter() - t
+    finally:
+        rp.optimise = orig
+    return c.planner.plan, seen[0], dt
+
+
+async def main():
+    base, tk0, _ = await replan(tank_source=False)
+    for kw in (dict(model=False), dict(mode="on"), dict(tank_source=False, model=True)):
+        pl, tkx, _ = await replan(**kw)
+        assert tkx is None and pl.steps == base.steps and pl.cost == base.cost, kw
+    assert tk0 is None and all("tank" not in r for r in base.steps)
+    times = {False: [], True: []}
+    for _ in range(2):                                 # interleaved: the machine's load hits both alike
+        for with_tank in (False, True):
+            pl, tkx, dt = await replan(tank_source=True, model=with_tank)
+            assert (tkx is not None) == with_tank
+            times[with_tank].append(dt)
+    assert pl.ok and "tank" in pl.steps[0] and pl.steps[0]["tank_temp"] is not None
+    a, b = min(times[False]), min(times[True])
+    print(f"replan on the smoke test's setup ({len(pl.steps)} steps): {a:.2f} s without the tank, {b:.2f} s with it "
+          f"({len(tkx.nodes)} tank nodes, {tkx.min_run_steps + 1} run-timer states; x{b / a:.1f})")
+    print("no tank, no model or mode on: the plan as without the tank ok")
+
+asyncio.run(main())
+print("tank plan ok")
