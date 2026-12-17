@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Fixed
+
+- **A damaged part of the Recorder database no longer stops the fit** (issue #8). When the statistics read fails with a database error (e.g. *database disk image is malformed*), each sensor is read on its own; a sensor whose older statistics cannot be read is read over shorter recent stretches, and the fit then uses only the period where every sensor reads, so a missing boiler activity is never taken as *off*. The fit's message (and `sensor.wpo_health`) names the sensor and the date the history starts, and such a fit is not applied automatically: check it and apply it by hand. If no recent stretch reads either, the fit stops with a clear message naming the sensor and the window, and the last applied model stays. Repairing the database itself stays with Home Assistant.
+
 ## [2026.12.0b1] - 2026-12-17
 
 The first calendar-versioned release (beta), with everything since 0.27.0 (the 0.28.0 betas included). Versions are now `YYYY.M.P` like Home Assistant (betas `YYYY.M.PbN`, development builds `YYYY.M.P.devN`).

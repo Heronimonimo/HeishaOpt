@@ -19,7 +19,8 @@ from ..models.defrost import defrost_hours
 from ..models.fit import FitResult, drop_boiler_hours, fit_all, fit_off_drop, fit_water_loop, heat_scale, house_known, scale_heat
 from . import heat_meter
 from .measured_history import (tsat_from, HOUSE_HEAT_POWER_ENTITY, circuit_ratio, correct_history_rows, envelope as water_loop_envelope, fetch_rows,
-                               fetch_rows_5min, fetch_rows_5min_house, house_envelope, seed_history)
+                               fetch_rows_5min, fetch_rows_5min_house, house_envelope, seed_history,
+                               RecorderUnreadable, unreadable_note)
 from ..models.house_model import WIND_REF, Params, flow_for, local_air, mass_rows, sun_kw, unit_of
 from . import climate
 from ..models import unit_map as MF
@@ -78,6 +79,9 @@ class LocalFit(Part):
             fit = await self._fit_house(rows, rows5, dh, dts, p_in, wl, n_note, wl_days, used)
             if fit.ok:
                 await self._fit_off_drop(fit, rows5h, p_in)
+        except RecorderUnreadable as err:              # a damaged Recorder database (issue #8): say so, keep the model
+            _LOGGER.error("Fit stopped: %s", err)
+            fit = FitResult(ok=False, message=f"not fitted: {err}")
         except Exception as err:  # noqa: BLE001
             _LOGGER.exception("Fit failed")
             fit = FitResult(ok=False, message=f"error: {err}")
@@ -89,15 +93,16 @@ class LocalFit(Part):
         hourly rows. (sources, house rows, hourly rows, 5-minute rows, water correction)"""
         src = dict(self.coord.sources)
         house_src = {**src, SRC_HEAT: HOUSE_HEAT_POWER_ENTITY}
-        house_rows, _ = await fetch_rows(self.hass, house_src, FIT_FETCH_DAYS)
+        self.fit_unreadable = []                      # sensors whose older Recorder statistics cannot be read (issue #8)
+        house_rows, _ = await fetch_rows(self.hass, house_src, FIT_FETCH_DAYS, self.fit_unreadable)
         for r in house_rows:
             r["q_house"] = True
         # hybrid: the boiler's heat is not measured, so hours with it on are left out of the fits
         src[SRC_BOILER_HEAT] = "sensor.wpo_second_heat_source_heat"
         # far enough back to find the window's heating days (at the start of a season: last spring)
-        rows, self.fit_missing = await fetch_rows(self.hass, src, FIT_FETCH_DAYS)
+        rows, self.fit_missing = await fetch_rows(self.hass, src, FIT_FETCH_DAYS, self.fit_unreadable)
         self.fit_missing = [e for e in self.fit_missing if e != "sensor.wpo_second_heat_source_heat"]
-        rows5 = await fetch_rows_5min(self.hass, src)
+        rows5 = await fetch_rows_5min(self.hass, src, self.fit_unreadable)
         # the one correction (measured_history.correct_history_rows) on every row set, in this order:
         # 1. the flow sensor's zero (FlowZero): its events from the hours the pump stood still, from every set first
         seed_history(self.coord.flow_zero, house_rows, rows, rows5)
@@ -231,9 +236,12 @@ class LocalFit(Part):
         """Store the fit, apply it when good enough (and asked), then replan and set the heating curve."""
         if self.fit_missing:
             fit.message += "; no statistics for: " + ", ".join(self.fit_missing)
+        short = unreadable_note(getattr(self, "fit_unreadable", None))
+        if short:
+            fit.message += "; " + short
         self.fit, self.fit_at = fit, dt_util.utcnow()
-        if apply is None:
-            apply = bool(self.settings["fit_auto_apply"])
+        if apply is None:                              # a fit from a shortened period is applied only by hand
+            apply = bool(self.settings["fit_auto_apply"]) and not short
         good = fit.ok and math.isfinite(fit.house_rmse_24h) and fit.house_rmse_24h <= self.settings["fit_max_rmse"]
         if apply and good:
             self.apply_fit()

@@ -267,6 +267,9 @@ class WpoCoordinator:
             reduced.append("heat output unavailable: bias correction pauses")
         if SRC_ELEC in self._unavailable:
             reduced.append("power consumption unavailable: measured COP pauses")
+        fm = getattr(self.local_fit.fit, "message", "") or ""
+        if "Recorder database" in fm:                  # issue #8: a damaged part of the Recorder's database
+            reduced.append("fit: " + fm[fm.index("Recorder database") if "partly" in fm else 0:])
         age = self.planner.plan_age_min()
         stale = self.planner.plan_stale()
         if stale:
