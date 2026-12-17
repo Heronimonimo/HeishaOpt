@@ -15,6 +15,7 @@ Sections:
 from __future__ import annotations
 
 import bisect
+import logging
 import math
 import statistics as _st
 from datetime import datetime, timedelta
@@ -27,6 +28,8 @@ from ..const import (SRC_BOILER_ACTIVE, SRC_BOILER_HEAT, SRC_DHW, SRC_ELEC, SRC_
                     SRC_PUMP_SPEED, SRC_PIPE, SRC_HEX_OUT, SRC_DISCHARGE, SRC_INSIDE_PIPE, SRC_EVA_OUT, SRC_IPM, SRC_FAN)
 from ..models.rounding import rnd
 from . import heat_meter as _hm
+
+_LOGGER = logging.getLogger(__name__)
 
 HEAT_POWER_ENTITY = "sensor.wpo_heat_power"   # the integration's own Heat power: all heat into the water incl. the tank
 # (flow × ΔT, corrected; sensor.py). Until 0.28 it held the heat into the house only (0 while heating the tank).
@@ -430,14 +433,114 @@ def source_kind(hass, entity_id: str) -> tuple[str, float]:
     return unit_kind(st.attributes.get("unit_of_measurement") if st else None)
 
 
-async def _fetch(hass, sources: dict, keys, start, end, period: str) -> tuple[list[dict], list[str]]:
+class RecorderUnreadable(Exception):
+    """A part of Home Assistant's Recorder database cannot be read (e.g. sqlite3 "database disk image is malformed")
+    and no recent stretch of a needed sensor reads either: the fit stops and the last applied model stays (issue #8)."""
+
+    def __init__(self, entity_id: str, start, end, err: Exception) -> None:
+        self.entity_id, self.start, self.end, self.err = entity_id, start, end, err
+        super().__init__(
+            f"the Recorder database cannot be read for {entity_id} between {_day(start)} and {_day(end)} ({err}). "
+            "Home Assistant's Recorder database may need a repair; the last applied model stays")
+
+
+def _day(t) -> str:
+    return t.strftime("%Y-%m-%d %H:%M") if isinstance(t, datetime) else str(t)
+
+
+def _db_error(err: BaseException) -> bool:
+    """A database read error (sqlite3, or SQLAlchemy wrapping one), not a programming error."""
+    import sqlite3
+    e: BaseException | None = err
+    for _ in range(4):
+        if e is None:
+            return False
+        if isinstance(e, sqlite3.DatabaseError) or type(e).__name__ in ("DatabaseError", "OperationalError",
+                                                                          "DataError", "InterfaceError"):
+            return True
+        e = getattr(e, "orig", None) or e.__cause__
+    return False
+
+
+# the shortest recent stretch tried for a sensor whose older statistics cannot be read
+_MIN_SPAN = {"5minute": timedelta(hours=1), "hour": timedelta(days=1), "day": timedelta(days=7)}
+
+
+async def _read_stats(hass, start, end, ids: set, period: str, report: list | None) -> dict:
+    """statistics_during_period, robust to a damaged part of the Recorder database (issue #8): when the one read
+    fails with a database error, every sensor is read on its own; a sensor that fails is read again over ever
+    shorter recent stretches (half the window each time) and its readable start goes into report
+    ({"entity", "start", "end", "readable_from", "error"}). No readable stretch at all: RecorderUnreadable."""
     from homeassistant.components.recorder import get_instance
     from homeassistant.components.recorder.statistics import statistics_during_period
+    rec = get_instance(hass)
+    types = {"mean", "min", "max", "change"}
+
+    async def read(a, b, eids):
+        return await rec.async_add_executor_job(statistics_during_period, hass, a, b, set(eids), period, None, types)
+
+    try:
+        return await read(start, end, ids)
+    except Exception as err:  # noqa: BLE001 - only database errors are handled; the rest is raised
+        if not _db_error(err):
+            raise
+        _LOGGER.warning("Recorder: statistics %s–%s could not be read (%s); reading each sensor on its own",
+                        _day(start), _day(end), err)
+    out: dict = {}
+    for eid in sorted(ids):
+        try:
+            out.update(await read(start, end, [eid]))
+            continue
+        except Exception as err:  # noqa: BLE001
+            if not _db_error(err):
+                raise
+            first = err
+        span, got = (end - start) / 2, None
+        while span >= _MIN_SPAN.get(period, timedelta(days=1)):
+            try:
+                got = await read(end - span, end, [eid])
+                break
+            except Exception as err:  # noqa: BLE001
+                if not _db_error(err):
+                    raise
+                span /= 2
+        if got is None:
+            raise RecorderUnreadable(eid, start, end, first) from first
+        out.update(got)
+        _LOGGER.warning("Recorder: %s cannot be read before %s (%s); only the period after it is used",
+                        eid, _day(end - span), first)
+        if report is not None:
+            report.append({"entity": eid, "start": start, "end": end, "readable_from": end - span, "error": str(first)})
+    return out
+
+
+def unreadable_note(report: list | None) -> str:
+    """The fit message's note for sensors whose older Recorder statistics could not be read: which, and from when the
+    fit used the history ("" when none). Such a fit is not applied automatically (fit_run._fit_finish)."""
+    if not report:
+        return ""
+    ents = sorted({x["entity"] for x in report})
+    since = max(x["readable_from"] for x in report)
+    return (f"Recorder database partly unreadable ({', '.join(ents)}): fitted only from {_day(since)} on; "
+            "check the result and apply it by hand; Home Assistant's Recorder database may need a repair")
+
+
+async def _fetch(hass, sources: dict, keys, start, end, period: str,
+                 report: list | None = None) -> tuple[list[dict], list[str]]:
+    """Rows per period from the Recorder's statistics. A sensor whose older statistics cannot be read (report: see
+    _read_stats) shortens the whole result to where every sensor reads: a missing value there is never taken as off
+    (e.g. the boiler's activity), the period simply is not used."""
     ids = {k: v for k, v in sources.items() if v and k in keys}
     legacy = ids.get(SRC_HEAT) == HOUSE_HEAT_POWER_ENTITY       # the house heat before its own sensor existed
-    stats = await get_instance(hass).async_add_executor_job(
-        statistics_during_period, hass, start, end, set(ids.values()) | ({HEAT_POWER_ENTITY} if legacy else set()),
-        period, None, {"mean", "min", "max", "change"})
+    rep: list = []
+    stats = await _read_stats(hass, start, end, set(ids.values()) | ({HEAT_POWER_ENTITY} if legacy else set()),
+                              period, rep)
+    if rep:
+        cut = max(x["readable_from"] for x in rep)
+        cut_ts = cut.timestamp() if isinstance(cut, datetime) else float(cut)
+        stats = {e: [r for r in (rows or []) if _start_ts(r) >= cut_ts] for e, rows in stats.items()}
+        if report is not None:
+            report.extend(rep)
     if legacy:
         stats = dict(stats)
         stats[HOUSE_HEAT_POWER_ENTITY] = house_heat_stats(stats.get(HOUSE_HEAT_POWER_ENTITY) or [],
@@ -507,11 +610,12 @@ def house_heat_stats(house: list[dict], heat: list[dict]) -> list[dict]:
     return sorted(old + list(house), key=_start_ts)
 
 
-async def fetch_rows(hass, sources: dict, days: int) -> tuple[list[dict], list[str]]:
-    """Hourly rows for the fit, plus the list of sources that have no statistics."""
+async def fetch_rows(hass, sources: dict, days: int, report: list | None = None) -> tuple[list[dict], list[str]]:
+    """Hourly rows for the fit, plus the list of sources that have no statistics (report: sensors whose older
+    statistics could not be read, see _read_stats)."""
     from homeassistant.util import dt as dt_util
     end = dt_util.utcnow().replace(minute=0, second=0, microsecond=0)
-    rows, missing = await _fetch(hass, sources, FIT_KEYS, end - timedelta(days=int(days)), end, "hour")
+    rows, missing = await _fetch(hass, sources, FIT_KEYS, end - timedelta(days=int(days)), end, "hour", report)
     for r in rows:
         for k in ROW_KEYS.values():
             r.setdefault(k, None)
@@ -546,7 +650,7 @@ async def fetch_rows_5min_house(hass, sources: dict, days: float, house_heat: st
     return rows
 
 
-async def fetch_rows_5min(hass, sources: dict) -> list[dict]:
+async def fetch_rows_5min(hass, sources: dict, report: list | None = None) -> list[dict]:
     """5-minute rows (short-term statistics, kept ~10 days) for the start-up profile."""
     from homeassistant.util import dt as dt_util
     if not sources.get(SRC_FREQ):
@@ -555,7 +659,7 @@ async def fetch_rows_5min(hass, sources: dict) -> list[dict]:
     end = end.replace(minute=end.minute - end.minute % 5, second=0, microsecond=0)
     rows, _ = await _fetch(hass, sources, {SRC_HEAT, SRC_ELEC, SRC_DHW, SRC_FREQ, SRC_HP_PRESSURE, SRC_PUMP, SRC_PUMP_SPEED,
                                            SRC_OUTLET, SRC_INLET, SRC_HEX_OUT, SRC_OUTDOOR, *_hm.METER_SOURCES},
-                           end - timedelta(days=FIVE_MIN_DAYS), end, "5minute")
+                           end - timedelta(days=FIVE_MIN_DAYS), end, "5minute", report)
     return rows
 
 
