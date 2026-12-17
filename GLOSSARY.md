@@ -72,6 +72,30 @@ _Avoid_: soft band (in UI text), dead band, tolerance
 The room temperatures the plan never plans past.
 _Avoid_: hard band (in UI text), comfort limits
 
+**Tank run**:
+A stretch of plan steps in which the heat pump heats the hot-water tank instead of the house (the 3-way valve on the tank); planned by the optimiser (ADR-0012) and started by the heat pump when the Tank target goes up.
+_Avoid_: DHW run, boiler run, hot water cycle
+
+**Tank target**:
+The tank temperature HeishaOpt gives the heat pump (HeishaMon SET11): the Tank floor outside a planned Tank run, the Normal tank target during one.
+_Avoid_: DHW setpoint, boiler setpoint
+
+**Tank floor**:
+The lowest tank temperature the plan allows; a hard limit for the tank.
+_Avoid_: tank minimum (alone), DHW low
+
+**Normal tank target**:
+The temperature a Tank run heats the tank to.
+_Avoid_: DHW high, tank setpoint
+
+**Minimum run time**:
+The shortest Tank run the plan makes (default 30 min); only the room's Hard limits stop a run earlier.
+_Avoid_: minimum on time (that is the compressor's)
+
+**Tank model**:
+The tank temperature's fall per hour (standing loss and use per hour of the day) and rise during a Tank run, learned from the unit's own history.
+_Avoid_: boiler model, DHW model
+
 **Comfort reference**:
 The lower edge of the free band (night reduction included): the room temperature the Plain-thermostat baseline holds.
 _Avoid_: comfort minimum, room sensor (that is the measurement)
