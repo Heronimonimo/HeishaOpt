@@ -2391,8 +2391,7 @@
         const gLo = sv('line', { x1: gx[0] - 4, x2: gx[0] + gw + 4, class: 'ef-mid' }), gHi = sv('line', { x1: gx[0] - 4, x2: gx[0] + gw + 4, class: 'ef-mid' });
         const gH = sv('text', { x: gx[0] - 6, y: gx[1] + 12, class: 'ef-lab', 'text-anchor': 'end', text: L('Stored heat') });
         const gT = sv('text', { x: gx[0] - 6, y: gx[1] + 28, class: 'ef-sub', 'text-anchor': 'end' });
-        const gR = sv('text', { x: gx[0] - 6, y: gx[1] + 44, class: 'ef-sub', 'text-anchor': 'end' });
-        const gauge = sv('g', { class: 'ef-part ef-gauge' }, gBand, gFill, sv('rect', { x: gx[0], y: gx[1], width: gw, height: gh, rx: 4, class: 'model' }), gLo, gHi, gH, gT, gR);
+        const gauge = sv('g', { class: 'ef-part ef-gauge' }, gBand, gFill, sv('rect', { x: gx[0], y: gx[1], width: gw, height: gh, rx: 4, class: 'model' }), gLo, gHi, gH, gT);
         const kwh = (v) => fx(v, Math.abs(v) < 9.95 ? 1 : 0);
         P.append(tipOn(gauge, 'store', (f) => { const st = f.store, hc = f.house || {};
           return { v: st ? kwh(st.kwh) + ' of ' + kwh(st.cap) + ' kWh' : hc.stored_kwh != null ? (hc.stored_kwh >= 0 ? '+' : '−') + kwh(Math.abs(hc.stored_kwh)) + ' kWh against the comfort target' : null,
@@ -2409,9 +2408,8 @@
           gHi.style.display = ok ? '' : 'none'; gBand.style.display = ok ? '' : 'none';
           if (ok) { gBand.setAttribute('y', gy(hi).toFixed(1)); gBand.setAttribute('height', Math.max(0, gy(lo) - gy(hi)).toFixed(1)); }
           gT.textContent = st ? kwh(st.kwh) + ' / ' + kwh(st.cap) + ' kWh' : s == null ? '' : (s >= 0 ? '+' : '−') + kwh(Math.abs(s)) + ' kWh ' + L('vs target');
-          const r = f.house ? num(f.house.stored_kw) : null;
-          gR.textContent = r == null || Math.abs(r) < 0.05 ? L('steady') : EF_KW(Math.abs(r)) + ' ' + (r > 0 ? L('in') : L('out')); });
-        arrow([U(246, 224), U(246, 300), U(378, 300)], 'store', C.store, hb('stored_kw'), { model: true, signed: true,
+ });
+        arrow([U(246, 224), U(246, 300), U(378, 300)], 'store', C.store, hb('stored_kw'), { model: true, pill: U(258, 308), name: 'Store',
           src: (f) => { const hb2 = f.house || {}; return 'Heat in − heat out (it closes: in = out + stored). ' + (hb2.stored_air_kw != null ? 'Room air and furnishings ' + EF_SIGNED(hb2.stored_air_kw) + ' (the room\'s change × the fitted heat capacity), the rest ' + EF_SIGNED(hb2.stored_mass_kw) + ' into the walls and floors' + (f.kind === 'measured' ? ' (with what the model does not explain)' : '') + '. ' : '') + model(f); } });
       } else {
         arrow([U(96, 258), U(134, 258), U(160, 224)], 'emit', C.heat, (f) => f.house_kw, { pill: U(104, 268), name: 'Emitters', src: (f) => f.kind === 'plan' ? 'Planned heat.' : 'The house heat power (corrected).' });

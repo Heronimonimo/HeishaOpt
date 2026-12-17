@@ -122,8 +122,8 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   efc.querySelector('.ef-ctl button').click(); await sleep(20);
   check(ef.selTs === null && /live/.test(efc.querySelector('.ef-when').textContent), 'energy flows: Now goes back to the live values');
   // the store: one store (from the lower to the upper hard limit, the free band on it) and one arrow without a pill
-  check(fr0.filter((f) => f.house).every((f) => f.store && f.store.cap > 0 && f.store.lo < f.store.hi && f.store.hi <= f.store.cap) && !efc.querySelector('.ef-k-store .ef-pill')
-    && /Stored heat/.test(efText()) && /\d \/ \d[\d.,]* kWh/.test(efText()), 'energy flows: the store from the hard limits with the free band, its value on the store, not on the arrow');
+  check(fr0.filter((f) => f.house).every((f) => f.store && f.store.cap > 0 && f.store.lo < f.store.hi && f.store.hi <= f.store.cap) && !!efc.querySelector('.ef-k-store .ef-pill.model')
+    && /Stored heat/.test(efText()) && /\d \/ \d[\d.,]* kWh/.test(efText()), 'energy flows: the store from the hard limits with the free band, its kW on the arrow like the other flows');
   // the outdoor pipe (defrost), live only
   check(!!efc.querySelector('.ef-k-pipe') && /Outdoor pipe/.test(efText()), 'energy flows: the outdoor pipe temperature');
   // a value opens its entity: the link in the tooltip (touch), a hass-more-info event
