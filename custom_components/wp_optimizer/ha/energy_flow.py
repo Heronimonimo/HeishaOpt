@@ -184,6 +184,8 @@ def now_frame(coord, p, is_fitted: bool, now: float | None = None) -> dict:
     radiators = emit(p, wx) if wx is not None else None
     fr["radiators_kw"] = _r(radiators, "power_kw")
     fr["house_kw"], fr["dhw_kw"] = _r(house_q, "power_kw"), _r(dhw, "power_kw")
+    if getattr(lv, "tank_temp", None) is not None:          # the tank now (ADR-0012), only with its source
+        fr["tank_temp"], fr["tank_target"] = _r(lv.tank_temp, "temperature"), _r(getattr(lv, "tank_target", None), "temperature")
     if is_fitted and st and room is not None and st.get("t_out") is not None:
         irs = getattr(coord.planner, "_irr_slow", None)
         tm = getattr(coord, "t_mass", None)

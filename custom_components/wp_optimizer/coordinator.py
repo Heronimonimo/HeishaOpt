@@ -60,12 +60,14 @@ from .plan import tariff
 from .const import entry_setting_defaults
 from .ha.states import _float, _is_unknown
 from .history.fit_run import MASS_INIT_H   # a stored building-mass temperature older than this is not restored
+from .models.tank_model import TankModel
 
 
 # sources that only refine something with a fallback: their unavailability is not a health problem. The heater
 # capacity (HeishaMon TOP147) is in HeishaMon's installer group, off by default: then the model code gives it
 INFO_SOURCES = {"error", "heater_capacity", "hex_outlet", "discharge_temp", "inside_pipe", "eva_outlet", "expansion_valve", "ipm_temp", "fan_speed",
-                "anti_freeze", "pad_heater"}
+                "anti_freeze", "pad_heater", "tank_temp", "tank_target", "tank_delta", "tank_elec",
+                "tank_run_mode", "force_dhw"}   # the tank: only shown and learned (ADR-0012)
 _LOGGER = logging.getLogger(__name__)
 # tunable values: settings.yaml (sections fit, live, timing); the parts' own in their modules
 _TIME = CFG["timing"]
@@ -194,6 +196,7 @@ class WpoCoordinator:
         self.meter_offset = heat_meter.MeterOffset()   # HeishaMon's raw outlet − the meter's: the raw scale for every write
         self.unit_map._unit_init()                      # the unit map, the outdoor offset and the live comparison (heatpump/unit_live.py)
         self.local_fit.water_loop: dict | None = None            # the Water loop model's last fit (fitting: fit_water_loop)
+        self.local_fit.tank: TankModel | None = None             # the tank model's last fit (models/tank_model.py; ADR-0012)
         self._meters: dict[str, EnergyRate] = {}
         self._unavailable: dict[str, float] = {}
         self.forecast._weather_fallback: str | None = None
@@ -208,6 +211,9 @@ class WpoCoordinator:
         self._om_store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.open_meteo")  # the last forecast (plan/forecast.py)
         self.wx_hist = WeatherHistory()
         self.live.dhw_now = False
+        self.live.tank_temp: float | None = None          # °C the tank now (HeishaMon TOP10; None without a tank source)
+        self.live.tank_target: float | None = None        # °C the Tank target now (TOP9 / SET11)
+        self.live.tank_run_mode: str | None = None        # the run mode's state now (TOP145 / TOP140), read only
         # named ".defrost" for history: it holds the ΔT offset, capacity, bias, frequency model and moves
         self._store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.defrost")
         self._entry_id = entry.entry_id
@@ -445,6 +451,7 @@ class WpoCoordinator:
                 "flow_zero": [list(e) for e in self.flow_zero.events[-CFG["flow_zero"]["max_events"]:]], "flow_corr_since": self.flow_corr_since,
                 "watercal": [list(d) for d in self.watercal.days[-60:]], "heat_counters": self.heat_counters.to_list(),
                 "water_loop": self.local_fit.water_loop, "unit": self.unit_map.unit_stored(),
+                "tank": self.local_fit.tank.to_dict() if self.local_fit.tank else None,
                 "hplink": self.heishamon.to_dict(), "other_heat": self.other_heat.to_dict(),
                 "learned": {k: self.settings[k] for k in LEARNED_KEYS if k in self.settings},
                 "errors": self.errors.to_dict(), "alt_offset": self.alt_offset.to_dict(),
@@ -551,6 +558,7 @@ class WpoCoordinator:
         wl = data.get("water_loop", data.get("hydraulic"))   # stored as "hydraulic" before 0.28
         if isinstance(wl, dict):
             self.local_fit.water_loop = wl
+        self.local_fit.tank = TankModel.from_dict(data.get("tank"))
         self.meter_offset.load(data.get("meter_offset"))
         v = data.get("flow_corr_since")
         self.flow_corr_since = float(v) if isinstance(v, (int, float)) else _time.time()

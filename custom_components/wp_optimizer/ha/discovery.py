@@ -54,6 +54,15 @@ HP_RULES: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "outdoor_pipe": (("TOP21",), (r"outside_pipe_temp", r"outdoor_pipe_temperature")),
     "model": (("TOP92",), (r"heat_pump_model",)),
     "error": (("TOP44",), (r"error",)),
+    # the hot-water tank (ADR-0012): its temperature, its target (the number SetDHWTemp, SET11, whose state is TOP9;
+    # older versions a TOP9 sensor) and the reheat delta
+    "tank_temp": (("TOP10",), (r"dhw_temp", r"dhw_temperature")),
+    "tank_target": (("SET11", "TOP9"), (r"dhw_target_temp", r"dhw_target_temperature")),
+    "tank_delta": (("TOP22",), (r"dhw_heat_delta",)),
+    "tank_elec": (("TOP41",), (r"dhw_power_consumption", r"dhw_power_consumed")),
+    # read only: what a run is (J: DHW capacity mode, K/L: Smart DHW; ADR-0012 decision 10)
+    "tank_run_mode": (("TOP145", "TOP140"), (r"dhw_capacity_mode", r"dhw_capacity", r"smart_dhw")),
+    "force_dhw": (("SET10",), (r"force_dhw",)),
     # "Aquarea Defrost routine" is a switch whose state IS main/Defrosting_State (TOP26) and whose
     # command is SetForceDefrost; older versions exposed the state as a sensor.
     "defrost": (("TOP26", "SET12"), (r"defrosting_state", r"defrost_state", r"defrost_routine")),
@@ -61,6 +70,15 @@ HP_RULES: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "heater_hours": (("TOP90",), (r"room_heater_operations_hours", r"electric_heater_operating_time_for_room")),
 }
 EXCLUDE = re.compile(r"(target|pipe|_total|request|setpoint|_max|_min)")
+# the entity domains each source takes (default: sensor), in the order they are preferred
+HP_DOMAINS = {"defrost": ("switch", "sensor", "binary_sensor"), "alt_sensor": ("switch",),
+              "water_target_set": ("number",), "pump_duty_set": ("number",),
+              "heatpump_switch": ("switch",), "dhw_installed": ("binary_sensor", "sensor"),
+              "room_heater_set": ("select",), "heater_on": ("binary_sensor",),
+              "heater_outdoor_set": ("number",), "anti_freeze": ("binary_sensor", "sensor", "switch", "select"),
+              "pad_heater": ("sensor", "select"), "tank_target": ("number", "sensor"), "tank_delta": ("sensor", "number"),
+              "tank_run_mode": ("sensor", "select", "binary_sensor", "switch"), "force_dhw": ("switch", "select")}
+DOMAIN_FIRST = {"tank_target"}   # the writable number before a read-only sensor of the same value
 
 
 @dataclass
@@ -96,13 +114,10 @@ def find_heat_pump(ents: list[Ent], entries: set[str] | None = None) -> dict[str
         hp = [e for e in hp if e.config_entry in entries] or hp
     out: dict[str, tuple[str, bool]] = {}
     for key, (tops, pats) in HP_RULES.items():
-        domain = {"defrost": ("switch", "sensor", "binary_sensor"), "alt_sensor": ("switch",),
-                  "water_target_set": ("number",), "pump_duty_set": ("number",),
-                  "heatpump_switch": ("switch",), "dhw_installed": ("binary_sensor", "sensor"),
-                  "room_heater_set": ("select",), "heater_on": ("binary_sensor",),
-                  "heater_outdoor_set": ("number",), "anti_freeze": ("binary_sensor", "sensor", "switch", "select"),
-                  "pad_heater": ("sensor", "select")}.get(key, ("sensor",))
+        domain = HP_DOMAINS.get(key, ("sensor",))
         cands = [e for e in hp if e.entity_id.split(".")[0] in domain]
+        if key in DOMAIN_FIRST:
+            cands.sort(key=lambda e: domain.index(e.entity_id.split(".")[0]))
         hit = next((e for e in cands for t in tops if e.unique_id.endswith(f"-{t}")), None)
         if hit is None:
             for pat in pats:
@@ -194,7 +209,8 @@ def discover(ents: list[Ent], entries: set[str] | None = None) -> tuple[dict[str
                 "model", "defrost", "three_way_valve", "heater_hours", "outdoor_pipe", "outdoor_hp", "alt_sensor", "water_target_set",
                 "pump_duty_set", "pump_speed", "heatpump_switch", "dhw_installed", "room_heater_set", "heater_on",
                 "heater_capacity", "heater_outdoor_set", "high_pressure", "hex_outlet", "discharge_temp", "inside_pipe",
-                "eva_outlet", "expansion_valve", "ipm_temp", "fan_speed", "anti_freeze", "pad_heater", "error"):
+                "eva_outlet", "expansion_valve", "ipm_temp", "fan_speed", "anti_freeze", "pad_heater", "error",
+                "tank_temp", "tank_target", "tank_delta", "tank_elec", "tank_run_mode", "force_dhw"):
         if key in hp:
             eid, disabled = hp[key]
             src[key] = eid
