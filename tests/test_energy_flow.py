@@ -89,7 +89,8 @@ for k in range(16):
     steps.append({"ts": t0 + 48 * H + k * 900, "t_room": room, "drop": 0.0, "q": q, "q_set": q, "p_el": q / 3.5 if q else 0.012,
                   "t_out": 2.0, "t_air_unit": 2.4, "wind": 12.0, "irr": 100.0, "t_mass": 20.7, "hz": 30 if q else 0,
                   "flow": 32.0 if q else None, "pump_lpm_plan": 14.0 if q else None, "q_other": 0.0,
-                  "target": 21.0, "tmin": 20.75, "tmax": 21.25, "hmin": 20.25, "hmax": 21.75})
+                  "target": 21.0, "tmin": 20.75, "tmax": 21.25, "hmin": 20.25, "hmax": 21.75, "rh": 84,
+                  "p_limit": 1.5 if k >= 8 else None})
 p.loop_dt = [[2.0, 2.5], [6.0, 4.5]]
 pf = EF.plan_frames(p, steps, 20.9, (t0 + 48 * H - 900, 80.0), True)
 assert len(pf) == 4 and all(f["kind"] == "plan" and f["hours"] == 1.0 for f in pf)
@@ -128,6 +129,8 @@ assert [f["kind"] for f in blk["frames"]].index("plan") == EF.PAST_H and blk["no
 fh = [f for f in blk["frames"] if f["house"]] + [blk["now"]]
 assert fh and all(f.get("store") and 0 < f["store"]["lo"] < f["store"]["hi"] < f["store"]["cap"] for f in fh), [f.get("store") for f in fh]
 assert all(f.get("tmin") is not None for f in blk["frames"] if f["kind"] == "measured")
+pl = [f for f in blk["frames"] if f["kind"] == "plan"]
+assert [f["p_limit"] for f in pl][:3] == [None, None, 1.5] and all(f["rh"] == 84 for f in pl) and blk["now"]["rh"] == 84, [f["p_limit"] for f in pl]
 assert all(f["hmin"] < f["tmin"] < f["tmax"] < f["hmax"] for f in blk["frames"] + [blk["now"]]), [(f.get("hmin"), f.get("tmin")) for f in blk["frames"]]
 coord.local_fit.fit_applied_at = None                                                  # no fit applied yet
 blk = asyncio.run(EF.async_energy_flow(hass, entry, {}, t0 + 48 * H + 600))

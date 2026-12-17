@@ -124,6 +124,13 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   // the store: one store (from the lower to the upper hard limit, the free band on it) and one arrow without a pill
   check(fr0.filter((f) => f.house).every((f) => f.store && f.store.cap > 0 && f.store.lo < f.store.hi && f.store.hi <= f.store.cap) && !!efc.querySelector('.ef-k-store .ef-pill.model')
     && /Stored heat/.test(efText()) && /\d \/ \d[\d.,]* kWh/.test(efText()), 'energy flows: the store from the hard limits with the free band, its kW on the arrow like the other flows');
+  // humidity next to the weather; the power limit at the electricity in an hour that has one, not in one without
+  check(/Humidity/.test(efText()) && /\d %/.test(efText()), 'energy flows: the outdoor humidity');
+  const limH = fr0.find((f) => f.kind === 'plan' && f.p_limit > 0), noLim = fr0.find((f) => f.kind === 'plan' && !f.p_limit);
+  ef.select(limH.ts); await sleep(20); const plOn = efc.querySelector('.ef-plim').style.display !== 'none' && /Limit 2(\.0)? kW/.test(efText());
+  ef.select(noLim.ts); await sleep(20); const plOff = efc.querySelector('.ef-plim').style.display === 'none';
+  efc.querySelector('.ef-ctl button').click(); await sleep(20);
+  check(plOn && plOff, 'energy flows: the power limit at the electricity only while one is in force');
   // the outdoor pipe (defrost), live only
   check(!!efc.querySelector('.ef-k-pipe') && /Outdoor pipe/.test(efText()), 'energy flows: the outdoor pipe temperature');
   // a value opens its entity: the link in the tooltip (touch), a hass-more-info event

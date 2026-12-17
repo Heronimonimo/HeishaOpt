@@ -2083,6 +2083,8 @@
     lpm: ['Pump flow', 'The water flow through the heat pump.'], out: ['Outdoor air', ''], wind_s: ['Wind', 'Wind speed (Open-Meteo).'],
     irr: ['Sun', 'Solar irradiance on a horizontal surface (Open-Meteo).'], fan: ['Fan', 'The outdoor fan\'s speed (raw HeishaMon).'],
     dis: ['Hot gas', 'The compressor\'s discharge temperature (raw HeishaMon).'], eva: ['Evaporator outlet', 'The refrigerant leaving the outdoor coil (raw HeishaMon).'],
+    rh: ['Humidity', 'The outdoor relative humidity (Open-Meteo). Moist air near 0 °C frosts the outdoor coil faster: more defrosts.'],
+    plim: ['Power limit', 'The most electricity the heat pump may use (Power limit now, Power limit for the plan and the power limit schedules).'],
     pipe: ['Outdoor pipe', 'The refrigerant pipe of the outdoor coil (raw HeishaMon). Below 0 °C frost can build on the coil; the heat pump starts a defrost by this temperature and ends it when the pipe is warm again.'],
   };
 
@@ -2101,12 +2103,13 @@
       const p = this.p, d = this.data() || {}, nw = d.now || {}, eu = ((p.st(p.S('elec_power')) || {}).attributes || {}).unit_of_measurement;
       const el0 = p.sv(p.S('elec_power')), el = el0 == null || isEnergy(eu) ? null : el0 * convFactor(eu, 'kW');
       const heat = p.sv(p.E('heat_power')), on = heat != null && el != null && heat > 0.05 && el > 0.02, corr = p.waterCorr() != null;
-      const valve = p.st(p.S('three_way_valve')), dfr = p.st(p.S('defrost'));
+      const valve = p.st(p.S('three_way_valve')), dfr = p.st(p.S('defrost')), plw = p.attr('water_target').power_limit || {};
       const lpE = p.st(p.E('corrected_flow_rate')) ? p.E('corrected_flow_rate') : p.S('pump_flow');
       const air = p.airOn() ? p.sv(p.E('outdoor_air')) : null;
       return { kind: 'now', ts: new Date().toISOString(), heat_kw: heat, elec_kw: el, air_kw: on ? heat - el : null, cop: on ? heat / el : null,
         hz: p.sv(p.S('compressor_freq')), flow: p.sv(corr ? p.E('corrected_flow_temperature') : p.S('outlet')), ret: p.sv(corr ? p.E('corrected_return_temperature') : p.S('inlet')),
-        lpm: p.sv(lpE), t_air: air, t_out: num(nw.t_out), wind: num(nw.wind), irr: num(nw.irr), room: p.sv(p.S('room')),
+        lpm: p.sv(lpE), t_air: air, t_out: num(nw.t_out), wind: num(nw.wind), irr: num(nw.irr), rh: num(nw.rh),
+        p_limit: (num(plw.limit_w) || 0) > 0 ? plw.limit_w / 1000 : null, p_capped: !!plw.capped, room: p.sv(p.S('room')),
         target: num(nw.target) != null ? num(nw.target) : num(p.setting('target_temp', 'number')), tmin: num(nw.tmin), tmax: num(nw.tmax), hmin: num(nw.hmin), hmax: num(nw.hmax),
         house: nw.house || null, store: nw.store || null, house_kw: p.sv(p.E('house_heat_power')), dhw_kw: p.sv(p.E('hot_water_heat_power')), radiators_kw: num(nw.radiators_kw), emit_from: nw.emit_from,
         tank: !!(valve && /^(tank|dhw|hot.?water|on|1|true)$/i.test(valve.state)), defrost: !!(dfr && /^(on|1|true|defrost.*)$/i.test(dfr.state)),
@@ -2195,7 +2198,7 @@
           air: p.E('heat_power'), heat: p.E('heat_power'), elec: p.S('elec_power'), room: p.S('room'),
           lpm: has(p.E('corrected_flow_rate')) || p.S('pump_flow'), flow: corr ? p.E('corrected_flow_temperature') : p.S('outlet'),
           ret: corr ? p.E('corrected_return_temperature') : p.S('inlet'), emit: has(p.E('radiator_heat')) || p.E('house_heat_power'),
-          other: p.E('other_heat'), hybrid: p.E('second_heat_source') }[k];
+          other: p.E('other_heat'), hybrid: p.E('second_heat_source'), plim: p.Ed('power_limit', 'number') }[k];
         return m && p.st(m) ? m : null;
       };
       const hoverDev = !!(window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
@@ -2275,6 +2278,13 @@
       box(...O(0, -56), 'Outdoor air', 'out', (f) => fmtU(f.t_air != null ? f.t_air : f.t_out, '°C'), { tip: (f) => ({ v: fmtU(f.t_air != null ? f.t_air : f.t_out, '°C'), src: f.t_air != null ? 'The air at the outdoor unit: Open-Meteo + the learned local shift (' + (f.kind === 'now' ? 'corrected sensor' : f.kind === 'plan' ? 'forecast' : 'hourly') + ').' : 'Open-Meteo (forecast for now).' }) });
       box(...O(112, -56), 'Wind', 'wind_s', (f) => fmtU(f.wind, 'km/h'), { tip: (f) => ({ v: fmtU(f.wind, 'km/h'), src: f.kind === 'measured' ? 'Open-Meteo\'s history for that hour.' : 'Open-Meteo\'s forecast.' }) });
       box(...O(224, -56), 'Sun', 'irr', (f) => fmtU(f.irr, 'W/m²'), { tip: (f) => ({ v: fmtU(f.irr, 'W/m²'), src: f.kind === 'measured' ? 'Open-Meteo\'s history for that hour.' : 'Open-Meteo\'s forecast.' }) });
+      box(...O(336, -56), 'Humidity', 'rh', (f) => f.rh == null ? '–' : Math.round(f.rh) + ' %', { tip: (f) => ({ v: f.rh == null ? null : Math.round(f.rh) + ' %', src: f.kind === 'measured' ? 'Open-Meteo\'s history for that hour.' : 'Open-Meteo\'s forecast.' }) });
+      // the power limit at the electricity while one is in force (now: the live limit, schedules included; plan: the plan\'s per hour)
+      const plT = sv('text', { x: O(262, 340)[0], y: O(0, 340)[1], class: 'ef-sub' });
+      const plG = tipOn(sv('g', { class: 'ef-b ef-plim' }, plT), 'plim', (f) => ({ v: f.p_limit ? '≤ ' + EF_KW(f.p_limit) : null,
+        src: f.kind === 'plan' ? 'The plan\'s power limit in this hour (setting and schedules): the heat pump\'s electricity stays under it.' : 'The power limit in force now (setting and schedules)' + (f.p_capped ? ': it limits the compressor now.' : '; it does not limit the compressor now.') }));
+      lay.labels.append(plG);
+      ups.push((f) => { const on = num(f.p_limit) > 0; plG.style.display = on ? '' : 'none'; if (on) plT.textContent = L('Limit') + ' ' + EF_KW(f.p_limit) + (f.p_capped ? ' · ' + L('limiting') : ''); });
 
       // -------- the heat pump: fan, evaporator, expansion valve, compressor, condenser; the energy bands
       const hpSrc = (f, now, hist, plan) => src(f, { now, hist, plan });
