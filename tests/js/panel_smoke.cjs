@@ -139,7 +139,7 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   const lnk = root.querySelector('.tipbox a.tip-open'); if (lnk) lnk.dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true }));
   check(!!lnk && !!opened && /temp/.test(opened) && !root.querySelector('.tipbox').classList.contains('open'), 'energy flows: a value opens its entity (' + opened + ')');
   // the refrigerant side: the liquid line and the high pressure (with the hot gas); the backup heater only while it is on
-  check(/Liquid \d/.test(efText()) && /Kgf\/cm2/.test(efText()) && efc.querySelector('.ef-a.ef-k-bh').style.display === 'none', 'energy flows: the liquid line, the high pressure, no backup heater while it is off');
+  check(/Exchanger \d/.test(efText()) && /Liquid \d/.test(efText()) && /Hot gas \d/.test(efText()) && /Kgf\/cm2/.test(efText()) && efc.querySelector('.ef-a.ef-k-bh').style.display === 'none', 'energy flows: the liquid line, the high pressure, no backup heater while it is off');
   { const hO = 'binary_sensor.hp_heater_on', h0 = p.hass;
     p.hass = Object.assign({}, h0, { states: Object.assign({}, h0.states, { [hO]: Object.assign({}, h0.states[hO], { state: 'on' }) }) }); ef.update(); await sleep(50);
     const c3 = p.$pages.now.querySelector('.ef-card'), g = c3.querySelector('.ef-a.ef-k-bh');

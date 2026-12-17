@@ -169,7 +169,8 @@ The first card on the panel's *Now & plan* tab is a schematic of where the heat 
   arrows whose widths add up (air + electricity = heat), with the compressor frequency, the COP and, when HeishaMon has
   them, the fan speed, the hot gas with the high pressure, the liquid line (the refrigerant from the condenser to the
   expansion valve), the evaporator outlet and the outdoor pipe (the temperature the unit starts and
-  ends a defrost by). While a power limit is in force (now, or in a plan hour) its value is shown at the electricity,
+  ends a defrost by), each on its own pipe; the water leaving the heat exchanger next to the heat; *Defrost* at the
+  outdoor coil while it defrosts. While a power limit is in force (now, or in a plan hour) its value is shown at the electricity,
   with *limiting* when it holds the compressor back. While the backup heater is on, its power is drawn as a second
   electricity arrow into the water after the heat exchanger.
 - **Water loop:** flow and return (coloured from cold to warm), the spread and the flow rate (the dots move faster with
