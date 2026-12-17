@@ -35,7 +35,7 @@ Model, version and the numbers; no author) and [Supported Models](supported-mode
 
 HeishaOpt steers a heat pump (mode on) only when it is *Steerable*: in HeishaOpt's Model catalogue (a unit map ships for it) with its minimum and maximum compressor frequency verified at every point of the Series grid. HeishaOpt does not learn the limits from your history; it uses the table it ships with. Otherwise it runs in shadow mode and the panel asks for a *Frequency report*: per 1 °C of the unit's own outdoor reading the lowest and highest hourly mean frequency over whole running heating hours, from the recorder's hourly statistics, opened as a prefilled GitHub issue (label `frequency-report`; the panel's *Share frequency data*, once the history holds `frequency_report.min_hours` such hours) that the user reviews and submits. Accepted reports that agree become the Model file's limits, with the issues as their source. A heat pump with neither a Panasonic table nor KEYMARK data (no Model file) is unsupported.
 
-The panel builds the report from your recorder (*Share frequency data*, in the notice at the top or under *Contribute*) and opens the form with it filled in; **Copy report** copies the same block to paste into the form when the link does not open. A Frequency report holds one YAML block (form *Frequency report*, field *Report*):
+The panel builds the report from your recorder (*Share frequency data*, in the notice at the top or under *Contribute*, for every Model) and opens the form with it filled in. A Frequency report holds one YAML block (form *Frequency report*, field *Report*):
 
 ```yaml
 heishaopt_frequency_report: 1                  # format version

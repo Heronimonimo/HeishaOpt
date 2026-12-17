@@ -6,11 +6,9 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
-### Added
-
-- **Frequency report as text:** next to *Share frequency data* (the notice at the top and *Contribute*) the panel now has **Copy report** and *Show the report*: the same block the prefilled GitHub link fills in, to paste into the *Frequency report* form when the link does not open, or into a forum post. The form's text explains both ways and what happens after a report (verified limits make a Model Steerable, ADR-0011)
-
 ### Fixed
+
+- **Share frequency data** opened an empty form for a Steerable Model (the J monobloc and the L): HeishaOpt now reads the history and fills in the report for every Model, so owners of a Steerable Model can check its verified limits. Until the report is ready, *Contribute* says why (sensors missing, reading the history, not enough running hours yet). The *Frequency report* form explains the panel button and what happens after a report (ADR-0011)
 
 - **Panel translations:** the last English labels in Dutch and German: *DHW* on the tank, *now* in the graphs, the flow-return *spread*, the *PLAN* stamp, *VAT* in the settings and the defrost tooltip.
 

@@ -12,8 +12,8 @@ body:
 
         **The easy way:** in the HeishaOpt panel, open *Contribute* (or the notice at the top) and click
         **Share frequency data**: this form opens with the block below filled in from your recorder's hourly
-        statistics. If the link does not open, click **Copy report** there (or *Show the report*) and paste the text
-        into the field below, replacing what is in it.
+        statistics. You review it and submit it yourself. This works for every Model, also a Steerable one (your
+        report then checks its verified limits).
 
         The report holds only, per 1 °C of your unit's own outdoor reading, the lowest and highest hourly mean
         frequency over whole running heating hours (hot water and the backup heater left out) and the hours behind each
@@ -27,7 +27,7 @@ body:
     id: report
     attributes:
       label: Report
-      description: Filled in by the panel's Share frequency data, or paste the text from Copy report. Keep the ```yaml fences. bins rows are [outdoor_c, hours, min_hz, max_hz, near_min_hours, near_max_hours]. Opened by hand without HeishaOpt? Put your outdoor and indoor unit codes in unit_codes and describe what you saw in the notes.
+      description: Filled in by the panel's Share frequency data. Keep the ```yaml fences. bins rows are [outdoor_c, hours, min_hz, max_hz, near_min_hours, near_max_hours]. Opened by hand without HeishaOpt? Put your outdoor and indoor unit codes in unit_codes and describe what you saw in the notes.
       value: |
         ```yaml
         heishaopt_frequency_report: 1
