@@ -178,7 +178,8 @@ The first card on the panel's *Now & plan* tab is a schematic of where the heat 
   In each hour the arrows in equal the arrows out plus the stored heat. The house is drawn as one heat store with one
   arrow that points into it while it fills and out of it while it gives heat back. The store is empty at the lower
   hard limit and full at the upper one, coloured as on the room's comfort graph: green the free band, orange the hard
-  zones up to the hard limits. Next to it what it holds (kWh, of what it holds at the upper limit); on its arrow how
+  zones up to the hard limits, with a line at its fill level as on the room bar. Next to it what it holds (kWh, of
+  what it holds at the upper limit); on its arrow how
   fast it fills or empties (kW), like the other flows.
   The room temperature is shown on the same bands: the free band green, the hard zones orange up to the hard limits.
 

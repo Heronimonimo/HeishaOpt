@@ -703,7 +703,7 @@
     .ef-arrow { opacity: .8; } .ef-head { opacity: .8; } .ef-a:hover .ef-arrow, .ef-a:hover .ef-head, .ef-a:focus .ef-arrow, .ef-a:focus .ef-head { opacity: 1; }
     .ef-part circle, .ef-part rect, .ef-part polygon, .ef-part ellipse { fill: var(--card-background-color, #fff); stroke: var(--secondary-text-color); stroke-width: 1.5; }
     .ef-part ellipse { fill: none; } .ef-part .hub { fill: var(--secondary-text-color); } .ef-part .fin, .ef-part .ln { stroke: var(--secondary-text-color); stroke-width: 1; fill: none; }
-    .ef-part.ef-tank rect { stroke-width: 1.5; } .ef-gauge .ef-zone { stroke: none; } .ef-gauge .ef-zl { stroke-width: 1.5; } .ef-gauge rect.model { fill: none; stroke: var(--secondary-text-color); stroke-dasharray: 4 3; } .ef-mid { stroke: var(--secondary-text-color); stroke-width: 1; }
+    .ef-part.ef-tank rect { stroke-width: 1.5; } .ef-gauge .ef-zone { stroke: none; } .ef-gauge .ef-mark { fill: var(--primary-text-color); stroke: none; } .ef-gauge .ef-zl { stroke-width: 1.5; } .ef-gauge rect.model { fill: none; stroke: var(--secondary-text-color); stroke-dasharray: 4 3; } .ef-mid { stroke: var(--secondary-text-color); stroke-width: 1; }
     .ef-house .roof { fill: none; stroke: var(--divider-color); stroke-width: 2; stroke-linejoin: round; } .ef-house .walls { fill: var(--secondary-background-color, rgba(127,127,127,.08)); fill-opacity: .35; stroke: var(--divider-color); stroke-width: 2; }
     .ef-ref { fill: none; stroke-width: 3; opacity: .55; } .ef-pipe { fill: none; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; opacity: .35; }
     .ef-halo { fill: none; stroke: var(--card-background-color, #fff); stroke-width: 13; stroke-linejoin: round; }
@@ -2390,11 +2390,11 @@
         // the zones as on the room's comfort graph: the hard zones (free band to hard limit) and the free band; the content a bar inside
         const zone = (col, a) => sv('rect', { x: gx[0], width: gw, class: 'ef-zone', style: 'fill:' + alpha(col, a) });
         const zLo = zone(C.hard, 0.18), gBand = zone(C.comfort, 0.16), zHi = zone(C.hard, 0.18);
-        const gFill = sv('rect', { x: gx[0] + 8, width: gw - 16, rx: 2, style: 'fill:' + alpha(C.store, 0.8) + ';stroke:' + C.store });
+        const gFill = sv('rect', { x: gx[0] - 3, width: gw + 6, height: 3, rx: 1, class: 'ef-mark' });   // the fill level: a line, as the room's
         const gLo = sv('line', { x1: gx[0] - 4, x2: gx[0] + gw + 4, class: 'ef-zl', style: 'stroke:' + C.comfort }), gHi = sv('line', { x1: gx[0] - 4, x2: gx[0] + gw + 4, class: 'ef-zl', style: 'stroke:' + C.comfort });
         const gH = sv('text', { x: gx[0] - 6, y: gx[1] + 12, class: 'ef-lab', 'text-anchor': 'end', text: L('Stored heat') });
         const gT = sv('text', { x: gx[0] - 6, y: gx[1] + 28, class: 'ef-sub', 'text-anchor': 'end' });
-        const gauge = sv('g', { class: 'ef-part ef-gauge' }, zLo, gBand, zHi, gFill, sv('rect', { x: gx[0], y: gx[1], width: gw, height: gh, rx: 4, class: 'model' }), gLo, gHi, gH, gT);
+        const gauge = sv('g', { class: 'ef-part ef-gauge' }, zLo, gBand, zHi, sv('rect', { x: gx[0], y: gx[1], width: gw, height: gh, rx: 4, class: 'model' }), gLo, gHi, gFill, gH, gT);
         const kwh = (v) => fx(v, Math.abs(v) < 9.95 ? 1 : 0);
         P.append(tipOn(gauge, 'store', (f) => { const st = f.store, hc = f.house || {};
           return { v: st ? kwh(st.kwh) + ' of ' + kwh(st.cap) + ' kWh' : hc.stored_kwh != null ? (hc.stored_kwh >= 0 ? '+' : '−') + kwh(Math.abs(hc.stored_kwh)) + ' kWh against the comfort target' : null,
@@ -2406,7 +2406,7 @@
         ups.push((f) => { const st = f.store, s = f.house && f.house.stored_kwh != null ? f.house.stored_kwh : null; gauge.style.display = f.house ? '' : 'none';
           const lv = st && st.cap > 0 ? st.kwh / st.cap : s == null ? 0.5 : 0.5 + s / (2 * span());
           const ok = st && st.cap > 0 && st.lo != null && st.hi != null, lo = ok ? st.lo / st.cap : 0.5, hi = ok ? st.hi / st.cap : 0.5;
-          gFill.setAttribute('y', gy(Math.max(lv, 0.03)).toFixed(1)); gFill.setAttribute('height', (gh * clamp(Math.max(lv, 0.03), 0, 1)).toFixed(1));
+          gFill.setAttribute('y', (gy(lv) - 1.5).toFixed(1));
           for (const [ln, v] of [[gLo, lo], [gHi, hi]]) { ln.setAttribute('y1', gy(v).toFixed(1)); ln.setAttribute('y2', gy(v).toFixed(1)); }
           for (const z of [gHi, zLo, gBand, zHi]) z.style.display = ok ? '' : 'none';
           if (ok) for (const [z, a, b] of [[zHi, 1, hi], [gBand, hi, lo], [zLo, lo, 0]]) { z.setAttribute('y', gy(a).toFixed(1)); z.setAttribute('height', Math.max(0, gy(b) - gy(a)).toFixed(1)); }
