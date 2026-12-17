@@ -2338,12 +2338,17 @@
           return { v: f.xv == null ? null : Math.round(f.xv) + ' ' + L('steps') + (pc != null ? ' · ' + pc + ' % ' + L('open') : ''),
             src: f.xv == null ? '' : 'Raw HeishaMon (Expansion valve, TOP142): the valve\'s opening in steps of its motor, 0 is closed; more steps, more refrigerant flow.'
               + (pc != null ? ' % of the most open it was in the last 30 days (' + Math.round(mx) + ' steps).' : '') }; }));
+      // its opening right under it (live only: HeishaMon's reading)
+      if (p.st(p.S('expansion_valve'))) { const xt = sv('text', { x: vx[0], y: vx[1] + 24, class: 'ef-sub', 'text-anchor': 'middle' }), xg = sv('g', { class: 'ef-b ef-k-xvl' }, xt);
+        lay.labels.append(xg);
+        ups.push((f) => { xg.style.display = f.kind === 'now' && f.xv != null ? '' : 'none'; const mx = this._xvMax;
+          xt.textContent = f.xv == null ? '' : mx > 0 ? Math.round(clamp(100 * f.xv / mx, 0, 100)) + ' % ' + L('open') : Math.round(f.xv) + ' ' + L('steps'); }); }
       // the valve's range differs per Model (HeishaMon gives none): the most open it was in 30 days, read once per page
       if (p.st(p.S('expansion_valve')) && this._xvAsk == null && p.hass && p.hass.callWS) {
         const eid = p.S('expansion_valve'), now = Date.now();
         this._xvAsk = p.hass.callWS({ type: 'recorder/statistics_during_period', start_time: new Date(now - 30 * 86400e3).toISOString(),
           end_time: new Date(now).toISOString(), statistic_ids: [eid], period: 'day', types: ['max'] })
-          .then((r) => { const vs = ((r || {})[eid] || []).map((x) => num(x.max)).filter((v) => v != null); this._xvMax = vs.length ? Math.max(...vs) : null; })
+          .then((r) => { const vs = ((r || {})[eid] || []).map((x) => num(x.max)).filter((v) => v != null); this._xvMax = vs.length ? Math.max(...vs) : null; this.update(); })
           .catch(() => { this._xvMax = null; });
       }
       const cx = O(244, 284);
