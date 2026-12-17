@@ -1,6 +1,6 @@
 # The plan schedules the hot-water tank's runs and steers them with the tank target
 
-Status: accepted (17 Dec 2026, owner decisions in the hot-water design review that day; decision 3 revised and decision 9 added the same evening after the forum research below); not implemented yet.
+Status: accepted (17 Dec 2026, owner decisions in the hot-water design review that day; decision 3 revised and decisions 9 and 10 added the same evening after the forum research below); not implemented yet.
 
 Until now HeishaOpt measured hot water but neither planned nor steered it: a Tank run came whenever the heat pump's own reheat logic started one (the tank more than *DHW heat delta*, TOP22, below the tank target), took the heat away from the house for 30–90 minutes at whatever price that hour had, and was left out of the fits and the savings. The plan did not know it was coming, so the room cooled during the run with nothing done beforehand.
 
@@ -26,6 +26,9 @@ Prior art (researched 17 Dec 2026): the Node-RED flow HeishaMoNR (edterbak) and 
    - **In the plan** a step may hold a tank run only when the run's learned electricity fits under that step's limit (*Power limit for the plan* and the *Power limit schedules*). House heat and a run never share a step (one compressor), so only the run's own electricity counts. No margin: whoever wants one sets the limit lower.
    - **Live** (with *Plan hot water* on): when the limit in force (*Power limit now* included) falls below the run's electricity, HeishaOpt sets the Tank floor: the planned run ends or waits, and the next plan picks another time. Like the existing limit this overrides the Minimum run time: a load limit protects the supply.
    - **Runs HeishaOpt did not plan** (the tank at the floor, sterilization, *Plan hot water* off) are not blocked: the tank target cannot go below 40 °C, and blocking would mean switching hot water off through the operating mode. They can exceed the limit, as defrosts and the start ramp already can. The tank's booster heater (SET44) is not steered either.
+10. **The run mode and the night block are read, not steered**:
+   - **Run mode**, "variable" or "standard" (*DHW capacity* TOP145 on J; *Smart DHW* TOP140/SET40 on K and L): it decides what a run is. A J log: variable about 1.5 kW at 34 Hz for about 2 h to 43–45 °C, standard about 4 kW at 78 Hz for about 1 h to 49 °C. Every learned run is tagged with the mode it ran in; the tank model learns power, heat and length per mode and outdoor temperature, and the plan uses the mode that is set. HeishaOpt does not write it: writing SetSmartDHW did not change the mode on a K all-in-one (HeishaMon #1122), and the J's TOP145 has no known write. If a tester confirms a working write, the plan may later choose the mode per run (a separate decision). The panel shows the mode that is set and its trade-off (variable: lower power, fits under a power limit, the house waits about twice as long; standard: a short run for a short cheap window).
+   - **Night block** (*Smart DHW* in the L all-in-one's customer menu: no tank heating 20:00–05:00 unless the tank is below 20 °C): where it can be read, no run is planned in its window; where it cannot, the panel warns when planned runs in that window do not start. Whether *Force DHW* overrides it is unknown.
 
 ## Consequences
 
@@ -42,6 +45,7 @@ Prior art (researched 17 Dec 2026): the Node-RED flow HeishaMoNR (edterbak) and 
 - **Start runs by the Tank target alone** (the first version of decision 3): no *Force DHW*, but a run does not start while the tank is within the reheat delta of the target (forum research, 17 Dec 2026), so planned runs would silently not happen. Replaced (owner).
 - **Force runs by switching the operating mode** (`SetOperationMode` 3 + `SetForceDHW`, as HeishaMoNR can): HeishaOpt would have to store and restore the mode and handle the read-only mode values; more ways to leave the heat pump in a wrong state. Rejected: *Force DHW* is used only where the mode already includes hot water.
 - **Set the reheat delta to its minimum** (−2 K, SET20) so raising the target starts runs: changes an owner's setting, also for the unit's own runs, and still misses the last 2 K. Rejected.
+- **Choose the run mode per run** (write SetSmartDHW before *Force DHW*): a real trade-off for the plan, but the write did not take effect on a K (HeishaMon #1122) and has no known command on J. Deferred until a tester confirms it.
 - **Limit a run's power** (demand control, SG Ready, pump duty, the heat-up time TOP159): none shown to work in tank runs on J/K/L. Rejected for now; revisit with measurements.
 - **A fixed number of runs per day, or a fixed window**: simpler, but the optimiser already weighs price, COP and starts. Rejected (owner).
 - **A preheat rule** (raise the water target for an hour before a run): no prior art, and the plan does it where it pays. Rejected.
