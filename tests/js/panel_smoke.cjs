@@ -319,7 +319,9 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   const prow = (p.attr('plan_heat').plan || []).find((r) => r.flow != null && r.ret != null);
   check(prow && Math.abs(SERIES.flow_p.src.plan(prow, 0, [prow]) - (prow.flow - 2.3)) < 1e-9 && Math.abs(SERIES.ret_p.src.plan(prow, 0, [prow]) - (prow.ret - 2.3)) < 1e-9, 'plan flow / return on the corrected scale (− water_offset_k)');
   const pf = wc.u.series.indexOf(sid('water', 'flow_p')), pd = wc.u.data[pf].filter((v) => v != null);
-  check(pd.length > 0 && Math.max(...pd) <= Math.max(...(p.attr('plan_heat').plan || []).map((r) => r.flow || 0)) - 2.3 + 1e-6, 'water graph: the plan flow drawn corrected');
+  // (the series' own values: a step with the heat pump off falls back to the water temperature, which can be above every planned flow)
+  { const rows = p.attr('plan_heat').plan || [], vs = rows.map((r, i) => SERIES.flow_p.src.plan(r, i, rows)).filter((v) => v != null);
+    check(pd.length > 0 && Math.max(...pd) <= Math.max(...vs) + 1e-6 && Math.min(...pd) >= Math.min(...vs) - 1e-6, 'water graph: the plan flow drawn corrected'); }
   // the plan's water target as it would be sent (for the raw reading, + water_offset_k): drawn as it comes, not shifted
   check(SERIES.tgt_p.label === 'Water target (for the raw reading)' && SERIES.tgt_p.src.plan(prow) === prow.water_target, 'plan water target on the raw scale, like the target sent');
   check(sid('cop', 'cop_m').label === 'COP' && sid('cop', 'cop_p').label === 'COP', 'COP graph: measured and expected both "COP"');
