@@ -36,6 +36,14 @@ assert abs(ins - outs - b["stored_kw"]) < 1e-9
 assert abs(b["stored_air_kw"] - 19.3 * 0.1) < 1e-9 and abs(b["stored_air_kw"] + b["stored_mass_kw"] - b["stored_kw"]) < 1e-9
 assert abs(b["stored_kwh"] - round(19.3 * 0 + 4.4 * M.MASS_TAU_H * (20.6 - 21.0), 4)) < 1e-9 and b["stored_kwh"] < 0
 
+# ---- the house as a heat store: empty at the lower hard limit, full at the upper one, the free band on it
+c = 19.3 + EB.mass_capacity(p)
+st = EB.store_levels(p, -0.5, 21.0, 20.75, 21.25, 20.25, 21.75)
+assert abs(st["cap"] - round(c * 1.5, 4)) < 1e-3 and abs(st["lo"] - round(c * 0.5, 4)) < 1e-3 and abs(st["hi"] - round(c * 1.0, 4)) < 1e-3
+assert abs(st["kwh"] - round(-0.5 + c * 0.75, 4)) < 1e-3 and 0 < st["kwh"] < st["cap"]
+assert EB.store_levels(p, 0.0, 21.0, 20.75, 21.25, 20.25, 21.75)["kwh"] == EB.store_levels(p, 0.0, 21.0, 20.75, 21.25, 20.25, 21.75)["kwh"]
+assert EB.store_levels(p, None, 21.0, 20.75, 21.25, 20.25, 21.75) is None and EB.store_levels(p, 0.0, 21.0, 20.75, 21.25, 21.0, 21.0) is None
+
 # ---- it is the House model's own balance: with the room alone (no building-mass exchange) C·dT/dt = stored
 for q, t_out, wind, irr in [(0.0, -3.0, 30.0, 0.0), (5.5, 8.0, 5.0, 450.0), (2.3, 0.5, 14.0, 80.0)]:
     t1 = M.room_step(p, 20.5, q, t_out, wind, irr, 1e-4, 60.0, None, 9.0)
@@ -81,7 +89,8 @@ for k in range(16):
     steps.append({"ts": t0 + 48 * H + k * 900, "t_room": room, "drop": 0.0, "q": q, "q_set": q, "p_el": q / 3.5 if q else 0.012,
                   "t_out": 2.0, "t_air_unit": 2.4, "wind": 12.0, "irr": 100.0, "t_mass": 20.7, "hz": 30 if q else 0,
                   "flow": 32.0 if q else None, "pump_lpm_plan": 14.0 if q else None, "q_other": 0.0,
-                  "target": 21.0, "tmin": 20.75, "tmax": 21.25})
+                  "target": 21.0, "tmin": 20.75, "tmax": 21.25, "hmin": 20.25, "hmax": 21.75, "rh": 84,
+                  "p_limit": 1.5 if k >= 8 else None})
 p.loop_dt = [[2.0, 2.5], [6.0, 4.5]]
 pf = EF.plan_frames(p, steps, 20.9, (t0 + 48 * H - 900, 80.0), True)
 assert len(pf) == 4 and all(f["kind"] == "plan" and f["hours"] == 1.0 for f in pf)
@@ -98,7 +107,7 @@ class NS(types.SimpleNamespace):
 
 
 plan = NS(steps=steps)
-coord = NS(local_fit=NS(params=lambda: p, fit_applied_at=1.0), settings={"target_temp": 21.0, "hybrid": False},
+coord = NS(local_fit=NS(params=lambda: p, fit_applied_at=1.0), settings={"target_temp": 21.0, "soft_band": 0.25, "hard_band": 0.75, "hybrid": False},
            live=NS(heat_power=3.1, house_heat_power=3.1, hot_water_heat_power=0.0, water_x=10.0),
            planner=NS(plan=plan, _irr_slow=(t0 + 48 * H, 90.0)), room_filter=NS(value=20.95), t_mass=(t0, 20.7),
            other_heat=NS(kw=None), meter_on=False, sources={})
@@ -117,6 +126,12 @@ entry = NS(entry_id="e1", runtime_data=coord)
 blk = asyncio.run(EF.async_energy_flow(hass, entry, {}, t0 + 48 * H + 600))
 assert blk["fitted"] and not blk["meter"] and len(blk["frames"]) == EF.PAST_H + 4
 assert [f["kind"] for f in blk["frames"]].index("plan") == EF.PAST_H and blk["now"]["house"]
+fh = [f for f in blk["frames"] if f["house"]] + [blk["now"]]
+assert fh and all(f.get("store") and 0 < f["store"]["lo"] < f["store"]["hi"] < f["store"]["cap"] for f in fh), [f.get("store") for f in fh]
+assert all(f.get("tmin") is not None for f in blk["frames"] if f["kind"] == "measured")
+pl = [f for f in blk["frames"] if f["kind"] == "plan"]
+assert [f["p_limit"] for f in pl][:3] == [None, None, 1.5] and all(f["rh"] == 84 for f in pl) and blk["now"]["rh"] == 84, [f["p_limit"] for f in pl]
+assert all(f["hmin"] < f["tmin"] < f["tmax"] < f["hmax"] for f in blk["frames"] + [blk["now"]]), [(f.get("hmin"), f.get("tmin")) for f in blk["frames"]]
 coord.local_fit.fit_applied_at = None                                                  # no fit applied yet
 blk = asyncio.run(EF.async_energy_flow(hass, entry, {}, t0 + 48 * H + 600))
 assert not blk["fitted"] and blk["now"]["house"] is None and all(f["house"] is None for f in blk["frames"])

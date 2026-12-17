@@ -121,6 +121,36 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   check(!!efc.querySelector('.ef-pill.model') && !!efc.querySelector('.ef-box:not(.model)'), 'energy flows: model estimates dashed, measured values solid');
   efc.querySelector('.ef-ctl button').click(); await sleep(20);
   check(ef.selTs === null && /live/.test(efc.querySelector('.ef-when').textContent), 'energy flows: Now goes back to the live values');
+  // the store: one store (from the lower to the upper hard limit, the free band on it) and one arrow without a pill
+  check(fr0.filter((f) => f.house).every((f) => f.store && f.store.cap > 0 && f.store.lo < f.store.hi && f.store.hi <= f.store.cap) && !!efc.querySelector('.ef-k-store .ef-pill.model')
+    && /Stored heat/.test(efText()) && /\d \/ \d[\d.,]* kWh/.test(efText()), 'energy flows: the store from the hard limits with the free band, its kW on the arrow like the other flows');
+  // humidity next to the weather; the power limit at the electricity in an hour that has one, not in one without
+  check(/Humidity/.test(efText()) && /\d %/.test(efText()), 'energy flows: the outdoor humidity');
+  const limH = fr0.find((f) => f.kind === 'plan' && f.p_limit > 0), noLim = fr0.find((f) => f.kind === 'plan' && !f.p_limit);
+  ef.select(limH.ts); await sleep(20); const plOn = efc.querySelector('.ef-plim').style.display !== 'none' && /Limit 2(\.0)? kW/.test(efText());
+  ef.select(noLim.ts); await sleep(20); const plOff = efc.querySelector('.ef-plim').style.display === 'none';
+  efc.querySelector('.ef-ctl button').click(); await sleep(20);
+  check(plOn && plOff, 'energy flows: the power limit at the electricity only while one is in force');
+  // the outdoor pipe (defrost), live only
+  check(!!efc.querySelector('.ef-k-pipe') && /Outdoor pipe/.test(efText()), 'energy flows: the outdoor pipe temperature');
+  // a value opens its entity: the link in the tooltip (touch), a hass-more-info event
+  let opened = null; p.addEventListener('hass-more-info', (e) => { opened = e.detail.entityId; });
+  efc.querySelector('.ef-b.ef-k-flow').dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true }));
+  const lnk = root.querySelector('.tipbox a.tip-open'); if (lnk) lnk.dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true }));
+  check(!!lnk && !!opened && /temp/.test(opened) && !root.querySelector('.tipbox').classList.contains('open'), 'energy flows: a value opens its entity (' + opened + ')');
+  // the refrigerant side: the liquid line and the high pressure (with the hot gas); the backup heater only while it is on
+  check(/Exchanger \d/.test(efText()) && /Liquid \d/.test(efText()) && /Hot gas \d/.test(efText()) && /Kgf\/cm2/.test(efText()) && efc.querySelector('.ef-a.ef-k-bh').style.display === 'none', 'energy flows: the liquid line, the high pressure, no backup heater while it is off');
+  { const hO = 'binary_sensor.hp_heater_on', h0 = p.hass;
+    p.hass = Object.assign({}, h0, { states: Object.assign({}, h0.states, { [hO]: Object.assign({}, h0.states[hO], { state: 'on' }) }) }); ef.update(); await sleep(50);
+    const c3 = p.$pages.now.querySelector('.ef-card'), g = c3.querySelector('.ef-a.ef-k-bh');
+    check(g && g.style.display !== 'none' && /Backup heater \d/.test([...c3.querySelectorAll('text, tspan')].map((t) => t.textContent).join(' ')), 'energy flows: the backup heater arrow while it is on');
+    p.hass = h0; ef.update(); await sleep(50); }
+  // the hot-water tank only with DHW installed
+  check(!!efc.querySelector('.ef-tank'), 'energy flows: the hot-water tank with DHW installed');
+  const dI = 'binary_sensor.hp_dhw_installed', hs0 = p.hass;
+  p.hass = Object.assign({}, hs0, { states: Object.assign({}, hs0.states, { [dI]: Object.assign({}, hs0.states[dI], { state: 'off' }) }) }); ef.update(); await sleep(50);
+  check(!p.$pages.now.querySelector('.ef-card .ef-tank') && !p.$pages.now.querySelector('.ef-card .ef-branch'), 'energy flows: no hot-water tank when DHW is not installed');
+  p.hass = hs0; ef.update(); await sleep(50);
   const dark0 = p.theme.dark;
   tb.click(); await sleep(50);
   const efc1 = p.$pages.now.querySelector('.ef-card');
