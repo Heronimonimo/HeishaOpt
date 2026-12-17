@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" role="img" aria-labelledby="safety-net-t safety-net-d">
+<title id="safety-net-t">The safety net: HeishaOpt's fallback rules on HeishaMon</title>
+<desc id="safety-net-d">Mode on: HeishaOpt sends water targets, at least one change every 2 hours. If HeishaOpt or Home Assistant stops, no new target comes; after 3 hours HeishaMon's rules take over: the heat pump on, your pump duty back, the alternative sensor off, and the heat pump follows its heating curve. In shadow mode no water targets are sent, so the rules would take over after 3 hours: install them only in mode on.</desc>
+<rect class="bg" width="760" height="300" rx="10"/>
+<text class="l" x="20.0" y="30.0" text-anchor="start">Mode on, with HeishaOpt's rules on HeishaMon</text>
+<text class="s" x="20.0" y="82.0" text-anchor="start">water targets</text>
+<line class="ax" x1="110" y1="90" x2="740" y2="90"/>
+<g class="c-plan"><line class="st" stroke-width="2.5" x1="117.0" y1="76" x2="117.0" y2="90"/></g>
+<g class="c-plan"><line class="st" stroke-width="2.5" x1="131.0" y1="76" x2="131.0" y2="90"/></g>
+<g class="c-plan"><line class="st" stroke-width="2.5" x1="141.5" y1="76" x2="141.5" y2="90"/></g>
+<g class="c-plan"><line class="st" stroke-width="2.5" x1="166.0" y1="76" x2="166.0" y2="90"/></g>
+<g class="c-plan"><line class="st" stroke-width="2.5" x1="187.0" y1="76" x2="187.0" y2="90"/></g>
+<g class="c-plan"><line class="st" stroke-width="2.5" x1="194.0" y1="76" x2="194.0" y2="90"/></g>
+<g class="c-plan"><line class="st" stroke-width="2.5" x1="229.0" y1="76" x2="229.0" y2="90"/></g>
+<g class="c-plan"><line class="st" stroke-width="2.5" x1="271.0" y1="76" x2="271.0" y2="90"/></g>
+<g class="c-plan"><line class="st" stroke-width="2.5" x1="292.0" y1="76" x2="292.0" y2="90"/></g>
+<text class="s" x="208.0" y="66.0" text-anchor="middle">a change at least every 2 h</text>
+<g class="c-hyb"><path class="st" stroke-width="3" d="M306.0,76 l14,14 m0,-14 l-14,14"/></g>
+<text class="s" x="313.0" y="112.0" text-anchor="middle">HA or HeishaOpt stops</text>
+<g class="c-store"><rect class="band" x="313.0" y="76" width="210.0" height="14"/></g>
+<text class="s" x="418.0" y="66.0" text-anchor="middle">3 hours without a new target</text>
+<g class="c-comfort"><rect class="band" x="523.0" y="76" width="217.0" height="14"/></g>
+<text class="l" x="526.5" y="66.0" text-anchor="start">the rules take over:</text>
+<text class="s" x="526.5" y="112.0" text-anchor="start">· heat pump on</text>
+<text class="s" x="526.5" y="127.0" text-anchor="start">· your pump duty back</text>
+<text class="s" x="526.5" y="142.0" text-anchor="start">· alternative sensor off</text>
+<text class="s" x="526.5" y="157.0" text-anchor="start">· follows the heating curve</text>
+<text class="s" x="110.0" y="186.0" text-anchor="middle">0 h</text>
+<text class="s" x="180.0" y="186.0" text-anchor="middle">1 h</text>
+<text class="s" x="250.0" y="186.0" text-anchor="middle">2 h</text>
+<text class="s" x="320.0" y="186.0" text-anchor="middle">3 h</text>
+<text class="s" x="390.0" y="186.0" text-anchor="middle">4 h</text>
+<text class="s" x="460.0" y="186.0" text-anchor="middle">5 h</text>
+<text class="s" x="530.0" y="186.0" text-anchor="middle">6 h</text>
+<text class="s" x="600.0" y="186.0" text-anchor="middle">7 h</text>
+<text class="s" x="670.0" y="186.0" text-anchor="middle">8 h</text>
+<text class="s" x="740.0" y="186.0" text-anchor="middle">9 h</text>
+<text class="l" x="20.0" y="226.0" text-anchor="start">Mode shadow</text>
+<line class="ax" x1="110" y1="262" x2="740" y2="262"/>
+<text class="s" x="20.0" y="258.0" text-anchor="start">no targets</text>
+<g class="c-store"><rect class="band" x="110" y="248" width="210" height="14"/></g>
+<g class="c-hard"><rect class="band" x="320" y="248" width="420" height="14"/></g>
+<text class="s" x="327.0" y="242.0" text-anchor="start">the rules would take over after 3 h: install them right after you switch to on</text>
+</svg>

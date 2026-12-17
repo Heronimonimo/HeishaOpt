@@ -1,14 +1,17 @@
 # Hybrid: a second heat source (test version)
 
-> **Test version.** New in 0.26 (a gas boiler), generalised in 0.28. It has not been tested on a real hybrid
-> installation yet: the developer has none. Try it in `shadow` mode first, wire the outputs yourself, and please
+> **Test version.** Not yet tested on a real hybrid installation: the developer has none. Try it in `shadow` mode first, wire the outputs yourself, and please
 > report what you see in [issue #1](https://github.com/Heronimonimo/HeishaOpt/issues/1).
 
-With *Hybrid: a second heat source* switched on, the plan chooses per quarter hour, over the whole 48-hour horizon,
+With a second heat source set up (the setup's box *I have a second heat source*, or Reconfigure), the plan chooses per quarter hour, over the whole 48-hour horizon,
 between the heat pump, the second source, both, or neither (letting the building's stored heat carry the room). It
 weighs each step's electricity price and the heat pump's COP against the second source's cost per kWh of heat. It
 does not simply take the cheapest source at each moment: heating earlier, or letting the room drift, is part of the
 same optimisation. Only sources Home Assistant can switch (and, if they modulate, set) are supported.
+
+<figure class="hd">
+--8<-- "images/diagrams/hybrid.svg"
+</figure>
 
 | *Hybrid: the second heat source* | Heats | Cost per kWh of heat | Alongside the heat pump |
 |---|---|---|---|
@@ -24,6 +27,9 @@ element** costs at least as much per kWh as the heat pump (COP 1 against its COP
 heat pump cannot keep up (at its maximum output) and the room would otherwise fall below the comfort band.
 
 ## Settings
+
+Set in the setup (Reconfigure → *Second heat source*); only *available now* and the *fuel price* are changed on the
+panel (Settings → *Second heat source*) and as entities for automations.
 
 | Setting | Meaning | Default |
 |---|---|---|
@@ -45,8 +51,7 @@ For example, gas at €2.00/m³ and 95 % is €0.215 per kWh of heat; pellets at
 **Rules the plan follows:**
 
 - The second source keeps its own minimum on and off times (else the heat pump's *Min on time*, *Min off time*).
-- Alongside the second source the heat pump gets its own best output (until 0.28 it was fixed at its maximum there,
-  which in practice made "both" impossible for a boiler: the warmer water cut the heat pump's capacity below it).
+- Alongside the second source the heat pump gets its own best output.
 - The water temperature asked of a water-circuit source is what the radiators need for the planned heat (the
   emitter model, as for the heat pump), at most *Highest water temperature*; running together, for the heat of both.
 
@@ -65,8 +70,8 @@ from 0.26, so existing automations keep working. Plan steps also carry `source_e
 **In the HeishaOpt panel** these appear only with *Hybrid* switched on, named after the kind you chose (*Hybrid
 boiler*, *Electric element*, *Pellet stove* or *Airco*): a chart *Heat pump and Hybrid boiler, plan* (tab *Heat pump*),
 a chip at the top while it runs, its recommendation now (labelled as such in `shadow` mode) with its water
-temperature, the planned cost per day split into electricity and fuel (with m³ or kg), and its settings (tab
-*Settings*, group *Hybrid*). Without hybrid only the *Hybrid* switch itself is shown. The plan steps in `sensor.wpo_plan_heat` carry `q_boiler`, `boiler_flow`, `gas_m3`,
+temperature, the planned cost per day split into electricity and fuel (with m³ or kg), and its settings (Settings →
+*Second heat source*). The plan steps in `sensor.wpo_plan_heat` carry `q_boiler`, `boiler_flow`, `gas_m3`,
 `gas_cost` and `source`.
 
 The heat pump itself is steered as before. In a boiler-only step its planned heat is 0, so it gets the "off"
@@ -98,89 +103,92 @@ actions:
         data: {gateway_id: otgw, temperature: 0}
 ```
 
-**Example for an ESPHome OpenTherm controller** (contributed by vajpeters in
-[issue #1](https://github.com/Heronimonimo/HeishaOpt/issues/1); verified in `shadow` mode, the active handover is not
-yet tested): [`docs/examples/esphome-opentherm-remeha.yaml`](https://github.com/Heronimonimo/HeishaOpt/blob/dev/docs/examples/esphome-opentherm-remeha.yaml). The design
-points, worth copying whatever controller you use:
+??? example "An ESPHome OpenTherm controller (contributed in issue #1)"
+    **Example for an ESPHome OpenTherm controller** (contributed by vajpeters in
+    [issue #1](https://github.com/Heronimonimo/HeishaOpt/issues/1); verified in `shadow` mode, the active handover is not
+    yet tested): [`docs/examples/esphome-opentherm-remeha.yaml`](https://github.com/Heronimonimo/HeishaOpt/blob/dev/docs/examples/esphome-opentherm-remeha.yaml). The design
+    points, worth copying whatever controller you use:
 
-- **One writer to `t_set`.** The controller's own room PID gives the default request. HeishaOpt's request is an
-  override that the controller accepts only while `select.wpo_mode` is `on`, and that expires unless it is renewed
-  (here after 2 minutes), so a stopped Home Assistant or an invalid plan hands control back to the PID by itself.
-- **Matching limits.** Requests outside the controller's `ch_min_c`..`ch_max_c` are refused: set HeishaOpt's boiler
-  water-temperature limits within that range.
-- **Separate activity signals** for space heating and hot water as 0/1 sensors with statistics; use the space-heating
-  one as *Second heat source active* (see below).
-- **Things to check on the device:** a sensor mirrors `select.wpo_mode`, so you can see which mode reached the
-  controller; another shows the last central-heating setpoint actually written to the boiler (OpenTherm data id 1),
-  to compare with HeishaOpt's planned water temperature and the measured flow (it does not prove the boiler accepted
-  it); the PID's Kp, Ki, Kd and its live P, I and D terms are exposed.
-- **Hot water and maximum CH temperature** are separate settings, written only after checking the boiler's writable
-  flags and reported limits (OpenTherm readback); they do not touch the live CH setpoint.
+    - **One writer to `t_set`.** The controller's own room PID gives the default request. HeishaOpt's request is an
+      override that the controller accepts only while `select.wpo_mode` is `on`, and that expires unless it is renewed
+      (here after 2 minutes), so a stopped Home Assistant or an invalid plan hands control back to the PID by itself.
+    - **Matching limits.** Requests outside the controller's `ch_min_c`..`ch_max_c` are refused: set HeishaOpt's boiler
+      water-temperature limits within that range.
+    - **Separate activity signals** for space heating and hot water as 0/1 sensors with statistics; use the space-heating
+      one as *Second heat source active* (see below).
+    - **Things to check on the device:** a sensor mirrors `select.wpo_mode`, so you can see which mode reached the
+      controller; another shows the last central-heating setpoint actually written to the boiler (OpenTherm data id 1),
+      to compare with HeishaOpt's planned water temperature and the measured flow (it does not prove the boiler accepted
+      it); the PID's Kp, Ki, Kd and its live P, I and D terms are exposed.
+    - **Hot water and maximum CH temperature** are separate settings, written only after checking the boiler's writable
+      flags and reported limits (OpenTherm readback); they do not touch the live CH setpoint.
 
-The Home Assistant side renews the request **every minute** (the controller drops it after 2 minutes), and releases it
-when HeishaOpt does not want the boiler or is not in mode `on`. Adapt the device name in the action names:
+    The Home Assistant side renews the request **every minute** (the controller drops it after 2 minutes), and releases it
+    when HeishaOpt does not want the boiler or is not in mode `on`. Adapt the device name in the action names:
 
-```yaml
-alias: Boiler request to the ESPHome OpenTherm controller
-mode: restart
-triggers:
-  - trigger: time_pattern
-    minutes: "/1"
-  - trigger: state
-    entity_id: [sensor.wpo_second_heat_source, sensor.wpo_second_heat_source_water_temperature, select.wpo_mode]
-actions:
-  - choose:
-      - conditions: "{{ is_state('select.wpo_mode', 'on') and is_state('sensor.wpo_second_heat_source', 'on') }}"
-        sequence:
-          - action: esphome.opentherm_controller_request_hybrid_space_heat
-            data:
-              temperature_c: "{{ states('sensor.wpo_second_heat_source_water_temperature') | float(0) }}"
-      - conditions: "{{ is_state('select.wpo_mode', 'on') and is_state('sensor.wpo_second_heat_source', 'off') }}"
-        sequence:
-          - action: esphome.opentherm_controller_request_hybrid_space_heat   # 0: no space heating by the boiler
-            data: {temperature_c: 0}
-    default:                                                                  # not mode on, or no plan:
-      - action: esphome.opentherm_controller_release_hybrid_space_heat      # back to the controller's PID
-```
+    ```yaml
+    alias: Boiler request to the ESPHome OpenTherm controller
+    mode: restart
+    triggers:
+      - trigger: time_pattern
+        minutes: "/1"
+      - trigger: state
+        entity_id: [sensor.wpo_second_heat_source, sensor.wpo_second_heat_source_water_temperature, select.wpo_mode]
+    actions:
+      - choose:
+          - conditions: "{{ is_state('select.wpo_mode', 'on') and is_state('sensor.wpo_second_heat_source', 'on') }}"
+            sequence:
+              - action: esphome.opentherm_controller_request_hybrid_space_heat
+                data:
+                  temperature_c: "{{ states('sensor.wpo_second_heat_source_water_temperature') | float(0) }}"
+          - conditions: "{{ is_state('select.wpo_mode', 'on') and is_state('sensor.wpo_second_heat_source', 'off') }}"
+            sequence:
+              - action: esphome.opentherm_controller_request_hybrid_space_heat   # 0: no space heating by the boiler
+                data: {temperature_c: 0}
+        default:                                                                  # not mode on, or no plan:
+          - action: esphome.opentherm_controller_release_hybrid_space_heat      # back to the controller's PID
+    ```
 
-**An airco or a pellet stove** (a `climate` entity; adapt the entity and how your device takes a level):
+??? example "An airco or a pellet stove"
+    **An airco or a pellet stove** (a `climate` entity; adapt the entity and how your device takes a level):
 
-```yaml
-alias: Airco from HeishaOpt
-mode: restart
-triggers:
-  - trigger: state
-    entity_id: [sensor.wpo_second_heat_source, sensor.wpo_second_heat_source_heat, select.wpo_mode]
-actions:
-  - choose:
-      - conditions: "{{ is_state('select.wpo_mode', 'on') and is_state('sensor.wpo_second_heat_source', 'on') }}"
-        sequence:
-          - action: climate.set_hvac_mode
-            target: {entity_id: climate.living_room_airco}
-            data: {hvac_mode: heat}
-          - action: climate.set_fan_mode                    # a level from the planned share of its maximum
-            target: {entity_id: climate.living_room_airco}
-            data:
-              fan_mode: "{{ 'high' if state_attr('sensor.wpo_second_heat_source', 'level') | float(0) > 0.66 else
-                            'medium' if state_attr('sensor.wpo_second_heat_source', 'level') | float(0) > 0.33 else 'low' }}"
-      - conditions: "{{ is_state('select.wpo_mode', 'on') and is_state('sensor.wpo_second_heat_source', 'off') }}"
-        sequence:
-          - action: climate.set_hvac_mode
-            target: {entity_id: climate.living_room_airco}
-            data: {hvac_mode: "off"}
-```
+    ```yaml
+    alias: Airco from HeishaOpt
+    mode: restart
+    triggers:
+      - trigger: state
+        entity_id: [sensor.wpo_second_heat_source, sensor.wpo_second_heat_source_heat, select.wpo_mode]
+    actions:
+      - choose:
+          - conditions: "{{ is_state('select.wpo_mode', 'on') and is_state('sensor.wpo_second_heat_source', 'on') }}"
+            sequence:
+              - action: climate.set_hvac_mode
+                target: {entity_id: climate.living_room_airco}
+                data: {hvac_mode: heat}
+              - action: climate.set_fan_mode                    # a level from the planned share of its maximum
+                target: {entity_id: climate.living_room_airco}
+                data:
+                  fan_mode: "{{ 'high' if state_attr('sensor.wpo_second_heat_source', 'level') | float(0) > 0.66 else
+                                'medium' if state_attr('sensor.wpo_second_heat_source', 'level') | float(0) > 0.33 else 'low' }}"
+          - conditions: "{{ is_state('select.wpo_mode', 'on') and is_state('sensor.wpo_second_heat_source', 'off') }}"
+            sequence:
+              - action: climate.set_hvac_mode
+                target: {entity_id: climate.living_room_airco}
+                data: {hvac_mode: "off"}
+    ```
 
-And for *second source available now*, e.g. a stove only when someone is home:
+??? example "The source available only when someone is home"
+    And for *second source available now*, e.g. a stove only when someone is home:
 
-```yaml
-alias: Stove available when home
-triggers:
-  - trigger: state
-    entity_id: zone.home
-actions:
-  - action: "switch.turn_{{ 'on' if states('zone.home') | int(0) > 0 else 'off' }}"
-    target: {entity_id: switch.wpo_hybrid_available}
-```
+    ```yaml
+    alias: Stove available when home
+    triggers:
+      - trigger: state
+        entity_id: zone.home
+    actions:
+      - action: "switch.turn_{{ 'on' if states('zone.home') | int(0) > 0 else 'off' }}"
+        target: {entity_id: switch.wpo_hybrid_available}
+    ```
 
 **An on/off boiler** (a relay or a thermostat input): switch *Hybrid: the second heat source takes a level or water temperature* off,
 set the maximum output to what the boiler gives, and use only `sensor.wpo_second_heat_source` on/off.
@@ -218,40 +226,38 @@ has history from the day you create it: the fits get better as it builds up.
 
 - **The boiler's heat is not measured.** HeishaMon only measures the heat pump. For the live bias correction and
   the room filter, the planned boiler heat is added. Hours in which the boiler was planned on, or active according
-  to *Second heat source active*, are left out of every fit (house, COP, heat per Hz, the heating water, the drop after a stop),
+  to *Second heat source active*, are left out of every fit (house, the heating water, the drop after a stop),
   so the models stay those of the heat pump and the house.
 - **Hot water by the boiler is out of scope.**
 
-## Monitoring the boiler's output (estimated)
+??? info "Monitoring the boiler's output (estimated)"
+    HeishaOpt does not measure the boiler's heat, and it does not need to. To see what the boiler delivers next to the
+    plan, the ESPHome example (suggested by vajpeters in [issue #1](https://github.com/Heronimonimo/HeishaOpt/issues/1))
+    has two template sensors, **Boiler space heating power (estimated)** and **Boiler hot water power (estimated)**, in kW:
 
-HeishaOpt does not measure the boiler's heat, and it does not need to. To see what the boiler delivers next to the
-plan, the ESPHome example (suggested by vajpeters in [issue #1](https://github.com/Heronimonimo/HeishaOpt/issues/1))
-has two template sensors, **Boiler space heating power (estimated)** and **Boiler hot water power (estimated)**, in kW:
+    - **From the modulation level during a confirmed burn** (`flame_on`): P = P<sub>min</sub> + (P<sub>max</sub> −
+      P<sub>min</sub>) × modulation / 100. A reported 0 % with the flame on is minimum fire, not zero.
+    - **Per circuit, with its own limits:** `ch_kw_min` / `ch_kw_max` and `dhw_kw_min` / `dhw_kw_max` (substitutions, kW
+      of heat). Take them from the boiler's ratings and any power limit set in its installer menu. Boilers that support
+      OpenTherm data id 15 report their maximum capacity and minimum modulation (ESPHome `max_capacity`,
+      `min_mod_level`): a useful check.
+    - **Attributed with `ch_active` and `dhw_active`.** On a combi boiler with hot-water priority a burn during a
+      hot-water run counts as hot water. A circuit that is confirmed inactive (or the flame off) reads 0; the value is
+      *unknown* when the needed telemetry is missing or more than a minute old.
+    - **kWh:** add a *Riemann sum integral* helper (method *left*) in Home Assistant on each sensor.
 
-- **From the modulation level during a confirmed burn** (`flame_on`): P = P<sub>min</sub> + (P<sub>max</sub> −
-  P<sub>min</sub>) × modulation / 100. A reported 0 % with the flame on is minimum fire, not zero.
-- **Per circuit, with its own limits:** `ch_kw_min` / `ch_kw_max` and `dhw_kw_min` / `dhw_kw_max` (substitutions, kW
-  of heat). Take them from the boiler's ratings and any power limit set in its installer menu. Boilers that support
-  OpenTherm data id 15 report their maximum capacity and minimum modulation (ESPHome `max_capacity`,
-  `min_mod_level`): a useful check.
-- **Attributed with `ch_active` and `dhw_active`.** On a combi boiler with hot-water priority a burn during a
-  hot-water run counts as hot water. A circuit that is confirmed inactive (or the flame off) reads 0; the value is
-  *unknown* when the needed telemetry is missing or more than a minute old.
-- **kWh:** add a *Riemann sum integral* helper (method *left*) in Home Assistant on each sensor.
-
-These are **estimates**: label them so when you show them next to the plan or next to a heat meter. A water-side
-measurement needs the circuit's own flow and its temperature difference, P ≈ 0.0697 × flow (l/min) × ΔT (K) for
-water. OpenTherm gives the boiler's supply and return (`t_boiler`, data id 25; `t_ret`, id 28) but no central-heating
-flow; `dhw_flow_rate` (id 19) is tap-water flow on boilers that expose it, to pair with the hot-water outlet and the
-cold inlet temperature. HeishaOpt does not use these sensors (yet): *Second heat source active* still leaves the boiler's hours
-out of the fits.
+    These are **estimates**: label them so when you show them next to the plan or next to a heat meter. A water-side
+    measurement needs the circuit's own flow and its temperature difference, P ≈ 0.0697 × flow (l/min) × ΔT (K) for
+    water. OpenTherm gives the boiler's supply and return (`t_boiler`, data id 25; `t_ret`, id 28) but no central-heating
+    flow; `dhw_flow_rate` (id 19) is tap-water flow on boilers that expose it, to pair with the hot-water outlet and the
+    cold inlet temperature. HeishaOpt does not use these sensors (yet): *Second heat source active* still leaves the boiler's hours
+    out of the fits.
 
 ## How to test
 
-1. **Install the test version.** In HACS, open *HeishaOpt*, choose *Redownload*, switch on *Show beta
-   versions* and select **v0.26.0-beta.1**. Restart Home Assistant.
-2. **Keep *Mode* on `shadow`.** Switch on *Hybrid*, set your gas price, the boiler's efficiency, minimum and
-   maximum output and its highest water temperature, and say whether both may run together.
+1. **Set it up.** Reconfigure → tick *I have a second heat source*: the kind, its fuel price, efficiency, minimum and
+   maximum output and highest water temperature, and whether both may run together.
+2. **Keep *Mode* on `shadow`.**
 3. **Look at the plan for a day or two:**
    - the heat chart and `sensor.wpo_plan_heat` (`source`, `q_boiler`, `boiler_flow` per step);
    - `sensor.wpo_plan_cost` (gas m³ and cost per day);

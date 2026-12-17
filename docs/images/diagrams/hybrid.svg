@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 320" role="img" aria-labelledby="hybrid-t hybrid-d">
+<title id="hybrid-t">Hybrid: who heats what</title>
+<desc id="hybrid-d">HeishaOpt steers the heat pump through HeishaMon and plans the second heat source, which your own automation switches from the sensor second heat source. A water-circuit source (a gas boiler or an electric element) heats the water loop, like the heat pump; a room source (a pellet stove or an airco) heats the rooms directly.</desc>
+<rect class="bg" width="760" height="320" rx="10"/>
+<rect class="box me" x="20" y="40" width="150" height="65" rx="8"/>
+<text class="l" x="95.0" y="68.5" text-anchor="middle">HeishaOpt</text>
+<text class="s" x="95.0" y="85.5" text-anchor="middle">plans both</text>
+<rect class="box opt" x="240" y="40" width="170" height="65" rx="8"/>
+<text class="l" x="325.0" y="60.5" text-anchor="middle">Your automation</text>
+<text class="s" x="325.0" y="77.5" text-anchor="middle">OpenTherm, ESPHome,</text>
+<text class="s" x="325.0" y="92.5" text-anchor="middle">a climate entity</text>
+<rect class="box" x="475" y="40" width="150" height="65" rx="8"/>
+<text class="l" x="550.0" y="68.5" text-anchor="middle">Room source</text>
+<text class="s" x="550.0" y="85.5" text-anchor="middle">pellet stove · airco</text>
+<rect class="box" x="20" y="190" width="150" height="65" rx="8"/>
+<text class="l" x="95.0" y="218.5" text-anchor="middle">Heat pump</text>
+<text class="s" x="95.0" y="235.5" text-anchor="middle">via HeishaMon</text>
+<rect class="box" x="240" y="190" width="170" height="65" rx="8"/>
+<text class="l" x="325.0" y="210.5" text-anchor="middle">Water-circuit source</text>
+<text class="s" x="325.0" y="227.5" text-anchor="middle">gas boiler ·</text>
+<text class="s" x="325.0" y="242.5" text-anchor="middle">electric element</text>
+<rect class="box" x="475" y="190" width="150" height="65" rx="8"/>
+<text class="l" x="550.0" y="218.5" text-anchor="middle">Water loop</text>
+<text class="s" x="550.0" y="235.5" text-anchor="middle">radiators or floor</text>
+<rect class="box" x="665" y="40" width="75" height="215" rx="8"/>
+<text class="l" x="702.5" y="151.5" text-anchor="middle">Rooms</text>
+<g><path class="ln" d="M170.0,72.0 L240.0,72.0" stroke-width="1.6" fill="none"/>
+<path class="ah" d="M240.0,72.0 L230.4,76.8 L230.4,67.2 Z"/>
+</g>
+<text class="s" x="205.0" y="30.0" text-anchor="middle">sensor.wpo_second_heat_source</text>
+<g><path class="ln" d="M410.0,72.0 L475.0,72.0" stroke-width="1.6" fill="none"/>
+<path class="ah" d="M475.0,72.0 L465.4,76.8 L465.4,67.2 Z"/>
+</g>
+<g><path class="ln" d="M325.0,105.0 L325.0,190.0" stroke-width="1.6" fill="none"/>
+<path class="ah" d="M325.0,190.0 L320.2,180.4 L329.8,180.4 Z"/>
+</g>
+<g><path class="ln" d="M95.0,105.0 L95.0,190.0" stroke-width="1.6" fill="none"/>
+<path class="ah" d="M95.0,190.0 L90.2,180.4 L99.8,180.4 Z"/>
+</g>
+<text class="s" x="102.0" y="150.0" text-anchor="start">water target (mode on)</text>
+<g class="c-hyb"><path class="st" d="M410.0,222.0 L475.0,222.0" stroke-width="4" fill="none"/>
+<path class="fi" d="M475.0,222.0 L463.0,228.0 L463.0,216.0 Z"/>
+</g>
+<g class="c-heat"><path class="st" d="M95.0,255.0 L95.0,290.0 L550.0,290.0 L550.0,255.0" stroke-width="4" fill="none"/>
+<path class="fi" d="M550.0,255.0 L556.0,267.0 L544.0,267.0 Z"/>
+</g>
+<g class="c-heat"><path class="st" d="M625.0,222.0 L665.0,222.0" stroke-width="4" fill="none"/>
+<path class="fi" d="M665.0,222.0 L653.0,228.0 L653.0,216.0 Z"/>
+</g>
+<g class="c-hyb"><path class="st" d="M625.0,72.0 L665.0,72.0" stroke-width="4" fill="none"/>
+<path class="fi" d="M665.0,72.0 L653.0,78.0 L653.0,66.0 Z"/>
+</g>
+<text class="s" x="380.0" y="310.0" text-anchor="middle">heat pump and water-circuit source: one at a time unless both may run together</text>
+</svg>

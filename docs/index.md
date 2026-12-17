@@ -23,6 +23,10 @@ A Home Assistant integration that heats your house when electricity is cheap and
 
 Every 15 minutes (30 seconds before the quarter hour) it plans up to 48 hours ahead, as far as the prices and the weather forecast reach. The plan uses a model of your **house**, learned every night from your own Home Assistant history, and a **unit map** of your heat pump Model, built from public data. It can just advise (`shadow`), or steer the heat pump itself (`on`) through the HeishaMon integration: the water target, the heating curve, on/off in planned off steps, and optionally the pump duty, the backup heater and (expert) the alternative outdoor sensor. Everything is shown in its own **[HeishaOpt panel](panel.md)** in the sidebar.
 
+<figure class="hd">
+--8<-- "images/diagrams/overview.svg"
+</figure>
+
 ## Who it is for: any electricity tariff
 
 - **Dynamic** (hourly or 15-minute prices, e.g. Nord Pool, ENTSO-e): the plan shifts heat to the cheap hours as well as to the efficient ones.
@@ -46,15 +50,9 @@ On the cloudy day there is nothing to store, so it heats more evenly.
 
 ## Where to go next
 
-- **[Getting started](getting-started.md):** what you need, install and set up; every setup question in [Setup, Reconfigure and Configure](setup.md).
-- **[Using it](using-it.md)** and **[the panel](panel.md):** every setting and feature in detail; [where each setting lives](settings-placement.md).
-- **[Supported Models](supported-models.md):** every Model HeishaMon supports, with a checkmark for HeishaOpt support, Panasonic data, KEYMARK data, frequency limits, OEM validation and user validation. [How to help](model-reports.md) with a Model report or a Frequency report.
-- **[How it works](how-it-works.md):** the House and Water loop models and their fits, the unit map, the plan, the water-target rules, frequency limits, humidity and defrosts, and the measured saving.
-- **[Troubleshooting the fits](troubleshooting.md)**.
-- **[Hybrid](hybrid.md):** a second heat source: settings, outputs, an OpenTherm example, and how to test the test version.
-- **[Pump duty](pump-duty.md):** what the max pump duty does, which duty is best, and how to calibrate and steer it.
-- **[How the Panasonic decides its frequency](panasonic-direct-mode.md):** the heat pump's own controller in direct mode, measured.
-- **[HeishaOpt's rules for HeishaMon](heishamon-rules.md):** the defrost guard and the fallback, how to get and install them.
-- **[Development](development.md):** tests, the module map, architecture decisions and the model build.
+- **[Getting started](getting-started.md):** what you need, install, and your [first days](first-days.md).
+- **[Using it](using-it.md)** and **[the panel](panel.md):** the features and settings.
+- **[Supported Models](supported-models.md):** which heat pumps it plans for and steers.
+- **[How it works](how-it-works.md)** and **[Troubleshooting](troubleshooting.md)**.
 
 HeishaOpt is MIT licensed ([LICENSE](https://github.com/Heronimonimo/HeishaOpt/blob/dev/LICENSE)), provided as is, without warranty; see the disclaimer above.

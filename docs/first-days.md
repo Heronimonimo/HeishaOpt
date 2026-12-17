@@ -3,6 +3,10 @@
 What HeishaOpt does in its first hours and days, what to check while it runs in `shadow`, when it is ready for `on`,
 and how to go back (or remove it) without leaving the heat pump in a state you did not choose.
 
+<figure class="hd">
+--8<-- "images/diagrams/first-days.svg"
+</figure>
+
 ## The first hours
 
 - **Right after the setup** HeishaOpt starts in **`shadow`**: it plans and shows what it would send, and sends nothing
@@ -11,19 +15,17 @@ and how to go back (or remove it) without leaving the heat pump in a state you d
   after the start it runs a first fit of your house on the history Home Assistant already has, then makes the first
   plan (*Plan status*: "start-up: fitting the models (1-3 min), then the first plan"). After that it plans every 15
   minutes.
-- **The first fit is not applied.** The fit at a start (also after every restart) only shows its result
-  (`sensor.wpo_fit_status`, the panel's *What it learned*); the plan keeps the values in use. On a new install those
-  are **default house values**, so the first plans are rough. If the first fit looks sensible (a small *model error*,
-  a heat loss that fits your house) you can use it at once: panel → Settings → Learned values → **Use the learned
-  values**.
+- **The first fit is not applied.** The fit at a start (also after every restart) only shows its result (the panel's
+  *What it learned*); the plan keeps the values in use, on a new install **default house values**, so the first plans
+  are rough. If the first fit looks sensible (a small *model error*, a plausible heat loss), apply it at once: panel →
+  Settings → Learned values → **Use the learned values**.
 - Without a Supported Model there is no plan at all (see [Troubleshooting](troubleshooting.md#no-plan-in-the-panel)).
 
 ## The first days
 
-- **The daily fit** runs once a day, **when the next day's prices come in**: with a dynamic tariff when the price list
-  reaches 3 hours or more further than before (day-ahead prices are published in the early afternoon), with a fixed or
-  two-rate tariff from 13:00 local time. The first price list after a start only sets the mark, so the first daily fit
-  is the next time new prices arrive. Without new prices for 36 hours it fits anyway.
+- **The daily fit** runs once a day, **when the next day's prices come in** (early afternoon; with a fixed or
+  two-rate tariff from 13:00). The first price list after a start only sets the mark, so the first daily fit comes the
+  next day. Without new prices for 36 hours it fits anyway.
 - **It is applied** when *Apply a fit automatically* is on (the default; Settings → Advanced → Fitting) and its 24-hour
   room error (a 24-hour simulation) is at most 0.4 K. Then the plan uses it at once, and in mode `on` (with *Set the heating
   curve* on) the heat pump's own heating curve is set from it.
@@ -62,10 +64,11 @@ Switch the Mode to `on` when all of these hold:
   `number.…_z1_heat_curve_target_high_temp`, `…_target_low_temp`, `…_outside_high_temp`, `…_outside_low_temp`), because
   in `on` HeishaOpt writes its own curve after each applied fit.
 - [ ] **The fallback rules**: right after switching to `on`, install HeishaOpt's rules on HeishaMon (panel → Settings →
-  Advanced → HeishaMon → *Install HeishaOpt's rules on HeishaMon*; [Rules for HeishaMon](heishamon-rules.md)). The
-  panel offers this only in mode `on`: in `shadow` no water targets come, so the fallback would take over. From then
-  on, if HeishaOpt or Home Assistant stops sending a water target for 3 hours, HeishaMon itself puts the alternative
-  sensor back, the heat pump on, your pump duty back and follows the heating curve.
+  Advanced → HeishaMon → *Install HeishaOpt's rules on HeishaMon*; [Rules for HeishaMon](heishamon-rules.md)):
+
+<figure class="hd">
+--8<-- "images/diagrams/safety-net.svg"
+</figure>
 
 In `on`, watch the room and the steering log closely the first days.
 
@@ -74,11 +77,13 @@ In `on`, watch the room and the steering log closely the first days.
 Switching the Mode to `shadow` or `off` stops all writes at once. **HeishaOpt does not put anything back**: the heat
 pump keeps what it was last given:
 
-- the **last water target** (in direct mode the heat pump keeps heating to it);
-- the **heating curve** HeishaOpt wrote in `on` (with *Set the heating curve from the House model after each fit*);
-- if HeishaOpt had **switched the heat pump off** for a planned off step, it stays off; the **max pump duty** stays at
-  the last steered value; with *Steer the backup heater* the heater's blocked / free state and *Heater on outdoor
-  temp* stay as they were.
+| What | Stays at |
+|---|---|
+| Water target | the last one sent (in direct mode the heat pump keeps heating to it) |
+| Heating curve | the curve HeishaOpt wrote in `on` |
+| Heat pump on/off | off, if HeishaOpt had switched it off for a planned off step |
+| Max pump duty | the last steered value |
+| Backup heater | its blocked / free state and *Heater on outdoor temp* as last set |
 
 So, the clean way back from `on`:
 
