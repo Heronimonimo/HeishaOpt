@@ -10,6 +10,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 - **Energy flows: the expansion valve's position** (HeishaMon TOP142, in steps; found automatically, diagnostics only): its tooltip shows the opening in steps and as % of the most open it was in the last 30 days (the range differs per Model; HeishaMon gives none), and a click opens the sensor (it opened the compressor's before).
 
+### Changed
+
+- **Energy flows: the COP live too**, in the middle of the refrigerant loop (it showed only for a past or planned hour, beside the expansion valve).
+
 ### Fixed
 
 - **Energy flows: hover and click inside the house.** The house outline lay over the arrows, pills and boxes inside it and took the mouse; the stored-heat bar now answers over its whole height.

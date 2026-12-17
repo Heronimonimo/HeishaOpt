@@ -146,14 +146,14 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
     check(g && g.style.display !== 'none' && /Backup heater \d/.test([...c3.querySelectorAll('text, tspan')].map((t) => t.textContent).join(' ')), 'energy flows: the backup heater arrow while it is on');
     p.hass = h0; ef.update(); await sleep(50); }
   // the refrigerant's direction, the compressor's frequency by it, no COP box live; the Animate button toggles the dots
-  check(efc.querySelectorAll('.ef-chev').length === 6 && /\d+ Hz/.test(efText()) && !efc.querySelector('.ef-b.ef-k-cop:not([style*="none"])'), 'energy flows: the cycle\'s direction, the frequency by the compressor, no live COP');
+  check(efc.querySelectorAll('.ef-chev').length === 6 && /\d+ Hz/.test(efText()) && !!efc.querySelector('.ef-b.ef-k-cop:not([style*="none"])'), 'energy flows: the cycle\'s direction, the frequency by the compressor, the COP live too');
   { const ab = () => efc.querySelector('.ef-animbtn'), a0 = ef.el.classList.contains('ef-anim');
     ab().click(); await sleep(20); const a1 = ef.el.classList.contains('ef-anim'), pr = ab().getAttribute('aria-pressed');
     ab().click(); await sleep(20);
     check(a1 === !a0 && pr === String(a1) && ef.el.classList.contains('ef-anim') === a0, 'energy flows: Animate turns the moving dots on and off'); }
   // the expansion valve opens its own sensor (TOP142), not the compressor's
   { const xv = efc.querySelector('.ef-hit[aria-label="Expansion valve"]'); let got = null; const on = (e) => { got = e.detail && e.detail.entityId; };
-    p.addEventListener('hass-more-info', on); if (xv) { xv.click(); await sleep(20); const a = p.shadowRoot.querySelector('a.tip-open'); if (a) { a.click(); await sleep(20); } }
+    p.addEventListener('hass-more-info', on); if (xv) { xv.dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true })); await sleep(20); const a = root.querySelector('.tipbox a.tip-open'); if (a) { a.dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true })); await sleep(20); } }
     p.removeEventListener('hass-more-info', on);
     check(!!xv && got === 'sensor.hp_expansion_valve', 'energy flows: the expansion valve opens its own sensor (' + got + ')'); }
   { const xv = efc.querySelector('.ef-hit[aria-label="Expansion valve"]'); await sleep(50); const t = xv && xv._tip ? xv._tip() : '';
