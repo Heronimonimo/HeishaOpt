@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2026.12.0b3] - 2026-12-17
+
+The panel in Dutch and German. Updating from 2026.12.0b2 needs no other steps; after updating, reload the panel (Ctrl+F5) once.
+
 ### Added
 
 - **The panel in Dutch and German.** It follows Home Assistant's language (your profile); *Settings → Advanced → Panel → Language* picks English, Nederlands or Deutsch for this browser. Messages from the integration itself (notifications, repairs, the fit's notes) stay in English. The translations live in `frontend/i18n/`; `python tools/i18n_extract.py` lists the texts still to translate.
