@@ -7,6 +7,8 @@
 
 *A heat pump optimiser for Panasonic Aquarea through HeishaMon.*
 
+> **Beta out now: [2026.12.0b1](https://github.com/Heronimonimo/HeishaOpt/releases/tag/v2026.12.0b1)**: new maps for 36 Models, the Energy flows view and a simpler setup. In HACS, turn on beta versions for HeishaOpt. Take a Home Assistant backup before updating.
+
 **Works with** (by Model, the outdoor or monobloc unit; [all Models](https://heronimonimo.github.io/HeishaOpt/supported-models/)):
 - **Steers:** Aquarea J monobloc WH-MDC05/07/09J3E5, L Series WH-WDG05/07/09LE5.
 - **Plans, doesn't steer yet:** T-CAP J WH-MXC09J3E5, WH-MXC09J3E8, WH-MXC12J6E5, WH-MXC12/16J9E8; T-CAP H WH-MXC09H3E8, WH-MXC12H9E8; split J WH-UD03/05/07/09JE5; split H WH-UD12/16HE5, WH-UD12HE8; split K WH-UDZ03/05/07/09KE5; T-CAP split H WH-UX09/12HE5, WH-UX09/12/16HE8, WH-UQ09/12/16HE8; T-CAP split K WH-UXZ09/12KE5, WH-UXZ09/12KE8. HeishaOpt plans for these and shows what it would do (`shadow`); steering needs verified frequency limits. [Help by sending a frequency report](https://heronimonimo.github.io/HeishaOpt/model-reports/).
