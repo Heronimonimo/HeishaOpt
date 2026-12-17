@@ -249,8 +249,8 @@ def panel_data(hass, entry) -> dict:
     if coord is not None:
         try:                                  # steering needs a Steerable Model (heatpump/frequency_report.py)
             support = coord.frequency_report.support_panel()
-            if support.get("state") != "steerable":
-                hass.async_create_task(coord.frequency_report.async_frequency_report())   # refreshed at most daily
+            # every state: a Steerable Model's report checks its verified limits (Contribute → Share frequency data)
+            hass.async_create_task(coord.frequency_report.async_frequency_report())   # refreshed at most daily
         except Exception:  # noqa: BLE001 - the panel works without it
             support = None
     guard = None

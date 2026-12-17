@@ -313,7 +313,7 @@ class FrequencyReport(Part):
                                and out["model"] not in (self.untested_ack or set()))
         raw = self._model_raw()
         out["top92"], out["units"] = raw, unit_codes(raw)    # the panel names the unit by these when no Model is known
-        if st["state"] != STEERABLE and res.get("hours", 0) >= MIN_HOURS:
+        if res.get("hours", 0) >= MIN_HOURS:          # every state: a Steerable Model's report checks its limits
             rep = report(out["model"], _integration_version(), res, res.get("period_dates"), raw,
                          self.settings.get("hp_model"))
             out["url"] = issue_url(rep)

@@ -1143,11 +1143,7 @@
         ? T('**HeishaOpt does not steer ') + model + T(' yet.** It plans for this Model and shows what it would send (shadow mode), but its minimum and maximum compressor frequency are not verified yet, so it does not write to the heat pump.\n\n')
         : T('**HeishaOpt does not support ') + model + T(' yet.** It has no unit map for this Model, so it makes no plan and does not steer. A Model is supported once its unit map is built from public data (Heat Pump KEYMARK points, Panasonic tables) and its compressor frequency limits are known.\n\n')) +
         'Your Home Assistant history probably holds the frequency limits. **Share frequency data** prepares a GitHub issue with only the lowest and highest hourly frequency per 1 °C of your unit\'s own outdoor reading, how many hours each value rests on, your Model as HeishaMon reports it and the HeishaOpt version: no location, names or time series. You review it and submit it yourself on GitHub; nothing is sent automatically. Once enough reports agree, steering is enabled for your Model in an update.';
-      let status = null;
-      if (s.missing && s.missing.length) status = 'Needs the compressor frequency and the heat pump\'s own outdoor temperature sensors (HeishaMon) in the settings.';
-      else if (!s.ready) status = 'Reading your history…';
-      else if (s.error) status = T('Could not read the history: ') + s.error;
-      else if (!s.url) status = T('Not enough history yet: ') + (s.hours || 0) + ' of ' + s.min_hours + T(' whole running hours. Come back after a few cold days.');
+      const status = freqStatus(s);
       const hide = (days) => { LS.set('supportHideUntil', Date.now() + days * 86400000); this.renderBanners(); };
       const btns = [];
       // the box shows only for a Model that is not supported; the link exists once the history holds enough whole
@@ -1568,6 +1564,15 @@
   // and submits; only aggregates and local accuracy numbers, never raw data or a location)
   const REPO = 'https://github.com/Heronimonimo/HeishaOpt';
   const DOCS = 'https://heronimonimo.github.io/HeishaOpt/';      // the documentation site (the docs are not on main)
+  // Why there is no frequency report yet (support_panel: url None while the sensors are missing, the history is being
+  // read, the read failed or it holds fewer than min_hours whole running hours); null once there is one.
+  function freqStatus(s) {
+    if (!s || s.url) return null;
+    if (s.missing && s.missing.length) return T('Needs the compressor frequency and the heat pump\'s own outdoor temperature sensors (HeishaMon) in the settings.');
+    if (!s.ready) return T('Reading your history…');
+    if (s.error) return T('Could not read the history: ') + s.error;
+    return T('Not enough history yet: ') + (s.hours || 0) + ' of ' + s.min_hours + T(' whole running hours. Come back after a few cold days.');
+  }
   function buildContribute(p) {
     const pg = p.$pages.contribute, link = (href, label, title) => h('a', { class: 'chipbtn', href, target: '_blank', rel: 'noopener', title: title || '' }, label);
     const card = (title, text, ...btns) => h('div', { class: 'card' }, h('h3', {}, title), typeof text === 'function' ? p.text(text, 'note') : h('div', { class: 'note', html: md(text) }), h('div', { class: 'chips', style: 'margin-top:8px' }, ...btns));
@@ -1575,10 +1580,13 @@
     const rep = h('a', { class: 'chipbtn', target: '_blank', rel: 'noopener', title: 'Opens a prefilled GitHub issue (Model report) with only the local accuracy numbers, the Model and the HeishaOpt version; you review and submit it yourself' }, 'Report model accuracy');
     p.blocks.push({ update: () => { const x = p.ws.model_report; if (x && x.url) rep.href = x.url; else rep.removeAttribute('href'); rep.classList.toggle('hide', !(x && x.url)); } });
     const freq = h('a', { class: 'chipbtn', target: '_blank', rel: 'noopener', title: 'The lowest and highest hourly compressor frequency per 1 °C of your unit’s outdoor reading' }, 'Share frequency data');
-    p.blocks.push({ update: () => { const x = p.ws.support; freq.href = x && x.url ? x.url : REPO + '/issues/new?template=frequency_report.yml'; } });
+    const freqNote = h('div', { class: 'note', style: 'margin-top:6px' });
+    // every Model state has a report once the history allows it (a Steerable Model's checks its verified limits)
+    p.blocks.push({ update: () => { const x = p.ws.support; freq.href = x && x.url ? x.url : REPO + '/issues/new?template=frequency_report.yml';
+      freqNote.textContent = freqStatus(x) || ''; } });
     pg.append(h('div', { class: 'grid2' },
       card('Your Model: model accuracy', () => md(T('The Model and how well HeishaOpt knows it') + (supportBadge(p) || T(': not known yet')) + T('. A report of your local accuracy helps it become *verified by users*.')), rep),
-      card('Frequency limits', 'Your history holds the lowest and highest compressor frequency your unit runs at each outdoor temperature. Sharing them lets HeishaOpt steer your Model (or check its limits).', freq),
+      card('Frequency limits', 'Your history holds the lowest and highest compressor frequency your unit runs at each outdoor temperature. Sharing them lets HeishaOpt steer your Model (or check its limits). The button opens a GitHub issue filled in from your history; you review and submit it yourself.', freqNote, freq),
       card('Hardware data', 'A correction of a value in the hardware files (with its source): the *Hardware data* issue form. Frequency limits go through *Share frequency data* above.',
         link(REPO + '/issues/new?template=hardware_data.yml', 'Hardware data form')),
       card('A Model that is not supported yet', 'The list of HeishaMon Models and what is known about each. A Model gets supported once its unit map can be built from public data and its frequency limits are known: share your frequency data above and ask for it.',
