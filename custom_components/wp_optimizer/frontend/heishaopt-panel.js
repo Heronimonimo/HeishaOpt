@@ -2371,8 +2371,11 @@
       if (p.st(p.S('eva_outlet'))) { const et = sv('text', { x: O(176, 248)[0], y: O(0, 248)[1], class: 'ef-sub', 'text-anchor': 'middle' }), et2 = sv('text', { x: O(176, 262)[0], y: O(0, 262)[1], class: 'ef-sub', 'text-anchor': 'middle' }), eg = sv('g', { class: 'ef-b ef-k-eva' }, et, et2);
         lay.labels.append(tipOn(eg, 'eva', (f) => ({ v: fmtU(f.eva, '°C'), src: 'Raw HeishaMon (Eva outlet).' })));
         ups.push((f) => { eg.style.display = f.kind === 'now' && f.eva != null ? '' : 'none'; et.textContent = L('Evaporator out'); et2.textContent = fmtU(f.eva, '°C'); }); }
-      if (p.st(p.S('outdoor_pipe'))) box(...O(0, 300), 'Outdoor pipe', 'pipe', (f) => fmtU(f.pipe, '°C'), { show: (f) => f.kind === 'now',
-        sub: (f) => f.defrost ? 'defrosting' : f.pipe != null && f.pipe < 0 ? 'frost possible' : '' });
+      // the outdoor pipe (the outdoor coil's refrigerant pipe, by which the unit defrosts): a label on the line from the expansion valve to the evaporator
+      if (p.st(p.S('outdoor_pipe'))) { const ol = (y) => sv('text', { x: O(178, y)[0], y: O(0, y)[1], class: 'ef-sub', 'text-anchor': 'middle' }), ot = ol(112), ot1 = ol(126), ot2 = ol(140), og = sv('g', { class: 'ef-b ef-k-pipe' }, ot, ot1, ot2);
+        lay.labels.append(tipOn(og, 'pipe', (f) => ({ v: fmtU(f.pipe, '°C'), src: 'Raw HeishaMon (Outside pipe): the outdoor coil\'s refrigerant pipe sensor; Panasonic does not publish exactly where it sits.' })));
+        ups.push((f) => { og.style.display = f.kind === 'now' && f.pipe != null ? '' : 'none'; ot.textContent = L('Outdoor pipe'); ot1.textContent = fmtU(f.pipe, '°C');
+          ot2.textContent = f.defrost ? L('defrosting') : f.pipe != null && f.pipe < 0 ? L('frost possible') : ''; }); }
       const bz = O(228, 322); P.append(sv('path', { d: 'M' + (bz[0] + 3) + ' ' + bz[1] + ' l-5 9 h5 l-3 8 l8 -11 h-5 l3 -6 z', class: 'ef-bolt' }));
 
       // -------- the water loop: flow to the house, return to the heat pump, the pump; the hot-water tank
