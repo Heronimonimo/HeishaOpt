@@ -179,6 +179,31 @@ def _panasonic_points(data: str, code: str) -> list[dict]:
                 for r in csv.DictReader(f) if r.get("mode", "heating") == "heating"]
 
 
+def _tested(data: str, code: str) -> tuple[list[dict], list[dict]]:
+    """(sources, points) of a Model's tested EN 14511 points (hw/data/tested/, ADR-0010 amendment of 17 Dec 2026):
+    the declarations of a Model no HP KEYMARK certificate lists, each backed by a test report. The source entry also
+    carries the rated A7/W35 and A7/W55 points (rated_w35_heat_kw, ...), as a KEYMARK source does."""
+    import csv
+    path = os.path.join(data, "tested", "sources.yaml")
+    if not os.path.exists(path):
+        return [], []
+    srcs = [{"id": s["id"], "kind": "tested", **{k: v for k, v in s.items() if k not in ("model", "id")}}
+            for s in (_load(path) or {}).get("sources") or [] if s.get("model") == code]
+    cpath = os.path.join(data, "tested", f"{code}.csv")
+    if not srcs or not os.path.exists(cpath):
+        return [], []
+    with open(cpath, encoding="utf-8", newline="") as f:
+        pts = [{"src": r["src"], "outdoor_c": _num(r["outdoor_c"]), "water_c": _num(r["water_c"]),
+                "heat_kw": float(r["heat_kw"]), "elec_kw": float(r["elec_kw"]), "cop": float(r["cop"]),
+                "part_load": r.get("part_load", "0") == "1"}
+               for r in csv.DictReader(f) if r.get("mode", "heating") == "heating"]
+    for s in srcs:
+        for p in pts:
+            if p["src"] == s["id"] and p["outdoor_c"] == 7 and p["water_c"] in (35, 55) and not p["part_load"]:
+                s[f"rated_w{p['water_c']}_heat_kw"], s[f"rated_w{p['water_c']}_elec_kw"] = p["heat_kw"], p["elec_kw"]
+    return srcs, pts
+
+
 _PAN: dict = {}
 
 
@@ -193,6 +218,9 @@ def attach_public_data(code: str, m: dict, data: str) -> None:
     srcs = [dict(s) for s in _PAN[key].get(code, [])]
     pts = _panasonic_points(data, code) if srcs else []
     m["table_points"] = {"sources": srcs, "points": pts}
+    tsrcs, tpts = _tested(data, code)
+    m["table_points"]["sources"].extend(tsrcs)
+    m["table_points"]["points"].extend(tpts)
     kdir = os.path.join(data, "keymark")
     if os.path.exists(os.path.join(kdir, "subtypes.yaml")):
         r = KD.points_for(code, panasonic_tables(m), kdir)
@@ -464,7 +492,8 @@ def check_verified(m: dict, where: str, errors: list[str]) -> None:
 
 
 TP_SOURCE_KEYS = {"panasonic": ("name", "document", "outdoor_c", "water_c", "conditions", "source"),
-                  "keymark": ("subtype", "certificate", "certified", "unit", "url", "fetched", "source")}
+                  "keymark": ("subtype", "certificate", "certified", "unit", "url", "fetched", "source"),
+                  "tested": ("document", "tested", "url", "standard", "source")}
 TP_KEYMARK_KEYS = ("standard", "climate", "application", "bin", "cop", "min_load")
 
 
@@ -482,7 +511,7 @@ def check_table_points(tp, where: str, errors: list[str]) -> None:
     for i, s in enumerate(tp["sources"]):
         kind = s.get("kind") if isinstance(s, dict) else None
         if kind not in TP_SOURCE_KEYS or not s.get("id"):
-            errors.append(f"{w}.sources[{i}]: needs an id and kind panasonic or keymark")
+            errors.append(f"{w}.sources[{i}]: needs an id and kind panasonic, keymark or tested")
             continue
         if s["id"] in srcs:
             errors.append(f"{w}.sources[{i}]: duplicate id {s['id']!r}")
@@ -501,7 +530,12 @@ def check_table_points(tp, where: str, errors: list[str]) -> None:
                 or not (p["heat_kw"] > 0 and p["elec_kw"] > 0):
             errors.append(f"{w}.points[{i}]: outdoor_c, water_c and positive heat_kw, elec_kw needed")
             continue
-        if s["kind"] == "panasonic":
+        if s["kind"] == "tested":
+            if not isinstance(p.get("cop"), (int, float)) or abs(p["heat_kw"] / p["cop"] - p["elec_kw"]) > 0.01 * p["elec_kw"] + 1e-3:
+                errors.append(f"{w}.points[{i}]: elec_kw is not heat_kw / cop")
+            if not isinstance(p.get("part_load"), bool):
+                errors.append(f"{w}.points[{i}]: part_load (true / false) missing")
+        elif s["kind"] == "panasonic":
             if p["outdoor_c"] not in (s.get("outdoor_c") or []) or p["water_c"] not in (s.get("water_c") or []):
                 errors.append(f"{w}.points[{i}]: not on the axes of its table {s['id']}")
         else:
@@ -556,9 +590,17 @@ def validate(directory: str = DIR) -> list[str]:
             errors.append(f"{w}: not listed in series/{m['series']}.yaml models")
         _check_block(m, ("capacity_kw", "fan_rated_rpm", "refrigerant_charge_kg", "refrigerant", "constants",
                          "plate_hex", "backup_heater", "pump", "reference_table", "max_input_kw",
-                         "max_current_a", "current_limit_a", "fan_cooling_rpm", "en14511_a2w35_heat_kw", "en14511_a2w35_cop"), w, errors)
+                         "max_current_a", "current_limit_a", "fan_cooling_rpm", "en14511_a2w35_heat_kw", "en14511_a2w35_cop",
+                         "standby_power_w"), w, errors)
+        sbw = m.get("standby_power_w")
+        if sbw is not None and not (isinstance(value(sbw), (int, float)) and value(sbw) > 0
+                                    and isinstance(sbw, dict) and sbw.get("confidence") == "low"):
+            errors.append(f"{w}: standby_power_w: a stand-in (ADR-0010 amendment): a positive value with its source and "
+                          "confidence: low")
+        if sbw is not None and any(s.get("kind") == "keymark" for s in (m.get("table_points") or {}).get("sources") or []):
+            errors.append(f"{w}: standby_power_w: only for a Model without a KEYMARK certificate (the certificate's P_SB wins)")
         for k, where in (("heishamon_codes", "heishamon_models.yaml"), ("top92_labels", "heishamon_models.yaml"),
-                         ("table_points", "hw/data/panasonic and hw/data/keymark"),
+                         ("table_points", "hw/data/panasonic, hw/data/keymark and hw/data/tested"),
                          ("keymark_exclusions", "hw/data/keymark/subtypes.yaml"),
                          ("keymark_corrections", "hw/data/keymark/subtypes.yaml")):
             if k in raw.get(code, {}):

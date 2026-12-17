@@ -52,11 +52,11 @@ Each Model with a Model file links to its page: its state, frequency limits, uni
 | [UXZ09KE8](models/UXZ09KE8.md) | K (T-CAP) | 9 | split | ✅ | — | ✅ | ✅ | ✅ | — | — |
 | [UXZ12KE5](models/UXZ12KE5.md) | K (T-CAP) | 12 | split | ✅ | — | ✅ | ✅ | ✅ | — | — |
 | [UXZ12KE8](models/UXZ12KE8.md) | K (T-CAP) | 12 | split | ✅ | — | ✅ | ✅ | ✅ | — | — |
-| [MDC05H3E5](models/MDC05H3E5.md) | H | 5 | monobloc | — | — | ✅ | — | — | — | — |
+| [MDC05H3E5](models/MDC05H3E5.md) | H | 5 | monobloc | — | — | ✅ | — | ✅ | — | — |
 | [UD05HE5](models/UD05HE5.md) | H | 5 | split | — | — | ✅ | — | — | — | — |
-| [MDC07H3E5](models/MDC07H3E5.md) | H | 7 | monobloc | — | — | ✅ | — | — | — | — |
+| [MDC07H3E5](models/MDC07H3E5.md) | H | 7 | monobloc | — | — | ✅ | — | ✅ | — | — |
 | [UD07HE5](models/UD07HE5.md) | H | 7 | split | — | — | ✅ | — | — | — | — |
-| [MDC09H3E5](models/MDC09H3E5.md) | H | 9 | monobloc | — | — | ✅ | — | — | — | — |
+| [MDC09H3E5](models/MDC09H3E5.md) | H | 9 | monobloc | — | — | ✅ | — | ✅ | — | — |
 | [UD09HE5](models/UD09HE5.md) | H | 9 | split | — | — | ✅ | — | — | — | — |
 | [UD09HE8](models/UD09HE8.md) | H | 9 | split | — | — | ✅ | — | — | — | — |
 | MXC09H3E5 | H (T-CAP) | 9 | monobloc | — | — | — | — | — | — | — |

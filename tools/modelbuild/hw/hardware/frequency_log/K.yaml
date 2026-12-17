@@ -10,6 +10,9 @@ rounds:
   - id: "FR1"
     date: "2026-12-16"
     note: "research round FR1 (16 Dec 2026): J and K splits, K3, T-CAP K (no reading found for the T-CAP K); haustechnikdialog.de 403 (snippets only), elektroda/murator timeouts"
+  - id: "FR2"
+    date: "2026-12-17"
+    note: "research round FR2 (17 Dec 2026): H monobloc and K splits, the maximum frequency above all; H readings are search snippets only (haustechnikdialog.de 403, Tweakers not readable), K two verified (HeishaMon issue 370); the owner kept the fitted maxima for the H (17 Dec 2026)"
 proposals:
   - model: "UDZ05KE5"
     date: "2026-12-15"
@@ -450,3 +453,87 @@ readings:
     status: "verified"
     round: "FR1"
     summary: "Friend's 16 kW K unit reportedly goes down to 17 Hz (second-hand)"
+  - model: "UDZ05KE5"
+    size_kw: 5
+    kind: "run"
+    hz: 44
+    outdoor_c: 8
+    water_c: 57.5
+    source: "https://github.com/heishamon/HeishaMon/issues/370#issuecomment-1747490808"
+    who: "holzmannk"
+    date: "2023-10-04"
+    status: "verified"
+    round: "FR2"
+    summary: "HeishaMon snapshot of WH-SDC0309K3E5 + WH-UDZ05KE5 in heat mode (3-way valve room) at 8 C outdoor, outlet 57.5 C / target 57 C, inlet 55.5 C, 29.85 l/min: 44 Hz at 8.2 A compressor current (log 43-44 Hz); a demand value, not a stated cap."
+  - model: "UDZ05KE5"
+    size_kw: 5
+    kind: "run"
+    hz: 29
+    outdoor_c: null
+    water_c: 32.5
+    source: "https://github.com/heishamon/HeishaMon/issues/370#issuecomment-1751972390"
+    who: "holzmannk"
+    date: "2023-10-08"
+    status: "verified"
+    round: "FR2"
+    summary: "Same WH-UDZ05KE5 owner's debug log: TOP8 29 Hz at outlet 32.5 C, inlet 31 C, compressor current 2.8 A; outdoor temperature not in the excerpt."
+  - model: null
+    size_kw: 9
+    kind: "cap"
+    hz: 100
+    outdoor_c: null
+    water_c: null
+    source: "haustechnikdialog.de K-series thread (search snippet only; probably https://www.haustechnikdialog.de/Forum/t/290039/Panasonic-Aquarea-K-Unruhiger-Frequenzverlauf or t/276726; post not identified, site returns 403)"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR2"
+    summary: "A poster states 'maximal wären circa 100 Hz (9kW Variante)', an estimate of the K 9 kW top frequency, no outdoor temperature; not a measured hold."
+  - model: null
+    size_kw: 7
+    kind: "run"
+    hz: 70
+    outdoor_c: null
+    water_c: null
+    source: "haustechnikdialog.de K-series thread (search snippet only; same result set as the 100 Hz snippet, post not identified, site returns 403)"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR2"
+    summary: "7 kW K owner: highest compressor frequency since commissioning was once 70 Hz ('Hoechste Verdichterfrequenz seit Inbetriebnahme waren einmal 70Hz'); no outdoor temperature."
+  - model: null
+    size_kw: null
+    kind: "start"
+    hz: 19
+    outdoor_c: null
+    water_c: null
+    source: "haustechnikdialog.de K-series thread (search snippet only; post not identified, site returns 403)"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR2"
+    summary: "'K-Serie: Kaltanlauf mit 19Hz, dann wird in mehreren Stufen hochgefahren bis die Leistung ausreicht': cold start at 19 Hz, then stepped up; contrasts with the logged 49 Hz starts."
+  - model: null
+    size_kw: 7
+    kind: "min"
+    hz: 20
+    outdoor_c: null
+    water_c: null
+    source: "haustechnikdialog.de K-series thread (search snippet only; post not identified, site returns 403)"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR2"
+    summary: "7 kW K owner: 20 Hz is the lowest seen so far ('niedriger lief sie bei mir noch nicht')."
+  - model: null
+    size_kw: null
+    kind: "quiet"
+    hz: 21.5
+    outdoor_c: -4
+    water_c: null
+    source: "haustechnikdialog.de, search snippet returned for t/276726 'Einstellungen (Takten) - PANASONIC - Aquarea - 5kw K-Serie' but not attributable to that thread with certainty (403)"
+    who: null
+    date: null
+    status: "unverified"
+    round: "FR2"
+    summary: "'Bei AT -4 C konnte ich die WP im Fluestermodus auf 21-22 Hz drosseln': in quiet mode at -4 C outdoor the unit ran at 21-22 Hz; generation K not confirmed."

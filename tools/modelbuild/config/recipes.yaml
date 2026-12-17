@@ -27,6 +27,8 @@
 #
 # Strict YAML subset (custom_components/wp_optimizer/config.py).
 models:
+  H: ["MDC07H3E5", "MDC09H3E5"]
+  H5: ["MDC05H3E5"]
   HS12: ["UD12HE5", "UD12HE8", "UD16HE5", "UD16HE8"]
   J: ["MDC05J3E5", "MDC07J3E5", "MDC09J3E5"]
   JS: ["UD09JE5", "UD07JE5"]

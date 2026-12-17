@@ -285,8 +285,12 @@ The hardware file of one Series: the values its Models share (compressor, refrig
 _Avoid_: hardware type file
 
 **Table point**:
-One published operating point of a Model (heat and electricity at given air, water and frequency or capacity), from Panasonic's tables (one points file per Model) or a KEYMARK test (the raw KEYMARK CSV per subtype).
+One published operating point of a Model (heat and electricity at given air, water and frequency or capacity), from Panasonic's tables (one points file per Model), a KEYMARK test (the raw KEYMARK CSV per subtype) or a Tested point.
 _Avoid_: datasheet point, rating (alone)
+
+**Tested point**:
+An EN 14511 declaration of a Model no KEYMARK certificate lists, backed by a test report (EHPA quality label, BAFA list), from `hw/data/tested/`; fitted on its electricity like a KEYMARK rated point (ADR-0010 amendment). A catalogue value equal to the factory capacity table is not one.
+_Avoid_: catalogue point, certified point
 
 **Cycle model**:
 The physical model of the heat pump the model build fits per Series and solves on a grid into the Unit maps: compressor, condenser, outdoor coil and the frost term (`tools/modelbuild/cycle_model/`). Formerly called the **Simple model** (until 16 Dec 2026). The earlier, never released model fitted on live data (retired per ADR-0008) is *the first cycle model (v9)*; older ADRs call it the cycle model.
@@ -317,7 +321,7 @@ An electrical load of the heat pump outside the refrigerant cycle: the Electroni
 _Avoid_: aux power, extras, standby (for all of them)
 
 **Electronics**:
-The controls of the heat pump while it is on, a fixed level per Model (the KEYMARK standby power).
+The controls of the heat pump while it is on, a fixed level per Model (the KEYMARK standby power; for a Model no certificate lists, a low-confidence stand-in from its generation's certificates, ADR-0010 amendment).
 _Avoid_: control power, PCB power, standby (while running)
 
 **Unit heater**:

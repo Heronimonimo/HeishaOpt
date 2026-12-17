@@ -1,0 +1,29 @@
+# Tested EN 14511 points (ADR-0010 amendment, 17 Dec 2026) of Models no HP KEYMARK certificate lists: one entry per
+# Model and document; the points are <model>.csv here (src = id; part_load 1: the A2/W35 part-load declaration).
+# Only points backed by a test report go here: the W35 points match the BAFA list (BAFA admits only Models with a test
+# report); a catalogue point equal to the service manual's factory capacity table (A2/W55, A-7/W55, A-15/W35) is a
+# factory value, not a test result, and is left out. Their electricity is fitted like a KEYMARK rated point after
+# the Auxiliary loads are taken off (aux_loads.py); the fit marks them lower confidence than a certificate.
+#   id, document, tested (what the test report behind the values is), url, standard, source.
+sources:
+  - model: "MDC05H3E5"
+    id: "tested"
+    document: "manufacturer catalogue (EN 14511 test values)"
+    tested: "EHPA quality label test report: the 2018/2019 catalogue (panasonicproclub.com AT, DE A2W 2018, p.40, footnote 1: 'EHPA-Gütesiegel erteilt. Leistungs- und Schalldaten gemäß Prüfberichten')"
+    url: "https://cdn.hausfabrik.at/cache/documents/product/produktenblatt-11434.pdf"
+    standard: "EN 14511 (catalogue: 'EER-/COP-Werte werden in Übereinstimmung mit EN14511 berechnet')"
+    source: "Panasonic catalogue Aquarea Luft-/Wasser-Wärmepumpen 2019/2020 (Kompaktsysteme, Generation H, MDC, p.28: https://cdn.hausfabrik.at/cache/documents/product/produktenblatt-11434.pdf): Heizleistung / COP at A7/W35, A7/W55, A2/W35, A2/W35 Teillastdaten, A-7/W35; checked against BAFA list Wärmepumpen mit Prüf-/Effizienznachweis, Stand 14.12.2020 (Luft/Wasser mit Leistungsregelung, p.44): COP 2.83 / 3.94 / 4.91 (A-7 / A2 part load / A7, W35), 2.04 kW at A2/W35"
+  - model: "MDC07H3E5"
+    id: "tested"
+    document: "manufacturer catalogue (EN 14511 test values)"
+    tested: "final test report: the 2018/2019 catalogue's factory values ('Werksdaten, vorbehaltlich der endgültigen Prüfberichte', p.40 footnote 2) replaced by these in 2019/2020, equal to the BAFA list's (test-report based) COPs"
+    url: "https://cdn.hausfabrik.at/cache/documents/product/produktenblatt-11434.pdf"
+    standard: "EN 14511 (catalogue: 'EER-/COP-Werte werden in Übereinstimmung mit EN14511 berechnet')"
+    source: "Panasonic catalogue Aquarea Luft-/Wasser-Wärmepumpen 2019/2020 (Kompaktsysteme, Generation H, MDC, p.28: https://cdn.hausfabrik.at/cache/documents/product/produktenblatt-11434.pdf): Heizleistung / COP at A7/W35, A7/W55, A2/W35, A2/W35 Teillastdaten, A-7/W35; checked against BAFA list Wärmepumpen mit Prüf-/Effizienznachweis, Stand 14.12.2020 (Luft/Wasser mit Leistungsregelung, p.44): COP 2.77 / 3.19 / 4.57, 2.44 kW at A2/W35"
+  - model: "MDC09H3E5"
+    id: "tested"
+    document: "manufacturer catalogue (EN 14511 test values)"
+    tested: "final test report: the 2018/2019 catalogue's factory values ('Werksdaten, vorbehaltlich der endgültigen Prüfberichte', p.40 footnote 2) replaced by these in 2019/2020, equal to the BAFA list's (test-report based) COPs"
+    url: "https://cdn.hausfabrik.at/cache/documents/product/produktenblatt-11434.pdf"
+    standard: "EN 14511 (catalogue: 'EER-/COP-Werte werden in Übereinstimmung mit EN14511 berechnet')"
+    source: "Panasonic catalogue Aquarea Luft-/Wasser-Wärmepumpen 2019/2020 (Kompaktsysteme, Generation H, MDC, p.28: https://cdn.hausfabrik.at/cache/documents/product/produktenblatt-11434.pdf): Heizleistung / COP at A7/W35, A7/W55, A2/W35, A2/W35 Teillastdaten, A-7/W35; checked against BAFA list Wärmepumpen mit Prüf-/Effizienznachweis, Stand 14.12.2020 (Luft/Wasser mit Leistungsregelung, p.44): COP 2.71 / 3.88 / 4.29, 2.55 kW at A2/W35"

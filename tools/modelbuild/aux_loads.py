@@ -2,8 +2,9 @@
 before a fit, and what the unit map's header declares for the integration to add.
 
 A KEYMARK point (EN 14825 / EN 14511 effective power input) holds, besides the Map electricity:
-  Electronics          the Model's KEYMARK standby power P_SB (Model file table_points, keymark p_sb_w); a Model
-                       without one is refused, not defaulted
+  Electronics          the Model's KEYMARK standby power P_SB (Model file table_points, keymark p_sb_w); a Model no
+                       certificate lists: its stand-in (Model file standby_power_w, confidence low; ADR-0010
+                       amendment of 17 Dec 2026); a Model with neither is refused, not defaulted
   Internal pump share  q * internal pressure drop / eta at the Model's rated flow (Model file pump.rated_flow_lpm,
                        pump.internal_pressure_drop_kpa), eta from EN 14511-3:2022 Annex F (config/aux_loads.yaml)
   Unit heaters         those config/aux_loads.yaml takes as on during the tests (keymark_heaters_on) where they would
@@ -54,12 +55,17 @@ def pump_efficiency(p_hyd_w: float, cfg: dict | None = None) -> float:
 
 
 def standby_kw(code: str) -> float:
-    """The Electronics: the Model's KEYMARK standby power P_SB, kW. ValueError when the Model file declares none."""
-    for s in (resolved(code).get('table_points') or {}).get('sources') or []:
+    """The Electronics: the Model's KEYMARK standby power P_SB, kW; for a Model no certificate lists, its stand-in
+    (Model file standby_power_w, ADR-0010 amendment of 17 Dec 2026). ValueError when the Model declares neither."""
+    m = resolved(code)
+    for s in (m.get('table_points') or {}).get('sources') or []:
         if s.get('kind') == 'keymark' and s.get('p_sb_w') is not None:
             return round(float(s['p_sb_w']) / 1000.0, 4)
-    raise ValueError(f'{code}: the Model file declares no KEYMARK p_sb_w (the Electronics): refused, not defaulted '
-                     '(ADR-0010)')
+    sb = _v(m.get('standby_power_w'))
+    if isinstance(sb, (int, float)) and sb > 0:
+        return round(float(sb) / 1000.0, 4)
+    raise ValueError(f'{code}: the Model file declares no KEYMARK p_sb_w and no standby_power_w stand-in (the '
+                     'Electronics): refused, not defaulted (ADR-0010)')
 
 
 def pump_share_kw(code: str, lpm: float | None = None) -> float:

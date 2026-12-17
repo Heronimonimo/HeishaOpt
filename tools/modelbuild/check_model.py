@@ -275,7 +275,10 @@ def check(code: str) -> list[tuple[str, bool, str]]:
                 'add an entry with outdoor_code / same_as to hw/hardware/heishamon_models.yaml'))
     sb = any(x.get('kind') == 'keymark' and x.get('p_sb_w') is not None
              for x in (m.get('table_points') or {}).get('sources') or [])
-    out.append(('standby power', sb, 'KEYMARK P_SB' if sb else 'not declared: the map has no electronics in it'))
+    stand_in = not sb and m.get('standby_power_w') is not None
+    out.append(('standby power', sb or stand_in, 'KEYMARK P_SB' if sb else
+                'a stand-in (standby_power_w, low confidence; ADR-0010 amendment)' if stand_in else
+                'not declared: the fit refuses the Model (ADR-0010)'))
     with open(MANIFEST, encoding='utf-8') as f:
         ship = {e['code']: e for e in json.load(f).get('maps') or []}
     e = ship.get(code)

@@ -56,6 +56,15 @@ Hardware facts (rated flow, internal Δp, the heaters, their switching and power
 4. Refit rounds (J, L, TC baseline and subcooler challenger); the inferred maximum frequencies.
 5. One release.
 
+## Amendment (17 Dec 2026): Models without a KEYMARK certificate
+
+Owner's decision of 17 Dec 2026, for the H generation monobloc 5/7/9 kW (WH-MDC05/07/09H3E5): no HP KEYMARK certificate ever listed them (the live holder list, its earliest archived copy of Nov 2020, hplib's KEYMARK database, the EHPA quality-label list and EPREL searched that day), so the rules above refused them twice: no P_SB, and no point whose electricity could be fitted. Two exceptions, for a Model no certificate lists only:
+
+- **Tested points**: EN 14511 declarations backed by a test report (an EHPA quality-label test, or values the BAFA list carries, which admits only tested Models) are a source of their own, `hw/data/tested/` (one CSV per Model and `sources.yaml` with the evidence). Their electricity is fitted like a KEYMARK rated point, cleaned of the Auxiliary loads the same way, at the fixed flow of the A7/W35 rating. A catalogue value equal to the service manual's factory capacity table is a factory value, not a test result, and stays out. Panasonic table points stay unfitted on their electricity.
+- **Electronics stand-in**: the Model file's `standby_power_w` (with `confidence: low` and its source) where no certificate gives P_SB: the P_SB its generation's certificates declare (12 W for every H-generation unit with a certificate). A Model with a certificate always takes the certificate's value; a Model with neither is still refused.
+
+Such a map rests on a handful of tested points and the tables: lower confidence than a KEYMARK one, and its Model stays *Supported* (shadow mode) until its frequency limits are verified (ADR-0011). Rejected: fitting the Panasonic tables' electricity (their basis is not stated, the reason above), and leaving these Models unsupported until an owner's measurements arrive.
+
 ## Considered Options
 
 - **Keep the internal pump share in the map and add only the external part at runtime**: needs the unit's pressure drop at runtime and couples the pump steering to the map.

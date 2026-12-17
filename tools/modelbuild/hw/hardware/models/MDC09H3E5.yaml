@@ -28,6 +28,25 @@ pump:
   max_flow_l_per_min:
     value: null
     note: "the pump curve is in history/measured_history.py / a measured curve (docs/pump-duty.md)"
+  # EN 14511 (ADR-0010): the Internal pump share of a tested point is computed from these two at the rated flow
+  rated_flow_lpm:
+    value: 25.8
+    source: "Panasonic service manual PAPAMY1709003CE (Mono Bloc Unit WH-MDC05H3E5 / WH-MDC07H3E5 / WH-MDC09H3E5, 2017) §Specifications p.14: Water Flow Rate heating 25.8 l/min (at LWT 35 °C, ΔT 5 °C)"
+  internal_pressure_drop_kpa:
+    value: 31.0
+    source: "Panasonic service manual PAPAMY1709003CE (Mono Bloc Unit WH-MDC05H3E5 / WH-MDC07H3E5 / WH-MDC09H3E5, 2017) §Specifications p.14: Internal Pressure Differential heating 31.0 kPa (at the rated flow)"
+  motor_input_w:
+    value: 57
+    source: "Panasonic service manual PAPAMY1709003CE (Mono Bloc Unit WH-MDC05H3E5 / WH-MDC07H3E5 / WH-MDC09H3E5, 2017) §Specifications p.14: Pump, DC motor, input power 57 W"
+# The Electronics (ADR-0010 amendment, 17 Dec 2026): no HP KEYMARK certificate lists this Model, so its standby power
+# is a stand-in from its generation's certificates, marked low confidence.
+standby_power_w:
+  value: 12
+  confidence: "low"
+  source: "stand-in (owner, 17 Dec 2026; ADR-0010 amendment): every H-generation Panasonic unit with an HP KEYMARK certificate declares P_SB 12 W (T-CAP H monobloc MXC09/12H, subtype 4133; STD H monobloc MDC12/16H6E5, 4129; the H splits; hplib's KEYMARK database, FZJ-IEK3-VSA/hplib); no certificate, fiche or manual gives this Model's own (searched 17 Dec 2026)"
+max_input_kw:
+  value: 5.01
+  source: "Panasonic service manual PAPAMY1709003CE (Mono Bloc Unit WH-MDC05H3E5 / WH-MDC07H3E5 / WH-MDC09H3E5, 2017) §Specifications p.13: Maximum Input Power For Heatpump System 5.01 kW"
 max_current_a:
   value: 22.9
   source: "manualslib 1869838 p.28 (frequency research FR1)"

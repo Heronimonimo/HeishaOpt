@@ -3,7 +3,10 @@
 # verified yet; a Verified limit lives in the Model file). Research rounds append.
 
 series: "H5"
-rounds: []
+rounds:
+  - id: "FR2"
+    date: "2026-12-17"
+    note: "research round FR2 (17 Dec 2026): H monobloc and K splits, the maximum frequency above all; H readings are search snippets only (haustechnikdialog.de 403, Tweakers not readable), K two verified (HeishaMon issue 370); the owner kept the fitted maxima for the H (17 Dec 2026)"
 proposals:
   - model: "MDC05H3E5"
     date: "2026-12-11"
@@ -79,4 +82,148 @@ proposals:
         source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; 16 Hz read on the remote of this Model (single unconfirmed report)"
         confidence: "low"
         note: "maximum not known yet (learned at runtime; contributions welcome)"
-readings: []
+readings:
+  - model: "MDC05H3E5"
+    size_kw: 5
+    kind: "run"
+    hz: 85
+    outdoor_c: 0
+    water_c: 26
+    source: "https://www.haustechnikdialog.de/Forum/t/259780/wh-mdc05h3e5-Verdichterfrequenz-hoch"
+    who: null
+    date: "2022-11"
+    status: "snippet"
+    round: "FR2"
+    summary: "Owner says the unit jumps straight to 85 Hz and holds it for hours in heating at outdoor temps around/below 0 C (flow ~26 C, dT 3 K); probably the held maximum near 0 C."
+  - model: "MDC05H3E5"
+    size_kw: 5
+    kind: "run"
+    hz: 92
+    outdoor_c: -8
+    water_c: null
+    source: "https://www.haustechnikdialog.de/Forum/t/259780/wh-mdc05h3e5-Verdichterfrequenz-hoch (thread attribution from search snippet; may be t/210127)"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR2"
+    summary: "During a night at about -8 C the frequency was first 92 Hz, then 58 Hz, then 67 Hz."
+  - model: "MDC05H3E5"
+    size_kw: 5
+    kind: "run"
+    hz: 67
+    outdoor_c: -8
+    water_c: 29
+    source: "https://www.haustechnikdialog.de/Forum/t/259780/wh-mdc05h3e5-Verdichterfrequenz-hoch (thread attribution from search snippet; may be t/210127)"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR2"
+    summary: "Snapshot read from the unit: outdoor -8 C, 9.79 l/min, flow 29 / return 24 C, compressor 67 Hz."
+  - model: "MDC05H3E5"
+    size_kw: 5
+    kind: "run"
+    hz: 58
+    outdoor_c: -8
+    water_c: null
+    source: "https://www.haustechnikdialog.de/Forum/t/259780/wh-mdc05h3e5-Verdichterfrequenz-hoch (thread attribution from search snippet)"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR2"
+    summary: "Intermediate value in the same night sequence 92 -> 58 -> 67 Hz at about -8 C."
+  - model: "MDC05H3E5"
+    size_kw: 5
+    kind: "cap"
+    hz: 44
+    outdoor_c: 4
+    water_c: null
+    source: "https://www.haustechnikdialog.de/Forum/p/2738743 (thread 'Leister 20% unter Nennleistung bei wh-mdc05h3e5')"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR2"
+    summary: "Forum member states 'Bei +4°C ist Vollast 44Hz' for the MDC05H3E5, i.e. full-load frequency 44 Hz at +4 C."
+  - model: "MDC05H3E5"
+    size_kw: 5
+    kind: "cap"
+    hz: 34
+    outdoor_c: null
+    water_c: null
+    source: "https://www.haustechnikdialog.de/Forum/p/2738743"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR2"
+    summary: "Same post continues 'Darüber 34Hz', read as a 34 Hz full-load limit above +4 C outdoor (ambiguous in snippet)."
+  - model: "MDC05H3E5"
+    size_kw: 5
+    kind: "run"
+    hz: 38.5
+    outdoor_c: null
+    water_c: null
+    source: "https://www.haustechnikdialog.de/Forum/p/2738743"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR2"
+    summary: "Thread starter reports the frequency fluctuating between 38 and 39 Hz while flow setpoint was not reached (output about 20% below rating)."
+  - model: "MDC05H3E5"
+    size_kw: 5
+    kind: "powerful"
+    hz: 41
+    outdoor_c: null
+    water_c: null
+    source: "https://www.haustechnikdialog.de/Forum/t/210127/WH-MDC05H3E5-Erfahrungen"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR2"
+    summary: "Poster says the compressor would not exceed 39 Hz and in powerful mode peaked at max 41 Hz, giving 2-3 kW thermal (outdoor temperature not given)."
+  - model: "MDC05H3E5"
+    size_kw: 5
+    kind: "run"
+    hz: 67
+    outdoor_c: null
+    water_c: null
+    source: "https://www.haustechnikdialog.de/Forum/t/215995/H-Geisha-MDC05H3E5-kommt-nicht-auf-Leistung"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR2"
+    summary: "H-Geisha MDC05H3E5 runs at 67 Hz in full-output operation but never exceeds about 5 K spread; outdoor temperature not given."
+  - model: "MDC05H3E5"
+    size_kw: 5
+    kind: "run"
+    hz: 69
+    outdoor_c: null
+    water_c: null
+    source: "https://www.haustechnikdialog.de/Forum/t/210127/WH-MDC05H3E5-Erfahrungen (snippet; possibly t/215995)"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR2"
+    summary: "5 kW Geisha owner: highest compressor frequency seen was 69 Hz."
+  - model: "MDC05H3E5"
+    size_kw: 5
+    kind: "run"
+    hz: 60
+    outdoor_c: null
+    water_c: null
+    source: "https://www.haustechnikdialog.de/Forum/t/210127/WH-MDC05H3E5-Erfahrungen"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR2"
+    summary: "Unit running at 60 Hz with the heat meter showing 4.7-4.9 kW."
+  - model: "MDC05H3E5"
+    size_kw: 5
+    kind: "run"
+    hz: 40
+    outdoor_c: 8
+    water_c: null
+    source: "https://www.haustechnikdialog.de/Forum/t/210127/WH-MDC05H3E5-Erfahrungen"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR2"
+    summary: "At 8 C outdoor the unit ran 'somewhere between 20 and 40 Hz' (upper end recorded)."

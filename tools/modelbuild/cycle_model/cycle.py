@@ -207,10 +207,14 @@ def read_model(code, tmax=15.0):
             src = 'pan'
         elif str(p['src']).startswith('keymark'):
             src = 'kmin' if p.get('min_load') or p.get('cycling') else 'kmod'
+        elif str(p['src']).startswith('tested'):
+            src = 'kmod'                              # a tested EN 14511 point (ADR-0010 amendment): fitted as a rated one
         else:
             continue
         pt = {'src': src, 'ta': float(p['outdoor_c']), 'tw': float(p['water_c']), 'q': float(p['heat_kw']),
               'p': float(p['elec_kw'])}
+        if str(p['src']).startswith('tested'):
+            pt['tested'], pt['part_load'] = True, bool(p.get('part_load'))
         if p.get('load_kw') is not None:
             pt['load'] = float(p['load_kw'])
         for k in ('climate', 'application'):          # a KEYMARK point's climate and application (keymark_exclusions)

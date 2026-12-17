@@ -1030,6 +1030,8 @@ def rated_values(model) -> tuple[float | None, dict]:
     since ADR-0011 the file no longer holds them (they were read with a regex on it, and came back None)."""
     srcs = [s for s in ((_models().get(model) or {}).get('table_points') or {}).get('sources') or []
             if s.get('kind') == 'keymark']
+    srcs += [s for s in ((_models().get(model) or {}).get('table_points') or {}).get('sources') or []
+             if s.get('kind') == 'tested']                 # a Model without KEYMARK: its tested points (ADR-0010 amendment)
 
     def first(k):
         return next((float(s[k]) for s in srcs if s.get(k) is not None), None)
@@ -1062,7 +1064,10 @@ def load_points(models):
             c = cert_a2w35(m) if x['src'] == 'pan' and round(x['ta']) == 2 and round(x['tw']) == 35 else None
             if OPT.get('cert') and c and abs(x['q'] - c[0]) <= 0.011 * c[0] and abs(x['q'] / x['p'] - c[1]) <= 0.011 * c[1]:
                 x['rated'], x['cert'] = True, 'A2W35'   # Panasonic's EN 14511 declaration (the table cell is the same)
-            if x.get('cert') == 'A2W35' and qr:
+            if x.get('tested'):                       # a tested EN 14511 point: fitted on its electricity like a rated one,
+                x['rated'] = True                    # at the fixed flow of the A7 rating (EN 14511 application rating)
+                x['tret'] = x['tw'] - (5.0 if round(x['tw']) <= 35 else 8.0) * (x['q'] / qr if qr else 1.0)
+            elif x.get('cert') == 'A2W35' and qr:
                 x['tret'] = x['tw'] - 5.0 * x['q'] / qr  # EN 14511 application rating: the flow of A7/W30-35
             elif x.get('rated'):
                 x['tret'] = x['tw'] - (5.0 if round(x['tw']) == 35 else 8.0)   # EN 14511 A7/W30-35, A7/W47-55
