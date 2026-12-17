@@ -128,6 +128,7 @@ assert [f["kind"] for f in blk["frames"]].index("plan") == EF.PAST_H and blk["no
 fh = [f for f in blk["frames"] if f["house"]] + [blk["now"]]
 assert fh and all(f.get("store") and 0 < f["store"]["lo"] < f["store"]["hi"] < f["store"]["cap"] for f in fh), [f.get("store") for f in fh]
 assert all(f.get("tmin") is not None for f in blk["frames"] if f["kind"] == "measured")
+assert all(f["hmin"] < f["tmin"] < f["tmax"] < f["hmax"] for f in blk["frames"] + [blk["now"]]), [(f.get("hmin"), f.get("tmin")) for f in blk["frames"]]
 coord.local_fit.fit_applied_at = None                                                  # no fit applied yet
 blk = asyncio.run(EF.async_energy_flow(hass, entry, {}, t0 + 48 * H + 600))
 assert not blk["fitted"] and blk["now"]["house"] is None and all(f["house"] is None for f in blk["frames"])

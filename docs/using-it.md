@@ -180,7 +180,7 @@ The first card on the panel's *Now & plan* tab is a schematic of where the heat 
   hard limit and full at the upper one, coloured as on the room's comfort graph: green the free band, orange the hard
   zones up to the hard limits. Next to it what it holds (kWh, of what it holds at the upper limit); on its arrow how
   fast it fills or empties (kW), like the other flows.
-  The room temperature is shown on the comfort band.
+  The room temperature is shown on the same bands: the free band green, the hard zones orange up to the hard limits.
 
 All arrows are on one kW scale. Solid outlines are measured (corrected) values; **dashed outlines are estimates from
 the fitted House model** (the sun, internal heat gains, the losses and the stored heat). Before the first applied fit

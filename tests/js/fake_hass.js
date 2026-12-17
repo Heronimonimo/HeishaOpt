@@ -295,7 +295,7 @@
       q /= n; qw /= n; el /= n; rm /= n;
       const heat = q + qw, on = heat > 0.05 && el > 0.02, b = bounds(m);
       frames.push({ ts: iso(t), kind: plan ? 'plan' : 'measured', hours: plan ? 1 : undefined, t_out: +out(m).toFixed(2), t_air: +air(m).toFixed(2), wind: +wind(m).toFixed(1), irr: Math.round(irr(m)),
-        room: +rm.toFixed(2), target: TARGET, tmin: +b.lo.toFixed(2), tmax: b.hi,
+        room: +rm.toFixed(2), target: TARGET, tmin: +b.lo.toFixed(2), tmax: b.hi, hmin: +b.hlo.toFixed(2), hmax: b.hhi,
         heat_kw: r3(heat), elec_kw: r3(el), air_kw: on ? r3(heat - el) : null, cop: on ? +(heat / el).toFixed(2) : null, house_kw: r3(q), dhw_kw: plan ? null : r3(qw),
         hz: +(hzs / n).toFixed(1), flow: +(fl / n).toFixed(2), ret: +(rt / n).toFixed(2), lpm: +(lp / n).toFixed(2), boiler_kw: 0,
         house: fitted ? houseBal(rm, out(m), wind(m), irr(m), q, roomSim(t + H) - roomSim(t), TM[ix(m)]) : null });
@@ -304,7 +304,7 @@
     const rq = dhw(now) ? 0 : EU * Math.pow(Math.max(0, (flowC(now) + retC(now)) / 2 - roomSim(now)), EN), bn = bounds(now);
     const hNow = fitted ? houseBal(roomSim(now), out(now), wind(now), irr(now), rq, null, TM[ix(now)]) : null;
     return { fitted, meter: false, hybrid: false, hybrid_source: null, mass_kwh_k: CAP, frames,
-      now: { ts: iso(now), kind: 'now', t_out: +out(now).toFixed(2), wind: +wind(now).toFixed(1), irr: Math.round(irr(now)), target: TARGET, tmin: +bn.lo.toFixed(2), tmax: bn.hi, room: +roomEst(now).toFixed(2),
+      now: { ts: iso(now), kind: 'now', t_out: +out(now).toFixed(2), wind: +wind(now).toFixed(1), irr: Math.round(irr(now)), target: TARGET, tmin: +bn.lo.toFixed(2), tmax: bn.hi, hmin: +bn.hlo.toFixed(2), hmax: bn.hhi, room: +roomEst(now).toFixed(2),
         radiators_kw: r3(rq), house_kw: r3(SIM.qh[ix(now)]), dhw_kw: r3(SIM.qw[ix(now)]), emit_from: 'radiators', house: hNow, store: storeOf(bn, hNow) } };
   }
   function sample(eid, t) { const f = FN[eid]; if (!f) return null; const v = f(t); return typeof v === 'number' ? +v.toFixed(3) : v; }

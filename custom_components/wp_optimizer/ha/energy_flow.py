@@ -86,6 +86,7 @@ def measured_frames(p, rows: list[dict], target: float | None, is_fitted: bool, 
         b = _band(settings, r["ts"] + 3600)
         if b:
             fr["tmin"], fr["tmax"] = _r(b[0], "temperature"), _r(b[2], "temperature")
+            fr["hmin"], fr["hmax"] = _r(b[3], "temperature"), _r(b[4], "temperature")
             if fr["house"]:
                 fr["store"] = store_levels(p, fr["house"].get("stored_kwh"), target, b[0], b[2], b[3], b[4])
         out.append(fr)
@@ -131,12 +132,13 @@ def plan_frames(p, steps: list[dict], room0: float | None, irr_slow0: tuple | No
     for h in sorted(groups)[:hours]:
         g = groups[h]
         m = mean_rows(g, ("room", "t_out", "t_air", "wind", "irr", "q", "pel", "hz", "flow", "ret", "lpm", "boiler",
-                          "target", "tmin", "tmax"))
+                          "target", "tmin", "tmax", "hmin", "hmax"))
         hw = hardware(m["q"], m["pel"])
         fr = {"ts": _iso(g[0]["ts"]), "kind": "plan", "hours": rnd(len(g) * dt / 3600, "duration"),
               "t_out": _r(m["t_out"], "temperature"), "t_air": _r(m["t_air"], "temperature"), "wind": _r(m["wind"], "wind"),
               "irr": None if m["irr"] is None else round(m["irr"]), "room": _r(m["room"], "temperature"),
               "target": m["target"], "tmin": _r(m["tmin"], "temperature"), "tmax": _r(m["tmax"], "temperature"),
+              "hmin": _r(m["hmin"], "temperature"), "hmax": _r(m["hmax"], "temperature"),
               **hw, "house_kw": _r(m["q"], "power_kw"), "dhw_kw": None, "hz": _r(m["hz"], "frequency_hz"),
               "flow": _r(m["flow"], "temperature"), "ret": _r(m["ret"], "temperature"), "lpm": _r(m["lpm"], "flow_lpm"),
               "boiler_kw": _r(m["boiler"], "power_kw"), "house": None}
@@ -190,6 +192,7 @@ def now_frame(coord, p, is_fitted: bool, now: float | None = None) -> dict:
         fr["emit_from"] = "radiators" if radiators is not None else "house heat power"
         b = _band(coord.settings, now)
         if b:
+            fr["hmin"], fr["hmax"] = _r(b[3], "temperature"), _r(b[4], "temperature")
             fr["store"] = store_levels(p, fr["house"].get("stored_kwh"), fr["target"], b[0], b[2], b[3], b[4])
     return fr
 

@@ -2107,7 +2107,7 @@
       return { kind: 'now', ts: new Date().toISOString(), heat_kw: heat, elec_kw: el, air_kw: on ? heat - el : null, cop: on ? heat / el : null,
         hz: p.sv(p.S('compressor_freq')), flow: p.sv(corr ? p.E('corrected_flow_temperature') : p.S('outlet')), ret: p.sv(corr ? p.E('corrected_return_temperature') : p.S('inlet')),
         lpm: p.sv(lpE), t_air: air, t_out: num(nw.t_out), wind: num(nw.wind), irr: num(nw.irr), room: p.sv(p.S('room')),
-        target: num(nw.target) != null ? num(nw.target) : num(p.setting('target_temp', 'number')), tmin: num(nw.tmin), tmax: num(nw.tmax),
+        target: num(nw.target) != null ? num(nw.target) : num(p.setting('target_temp', 'number')), tmin: num(nw.tmin), tmax: num(nw.tmax), hmin: num(nw.hmin), hmax: num(nw.hmax),
         house: nw.house || null, store: nw.store || null, house_kw: p.sv(p.E('house_heat_power')), dhw_kw: p.sv(p.E('hot_water_heat_power')), radiators_kw: num(nw.radiators_kw), emit_from: nw.emit_from,
         tank: !!(valve && /^(tank|dhw|hot.?water|on|1|true)$/i.test(valve.state)), defrost: !!(dfr && /^(on|1|true|defrost.*)$/i.test(dfr.state)),
         fan: p.sv(p.S('fan_speed')), dis: p.sv(p.S('discharge_temp')), eva: p.sv(p.S('eva_outlet')), pipe: p.sv(p.S('outdoor_pipe')), cop15: p.sv(p.E('cop_now')) };
@@ -2423,11 +2423,15 @@
         sv('text', { x: R.x + R.w / 2, y: R.y + 15, class: 'ef-lab', 'text-anchor': 'middle', text: 'Room' }));
       const rv = sv('text', { x: R.x + R.w / 2, y: R.y + 37, class: 'ef-val big', 'text-anchor': 'middle' });
       const bandBg = sv('rect', { x: R.x + 12, y: R.y + 48, width: R.w - 24, height: 6, rx: 3, class: 'ef-track' });
-      const band = sv('rect', { y: R.y + 48, height: 6, rx: 3, fill: C.comfort }), mark = sv('rect', { y: R.y + 45, width: 3, height: 12, rx: 1, class: 'ef-mark' });
-      rg.append(rv, bandBg, band, mark); lay.labels.append(tipOn(rg, 'room', (f) => ({ v: fmtU(f.room, '°C'),
-        src: (f.tmin != null && f.tmax != null ? 'Comfort band ' + fx(f.tmin, 2) + '–' + fx(f.tmax, 2) + ' °C' : '') + (f.target != null ? ', target ' + fx(f.target, 2) + ' °C. ' : '. ') + (f.kind === 'plan' ? 'The plan\'s room.' : f.kind === 'measured' ? 'The room sensor, hourly mean.' : 'The room sensor now.') })));
+      // the bands as on the room's comfort graph: the hard zones (orange) out to the hard limits, the free band (green)
+      const rz = (col) => sv('rect', { y: R.y + 48, height: 6, style: 'fill:' + col }), zL = rz(alpha(C.hard, 0.6)), zH = rz(alpha(C.hard, 0.6));
+      const band = sv('rect', { y: R.y + 48, height: 6, style: 'fill:' + C.comfort }), mark = sv('rect', { y: R.y + 45, width: 3, height: 12, rx: 1, class: 'ef-mark' });
+      rg.append(rv, bandBg, zL, zH, band, mark); lay.labels.append(tipOn(rg, 'room', (f) => ({ v: fmtU(f.room, '°C'),
+        src: (f.tmin != null && f.tmax != null ? 'Free band ' + fx(f.tmin, 2) + '–' + fx(f.tmax, 2) + ' °C' + (f.hmin != null && f.hmax != null ? ', hard limits ' + fx(f.hmin, 2) + ' and ' + fx(f.hmax, 2) + ' °C' : '') : '') + (f.target != null ? ', target ' + fx(f.target, 2) + ' °C. ' : '. ') + (f.kind === 'plan' ? 'The plan\'s room.' : f.kind === 'measured' ? 'The room sensor, hourly mean.' : 'The room sensor now.') })));
       ups.push((f) => { rv.textContent = fmtU(f.room, '°C'); const lo = f.tmin != null ? f.tmin : f.target != null ? f.target - 0.25 : null, hi = f.tmax != null ? f.tmax : f.target != null ? f.target + 0.25 : null;
-        const a = (lo != null ? lo : 20) - 1, b = (hi != null ? hi : 22) + 1, X = (v) => R.x + 12 + (R.w - 24) * clamp((v - a) / (b - a), 0, 1);
+        const hl = num(f.hmin), hh = num(f.hmax), hard = hl != null && hh != null && lo != null && hi != null;
+        const a = hard ? hl - 0.25 : (lo != null ? lo : 20) - 1, b = hard ? hh + 0.25 : (hi != null ? hi : 22) + 1, X = (v) => R.x + 12 + (R.w - 24) * clamp((v - a) / (b - a), 0, 1);
+        for (const [z, u, v] of [[zL, hl, lo], [zH, hi, hh]]) { z.style.display = hard ? '' : 'none'; if (hard) { z.setAttribute('x', X(u).toFixed(1)); z.setAttribute('width', Math.max(0, X(v) - X(u)).toFixed(1)); } }
         band.style.display = lo != null && hi != null ? '' : 'none'; if (lo != null && hi != null) { band.setAttribute('x', X(lo).toFixed(1)); band.setAttribute('width', Math.max(2, X(hi) - X(lo)).toFixed(1)); }
         mark.style.display = f.room != null ? '' : 'none'; if (f.room != null) mark.setAttribute('x', (X(f.room) - 1.5).toFixed(1)); });
       // a "planned" stamp on the drawing
