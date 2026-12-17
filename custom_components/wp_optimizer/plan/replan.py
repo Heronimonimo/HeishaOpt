@@ -17,6 +17,8 @@ from . import tariff
 from ..config import CFG
 from ..const import PERIODS, SRC_FREQ, SRC_HEAT, SRC_PRICE, SRC_ROOM
 from .inputs import build_steps, fill_irr_slow, parse_prices
+from . import tank_plan
+from ..models.tank_model import run_mode_key
 from ..models.house_model import mass_step, qmin_at, smooth_irr, unit_air
 from .optimizer import qmax_step, Settings, _heat, optimise, saving_per_k_day
 from ..heatpump.water_target import TargetSettings, as_sent, planned_target
@@ -167,7 +169,9 @@ class Planner(Part):
         if self.plan is None or self.plan_restored:   # the first plan takes minutes: say so (the old message stood still)
             self.coord.plan_message = self.coord._restored_note() + "start-up: computing the first plan (2-5 min)"
             self.coord._notify()
-        plan = await hass.async_add_executor_job(optimise, p, s, steps, start, on0, tm, b_on0, self.coord.live.drop, self.coord.live.water_x, hold)
+        tank = self.tank_input(steps, p)
+        plan = await hass.async_add_executor_job(optimise, p, s, steps, start, on0, tm, b_on0, self.coord.live.drop,
+                                                 self.coord.live.water_x, hold, tank)
         ts = self.target_settings()
         mf = self._min_freq()
         wo = self.coord.water_off()                          # the plan shows the target as sent (target.as_sent)
@@ -189,6 +193,20 @@ class Planner(Part):
         avg_price = sum(st.price for st in steps) / len(steps)
         self.saving_k_day = saving_per_k_day(p, s, steps[0].t_out, steps[0].target, avg_price, steps[0].rh,
                                              steps[0].irr, steps[0].wind, unit_air(steps[0]))
+
+    def tank_input(self, steps: list, p):
+        """The hot-water tank for the optimiser (plan/tank_plan.py; ADR-0012 stage 2), None when the plan leaves it out:
+        no tank (tank_present), no usable Tank model, no tank temperature now, or mode on. Stage 2 only shows the
+        planned Tank runs: nothing starts them yet (Force DHW comes with *Plan hot water*), so in mode on a plan with
+        runs would keep the house unheated through runs that do not happen; the steering keeps the plan without them."""
+        lf, lv = self.coord.local_fit, self.coord.live
+        if self.settings["mode"] == "on" or not lf.tank_present():
+            return None
+        st = self.settings
+        return tank_plan.tank_input(lf.tank, steps, p, floor=float(st["tank_floor"]), target=float(st["tank_target_normal"]),
+                                    min_run_min=float(st["tank_min_run"]), t0=getattr(lv, "tank_temp", None),
+                                    running=bool(getattr(lv, "dhw_now", False)),
+                                    mode=run_mode_key(getattr(lv, "tank_run_mode", None)))
 
     def boiler_now(self) -> dict | None:
         """The second heat source's request in the current plan step (hybrid; the name is from when it was only a

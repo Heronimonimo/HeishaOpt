@@ -280,6 +280,13 @@
   S('plimit_step', { label: 'Plan power limit per step (setting and schedules)', unit: 'kW', q: 'plimit', kind: 'l', color: PAL.plimit, width: 2, src: { plan: (r) => r.p_limit } });
   S('hyb_hp_p', { label: 'Heat pump', unit: 'kW', q: 'hybrid', kind: 'p', area: 0.5, src: { plan: (r) => r.q_set || 0 } });
   S('hyb_b_p', { label: '{src}', unit: 'kW', q: 'hybrid', kind: 'p', color: PAL.cap, area: 0.5, src: { plan: (r) => r.q_boiler || 0 } });
+  // the hot-water tank (ADR-0012), only with a tank (panel_data "tank"): the planned Tank runs (a band: their
+  // electricity) and the planned tank temperature; shown only, nothing starts the runs yet
+  const TANK = (p) => !!p.ws.tank;
+  S('elec_tank_p', { label: 'Electricity, Tank run', unit: 'kW', q: 'elec', kind: 'p', color: PAL.hw, area: 0.9, width: 0, when: TANK, src: { plan: (r) => r.tank ? r.p_el : 0 } });
+  S('tank_m', { label: 'Tank', unit: '°C', q: 'tank', when: TANK, src: { hist: 'S:tank_temp' } });
+  S('tank_p', { label: 'Tank', unit: '°C', q: 'tank', kind: 'p', linear: true, when: TANK, src: { plan: (r) => r.tank_temp == null ? null : r.tank_temp, atEnd: true } });
+  S('tank_run_p', { label: 'Tank run', unit: 'kW', q: 'tank', kind: 'p', color: PAL.hw, area: 0.45, width: 0, when: TANK, src: { plan: (r) => r.tank == null ? null : (r.tank ? r.tank_pel : 0) } });
   // temperatures
   S('room_m', { label: 'Room', unit: '°C', q: 'room', src: { hist: 'S:room' } });
   S('room_est', { label: 'Room (HeishaOpt estimate the plan starts from)', unit: '°C', q: 'roomest', color: PAL.plan2, width: 1.5, dash: [3, 3], hidden: true, src: { ahist: 'E:comfort_target', a: 'room_estimate' } });
@@ -335,7 +342,8 @@
       ['elec', 'Electricity', ['elec_m', 'elec_p']], ['heatlim', 'Heat limits', ['heat_max_p', 'heat_cap_l', 'heat_plim_p']], ['other', 'Other heat sources', ['other_1', 'other_2', 'other_3', 'other_m', 'other_p']], ['plimit', 'Power limits', ['plimit_now', 'plimit_plan', 'plimit_step', 'elec_max_p', 'elec_plim_p']]]],
     ['Temperatures', [['room', 'Room', ['room_m', 'room_p']], ['roomest', 'Room (estimate)', ['room_est']], ['comfort', 'Comfort band', ['hmax', 'cmax', 'cmin', 'hmin']], ['out', 'Outdoor', ['out_m', 'out_p']],
       ['outraw', 'Outdoor (raw: Open-Meteo forecast, heat pump sensor)', ['out_st_p', 'out_hp']],
-      ['flow', 'Flow', ['flow_m', 'flow_p']], ['ret', 'Return', ['ret_m', 'ret_p']], ['target', 'Water target', ['tgt_hp', 'tgt_sent', 'tgt_p']]]],
+      ['flow', 'Flow', ['flow_m', 'flow_p']], ['ret', 'Return', ['ret_m', 'ret_p']], ['target', 'Water target', ['tgt_hp', 'tgt_sent', 'tgt_p']],
+      ['tank', 'Hot-water tank', ['tank_m', 'tank_p']]]],
     ['Compressor', [['hz', 'Frequency', ['hz_m', 'hz_p']], ['hzctl', 'Frequency control', ['hz_want', 'hz_est']], ['hzlim', 'Frequency limits', ['hz_cap', 'hz_max_p', 'hz_max_off_p', 'hz_plim_p']], ['cop', 'COP', ['cop_m', 'cop_p']]]],
     ['Prices & cost', [['price', 'Price', ['price_m', 'price_p', 'price_fc']], ['cost', 'Cost per hour', ['cost_m', 'cost_p']]]],
     ['Pump', [['pump', 'Pump flow', ['pump_m', 'pump_p']]]],
@@ -347,7 +355,7 @@
 
   // the curated time graphs
   const CHARTS = {
-    overview: { title: 'Heat, electricity and price', h: 230, series: ['heat_m', 'heat_run_p', 'heat_low_p', 'elec_m', 'elec_run_p', 'elec_low_p', 'price_m', 'price_p', 'price_fc'],
+    overview: { title: 'Heat, electricity and price', h: 230, series: ['heat_m', 'heat_run_p', 'heat_low_p', 'elec_m', 'elec_run_p', 'elec_low_p', 'elec_tank_p', 'price_m', 'price_p', 'price_fc'],
       marks: ['starts', 'events'], derived: 'cop_cost' },
     room: { title: 'Room temperature (°C)', h: 230, series: ['hmax', 'cmax', 'cmin', 'hmin', 'room_m', 'room_p', 'room_est'],
       bands: [['hmax', 'cmax', PAL.hard, 0.18], ['cmax', 'cmin', PAL.comfort, 0.16], ['cmin', 'hmin', PAL.hard, 0.18]] },
@@ -359,6 +367,7 @@
     cost: { title: 'Cost (€ per hour)', h: 160, series: ['cost_m', 'cost_p'] },
     heat: { title: 'Heat (kW)', h: 200, series: ['heat_m', 'hw_m', 'other_1', 'other_2', 'other_3', 'other_m', 'heat_p', 'heat_low_p', 'other_p', 'heat_max_p', 'heat_cap_l', 'heat_plim_p'], marks: ['starts', 'events'] },
     hybrid: { title: 'Heat pump and {src}, plan (kW)', h: 170, series: ['hyb_hp_p', 'hyb_b_p'] },
+    tank: { title: 'Hot-water tank (°C) and planned Tank runs (kW)', h: 170, series: ['tank_m', 'tank_p', 'tank_run_p'] },
     elec: { title: 'Electricity use (kW)', h: 190, series: ['elec_m', 'elec_p', 'plimit_now', 'plimit_plan', 'plimit_step', 'elec_max_p', 'elec_plim_p'] },
     cop: { title: 'COP (heat ÷ electricity)', h: 170, series: ['cop_m', 'cop_p'], shade: true },
     hz: { title: 'Compressor frequency (Hz)', h: 220, series: ['hz_low_p', 'hz_m', 'hz_p', 'hz_est', 'hz_want', 'hz_cap', 'hz_max_p', 'hz_max_off_p', 'hz_plim_p'], marks: ['moves'] },
@@ -910,7 +919,7 @@
     }
 
     // ---- data for the time graphs: one grid for all, refreshed when the zoom needs it
-    visibleCharts() { return [...this.charts.values()].filter((c) => c.el.isConnected && c.el.closest('.page') && !c.el.closest('.page').classList.contains('hide') && !(c.el.closest('details') && !c.el.closest('details').open)); }
+    visibleCharts() { return [...this.charts.values()].filter((c) => c.el.isConnected && c.el.closest('.page') && !c.el.closest('.page').classList.contains('hide') && !c.el.closest('.card.hide') && !(c.el.closest('details') && !c.el.closest('details').open)); }
     async refreshCharts(rebuild) {
       if (!window.uPlot || !this._built) return;
       const charts = this.visibleCharts(); if (!charts.length) return;
@@ -1414,6 +1423,11 @@
     pg.append(energyCard(p));
     pg.append(p.chartCard('overview', { note: 'Grey: measured. Blue: the plan (heating), orange: the plan at minimum load (the lowest compressor frequency); dark: its electricity. Line: the all-in price (right axis), dashed where it is a price forecast. ▼ a planned start; along the bottom: hot water (pink) and defrosts (light blue). Hover or tap for the values; COP and cost at that moment appear under the graph.' }));
     pg.append(p.chartCard('room', { note: 'Grey: measured (the room sensor). Blue: the plan; dotted in the legend: HeishaOpt\'s estimate the plan starts from (the reading filtered through the House model), off until clicked. Green: the allowed range, from the day or night minimum to the maximum; orange: the hard limits.' }));
+    // the hot-water tank's plan (ADR-0012), only with a tank: the planned Tank runs are also the pink band above
+    const tkc = p.chartCard('tank', { note: 'Grey: the tank temperature (measured). Blue: the tank temperature the plan expects. Pink (right axis): the planned Tank runs, their electricity; also pink in the graph above. The plan heats the house or the tank in each step and warms the house before a run where that is cheaper. Shown only: nothing starts the runs yet, the heat pump still heats the tank by its own rules.' });
+    tkc.classList.add('tank-plan');
+    p.blocks.push({ update: () => tkc.classList.toggle('hide', !p.ws.tank) });
+    pg.append(tkc);
   }
   // Weather: the measured weather and the forecast the plan uses, and the learned shift of the air at the outdoor unit
   function buildWeather(p) {
@@ -1553,6 +1567,16 @@
     { section: 'Backup heater' }, { key: 'heater_kw', dom: 'number', name: 'Backup heater power (0: from HeishaMon or the model code)', tip: '0: the capacity set on the heat pump (HeishaMon TOP147), else the Model\'s.' },
     { section: 'Alternative outdoor sensor' }, { key: 'use_alt', dom: 'switch', name: 'Use the alternative outdoor sensor (see README)', tip: 'An NTC on the heat pump\'s alternative outdoor input reads about 4–5 K low, which unlocks higher frequency steps at a lower COP. At your own risk (README).' }, { key: 'control_alt', dom: 'switch', name: 'Steer the alternative outdoor sensor', tip: 'Let HeishaOpt switch the alternative sensor on and off in mode on; needs the defrost guard on HeishaMon.' },
     { key: 'alt_offset_k', dom: 'number', name: 'Reading offset at 0 °C', tip: 'The sensor\'s reading = T + offset + slope × T.' }, { key: 'alt_slope', dom: 'number', name: 'Offset slope per K outdoor', tip: 'The sensor\'s reading = T + offset + slope × T.' }];
+  // the hot-water tank in the plan (ADR-0012), only with a tank (tankSettings)
+  const TANK_ROWS = [{ section: 'Hot-water tank' }, { key: 'tank_floor', dom: 'number', name: 'Tank floor', tip: 'The plan never lets the tank fall below it (a hard limit, like the room\'s).' },
+    { key: 'tank_target_normal', dom: 'number', name: 'Normal tank target', tip: 'What a planned Tank run heats the tank to; the heat pump ends the run there. Below 50 °C for the COP; above the Tank floor (else the plan leaves the tank out).' },
+    { key: 'tank_min_run', dom: 'number', name: 'Minimum run time', tip: 'A planned Tank run is not stopped earlier, unless the tank reaches its target or the room falls below its hard minimum.' }];
+  function tankSettings(p) {
+    const el = p.settings(null, TANK_ROWS);
+    el.classList.add('tank-settings');
+    p.blocks.push({ update: () => el.classList.toggle('hide', !p.ws.tank) });
+    return el;
+  }
   const OPTIONS_ROWS_2 = [{ section: 'Fitting' }, { key: 'fit_days', dom: 'number', name: 'Fit window: the last … heating days', tip: 'The House and Water loop model fits use the last this many heating days.' }, { key: 'fit_auto_apply', dom: 'switch', name: 'Apply a fit automatically', tip: 'Use a new fit at once. Off: press *Use the learned values* (What it learned).' },
     { key: 'correct_water_temps', dom: 'switch', name: 'Correct the water temperatures for the sensors\' offset (models)', tip: 'In the models and the panel; the steering keeps the heat pump\'s own readings.' }];
   const LEARNED = [['House model', [['heat_loss', 'Heat loss', 'kW/K'], ['heat_loss_wind', 'Extra heat loss per km/h wind', 'kW/K/(km/h)'], ['thermal_mass', 'Thermal mass (room air and furnishings)', 'kWh/K'],
@@ -1636,7 +1660,7 @@
         p.text(() => md(supportBadge(p).replace(/^ · /, '')), 'note'),
         sub('Other heat sources', 'Heat in the house that HeishaOpt observes but does not steer (a room heater, an airco used on its own, a stove). The plan counts the heat they give now and lets it fade out.'), p.heatSourcesView(), setupHint()),
       sec('learned', 'Learned values', false, 'Fitted from your own history. A value set here is used at once; the next fit replaces it when *Apply a fit automatically* is on. *Learn now* fits at once.', p.settings(null, LEARN_ACTIONS), p.text(() => activityText(p), 'note'), p.settings(null, LEARNED_ROWS)),
-      sec('advanced', 'Advanced', false, 'Settings most installs never change.', p.settings(null, OPTIONS_ROWS), guardBox(p), p.settings(null, OPTIONS_ROWS_2),
+      sec('advanced', 'Advanced', false, 'Settings most installs never change.', p.settings(null, OPTIONS_ROWS), tankSettings(p), guardBox(p), p.settings(null, OPTIONS_ROWS_2),
         sub('HeishaMon', '**Check HeishaMon’s settings**: HeishaOpt works best with *Installer settings* and *Publish rule executions to MQTT* on; it can turn them on (it reads HeishaMon’s settings and sends them back unchanged with only these on; passwords stay as they are). **Install HeishaOpt’s rules**: HeishaOpt reads HeishaMon’s rules first and says what installing does (other rules: backed up, then overwritten); nothing changes before you confirm. Only in mode on: the fallback in the rules steers.'),
         p.heishamonBox(),
         p.settings('Panel', [{ key: 'hide_panel', dom: 'switch', name: 'Hide the HeishaOpt panel in the sidebar', tip: 'Also under Settings → Devices & services → HeishaOpt → Configure, to bring it back while it is hidden.' }]),
@@ -2490,7 +2514,7 @@
       const modeNow = (f) => !f.tank_mode ? '' : T(' Run mode: ') + f.tank_mode + '.' + (/variable/i.test(f.tank_mode) ? T(' Variable: a run at low power that fits under a power limit, but the house waits about twice as long.')
         : /standard/i.test(f.tank_mode) ? T(' Standard: a short run at high power, for a short cheap window.') : '');
       const tankNow = (f) => (num(f.tank_temp) == null ? '' : T(' The tank: ') + fx(f.tank_temp, 0) + ' °C' + (num(f.tank_target) != null ? T(', its target ') + fx(f.tank_target, 0) + ' °C' : '') + '.') + modeNow(f);
-      tank.append(tankLab, tankT, tankM); P.append(tipOn(tank, 'dhw', (f) => ({ v: f.dhw_kw > 0.05 ? EF_KW(f.dhw_kw) : T('not now'), src: (f.kind === 'plan' ? T('The plan does not plan the hot water.') : T('The hot water heat power (corrected).')) + tankNow(f) })));
+      tank.append(tankLab, tankT, tankM); P.append(tipOn(tank, 'dhw', (f) => ({ v: f.dhw_kw > 0.05 ? EF_KW(f.dhw_kw) : T('not now'), src: (f.kind === 'plan' ? (num(f.dhw_kw) > 0.05 ? T('A planned Tank run (shown only: nothing starts it yet).') : f.tank_temp != null ? T('No Tank run planned in this hour.') : T('The plan does not plan the hot water.')) : T('The hot water heat power (corrected).')) + tankNow(f) })));
       ups.push((f) => { const on = tankOn(f); tank.firstChild.setAttribute('fill', on ? alpha(C.dhw, 0.55) : 'none'); tank.firstChild.setAttribute('stroke', on ? C.dhw : th.meas);
         tankT.textContent = num(f.tank_temp) == null ? '' : Math.round(f.tank_temp) + '°'; tankM.textContent = f.tank_mode || ''; });
       }
