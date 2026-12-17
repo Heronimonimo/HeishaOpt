@@ -118,11 +118,12 @@
     'sensor.wpo_plan_cost': (t) => +planCost(t).toFixed(2), 'sensor.wpo_plan_saving': (t) => +(planCost(t) * saveFrac(t)).toFixed(2),
     'sensor.hp_three_way_valve': (t) => dhw(t) ? 'Tank' : 'Room', 'switch.hp_defrost': (t) => defrost(t) ? 'on' : 'off',
     'sensor.hp_fan1_motor_speed': (t) => running(t) ? Math.round(280 + 7 * hz(t)) : 0, 'sensor.hp_discharge_temp': (t) => running(t) ? +(flowC(t) + 12 + 0.35 * hz(t)).toFixed(1) : +(air(t) + 2).toFixed(1),
-    'binary_sensor.hp_dhw_installed': () => 'on', 'sensor.hp_outside_pipe_temp': (t) => running(t) ? +(air(t) - 6 - 0.08 * hz(t)).toFixed(1) : +air(t).toFixed(1),
+    'binary_sensor.hp_dhw_installed': () => 'on', 'binary_sensor.hp_heater_on': () => 'off', 'sensor.hp_inside_pipe_temp': (t) => running(t) ? +(retC(t) + 2.5).toFixed(1) : +retC(t).toFixed(1),
+    'sensor.hp_high_pressure': (t) => running(t) ? +(10 + 0.38 * flowC(t)).toFixed(1) : 12.0, 'sensor.hp_main_hex_outlet_temp': (t) => +flowC(t).toFixed(1), 'sensor.hp_outside_pipe_temp': (t) => running(t) ? +(air(t) - 6 - 0.08 * hz(t)).toFixed(1) : +air(t).toFixed(1),
     'sensor.hp_eva_outlet_temp': (t) => running(t) ? +(air(t) - 3 - 0.06 * hz(t)).toFixed(1) : +air(t).toFixed(1),
   };
   const UNITS = { 'sensor.hp_fan1_motor_speed': 'R/min', 'sensor.hp_compressor_freq': 'Hz', 'sensor.hp_s0_watt': 'W', 'sensor.nordpool_kwh': 'EUR/kWh',
-    'sensor.hp_pump_flow': 'L/min', 'sensor.wpo_corrected_flow_rate': 'L/min', 'sensor.wpo_outdoor_air': '°C', 'number.wpo_power_limit': 'W', 'number.wpo_power_limit_plan': 'W', 'sensor.wpo_fit_rmse': 'K', 'sensor.wpo_model_bias': 'K', 'sensor.wpo_plan_cost': '€', 'sensor.wpo_plan_saving': '€' };
+    'sensor.hp_pump_flow': 'L/min', 'sensor.hp_high_pressure': 'Kgf/cm2', 'sensor.wpo_corrected_flow_rate': 'L/min', 'sensor.wpo_outdoor_air': '°C', 'number.wpo_power_limit': 'W', 'number.wpo_power_limit_plan': 'W', 'sensor.wpo_fit_rmse': 'K', 'sensor.wpo_model_bias': 'K', 'sensor.wpo_plan_cost': '€', 'sensor.wpo_plan_saving': '€' };
   for (const k of Object.keys(FN)) if (!UNITS[k]) UNITS[k] = /temp|temperature|target/.test(k) ? '°C' : /power|heat/.test(k) ? 'kW' : '';
 
   // the plan: the simulation from now on in 15-minute steps (water on the heat pump's raw scale, + the sensors' offset),
@@ -257,7 +258,8 @@
     price: 'sensor.nordpool_kwh', heat_power: 'sensor.wpo_heat_power', elec_power: 'sensor.hp_s0_watt', outlet: 'sensor.hp_main_outlet_temp', inlet: 'sensor.hp_main_inlet_temp',
     pump_flow: 'sensor.hp_pump_flow', compressor_freq: 'sensor.hp_compressor_freq', three_way_valve: 'sensor.hp_three_way_valve', defrost: 'switch.hp_defrost',
     outdoor_hp: 'sensor.hp_outside_temp', fan_speed: 'sensor.hp_fan1_motor_speed', discharge_temp: 'sensor.hp_discharge_temp', eva_outlet: 'sensor.hp_eva_outlet_temp',
-    dhw_installed: 'binary_sensor.hp_dhw_installed', outdoor_pipe: 'sensor.hp_outside_pipe_temp' };
+    dhw_installed: 'binary_sensor.hp_dhw_installed', outdoor_pipe: 'sensor.hp_outside_pipe_temp',
+    heater_on: 'binary_sensor.hp_heater_on', inside_pipe: 'sensor.hp_inside_pipe_temp', high_pressure: 'sensor.hp_high_pressure', hex_outlet: 'sensor.hp_main_hex_outlet_temp' };
 
   // the measured saving per day (history/saving.py) for the last 60 days: a few days not compared
   function savingDays(now) {

@@ -167,9 +167,11 @@ The first card on the panel's *Now & plan* tab is a schematic of where the heat 
 - **Outdoors:** the outdoor air, wind, sun and humidity (Open-Meteo, the air shifted to the unit like *Outdoor air at the unit*).
 - **Heat pump:** the energy from the outdoor air (heat − electricity), the electricity and the heat into the water, as
   arrows whose widths add up (air + electricity = heat), with the compressor frequency, the COP and, when HeishaMon has
-  them, the fan speed, the hot gas, the evaporator outlet and the outdoor pipe (the temperature the unit starts and
+  them, the fan speed, the hot gas with the high pressure, the liquid line (the refrigerant from the condenser to the
+  expansion valve), the evaporator outlet and the outdoor pipe (the temperature the unit starts and
   ends a defrost by). While a power limit is in force (now, or in a plan hour) its value is shown at the electricity,
-  with *limiting* when it holds the compressor back.
+  with *limiting* when it holds the compressor back. While the backup heater is on, its power is drawn as a second
+  electricity arrow into the water after the heat exchanger.
 - **Water loop:** flow and return (coloured from cold to warm), the spread and the flow rate (the dots move faster with
   more flow); a heat meter's readings when you have one; the hot-water tank on its three-way valve when DHW is
   installed (HeishaMon's *DHW installed*); the second heat source when a hybrid is set up.

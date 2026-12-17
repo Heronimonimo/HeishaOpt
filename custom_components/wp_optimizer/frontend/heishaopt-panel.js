@@ -2085,6 +2085,8 @@
     dis: ['Hot gas', 'The compressor\'s discharge temperature (raw HeishaMon).'], eva: ['Evaporator outlet', 'The refrigerant leaving the outdoor coil (raw HeishaMon).'],
     rh: ['Humidity', 'The outdoor relative humidity (Open-Meteo). Moist air near 0 °C frosts the outdoor coil faster: more defrosts.'],
     plim: ['Power limit', 'The most electricity the heat pump may use (Power limit now, Power limit for the plan and the power limit schedules).'],
+    liq: ['Liquid line', 'The refrigerant leaving the condenser towards the expansion valve (raw HeishaMon): a few degrees above the return water when the condenser works well.'],
+    bh: ['Backup heater', 'The electric heater in the water after the heat exchanger: electricity straight into the water, at a COP of 1.'],
     pipe: ['Outdoor pipe', 'The refrigerant pipe of the outdoor coil (raw HeishaMon). Below 0 °C frost can build on the coil; the heat pump starts a defrost by this temperature and ends it when the pipe is warm again.'],
   };
 
@@ -2113,7 +2115,8 @@
         target: num(nw.target) != null ? num(nw.target) : num(p.setting('target_temp', 'number')), tmin: num(nw.tmin), tmax: num(nw.tmax), hmin: num(nw.hmin), hmax: num(nw.hmax),
         house: nw.house || null, store: nw.store || null, house_kw: p.sv(p.E('house_heat_power')), dhw_kw: p.sv(p.E('hot_water_heat_power')), radiators_kw: num(nw.radiators_kw), emit_from: nw.emit_from,
         tank: !!(valve && /^(tank|dhw|hot.?water|on|1|true)$/i.test(valve.state)), defrost: !!(dfr && /^(on|1|true|defrost.*)$/i.test(dfr.state)),
-        fan: p.sv(p.S('fan_speed')), dis: p.sv(p.S('discharge_temp')), eva: p.sv(p.S('eva_outlet')), pipe: p.sv(p.S('outdoor_pipe')), cop15: p.sv(p.E('cop_now')) };
+        fan: p.sv(p.S('fan_speed')), dis: p.sv(p.S('discharge_temp')), eva: p.sv(p.S('eva_outlet')), pipe: p.sv(p.S('outdoor_pipe')), liq: p.sv(p.S('inside_pipe')), hp: p.sv(p.S('high_pressure')), hex: p.sv(p.S('hex_outlet')),
+        bh_kw: /^(on|1|true)$/i.test((p.st(p.S('heater_on')) || {}).state || '') ? (num((p.attr('water_target').backup_heater || {}).kw) || num(p.setting('heater_kw', 'number')) || 3) : null, cop15: p.sv(p.E('cop_now')) };
     }
     frame() {
       if (this.selTs == null) return this.live();
@@ -2141,7 +2144,7 @@
       if (this.p._tipAt && this.el.contains(this.p._tipAt) && this.p._tipPinned) return;   // an open (pinned) tooltip: keep it
       const f = this.frame(), d = this.data() || {}, nar = this.narrow();
       const fitted = !!d.fitted, hyb = !!d.hybrid && this.p.setting('hybrid', 'switch') === true;
-      const p = this.p, extras = ['fan_speed', 'discharge_temp', 'eva_outlet', 'outdoor_pipe'].filter((k) => p.st(p.S(k))).join(',');
+      const p = this.p, extras = ['fan_speed', 'discharge_temp', 'eva_outlet', 'outdoor_pipe', 'inside_pipe', 'high_pressure', 'heater_on'].filter((k) => p.st(p.S(k))).join(',');
       // the hot-water tank only when DHW is enabled: HeishaMon's DHW installed (TOP100) when it is known, else hot water seen
       const dI = p.st(p.S('dhw_installed'));
       const dhw = dI && !/^(unknown|unavailable)$/i.test(dI.state) ? /^(on|1|true|yes|installed)$/i.test(dI.state)
@@ -2198,7 +2201,7 @@
           air: p.E('heat_power'), heat: p.E('heat_power'), elec: p.S('elec_power'), room: p.S('room'),
           lpm: has(p.E('corrected_flow_rate')) || p.S('pump_flow'), flow: corr ? p.E('corrected_flow_temperature') : p.S('outlet'),
           ret: corr ? p.E('corrected_return_temperature') : p.S('inlet'), emit: has(p.E('radiator_heat')) || p.E('house_heat_power'),
-          other: p.E('other_heat'), hybrid: p.E('second_heat_source'), plim: p.Ed('power_limit', 'number') }[k];
+          other: p.E('other_heat'), hybrid: p.E('second_heat_source'), plim: p.Ed('power_limit', 'number'), liq: p.S('inside_pipe'), hp: p.S('high_pressure'), bh: p.S('heater_on') }[k];
         return m && p.st(m) ? m : null;
       };
       const hoverDev = !!(window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
@@ -2294,6 +2297,9 @@
         src: (f) => hpSrc(f, 'the electricity sensor', 'the electricity', 'the unit map\'s electricity for the planned heat') });
       arrow([O(244, 284), O(368, 284), O(368, 190), O(436, 190)], 'heat', C.heat, (f) => f.heat_kw, { pill: O(250, 176), name: 'Heat',
         src: (f) => hpSrc(f, 'corrected flow × corrected ΔT' + (meter ? ' (the heat meter)' : ''), 'the heat power (corrected)', 'planned heat into the water') });
+      // the backup heater: electricity straight into the flow after the heat exchanger, while it is on
+      arrow(nar ? [O(410, 344), O(410, 196)] : [O(410, 278), O(410, 196)], 'bh', C.elec, (f) => f.kind === 'now' ? f.bh_kw : null, { pill: nar ? O(256, 334) : O(392, 280), name: 'Backup heater',
+        src: (f) => 'On (HeishaMon). Its power: the Backup heater power setting, else the capacity set on the heat pump, else the Model\'s.' + (f.hex != null && f.flow != null ? ' Water from the heat exchanger ' + fx(f.hex, 1) + ' °C, after the heater ' + fx(f.flow, 1) + ' °C.' : '') });
       const P = lay.parts;
       // the refrigerant circuit: cold after the expansion valve and through the coil, hot after the compressor
       const ref = (pts, col) => { const d = 'M' + pts.map((q) => q.join(' ')).join(' L'); P.append(sv('path', { d, class: 'ef-ref', stroke: col })); const m = sv('path', { d, class: 'ef-flow ef-rf', stroke: col }); P.append(m);
@@ -2323,7 +2329,14 @@
       box(...O(132, 216), 'State', 'dhw', (f) => f.defrost ? 'Defrost' : (f.tank || (f.dhw_kw > 0.3 && !(f.house_kw > 0.3))) ? 'Hot water' : (num(f.heat_kw) || 0) > 0.05 || (num(f.hz) || 0) > 1 ? 'Heating' : 'Off',
         { tip: (f) => ({ v: f.defrost ? 'defrost' : f.tank ? 'hot water' : null, src: 'Heating the house, the hot-water tank, defrosting the outdoor coil, or off.' }) });
       if (p.st(p.S('fan_speed'))) box(...O(0, 252), 'Fan', 'fan', (f) => f.fan == null ? '–' : fx(f.fan, 0) + ' rpm', { show: (f) => f.kind === 'now' });
-      if (p.st(p.S('discharge_temp'))) box(...O(244, 216), 'Hot gas', 'dis', (f) => fmtU(f.dis, '°C'), { show: (f) => f.kind === 'now' });
+      const hpU = ((p.st(p.S('high_pressure')) || {}).attributes || {}).unit_of_measurement || '', hpTxt = (f) => f.hp == null ? '' : fx(f.hp, 1) + (hpU ? ' ' + hpU : '');
+      if (p.st(p.S('discharge_temp'))) box(...O(244, 216), 'Hot gas', 'dis', (f) => fmtU(f.dis, '°C'), { show: (f) => f.kind === 'now', sub: p.st(p.S('high_pressure')) ? hpTxt : null,
+        tip: (f) => ({ v: fmtU(f.dis, '°C') + (f.hp != null ? ', ' + hpTxt(f) : ''), src: 'The compressor\'s discharge temperature' + (p.st(p.S('high_pressure')) ? ' and the high pressure' : '') + ' (raw HeishaMon). The high pressure rises with the flow temperature: the compressor works harder.' }) });
+      else if (p.st(p.S('high_pressure'))) box(...O(244, 216), 'High pressure', 'hp', (f) => hpTxt(f) || '–', { show: (f) => f.kind === 'now' });
+      // the liquid line: the refrigerant from the condenser to the expansion valve
+      if (p.st(p.S('inside_pipe'))) { const lt = sv('text', { x: O(306, 88)[0], y: O(0, 88)[1], class: 'ef-sub', 'text-anchor': 'middle' }), lg = sv('g', { class: 'ef-b ef-k-liq' }, lt);
+        lay.labels.append(tipOn(lg, 'liq', (f) => ({ v: fmtU(f.liq, '°C'), src: 'Raw HeishaMon (Inside pipe).' })));
+        ups.push((f) => { lg.style.display = f.kind === 'now' && f.liq != null ? '' : 'none'; lt.textContent = L('Liquid') + ' ' + fmtU(f.liq, '°C'); }); }
       if (p.st(p.S('eva_outlet'))) box(...O(132, 162), 'Evaporator out', 'eva', (f) => fmtU(f.eva, '°C'), { show: (f) => f.kind === 'now' });
       if (p.st(p.S('outdoor_pipe'))) box(...O(0, 300), 'Outdoor pipe', 'pipe', (f) => fmtU(f.pipe, '°C'), { show: (f) => f.kind === 'now',
         sub: (f) => f.defrost ? 'defrosting' : f.pipe != null && f.pipe < 0 ? 'frost possible' : '' });
