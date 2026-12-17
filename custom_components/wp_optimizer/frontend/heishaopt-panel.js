@@ -2429,6 +2429,13 @@
       P.append(tipOn(sunG, 'irr', (f) => ({ v: fmtU(f.irr, 'W/m²'), src: 'Open-Meteo.' })));
       ups.push((f) => { const ir = num(f.irr) || 0, c = ir > 5 ? C.sun : th.meas; sunG.style.opacity = ir > 5 ? (0.55 + 0.45 * clamp(ir / 300, 0, 1)).toFixed(2) : '0.45';
         for (const e of sunG.children) { if (e.tagName === 'circle') e.setAttribute('fill', c); else e.setAttribute('stroke', c); } });
+      // the wind, outside the house as the sun: three gusts, in the wind loss's colour, grey when calm, stronger with more wind
+      const windC = U(420, 36);
+      const windG = sv('g', { class: 'ef-windglyph', transform: 'translate(' + windC[0] + ' ' + windC[1] + ')' },
+        ...['M-16 -8 H6 a5 5 0 1 0 -5 -5', 'M-20 0 H12', 'M-14 8 H8 a5 5 0 1 1 -5 5'].map((d) => sv('path', { d, fill: 'none', stroke: C.wind, 'stroke-width': 2.5, 'stroke-linecap': 'round' })));
+      P.append(tipOn(windG, 'wind_s', (f) => ({ v: fmtU(f.wind, 'km/h'), src: f.kind === 'measured' ? 'Open-Meteo\'s history for that hour.' : 'Open-Meteo\'s forecast.' })));
+      ups.push((f) => { const w = num(f.wind) || 0, c = w >= 3 ? C.wind : th.meas; windG.style.opacity = w >= 3 ? (0.55 + 0.45 * clamp(w / 40, 0, 1)).toFixed(2) : '0.45';
+        for (const e of windG.children) e.setAttribute('stroke', c); });
       const R = { x: U(150, 158)[0], y: U(0, 158)[1], w: 124, h: 66 };
       const hb = (k) => (f) => f.house ? f.house[k] : null;
       if (fitted) {
