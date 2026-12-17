@@ -1,7 +1,901 @@
 {
  "format": 2,
- "source": "branch maps @ d0646d8d3b97ba417866e41efafdf0994f8b3525",
+ "source": "branch maps @ 46a5d86d8f96f46d1115050b2d3b61e8d9af45c0",
  "maps": [
+  {
+   "code": "MDC07H3E5",
+   "model": "WH-MDC07H3E5",
+   "series": "H",
+   "state": "supported",
+   "heishamon": [
+    {
+     "bytes": "E2 CF 0B 14 33 42 D1 0B 17 33",
+     "label": "WH-MDC07H3E5 7 1ph HP",
+     "kw": 7
+    }
+   ],
+   "aliases": [
+    "MDC07H3E5"
+   ],
+   "map": {
+    "version": "2026.12.17-1",
+    "file": "MDC07H3E5-2026.12.17-1.map.gz",
+    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/46a5d86d8f96f46d1115050b2d3b61e8d9af45c0/H/MDC07H3E5-2026.12.17-1.map.gz",
+    "size": 5102239,
+    "sha256": "f6603d847194cdf4206bce9d1692b744727986b28af09f8dfbc6cf82a99dcd7f"
+   },
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 17.0,
+      "max_hz": 58.0,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-11",
+        "source": "frequency_log/H.yaml"
+       },
+       "max_hz": {
+        "origin": "fitted",
+        "round": "R1/B"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 17.0,
+      "max_hz": 58.0,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-11",
+        "source": "frequency_log/H.yaml"
+       },
+       "max_hz": {
+        "origin": "fitted",
+        "round": "R1/B"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 17.0,
+      "max_hz": 58.0,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-11",
+        "source": "frequency_log/H.yaml"
+       },
+       "max_hz": {
+        "origin": "fitted",
+        "round": "R1/B"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 17.0,
+      "max_hz": 58.0,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-11",
+        "source": "frequency_log/H.yaml"
+       },
+       "max_hz": {
+        "origin": "fitted",
+        "round": "R1/B"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 17.0,
+      "max_hz": 58.0,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-11",
+        "source": "frequency_log/H.yaml"
+       },
+       "max_hz": {
+        "origin": "fitted",
+        "round": "R1/B"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 17.0,
+      "max_hz": 58.0,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-11",
+        "source": "frequency_log/H.yaml"
+       },
+       "max_hz": {
+        "origin": "fitted",
+        "round": "R1/B"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 17.0,
+      "max_hz": 58.0,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-11",
+        "source": "frequency_log/H.yaml"
+       },
+       "max_hz": {
+        "origin": "fitted",
+        "round": "R1/B"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 17.0,
+      "max_hz": 58.0,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-11",
+        "source": "frequency_log/H.yaml"
+       },
+       "max_hz": {
+        "origin": "fitted",
+        "round": "R1/B"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 17.0,
+      "max_hz": 58.0,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-11",
+        "source": "frequency_log/H.yaml"
+       },
+       "max_hz": {
+        "origin": "fitted",
+        "round": "R1/B"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 17.0,
+      "max_hz": 58.0,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-11",
+        "source": "frequency_log/H.yaml"
+       },
+       "max_hz": {
+        "origin": "fitted",
+        "round": "R1/B"
+       },
+       "min_stable_hz": null
+      }
+     }
+    ],
+    "series_rows": null,
+    "max_steps": null,
+    "max_monotonic": true
+   },
+   "operating_range": {
+    "heating": {
+     "outdoor_c": {
+      "min": -20,
+      "max": 35
+     },
+     "outlet_c": {
+      "min": 20,
+      "max": 55
+     },
+     "flow_lpm": {
+      "min": 7,
+      "max": 31
+     }
+    }
+   },
+   "standby": {
+    "p_sb_kw": 0.012
+   },
+   "pump": null,
+   "backup_heater_kw": 3.0,
+   "deice": {
+    "pipe_line_c": [
+     [
+      -20,
+      -26
+     ],
+     [
+      5,
+      -6
+     ]
+    ],
+    "min_heating_min": 35,
+    "pipe_below_min": 3,
+    "auto_force_after_h": null,
+    "auto_force_below_outdoor_c": null,
+    "fallback": []
+   },
+   "refrigerant": {
+    "name": "R410A",
+    "tsat": {
+     "scale": 1.9723672774893306,
+     "coefficients": [
+      7.167049903075807,
+      65.3531884329472,
+      15.920095038758532,
+      2.9817709273684105,
+      0.12894861218664744,
+      -0.4772455585546691,
+      -0.695108523022693,
+      -0.33833189077868475
+     ]
+    }
+   },
+   "oem_validated": false,
+   "user_validated": false
+  },
+  {
+   "code": "MDC09H3E5",
+   "model": "WH-MDC09H3E5",
+   "series": "H",
+   "state": "supported",
+   "heishamon": [
+    {
+     "bytes": "E2 CF 0B 15 33 42 D1 0B 18 33",
+     "label": "WH-MDC09H3E5 9 1ph HP",
+     "kw": 9
+    }
+   ],
+   "aliases": [
+    "MDC09H3E5"
+   ],
+   "map": {
+    "version": "2026.12.17-1",
+    "file": "MDC09H3E5-2026.12.17-1.map.gz",
+    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/46a5d86d8f96f46d1115050b2d3b61e8d9af45c0/H/MDC09H3E5-2026.12.17-1.map.gz",
+    "size": 5875217,
+    "sha256": "6701f9dbadf337fd0d8c747c78d26baac89fc0d07ed619e729c463efd6c2eef1"
+   },
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 17.0,
+      "max_hz": 67.5,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-11",
+        "source": "frequency_log/H.yaml"
+       },
+       "max_hz": {
+        "origin": "fitted",
+        "round": "R1/B"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 17.0,
+      "max_hz": 67.5,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-11",
+        "source": "frequency_log/H.yaml"
+       },
+       "max_hz": {
+        "origin": "fitted",
+        "round": "R1/B"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 17.0,
+      "max_hz": 67.5,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-11",
+        "source": "frequency_log/H.yaml"
+       },
+       "max_hz": {
+        "origin": "fitted",
+        "round": "R1/B"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 17.0,
+      "max_hz": 67.5,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-11",
+        "source": "frequency_log/H.yaml"
+       },
+       "max_hz": {
+        "origin": "fitted",
+        "round": "R1/B"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 17.0,
+      "max_hz": 59.5,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-11",
+        "source": "frequency_log/H.yaml"
+       },
+       "max_hz": {
+        "origin": "fitted",
+        "round": "R1/B"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 17.0,
+      "max_hz": 59.5,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-11",
+        "source": "frequency_log/H.yaml"
+       },
+       "max_hz": {
+        "origin": "fitted",
+        "round": "R1/B"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 17.0,
+      "max_hz": 59.5,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-11",
+        "source": "frequency_log/H.yaml"
+       },
+       "max_hz": {
+        "origin": "fitted",
+        "round": "R1/B"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 17.0,
+      "max_hz": 59.5,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-11",
+        "source": "frequency_log/H.yaml"
+       },
+       "max_hz": {
+        "origin": "fitted",
+        "round": "R1/B"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 17.0,
+      "max_hz": 59.5,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-11",
+        "source": "frequency_log/H.yaml"
+       },
+       "max_hz": {
+        "origin": "fitted",
+        "round": "R1/B"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 17.0,
+      "max_hz": 59.5,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-11",
+        "source": "frequency_log/H.yaml"
+       },
+       "max_hz": {
+        "origin": "fitted",
+        "round": "R1/B"
+       },
+       "min_stable_hz": null
+      }
+     }
+    ],
+    "series_rows": null,
+    "max_steps": null,
+    "max_monotonic": true
+   },
+   "operating_range": {
+    "heating": {
+     "outdoor_c": {
+      "min": -20,
+      "max": 35
+     },
+     "outlet_c": {
+      "min": 20,
+      "max": 55
+     },
+     "flow_lpm": {
+      "min": 7,
+      "max": 31
+     }
+    }
+   },
+   "standby": {
+    "p_sb_kw": 0.012
+   },
+   "pump": null,
+   "backup_heater_kw": 3.0,
+   "deice": {
+    "pipe_line_c": [
+     [
+      -20,
+      -26
+     ],
+     [
+      5,
+      -6
+     ]
+    ],
+    "min_heating_min": 35,
+    "pipe_below_min": 3,
+    "auto_force_after_h": null,
+    "auto_force_below_outdoor_c": null,
+    "fallback": []
+   },
+   "refrigerant": {
+    "name": "R410A",
+    "tsat": {
+     "scale": 1.9723672774893306,
+     "coefficients": [
+      7.167049903075807,
+      65.3531884329472,
+      15.920095038758532,
+      2.9817709273684105,
+      0.12894861218664744,
+      -0.4772455585546691,
+      -0.695108523022693,
+      -0.33833189077868475
+     ]
+    }
+   },
+   "oem_validated": false,
+   "user_validated": false
+  },
+  {
+   "code": "MDC05H3E5",
+   "model": "WH-MDC05H3E5",
+   "series": "H5",
+   "state": "supported",
+   "heishamon": [
+    {
+     "bytes": "E2 CF 0B 13 33 32 D1 0C 16 33",
+     "label": "WH-MDC05H3E5 5 1ph HP",
+     "kw": 5
+    }
+   ],
+   "aliases": [
+    "MDC05H3E5"
+   ],
+   "map": {
+    "version": "2026.12.17-1",
+    "file": "MDC05H3E5-2026.12.17-1.map.gz",
+    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/46a5d86d8f96f46d1115050b2d3b61e8d9af45c0/H5/MDC05H3E5-2026.12.17-1.map.gz",
+    "size": 5739927,
+    "sha256": "ab9a737e997fd8c8919f26d26441eec7bfcbb2c667bb00290bf787257e62a3fe"
+   },
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 16.0,
+      "max_hz": 94.0,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-11",
+        "source": "frequency_log/H5.yaml"
+       },
+       "max_hz": {
+        "origin": "fitted",
+        "round": "R1/B"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 16.0,
+      "max_hz": 94.0,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-11",
+        "source": "frequency_log/H5.yaml"
+       },
+       "max_hz": {
+        "origin": "fitted",
+        "round": "R1/B"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 16.0,
+      "max_hz": 94.0,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-11",
+        "source": "frequency_log/H5.yaml"
+       },
+       "max_hz": {
+        "origin": "fitted",
+        "round": "R1/B"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 16.0,
+      "max_hz": 94.0,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-11",
+        "source": "frequency_log/H5.yaml"
+       },
+       "max_hz": {
+        "origin": "fitted",
+        "round": "R1/B"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 16.0,
+      "max_hz": 76.0,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-11",
+        "source": "frequency_log/H5.yaml"
+       },
+       "max_hz": {
+        "origin": "fitted",
+        "round": "R1/B"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 16.0,
+      "max_hz": 76.0,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-11",
+        "source": "frequency_log/H5.yaml"
+       },
+       "max_hz": {
+        "origin": "fitted",
+        "round": "R1/B"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 16.0,
+      "max_hz": 56.5,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-11",
+        "source": "frequency_log/H5.yaml"
+       },
+       "max_hz": {
+        "origin": "fitted",
+        "round": "R1/B"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 16.0,
+      "max_hz": 56.5,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-11",
+        "source": "frequency_log/H5.yaml"
+       },
+       "max_hz": {
+        "origin": "fitted",
+        "round": "R1/B"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 16.0,
+      "max_hz": 56.5,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-11",
+        "source": "frequency_log/H5.yaml"
+       },
+       "max_hz": {
+        "origin": "fitted",
+        "round": "R1/B"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 16.0,
+      "max_hz": 56.5,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-11",
+        "source": "frequency_log/H5.yaml"
+       },
+       "max_hz": {
+        "origin": "fitted",
+        "round": "R1/B"
+       },
+       "min_stable_hz": null
+      }
+     }
+    ],
+    "series_rows": null,
+    "max_steps": null,
+    "max_monotonic": true
+   },
+   "operating_range": {
+    "heating": {
+     "outdoor_c": {
+      "min": -20,
+      "max": 35
+     },
+     "outlet_c": {
+      "min": 20,
+      "max": 55
+     },
+     "flow_lpm": {
+      "min": 7,
+      "max": 17
+     }
+    }
+   },
+   "standby": {
+    "p_sb_kw": 0.012
+   },
+   "pump": null,
+   "backup_heater_kw": 3.0,
+   "deice": {
+    "pipe_line_c": [
+     [
+      -20,
+      -26
+     ],
+     [
+      5,
+      -6
+     ]
+    ],
+    "min_heating_min": 35,
+    "pipe_below_min": 3,
+    "auto_force_after_h": null,
+    "auto_force_below_outdoor_c": null,
+    "fallback": []
+   },
+   "refrigerant": {
+    "name": "R410A",
+    "tsat": {
+     "scale": 1.9723672774893306,
+     "coefficients": [
+      7.167049903075807,
+      65.3531884329472,
+      15.920095038758532,
+      2.9817709273684105,
+      0.12894861218664744,
+      -0.4772455585546691,
+      -0.695108523022693,
+      -0.33833189077868475
+     ]
+    }
+   },
+   "oem_validated": false,
+   "user_validated": false
+  },
   {
    "code": "UD12HE5",
    "model": "WH-UD12HE5",
@@ -28,7 +922,7 @@
    "map": {
     "version": "2026.12.16-1",
     "file": "UD12HE5-2026.12.16-1.map.gz",
-    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/d0646d8d3b97ba417866e41efafdf0994f8b3525/HS12/UD12HE5-2026.12.16-1.map.gz",
+    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/46a5d86d8f96f46d1115050b2d3b61e8d9af45c0/HS12/UD12HE5-2026.12.16-1.map.gz",
     "size": 5476250,
     "sha256": "e11ead142a0c8ca370a607bea221c33a8d7b57c5438efcc4f9d0824c9746f5f1"
    },
@@ -321,7 +1215,7 @@
    "map": {
     "version": "2026.12.16-1",
     "file": "UD12HE8-2026.12.16-1.map.gz",
-    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/d0646d8d3b97ba417866e41efafdf0994f8b3525/HS12/UD12HE8-2026.12.16-1.map.gz",
+    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/46a5d86d8f96f46d1115050b2d3b61e8d9af45c0/HS12/UD12HE8-2026.12.16-1.map.gz",
     "size": 5967856,
     "sha256": "2e0baf3f07f4ce551148cb33b9407198e40f53b5e41919800f832fed5b557047"
    },
@@ -610,7 +1504,7 @@
    "map": {
     "version": "2026.12.16-1",
     "file": "UD16HE5-2026.12.16-1.map.gz",
-    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/d0646d8d3b97ba417866e41efafdf0994f8b3525/HS12/UD16HE5-2026.12.16-1.map.gz",
+    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/46a5d86d8f96f46d1115050b2d3b61e8d9af45c0/HS12/UD16HE5-2026.12.16-1.map.gz",
     "size": 6240804,
     "sha256": "f2d60a91451bfa863dd8fc2dff45683a839406aabcad170cd3574d47a71d3d7e"
    },
@@ -913,7 +1807,7 @@
    "map": {
     "version": "2026.12.16-1",
     "file": "MDC05J3E5-2026.12.16-1.map.gz",
-    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/d0646d8d3b97ba417866e41efafdf0994f8b3525/J/MDC05J3E5-2026.12.16-1.map.gz",
+    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/46a5d86d8f96f46d1115050b2d3b61e8d9af45c0/J/MDC05J3E5-2026.12.16-1.map.gz",
     "size": 5404941,
     "sha256": "ca7419ea0606805a095554a4627cfe9c97d8143b79fa1a365db9de5db770d319"
    },
@@ -1263,7 +2157,7 @@
    "map": {
     "version": "2026.12.16-1",
     "file": "MDC07J3E5-2026.12.16-1.map.gz",
-    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/d0646d8d3b97ba417866e41efafdf0994f8b3525/J/MDC07J3E5-2026.12.16-1.map.gz",
+    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/46a5d86d8f96f46d1115050b2d3b61e8d9af45c0/J/MDC07J3E5-2026.12.16-1.map.gz",
     "size": 6655597,
     "sha256": "d4a92b7d2e00ce3f481d7f390e6dd5a63ecfbe54d30f67c673982a7a858ed511"
    },
@@ -1624,7 +2518,7 @@
    "map": {
     "version": "2026.12.16-1",
     "file": "MDC09J3E5-2026.12.16-1.map.gz",
-    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/d0646d8d3b97ba417866e41efafdf0994f8b3525/J/MDC09J3E5-2026.12.16-1.map.gz",
+    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/46a5d86d8f96f46d1115050b2d3b61e8d9af45c0/J/MDC09J3E5-2026.12.16-1.map.gz",
     "size": 7115699,
     "sha256": "5414fb5c783b1a85f52ae8a107d88f1f48fe8a984469b706ce5e8665c3bb2fe9"
    },
@@ -1998,7 +2892,7 @@
    "map": {
     "version": "2026.12.16-1",
     "file": "UD07JE5-2026.12.16-1.map.gz",
-    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/d0646d8d3b97ba417866e41efafdf0994f8b3525/JS/UD07JE5-2026.12.16-1.map.gz",
+    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/46a5d86d8f96f46d1115050b2d3b61e8d9af45c0/JS/UD07JE5-2026.12.16-1.map.gz",
     "size": 7141111,
     "sha256": "a1d4d12a80a66545d72cbaa2736fd4f520683600fc0b69ddc1cf185ec6c69155"
    },
@@ -2345,7 +3239,7 @@
    "map": {
     "version": "2026.12.16-1",
     "file": "UD09JE5-2026.12.16-1.map.gz",
-    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/d0646d8d3b97ba417866e41efafdf0994f8b3525/JS/UD09JE5-2026.12.16-1.map.gz",
+    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/46a5d86d8f96f46d1115050b2d3b61e8d9af45c0/JS/UD09JE5-2026.12.16-1.map.gz",
     "size": 7477144,
     "sha256": "134041a9b2f2b447f2a7183dc00730eb72420d4d4aacb976d6e585340cac8061"
    },
@@ -2677,7 +3571,7 @@
    "map": {
     "version": "2026.12.16-1",
     "file": "UD03JE5-2026.12.16-1.map.gz",
-    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/d0646d8d3b97ba417866e41efafdf0994f8b3525/JS5/UD03JE5-2026.12.16-1.map.gz",
+    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/46a5d86d8f96f46d1115050b2d3b61e8d9af45c0/JS5/UD03JE5-2026.12.16-1.map.gz",
     "size": 5013318,
     "sha256": "30205034016e27888dbf3207152354940496b408e7b43146401e28f0647620d5"
    },
@@ -2979,7 +3873,7 @@
    "map": {
     "version": "2026.12.16-1",
     "file": "UD05JE5-2026.12.16-1.map.gz",
-    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/d0646d8d3b97ba417866e41efafdf0994f8b3525/JS5/UD05JE5-2026.12.16-1.map.gz",
+    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/46a5d86d8f96f46d1115050b2d3b61e8d9af45c0/JS5/UD05JE5-2026.12.16-1.map.gz",
     "size": 5801201,
     "sha256": "d75af44db21ea329673ea40042e5d3d2433a60944cf1283f66c6a607982e5907"
    },
@@ -3276,7 +4170,7 @@
    "map": {
     "version": "2026.12.16-1",
     "file": "UDZ05KE5-2026.12.16-1.map.gz",
-    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/d0646d8d3b97ba417866e41efafdf0994f8b3525/K/UDZ05KE5-2026.12.16-1.map.gz",
+    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/46a5d86d8f96f46d1115050b2d3b61e8d9af45c0/K/UDZ05KE5-2026.12.16-1.map.gz",
     "size": 6462086,
     "sha256": "86f25f9f97ef4f87600ca6ea8d4113730f5e61237f47144bd89a11dba60ede0c"
    },
@@ -3588,7 +4482,7 @@
    "map": {
     "version": "2026.12.16-1",
     "file": "UDZ07KE5-2026.12.16-1.map.gz",
-    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/d0646d8d3b97ba417866e41efafdf0994f8b3525/K/UDZ07KE5-2026.12.16-1.map.gz",
+    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/46a5d86d8f96f46d1115050b2d3b61e8d9af45c0/K/UDZ07KE5-2026.12.16-1.map.gz",
     "size": 7763355,
     "sha256": "e3339087e997e8626eeb54c11025818984ffff068eb8221c0d00479f9109e223"
    },
@@ -3895,7 +4789,7 @@
    "map": {
     "version": "2026.12.16-1",
     "file": "UDZ09KE5-2026.12.16-1.map.gz",
-    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/d0646d8d3b97ba417866e41efafdf0994f8b3525/K/UDZ09KE5-2026.12.16-1.map.gz",
+    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/46a5d86d8f96f46d1115050b2d3b61e8d9af45c0/K/UDZ09KE5-2026.12.16-1.map.gz",
     "size": 8018197,
     "sha256": "236df2461a3addcdff5e2b11710642aec4296a8f68b4d765db97939e1f44c6d0"
    },
@@ -4183,7 +5077,7 @@
    "map": {
     "version": "2026.12.16-1",
     "file": "UDZ03KE5-2026.12.16-1.map.gz",
-    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/d0646d8d3b97ba417866e41efafdf0994f8b3525/K3/UDZ03KE5-2026.12.16-1.map.gz",
+    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/46a5d86d8f96f46d1115050b2d3b61e8d9af45c0/K3/UDZ03KE5-2026.12.16-1.map.gz",
     "size": 2649632,
     "sha256": "5a17ac4b816aa5409ac005991d6c42d02f8f29b4c87d2f9e1614bbd6d5fe3381"
    },
@@ -4490,7 +5384,7 @@
    "map": {
     "version": "2026.12.16-1",
     "file": "WDG05LE5-2026.12.16-1.map.gz",
-    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/d0646d8d3b97ba417866e41efafdf0994f8b3525/L/WDG05LE5-2026.12.16-1.map.gz",
+    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/46a5d86d8f96f46d1115050b2d3b61e8d9af45c0/L/WDG05LE5-2026.12.16-1.map.gz",
     "size": 7046244,
     "sha256": "03a15d140e79509a54c1622437ece0e34c7dec8bb392d0baef940c383dceb949"
    },
@@ -4860,7 +5754,7 @@
    "map": {
     "version": "2026.12.16-1",
     "file": "WDG07LE5-2026.12.16-1.map.gz",
-    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/d0646d8d3b97ba417866e41efafdf0994f8b3525/L/WDG07LE5-2026.12.16-1.map.gz",
+    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/46a5d86d8f96f46d1115050b2d3b61e8d9af45c0/L/WDG07LE5-2026.12.16-1.map.gz",
     "size": 8310220,
     "sha256": "d7ba401a9ea50e9be2aa38a2efbba32b058c8eeb0112c1d8fddad656991267be"
    },
@@ -5240,7 +6134,7 @@
    "map": {
     "version": "2026.12.16-1",
     "file": "WDG09LE5-2026.12.16-1.map.gz",
-    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/d0646d8d3b97ba417866e41efafdf0994f8b3525/L/WDG09LE5-2026.12.16-1.map.gz",
+    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/46a5d86d8f96f46d1115050b2d3b61e8d9af45c0/L/WDG09LE5-2026.12.16-1.map.gz",
     "size": 9135963,
     "sha256": "663734a505ef316890c4dde32f23e93ea16fdefc6b1d18cb9c9f0e93bb4c06a5"
    },
@@ -5600,7 +6494,7 @@
    "map": {
     "version": "2026.12.16-1",
     "file": "MXC09J3E5-2026.12.16-1.map.gz",
-    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/d0646d8d3b97ba417866e41efafdf0994f8b3525/TC/MXC09J3E5-2026.12.16-1.map.gz",
+    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/46a5d86d8f96f46d1115050b2d3b61e8d9af45c0/TC/MXC09J3E5-2026.12.16-1.map.gz",
     "size": 8628045,
     "sha256": "4f989ed84c69e183beaa06fbb23b0b5685a7cca6670c9b1c2aed3847ed368375"
    },
@@ -5959,7 +6853,7 @@
    "map": {
     "version": "2026.12.16-1",
     "file": "MXC09J3E8-2026.12.16-1.map.gz",
-    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/d0646d8d3b97ba417866e41efafdf0994f8b3525/TC/MXC09J3E8-2026.12.16-1.map.gz",
+    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/46a5d86d8f96f46d1115050b2d3b61e8d9af45c0/TC/MXC09J3E8-2026.12.16-1.map.gz",
     "size": 8485255,
     "sha256": "0fd632c946e62ef0065faec5159df5909a3d92067d7df273b168f481a5ca83eb"
    },
@@ -6318,7 +7212,7 @@
    "map": {
     "version": "2026.12.16-1",
     "file": "MXC12J6E5-2026.12.16-1.map.gz",
-    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/d0646d8d3b97ba417866e41efafdf0994f8b3525/TC/MXC12J6E5-2026.12.16-1.map.gz",
+    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/46a5d86d8f96f46d1115050b2d3b61e8d9af45c0/TC/MXC12J6E5-2026.12.16-1.map.gz",
     "size": 10070170,
     "sha256": "6bed950a9929f8cdb84543ebf2fb87b8a1ed70fd10e44c57a2ed732966e73bfb"
    },
@@ -6636,7 +7530,7 @@
    "map": {
     "version": "2026.12.16-1",
     "file": "MXC12J9E8-2026.12.16-1.map.gz",
-    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/d0646d8d3b97ba417866e41efafdf0994f8b3525/TC/MXC12J9E8-2026.12.16-1.map.gz",
+    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/46a5d86d8f96f46d1115050b2d3b61e8d9af45c0/TC/MXC12J9E8-2026.12.16-1.map.gz",
     "size": 9835537,
     "sha256": "9502975c4bcd670becd5d079ab3e9b5599fd439ff5b0b1918a1adc1aa772799b"
    },
@@ -6954,7 +7848,7 @@
    "map": {
     "version": "2026.12.16-1",
     "file": "MXC16J9E8-2026.12.16-1.map.gz",
-    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/d0646d8d3b97ba417866e41efafdf0994f8b3525/TC16/MXC16J9E8-2026.12.16-1.map.gz",
+    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/46a5d86d8f96f46d1115050b2d3b61e8d9af45c0/TC16/MXC16J9E8-2026.12.16-1.map.gz",
     "size": 8315448,
     "sha256": "d9b6b6d20a95b29cfd73bce7ab2dffd0ffe32966f929f1349ae0f1f5f0514842"
    },
@@ -7253,7 +8147,7 @@
    "map": {
     "version": "2026.12.16-1",
     "file": "MXC09H3E8-2026.12.16-1.map.gz",
-    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/d0646d8d3b97ba417866e41efafdf0994f8b3525/TCH/MXC09H3E8-2026.12.16-1.map.gz",
+    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/46a5d86d8f96f46d1115050b2d3b61e8d9af45c0/TCH/MXC09H3E8-2026.12.16-1.map.gz",
     "size": 4064136,
     "sha256": "482c8dc4b4d623688aa515ad682e2c0201d260889463fd62c7000350ca09b3e0"
    },
@@ -7565,7 +8459,7 @@
    "map": {
     "version": "2026.12.16-1",
     "file": "MXC12H9E8-2026.12.16-1.map.gz",
-    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/d0646d8d3b97ba417866e41efafdf0994f8b3525/TCH/MXC12H9E8-2026.12.16-1.map.gz",
+    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/46a5d86d8f96f46d1115050b2d3b61e8d9af45c0/TCH/MXC12H9E8-2026.12.16-1.map.gz",
     "size": 5567785,
     "sha256": "9345aeefb30d89533954f72021d91b1815b18fc1804e9692562fb3eabb52eacb"
    },
@@ -7879,7 +8773,7 @@
    "map": {
     "version": "2026.12.16-1",
     "file": "UQ09HE8-2026.12.16-1.map.gz",
-    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/d0646d8d3b97ba417866e41efafdf0994f8b3525/TCHS/UQ09HE8-2026.12.16-1.map.gz",
+    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/46a5d86d8f96f46d1115050b2d3b61e8d9af45c0/TCHS/UQ09HE8-2026.12.16-1.map.gz",
     "size": 5780209,
     "sha256": "b013d83d3cee37bd3d99e6a9348a721e8c345f69d4bd6d451bc31957130bec28"
    },
@@ -8181,7 +9075,7 @@
    "map": {
     "version": "2026.12.16-1",
     "file": "UQ12HE8-2026.12.16-1.map.gz",
-    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/d0646d8d3b97ba417866e41efafdf0994f8b3525/TCHS/UQ12HE8-2026.12.16-1.map.gz",
+    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/46a5d86d8f96f46d1115050b2d3b61e8d9af45c0/TCHS/UQ12HE8-2026.12.16-1.map.gz",
     "size": 7813315,
     "sha256": "d59dc94267476f4a5af9bc4ca2ef0e48a42752278b8052049a005e40173b4137"
    },
@@ -8493,7 +9387,7 @@
    "map": {
     "version": "2026.12.16-1",
     "file": "UX09HE5-2026.12.16-1.map.gz",
-    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/d0646d8d3b97ba417866e41efafdf0994f8b3525/TCHS/UX09HE5-2026.12.16-1.map.gz",
+    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/46a5d86d8f96f46d1115050b2d3b61e8d9af45c0/TCHS/UX09HE5-2026.12.16-1.map.gz",
     "size": 5776622,
     "sha256": "c9a819ed2a9c9018ed8bede366781cf99890604b45ba9c7dfd8aa460f13bb599"
    },
@@ -8805,7 +9699,7 @@
    "map": {
     "version": "2026.12.16-1",
     "file": "UX09HE8-2026.12.16-1.map.gz",
-    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/d0646d8d3b97ba417866e41efafdf0994f8b3525/TCHS/UX09HE8-2026.12.16-1.map.gz",
+    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/46a5d86d8f96f46d1115050b2d3b61e8d9af45c0/TCHS/UX09HE8-2026.12.16-1.map.gz",
     "size": 5779841,
     "sha256": "0ed8949977dc73e4b281d2274a3419377904350d88aeff378eb9191c93a9c1eb"
    },
@@ -9107,7 +10001,7 @@
    "map": {
     "version": "2026.12.16-1",
     "file": "UX12HE5-2026.12.16-1.map.gz",
-    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/d0646d8d3b97ba417866e41efafdf0994f8b3525/TCHS/UX12HE5-2026.12.16-1.map.gz",
+    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/46a5d86d8f96f46d1115050b2d3b61e8d9af45c0/TCHS/UX12HE5-2026.12.16-1.map.gz",
     "size": 7754987,
     "sha256": "faf7e2e14f2eb77a98e97c4659f8112cb9c170e798a03e1bcca52884b04fc6bc"
    },
@@ -9429,7 +10323,7 @@
    "map": {
     "version": "2026.12.16-1",
     "file": "UX12HE8-2026.12.16-1.map.gz",
-    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/d0646d8d3b97ba417866e41efafdf0994f8b3525/TCHS/UX12HE8-2026.12.16-1.map.gz",
+    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/46a5d86d8f96f46d1115050b2d3b61e8d9af45c0/TCHS/UX12HE8-2026.12.16-1.map.gz",
     "size": 7813284,
     "sha256": "2038fd6b8960ef470bdd9dc0033b538fcda58d182a21afd46042c772b5e054cc"
    },
@@ -9731,7 +10625,7 @@
    "map": {
     "version": "2026.12.16-1",
     "file": "UQ16HE8-2026.12.16-1.map.gz",
-    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/d0646d8d3b97ba417866e41efafdf0994f8b3525/TCHS16/UQ16HE8-2026.12.16-1.map.gz",
+    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/46a5d86d8f96f46d1115050b2d3b61e8d9af45c0/TCHS16/UQ16HE8-2026.12.16-1.map.gz",
     "size": 6402738,
     "sha256": "e0131560cab891331bbee8f8f1ded94a5b8e017f5eb41016498bca0e3c7867a1"
    },
@@ -10029,7 +10923,7 @@
    "map": {
     "version": "2026.12.16-1",
     "file": "UX16HE8-2026.12.16-1.map.gz",
-    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/d0646d8d3b97ba417866e41efafdf0994f8b3525/TCHS16/UX16HE8-2026.12.16-1.map.gz",
+    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/46a5d86d8f96f46d1115050b2d3b61e8d9af45c0/TCHS16/UX16HE8-2026.12.16-1.map.gz",
     "size": 6402599,
     "sha256": "9697d1ed44526e620818ebc75daeda5dea5ed012a0041f1d783caf56d3cc2bef"
    },
@@ -10318,7 +11212,7 @@
    "map": {
     "version": "2026.12.16-1",
     "file": "UXZ09KE5-2026.12.16-1.map.gz",
-    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/d0646d8d3b97ba417866e41efafdf0994f8b3525/TCK/UXZ09KE5-2026.12.16-1.map.gz",
+    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/46a5d86d8f96f46d1115050b2d3b61e8d9af45c0/TCK/UXZ09KE5-2026.12.16-1.map.gz",
     "size": 8084674,
     "sha256": "bd80e5894463ea79aa285bef436bbaf24e331e87d2bb8a01985eca3af1b1f5fd"
    },
@@ -10620,7 +11514,7 @@
    "map": {
     "version": "2026.12.16-1",
     "file": "UXZ09KE8-2026.12.16-1.map.gz",
-    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/d0646d8d3b97ba417866e41efafdf0994f8b3525/TCK/UXZ09KE8-2026.12.16-1.map.gz",
+    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/46a5d86d8f96f46d1115050b2d3b61e8d9af45c0/TCK/UXZ09KE8-2026.12.16-1.map.gz",
     "size": 8087873,
     "sha256": "f92552316609016f384b1d17801c69b777e47bddfb2839edb3512c8283131d92"
    },
@@ -10922,7 +11816,7 @@
    "map": {
     "version": "2026.12.16-1",
     "file": "UXZ12KE5-2026.12.16-1.map.gz",
-    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/d0646d8d3b97ba417866e41efafdf0994f8b3525/TCK/UXZ12KE5-2026.12.16-1.map.gz",
+    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/46a5d86d8f96f46d1115050b2d3b61e8d9af45c0/TCK/UXZ12KE5-2026.12.16-1.map.gz",
     "size": 10979750,
     "sha256": "00b11dc27bdfa86c586d9035ba596d6f76a6cb4b1ad4b2a7268f76cfc256ad8f"
    },
@@ -11224,7 +12118,7 @@
    "map": {
     "version": "2026.12.16-1",
     "file": "UXZ12KE8-2026.12.16-1.map.gz",
-    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/d0646d8d3b97ba417866e41efafdf0994f8b3525/TCK/UXZ12KE8-2026.12.16-1.map.gz",
+    "url": "https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/46a5d86d8f96f46d1115050b2d3b61e8d9af45c0/TCK/UXZ12KE8-2026.12.16-1.map.gz",
     "size": 10943246,
     "sha256": "02b2df7825156d9803a880068d6306815579594b434b3fe327b9f6640d588ec5"
    },
