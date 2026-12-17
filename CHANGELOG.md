@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Fixed
+
+- **Panel translations:** the last English labels in Dutch and German: *DHW* on the tank, *now* in the graphs, the flow-return *spread*, the *PLAN* stamp, *VAT* in the settings and the defrost tooltip.
+
 ## [2026.12.0b3] - 2026-12-17
 
 The panel in Dutch and German. Updating from 2026.12.0b2 needs no other steps; after updating, reload the panel (Ctrl+F5) once.

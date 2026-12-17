@@ -76,7 +76,7 @@ def texts(src: str | None = None) -> list[str]:
         t = _unescape(m.group(1)).strip()
         if t and is_text(t) and not _CLASS_AT.search(body[max(0, m.start() - 14):m.start()]):
             out.add(t)
-    for m in re.finditer(r"\b(?:[TL]|waterLabel)\(" + _LIT.pattern + r"\s*[),]", body):    # T('open'), L('steps'): marked as text
+    for m in re.finditer(r"(?:\b(?:[TL]|waterLabel|fillText)\(|\b(?:text|name):\s*)" + _LIT.pattern + r"\s*[),}]", body):    # T('open'), L('steps'), sv(... text: 'DHW'): marked as text
         t = _unescape(m.group(1)).strip()
         if t and re.search(r"[A-Za-z]{2,}", t) and not (re.match(r"^[a-z0-9\-]+( [a-z0-9\-]+)*$", t) and "-" in t):
             out.add(t)

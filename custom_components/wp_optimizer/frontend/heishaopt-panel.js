@@ -482,7 +482,7 @@
       if (xn >= left && xn <= left + width) {
         ctx.strokeStyle = th.text; ctx.lineWidth = 1 * dpr; ctx.setLineDash([3 * dpr, 3 * dpr]);
         ctx.beginPath(); ctx.moveTo(xn, top); ctx.lineTo(xn, top + height); ctx.stroke(); ctx.setLineDash([]);
-        ctx.fillStyle = th.text; ctx.font = (10 * dpr) + 'px ' + th.font; ctx.fillText('now', xn + 3 * dpr, top + 10 * dpr);
+        ctx.fillStyle = th.text; ctx.font = (10 * dpr) + 'px ' + th.font; ctx.fillText(T('now'), xn + 3 * dpr, top + 10 * dpr);
       }
       ctx.restore();
     }
@@ -1702,7 +1702,7 @@
   function hybridText(p) {
     const src = T(SRC.name), b = p.st(p.E('second_heat_source')) || {}, a = b.attributes || {}, pc = p.attr('plan_cost');
     const shadow = (p.st(p.Ed('mode', 'select')) || {}).state === 'shadow';
-    let s = '**' + src + ' ' + (shadow ? T('recommendation (shadow mode)') : 'now') + ':** ';
+    let s = '**' + src + ' ' + (shadow ? T('recommendation (shadow mode)') : T('now')) + ':** ';
     if (b.state === 'on') s += (I18N.lang === 'de' ? src : src.toLowerCase()) + T(' heat is planned for this interval') + (a.water_temperature != null ? T(', water ') + a.water_temperature + ' °C' : '') + (a.heat_kw != null ? ', ' + a.heat_kw + ' kW' : '') + (a.next_change ? T(', until ') + tf(isoS(a.next_change), 'hm') : '') + '.';
     else if (b.state === 'off') s += T('no') + ' ' + (I18N.lang === 'de' ? src : src.toLowerCase()) + T(' heat is planned for this interval') + ((p.st(p.Ed('hybrid_available', 'switch')) || {}).state === 'off' ? T(' (the source is marked not available now)') : '') + (a.next_change ? T('; next planned at') + ' ' + tf(isoS(a.next_change), 'hm') : T('; none in the rest of the plan')) + '.';
     else s += T('no current recommendation: ') + (a.reason || T('no valid plan yet (check the plan and fit status)')) + '.';
@@ -2398,7 +2398,7 @@
         tip: (f) => ({ v: f.cop == null ? '–' : fx(f.cop, 2), src: f.kind === 'plan' ? T('Planned heat ÷ planned electricity.') : T('Heat ÷ electricity, measured') + (f.kind === 'now' ? T(' now (the COP now sensor is the 15-minute mean).') : T(', the hourly means.')) }) });
       // a defrost, the one state the drawing does not show by itself: a label at the outdoor coil while it runs
       { const dt = sv('text', { x: O(116, 74)[0], y: O(0, 74)[1], class: 'ef-lab', 'text-anchor': 'middle', text: L('Defrost') }), dg = sv('g', { class: 'ef-b ef-k-defrost' }, dt);
-        lay.labels.append(tipOn(dg, 'defrost', () => ({ v: L('now'), src: 'HeishaMon: the unit is defrosting the outdoor coil (heat from the water melts the frost).' })));
+        lay.labels.append(tipOn(dg, 'defrost', () => ({ v: L('now'), src: T('HeishaMon: the unit is defrosting the outdoor coil (heat from the water melts the frost).') })));
         ups.push((f) => { dg.style.display = f.defrost ? '' : 'none'; }); }
       if (p.st(p.S('fan_speed'))) box(...O(0, 252), 'Fan', 'fan', (f) => f.fan == null ? '–' : fx(f.fan, 0) + ' rpm', { show: (f) => f.kind === 'now' });
       const hpU = ((p.st(p.S('high_pressure')) || {}).attributes || {}).unit_of_measurement || '', hpTxt = (f) => f.hp == null ? '' : fx(f.hp, 1) + (hpU ? ' ' + hpU : '');
@@ -2446,7 +2446,7 @@
       const pmp = sv('g', { class: 'ef-part' }, sv('circle', { cx: pumpAt[0], cy: pumpAt[1], r: 12 }), sv('path', { d: 'M' + (pumpAt[0] + 4) + ' ' + (pumpAt[1] - 6) + ' L' + (pumpAt[0] - 4) + ' ' + pumpAt[1] + ' L' + (pumpAt[0] + 4) + ' ' + (pumpAt[1] + 6), class: 'ln' }));
       P.append(tipOn(pmp, 'lpm', (f) => ({ v: fmtU(f.lpm, 'l/min'), src: 'The circulation pump.' })));
       const wsrc = (f, what) => f.kind === 'plan' ? T('Planned.') : (f.kind === 'measured' ? T('The hourly mean of ') : T('Measured now: ')) + (W() ? T('the heat meter\'s ') + what : p.waterLabel(what).toLowerCase()) + '.';
-      box(...bxFlow, W() ? T('Flow (meter)') : T('Flow'), 'flow', (f) => fmtU(f.flow, '°C'), { sub: (f) => f.flow != null && f.ret != null ? 'spread ' + fx(f.flow - f.ret, 1) + ' K' : '', swatch: C.heat,
+      box(...bxFlow, W() ? T('Flow (meter)') : T('Flow'), 'flow', (f) => fmtU(f.flow, '°C'), { sub: (f) => f.flow != null && f.ret != null ? T('spread') + ' ' + fx(f.flow - f.ret, 1) + ' K' : '', swatch: C.heat,
         tip: (f) => ({ v: fmtU(f.flow, '°C'), src: wsrc(f, 'flow temperature') + (f.flow != null && f.ret != null ? T(' Spread (flow − return): ') + fx(f.flow - f.ret, 1) + ' K.' : '') }) });
       box(...bxRet, W() ? T('Return (meter)') : T('Return'), 'ret', (f) => fmtU(f.ret, '°C'), { swatch: C.air, tip: (f) => ({ v: fmtU(f.ret, '°C'), src: wsrc(f, 'return temperature') }) });
       box(...bxLpm, W() ? T('Flow rate (meter)') : T('Pump flow'), 'lpm', (f) => fmtU(f.lpm, 'l/min'), { tip: (f) => ({ v: fmtU(f.lpm, 'l/min'), src: f.kind === 'plan' ? T('The flow the pump steering is expected to set.') : wsrc(f, 'flow rate') }) });
@@ -2553,7 +2553,7 @@
       // a "planned" stamp on the drawing
       const stamp = sv('text', { x: G.W - 8, y: 18, class: 'ef-stamp', 'text-anchor': 'end' });
       lay.labels.append(stamp);
-      ups.push((f) => { stamp.textContent = T(f.kind === 'plan' ? 'PLAN' : f.kind === 'measured' ? T('MEASURED · HOURLY MEAN') : ''); stamp.setAttribute('fill', f.kind === 'plan' ? PAL.plan : th.text); });
+      ups.push((f) => { stamp.textContent = (f.kind === 'plan' ? T('PLAN') : f.kind === 'measured' ? T('MEASURED · HOURLY MEAN') : ''); stamp.setAttribute('fill', f.kind === 'plan' ? PAL.plan : th.text); });
       this.$svg.replaceChildren(svg);
     }
   }
