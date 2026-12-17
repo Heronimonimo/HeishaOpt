@@ -548,7 +548,7 @@ class LiveControl(Part):
             self._lpm_heating = pump
         if measured:
             self.water_x = max(0.0, water_reading(p, outlet, inlet, heat) - room)
-        elif self.water_x is not None and self._water_ts is not None:
+        elif self.water_x is not None and self._water_ts is not None and now > self._water_ts:   # (no time: no step)
             q_in = 0.0 if (self.dhw_now or heat is None or heat < 0) else heat
             self.water_x = water_step(p, self.water_x, q_in, max(0.0, now - self._water_ts) / 3600)[0]
         self._water_ts = now
