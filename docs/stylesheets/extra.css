@@ -14,3 +14,31 @@
 /* the unit model page: display formulas (MathML, tools/docs_hooks.py) scroll on narrow screens */
 .md-typeset .unit-math { overflow-x: auto; overflow-y: hidden; padding: 0.2em 0; }
 .md-typeset .unit-chart { width: 100%; }
+
+/* The schematics (docs/images/diagrams/*.svg, included inline with --8<--): Material's own text and line colours, so
+   they follow the light/dark toggle; the quantities in the panel's colours (Okabe-Ito, as the Energy flows card). */
+.md-typeset .hd { display: block; width: 100%; margin: 1.2em 0; }
+.md-typeset .hd svg { display: block; width: 100%; height: auto; max-width: 760px; margin: 0 auto;
+  font-family: var(--md-text-font-family, system-ui), system-ui, sans-serif; }
+.hd .bg { fill: var(--md-code-bg-color); }
+.hd .box { fill: var(--md-default-bg-color); stroke: var(--md-default-fg-color--lighter); stroke-width: 1.2; }
+.hd .box.opt { stroke-dasharray: 5 4; }
+.hd .box.me { stroke: var(--md-primary-fg-color); stroke-width: 2.4; }
+.hd .area { fill: none; stroke: var(--md-default-fg-color--lighter); stroke-width: 1.2; stroke-dasharray: 6 5; }
+.hd .t { fill: var(--md-default-fg-color); font-size: 15px; font-weight: 700; }
+.hd .l { fill: var(--md-default-fg-color); font-size: 13px; font-weight: 600; }
+.hd .s { fill: var(--md-default-fg-color--light); font-size: 11.5px; }
+.hd .ln { fill: none; stroke: var(--md-default-fg-color--light); stroke-width: 1.5; }
+.hd .dash { stroke-dasharray: 5 4; }
+.hd .ah { fill: var(--md-default-fg-color--light); }
+.hd .ax { stroke: var(--md-default-fg-color--lighter); stroke-width: 1; }
+.hd .grid { stroke: var(--md-default-fg-color--lightest); stroke-width: 1; }
+.hd .st { fill: none; stroke: var(--c); }
+.hd .fi { fill: var(--c); }
+.hd .band { fill: var(--c); fill-opacity: .22; stroke: none; }
+.hd .c-air, .hd .c-wind { --c: #56B4E9; } .hd .c-heat, .hd .c-hard { --c: #E69F00; } .hd .c-sun { --c: #d8c600; }
+.hd .c-comfort { --c: #009E73; } .hd .c-plan, .hd .c-trans { --c: #0072B2; } .hd .c-hyb { --c: #D55E00; }
+.hd .c-int { --c: #8c564b; } .hd .c-elec, .hd .c-store { --c: #4a4944; }
+[data-md-color-scheme="slate"] .hd .c-plan, [data-md-color-scheme="slate"] .hd .c-trans { --c: #3a9ce0; }
+[data-md-color-scheme="slate"] .hd .c-int { --c: #b07a5a; } [data-md-color-scheme="slate"] .hd .c-sun { --c: #F0E442; }
+[data-md-color-scheme="slate"] .hd .c-elec, [data-md-color-scheme="slate"] .hd .c-store { --c: #e0dfd9; }

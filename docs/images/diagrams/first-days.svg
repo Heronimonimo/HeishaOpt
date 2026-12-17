@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" role="img" aria-labelledby="first-days-t first-days-d">
+<title id="first-days-t">Your first days with HeishaOpt</title>
+<desc id="first-days-d">A timeline: setup; within minutes the unit map, a first fit that is shown but not applied, and the first plan; daily fits when the next day's prices come; a few days in shadow mode to check the plans; the checklist; mode on; then install the fallback rules on HeishaMon. Going back: steering items off, then shadow or off, then your own heating curve.</desc>
+<rect class="bg" width="760" height="300" rx="10"/>
+<g class="c-store"><rect class="band" x="40" y="112" width="560" height="22" rx="4"/></g>
+<g class="c-plan"><rect class="band" x="600" y="112" width="140" height="22" rx="4"/></g>
+<text class="s" x="48.0" y="150.0" text-anchor="start">shadow: plans, sends nothing</text>
+<text class="s" x="608.0" y="150.0" text-anchor="start">on: steers</text>
+<circle class="box me" cx="70" cy="123" r="7"/>
+<text class="l" x="70.0" y="96.0" text-anchor="middle">Setup</text>
+<text class="s" x="70.0" y="176.0" text-anchor="middle">Add integration</text>
+<text class="s" x="70.0" y="191.0" text-anchor="middle">→ HeishaOpt</text>
+<circle class="box me" cx="195" cy="123" r="7"/>
+<text class="l" x="195.0" y="96.0" text-anchor="middle">Minutes</text>
+<text class="s" x="195.0" y="176.0" text-anchor="middle">unit map, first plan;</text>
+<text class="s" x="195.0" y="191.0" text-anchor="middle">first fit shown,</text>
+<text class="s" x="195.0" y="206.0" text-anchor="middle">not applied</text>
+<circle class="box me" cx="320" cy="123" r="7"/>
+<text class="l" x="320.0" y="96.0" text-anchor="middle">Every day</text>
+<text class="s" x="320.0" y="176.0" text-anchor="middle">a new fit when</text>
+<text class="s" x="320.0" y="191.0" text-anchor="middle">tomorrow's prices</text>
+<text class="s" x="320.0" y="206.0" text-anchor="middle">come in</text>
+<circle class="box me" cx="445" cy="123" r="7"/>
+<text class="l" x="445.0" y="96.0" text-anchor="middle">A few days</text>
+<text class="s" x="445.0" y="176.0" text-anchor="middle">check the plan,</text>
+<text class="s" x="445.0" y="191.0" text-anchor="middle">the water targets</text>
+<text class="s" x="445.0" y="206.0" text-anchor="middle">and the fit</text>
+<circle class="box me" cx="570" cy="123" r="7"/>
+<text class="l" x="570.0" y="96.0" text-anchor="middle">Mode on</text>
+<text class="s" x="570.0" y="176.0" text-anchor="middle">after the</text>
+<text class="s" x="570.0" y="191.0" text-anchor="middle">checklist</text>
+<circle class="box me" cx="695" cy="123" r="7"/>
+<text class="l" x="695.0" y="96.0" text-anchor="middle">Rules</text>
+<text class="s" x="695.0" y="176.0" text-anchor="middle">install the</text>
+<text class="s" x="695.0" y="191.0" text-anchor="middle">fallback rules</text>
+<text class="s" x="695.0" y="206.0" text-anchor="middle">on HeishaMon</text>
+<text class="s" x="20.0" y="40.0" text-anchor="start">Day 0</text>
+<text class="s" x="740.0" y="40.0" text-anchor="end">after a few days</text>
+<g><path class="ln" d="M40.0,52.0 L740.0,52.0" stroke-width="1.6" fill="none"/>
+<path class="ah" d="M740.0,52.0 L730.4,56.8 L730.4,47.2 Z"/>
+</g>
+<g><path class="ln dash" d="M695.0,228.0 L695.0,262.0 L445.0,262.0 L445.0,234.0" stroke-width="1.6" fill="none"/>
+<path class="ah" d="M445.0,234.0 L449.8,243.6 L440.2,243.6 Z"/>
+</g>
+<text class="s" x="570.0" y="284.0" text-anchor="middle">Going back: steering items off → shadow or off → your own curve</text>
+</svg>

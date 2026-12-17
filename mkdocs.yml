@@ -71,6 +71,10 @@ markdown_extensions:
   - pymdownx.superfences
   - pymdownx.highlight
   - pymdownx.inlinehilite
+  # the schematics: docs/images/diagrams/*.svg included inline (--8<--), so they follow the site's light/dark toggle
+  - pymdownx.snippets:
+      base_path: [!relative $config_dir/docs]
+      check_paths: true
   - mdx_truly_sane_lists:
       nested_indent: 2
 
@@ -118,6 +122,7 @@ nav:
   - Troubleshooting: troubleshooting.md
   - Reference:
       - Development: development.md
+      - Settings placement record: settings-placement-record.md
       - Module map: modules.md
       - Architecture decisions:
           - "0001 Integration and model build split": adr/0001-integration-and-model-build-split.md

@@ -10,6 +10,10 @@ HeishaOpt's rules run on HeishaMon itself (its rules engine), so that the safety
 - the **defrost guard**, needed for the expert alternative-sensor boost: it forces a defrost at the real outdoor
   temperature behind the lowered reading.
 
+<figure class="hd">
+--8<-- "images/diagrams/safety-net.svg"
+</figure>
+
 HeishaOpt fills them in with your own values; this page explains what you paste and how HeishaOpt delivers and checks
 them.
 

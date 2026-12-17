@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 220" role="img" aria-labelledby="model-support-t model-support-d">
+<title id="model-support-t">What HeishaOpt does with your Model</title>
+<desc id="model-support-d">Does HeishaOpt have a unit map for your Model? No: it installs but makes no plan. Yes: are its frequency limits verified? No: it plans in shadow mode, and a frequency report from the panel helps. Yes: the Model is Steerable and mode on is available.</desc>
+<rect class="bg" width="760" height="220" rx="10"/>
+<rect class="box" x="20" y="50" width="130" height="55" rx="8"/>
+<text class="l" x="85.0" y="73.5" text-anchor="middle">Your Model</text>
+<text class="s" x="85.0" y="90.5" text-anchor="middle">from HeishaMon</text>
+<rect class="box" x="195" y="50" width="160" height="55" rx="8"/>
+<text class="l" x="275.0" y="73.5" text-anchor="middle">Unit map?</text>
+<text class="s" x="275.0" y="90.5" text-anchor="middle">the heat pump's numbers</text>
+<rect class="box" x="400" y="50" width="160" height="55" rx="8"/>
+<text class="l" x="480.0" y="73.5" text-anchor="middle">Limits verified?</text>
+<text class="s" x="480.0" y="90.5" text-anchor="middle">min. and max. frequency</text>
+<rect class="box me" x="605" y="50" width="135" height="55" rx="8"/>
+<text class="l" x="672.5" y="73.5" text-anchor="middle">Steers</text>
+<text class="s" x="672.5" y="90.5" text-anchor="middle">mode on available</text>
+<g><path class="ln" d="M150.0,77.0 L195.0,77.0" stroke-width="1.6" fill="none"/>
+<path class="ah" d="M195.0,77.0 L185.4,81.8 L185.4,72.2 Z"/>
+</g>
+<g><path class="ln" d="M355.0,77.0 L400.0,77.0" stroke-width="1.6" fill="none"/>
+<path class="ah" d="M400.0,77.0 L390.4,81.8 L390.4,72.2 Z"/>
+</g>
+<text class="s" x="377.0" y="70.0" text-anchor="middle">yes</text>
+<g><path class="ln" d="M560.0,77.0 L605.0,77.0" stroke-width="1.6" fill="none"/>
+<path class="ah" d="M605.0,77.0 L595.4,81.8 L595.4,72.2 Z"/>
+</g>
+<text class="s" x="582.0" y="70.0" text-anchor="middle">yes</text>
+<rect class="box opt" x="195" y="150" width="160" height="55" rx="8"/>
+<text class="l" x="275.0" y="173.5" text-anchor="middle">Installs, no plan</text>
+<text class="s" x="275.0" y="190.5" text-anchor="middle">help: Model report</text>
+<rect class="box" x="400" y="150" width="160" height="55" rx="8"/>
+<text class="l" x="480.0" y="173.5" text-anchor="middle">Plans in shadow</text>
+<text class="s" x="480.0" y="190.5" text-anchor="middle">help: frequency report</text>
+<g><path class="ln" d="M275.0,105.0 L275.0,150.0" stroke-width="1.6" fill="none"/>
+<path class="ah" d="M275.0,150.0 L270.2,140.4 L279.8,140.4 Z"/>
+</g>
+<text class="s" x="282.0" y="132.0" text-anchor="start">no</text>
+<g><path class="ln" d="M480.0,105.0 L480.0,150.0" stroke-width="1.6" fill="none"/>
+<path class="ah" d="M480.0,150.0 L475.2,140.4 L484.8,140.4 Z"/>
+</g>
+<text class="s" x="487.0" y="132.0" text-anchor="start">no</text>
+<text class="s" x="672.0" y="128.0" text-anchor="middle">J monobloc</text>
+<text class="s" x="672.0" y="143.0" text-anchor="middle">L Series</text>
+</svg>
