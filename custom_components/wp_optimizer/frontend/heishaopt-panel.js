@@ -1153,10 +1153,11 @@
       // the box shows only for a Model that is not supported; the link exists once the history holds enough whole
       // running hours (support_panel: url None below min_hours, or while the sensors are missing or the read failed)
       if (s.url) btns.push(h('a', { class: 'chipbtn', href: s.url, target: '_blank', rel: 'noopener', title: 'Opens a prefilled GitHub issue; you review and submit it yourself', onclick: () => setTimeout(() => hide(90), 500) }, 'Share frequency data'));
+      if (s.yaml) btns.push(copyReportBtn(this, s.yaml));
       btns.push(h('button', { class: 'chipbtn', onclick: () => hide(30) }, 'Not now'));
       return h('div', { class: 'banner info support' }, h('ha-icon', { icon: 'mdi:sine-wave' }),
         h('div', {}, h('span', { html: md(t) }), status ? h('div', { class: 'note', html: md(status) }) : null,
-          h('div', { class: 'chips', style: 'margin-top:8px' }, ...btns)));
+          h('div', { class: 'chips', style: 'margin-top:8px' }, ...btns), s.yaml ? reportBox(s.yaml) : null));
     }
 
     // ---- the (i) tooltip: hover on a desktop, a tap pins it (a phone), focus and Enter from the keyboard; Escape, a tap
@@ -1568,6 +1569,18 @@
   // and submits; only aggregates and local accuracy numbers, never raw data or a location)
   const REPO = 'https://github.com/Heronimonimo/HeishaOpt';
   const DOCS = 'https://heronimonimo.github.io/HeishaOpt/';      // the documentation site (the docs are not on main)
+  // The frequency report as text (support_panel yaml): to paste into the GitHub form when the prefilled link does not
+  // open (a blocked pop-up, a long link) or into a forum post; the same block the link prefills.
+  const reportText = (y) => '```yaml\n' + y + '```';
+  function copyReportBtn(p, y) {
+    return h('button', { class: 'chipbtn', title: T('Copies the report to paste into the Frequency report form on GitHub (or a forum post)'),
+      onclick: () => { if (navigator.clipboard) navigator.clipboard.writeText(reportText(y)).then(() => p.toast(T('Report copied')), () => {}); } }, 'Copy report');
+  }
+  function reportBox(y) {
+    const ta = h('textarea', { readonly: true, rows: 8, style: 'width:100%;font-family:monospace;font-size:12px', onfocus: (e) => e.target.select() });
+    ta.value = reportText(y);
+    return h('details', { class: 'sub freq-report', style: 'margin-top:8px' }, h('summary', {}, 'Show the report'), ta);
+  }
   function buildContribute(p) {
     const pg = p.$pages.contribute, link = (href, label, title) => h('a', { class: 'chipbtn', href, target: '_blank', rel: 'noopener', title: title || '' }, label);
     const card = (title, text, ...btns) => h('div', { class: 'card' }, h('h3', {}, title), typeof text === 'function' ? p.text(text, 'note') : h('div', { class: 'note', html: md(text) }), h('div', { class: 'chips', style: 'margin-top:8px' }, ...btns));
@@ -1575,10 +1588,14 @@
     const rep = h('a', { class: 'chipbtn', target: '_blank', rel: 'noopener', title: 'Opens a prefilled GitHub issue (Model report) with only the local accuracy numbers, the Model and the HeishaOpt version; you review and submit it yourself' }, 'Report model accuracy');
     p.blocks.push({ update: () => { const x = p.ws.model_report; if (x && x.url) rep.href = x.url; else rep.removeAttribute('href'); rep.classList.toggle('hide', !(x && x.url)); } });
     const freq = h('a', { class: 'chipbtn', target: '_blank', rel: 'noopener', title: 'The lowest and highest hourly compressor frequency per 1 °C of your unit’s outdoor reading' }, 'Share frequency data');
-    p.blocks.push({ update: () => { const x = p.ws.support; freq.href = x && x.url ? x.url : REPO + '/issues/new?template=frequency_report.yml'; } });
+    const freqExtra = h('div', {});
+    let freqYaml = null;
+    p.blocks.push({ update: () => { const x = p.ws.support; freq.href = x && x.url ? x.url : REPO + '/issues/new?template=frequency_report.yml';
+      const y = x && x.yaml || null;
+      if (y !== freqYaml) { freqYaml = y; freqExtra.replaceChildren(...(y ? [copyReportBtn(p, y), reportBox(y)] : [])); } } });
     pg.append(h('div', { class: 'grid2' },
       card('Your Model: model accuracy', () => md(T('The Model and how well HeishaOpt knows it') + (supportBadge(p) || T(': not known yet')) + T('. A report of your local accuracy helps it become *verified by users*.')), rep),
-      card('Frequency limits', 'Your history holds the lowest and highest compressor frequency your unit runs at each outdoor temperature. Sharing them lets HeishaOpt steer your Model (or check its limits).', freq),
+      card('Frequency limits', 'Your history holds the lowest and highest compressor frequency your unit runs at each outdoor temperature. Sharing them lets HeishaOpt steer your Model (or check its limits). The link opens a prefilled GitHub issue; if it does not, copy the report and paste it into the form.', freq, freqExtra),
       card('Hardware data', 'A correction of a value in the hardware files (with its source): the *Hardware data* issue form. Frequency limits go through *Share frequency data* above.',
         link(REPO + '/issues/new?template=hardware_data.yml', 'Hardware data form')),
       card('A Model that is not supported yet', 'The list of HeishaMon Models and what is known about each. A Model gets supported once its unit map can be built from public data and its frequency limits are known: share your frequency data above and ask for it.',

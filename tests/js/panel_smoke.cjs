@@ -401,9 +401,11 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   p.renderBanners(); await sleep(50);
   let supb = root.querySelector('.banner.support');
   check(supb && /does not support WH-SXC09H3E5 yet/.test(supb.textContent) && /12 of 50 whole running hours/.test(supb.textContent) && !shareBtn(), 'unsupported Model: the box names the unit, no Share button below min_hours');
-  p.ws.support = Object.assign({}, p.ws.support, { hours: 400, bins: 30, url: 'https://github.com/Heronimonimo/HeishaOpt/issues/new?template=frequency_report.yml&labels=frequency-report&title=Frequency+report%3A+WH-SXC09H3E5&report=%60%60%60yaml' });
+  p.ws.support = Object.assign({}, p.ws.support, { hours: 400, bins: 30, url: 'https://github.com/Heronimonimo/HeishaOpt/issues/new?template=frequency_report.yml&labels=frequency-report&title=Frequency+report%3A+WH-SXC09H3E5&report=%60%60%60yaml', yaml: 'heishaopt_frequency_report: 1\nmodel: null\n' });
   p.renderBanners(); await sleep(50);
   check(shareBtn() && /issues\/new\?template=frequency_report\.yml/.test(shareBtn().href) && !/Not enough history/.test(root.querySelector('.banner.support').textContent), 'unsupported Model: Share frequency data opens the prefilled issue');
+  supb = root.querySelector('.banner.support');
+  check([...supb.querySelectorAll('button.chipbtn')].some((b) => b.textContent === 'Copy report') && /```yaml\nheishaopt_frequency_report: 1/.test((supb.querySelector('.freq-report textarea') || {}).value || ''), 'unsupported Model: Copy report and the report text to paste');
   p.ws.support = null; p.renderBanners(); await sleep(50);
   check(!root.querySelector('.banner.support'), 'supported Model: no support box');
   // the first days' notice (ha/panel.py notices): a calm info banner with the First days link; Hide keeps it away here
