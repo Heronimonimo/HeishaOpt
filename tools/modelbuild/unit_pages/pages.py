@@ -65,7 +65,7 @@ def _cell(v) -> str:
 
 def table(rows: list[dict], cols: list[tuple]) -> str:
     """A Markdown table: cols [(key, header, digits or a formatter)]."""
-    out = ['| ' + ' | '.join(h for _k, h, _d in cols) + ' |',
+    out = ['| ' + ' | '.join(_cell(h) for _k, h, _d in cols) + ' |',
            '|' + '|'.join('---:' if isinstance(d, int) else '---' for _k, _h, d in cols) + '|']
     for r in rows:
         out.append('| ' + ' | '.join(_cell(d(r) if callable(d) else _f(r.get(k), d)) for k, _h, d in cols) + ' |')

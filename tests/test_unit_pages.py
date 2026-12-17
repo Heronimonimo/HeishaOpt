@@ -80,4 +80,13 @@ html = H.on_page_content('<p><span class="arithmatex">\\(a_1 &lt; \\frac{b}{c}\\
                          '<div class="arithmatex">\\[\\eta = e_0\\]</div>', None, None, None)
 assert '<math' in html and 'display="block"' in html and 'arithmatex' not in html, html
 
+# tables: a | in a header or a cell (|ΔCOP|) is escaped, so every row keeps the header's column count
+t = P.table([{'a': 1.5, 'b': 'x|y'}], [('a', 'max |ΔCOP|', 1), ('b', 'Note', None)]).splitlines()
+assert all(len(re.split(r'(?<!\\)\|', ln)) == 4 for ln in t), t
+for f in files:
+    if f.endswith('.md'):
+        for ln in open(os.path.join(OUT, f), encoding='utf-8').read().splitlines():
+            if ln.startswith('|'):
+                assert '|ΔCOP|' not in ln and '|Δheat|' not in ln, (f, ln[:80])
+
 print(f'unit pages ok ({len(files) - 1} pages, {links} links checked, generated in {dt:.1f} s)')
