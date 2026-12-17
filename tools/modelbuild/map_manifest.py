@@ -81,7 +81,8 @@ def _standby(m: dict) -> dict | None:
         if s.get("kind") == "keymark" and s.get("p_sb_w") is not None:
             return {k[:-2] + "_kw": round(float(s[k]) / 1000.0, 4) for k in ("p_sb_w", "p_to_w", "p_off_w", "p_ck_w")
                     if s.get(k) is not None}
-    return None
+    sb = core.load_module("hardware_config").value(m.get("standby_power_w"))   # a stand-in (ADR-0010 amendment)
+    return {"p_sb_kw": round(float(sb) / 1000.0, 4)} if isinstance(sb, (int, float)) and sb > 0 else None
 
 
 def _pump(m: dict) -> dict | None:

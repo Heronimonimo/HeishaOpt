@@ -1,0 +1,36 @@
+# Round MAPS10 (17 Dec 2026, owner: "Yes, go ahead" with the H monobloc maps): unit maps 2026.12.17-1, format 2, for the
+# H generation monobloc 5/7/9 kW (WH-MDC05/07/09H3E5), each from its Series' R1/B set (H, H5: fitted 17 Dec 2026 on the
+# tested EN 14511 points and the Panasonic tables, ADR-0010 amendment), with the limits R1/B resolves (proposal minimum,
+# fitted maximum). The other 36 Models keep their 2026.12.16-1 maps.
+# BUILD ONLY: publishing is a separate run (publish_run) after the owner's review.
+round: "MAPS10"
+props: "coolprop"
+note: "MAPS10 (17 Dec 2026): maps 2026.12.17-1 (format 2) for the H monobloc 5/7/9 kW of Fit round R1/B, built, not published."
+series: "H"
+rows: 0
+outer: 1
+jobs:
+  - name: "MAPS10-MDC05H3E5"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/rounds/R1/params/B/H5.json --models MDC05H3E5 --map-version 2026.12.17-1"
+    extra: ""
+  - name: "MAPS10-MDC07H3E5"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/rounds/R1/params/B/H.json --models MDC07H3E5 --map-version 2026.12.17-1"
+    extra: ""
+  - name: "MAPS10-MDC09H3E5"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/rounds/R1/params/B/H.json --models MDC09H3E5 --map-version 2026.12.17-1"
+    extra: ""

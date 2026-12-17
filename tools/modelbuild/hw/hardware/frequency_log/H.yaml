@@ -3,7 +3,10 @@
 # verified yet; a Verified limit lives in the Model file). Research rounds append.
 
 series: "H"
-rounds: []
+rounds:
+  - id: "FR2"
+    date: "2026-12-17"
+    note: "research round FR2 (17 Dec 2026): H monobloc and K splits, the maximum frequency above all; H readings are search snippets only (haustechnikdialog.de 403, Tweakers not readable), K two verified (HeishaMon issue 370); the owner kept the fitted maxima for the H (17 Dec 2026)"
 proposals:
   - model: "MDC07H3E5"
     date: "2026-12-11"
@@ -153,4 +156,172 @@ proposals:
         source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
         confidence: "low"
         note: "maximum not known yet (learned at runtime; contributions welcome)"
-readings: []
+readings:
+  - model: "MDC07H3E5"
+    size_kw: 7
+    kind: "run"
+    hz: 26
+    outdoor_c: null
+    water_c: null
+    source: "https://www.haustechnikdialog.de/Forum/t/272481/WH-MDC07H3E5-Lautstaerke-Laerm-Schallschutz-Abtauen-Vereisung"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR2"
+    summary: "H7 set to a low output point via HeishaMon: compressor 26 Hz, about 600-644 W electrical, about 3 kW thermal, ~13 l/min."
+  - model: "MDC07H3E5"
+    size_kw: 7
+    kind: "quiet"
+    hz: 30
+    outdoor_c: null
+    water_c: 52
+    source: "https://www.haustechnikdialog.de/Forum/t/265100/WH-MDC07H3E5-laeuft-bei-50-C-mit-COP-0-4"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR2"
+    summary: "In quiet mode 1 the MDC07H3E5 ran at 30 Hz with flow 52 / return 51 C and a COP of about 0.6 (value seen running, not a stated cap)."
+  - model: "MDC09H3E5"
+    size_kw: 9
+    kind: "run"
+    hz: 83
+    outdoor_c: -8.5
+    water_c: null
+    source: "https://www.haustechnikdialog.de/Forum/t/214798/Altbau-DHH-aus-den-80igern-umgeruestet-auf-9kW-H-Geisha"
+    who: null
+    date: "2019"
+    status: "snippet"
+    round: "FR2"
+    summary: "New 9 kW H-Geisha owner: at -8 to -9 C the compressor sometimes runs at 83 Hz; 85 Hz is described as about as loud as 60 Hz used to be."
+  - model: "MDC09H3E5"
+    size_kw: 9
+    kind: "run"
+    hz: 66
+    outdoor_c: null
+    water_c: 13
+    source: "https://www.haustechnikdialog.de/Forum/t/212867/Probleme-beim-ersten-Heizen-mit-Panasonic-Aquarea-WH-MDC09H3E5"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR2"
+    summary: "First heat-up of a cold new-build: compressor 20 Hz in the morning (flow/return 13 C, 6 starts), 66 Hz in the evening with COP 4."
+  - model: "MDC09H3E5"
+    size_kw: 9
+    kind: "run"
+    hz: 20
+    outdoor_c: null
+    water_c: 13
+    source: "https://www.haustechnikdialog.de/Forum/t/212867/Probleme-beim-ersten-Heizen-mit-Panasonic-Aquarea-WH-MDC09H3E5"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR2"
+    summary: "Same first-heating report: 20 Hz in the morning with flow and return at 13 C."
+  - model: "MDC09H3E5"
+    size_kw: 9
+    kind: "cap"
+    hz: 89
+    outdoor_c: -10
+    water_c: null
+    source: "haustechnikdialog.de (exact thread not identified; search-summary only)"
+    who: null
+    date: null
+    status: "unverified"
+    round: "FR2"
+    summary: "9 kW owner ran several hours at 89 Hz at -10 C (7.8 kW heat) and suspects the cap is raised from 77 to 89 Hz at -10 C; generation (H or J) not confirmed."
+  - model: "MDC09H3E5"
+    size_kw: 9
+    kind: "cap"
+    hz: 77
+    outdoor_c: null
+    water_c: null
+    source: "haustechnikdialog.de (exact thread not identified; search-summary only)"
+    who: null
+    date: null
+    status: "unverified"
+    round: "FR2"
+    summary: "Same 9 kW report: assumed cap of 77 Hz above -10 C outdoor; generation (H or J) not confirmed."
+  - model: null
+    size_kw: null
+    kind: "dhw"
+    hz: 95
+    outdoor_c: null
+    water_c: 20
+    source: "https://www.haustechnikdialog.de/Forum/t/245844/Leistung-Heisha-bei-Warmwasser-erhoehen- (attribution from search snippet)"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR2"
+    summary: "'Heisha' (H monobloc, size not stated) goes to about 95 Hz in DHW with tank sensor below 20 C, about 5 kW, peaks of 101 Hz in a week's log."
+  - model: null
+    size_kw: null
+    kind: "dhw"
+    hz: 101
+    outdoor_c: null
+    water_c: null
+    source: "https://www.haustechnikdialog.de/Forum/t/245844/Leistung-Heisha-bei-Warmwasser-erhoehen- (attribution from search snippet)"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR2"
+    summary: "Same Heisha owner: DHW peaks recorded at 101 Hz ('sprengt die 100Hz', over 10 K spread, well over 5 kW)."
+  - model: null
+    size_kw: null
+    kind: "dhw"
+    hz: 47
+    outdoor_c: null
+    water_c: null
+    source: "https://www.haustechnikdialog.de/Forum/t/245844/Leistung-Heisha-bei-Warmwasser-erhoehen-"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR2"
+    summary: "Another Heisha user: after switching quiet mode off DHW rose to 47 Hz and about 2 kW DHW output."
+  - model: null
+    size_kw: null
+    kind: "dhw"
+    hz: 72
+    outdoor_c: null
+    water_c: null
+    source: "https://www.haustechnikdialog.de/Forum/t/241914/Aquarea-im-Bestand?page=2"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR2"
+    summary: "Heisha (size not stated) starts DHW at 71-72 Hz when the tank is fairly empty and modulates down after a few minutes."
+  - model: null
+    size_kw: null
+    kind: "run"
+    hz: 22
+    outdoor_c: 5
+    water_c: 25.75
+    source: "https://www.haustechnikdialog.de/Forum/t/221475/Panasonic-H-Geisha-in-Wuerzburg?page=2"
+    who: null
+    date: "2019-10"
+    status: "snippet"
+    round: "FR2"
+    summary: "H-Geisha (size not stated): 22 Hz heating at 5 C outdoor, flow 25.75 / return 23.25 C; mostly runs 17-30 Hz."
+  - model: null
+    size_kw: null
+    kind: "min"
+    hz: 17
+    outdoor_c: 13
+    water_c: null
+    source: "https://www.haustechnikdialog.de/Forum/t/221475/Panasonic-H-Geisha-in-Wuerzburg?page=2"
+    who: null
+    date: "2019"
+    status: "snippet"
+    round: "FR2"
+    summary: "H-Geisha (size not stated): 17 Hz at 13 C outdoor, 220 W electrical, 1.7 kW heat."
+  - model: null
+    size_kw: null
+    kind: "min"
+    hz: 17
+    outdoor_c: null
+    water_c: null
+    source: "https://www.haustechnikdialog.de/Forum/t/222325/Feineinstellung-H-Geisha"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR2"
+    summary: "H-Geisha (size not stated): lowest compressor value 17 Hz at about 263 W; author normally sees 20-50 Hz."

@@ -12,6 +12,66 @@ refrigerant:
 compressor:
   value: "Panasonic 5RD132XBE21 rotary, 13.2 cm3 (from the part code)"
   source: "Panasonic service manual PAPAMY1709003CE (Mono Bloc Unit WH-MDC05H3E5 / WH-MDC07H3E5 / WH-MDC09H3E5, 2017) p.222 (parts list, ref. 3); p.6: rated output 0.90 kW"
+operating_range:
+  heating:
+    outdoor_c:
+      min: -20
+      max: 35
+      source: "Panasonic Aquarea Planning & Installation Manual 2018 (manualslib.com 1869838) p.28 (printed p.50, 4.6.3.3 Technical Data, WH-MDC05H3E5 / WH-MDC07H3E5 / WH-MDC09H3E5): operating range heating, outside temperature -20 to 35 C"
+    outlet_c:
+      min: 20
+      max: 55
+      source: "Panasonic Aquarea Planning & Installation Manual 2018 (manualslib.com 1869838) p.28 (printed p.50, 4.6.3.3 Technical Data, WH-MDC05H3E5 / WH-MDC07H3E5 / WH-MDC09H3E5): operating range heating, water outlet 20 to 55 C"
+    flow_lpm:
+      min: 7
+      max: 17
+      source: "minimum: Panasonic service manual PAPAMY1709003CE (Mono Bloc Unit WH-MDC05H3E5 / WH-MDC07H3E5 / WH-MDC09H3E5, 2017) §12.29 p.119 (Flow Sensor): flow rate < 7 l/min is abnormal (H62); maximum: none published, so the J's rule (owner): the largest Model's rated flow (MDC05H3E5 14.3 l/min at A7/W35, Panasonic Aquarea Planning & Installation Manual 2018 (manualslib.com 1869838) p.28 (printed p.50, 4.6.3.3 Technical Data, WH-MDC05H3E5 / WH-MDC07H3E5 / WH-MDC09H3E5)) x about 1.2"
+# The Unit heaters (ADR-0010): as the J monobloc's (series/J.yaml), with this Series' manual as the source.
+unit_heaters:
+  expansion_vessel:     # on the expansion vessel in the unit (monobloc)
+    power_kw:
+      value: 0.03
+      source: "rjtec.eu on the WH-MDC05H3E5 ('wird von einer 31W Heizung unterhalb von 3°C Außentemperatur beheizt'); the J monobloc's 30 W (owner's measurement about 29 W, decision 14 Dec 2026, ADR-0010); Panasonic service manual PAPAMY1709003CE (Mono Bloc Unit WH-MDC05H3E5 / WH-MDC07H3E5 / WH-MDC09H3E5, 2017) gives no power"
+    on_below_c:
+      value: 3
+      source: "Panasonic service manual PAPAMY1709003CE (Mono Bloc Unit WH-MDC05H3E5 / WH-MDC07H3E5 / WH-MDC09H3E5, 2017) §12.16 p.109: 'Expansion tank anti freeze heater ON condition: Outdoor ambient temp. < 3°C'"
+    off_above_c:
+      value: 4
+      source: "Panasonic service manual PAPAMY1709003CE (Mono Bloc Unit WH-MDC05H3E5 / WH-MDC07H3E5 / WH-MDC09H3E5, 2017) §12.16 p.109: 'OFF condition: Outdoor ambient temp. > 4°C'"
+    runs:
+      value: "always"
+      source: "compressor on or off: as the J monobloc (the owner's observation, commit 9ae5910, 8 Dec 2026); the manual states no compressor condition (Panasonic service manual PAPAMY1709003CE (Mono Bloc Unit WH-MDC05H3E5 / WH-MDC07H3E5 / WH-MDC09H3E5, 2017) §12.16 p.109)"
+    enabled_by:
+      value: "TOP109"
+      source: "HeishaMon MQTT-Topics.md (github.com/heishamon/HeishaMon): TOP109 main/Anti_Freeze_Mode; the manual: only with the control panel's 'Anti freeze protection' set to YES (Panasonic service manual PAPAMY1709003CE (Mono Bloc Unit WH-MDC05H3E5 / WH-MDC07H3E5 / WH-MDC09H3E5, 2017) §12.16 p.109)"
+  base_pan:             # optional kit; type set by the installer
+    power_kw:
+      value: null
+      note: "not found in the manual or the option kit's listings"
+    modes:
+      A:
+        on_below_c:
+          value: 3
+          source: "Panasonic service manual PAPAMY1709003CE (Mono Bloc Unit WH-MDC05H3E5 / WH-MDC07H3E5 / WH-MDC09H3E5, 2017) §12.8 p.103 (Base Pan Heater Control, optional): type A (default): outdoor ≤ 3 °C, on during a deice and 10 min after"
+        off_above_c:
+          value: 6
+          source: "Panasonic service manual PAPAMY1709003CE (Mono Bloc Unit WH-MDC05H3E5 / WH-MDC07H3E5 / WH-MDC09H3E5, 2017) §12.8 p.103: type A cancelled by outdoor > 6 °C after the deice, leaving heating mode or the timer's end"
+        runs:
+          value: "defrost"
+          source: "Panasonic service manual PAPAMY1709003CE (Mono Bloc Unit WH-MDC05H3E5 / WH-MDC07H3E5 / WH-MDC09H3E5, 2017) §12.8 p.103: type A: during a deice and 10 min after it"
+      B:
+        on_below_c:
+          value: 5
+          source: "Panasonic service manual PAPAMY1709003CE (Mono Bloc Unit WH-MDC05H3E5 / WH-MDC07H3E5 / WH-MDC09H3E5, 2017) §12.8 p.103: type B: on in heating mode at outdoor ≤ 5 °C"
+        off_above_c:
+          value: 7
+          source: "Panasonic service manual PAPAMY1709003CE (Mono Bloc Unit WH-MDC05H3E5 / WH-MDC07H3E5 / WH-MDC09H3E5, 2017) §12.8 p.103: type B: off above 7 °C"
+        runs:
+          value: "heating"
+          source: "Panasonic service manual PAPAMY1709003CE (Mono Bloc Unit WH-MDC05H3E5 / WH-MDC07H3E5 / WH-MDC09H3E5, 2017) §12.8 p.103: type B: in heating mode"
+    enabled_by:
+      value: "TOP114"
+      source: "HeishaMon MQTT-Topics.md (github.com/heishamon/HeishaMon): TOP114 main/External_Pad_Heater (SET26 SetExternalPadHeater: 0 disabled, 1 type-A, 2 type-B)"
 frequency_grid_outdoor_c: [-20, -15, -10, -7, -2, 2, 7, 12, 15, 20]
 constants:
   compressor_displacement_m3:

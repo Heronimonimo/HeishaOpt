@@ -64,7 +64,7 @@ for code, want in (("MDC07J3E5", "steerable"), ("WDG05LE5", "steerable"), ("MXC0
     e = MM.entry(code, models[code], series[models[code]["series"]], [], mp, "sha", {})
     assert e["state"] == want, (code, e["state"])
     assert e["frequency"]["model_rows"][0]["origin"]["max_hz"]["origin"] == ("verified" if want == "steerable" else "proposal")
-assert MM.has_frequency_limits("WDG05LE5") and not MM.has_frequency_limits("MDC05H3E5")
+assert MM.has_frequency_limits("WDG05LE5") and not MM.has_frequency_limits("UD09HE8")
 
 # ---- a scratch hardware directory: verified wins per value, a Proposal fills the rest, Steerable needs both verified
 d = tempfile.mkdtemp()

@@ -1,0 +1,6 @@
+src,mode,outdoor_c,water_c,heat_kw,cop,elec_kw,part_load
+tested,heating,7,35,6.94,4.57,1.5186,0
+tested,heating,7,55,7.05,2.84,2.4824,0
+tested,heating,2,35,7.00,3.35,2.0896,0
+tested,heating,2,35,2.44,3.19,0.7649,1
+tested,heating,-7,35,5.85,2.77,2.1119,0

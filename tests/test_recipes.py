@@ -10,7 +10,7 @@ CFG = core.load_module("config")
 doc = RC.load()
 assert RC.check(doc) == [], RC.check(doc)
 assert CFG.parse(open(RC.PATH, encoding="utf-8").read()) == CFG.load(RC.PATH)       # inside the YAML subset
-assert len(RC.all_series(doc)) == 13 and sum(len(v) for v in doc["models"].values()) == 37   # the Fittable Models
+assert len(RC.all_series(doc)) == 15 and sum(len(v) for v in doc["models"].values()) == 40   # the Fittable Models (H, H5: 17 Dec 2026)
 
 
 def norm(line):
@@ -39,6 +39,7 @@ def norm(line):
 
 # every R0 set's recipe reproduces its study round's flag line (the Model order of the R0 set)
 r0 = CUR.round_doc("R0")
+r1h = [x for x in CUR.variant_doc("R1/B")["fitted_max"] if x["series"] in ("H", "H5")]   # the H Series fitted after R0
 B = {"J": "r0_j", "L": "r0_l", "JS": "r0_fitmax", "JS5": "r0_fitmax", "K": "r0_fitmax"}
 for s in r0["sets"]:
     study = R.read(os.path.join(R.ROUNDS, s["round"] + ".yaml"))
@@ -97,10 +98,12 @@ try:
     for s in r0["sets"]:
         shutil.copy(os.path.join(old[0], "R0", s["params"]), os.path.join(CUR.ROUNDS, "RX", "params", "A", f"{s['series']}.json"))
     shutil.copy(os.path.join(old[0], "R0", "params", "L.json"), os.path.join(CUR.ROUNDS, "RX", "params", "LT", "L.json"))
+    for s in ("H", "H5"):                    # the Series fitted after R0 (17 Dec 2026): from R1/B
+        shutil.copy(os.path.join(old[0], "R1", "params", "B", f"{s}.json"), os.path.join(CUR.ROUNDS, "RX", "params", "A", f"{s}.json"))
     rx = {"name": "RX", "kind": "fitted", "date": "2026-12-17", "variants": [
-        {"name": "A", "recipe": "shared", "sets": [{"series": s["series"], "params": f"params/A/{s['series']}.json",
-                                                    "recipe": "shared"} for s in r0["sets"]],
-         "fitted_max": r0["fitted_max"]},
+        {"name": "A", "recipe": "shared", "sets": [{"series": s, "params": f"params/A/{s}.json", "recipe": "shared"}
+                                                   for s in [x["series"] for x in r0["sets"]] + ["H", "H5"]],
+         "fitted_max": r0["fitted_max"] + r1h},
         {"name": "LT", "recipe": "r0_l+tilt_ua", "partial": True,
          "sets": [{"series": "L", "params": "params/LT/L.json", "recipe": "r0_l+tilt_ua"}]}]}
     with open(os.path.join(CUR.ROUNDS, "RX", "round.yaml"), "w", encoding="utf-8") as f:
@@ -109,9 +112,9 @@ try:
         f.write(CFG.dump({"round": "R0", "variant": "", "date": "2026-12-16", "why": "test"}))
     assert CUR.variants("RX") == ["A", "LT"] and CUR.variants("R0") == []
     assert CUR.default_variant("RX") == "A" and CUR.resolve_spec("RX") == "RX/A" and CUR.resolve_spec("R0") == "R0"
-    assert set(CUR.sets("RX")) == set(CUR.sets("RX/A")) and len(CUR.sets("RX/A")) == 13
+    assert set(CUR.sets("RX")) == set(CUR.sets("RX/A")) and len(CUR.sets("RX/A")) == 15
     assert list(CUR.sets("RX/LT")) == ["L"] and os.path.normpath(CUR.sets("RX/LT")["L"]).endswith(os.path.join("LT", "L.json"))
-    assert CUR.fitted_maxima("RX/A") == CUR.fitted_maxima("R0") and CUR.fitted_maxima("RX/LT") == {}
+    assert {k: v for k, v in CUR.fitted_maxima("RX/A").items() if v["series"] not in ("H", "H5")} == CUR.fitted_maxima("R0") and CUR.fitted_maxima("RX/LT") == {}
     assert CUR.check() == [], CUR.check()
     try:
         CUR.variant_doc("RX/Q")

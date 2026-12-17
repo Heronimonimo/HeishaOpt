@@ -3,7 +3,10 @@
 # verified yet; a Verified limit lives in the Model file). Research rounds append.
 
 series: "HS"
-rounds: []
+rounds:
+  - id: "FR2"
+    date: "2026-12-17"
+    note: "research round FR2 (17 Dec 2026): H monobloc and K splits, the maximum frequency above all; H readings are search snippets only (haustechnikdialog.de 403, Tweakers not readable), K two verified (HeishaMon issue 370); the owner kept the fitted maxima for the H (17 Dec 2026)"
 proposals:
   - model: "UD07HE5"
     date: "2026-12-11"
@@ -153,4 +156,76 @@ proposals:
         source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
         confidence: "low"
         note: "maximum not known yet (learned at runtime; contributions welcome)"
-readings: []
+readings:
+  - model: null
+    size_kw: 9
+    kind: "min"
+    hz: 18.5
+    outdoor_c: null
+    water_c: null
+    source: "https://www.haustechnikdialog.de/Forum/t/226293/Takten-bei-Waermepumpe-Panasonic-Aquarea-H-Generation-9kW-Split-Geraet-mit-Pufferspeicher"
+    who: null
+    date: null
+    status: "snippet"
+    round: "FR2"
+    summary: "Split UD09HE5 (H generation 9 kW split): modulates down to 18-19 Hz at about 400 W in heating."
+  - model: null
+    size_kw: 7
+    kind: "run"
+    hz: 93
+    outdoor_c: -5
+    water_c: 39
+    source: "https://www.haustechnikdialog.de/Forum/t/202052/Geisha-Kompressor-Frequenz"
+    who: null
+    date: "2017"
+    status: "snippet"
+    round: "FR2"
+    summary: "Split UD07HE5 (owner of an H-generation split, size given as 7 kW in one summary): 93 Hz at -5 C outdoor, flow 39 / return 36 C."
+  - model: null
+    size_kw: 7
+    kind: "min"
+    hz: 16
+    outdoor_c: null
+    water_c: null
+    source: "https://www.haustechnikdialog.de/Forum/t/202052/Geisha-Kompressor-Frequenz"
+    who: null
+    date: "2017"
+    status: "snippet"
+    round: "FR2"
+    summary: "Split UD07HE5 (H generation split, same poster): minimum read so far 16 Hz, maximum so far 73 Hz, expects higher max at lower outdoor temps."
+  - model: null
+    size_kw: 7
+    kind: "run"
+    hz: 73
+    outdoor_c: null
+    water_c: null
+    source: "https://www.haustechnikdialog.de/Forum/t/202052/Geisha-Kompressor-Frequenz"
+    who: null
+    date: "2017"
+    status: "snippet"
+    round: "FR2"
+    summary: "Split UD07HE5 (H generation split): highest value read in milder weather before the 93 Hz report, 73 Hz."
+  - model: null
+    size_kw: 7
+    kind: "dhw"
+    hz: 86
+    outdoor_c: -3
+    water_c: 15
+    source: "haustechnikdialog.de (exact thread not identified; search-summary only)"
+    who: null
+    date: null
+    status: "unverified"
+    round: "FR2"
+    summary: "Split 7 kW (generation not confirmed, possibly UD07HE5): DHW from a 15 C tank ran at 86 Hz at -3 C outdoor."
+  - model: null
+    size_kw: 7
+    kind: "dhw"
+    hz: 99
+    outdoor_c: -3
+    water_c: 15
+    source: "haustechnikdialog.de (exact thread not identified; search-summary only)"
+    who: null
+    date: null
+    status: "unverified"
+    round: "FR2"
+    summary: "Same 7 kW split: 99 Hz in DHW right after a defrost at -3 C outdoor."

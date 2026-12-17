@@ -17,6 +17,7 @@ variants:
   - name: "A"
     recipe: "shared"
     note: "the shared recipe for every Series (recipes.yaml shared; its one override: the L defrost size)"
+    partial: true  # fitted 16 Dec 2026, before the H and H5 Series (17 Dec: in variant B only)
     sets:
       - series: "HS12"
         params: "params/A/HS12.json"
@@ -255,6 +256,7 @@ variants:
   - name: "A2"
     recipe: "shared2"
     note: "shared2: the shared recipe after A (kw, t0 only with a fitted maximum; the T-CAP Series without one, not identified); a proposal"
+    partial: true  # fitted 16 Dec 2026, before the H and H5 Series (17 Dec: in variant B only)
     sets:
       - series: "HS12"
         params: "params/A2/HS12.json"
@@ -404,6 +406,18 @@ variants:
     recipe: "per Series"
     note: "the per-Series recipes of the R0 sets (r0_j, r0_l, r0_fitmax, r0_keymark), refitted on today's points and limits"
     sets:
+      - series: "H"
+        params: "params/B/H.json"
+        recipe: "r0_fitmax"
+        flags: "--models MDC07H3E5,MDC09H3E5 --sources all --free ks,r0,kw,t0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --fit-max-models MDC07H3E5,MDC09H3E5 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps grid --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 236.8
+        fit_name: "r1b_h"
+      - series: "H5"
+        params: "params/B/H5.json"
+        recipe: "r0_fitmax"
+        flags: "--models MDC05H3E5 --sources all --free ks,r0,kw,t0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --fit-max-models MDC05H3E5 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps grid --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 82.2
+        fit_name: "r1b_h5"
       - series: "HS12"
         params: "params/B/HS12.json"
         recipe: "r0_keymark"
@@ -483,6 +497,21 @@ variants:
         fit_seconds: 59.9
         fit_name: "r1b_tck"
     fitted_max:
+      - model: "MDC05H3E5"
+        series: "H5"
+        max_hz_c: 94.0
+        max_hz_m: 76.0
+        max_hz_w: 56.5
+      - model: "MDC07H3E5"
+        series: "H"
+        max_hz_c: 58.0
+        max_hz_m: 58.0
+        max_hz_w: 58.0
+      - model: "MDC09H3E5"
+        series: "H"
+        max_hz_c: 67.5
+        max_hz_m: 59.5
+        max_hz_w: 59.5
       - model: "UD03JE5"
         series: "JS5"
         max_hz_c: 70.0
@@ -521,6 +550,7 @@ variants:
   - name: "C"
     recipe: "shared2+tilt_bsplit+tilt_coil"
     note: "shared2 with the L tilt study's best options for every Series: the load approach b and its evaporator share split fitted, the evaporator gap per kW (coil_phys, ue); a proposal for the next shared recipe"
+    partial: true  # fitted 16 Dec 2026, before the H and H5 Series (17 Dec: in variant B only)
     sets:
       - series: "HS12"
         params: "params/C/HS12.json"
