@@ -151,6 +151,11 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
     ab().click(); await sleep(20); const a1 = ef.el.classList.contains('ef-anim'), pr = ab().getAttribute('aria-pressed');
     ab().click(); await sleep(20);
     check(a1 === !a0 && pr === String(a1) && ef.el.classList.contains('ef-anim') === a0, 'energy flows: Animate turns the moving dots on and off'); }
+  // the expansion valve opens its own sensor (TOP142), not the compressor's
+  { const xv = efc.querySelector('.ef-hit[aria-label="Expansion valve"]'); let got = null; const on = (e) => { got = e.detail && e.detail.entityId; };
+    p.addEventListener('hass-more-info', on); if (xv) { xv.click(); await sleep(20); const a = p.shadowRoot.querySelector('a.tip-open'); if (a) { a.click(); await sleep(20); } }
+    p.removeEventListener('hass-more-info', on);
+    check(!!xv && got === 'sensor.hp_expansion_valve', 'energy flows: the expansion valve opens its own sensor (' + got + ')'); }
   // the hot-water tank only with DHW installed
   check(!!efc.querySelector('.ef-tank'), 'energy flows: the hot-water tank with DHW installed');
   const dI = 'binary_sensor.hp_dhw_installed', hs0 = p.hass;
