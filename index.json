@@ -2,6 +2,117 @@
  "format": 1,
  "maps": [
   {
+   "name": "WH-MDC07H3E5 7 1ph HP",
+   "model": "WH-MDC07H3E5",
+   "code": "MDC07H3E5",
+   "series": "H",
+   "map_version": "2026.12.17-1",
+   "path": "H/MDC07H3E5-2026.12.17-1.map.gz",
+   "size": 5102239,
+   "sha256": "f6603d847194cdf4206bce9d1692b744727986b28af09f8dfbc6cf82a99dcd7f",
+   "points": 731808,
+   "built_at": "2026-12-17T19:27:41Z",
+   "source": {
+    "params": "tools/modelbuild/rounds/R1/params/B/H.json",
+    "study": "simple_v9d",
+    "maps_config_version": 1
+   },
+   "interpolation_error_pct": {
+    "other": {
+     "n": 2987,
+     "heat_p50": 0.022,
+     "heat_p95": 0.135,
+     "heat_max": 3.166,
+     "elec_p50": 0.159,
+     "elec_p95": 0.462,
+     "elec_max": 32.116
+    },
+    "frost -8..6": {
+     "n": 1009,
+     "heat_p50": 0.035,
+     "heat_p95": 0.389,
+     "heat_max": 1.418,
+     "elec_p50": 0.134,
+     "elec_p95": 0.298,
+     "elec_max": 0.695
+    }
+   }
+  },
+  {
+   "name": "WH-MDC09H3E5 9 1ph HP",
+   "model": "WH-MDC09H3E5",
+   "code": "MDC09H3E5",
+   "series": "H",
+   "map_version": "2026.12.17-1",
+   "path": "H/MDC09H3E5-2026.12.17-1.map.gz",
+   "size": 5875217,
+   "sha256": "6701f9dbadf337fd0d8c747c78d26baac89fc0d07ed619e729c463efd6c2eef1",
+   "points": 853776,
+   "built_at": "2026-12-17T19:26:19Z",
+   "source": {
+    "params": "tools/modelbuild/rounds/R1/params/B/H.json",
+    "study": "simple_v9d",
+    "maps_config_version": 1
+   },
+   "interpolation_error_pct": {
+    "other": {
+     "n": 2985,
+     "heat_p50": 0.023,
+     "heat_p95": 0.151,
+     "heat_max": 3.229,
+     "elec_p50": 0.168,
+     "elec_p95": 0.505,
+     "elec_max": 27.409
+    },
+    "frost -8..6": {
+     "n": 1009,
+     "heat_p50": 0.037,
+     "heat_p95": 0.367,
+     "heat_max": 1.648,
+     "elec_p50": 0.144,
+     "elec_p95": 0.345,
+     "elec_max": 0.843
+    }
+   }
+  },
+  {
+   "name": "WH-MDC05H3E5 5 1ph HP",
+   "model": "WH-MDC05H3E5",
+   "code": "MDC05H3E5",
+   "series": "H5",
+   "map_version": "2026.12.17-1",
+   "path": "H5/MDC05H3E5-2026.12.17-1.map.gz",
+   "size": 5739927,
+   "sha256": "ab9a737e997fd8c8919f26d26441eec7bfcbb2c667bb00290bf787257e62a3fe",
+   "points": 853776,
+   "built_at": "2026-12-17T19:28:15Z",
+   "source": {
+    "params": "tools/modelbuild/rounds/R1/params/B/H5.json",
+    "study": "simple_v9d",
+    "maps_config_version": 1
+   },
+   "interpolation_error_pct": {
+    "other": {
+     "n": 2981,
+     "heat_p50": 0.025,
+     "heat_p95": 0.727,
+     "heat_max": 10.094,
+     "elec_p50": 0.221,
+     "elec_p95": 2.083,
+     "elec_max": 24.023
+    },
+    "frost -8..6": {
+     "n": 1009,
+     "heat_p50": 0.057,
+     "heat_p95": 0.417,
+     "heat_max": 13.69,
+     "elec_p50": 0.228,
+     "elec_p95": 0.586,
+     "elec_max": 27.834
+    }
+   }
+  },
+  {
    "name": "WH-ADC1216H6E5 12 1ph T-CAP",
    "model": "WH-UD12HE5",
    "code": "UD12HE5",
