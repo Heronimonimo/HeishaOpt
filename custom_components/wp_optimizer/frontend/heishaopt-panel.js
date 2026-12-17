@@ -2334,7 +2334,18 @@
       P.append(tipOn(coil, 'air', (f) => ({ v: EF_KW(f.air_kw), src: 'The evaporator (outdoor coil): the refrigerant takes heat from the outdoor air. ' + (f.kind === 'plan' ? 'Planned.' : 'Heat − electricity, measured.') })));
       const vx = O(244, 96);
       P.append(tipOn(sv('g', { class: 'ef-part' }, sv('polygon', { points: [[vx[0] - 14, vx[1] - 9], [vx[0] + 14, vx[1] + 9], [vx[0] + 14, vx[1] - 9], [vx[0] - 14, vx[1] + 9]].map((q) => q.join(',')).join(' ') })), 'xv',
-        (f) => ({ v: f.xv == null ? null : Math.round(f.xv) + ' ' + L('steps'), src: f.xv == null ? '' : 'Raw HeishaMon (Expansion valve, TOP142): the valve\'s opening in steps; more steps, more refrigerant flow.' })));
+        (f) => { const mx = this._xvMax, pc = f.xv != null && mx > 0 ? Math.round(clamp(100 * f.xv / mx, 0, 100)) : null;
+          return { v: f.xv == null ? null : Math.round(f.xv) + ' ' + L('steps') + (pc != null ? ' · ' + pc + ' % ' + L('open') : ''),
+            src: f.xv == null ? '' : 'Raw HeishaMon (Expansion valve, TOP142): the valve\'s opening in steps of its motor, 0 is closed; more steps, more refrigerant flow.'
+              + (pc != null ? ' % of the most open it was in the last 30 days (' + Math.round(mx) + ' steps).' : '') }; }));
+      // the valve's range differs per Model (HeishaMon gives none): the most open it was in 30 days, read once per page
+      if (p.st(p.S('expansion_valve')) && this._xvAsk == null && p.hass && p.hass.callWS) {
+        const eid = p.S('expansion_valve'), now = Date.now();
+        this._xvAsk = p.hass.callWS({ type: 'recorder/statistics_during_period', start_time: new Date(now - 30 * 86400e3).toISOString(),
+          end_time: new Date(now).toISOString(), statistic_ids: [eid], period: 'day', types: ['max'] })
+          .then((r) => { const vs = ((r || {})[eid] || []).map((x) => num(x.max)).filter((v) => v != null); this._xvMax = vs.length ? Math.max(...vs) : null; })
+          .catch(() => { this._xvMax = null; });
+      }
       const cx = O(244, 284);
       const comp = sv('g', { class: 'ef-part' }, sv('circle', { cx: cx[0], cy: cx[1], r: 24 }), sv('path', { d: 'M' + (cx[0] - 20.8) + ' ' + (cx[1] - 12) + ' L' + (cx[0] + 23.2) + ' ' + (cx[1] - 6.2) + ' M' + (cx[0] - 20.8) + ' ' + (cx[1] + 12) + ' L' + (cx[0] + 23.2) + ' ' + (cx[1] + 6.2), class: 'ln' }));
       // its frequency right by it

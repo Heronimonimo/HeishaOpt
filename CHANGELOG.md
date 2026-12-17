@@ -8,7 +8,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Added
 
-- **Energy flows: the expansion valve's position** (HeishaMon TOP142, in steps; found automatically, diagnostics only): its tooltip shows the opening and a click opens the sensor (it opened the compressor's before).
+- **Energy flows: the expansion valve's position** (HeishaMon TOP142, in steps; found automatically, diagnostics only): its tooltip shows the opening in steps and as % of the most open it was in the last 30 days (the range differs per Model; HeishaMon gives none), and a click opens the sensor (it opened the compressor's before).
 
 ### Fixed
 

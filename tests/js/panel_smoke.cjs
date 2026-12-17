@@ -156,6 +156,8 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
     p.addEventListener('hass-more-info', on); if (xv) { xv.click(); await sleep(20); const a = p.shadowRoot.querySelector('a.tip-open'); if (a) { a.click(); await sleep(20); } }
     p.removeEventListener('hass-more-info', on);
     check(!!xv && got === 'sensor.hp_expansion_valve', 'energy flows: the expansion valve opens its own sensor (' + got + ')'); }
+  { const xv = efc.querySelector('.ef-hit[aria-label="Expansion valve"]'); await sleep(50); const t = xv && xv._tip ? xv._tip() : '';
+    check(/\d+ steps · \d+ % open/.test(t), 'energy flows: the expansion valve in steps and % of its 30-day maximum'); }
   // the hot-water tank only with DHW installed
   check(!!efc.querySelector('.ef-tank'), 'energy flows: the hot-water tank with DHW installed');
   const dI = 'binary_sensor.hp_dhw_installed', hs0 = p.hass;
