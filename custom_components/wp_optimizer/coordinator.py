@@ -64,7 +64,7 @@ from .history.fit_run import MASS_INIT_H   # a stored building-mass temperature 
 
 # sources that only refine something with a fallback: their unavailability is not a health problem. The heater
 # capacity (HeishaMon TOP147) is in HeishaMon's installer group, off by default: then the model code gives it
-INFO_SOURCES = {"error", "heater_capacity", "hex_outlet", "discharge_temp", "inside_pipe", "eva_outlet", "ipm_temp", "fan_speed",
+INFO_SOURCES = {"error", "heater_capacity", "hex_outlet", "discharge_temp", "inside_pipe", "eva_outlet", "expansion_valve", "ipm_temp", "fan_speed",
                 "anti_freeze", "pad_heater"}
 _LOGGER = logging.getLogger(__name__)
 # tunable values: settings.yaml (sections fit, live, timing); the parts' own in their modules

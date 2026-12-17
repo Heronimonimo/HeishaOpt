@@ -710,6 +710,7 @@
     .ef-part circle, .ef-part rect, .ef-part polygon, .ef-part ellipse { fill: var(--card-background-color, #fff); stroke: var(--secondary-text-color); stroke-width: 1.5; }
     .ef-part ellipse { fill: none; } .ef-part .hub { fill: var(--secondary-text-color); } .ef-part .fin, .ef-part .ln { stroke: var(--secondary-text-color); stroke-width: 1; fill: none; }
     .ef-part.ef-tank rect { stroke-width: 1.5; } .ef-gauge .ef-zone { stroke: none; } .ef-gauge .ef-mark { fill: var(--primary-text-color); stroke: none; } .ef-gauge .ef-zl { stroke-width: 1.5; } .ef-gauge rect.model { fill: none; stroke: var(--secondary-text-color); stroke-dasharray: 4 3; } .ef-mid { stroke: var(--secondary-text-color); stroke-width: 1; }
+    .ef-house { pointer-events: none; } .ef-gauge rect.model { pointer-events: all; }   /* the whole bar answers, not only its coloured zones */   /* the outline only: the arrows, pills and boxes under it keep their hover and click */
     .ef-house .roof { fill: none; stroke: var(--divider-color); stroke-width: 2; stroke-linejoin: round; } .ef-house .walls { fill: var(--secondary-background-color, rgba(127,127,127,.08)); fill-opacity: .35; stroke: var(--divider-color); stroke-width: 2; }
     .ef-ref { fill: none; stroke-width: 3; opacity: .55; } .ef-chev { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; } .ef-pipe { fill: none; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; opacity: .35; }
     .ef-halo { fill: none; stroke: var(--card-background-color, #fff); stroke-width: 13; stroke-linejoin: round; }
@@ -2093,6 +2094,7 @@
     plim: ['Power limit', 'The most electricity the heat pump may use (Power limit now, Power limit for the plan and the power limit schedules).'],
     defrost: ['Defrost', 'The outdoor coil is being defrosted.'],
     hex: ['Heat exchanger outlet', 'The heating water leaving the plate heat exchanger (the condenser), before the backup heater.'],
+    xv: ['Expansion valve', 'The refrigerant expands here, gets cold and goes to the outdoor coil.'],
     liq: ['Liquid line', 'The refrigerant leaving the condenser towards the expansion valve (raw HeishaMon): a few degrees above the return water when the condenser works well.'],
     bh: ['Backup heater', 'The electric heater in the water after the heat exchanger: electricity straight into the water, at a COP of 1.'],
     pipe: ['Outdoor pipe', 'The refrigerant pipe of the outdoor coil (raw HeishaMon). Below 0 °C frost can build on the coil; the heat pump starts a defrost by this temperature and ends it when the pipe is warm again.'],
@@ -2123,7 +2125,7 @@
         target: num(nw.target) != null ? num(nw.target) : num(p.setting('target_temp', 'number')), tmin: num(nw.tmin), tmax: num(nw.tmax), hmin: num(nw.hmin), hmax: num(nw.hmax),
         house: nw.house || null, store: nw.store || null, house_kw: p.sv(p.E('house_heat_power')), dhw_kw: p.sv(p.E('hot_water_heat_power')), radiators_kw: num(nw.radiators_kw), emit_from: nw.emit_from,
         tank: !!(valve && /^(tank|dhw|hot.?water|on|1|true)$/i.test(valve.state)), defrost: !!(dfr && /^(on|1|true|defrost.*)$/i.test(dfr.state)),
-        fan: p.sv(p.S('fan_speed')), dis: p.sv(p.S('discharge_temp')), eva: p.sv(p.S('eva_outlet')), pipe: p.sv(p.S('outdoor_pipe')), liq: p.sv(p.S('inside_pipe')), hp: p.sv(p.S('high_pressure')), hex: p.sv(p.S('hex_outlet')),
+        fan: p.sv(p.S('fan_speed')), dis: p.sv(p.S('discharge_temp')), eva: p.sv(p.S('eva_outlet')), xv: p.sv(p.S('expansion_valve')), pipe: p.sv(p.S('outdoor_pipe')), liq: p.sv(p.S('inside_pipe')), hp: p.sv(p.S('high_pressure')), hex: p.sv(p.S('hex_outlet')),
         bh_kw: /^(on|1|true)$/i.test((p.st(p.S('heater_on')) || {}).state || '') ? (num((p.attr('water_target').backup_heater || {}).kw) || num(p.setting('heater_kw', 'number')) || 3) : null, cop15: p.sv(p.E('cop_now')) };
     }
     frame() {
@@ -2208,7 +2210,7 @@
         if (!f || f.kind === 'plan') return null;
         const corr = p.waterCorr() != null, has = (e) => p.st(e) ? e : null, live = f.kind === 'now';
         const m = { out: live && p.airOn() ? p.E('outdoor_air') : p.S('outdoor_hp'), hz: p.S('compressor_freq'), cop: p.E('cop_now'),
-          dhw: p.S('three_way_valve'), defrost: p.S('defrost'), fan: p.S('fan_speed'), dis: p.S('discharge_temp'), eva: p.S('eva_outlet'), pipe: p.S('outdoor_pipe'),
+          dhw: p.S('three_way_valve'), defrost: p.S('defrost'), fan: p.S('fan_speed'), dis: p.S('discharge_temp'), eva: p.S('eva_outlet'), xv: p.S('expansion_valve'), pipe: p.S('outdoor_pipe'),
           air: p.E('heat_power'), heat: p.E('heat_power'), elec: p.S('elec_power'), room: p.S('room'),
           lpm: has(p.E('corrected_flow_rate')) || p.S('pump_flow'), flow: corr ? p.E('corrected_flow_temperature') : p.S('outlet'),
           ret: corr ? p.E('corrected_return_temperature') : p.S('inlet'), emit: has(p.E('radiator_heat')) || p.E('house_heat_power'),
@@ -2331,8 +2333,19 @@
         ...[0, 1, 2, 3].map((i) => sv('line', { x1: O(109 + i * 5, 96)[0], y1: O(0, 96)[1], x2: O(109 + i * 5, 284)[0], y2: O(0, 284)[1], class: 'fin' })));
       P.append(tipOn(coil, 'air', (f) => ({ v: EF_KW(f.air_kw), src: 'The evaporator (outdoor coil): the refrigerant takes heat from the outdoor air. ' + (f.kind === 'plan' ? 'Planned.' : 'Heat − electricity, measured.') })));
       const vx = O(244, 96);
-      P.append(tipOn(sv('g', { class: 'ef-part' }, sv('polygon', { points: [[vx[0] - 14, vx[1] - 9], [vx[0] + 14, vx[1] + 9], [vx[0] + 14, vx[1] - 9], [vx[0] - 14, vx[1] + 9]].map((q) => q.join(',')).join(' ') })), 'hz',
-        () => ({ v: null, src: 'The expansion valve: the refrigerant expands, gets cold and goes to the outdoor coil.' })));
+      P.append(tipOn(sv('g', { class: 'ef-part' }, sv('polygon', { points: [[vx[0] - 14, vx[1] - 9], [vx[0] + 14, vx[1] + 9], [vx[0] + 14, vx[1] - 9], [vx[0] - 14, vx[1] + 9]].map((q) => q.join(',')).join(' ') })), 'xv',
+        (f) => { const mx = this._xvMax, pc = f.xv != null && mx > 0 ? Math.round(clamp(100 * f.xv / mx, 0, 100)) : null;
+          return { v: f.xv == null ? null : Math.round(f.xv) + ' ' + L('steps') + (pc != null ? ' · ' + pc + ' % ' + L('open') : ''),
+            src: f.xv == null ? '' : 'Raw HeishaMon (Expansion valve, TOP142): the valve\'s opening in steps of its motor, 0 is closed; more steps, more refrigerant flow.'
+              + (pc != null ? ' % of the most open it was in the last 30 days (' + Math.round(mx) + ' steps).' : '') }; }));
+      // the valve's range differs per Model (HeishaMon gives none): the most open it was in 30 days, read once per page
+      if (p.st(p.S('expansion_valve')) && this._xvAsk == null && p.hass && p.hass.callWS) {
+        const eid = p.S('expansion_valve'), now = Date.now();
+        this._xvAsk = p.hass.callWS({ type: 'recorder/statistics_during_period', start_time: new Date(now - 30 * 86400e3).toISOString(),
+          end_time: new Date(now).toISOString(), statistic_ids: [eid], period: 'day', types: ['max'] })
+          .then((r) => { const vs = ((r || {})[eid] || []).map((x) => num(x.max)).filter((v) => v != null); this._xvMax = vs.length ? Math.max(...vs) : null; })
+          .catch(() => { this._xvMax = null; });
+      }
       const cx = O(244, 284);
       const comp = sv('g', { class: 'ef-part' }, sv('circle', { cx: cx[0], cy: cx[1], r: 24 }), sv('path', { d: 'M' + (cx[0] - 20.8) + ' ' + (cx[1] - 12) + ' L' + (cx[0] + 23.2) + ' ' + (cx[1] - 6.2) + ' M' + (cx[0] - 20.8) + ' ' + (cx[1] + 12) + ' L' + (cx[0] + 23.2) + ' ' + (cx[1] + 6.2), class: 'ln' }));
       // its frequency right by it
@@ -2344,7 +2357,7 @@
         ...[0, 1, 2, 3].map((i) => sv('line', { x1: O(361 + i * 5, 96)[0], y1: O(0, 96)[1], x2: O(361 + i * 5, 284)[0], y2: O(0, 284)[1], class: 'fin' })));
       P.append(tipOn(cond, 'heat', (f) => ({ v: EF_KW(f.heat_kw), src: 'The condenser (plate heat exchanger): the hot refrigerant gives its heat to the heating water.' })));
       // the heat pump's values
-      box(...O(244, 108), 'COP', 'cop', (f) => f.cop == null ? '–' : fx(f.cop, 1), { show: (f) => f.kind !== 'now', sub: (f) => f.kind === 'now' && f.cop15 != null ? '15 min: ' + fx(f.cop15, 1) : '',
+      box(...O(192, 164), 'COP', 'cop', (f) => f.cop == null ? '–' : fx(f.cop, 1), { sub: (f) => f.kind === 'now' && f.cop15 != null ? '15 min: ' + fx(f.cop15, 1) : '',
         tip: (f) => ({ v: f.cop == null ? '–' : fx(f.cop, 2), src: f.kind === 'plan' ? 'Planned heat ÷ planned electricity.' : 'Heat ÷ electricity, measured' + (f.kind === 'now' ? ' now (the COP now sensor is the 15-minute mean).' : ', the hourly means.') }) });
       // a defrost, the one state the drawing does not show by itself: a label at the outdoor coil while it runs
       { const dt = sv('text', { x: O(116, 74)[0], y: O(0, 74)[1], class: 'ef-lab', 'text-anchor': 'middle', text: L('Defrost') }), dg = sv('g', { class: 'ef-b ef-k-defrost' }, dt);

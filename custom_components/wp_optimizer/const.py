@@ -50,12 +50,13 @@ SRC_HEX_OUT = "hex_outlet"          # Main_Hex_Outlet_Temp (TOP49): the WATER af
 SRC_DISCHARGE = "discharge_temp"    # Discharge_Temp (TOP50)
 SRC_INSIDE_PIPE = "inside_pipe"     # Inside_Pipe_Temp (TOP51): the refrigerant liquid line
 SRC_EVA_OUT = "eva_outlet"          # Eva_Outlet_Temp (TOP53): the outdoor coil's outlet
+SRC_EXP_VALVE = "expansion_valve"   # Expansion_Valve (TOP142): the electronic expansion valve's position (steps)
 SRC_IPM = "ipm_temp"                # IPM_Temp (TOP55): the inverter's heat sink
 SRC_FAN = "fan_speed"               # Fan1_Motor_Speed (TOP62)
 SRC_ANTI_FREEZE = "anti_freeze"     # optional: HeishaMon TOP109 Anti_Freeze_Mode (the expansion vessel heater; ADR-0010)
 SRC_PAD_HEATER = "pad_heater"       # optional: HeishaMon TOP114 External_Pad_Heater (base-pan heater type A / B)
 SRC_ERROR = "error"                 # optional: the heat pump's last error (HeishaMon TOP44 main/Error; heatpump/errors.py)
-REFRIGERANT_SOURCES = [SRC_HEX_OUT, SRC_DISCHARGE, SRC_INSIDE_PIPE, SRC_EVA_OUT, SRC_IPM, SRC_FAN]
+REFRIGERANT_SOURCES = [SRC_HEX_OUT, SRC_DISCHARGE, SRC_INSIDE_PIPE, SRC_EVA_OUT, SRC_EXP_VALVE, SRC_IPM, SRC_FAN]
 REQUIRED_SOURCES = [SRC_ROOM, SRC_PRICE, SRC_HEAT, SRC_ELEC, SRC_OUTLET, SRC_OUT_HP]
 REMOVED_SOURCES = ("weather", "outdoor", "wind", "irradiance", "humidity")   # options keys dropped by the migration (v2)
 ENTRY_VERSION = 2                   # the config entry's version (config_flow.VERSION; __init__.async_migrate_entry)
@@ -223,7 +224,7 @@ ORDER = ["room", "price", "heat_power", "elec_power", "dhw_power",
          "outlet", "inlet", "pump_flow", "compressor_freq", "model", "defrost", "three_way_valve", "heater_hours",
          "outdoor_pipe", "outdoor_hp", "alt_sensor", "water_target_set", "pump_duty_set", "pump_speed",
          "heatpump_switch", "dhw_installed", "room_heater_set", "heater_on", "heater_capacity", "heater_outdoor_set",
-         "high_pressure", "boiler_active", "hex_outlet", "discharge_temp", "inside_pipe", "eva_outlet", "ipm_temp",
+         "high_pressure", "boiler_active", "hex_outlet", "discharge_temp", "inside_pipe", "eva_outlet", "expansion_valve", "ipm_temp",
          "fan_speed", "anti_freeze", "pad_heater", "error"]
 SOURCE_KEYS = [k for k in ORDER if k in REQUIRED_SOURCES + OPTIONAL_SOURCES]
 

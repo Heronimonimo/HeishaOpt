@@ -120,6 +120,7 @@
     'sensor.hp_fan1_motor_speed': (t) => running(t) ? Math.round(280 + 7 * hz(t)) : 0, 'sensor.hp_discharge_temp': (t) => running(t) ? +(flowC(t) + 12 + 0.35 * hz(t)).toFixed(1) : +(air(t) + 2).toFixed(1),
     'binary_sensor.hp_dhw_installed': () => 'on', 'binary_sensor.hp_heater_on': () => 'off', 'sensor.hp_inside_pipe_temp': (t) => running(t) ? +(retC(t) + 2.5).toFixed(1) : +retC(t).toFixed(1),
     'sensor.hp_high_pressure': (t) => running(t) ? +(10 + 0.38 * flowC(t)).toFixed(1) : 12.0, 'sensor.hp_main_hex_outlet_temp': (t) => +flowC(t).toFixed(1), 'sensor.hp_outside_pipe_temp': (t) => running(t) ? +(air(t) - 6 - 0.08 * hz(t)).toFixed(1) : +air(t).toFixed(1),
+    'sensor.hp_expansion_valve': (t) => running(t) ? Math.min(120, Math.round(35 + 1.2 * hz(t))) : 0,
     'sensor.hp_eva_outlet_temp': (t) => running(t) ? +(air(t) - 3 - 0.06 * hz(t)).toFixed(1) : +air(t).toFixed(1),
   };
   const UNITS = { 'sensor.hp_fan1_motor_speed': 'R/min', 'sensor.hp_compressor_freq': 'Hz', 'sensor.hp_s0_watt': 'W', 'sensor.nordpool_kwh': 'EUR/kWh',
@@ -257,7 +258,7 @@
   const SOURCES = { room: 'sensor.living_room_temperature', outdoor: 'sensor.hp_outside_temp',
     price: 'sensor.nordpool_kwh', heat_power: 'sensor.wpo_heat_power', elec_power: 'sensor.hp_s0_watt', outlet: 'sensor.hp_main_outlet_temp', inlet: 'sensor.hp_main_inlet_temp',
     pump_flow: 'sensor.hp_pump_flow', compressor_freq: 'sensor.hp_compressor_freq', three_way_valve: 'sensor.hp_three_way_valve', defrost: 'switch.hp_defrost',
-    outdoor_hp: 'sensor.hp_outside_temp', fan_speed: 'sensor.hp_fan1_motor_speed', discharge_temp: 'sensor.hp_discharge_temp', eva_outlet: 'sensor.hp_eva_outlet_temp',
+    outdoor_hp: 'sensor.hp_outside_temp', fan_speed: 'sensor.hp_fan1_motor_speed', discharge_temp: 'sensor.hp_discharge_temp', expansion_valve: 'sensor.hp_expansion_valve', eva_outlet: 'sensor.hp_eva_outlet_temp',
     dhw_installed: 'binary_sensor.hp_dhw_installed', outdoor_pipe: 'sensor.hp_outside_pipe_temp',
     heater_on: 'binary_sensor.hp_heater_on', inside_pipe: 'sensor.hp_inside_pipe_temp', high_pressure: 'sensor.hp_high_pressure', hex_outlet: 'sensor.hp_main_hex_outlet_temp' };
 
