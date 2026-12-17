@@ -213,6 +213,7 @@ class WpoCoordinator:
         self.live.dhw_now = False
         self.live.tank_temp: float | None = None          # °C the tank now (HeishaMon TOP10; None without a tank source)
         self.live.tank_target: float | None = None        # °C the Tank target now (TOP9 / SET11)
+        self.live.tank_delta: float | None = None         # K the reheat delta now (TOP22)
         self.live.tank_run_mode: str | None = None        # the run mode's state now (TOP145 / TOP140), read only
         # named ".defrost" for history: it holds the ΔT offset, capacity, bias, frequency model and moves
         self._store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.defrost")

@@ -1481,6 +1481,11 @@
       { label: '1 °C cooler saves per day', icon: 'mdi:thermometer-minus', value: () => '€ ' + fx(p.sv(p.E('saving_k_day')), 2), eid: () => p.E('saving_k_day') },
       { label: 'Electricity per day (plan)', icon: 'mdi:lightning-bolt', value: () => fx(p.attr('plan_cost').electricity_kwh, 1) + ' kWh', eid: () => p.E('plan_cost') },
       { label: 'Heat per day (plan)', icon: 'mdi:fire', value: () => fx(p.attr('plan_cost').heat_kwh, 1) + ' kWh', eid: () => p.E('plan_cost') },
+      // the planned Tank runs (ADR-0012), only when the plan holds the tank: in the plan cost, and the heat pump's own
+      // reheat in the thermostat comparison
+      { label: 'Hot water per day (plan)', icon: 'mdi:water-boiler', when: () => p.attr('plan_cost').tank_cost != null, eid: () => p.E('plan_cost'),
+        value: () => { const a = p.attr('plan_cost'); return '€ ' + fx(a.tank_cost, 2) + ' · ' + fx(a.tank_electricity_kwh, 1) + ' kWh'; },
+        tip: () => { const a = p.attr('plan_cost'); return md(T('The planned Tank runs (') + (a.tank_runs || 0) + T(' in the plan): their electricity, included in the plan cost. The thermostat comparison includes the heat pump\'s own reheat (a run whenever the tank falls the reheat delta below the Normal tank target): € ') + fx(a.tank_baseline_cost, 2) + T(' per day.')); } },
     ])));
     const per = h('div', { class: 'chips' }), sel = LS.get('costPer', 'day');
     for (const [k, l] of [['day', 'Per day, 14 days'], ['week', 'Per week, 12 weeks'], ['month', 'Per month, 12 months']]) per.append(h('button', { class: 'chipbtn' + (k === sel ? ' on' : ''), onclick: () => { LS.set('costPer', k); for (const b of per.children) b.classList.toggle('on', b === event.target); for (const c of p.costCharts) { c.builtFor = null; } p.refreshXY(); } }, l));
@@ -1488,7 +1493,7 @@
     const e = p.xyCard({ title: 'Energy', h: 220, data: (pp) => energyBars(pp, 'energy'), empty: 'No long-term statistics yet.',
       note: 'From the recorder\'s long-term statistics. Bars: Heat delivered to house (grey) and to hot water (pink, on top); dark bar inside: electricity. Line: the measured COP of the period.' });
     const c = p.xyCard({ title: 'Cost and saving', h: 200, data: (pp) => energyBars(pp, 'cost'), empty: 'No long-term statistics yet.',
-      note: 'Grey bars: the measured electricity × the all-in price, hour by hour. Green bars: the **Measured saving**: what a plain thermostat (a weather-compensated heating curve that holds your comfort reference, no optimisation) would have cost on the same days, simulated with the House model on the measured weather and prices, less what it cost (heating only; hot water left out). Green line (right axis): the saving added up. Red dots: days not compared (too little data, the second heat source ran, no price or the model disagrees with the meter); hover for the reason. Blue line: what the plans expected per day. Computed every night for the day before.' });
+      note: 'Grey bars: the measured electricity × the all-in price, hour by hour. Green bars: the **Measured saving**: what a plain thermostat (a weather-compensated heating curve that holds your comfort reference, no optimisation) would have cost on the same days, simulated with the House model on the measured weather and prices, less what it cost (heating; hot water too once the Tank model is learned, against the heat pump\'s own reheat). Green line (right axis): the saving added up. Red dots: days not compared (too little data, the second heat source ran, no price or the model disagrees with the meter); hover for the reason. Blue line: what the plans expected per day. Computed every night for the day before.' });
     p.costCharts = p.xy.slice(-2);
     pg.append(e, c);
   }

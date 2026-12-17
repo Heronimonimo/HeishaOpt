@@ -18,7 +18,7 @@ from ..config import CFG
 from ..history import heat_meter
 from ..const import (SRC_ALT, SRC_DEFROST, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_OUT_HP, SRC_OUTDOOR, SRC_OUTLET,
                     SRC_BOILER_ACTIVE, SRC_HEATER_CAP, SRC_HEATER_ON, SRC_HEATER_OUTDOOR, SRC_HEATER_SET, SRC_HP_SWITCH, SRC_PUMP_SPEED, SRC_PUMP, SRC_PUMP_DUTY,
-                    SRC_ROOM, SRC_TANK_RUN_MODE, SRC_TANK_TARGET, SRC_TANK_TEMP, SRC_TARGET_SET, SRC_VALVE)
+                    SRC_ROOM, SRC_TANK_DELTA, SRC_TANK_RUN_MODE, SRC_TANK_TARGET, SRC_TANK_TEMP, SRC_TARGET_SET, SRC_VALVE)
 from .controller import ControlSettings, Controller, Now, Want
 from ..models.defrost import OFFSET_MIN_H, heat_power_kw
 from .frequency_control import EARLY_MAX_S, MOVE_KINDS, early_lead_s, hz_for
@@ -119,6 +119,7 @@ class LiveControl(Part):
         self.dhw_now = vst is not None and str(vst.state).lower() == "tank"
         # the tank (ADR-0012): shown on the panel; None without the sources
         self.tank_temp, self.tank_target = _float(hass, src.get(SRC_TANK_TEMP)), _float(hass, src.get(SRC_TANK_TARGET))
+        self.tank_delta = _float(hass, src.get(SRC_TANK_DELTA))      # the reheat delta (TOP22; HeishaMon: negative)
         mst = hass.states.get(src.get(SRC_TANK_RUN_MODE) or "")   # read only (ADR-0012 decision 10)
         self.tank_run_mode = None if mst is None or _is_unknown(mst) else str(mst.state)
         ast = hass.states.get(src.get(SRC_ALT) or "")

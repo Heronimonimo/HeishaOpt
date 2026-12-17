@@ -6,7 +6,10 @@ adds (the learned run's heat over the tank's heat capacity) and the run's electr
 runs were measured near the step's outdoor temperature (model.learned_at), else the run's heat over the unit map's
 COP at the tank's water temperature (the tank + run_water_k), linear between the floor and the target. A step whose
 run electricity does not fit under its power limit (*Power limit for the plan* and the schedules: Step.p_limit) holds
-no run (ADR-0012 decision 9: a run cannot be capped, so all or nothing)."""
+no run (ADR-0012 decision 9: a run cannot be capped, so all or nothing).
+
+reheat_cost: the heat pump's own reheat over the same steps (a run whenever the tank falls the reheat delta below the
+Normal tank target, to the target), for the plan comparison's baseline (ADR-0012 stage 3)."""
 from __future__ import annotations
 
 import math
@@ -71,3 +74,24 @@ def tank_input(model, steps: list, p, *, floor: float, target: float, min_run_mi
     end_k = model.capacity * sum(per_k) / len(per_k) * price
     return TankIn(floor=float(floor), target=float(target), nodes=nodes, min_run_steps=n, t0=float(t0), fall=fall,
                   gain=gain, pel0=pel0, pel1=pel1, heat=heat, end_k=end_k, below_k=BELOW_K, run0=n if running else 0)
+
+
+def reheat_cost(tank: TankIn, steps: list, delta: float, plan_end: float | None = None) -> float:
+    """€ of the heat pump's own reheat over the plan's steps from the tank now (the plan comparison's baseline): a run
+    starts when the tank is `delta` below the target and heats it to the target, at each step's price and the run's
+    electricity (tank.pel0/pel1). A step where the plan cannot hold a run (tank.gain 0: no known run, or above the
+    power limit) delays it. The end: the baseline's shortfall below the target less the plan's (plan_end: the planned
+    tank at the horizon end) at tank.end_k, so both are compared at the same tank."""
+    y, run, cost = tank.t0, False, 0.0
+    for k, st in enumerate(steps[:len(tank.fall)]):
+        f, g = tank.fall[k], tank.gain[k]
+        if not run and y < tank.target - delta:
+            run = True
+        if run and g > 0:
+            frac = min(1.0, max(0.0, (tank.target - y + f) / g))
+            cost += st.price * (tank.pel0[k] + tank.pel1[k] * (y - tank.target)) * frac * st.dt_h
+            y += g * frac
+            run = frac >= 1.0 and y - f < tank.target - 1e-6
+        y -= f
+    end = 0.0 if plan_end is None else max(0.0, tank.target - plan_end)
+    return cost + tank.end_k * (max(0.0, tank.target - y) - end)

@@ -37,6 +37,7 @@ MIN_PLAN_STEPS = CFG["plan"]["min_steps"]
 PLAN_EARLY_S = CFG["plan"]["early_after_s"]
 HOLD_FIRST_S = CFG["plan"]["hold_first_after_s"]   # a plan made this long into its first step keeps on/off in it
 STARTED_RUNNING_S = CFG["live"]["started_running_s"]  # a compressor already running at start-up: not our start
+REHEAT_DELTA_K = CFG["tank"]["reheat_delta_k"]   # K: the reheat delta when TOP22 is not sourced
 QMIN_FALLBACK_T_OUT = CFG["plan"]["qmin_fallback_t_out"]  # outdoor °C for the minimum output without a plan step
 ROOM_SOURCES = {"pellet_stove", "airco"}      # hybrid: these heat the room directly, not the water ...
 ELEC_SOURCES = {"electric_element", "airco"}  # ... these run on electricity (each step's price ÷ COP)
@@ -172,6 +173,12 @@ class Planner(Part):
         tank = self.tank_input(steps, p)
         plan = await hass.async_add_executor_job(optimise, p, s, steps, start, on0, tm, b_on0, self.coord.live.drop,
                                                  self.coord.live.water_x, hold, tank)
+        if tank is not None and plan.ok and plan.steps:
+            # the plan comparison with hot water: the heat pump's own reheat (ADR-0012 stage 3)
+            delta = getattr(self.coord.live, "tank_delta", None)
+            plan.baseline_tank_cost = tank_plan.reheat_cost(tank, steps, abs(delta) if delta else REHEAT_DELTA_K,
+                                                            plan.steps[-1].get("tank_temp"))
+            plan.baseline_cost += plan.baseline_tank_cost
         ts = self.target_settings()
         mf = self._min_freq()
         wo = self.coord.water_off()                          # the plan shows the target as sent (target.as_sent)

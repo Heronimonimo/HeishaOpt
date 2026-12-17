@@ -508,6 +508,9 @@ tank:
                                  # here; 1 K: 11 nodes, ~5.5x; tests/test_tank_plan.py)
   run_below_k: 0.5               # K: a planned run starts or goes on only with the tank this far below the target
   run_water_k: 5.0               # K: a run's water above the tank, for the unit map's COP where no run was learned
+  # the heat pump's own reheat (the baselines of the measured saving and the plan comparison, ADR-0012 stage 3): a run
+  # starts when the tank is the reheat delta (TOP22) below the Normal tank target and heats it to the target
+  reheat_delta_k: 5.0            # K: the reheat delta when TOP22 is not sourced (Panasonic allows 2-15 K)
 
 # ---------------------------------------------------------------- water sensors' offset (measured_history.WaterCal)
 water_cal:

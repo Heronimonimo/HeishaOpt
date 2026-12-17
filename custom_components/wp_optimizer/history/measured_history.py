@@ -716,7 +716,9 @@ async def fetch_states(hass, entity_id: str | None, start, end) -> list[tuple[fl
 # The measured saving (history/saving.py) reads per day 5-minute rows in these fields (lists, ts the slot's end) from the
 # recorder's 5-minute statistics (kept purge_keep_days, default 10): HeishaOpt keeps no history file of its own.
 _S = CFG["statistics"]
-FIELDS = ["ts", "room", "out", "wind", "irr", "heat", "elec", "dhw", "rh", "boiler", "bact"]
+# tank, tank_delta, dhw_pel: the hot-water tank (ADR-0012 stage 3): its temperature (TOP10), the reheat delta (TOP22) and
+# a run's electricity (TOP41); None without those sources
+FIELDS = ["ts", "room", "out", "wind", "irr", "heat", "elec", "dhw", "rh", "boiler", "bact", "tank", "tank_delta", "dhw_pel"]
 MAX_GAP_S = _S["history_max_gap_s"]   # a longer gap between samples is not integrated (HA was down)
 DHW_ON_KW = CFG["statistics"]["dhw_on_kw"]   # kW of hot-water heat in a 5-minute slot: the slot counts as hot water
 
@@ -725,10 +727,12 @@ async def fetch_saving_rows(hass, sources: dict, start, end, house_heat: str | N
                             weather=None) -> list[list]:
     """The measured saving's 5-minute rows (FIELDS) between start and end (datetimes) from the recorder: the room,
     the outdoor temperature, wind, sun, the house heat (house_heat: the integration's own house heat sensor), the heat
-    pump's electricity, hot water (1 while the tank is heated), humidity and a second heat source's heat and activity.
+    pump's electricity, hot water (1 while the tank is heated), humidity, a second heat source's heat and activity, and
+    the tank's temperature, reheat delta and run electricity (where sourced).
     weather (history/weather_history.WeatherHistory): Open-Meteo's outdoor temperature, wind, sun and humidity where it
     covers the rows (the only source of wind, sun and humidity); elsewhere the heat pump's outdoor sensor."""
-    keys = {SRC_ROOM, SRC_OUTDOOR, SRC_HEAT, SRC_ELEC, SRC_DHW, SRC_BOILER_HEAT, SRC_BOILER_ACTIVE}
+    keys = {SRC_ROOM, SRC_OUTDOOR, SRC_HEAT, SRC_ELEC, SRC_DHW, SRC_BOILER_HEAT, SRC_BOILER_ACTIVE, SRC_TANK_TEMP,
+            SRC_TANK_DELTA, SRC_TANK_ELEC}
     rows, _ = await _fetch(hass, {**sources, **({SRC_HEAT: house_heat} if house_heat else {})}, keys, start, end, "5minute")
     if weather is not None:
         weather.apply(rows, 300)
@@ -737,7 +741,7 @@ async def fetch_saving_rows(hass, sources: dict, start, end, house_heat: str | N
         dhw = r.get("dhw")
         out.append([r["ts"] + 300, r.get("room"), r.get("out"), r.get("wind"), r.get("irr"), r.get("q"), r.get("pel"),
                     None if dhw is None else (1.0 if dhw > DHW_ON_KW else 0.0), r.get("rh"), r.get("boiler"),
-                    r.get("bact")])
+                    r.get("bact"), r.get("tank"), r.get("tank_delta"), r.get("dhw_pel")])
     return out
 
 

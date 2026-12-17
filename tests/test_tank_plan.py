@@ -121,6 +121,13 @@ before, without = plan.steps[k0 - 1]["t_room"], plain.steps[k0 - 1]["t_room"]
 print(f"room before the first run {before} °C (without the tank {without} °C)")
 assert before > without + 0.02, (before, without)
 print("runs in the cheap afternoon, the room pre-heated ok")
+# the plan comparison (ADR-0012 stage 3): the heat pump's own reheat (a run once the tank is the reheat delta below the
+# target) in the dear hours costs more than the planned runs; compared at the plan's end tank
+rc = TP.reheat_cost(tk, st, 5.0, plan.steps[-1]["tank_temp"])
+assert rc > plan.tank_cost > 0, (rc, plan.tank_cost)
+assert TP.reheat_cost(tk, st, 5.0) >= rc - 1e-9                       # an empty end costs the shortfall
+far = TP.reheat_cost(tk, st, 15.0, plan.steps[-1]["tank_temp"])          # a run only far below the target: later, fewer
+print(f"the heat pump's own reheat: €{rc:.3f} (delta 5 K), €{far:.3f} (15 K); planned runs €{plan.tank_cost:.3f} ok")
 # the Energy flows card's plan hours: a run's heat as the hot water's, the tank after the hour; none without the tank
 EF = importlib.import_module("wpo.ha.energy_flow")
 fr = EF.plan_frames(p, plan.steps, 21.0, None, True, hours=48)
@@ -287,6 +294,7 @@ async def main():
             assert (tkx is not None) == with_tank
             times[with_tank].append(dt)
     assert pl.ok and "tank" in pl.steps[0] and pl.steps[0]["tank_temp"] is not None
+    assert pl.baseline_tank_cost != 0.0 and base.baseline_tank_cost == 0.0     # the reheat in the comparison
     a, b = min(times[False]), min(times[True])
     print(f"replan on the smoke test's setup ({len(pl.steps)} steps): {a:.2f} s without the tank, {b:.2f} s with it "
           f"({len(tkx.nodes)} tank nodes, {tkx.min_run_steps + 1} run-timer states; x{b / a:.1f})")
