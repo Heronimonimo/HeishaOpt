@@ -106,11 +106,12 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   const fr0 = ef.frames();
   check(fr0.length === 48 && fr0.slice(0, 24).every((f) => f.kind === 'measured') && fr0.slice(24).every((f) => f.kind === 'plan'), 'energy flows: 24 measured hours and 24 plan hours');
   check(fr0.every((f) => !f.house || Math.abs(['emit_kw', 'boiler_kw', 'sun_kw', 'internal_kw', 'other_kw'].reduce((s, k) => s + f.house[k], 0) - f.house.trans_kw - f.house.wind_kw - f.house.stored_kw) < 0.002), 'energy flows: the demo\'s house balance closes in every hour');
-  const run = fr0.find((f) => f.kind === 'plan' && f.air_kw > 1 && f.elec_kw > 0.3);
+  // a running plan hour in which the house also stores or releases heat (the store arrow hides at 0 kW)
+  const run = fr0.find((f) => f.kind === 'plan' && f.air_kw > 1 && f.elec_kw > 0.3 && f.house && Math.abs(f.house.stored_kw) > 0.05) || fr0.find((f) => f.kind === 'plan' && f.air_kw > 1 && f.elec_kw > 0.3);
   ef.select(run.ts); await sleep(50);
   check(/PLAN/.test(efText()) && /planned/.test(efc.querySelector('.ef-when').textContent) && !/NaN|undefined|null|Infinity/.test(efText()), 'energy flows: a plan hour, marked as planned, no NaN text');
   check(Math.abs(swid('heat') - swid('air') - swid('elec')) < 0.25 && swid('heat') > swid('air') && Math.abs(swid('heat') / run.heat_kw - ef.px) < 0.05, 'energy flows: arrow widths ∝ kW, air + electricity = heat (' + [swid('air'), swid('elec'), swid('heat')].join(' + ') + ')');
-  check(Math.abs(swid('emit') / run.house.emit_kw - swid('heat') / run.heat_kw) < 0.05 && swid('trans') > 0 && swid('store') > 0, 'energy flows: the house\'s arrows on the same kW scale (' + [swid('emit'), run.house && run.house.emit_kw, swid('heat'), run.heat_kw, swid('trans'), swid('store'), run.ts].join(' ') + ')');
+  check(Math.abs(swid('emit') / run.house.emit_kw - swid('heat') / run.heat_kw) < 0.05 && swid('trans') > 0 && (swid('store') > 0) === (Math.abs(run.house.stored_kw) > 0.05), 'energy flows: the house\'s arrows on the same kW scale (' + [swid('emit'), run.house && run.house.emit_kw, swid('heat'), run.heat_kw, swid('trans'), swid('store'), run.ts].join(' ') + ')');
   for (const f of fr0) { ef.select(f.ts); if (/NaN|undefined|Infinity/.test(efText())) { check(false, 'energy flows: NaN text at ' + f.ts); break; } }
   ef.select(fr0[5].ts); await sleep(20);
   check(/MEASURED/.test(efText()) && /measured/.test(efc.querySelector('.ef-when').textContent), 'energy flows: a measured hour, marked as measured');
