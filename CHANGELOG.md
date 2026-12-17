@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Changed
+
+- **The planner computes about ten times faster** (a replan some 0.3 s instead of 3.5 s, with a second heat source 0.5 s instead of 5 s): its backward pass runs in numpy, with the same plans.
+
 ## [2026.12.0b4] - 2026-12-17
 
 The H generation monobloc 5, 7 and 9 kW in shadow mode, and *Share frequency data* for every Model. Updating from 2026.12.0b3 needs no other steps; the new maps download by themselves, and after updating reload the panel (Ctrl+F5) once.
