@@ -35,6 +35,12 @@
     get(k, d) { try { const v = localStorage.getItem('heishaopt.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem('heishaopt.' + k, JSON.stringify(v)); } catch (e) { /* private mode */ } },
   };
+  // the Energy flows' moving dots: the system's choice (prefers-reduced-motion), unless this browser chose with the card's
+  // *Animate* button ('heishaopt.ef_animate': true | false; nothing is stored until the button is clicked)
+  const EF_ANIM = {
+    get() { const v = LS.get('ef_animate', null); return v === true || v === false ? v : !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); },
+    set(v) { LS.set('ef_animate', !!v); },
+  };
   // light / dark: Home Assistant's own (hass.themes.darkMode), unless this browser chose the other with the bar's button
   // ('heishaopt.theme': 'dark' | 'light'; none: follow Home Assistant; nothing is stored until the button is clicked)
   // The choice lives in memory for this page; localStorage only carries it over (blocked storage: the button still works)
@@ -705,12 +711,12 @@
     .ef-part ellipse { fill: none; } .ef-part .hub { fill: var(--secondary-text-color); } .ef-part .fin, .ef-part .ln { stroke: var(--secondary-text-color); stroke-width: 1; fill: none; }
     .ef-part.ef-tank rect { stroke-width: 1.5; } .ef-gauge .ef-zone { stroke: none; } .ef-gauge .ef-mark { fill: var(--primary-text-color); stroke: none; } .ef-gauge .ef-zl { stroke-width: 1.5; } .ef-gauge rect.model { fill: none; stroke: var(--secondary-text-color); stroke-dasharray: 4 3; } .ef-mid { stroke: var(--secondary-text-color); stroke-width: 1; }
     .ef-house .roof { fill: none; stroke: var(--divider-color); stroke-width: 2; stroke-linejoin: round; } .ef-house .walls { fill: var(--secondary-background-color, rgba(127,127,127,.08)); fill-opacity: .35; stroke: var(--divider-color); stroke-width: 2; }
-    .ef-ref { fill: none; stroke-width: 3; opacity: .55; } .ef-pipe { fill: none; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; opacity: .35; }
+    .ef-ref { fill: none; stroke-width: 3; opacity: .55; } .ef-chev { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; } .ef-pipe { fill: none; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; opacity: .35; }
     .ef-halo { fill: none; stroke: var(--card-background-color, #fff); stroke-width: 13; stroke-linejoin: round; }
-    .ef-flow { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 0.1 11.9; animation: ef-dash 1s linear infinite; }
-    .ef-flow.ef-rf { stroke-width: 2.5; } .ef-flow.still { animation: none; }
+    .ef-flow { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 0.1 11.9; animation: none; }
+    .ef-anim .ef-flow { animation: ef-dash 1s linear infinite; } .ef-flow.ef-rf { stroke-width: 2.5; } .ef-anim .ef-flow.still { animation: none; }
+    .ef-ctl .ef-animbtn { margin-left: auto; }
     @keyframes ef-dash { to { stroke-dashoffset: -24; } }
-    @media (prefers-reduced-motion: reduce) { .ef-flow { animation: none; } }
     .ef-track { fill: var(--divider-color); } .ef-mark { fill: var(--primary-text-color); } .ef-bolt { fill: var(--secondary-text-color); }
     .ef-hit { cursor: pointer; outline: none; } .ef-hit:focus-visible .ef-box, .ef-hit:focus-visible .ef-pill, .ef-hit:focus-visible circle, .ef-hit:focus-visible rect { stroke: var(--primary-color); stroke-width: 2; }
     .hide { display: none !important; }
@@ -2178,11 +2184,14 @@
       }
       if (!nowDone) strip.append(h('span', { class: 'ef-now' + (this.selTs == null ? ' on' : ''), title: 'Now', onclick: () => this.select(null) }));
       const focus = this.p.shadowRoot && this.p.shadowRoot.activeElement && this.$time.contains(this.p.shadowRoot.activeElement);
+      this.el.classList.toggle('ef-anim', EF_ANIM.get());
       this.$time.replaceChildren(h('div', { class: 'ef-ctl' },
         h('button', { class: 'chipbtn' + (this.selTs == null ? ' on' : ''), onclick: () => this.select(null) }, 'Now'),
         h('button', { class: 'chipbtn', title: 'An hour back', 'aria-label': 'An hour back', onclick: () => this.step(-1), disabled: !fr.length }, '◀'),
         h('button', { class: 'chipbtn', title: 'An hour on', 'aria-label': 'An hour on', onclick: () => this.step(1), disabled: !fr.length }, '▶'),
-        h('span', { class: 'ef-when' + (f.kind === 'plan' ? ' plan' : '') }, lab)), fr.length ? strip : null,
+        h('span', { class: 'ef-when' + (f.kind === 'plan' ? ' plan' : '') }, lab),
+        h('button', { class: 'chipbtn ef-animbtn' + (EF_ANIM.get() ? ' on' : ''), 'aria-pressed': String(EF_ANIM.get()), title: 'Moving dots along the flows (starts from your system\'s animation setting)',
+          onclick: () => { EF_ANIM.set(!EF_ANIM.get()); this.key = null; this.update(); } }, 'Animate')), fr.length ? strip : null,
         fr.length ? h('div', { class: 'ef-axis' }, h('span', {}, 'last 24 h, measured'), h('span', {}, 'the plan')) : null);
       if (focus) { const s = this.$time.querySelector('.ef-strip'); if (s) s.focus(); }
     }
@@ -2308,6 +2317,11 @@
       const ref = (pts, col) => { const d = 'M' + pts.map((q) => q.join(' ')).join(' L'); P.append(sv('path', { d, class: 'ef-ref', stroke: col })); const m = sv('path', { d, class: 'ef-flow ef-rf', stroke: col }); P.append(m);
         ups.push((f) => { const hz = num(f.hz); m.style.animationDuration = hz > 1 ? (24 / (hz * 1.2)).toFixed(2) + 's' : '0s'; m.classList.toggle('still', !(hz > 1)); }); };
       ref([O(368, 96), O(116, 96), O(116, 110)], C.air); ref([O(116, 284), O(220, 284)], C.air); ref([O(268, 284), O(368, 284), O(368, 270)], C.heat);
+      // which way the refrigerant goes: compressor → condenser (up) → expansion valve → evaporator (down) → compressor
+      const chev = (at, dir, col) => { const [x, y] = at, a = { l: 180, r: 0, u: -90, d: 90 }[dir];
+        lay.labels.append(sv('path', { d: 'M-5 -6 L3 0 L-5 6', class: 'ef-chev', stroke: col, transform: 'translate(' + x + ' ' + y + ') rotate(' + a + ')' })); };
+      chev(O(312, 96), 'l', C.air); chev(O(180, 96), 'l', C.air); chev(O(116, 190), 'd', C.air); chev(O(168, 284), 'r', C.air);
+      chev(O(312, 284), 'r', C.heat); chev(O(368, 190), 'u', C.heat);
       // fan and evaporator coil
       const fan = sv('g', { class: 'ef-part' }, sv('circle', { cx: O(52, 200)[0], cy: O(52, 200)[1], r: 36 }),
         ...[0, 72, 144, 216, 288].map((a) => sv('ellipse', { cx: O(52, 200)[0], cy: O(52, 200)[1] - 16, rx: 7, ry: 15, transform: 'rotate(' + a + ' ' + O(52, 200).join(' ') + ')' })),
@@ -2320,14 +2334,17 @@
       P.append(tipOn(sv('g', { class: 'ef-part' }, sv('polygon', { points: [[vx[0] - 14, vx[1] - 9], [vx[0] + 14, vx[1] + 9], [vx[0] + 14, vx[1] - 9], [vx[0] - 14, vx[1] + 9]].map((q) => q.join(',')).join(' ') })), 'hz',
         () => ({ v: null, src: 'The expansion valve: the refrigerant expands, gets cold and goes to the outdoor coil.' })));
       const cx = O(244, 284);
-      const comp = sv('g', { class: 'ef-part' }, sv('circle', { cx: cx[0], cy: cx[1], r: 24 }), sv('path', { d: 'M' + (cx[0] - 10) + ' ' + (cx[1] + 8) + ' L' + (cx[0] + 10) + ' ' + (cx[1] - 8) + ' M' + (cx[0] - 10) + ' ' + (cx[1] - 8) + ' L' + (cx[0] + 4) + ' ' + (cx[1] - 8), class: 'ln' }));
+      const comp = sv('g', { class: 'ef-part' }, sv('circle', { cx: cx[0], cy: cx[1], r: 24 }), sv('path', { d: 'M' + (cx[0] - 20.8) + ' ' + (cx[1] - 12) + ' L' + (cx[0] + 23.2) + ' ' + (cx[1] - 6.2) + ' M' + (cx[0] - 20.8) + ' ' + (cx[1] + 12) + ' L' + (cx[0] + 23.2) + ' ' + (cx[1] + 6.2), class: 'ln' }));
+      // its frequency right by it
+      { const ht = sv('text', { x: cx[0], y: cx[1] - 32, class: 'ef-val', 'text-anchor': 'middle' }), hg = sv('g', { class: 'ef-b ef-k-hz' }, ht);
+        lay.labels.append(tipOn(hg, 'hz', (f) => ({ v: fmtU(f.hz, 'Hz'), src: f.kind === 'plan' ? 'Planned (the unit map).' : f.kind === 'measured' ? 'The hourly mean (HeishaMon).' : 'Measured (HeishaMon).' })));
+        ups.push((f) => { ht.textContent = fmtU(f.hz, 'Hz'); }); }
       P.append(tipOn(comp, 'hz', (f) => ({ v: fmtU(f.hz, 'Hz'), src: f.kind === 'plan' ? 'The plan\'s frequency for the planned heat (the unit map).' : 'Measured (HeishaMon).' })));
       const cond = sv('g', { class: 'ef-part' }, sv('rect', { x: O(356, 84)[0], y: O(356, 84)[1], width: 24, height: 212, rx: 5 }),
         ...[0, 1, 2, 3].map((i) => sv('line', { x1: O(361 + i * 5, 96)[0], y1: O(0, 96)[1], x2: O(361 + i * 5, 284)[0], y2: O(0, 284)[1], class: 'fin' })));
       P.append(tipOn(cond, 'heat', (f) => ({ v: EF_KW(f.heat_kw), src: 'The condenser (plate heat exchanger): the hot refrigerant gives its heat to the heating water.' })));
       // the heat pump's values
-      box(...O(132, 108), 'Compressor', 'hz', (f) => fmtU(f.hz, 'Hz'), { tip: (f) => ({ v: fmtU(f.hz, 'Hz'), src: f.kind === 'plan' ? 'Planned (the unit map).' : f.kind === 'measured' ? 'The hourly mean (HeishaMon).' : 'Measured (HeishaMon).' }) });
-      box(...O(244, 108), 'COP', 'cop', (f) => f.cop == null ? '–' : fx(f.cop, 1), { sub: (f) => f.kind === 'now' && f.cop15 != null ? '15 min: ' + fx(f.cop15, 1) : '',
+      box(...O(244, 108), 'COP', 'cop', (f) => f.cop == null ? '–' : fx(f.cop, 1), { show: (f) => f.kind !== 'now', sub: (f) => f.kind === 'now' && f.cop15 != null ? '15 min: ' + fx(f.cop15, 1) : '',
         tip: (f) => ({ v: f.cop == null ? '–' : fx(f.cop, 2), src: f.kind === 'plan' ? 'Planned heat ÷ planned electricity.' : 'Heat ÷ electricity, measured' + (f.kind === 'now' ? ' now (the COP now sensor is the 15-minute mean).' : ', the hourly means.') }) });
       // a defrost, the one state the drawing does not show by itself: a label at the outdoor coil while it runs
       { const dt = sv('text', { x: O(116, 74)[0], y: O(0, 74)[1], class: 'ef-lab', 'text-anchor': 'middle', text: L('Defrost') }), dg = sv('g', { class: 'ef-b ef-k-defrost' }, dt);
@@ -2337,7 +2354,7 @@
       const hpU = ((p.st(p.S('high_pressure')) || {}).attributes || {}).unit_of_measurement || '', hpTxt = (f) => f.hp == null ? '' : fx(f.hp, 1) + (hpU ? ' ' + hpU : '');
       // the hot gas: the refrigerant from the compressor to the condenser, a label on that pipe as the liquid line's (with the high pressure)
       const hasDis = !!p.st(p.S('discharge_temp')), hasHp = !!p.st(p.S('high_pressure'));
-      if (hasDis || hasHp) { const gt = sv('text', { x: O(304, 244)[0], y: O(0, 244)[1], class: 'ef-sub', 'text-anchor': 'middle' }), gt2 = sv('text', { x: O(304, 258)[0], y: O(0, 258)[1], class: 'ef-sub', 'text-anchor': 'middle' }), gg = sv('g', { class: 'ef-b ef-k-dis' }, gt, gt2);
+      if (hasDis || hasHp) { const gt = sv('text', { x: O(316, 244)[0], y: O(0, 244)[1], class: 'ef-sub', 'text-anchor': 'middle' }), gt2 = sv('text', { x: O(316, 258)[0], y: O(0, 258)[1], class: 'ef-sub', 'text-anchor': 'middle' }), gg = sv('g', { class: 'ef-b ef-k-dis' }, gt, gt2);
         lay.labels.append(tipOn(gg, hasDis ? 'dis' : 'hp', (f) => ({ v: [f.dis != null ? fmtU(f.dis, '°C') : null, hpTxt(f) || null].filter(Boolean).join(', '),
           src: 'Raw HeishaMon: ' + (hasDis ? 'the compressor\'s discharge temperature' : '') + (hasDis && hasHp ? ' and ' : '') + (hasHp ? 'the high pressure, which rises with the flow temperature: the compressor works harder' : '') + '.' })));
         ups.push((f) => { gg.style.display = f.kind === 'now' && (f.dis != null || f.hp != null) ? '' : 'none';

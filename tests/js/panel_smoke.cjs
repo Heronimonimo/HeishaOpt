@@ -145,6 +145,12 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
     const c3 = p.$pages.now.querySelector('.ef-card'), g = c3.querySelector('.ef-a.ef-k-bh');
     check(g && g.style.display !== 'none' && /Backup heater \d/.test([...c3.querySelectorAll('text, tspan')].map((t) => t.textContent).join(' ')), 'energy flows: the backup heater arrow while it is on');
     p.hass = h0; ef.update(); await sleep(50); }
+  // the refrigerant's direction, the compressor's frequency by it, no COP box live; the Animate button toggles the dots
+  check(efc.querySelectorAll('.ef-chev').length === 6 && /\d+ Hz/.test(efText()) && !efc.querySelector('.ef-b.ef-k-cop:not([style*="none"])'), 'energy flows: the cycle\'s direction, the frequency by the compressor, no live COP');
+  { const ab = () => efc.querySelector('.ef-animbtn'), a0 = ef.el.classList.contains('ef-anim');
+    ab().click(); await sleep(20); const a1 = ef.el.classList.contains('ef-anim'), pr = ab().getAttribute('aria-pressed');
+    ab().click(); await sleep(20);
+    check(a1 === !a0 && pr === String(a1) && ef.el.classList.contains('ef-anim') === a0, 'energy flows: Animate turns the moving dots on and off'); }
   // the hot-water tank only with DHW installed
   check(!!efc.querySelector('.ef-tank'), 'energy flows: the hot-water tank with DHW installed');
   const dI = 'binary_sensor.hp_dhw_installed', hs0 = p.hass;

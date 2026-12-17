@@ -166,7 +166,8 @@ The first card on the panel's *Now & plan* tab is a schematic of where the heat 
 
 - **Outdoors:** the outdoor air, wind, sun and humidity (Open-Meteo, the air shifted to the unit like *Outdoor air at the unit*).
 - **Heat pump:** the energy from the outdoor air (heat − electricity), the electricity and the heat into the water, as
-  arrows whose widths add up (air + electricity = heat), with the compressor frequency, the COP and, when HeishaMon has
+  arrows whose widths add up (air + electricity = heat), with the compressor frequency by the compressor, small arrows
+  showing which way the refrigerant goes, the COP for a past or planned hour and, when HeishaMon has
   them, the fan speed, the hot gas with the high pressure, the liquid line (the refrigerant from the condenser to the
   expansion valve), the evaporator outlet and the outdoor pipe (the temperature the unit starts and
   ends a defrost by), each on its own pipe; the water leaving the heat exchanger next to the heat; *Defrost* at the
@@ -190,7 +191,8 @@ The first card on the panel's *Now & plan* tab is a schematic of where the heat 
 All arrows are on one kW scale. Solid outlines are measured (corrected) values; **dashed outlines are estimates from
 the fitted House model** (the sun, internal heat gains, the losses and the stored heat). Before the first applied fit
 only the heat pump and the water loop are drawn, with a line saying the house's flows come after the first fit.
-Tap any part for its value, what it is and where it comes from. A measured value opens its Home Assistant entity:
+The dots along the pipes move with the flow when animations are on: *Animate* on the card turns them on or off
+(it starts from your system's animation setting and remembers your choice in this browser). Tap any part for its value, what it is and where it comes from. A measured value opens its Home Assistant entity:
 with a mouse a click opens it, on a phone the tooltip has the link.
 
 The time strip above it picks an hour: *Now* (live), the last 24 h (measured, hourly means from the recorder) or the
