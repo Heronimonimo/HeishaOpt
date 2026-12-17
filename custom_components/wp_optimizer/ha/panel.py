@@ -57,9 +57,12 @@ def asset_tag(folder: str = None) -> str:
     import hashlib
     folder = folder or PANEL_DIR
     h = hashlib.sha1()
-    for name in sorted(os.listdir(folder)):
-        path = os.path.join(folder, name)
-        if os.path.isfile(path) and name.endswith((".js", ".svg")):
+    i18n = os.path.join(folder, "i18n")                 # the panel's translations (i18n/<lang>.json)
+    files = [(name, os.path.join(folder, name)) for name in sorted(os.listdir(folder))]
+    if os.path.isdir(i18n):
+        files += [("i18n/" + name, os.path.join(i18n, name)) for name in sorted(os.listdir(i18n))]
+    for name, path in files:
+        if os.path.isfile(path) and name.endswith((".js", ".svg", ".json")):
             h.update(name.encode())
             with open(path, "rb") as f:
                 h.update(f.read())

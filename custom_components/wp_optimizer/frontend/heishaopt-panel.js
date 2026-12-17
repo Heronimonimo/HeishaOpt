@@ -22,7 +22,18 @@
   const SRC_KINDS = { gas_boiler: ['Hybrid boiler', 'mdi:fire', 'm³'], electric_element: ['Electric element', 'mdi:flash', null], pellet_stove: ['Pellet stove', 'mdi:fireplace', 'kg'], airco: ['Airco', 'mdi:air-conditioner', null] };
   const SRC = { kind: null, name: 'Second heat source', icon: 'mdi:fire', fuel: null };
   function setSrc(kind) { const k = SRC_KINDS[kind]; Object.assign(SRC, k ? { kind, name: k[0], icon: k[1], fuel: k[2] } : { kind: null, name: 'Second heat source', icon: 'mdi:fire', fuel: null }); }
-  const L = (t, p) => typeof t === 'function' ? L(p ? t(p) : '') : typeof t === 'string' ? t.split('{src}').join(SRC.name) : t;
+  // the panel's language (Dutch, German, else English): Home Assistant's own (hass.locale.language), unless this browser
+  // chose another on the Settings tab ('heishaopt.lang': 'en' | 'nl' | 'de'). The texts are in English in the code; a
+  // dictionary per language (frontend/i18n/<lang>.json: {English: translation}) is looked up wherever text is shown:
+  // T() in h(), sv(), md() and L(). A text without a translation stays English.
+  const LANGS = { en: 'English', nl: 'Nederlands', de: 'Deutsch' };
+  const I18N = { lang: 'en', d: null };
+  const T = (s) => {
+    if (!I18N.d || typeof s !== 'string' || !s) return s;
+    const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(s), t = I18N.d[m[2]];
+    return t == null || t === '' ? s : m[1] + t + m[3];
+  };
+  const L = (t, p) => typeof t === 'function' ? L(p ? t(p) : '') : typeof t === 'string' ? T(t).split('{src}').join(T(SRC.name)) : t;
   // the local air shift (model.local_air, from panel_data): the forecast of the air at the outdoor unit = the
   // Open-Meteo forecast + this; null: not known or no *Outdoor air at the unit* sensor (Open-Meteo's forecast then)
   const AIR = { p: null };
@@ -61,12 +72,12 @@
       else if (k === 'html') e.innerHTML = v;
       else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
       else if (k in e && typeof v !== 'string') e[k] = v;
-      else e.setAttribute(k, v === true ? '' : v);
+      else e.setAttribute(k, v === true ? '' : (k === 'title' || k === 'aria-label' || k === 'placeholder') ? T(v) : v);
     }
-    for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(String(c)));
+    for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(typeof c === 'string' ? T(c) : String(c)));
     return e;
   }
-  const md = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>')
+  const md = (s) => esc(T(s)).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>')
     .replace(/\[(.+?)\]\((https?:[^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>').replace(/\n/g, '<br>');
 
   let TZ;                                            // the server's time zone (hass.config.time_zone)
@@ -95,9 +106,9 @@
   function priceNowText(b) {
     if (!b) return md('**All-in price now**: not known (no price for this hour yet).');
     const e = (v) => fx(v, 4) + ' €/kWh';
-    if (b.incl) return md('**All-in price now: ' + e(b.all_in) + '**: the price ' + b.base_from + ', with tax and VAT already included (*Price already includes tax and VAT* on).');
-    return md('**All-in price now: ' + e(b.all_in) + '** = (price ' + e(b.base) + ' ' + b.base_from + ' + markup ' + e(b.markup) + ' + energy tax ' + e(b.energy_tax)
-      + ') × (1 + VAT ' + fx(b.vat_pct, 1) + ' %) = ' + e(b.ex_vat) + ' + VAT ' + e(b.vat) + '. Compare it with the price per kWh on your bill: a wrong markup, tax or VAT shows here.');
+    if (b.incl) return md(T('**All-in price now: ') + e(b.all_in) + T('**: the price ') + b.base_from + T(', with tax and VAT already included (*Price already includes tax and VAT* on).'));
+    return md(T('**All-in price now: ') + e(b.all_in) + T('** = (price') + ' ' + e(b.base) + ' ' + b.base_from + T(' + markup ') + e(b.markup) + T(' + energy tax ') + e(b.energy_tax)
+      + T(') × (1 + VAT ') + fx(b.vat_pct, 1) + ' %) = ' + e(b.ex_vat) + T(' + VAT ') + e(b.vat) + T('. Compare it with the price per kWh on your bill: a wrong markup, tax or VAT shows here.'));
   }
   // the time axis of every graph (uPlot's own labels would be 12 h with am/pm): days from a day's step, else the time
   // (with the weekday where the day changes)
@@ -106,7 +117,7 @@
   }
   function ago(t) {
     const s = nowS() - t; if (s < 90) return 'just now';
-    if (s < 5400) return Math.round(s / 60) + ' min ago'; if (s < 2 * D) return Math.round(s / H) + ' h ago'; return Math.round(s / D) + ' days ago';
+    if (s < 5400) return Math.round(s / 60) + T(' min ago'); if (s < 2 * D) return Math.round(s / H) + T(' h ago'); return Math.round(s / D) + T(' days ago');
   }
 
   // colour-blind safe (Okabe-Ito); measured data in grey, the plan in blue
@@ -243,14 +254,14 @@
   // heat & power
   // own corrected values only (the raw HeishaMon reading only as a fallback where no corrected one exists); the legend
   // names carry no (measured) / (plan) / (corrected): the now marker splits history and plan, colour and style the series
-  S('heat_m', { label: (p) => p.st(p.E('house_heat_power')) ? 'House heat' : 'Heat (raw HeishaMon, house + hot water)', unit: 'kW', q: 'heat', area: 0.35, src: { hist: 'E:house_heat_power', alt: 'S:heat_power' } });
+  S('heat_m', { label: (p) => p.st(p.E('house_heat_power')) ? T('House heat') : T('Heat (raw HeishaMon, house + hot water)'), unit: 'kW', q: 'heat', area: 0.35, src: { hist: 'E:house_heat_power', alt: 'S:heat_power' } });
   S('heat_p', { label: 'House heat', unit: 'kW', q: 'heat', kind: 'p', area: 0.25, src: { plan: (r) => r.q_set } });
   S('heat_run_p', { label: 'Heating', unit: 'kW', q: 'heat', kind: 'p', area: 0.55, width: 0, src: { plan: (r) => notLow(r) ? r.q_set : 0 } });
   S('heat_low_p', { label: 'Minimum load', unit: 'kW', q: 'heat', kind: 'p', color: PAL.low, area: 0.55, width: 0, src: { plan: (r) => isLow(r) ? r.q_set : 0 } });
   // Other heat sources (observed, not steered): each source's heat (measured or learned; sensor.wpo_other_heat's
   // heat_1..3), the total, and the plan's assumption (the heat now fading out)
   const OTHER = (p) => p.attr('other_heat').sources || [];
-  for (const i of [1, 2, 3]) S('other_' + i, { label: (p) => (p.attr('other_heat')['name_' + i] || 'Other heat source ' + i) + ' (other heat source)', unit: 'kW', q: 'heat', color: PAL.other[i - 1], area: 0.45, width: 1, when: (p) => OTHER(p).length >= i, src: { ahist: 'E:other_heat', a: 'heat_' + i } });
+  for (const i of [1, 2, 3]) S('other_' + i, { label: (p) => (p.attr('other_heat')['name_' + i] || T('Other heat source ') + i) + T(' (other heat source)'), unit: 'kW', q: 'heat', color: PAL.other[i - 1], area: 0.45, width: 1, when: (p) => OTHER(p).length >= i, src: { ahist: 'E:other_heat', a: 'heat_' + i } });
   S('other_m', { label: 'Other heat sources, total', unit: 'kW', q: 'heat', color: PAL.other[0], width: 1, hidden: true, when: (p) => OTHER(p).length > 0, src: { hist: 'E:other_heat' } });
   S('other_p', { label: 'Other heat sources (the heat now, fading out)', unit: 'kW', q: 'heat', kind: 'p', color: PAL.other[0], dash: [3, 3], area: 0.2, when: (p) => OTHER(p).length > 0, src: { plan: (r) => r.q_other || 0 } });
   S('heat_all_m', { label: 'Heat power (house + hot water)', unit: 'kW', q: 'heatall', src: { hist: 'E:heat_power' } });
@@ -280,7 +291,7 @@
   // outdoor: the air at the outdoor unit (Open-Meteo + the learned local shift), never the heat pump's own reading (it
   // reads lower with the alternative sensor on). Open-Meteo is the only weather source (no station, no weather entity)
   S('out_m', { label: 'Outdoor air at the unit', unit: '°C', q: 'out', src: { hist: 'E:outdoor_air' } });
-  S('out_p', { label: (p) => p.airOn() && AIR.p ? 'Outdoor air at the unit (forecast)' : 'Outdoor (forecast)', unit: '°C', q: 'out', kind: 'p', linear: true, src: { plan: (r) => r.t_out == null ? null : r.t_out + airShift(r.irr, r.wind) } });
+  S('out_p', { label: (p) => p.airOn() && AIR.p ? T('Outdoor air at the unit (forecast)') : T('Outdoor (forecast)'), unit: '°C', q: 'out', kind: 'p', linear: true, src: { plan: (r) => r.t_out == null ? null : r.t_out + airShift(r.irr, r.wind) } });
   S('out_st_p', { label: 'Outdoor (forecast, Open-Meteo)', unit: '°C', q: 'outraw', kind: 'p', color: PAL.plan2, width: 1, dash: [2, 3], hidden: true, linear: true, when: (p) => p.airOn() && !!AIR.p, src: { plan: (r) => r.t_out } });
   S('out_hp', { label: 'Heat pump outdoor sensor (raw HeishaMon, lower with the alt. sensor on)', unit: '°C', q: 'outraw', color: '#b07a5a', width: 1, hidden: true, src: { hist: 'S:outdoor_hp' } });
   // water: the readings corrected for the sensors' offset (*Correct the water temperatures*); raw HeishaMon only without them
@@ -315,7 +326,7 @@
   S('cop_m', { label: 'COP', unit: 'COP', q: 'cop', src: { hist: 'E:cop_now' } });
   S('cop_p', { label: 'COP', unit: 'COP', q: 'cop', kind: 'p', src: { plan: (r) => r.cop } });
   // pump
-  S('pump_m', { label: (p) => p.st(p.E('corrected_flow_rate')) ? 'Pump flow' : 'Pump flow (raw HeishaMon)', unit: 'l/min', q: 'pump', src: { hist: 'E:corrected_flow_rate', alt: 'S:pump_flow' } });
+  S('pump_m', { label: (p) => p.st(p.E('corrected_flow_rate')) ? T('Pump flow') : T('Pump flow (raw HeishaMon)'), unit: 'l/min', q: 'pump', src: { hist: 'E:corrected_flow_rate', alt: 'S:pump_flow' } });
   S('pump_p', { label: 'Pump flow', unit: 'l/min', q: 'pump', kind: 'p', src: { plan: (r) => r.pump_lpm } });
 
   // the series selector: quantities (measured and plan together) by kind
@@ -362,7 +373,7 @@
   const WHEEL_HINT = { shown: false };
   function wheelHint(over) {
     WHEEL_HINT.shown = true; LS.set('wheelHint', true);
-    const mac = /Mac|iPhone|iPad/.test(navigator.platform || ''), el = h('div', { class: 'wheelhint', role: 'status' }, (mac ? '⌘' : 'Ctrl') + ' + scroll or pinch to zoom · drag to select a period · double-click resets');
+    const mac = /Mac|iPhone|iPad/.test(navigator.platform || ''), el = h('div', { class: 'wheelhint', role: 'status' }, (mac ? '⌘' : T('Ctrl')) + ' + scroll or pinch to zoom · drag to select a period · double-click resets');
     over.parentNode.appendChild(el);
     setTimeout(() => el.classList.add('out'), 3500); setTimeout(() => el.remove(), 4200);
   }
@@ -483,8 +494,8 @@
         if (q != null && e > 0.05) bits.push('COP ' + fx(q / e, 1));
         if (e != null && pr != null) bits.push('cost ' + fx(e * pr, 3) + ' €/h');
         const row = c.planAt(c.grid[i]);
-        if (row) { if (row.cop) bits.push('plan COP ' + fx(row.cop, 1)); if (row.hz) bits.push('plan ' + fx(row.hz, 0) + ' Hz'); if (row.hz_max) bits.push('max ' + fx(row.hz_max, 0) + ' Hz');
-          bits.push('plan: ' + (row.mode === 'low' ? 'minimum load' : row.q_set > 0 ? 'heating' : 'off') + (row.price_est ? ', price forecast' : '')); }
+        if (row) { if (row.cop) bits.push(T('plan COP ') + fx(row.cop, 1)); if (row.hz) bits.push('plan ' + fx(row.hz, 0) + ' Hz'); if (row.hz_max) bits.push('max ' + fx(row.hz_max, 0) + ' Hz');
+          bits.push('plan: ' + (row.mode === 'low' ? T('minimum load') : row.q_set > 0 ? 'heating' : 'off') + (row.price_est ? T(', price forecast') : '')); }
       }
       this.info.textContent = bits.join(' · ');
     }
@@ -528,11 +539,11 @@
     constructor(panel, spec) { this.p = panel; this.spec = spec; this.el = h('div', { class: 'chart' }); this.u = null; }
     async build() {
       const r = await this.spec.data(this.p);
-      if (!r) { this.destroy(); this.el.innerHTML = '<div class="empty">' + esc(this.spec.empty || 'No data yet.') + '</div>'; return; }
+      if (!r) { this.destroy(); this.el.innerHTML = '<div class="empty">' + esc(L(this.spec.empty || T('No data yet.'))) + '</div>'; return; }
       const uPlot = window.uPlot, th = this.p.theme, self = this;
       this.r = r; this.destroy(); this.el.innerHTML = '';
       const units = r.units || [...new Set(r.series.map((s) => s.unit))];
-      const series = [{ label: r.xLabel, value: (u, v) => v == null ? '–' : (r.xFmt ? r.xFmt(v) : fx(v, 1)) }].concat(r.series.map((s) => {
+      const series = [{ label: L(r.xLabel), value: (u, v) => v == null ? '–' : (r.xFmt ? r.xFmt(v) : fx(v, 1)) }].concat(r.series.map((s) => {
         const col = s.color || th.meas, o = { label: L(s.label), scale: s.unit, stroke: col, width: s.width == null ? 2 : s.width, spanGaps: !!s.spanGaps, value: (u, v, si, i) => v == null ? '–' : (s.fmt ? s.fmt(v, i) : fmtU(v, s.unit)) };
         if (s.dash) o.dash = s.dash;
         if (s.area) o.fill = alpha(col, s.area);
@@ -540,7 +551,7 @@
         else { o.points = { show: false }; if (s.step) o.paths = uPlot.paths.stepped({ align: 1 }); if (s.bars) o.paths = uPlot.paths.bars({ size: [s.bars, Infinity], align: 0 }); }
         return o;
       }));
-      const axes = [{ stroke: th.text, grid: { stroke: th.grid, width: 1 }, ticks: { show: false }, font: '11px ' + th.font, size: 36, label: r.xAxis, labelSize: 16, labelFont: '11px ' + th.font,
+      const axes = [{ stroke: th.text, grid: { stroke: th.grid, width: 1 }, ticks: { show: false }, font: '11px ' + th.font, size: 36, label: L(r.xAxis), labelSize: 16, labelFont: '11px ' + th.font,
         values: r.xValues || (r.time ? timeVals : undefined) }]
         .concat(units.map((un, i) => ({ scale: un, side: i ? 1 : 3, stroke: th.text, size: 46, font: '11px ' + th.font, grid: { show: i === 0, stroke: th.grid, width: 1 }, ticks: { show: false },
           label: (r.axisLabels || {})[un] || un, labelSize: 14, labelFont: '11px ' + th.font, values: (r.axisValues || {})[un] || ((u, vals) => axisVals(vals, un)) })));
@@ -580,7 +591,7 @@
 
   // ------------------------------------------------------------------ the shared time view (zoom)
   class View {
-    constructor(panel) { this.p = panel; const s = LS.get('view', null); this.preset = s ? s.preset : '48 h plan'; this.rel = s && s.rel; this.apply(); }
+    constructor(panel) { this.p = panel; const s = LS.get('view', null); this.preset = s ? s.preset : T('48 h plan'); this.rel = s && s.rel; this.apply(); }
     planEnd() { const a = this.p.attr('plan_heat'); return isoS(a.horizon_end) || (nowS() + 48 * H); }
     apply() {
       const n = nowS(), pr = VIEW_PRESETS.find((x) => x[0] === this.preset);
@@ -770,7 +781,7 @@
     }
     waterLabel(name, legend) {                         // legend: corrected is the norm there, so unsaid
       const c = this.waterCorr();
-      return name + (c === 'on' ? (legend ? '' : ' (corrected)') : c === 'off' ? ' (uncorrected: correction off)' : c === 'none' ? ' (uncorrected: no offset estimate yet)' : ' (raw HeishaMon)');
+      return T(name) + (c === 'on' ? (legend ? '' : T(' (corrected)')) : c === 'off' ? T(' (uncorrected: correction off)') : c === 'none' ? T(' (uncorrected: no offset estimate yet)') : T(' (raw HeishaMon)'));
     }
     airOn() { const s = this.st(this.E('outdoor_air')); return !!s && num(s.state) != null; }
     get narrowScreen() { return (this.clientWidth || 1000) < 600; }
@@ -791,7 +802,7 @@
     applyTheme() {                                     // the override's colours on the host; the graphs redrawn on a change
       const dark = this.darkOn(), cls = dark === this.haDark() ? '' : dark ? 'force-dark' : 'force-light';
       this.classList.toggle('force-dark', cls === 'force-dark'); this.classList.toggle('force-light', cls === 'force-light');
-      if (this.$themeBtn) this.$themeBtn.setAttribute('aria-label', dark ? 'Switch to light' : 'Switch to dark');
+      if (this.$themeBtn) this.$themeBtn.setAttribute('aria-label', T(dark ? T('Switch to light') : T('Switch to dark')));
       if (this._theme && (this._theme.dark !== dark || this._themeCls !== cls)) { this._theme = null; if (this._built) { this.refreshCharts(true); this.refreshXY(); } }
       this._themeCls = cls;
     }
@@ -801,6 +812,8 @@
       this.attachShadow({ mode: 'open' });
       const base = (this._panelInfo && this._panelInfo.config && this._panelInfo.config.static) || '/wp_optimizer_panel';
       const cfg = (this._panelInfo && this._panelInfo.config) || {}, ver = cfg.asset || cfg.version || '';   // asset: the files' hash (ha/panel.py asset_tag)
+      await loadI18n(base, ver);                     // before anything is built: every text goes through T()
+      if (I18N.lang !== 'en') this.setAttribute('lang', I18N.lang);
       this.shadowRoot.append(h('style', {}, STYLE));
       this._menu = h('ha-menu-button'); this._menu.hass = this._hass; this._menu.narrow = this._narrow;
       this.$badges = h('div', { class: 'chips' });
@@ -821,7 +834,7 @@
       window.addEventListener('scroll', () => { if (this._tipAt) this.tipClose(); }, true);
       this.store = new DataStore(this);
       this.view = new View(this);
-      try { await loadUPlot(base, ver); } catch (e) { this.$wrap.append(h('div', { class: 'banner error' }, 'The chart library could not be loaded: ' + e)); }
+      try { await loadUPlot(base, ver); } catch (e) { this.$wrap.append(h('div', { class: 'banner error' }, T('The chart library could not be loaded: ') + e)); }
       await this.fetchPanelData();
       this.view.apply();
       this.$banner = h('div', { class: 'banners' });
@@ -1028,46 +1041,46 @@
       const p = this, chips = [], n = nowS();
       const mk = (icon, text, eid, cls, title) => h('span', { class: 'chip ' + (cls || ''), title: title || '', onclick: () => p.moreInfo(eid) }, h('ha-icon', { icon }), text);
       const fz = this.sv(this.S('compressor_freq')), el = this.sv(this.S('elec_power')), elU = ((this.st(this.S('elec_power')) || {}).attributes || {}).unit_of_measurement;
-      chips.push(mk('mdi:sine-wave', fz > 0 ? Math.round(fz) + ' Hz' : 'Off', this.S('compressor_freq'), fz > 0 ? 'on' : '', 'Compressor frequency' + (fz > 0 ? '' : ': off')));
+      chips.push(mk('mdi:sine-wave', fz > 0 ? Math.round(fz) + ' Hz' : T('Off'), this.S('compressor_freq'), fz > 0 ? 'on' : '', T('Compressor frequency') + (fz > 0 ? '' : T(': off'))));
       if (el != null && !isEnergy(elU)) chips.push(mk('mdi:flash', fx(el * convFactor(elU, 'kW'), 2) + ' kW', this.S('elec_power'), '', 'Electricity (heat pump)'));
       const hRaw = this.resolve('S:heat_power') !== this.E('heat_power') ? this.sv(this.resolve('S:heat_power')) : null;
-      chips.push(mk('mdi:fire', fx(this.sv(this.E('heat_power')), 1) + ' kW', this.E('heat_power'), '', 'Heat power (house + hot water, corrected: corrected flow × corrected ΔT)' + (hRaw != null ? ' · raw HeishaMon ' + fx(hRaw, 1) + ' kW' : '')));
+      chips.push(mk('mdi:fire', fx(this.sv(this.E('heat_power')), 1) + ' kW', this.E('heat_power'), '', T('Heat power (house + hot water, corrected: corrected flow × corrected ΔT)') + (hRaw != null ? T(' · raw HeishaMon ') + fx(hRaw, 1) + ' kW' : '')));
       const cop = this.sv(this.E('cop_now')); chips.push(mk('mdi:gauge', 'COP ' + (cop == null ? '–' : fx(cop, 1)), this.E('cop_now'), '', 'COP now (measured, 15 min: corrected heat ÷ electricity)'));
       chips.push(mk('mdi:radiator', fx(this.sv(this.E('radiator_heat')), 1) + ' kW', this.E('radiator_heat'), '', 'Radiator heat (what the radiators give the house now, from the corrected water temperatures)'));
       const fl = this.waterCorr() != null ? this.E('corrected_flow_temperature') : this.S('outlet'), flRaw = this.sv(this.S('outlet'));
-      chips.push(mk('mdi:waves-arrow-right', fx(this.sv(fl), 1) + ' °C', fl, '', this.waterLabel('Flow temperature') + (fl !== this.S('outlet') && flRaw != null ? ' · raw HeishaMon ' + fx(flRaw, 1) + ' °C' : '')));
+      chips.push(mk('mdi:waves-arrow-right', fx(this.sv(fl), 1) + ' °C', fl, '', this.waterLabel('Flow temperature') + (fl !== this.S('outlet') && flRaw != null ? T(' · raw HeishaMon ') + fx(flRaw, 1) + ' °C' : '')));
       const rt = this.waterCorr() != null ? this.E('corrected_return_temperature') : this.S('inlet'), rtRaw = this.sv(this.S('inlet'));
-      if (this.sv(rt) != null) chips.push(mk('mdi:waves-arrow-left', fx(this.sv(rt), 1) + ' °C', rt, '', this.waterLabel('Return temperature') + (rt !== this.S('inlet') && rtRaw != null ? ' · raw HeishaMon ' + fx(rtRaw, 1) + ' °C' : '')));
+      if (this.sv(rt) != null) chips.push(mk('mdi:waves-arrow-left', fx(this.sv(rt), 1) + ' °C', rt, '', this.waterLabel('Return temperature') + (rt !== this.S('inlet') && rtRaw != null ? T(' · raw HeishaMon ') + fx(rtRaw, 1) + ' °C' : '')));
       const lp = this.st(this.E('corrected_flow_rate')) ? this.E('corrected_flow_rate') : this.S('pump_flow'), lpRaw = this.sv(this.S('pump_flow'));
-      if (this.sv(lp) != null) chips.push(mk('mdi:pump', fx(this.sv(lp), 1) + ' l/min', lp, '', (lp !== this.S('pump_flow') ? 'Pump flow (corrected for the flow sensor\'s zero)' + (lpRaw != null ? ' · raw HeishaMon ' + fx(lpRaw, 1) + ' l/min' : '') : 'Pump flow (raw HeishaMon)')));
+      if (this.sv(lp) != null) chips.push(mk('mdi:pump', fx(this.sv(lp), 1) + ' l/min', lp, '', (lp !== this.S('pump_flow') ? T('Pump flow (corrected for the flow sensor\'s zero)') + (lpRaw != null ? T(' · raw HeishaMon ') + fx(lpRaw, 1) + ' l/min' : '') : T('Pump flow (raw HeishaMon)'))));
       const est = num(this.attr('comfort_target').room_estimate);
-      chips.push(mk('mdi:home-thermometer', fx(this.sv(this.S('room')), 1) + ' °C', this.S('room'), '', 'Room temperature (measured)' + (est != null ? ' · HeishaOpt estimate ' + fx(est, 2) + ' °C' : '')));
-      const hpOut = this.sv(this.S('outdoor_hp')), hpTip = hpOut != null ? ' · heat pump outdoor sensor (raw HeishaMon) ' + fx(hpOut, 1) + ' °C' : '';
+      chips.push(mk('mdi:home-thermometer', fx(this.sv(this.S('room')), 1) + ' °C', this.S('room'), '', T('Room temperature (measured)') + (est != null ? T(' · HeishaOpt estimate ') + fx(est, 2) + ' °C' : '')));
+      const hpOut = this.sv(this.S('outdoor_hp')), hpTip = hpOut != null ? T(' · heat pump outdoor sensor (raw HeishaMon) ') + fx(hpOut, 1) + ' °C' : '';
       if (this.airOn()) {
         const a = (this.st(this.E('outdoor_air')) || {}).attributes || {};
-        chips.push(mk('mdi:thermometer', fx(this.sv(this.E('outdoor_air')), 1) + ' °C', this.E('outdoor_air'), '', 'Outdoor air at the unit (corrected: ' + (a.base || 'Open-Meteo') + ' ' + fx(a.base_c, 1) + ' °C ' + (num(a.offset_k) < 0 ? '− ' : '+ ') + fx(Math.abs(num(a.offset_k) || 0), 1) + ' K local shift)' + hpTip));
+        chips.push(mk('mdi:thermometer', fx(this.sv(this.E('outdoor_air')), 1) + ' °C', this.E('outdoor_air'), '', T('Outdoor air at the unit (corrected: ') + (a.base || T('Open-Meteo')) + ' ' + fx(a.base_c, 1) + ' °C ' + (num(a.offset_k) < 0 ? '− ' : '+ ') + fx(Math.abs(num(a.offset_k) || 0), 1) + T(' K local shift)') + hpTip));
       }
       const valve = this.st(this.S('three_way_valve')), dfr = this.st(this.S('defrost'));
       if (valve && /^(tank|dhw|hot.?water|on|1|true)$/i.test(valve.state)) chips.push(mk('mdi:water-boiler', 'Hot water', this.S('three_way_valve'), 'on', 'Heating the hot-water tank now'));
       if (dfr && /^(on|1|true|defrost.*)$/i.test(dfr.state)) chips.push(mk('mdi:snowflake-melt', 'Defrost', this.S('defrost'), 'on', 'Defrosting the outdoor coil now'));
       const pl = this.sv(this.Ed('power_limit', 'number')), plp = this.sv(this.Ed('power_limit_plan', 'number')), wt = this.attr('water_target').power_limit || {};
       if (pl > 0) {
-        let t = 'Live ≤ ' + fx(pl / 1000, 2) + ' kW'; const hz = this.sv(this.E('power_limit_hz'));
-        if (plp > 0 && plp < pl) t += ' (plan lower)'; else if (wt.off) t += ' · off'; else if (hz != null) t += ' · ≤ ' + Math.round(hz) + ' Hz';
-        chips.push(mk('mdi:transmission-tower', t, this.Ed('power_limit', 'number'), wt.capped ? 'bad' : 'warn', 'Power limit now' + (wt.capped ? ': limiting the compressor' : '')));
+        let t = T('Live ≤ ') + fx(pl / 1000, 2) + ' kW'; const hz = this.sv(this.E('power_limit_hz'));
+        if (plp > 0 && plp < pl) t += T(' (plan lower)'); else if (wt.off) t += T(' · off'); else if (hz != null) t += ' · ≤ ' + Math.round(hz) + ' Hz';
+        chips.push(mk('mdi:transmission-tower', t, this.Ed('power_limit', 'number'), wt.capped ? 'bad' : 'warn', T('Power limit now') + (wt.capped ? T(': limiting the compressor') : '')));
       }
       if (plp > 0) {
         const nb = (this.attr('plan_heat').plan || []).filter((x) => x.q_limit != null && x.q_set >= x.q_limit - 0.05).length;
-        chips.push(mk('mdi:transmission-tower-export', 'Plan ≤ ' + fx(plp / 1000, 2) + ' kW' + (nb ? ' · binds ' + fx(nb / 4, 1) + ' h' : ' · not binding'), this.Ed('power_limit_plan', 'number'), nb ? 'warn' : '', 'Power limit for the plan'));
+        chips.push(mk('mdi:transmission-tower-export', T('Plan ≤ ') + fx(plp / 1000, 2) + ' kW' + (nb ? T(' · binds ') + fx(nb / 4, 1) + ' h' : T(' · not binding')), this.Ed('power_limit_plan', 'number'), nb ? 'warn' : '', 'Power limit for the plan'));
       }
       const bo = this.st(this.E('second_heat_source'));
-      if (bo && bo.state === 'on' && this.setting('hybrid', 'switch') === true) { const ba = bo.attributes || {}; chips.push(mk(SRC.icon, SRC.name + (ba.heat_kw != null ? ' ' + fx(ba.heat_kw, 1) + ' kW' : ''), this.E('second_heat_source'), 'on', SRC.name + ': heat planned for this interval')); }
+      if (bo && bo.state === 'on' && this.setting('hybrid', 'switch') === true) { const ba = bo.attributes || {}; chips.push(mk(SRC.icon, SRC.name + (ba.heat_kw != null ? ' ' + fx(ba.heat_kw, 1) + ' kW' : ''), this.E('second_heat_source'), 'on', SRC.name + T(': heat planned for this interval'))); }
       const hs = this.st(this.S('room_heater_set'));
-      if (hs && hs.state === 'free') { const on = (this.st(this.S('heater_on')) || {}).state === 'on'; chips.push(mk('mdi:heating-coil', 'Heater ' + (on ? 'on' : 'free'), this.S('heater_on'), on ? 'bad' : 'warn', 'Backup heater: ' + (on ? 'on now' : 'free to switch on'))); }
+      if (hs && hs.state === 'free') { const on = (this.st(this.S('heater_on')) || {}).state === 'on'; chips.push(mk('mdi:heating-coil', T('Heater ') + (on ? 'on' : 'free'), this.S('heater_on'), on ? 'bad' : 'warn', T('Backup heater: ') + (on ? T('on now') : T('free to switch on')))); }
       const fa = isoS(this.attr('fit_status').fitted_at), pa = isoS(this.attr('plan_heat').generated_at), when = (t) => tf(t, 'ymd') === tf(n, 'ymd') ? tf(t, 'hm') : tf(t, 'dhm');
       const fitOld = !(fa && n - fa < 8 * D), planOld = !(pa && n - pa < 1800);
-      chips.push(mk('mdi:chart-bell-curve', 'Fit ' + (fa ? when(fa) : '–'), this.E('fit_status'), fitOld ? 'bad' : '', 'Last House model fit' + (fitOld ? ': more than 8 days ago (red)' : '')));
-      chips.push(mk('mdi:calendar-clock', 'Plan ' + (pa ? when(pa) : '–'), this.E('plan_status'), planOld ? 'bad' : '', 'Last plan' + (planOld ? ': older than 30 minutes (red)' : '')));
+      chips.push(mk('mdi:chart-bell-curve', T('Fit ') + (fa ? when(fa) : '–'), this.E('fit_status'), fitOld ? 'bad' : '', T('Last House model fit') + (fitOld ? T(': more than 8 days ago (red)') : '')));
+      chips.push(mk('mdi:calendar-clock', T('Plan ') + (pa ? when(pa) : '–'), this.E('plan_status'), planOld ? 'bad' : '', T('Last plan') + (planOld ? T(': older than 30 minutes (red)') : '')));
       // Sensor health and Steering lead the one chip row (below the title, above the tabs); the Mode stays in the bar
       const b = (key, icon, name, bad) => { const eid = this.E(key), s = this.st(eid); return s ? mk(icon, s.state, eid, bad(s.state) ? 'bad' : '', name + ': ' + s.state) : null; };
       const lead = [b('health', 'mdi:heart-pulse', 'Sensor health', (v) => v !== 'ok'), b('steering', 'mdi:steering', 'Steering', (v) => v === 'paused')].filter(Boolean);
@@ -1093,8 +1106,8 @@
     confirmMode(v) {
       const s = this.ws.support;
       if (v !== 'on' || !s || !s.untested) return true;
-      return window.confirm('HeishaOpt has not steered ' + (s.model ? 'WH-' + s.model : 'this Model') + ' on a real install yet. Its frequency limits are verified, '
-        + 'but no user has run it in mode on so far.\n\nSwitch to on? Then install HeishaOpt\'s HeishaMon fallback rules (Settings → Advanced → HeishaMon) and watch the room and the Steering log closely the first days.');
+      return window.confirm(T('HeishaOpt has not steered ') + (s.model ? 'WH-' + s.model : T('this Model')) + T(' on a real install yet. Its frequency limits are verified, ')
+        + T('but no user has run it in mode on so far.\n\nSwitch to on? Then install HeishaOpt\'s HeishaMon fallback rules (Settings → Advanced → HeishaMon) and watch the room and the Steering log closely the first days.'));
     }
     renderBanners() {
       const out = [];
@@ -1103,16 +1116,16 @@
         if (x.id && LS.get('noticeHide.' + x.id, 0) > Date.now()) continue;
         out.push([x.level || 'warning', x.text || String(x), x.icon, x.id]);
       }
-      if (this.ws.error) out.push(['error', 'HeishaOpt did not answer the panel (' + this.ws.error + '). Is the integration loaded?']);
+      if (this.ws.error) out.push(['error', T('HeishaOpt did not answer the panel (') + this.ws.error + T('). Is the integration loaded?')]);
       // heat-pump errors (sensor.wpo_heat_pump_error, heatpump/errors.py): a new code shows for 24 h with its meaning from the
       // Series' service manual, first and last seen
       const er = this.st(this.E('heat_pump_error'));
       if (er) {
         const a = er.attributes || {}, first = isoS(a.first_seen), last = isoS(a.last_seen), active = er.state && !['ok', 'none', 'no error', 'unknown', 'unavailable', 'off', 'H00'].includes(er.state);
-        if (active) out.push(['error', '**Heat pump error ' + (a.code || er.state) + '**' + (a.meaning ? ': ' + a.meaning : '') + (first ? ' · first seen ' + tf(first, 'dmhm') + ' (' + ago(first) + ')' : '') + (last ? ', last seen ' + ago(last) : '') + (a.reported && a.reported !== a.code ? ' · HeishaMon now reports ' + a.reported : '') + (a.source ? '. *Source: ' + a.source + '*' : ''), 'mdi:alert-circle']);
+        if (active) out.push(['error', T('**Heat pump error ') + (a.code || er.state) + '**' + (a.meaning ? ': ' + a.meaning : '') + (first ? T(' · first seen ') + tf(first, 'dmhm') + ' (' + ago(first) + ')' : '') + (last ? T(', last seen ') + ago(last) : '') + (a.reported && a.reported !== a.code ? T(' · HeishaMon now reports ') + a.reported : '') + (a.source ? T('. *Source: ') + a.source + '*' : ''), 'mdi:alert-circle']);
       }
       const hl = this.st(this.E('health'));
-      if (hl && hl.state !== 'ok') out.push(['warning', 'Sensor health: ' + hl.state + ((hl.attributes.reduced || []).length ? ' — ' + hl.attributes.reduced.join('; ') : ''), 'mdi:heart-pulse']);
+      if (hl && hl.state !== 'ok') out.push(['warning', T('Sensor health: ') + hl.state + ((hl.attributes.reduced || []).length ? ' — ' + hl.attributes.reduced.join('; ') : ''), 'mdi:heart-pulse']);
       const hideNotice = (id) => { LS.set('noticeHide.' + id, Date.now() + 3 * 86400000); this.renderBanners(); };
       const boxes = out.map(([lvl, t, icon, id]) => h('div', { class: 'banner ' + lvl + (id ? ' notice-' + id : '') }, h('ha-icon', { icon: icon || (lvl === 'error' ? 'mdi:alert-circle' : 'mdi:alert') }), h('span', { html: md(t) }),
         id ? h('button', { class: 'chipbtn', style: 'margin-left:auto', title: 'Hide this notice in this browser for 3 days', onclick: () => hideNotice(id) }, 'Hide') : null));
@@ -1125,16 +1138,16 @@
     supportBox() {
       const s = this.ws.support;
       if (!s || s.state === 'steerable' || (LS.get('supportHideUntil', 0) > Date.now())) return null;
-      const model = s.model ? 'WH-' + s.model : (s.units && s.units.length ? s.units.join(' / ') : 'your heat pump');
+      const model = s.model ? 'WH-' + s.model : (s.units && s.units.length ? s.units.join(' / ') : T('your heat pump'));
       const t = (s.state === 'supported'
-        ? '**HeishaOpt does not steer ' + model + ' yet.** It plans for this Model and shows what it would send (shadow mode), but its minimum and maximum compressor frequency are not verified yet, so it does not write to the heat pump.\n\n'
-        : '**HeishaOpt does not support ' + model + ' yet.** It has no unit map for this Model, so it makes no plan and does not steer. A Model is supported once its unit map is built from public data (Heat Pump KEYMARK points, Panasonic tables) and its compressor frequency limits are known.\n\n') +
+        ? T('**HeishaOpt does not steer ') + model + T(' yet.** It plans for this Model and shows what it would send (shadow mode), but its minimum and maximum compressor frequency are not verified yet, so it does not write to the heat pump.\n\n')
+        : T('**HeishaOpt does not support ') + model + T(' yet.** It has no unit map for this Model, so it makes no plan and does not steer. A Model is supported once its unit map is built from public data (Heat Pump KEYMARK points, Panasonic tables) and its compressor frequency limits are known.\n\n')) +
         'Your Home Assistant history probably holds the frequency limits. **Share frequency data** prepares a GitHub issue with only the lowest and highest hourly frequency per 1 °C of your unit\'s own outdoor reading, how many hours each value rests on, your Model as HeishaMon reports it and the HeishaOpt version: no location, names or time series. You review it and submit it yourself on GitHub; nothing is sent automatically. Once enough reports agree, steering is enabled for your Model in an update.';
       let status = null;
       if (s.missing && s.missing.length) status = 'Needs the compressor frequency and the heat pump\'s own outdoor temperature sensors (HeishaMon) in the settings.';
       else if (!s.ready) status = 'Reading your history…';
-      else if (s.error) status = 'Could not read the history: ' + s.error;
-      else if (!s.url) status = 'Not enough history yet: ' + (s.hours || 0) + ' of ' + s.min_hours + ' whole running hours. Come back after a few cold days.';
+      else if (s.error) status = T('Could not read the history: ') + s.error;
+      else if (!s.url) status = T('Not enough history yet: ') + (s.hours || 0) + ' of ' + s.min_hours + T(' whole running hours. Come back after a few cold days.');
       const hide = (days) => { LS.set('supportHideUntil', Date.now() + days * 86400000); this.renderBanners(); };
       const btns = [];
       // the box shows only for a Model that is not supported; the link exists once the history holds enough whole
@@ -1229,7 +1242,7 @@
               const txt = v === true ? 'on' : v === false ? 'off' : String(v);
               return h('div', { class: 'srow' }, h('span', { class: 'sname' }, L(r.name), r.tip ? self.tip(r.tip) : null), h('span', { class: 'ro' }, txt), h('span', { class: 'unit' }, r.unit || ''));
             }
-            return h('div', { class: 'srow' }, h('span', { class: 'sname', title: m.place === 'learned' ? 'Set at once; the next fit replaces it (with Apply a fit automatically on)' : 'Saving reloads HeishaOpt (a few seconds)' }, L(r.name), r.tip ? self.tip(r.tip) : null),
+            return h('div', { class: 'srow' }, h('span', { class: 'sname', title: m.place === 'learned' ? T('Set at once; the next fit replaces it (with Apply a fit automatically on)') : T('Saving reloads HeishaOpt (a few seconds)') }, L(r.name), r.tip ? self.tip(r.tip) : null),
               self.optCtl(r.key, m, v), h('span', { class: 'unit' }, r.unit || m.unit || ''));
           }
           const a = s.attributes || {}, call = (dom, svc, data) => self._hass.callService(dom, svc, Object.assign({ entity_id: eid }, data));
@@ -1256,9 +1269,9 @@
     async setOpt(type, data, label) {
       const place = type === 'set_setting' ? ((this.ws.setting_meta || {})[data.key] || {}).place : 'options';
       try { await this._hass.callWS(Object.assign({ type: 'wp_optimizer/' + type }, data)); }
-      catch (e) { this.toast('Not saved: ' + (e && e.message || e)); for (const b of this.blocks) b.update(); return; }
+      catch (e) { this.toast(T('Not saved: ') + (e && e.message || e)); for (const b of this.blocks) b.update(); return; }
       if (place === 'learned') {                          // no reload: a learned value is set at once
-        this.toast(label || 'Saved');
+        this.toast(label || T('Saved'));
         clearTimeout(this._optT); this._optT = setTimeout(() => this.fetchPanelData().then(() => { for (const b of this.blocks) b.update(); }), 3000);
         return;
       }
@@ -1268,7 +1281,7 @@
     // panel_data answers again (after it failed once, or 5 s), then everything is drawn from the new values
     reloading() {
       const t0 = Date.now(), id = (this._reloadId || 0) + 1; let failed = false;
-      this._reloadId = id; this.$reload.textContent = 'Saved: HeishaOpt is reloading…'; this.$reload.classList.remove('hide');
+      this._reloadId = id; this.$reload.textContent = T('Saved: HeishaOpt is reloading…'); this.$reload.classList.remove('hide');
       const poll = async () => {
         if (this._reloadId !== id) return;
         let ok = false;
@@ -1278,7 +1291,7 @@
           await this.fetchPanelData(); this.$reload.classList.add('hide'); this._onHass(true); for (const b of this.blocks) b.update();
           return;
         }
-        if (Date.now() - t0 > 90000) { this.$reload.textContent = 'HeishaOpt did not come back after the change: reload this page, or see the log.'; return; }
+        if (Date.now() - t0 > 90000) { this.$reload.textContent = T('HeishaOpt did not come back after the change: reload this page, or see the log.'); return; }
         setTimeout(poll, 1500);
       };
       setTimeout(poll, 1500);
@@ -1304,8 +1317,8 @@
       const row = (name, txt, title) => h('div', { class: 'srow' }, h('span', { class: 'sname', title: title || '' }, name), h('span', { class: 'ro' }, txt), h('span', { class: 'unit' }, ''));
       const b = { update() {
         const o = self.ws.options || {}, own = o.sources || {}, used = self.ws.sources || {}, dv = (self._hass.devices || {})[o.device];
-        el.replaceChildren(row(o.device_label || 'HeishaMon device', o.device ? (dv && (dv.name_by_user || dv.name)) || o.device : 'auto'),
-          row('HeishaMon address', o.host || 'from the HeishaMon device'),
+        el.replaceChildren(row(o.device_label || T('HeishaMon device'), o.device ? (dv && (dv.name_by_user || dv.name)) || o.device : 'auto'),
+          row('HeishaMon address', o.host || T('from the HeishaMon device')),
           ...(o.source_info || []).map((si) => row(si.label.replace(/ \(.*$/, '') + (si.required ? ' *' : ''), own[si.key] || (used[si.key] ? 'auto: ' + used[si.key] : 'none'), si.label)));
       } };
       this.blocks.push(b); b.update();
@@ -1315,7 +1328,7 @@
     heatSourcesView() {
       const KIND = { electric: 'electric heater', airco: 'airco', fuel: 'stove / fuel' };
       return this.text(() => { const l = (this.ws.options || {}).heat_sources || [];
-        return l.length ? md(l.map((x) => '- **' + (x.name || '–') + '** (' + (KIND[x.kind] || x.kind || '') + '): on when ' + (x.on_entity || '–') + (x.power_entity ? ', electricity ' + x.power_entity : '')).join('\n')) : 'none'; }, 'note');
+        return l.length ? md(l.map((x) => '- **' + (x.name || '–') + '** (' + (KIND[x.kind] || x.kind || '') + T('): on when ') + (x.on_entity || '–') + (x.power_entity ? T(', electricity ') + x.power_entity : '')).join('\n')) : 'none'; }, 'note');
     }
     // HeishaMon's setup and HeishaOpt's rules on HeishaMon (wp_optimizer/heishamon): read first, change only after a confirmation
     heishamonBox() {
@@ -1329,17 +1342,17 @@
       const reset = () => btns.replaceChildren(btn('Check HeishaMon’s settings', setupCheck), btn('Install HeishaOpt’s rules on HeishaMon…', rulesCheck));
       const setupCheck = async () => {
         say('Reading HeishaMon’s settings…'); const r = await call('setup_check'); reset(); if (!r) return;
-        say('**HeishaMon at ' + r.host + '**\n' + r.lines.map((l) => '- ' + l).join('\n'));
-        if (r.off.length) btns.replaceChildren(btn('Turn on: ' + r.off.join(', '), async () => {
+        say(T('**HeishaMon at ') + r.host + '**\n' + r.lines.map((l) => '- ' + l).join('\n'));
+        if (r.off.length) btns.replaceChildren(btn(T('Turn on: ') + r.off.join(', '), async () => {
           say('Saving HeishaMon’s settings…'); const x = await call('setup_turn_on'); reset(); if (x) say((x.ok ? '✅ ' : '⚠️ ') + x.result); }),
         btn('Cancel', () => { say('Nothing was changed on HeishaMon.'); reset(); }));
       };
       const rulesCheck = async () => {
         say('Reading HeishaMon’s rules…'); const r = await call('rules_check'); reset(); if (!r) return;
         say(r.what);
-        btns.replaceChildren(btn(r.kind === 'other' ? 'Back up and overwrite' : 'Install ' + r.marker, async () => {
+        btns.replaceChildren(btn(r.kind === 'other' ? T('Back up and overwrite') : T('Install ') + r.marker, async () => {
           say('Installing…'); const x = await call('rules_install', { overwrite: r.kind === 'other' }); reset();
-          if (x) say((x.ok ? '✅ Installed.' : '⚠️ Not installed as sent.') + '\n' + x.result); }),
+          if (x) say((x.ok ? T('✅ Installed.') : T('⚠️ Not installed as sent.')) + '\n' + x.result); }),
         btn('Cancel', () => { say('Nothing was changed on HeishaMon.'); reset(); }));
       };
       reset();
@@ -1384,6 +1397,16 @@
   function tzOffset(t) {                              // the server time zone's offset from UTC at t (s)
     try { const s = new Date(t * 1000).toLocaleString('en-US', { timeZone: TZ }); return (Date.parse(s + ' UTC') - Math.floor(t) * 1000) / 1000; } catch (e) { return -new Date(t * 1000).getTimezoneOffset() * 60; }
   }
+  // the language for this browser: its own choice, else Home Assistant's (nl-NL, de-AT, ... by their first part)
+  const haLang = () => { const ha = String(LOC.language || '').toLowerCase().split(/[-_]/)[0]; return LANGS[ha] ? ha : 'en'; };
+  const pickLang = () => { const own = LS.get('lang', null); return LANGS[own] ? own : haLang(); };
+  async function loadI18n(base, ver) {
+    const lang = pickLang(); I18N.lang = lang; I18N.d = null;
+    if (lang === 'en') return;
+    const pre = window.HeishaOptI18n && window.HeishaOptI18n[lang];       // the docs' demo embeds them
+    if (pre) { I18N.d = pre; return; }
+    try { const r = await fetch(base + '/i18n/' + lang + '.json?v=' + ver); if (r.ok) I18N.d = await r.json(); } catch (e) { I18N.d = null; }
+  }
   function loadUPlot(base, ver) {
     if (window.uPlot) return Promise.resolve(window.uPlot);
     return new Promise((res, rej) => { const s = document.createElement('script'); s.src = base + '/vendor/uPlot.iife.min.js?v=' + ver; s.onload = () => res(window.uPlot); s.onerror = () => rej(new Error('uPlot')); document.head.appendChild(s); });
@@ -1400,14 +1423,14 @@
   function buildWeather(p) {
     const pg = p.$pages.weather;
     const om = '[Open-Meteo.com](https://open-meteo.com) (CC BY 4.0), the only weather source';
-    const fc = 'Grey: measured. Blue: the forecast, from ' + om + '.', fco = 'The forecast the plan uses, from ' + om + ' (no weather sensors of your own).';
+    const fc = T('Grey: measured. Blue: the forecast, from ') + om + '.', fco = T('The forecast the plan uses, from ') + om + T(' (no weather sensors of your own).');
     const w = h('div', { class: 'grid2' }, p.chartCard('outdoor', { note: fc + ' The air at the outdoor unit (Open-Meteo + the learned local shift for sun and wind), measured and forecast alike; Open-Meteo\'s own forecast and the heat pump\'s own outdoor sensor (raw HeishaMon: about 5 K low with the alternative sensor on) are in the legend, off until clicked.' }),
       p.chartCard('sun', { note: fco }), p.chartCard('wind', { note: fco }), p.chartCard('rh', { note: fco }));
     pg.append(h('div', { class: 'card' }, h('h2', {}, 'Weather'), w));
     pg.append(h('div', { class: 'card' }, h('h3', {}, 'Air at the outdoor unit'), p.text(() => {
       const v = (k) => pv(p, k), o = v('air_offset'), su = v('air_sun'), wi = v('air_wind');
       if (o == null && su == null && wi == null) return md('Not learned yet: the Local fit learns how the air at your outdoor unit differs from Open-Meteo\'s temperature (offset, sun and wind).');
-      return md('Learned by the Local fit: the air at the unit = Open-Meteo ' + (o == null ? '' : (o < 0 ? '− ' : '+ ') + fx(Math.abs(o), 2) + ' K') + (su == null ? '' : ', ' + (su < 0 ? '− ' : '+ ') + fx(Math.abs(su), 2) + ' K per 100 W/m² sun') + (wi == null ? '' : ', ' + (wi < 0 ? '− ' : '+ ') + fx(Math.abs(wi), 2) + ' K per 10 km/h wind') + '.');
+      return md(T('Learned by the Local fit: the air at the unit = Open-Meteo') + ' ' + (o == null ? '' : (o < 0 ? '− ' : '+ ') + fx(Math.abs(o), 2) + ' K') + (su == null ? '' : ', ' + (su < 0 ? '− ' : '+ ') + fx(Math.abs(su), 2) + T(' K per 100 W/m² sun')) + (wi == null ? '' : ', ' + (wi < 0 ? '− ' : '+ ') + fx(Math.abs(wi), 2) + T(' K per 10 km/h wind')) + '.');
     }, 'note')));
   }
   function buildHp(p) {
@@ -1427,7 +1450,7 @@
       { label: 'Planned water temperature (corrected scale)', icon: 'mdi:thermometer-water', value: () => fmtU(p.sv(p.E('plan_flow')), '°C'), eid: () => p.E('plan_flow') },
       { label: () => p.waterLabel('Flow / return now'), icon: 'mdi:waves-arrow-right', value: () => { const c = p.waterCorr() != null, f = p.sv(c ? p.E('corrected_flow_temperature') : p.S('outlet')), r = p.sv(c ? p.E('corrected_return_temperature') : p.S('inlet'));
         return (f == null ? '–' : fx(f, 1)) + ' / ' + fmtU(r, '°C'); }, eid: () => p.waterCorr() != null ? p.E('corrected_flow_temperature') : p.S('outlet') },
-      { label: () => p.st(p.E('corrected_flow_rate')) ? 'Pump flow now (corrected)' : 'Pump flow now (raw HeishaMon)', icon: 'mdi:pump', value: () => fmtU(p.sv(p.st(p.E('corrected_flow_rate')) ? p.E('corrected_flow_rate') : p.S('pump_flow')), 'l/min'),
+      { label: () => p.st(p.E('corrected_flow_rate')) ? T('Pump flow now (corrected)') : T('Pump flow now (raw HeishaMon)'), icon: 'mdi:pump', value: () => fmtU(p.sv(p.st(p.E('corrected_flow_rate')) ? p.E('corrected_flow_rate') : p.S('pump_flow')), 'l/min'),
         eid: () => p.st(p.E('corrected_flow_rate')) ? p.E('corrected_flow_rate') : p.S('pump_flow') },
       { label: 'Compressor', icon: 'mdi:sine-wave', value: () => fmtU(num(p.attr('water_target').compressor_freq), 'Hz'), eid: () => p.E('water_target') },
       { label: 'Efficiency now (COP, from the corrected heat)', icon: 'mdi:gauge', value: () => fx(p.sv(p.E('cop_now')), 1), eid: () => p.E('cop_now') },
@@ -1443,8 +1466,8 @@
       { label: 'Plan cost per day', icon: 'mdi:cash', value: () => '€ ' + fx(p.sv(p.E('plan_cost')), 2), eid: () => p.E('plan_cost') },
       { label: 'Thermostat (plan comparison), per day', icon: 'mdi:thermostat', value: () => '€ ' + fx(p.attr('plan_cost').baseline_cost, 2), eid: () => p.E('plan_cost') },
       { label: 'Plan saving per day (expected)', icon: 'mdi:piggy-bank-outline', value: () => '€ ' + fx(p.sv(p.E('plan_saving')), 2), eid: () => p.E('plan_saving') },
-      { label: () => p.tariffKind() === 'fixed' ? 'kWh saved (measured), last 30 days' : 'Measured saving, last 30 days', icon: 'mdi:piggy-bank', value: () => measuredSaving(p, 30) },
-      { label: () => p.tariffKind() === 'fixed' ? 'kWh saved (measured), all days' : 'Measured saving, all days', icon: 'mdi:sigma', value: () => measuredSaving(p, 9999) },
+      { label: () => p.tariffKind() === 'fixed' ? T('kWh saved (measured), last 30 days') : T('Measured saving, last 30 days'), icon: 'mdi:piggy-bank', value: () => measuredSaving(p, 30) },
+      { label: () => p.tariffKind() === 'fixed' ? T('kWh saved (measured), all days') : T('Measured saving, all days'), icon: 'mdi:sigma', value: () => measuredSaving(p, 9999) },
       { label: '1 °C cooler saves per day', icon: 'mdi:thermometer-minus', value: () => '€ ' + fx(p.sv(p.E('saving_k_day')), 2), eid: () => p.E('saving_k_day') },
       { label: 'Electricity per day (plan)', icon: 'mdi:lightning-bolt', value: () => fx(p.attr('plan_cost').electricity_kwh, 1) + ' kWh', eid: () => p.E('plan_cost') },
       { label: 'Heat per day (plan)', icon: 'mdi:fire', value: () => fx(p.attr('plan_cost').heat_kwh, 1) + ' kWh', eid: () => p.E('plan_cost') },
@@ -1497,7 +1520,7 @@
         h('div', { class: 'grp' }, h('span', { class: 'gl' }, 'Show'), [['both', 'Measured + plan'], ['m', 'Measured'], ['p', 'Plan']].map(([k, l]) => h('button', { class: 'chipbtn' + (show === k ? ' on' : ''), onclick: () => { show = k; apply(); } }, l))),
         ...QUANT.map(([g, qs]) => h('div', { class: 'grp' }, h('span', { class: 'gl' }, g), qs.map(([id, label]) => {
           const on = sel.includes(id), unit = QMAP[id].unit, third = !on && u.length >= 2 && !u.includes(unit);
-          return h('button', { class: 'chipbtn' + (on ? ' on' : ''), disabled: third, title: third ? 'A third unit (' + unit + '): remove a graph in ' + u.join(' or ') + ' first' : unit,
+          return h('button', { class: 'chipbtn' + (on ? ' on' : ''), disabled: third, title: third ? T('A third unit (') + unit + T('): remove a graph in ') + u.join(T(' or ')) + T(' first') : unit,
             onclick: () => { sel = on ? sel.filter((x) => x !== id) : sel.concat(id); apply(); } }, L(label));
         }))));
     };
@@ -1554,13 +1577,13 @@
     const freq = h('a', { class: 'chipbtn', target: '_blank', rel: 'noopener', title: 'The lowest and highest hourly compressor frequency per 1 °C of your unit’s outdoor reading' }, 'Share frequency data');
     p.blocks.push({ update: () => { const x = p.ws.support; freq.href = x && x.url ? x.url : REPO + '/issues/new?template=frequency_report.yml'; } });
     pg.append(h('div', { class: 'grid2' },
-      card('Your Model: model accuracy', () => md('The Model and how well HeishaOpt knows it' + (supportBadge(p) || ': not known yet') + '. A report of your local accuracy helps it become *verified by users*.'), rep),
+      card('Your Model: model accuracy', () => md(T('The Model and how well HeishaOpt knows it') + (supportBadge(p) || T(': not known yet')) + T('. A report of your local accuracy helps it become *verified by users*.')), rep),
       card('Frequency limits', 'Your history holds the lowest and highest compressor frequency your unit runs at each outdoor temperature. Sharing them lets HeishaOpt steer your Model (or check its limits).', freq),
       card('Hardware data', 'A correction of a value in the hardware files (with its source): the *Hardware data* issue form. Frequency limits go through *Share frequency data* above.',
         link(REPO + '/issues/new?template=hardware_data.yml', 'Hardware data form')),
       card('A Model that is not supported yet', 'The list of HeishaMon Models and what is known about each. A Model gets supported once its unit map can be built from public data and its frequency limits are known: share your frequency data above and ask for it.',
         link(DOCS + 'supported-models/', 'Supported Models'), link(REPO + '/issues/new?template=frequency_report.yml', 'Ask for my Model')),
-      card('Report a problem', 'Something wrong or unclear? First look at *Troubleshooting*. Then open an issue (the *Bug report* form) with what you saw, the HeishaOpt version (' + (p.ws.version || '?') + '), the state of sensor.wpo_health and, if you can, the diagnostics (Settings → Devices & services → HeishaOpt → ⋮ → Download diagnostics).',
+      card('Report a problem', T('Something wrong or unclear? First look at *Troubleshooting*. Then open an issue (the *Bug report* form) with what you saw, the HeishaOpt version (') + (p.ws.version || '?') + T('), the state of sensor.wpo_health and, if you can, the diagnostics (Settings → Devices & services → HeishaOpt → ⋮ → Download diagnostics).'),
         link(REPO + '/issues/new/choose', 'Open an issue'), link(REPO + '/issues', 'Known issues'), link(DOCS + 'troubleshooting/', 'Troubleshooting'))));
   }
   const TARIFF_ROWS = [{ key: 'tariff', dom: 'select', name: 'Tariff (dynamic: a price sensor; fixed; two-rate)', tip: 'Dynamic: a price sensor (Sources and sensors). Fixed: one price. Two-rate: a normal and an off-peak price with its hours.' },
@@ -1586,12 +1609,12 @@
       return h('div', { class: 'card' }, d);
     };
     const sub = (title, tip) => h('h3', {}, title, tip ? p.tip(tip) : null);
-    const setupHint = () => h('div', { class: 'note setup-hint', html: md('Set during setup: [Settings → Devices & services → HeishaOpt → Reconfigure](' + cfg + ')') });
+    const setupHint = () => h('div', { class: 'note setup-hint', html: md(T('Set during setup: [Settings → Devices & services → HeishaOpt → Reconfigure](') + cfg + ')') });
     pg.append(h('div', { class: 'note' }, 'Every setting is edited here, except the setup’s choices (shown greyed; changed under Reconfigure). A change to an advanced setting or a schedule reloads HeishaOpt for a few seconds.'),
       sec('mode', 'Mode', true, null, p.settings(null, [{ key: 'mode', dom: 'select', name: 'Mode', tip: '**Off**: does nothing. **Shadow**: only plans and shows what it would do (safe to try). **On**: steers the heat pump through HeishaMon. Also in the top bar.' }].concat(PLAN_ACTION))),
       sec('comfort', 'Comfort', true, 'The plan uses the whole comfort band: it heats when electricity is cheap and lets the room drift when it is dear.', p.settings(null, COMFORT_ROWS)),
       sec('costs', 'Costs and tariff', false, 'The all-in price per kWh = (price + markup + energy tax) × (1 + VAT); with *Price already includes tax and VAT* on, the price as it is. A dynamic tariff takes the price sensor under Sources and sensors.',
-        p.text(() => md('**Tariff now**: ' + ((p.ws.tariff || {}).text || 'dynamic tariff')), 'note'), p.text(() => priceNowText(p.ws.price_now), 'note price-now'),
+        p.text(() => md(T('**Tariff now**: ') + ((p.ws.tariff || {}).text || T('dynamic tariff'))), 'note'), p.text(() => priceNowText(p.ws.price_now), 'note price-now'),
         p.settings(null, TARIFF_ROWS), p.settings(null, PRICE_ROWS), setupHint()),
       sec('power', 'Power limits', false, () => limitsText(p), p.settings(null, POWER_ROWS),
         sub('Power limit schedules', 'A schedule helper and a kW limit: while the helper is on, the heat pump stays under that limit. Each plan step takes the lowest of the plan\'s limit and the schedules on in that step.'), p.listEditor('schedules')),
@@ -1608,19 +1631,28 @@
       sec('advanced', 'Advanced', false, 'Settings most installs never change.', p.settings(null, OPTIONS_ROWS), guardBox(p), p.settings(null, OPTIONS_ROWS_2),
         sub('HeishaMon', '**Check HeishaMon’s settings**: HeishaOpt works best with *Installer settings* and *Publish rule executions to MQTT* on; it can turn them on (it reads HeishaMon’s settings and sends them back unchanged with only these on; passwords stay as they are). **Install HeishaOpt’s rules**: HeishaOpt reads HeishaMon’s rules first and says what installing does (other rules: backed up, then overwritten); nothing changes before you confirm. Only in mode on: the fallback in the rules steers.'),
         p.heishamonBox(),
-        p.settings('Panel', [{ key: 'hide_panel', dom: 'switch', name: 'Hide the HeishaOpt panel in the sidebar', tip: 'Also under Settings → Devices & services → HeishaOpt → Configure, to bring it back while it is hidden.' }])));
+        p.settings('Panel', [{ key: 'hide_panel', dom: 'switch', name: 'Hide the HeishaOpt panel in the sidebar', tip: 'Also under Settings → Devices & services → HeishaOpt → Configure, to bring it back while it is hidden.' }]),
+        langRow(p)));
   }
 
+
+  // the panel's language, in this browser: Home Assistant's (the default) or a fixed one; a change reloads the page
+  function langRow(p) {
+    const own = LS.get('lang', null), sel = h('select', { 'aria-label': 'Language', onchange: (e) => { const v = e.target.value; if (v) LS.set('lang', v); else { try { localStorage.removeItem('heishaopt.lang'); } catch (err) { /* private mode */ } } location.reload(); } },
+      h('option', { value: '', selected: !LANGS[own] }, T('As Home Assistant') + ' (' + LANGS[haLang()] + ')'),
+      ...Object.entries(LANGS).map(([k, n]) => h('option', { value: k, selected: own === k }, n)));
+    return h('div', { class: 'settings' }, h('div', { class: 'srow' }, h('span', { class: 'sname' }, L('Language'), p.tip('The panel\'s language in this browser. *As Home Assistant* follows your profile\'s language (Dutch and German are translated, other languages show English). Messages from the integration itself stay in English.')), sel));
+  }
 
   // the alternative-sensor boost's defrost guard on HeishaMon (heatpump/defrost_guard.py): status, last check, the rules to paste
   const GUARD_WORDS = { ok: '✅ in place', outdated: '⚠️ outdated', missing: '⛔ missing', unreachable: '⚠️ HeishaMon not reachable', unknown: '❔ not known', unavailable: '⛔ not available for this Model' };
   function guardOf(p) { return Object.assign({}, (p.ws || {}).defrost_guard || {}, p.attr('alt_sensor').defrost_guard || {}); }
   function guardText(p) {
     const g = guardOf(p), at = isoS(g.checked_at), off = g.boost_switched_off;
-    let s = '**Defrost guard on HeishaMon:** ' + (GUARD_WORDS[g.status] || g.status || '–') + (at ? ' · checked ' + tf(at, 'dmhm') + ' (' + ago(at) + ')' : ' · not checked yet') + (g.heishamon ? ' · ' + g.heishamon : '');
+    let s = T('**Defrost guard on HeishaMon:** ') + (GUARD_WORDS[g.status] || g.status || '–') + (at ? T(' · checked ') + tf(at, 'dmhm') + ' (' + ago(at) + ')' : T(' · not checked yet')) + (g.heishamon ? ' · ' + g.heishamon : '');
     if (g.reason && g.status !== 'ok') s += '\n*' + g.reason + '*';
     if (g.refused) s += '\n⛔ ' + g.refused;
-    if (off) s += '\nThe boost was switched off ' + tf(isoS(off.at), 'dmhm') + ': ' + off.why;
+    if (off) s += T('\nThe boost was switched off ') + tf(isoS(off.at), 'dmhm') + ': ' + off.why;
     return md(s);
   }
   function guardBox(p) {
@@ -1632,7 +1664,7 @@
       const g = guardOf(p);
       if (g.checked_at && g.checked_at !== checked) { const first = checked === null; checked = g.checked_at; if (!first) p.fetchPanelData(); }
       const r = (p.ws.defrost_guard || {}).rules || null;
-      if (r !== last) { last = r; pre.textContent = r || ''; sum.textContent = 'HeishaMon rules to paste' + ((p.ws.defrost_guard || {}).marker ? ' (' + p.ws.defrost_guard.marker + ')' : ''); }
+      if (r !== last) { last = r; pre.textContent = r || ''; sum.textContent = T('HeishaMon rules to paste') + ((p.ws.defrost_guard || {}).marker ? ' (' + p.ws.defrost_guard.marker + ')' : ''); }
       det.classList.toggle('hide', !r);
     } });
     return h('div', {}, h('div', { style: 'display:flex;align-items:flex-start;gap:4px' }, p.text(() => guardText(p), 'note'),
@@ -1648,11 +1680,11 @@
     for (const x of src) {
       const f = x.last_fit || {};
       let how;
-      if (x.mode === 'measured') how = 'measured: its electricity × ' + (x.kind === 'electric' ? 'COP 1' : 'the airco COP curve' + (x.cop_scale != null ? ' × ' + fx(x.cop_scale, 2) + ' (learned)' : ''));
-      else if (x.learned_kw != null) how = 'learned **' + fx(x.learned_kw, 2) + (x.learned_kw_sd != null ? ' ± ' + fx(x.learned_kw_sd, 2) : '') + ' kW** while on';
+      if (x.mode === 'measured') how = T('measured: its electricity × ') + (x.kind === 'electric' ? T('COP 1') : T('the airco COP curve') + (x.cop_scale != null ? ' × ' + fx(x.cop_scale, 2) + ' (learned)' : ''));
+      else if (x.learned_kw != null) how = T('learned **') + fx(x.learned_kw, 2) + (x.learned_kw_sd != null ? ' ± ' + fx(x.learned_kw_sd, 2) : '') + T(' kW** while on');
       else how = 'output not learned yet';
-      s += '\n- **' + x.name + '** (' + (kinds[x.kind] || x.kind) + '): ' + how + (f.on_hours != null ? ' · last fit: ' + f.on_hours + ' on-hours' + (f.identified === false ? ', too few (those hours left out)' : '') : '') +
-        ' · now ' + (x.on ? 'on' : x.on === false ? 'off' : 'unknown') + (x.heat_kw != null && x.heat_kw > 0 ? ', ' + fx(x.heat_kw, 2) + ' kW (' + x.how + ')' : '') + (x.note ? ' · *' + x.note + '*' : '');
+      s += '\n- **' + x.name + '** (' + (kinds[x.kind] || x.kind) + '): ' + how + (f.on_hours != null ? T(' · last fit: ') + f.on_hours + ' on-hours' + (f.identified === false ? T(', too few (those hours left out)') : '') : '') +
+        T(' · now ') + (x.on ? 'on' : x.on === false ? 'off' : 'unknown') + (x.heat_kw != null && x.heat_kw > 0 ? ', ' + fx(x.heat_kw, 2) + ' kW (' + x.how + ')' : '') + (x.note ? ' · *' + x.note + '*' : '');
     }
     return md(s + '\nThe plan counts the heat they give now and lets it fade out (a stove over about 1.5 h); it does not guess when you will light it.');
   }
@@ -1661,20 +1693,20 @@
     const sch = p.attr('power_limit_hz').schedules || [];
     let st = '';
     if (sch.length) {
-      st = '\n**Power limit schedules:** ' + sch.map((x) => x.entity_id + ' ≤ ' + fx(x.kw, 1) + ' kW' + (x.on === true ? ' (**on now**)' : x.on === false ? ' (off now)' : '') + (x.note ? ' · *' + x.note + '*' : '')).join('; ') + '. Each plan step takes the lowest limit of the plan\'s limit and every schedule on in that step (the thick purple line in the graph); live, a schedule counts while it is on.';
+      st = T('\n**Power limit schedules:** ') + sch.map((x) => x.entity_id + ' ≤ ' + fx(x.kw, 1) + ' kW' + (x.on === true ? T(' (**on now**)') : x.on === false ? T(' (off now)') : '') + (x.note ? ' · *' + x.note + '*' : '')).join('; ') + '. Each plan step takes the lowest limit of the plan\'s limit and every schedule on in that step (the thick purple line in the graph); live, a schedule counts while it is on.';
       const bl = (p.attr('plan_heat').plan || []).filter((r) => (r.limit_by || []).some((b) => b !== 'plan'));
-      if (bl.length) st += ' In this plan the schedules set the limit from ' + tf(isoS(bl[0].start), 'dhm') + ' (' + fx(bl.length / 4, 1) + ' h in all).';
+      if (bl.length) st += T(' In this plan the schedules set the limit from ') + tf(isoS(bl[0].start), 'dhm') + ' (' + fx(bl.length / 4, 1) + T(' h in all).');
     }
     return md('Live, the lowest limit is in force: the two settings and the schedules that are on. Not limited: the compressor\'s start, defrosts and hot water. *Power limit for the plan* takes effect with the next plan (within about 15 minutes; the current plan was made at ' + (ga ? tf(ga, 'hm') : '–') + '). *Power limit now* is applied at once; the heat pump settles under it within a few minutes.' + st);
   }
   function hybridText(p) {
-    const src = SRC.name, b = p.st(p.E('second_heat_source')) || {}, a = b.attributes || {}, pc = p.attr('plan_cost');
+    const src = T(SRC.name), b = p.st(p.E('second_heat_source')) || {}, a = b.attributes || {}, pc = p.attr('plan_cost');
     const shadow = (p.st(p.Ed('mode', 'select')) || {}).state === 'shadow';
-    let s = '**' + src + ' ' + (shadow ? 'recommendation (shadow mode)' : 'now') + ':** ';
-    if (b.state === 'on') s += src.toLowerCase() + ' heat is planned for this interval' + (a.water_temperature != null ? ', water ' + a.water_temperature + ' °C' : '') + (a.heat_kw != null ? ', ' + a.heat_kw + ' kW' : '') + (a.next_change ? ', until ' + tf(isoS(a.next_change), 'hm') : '') + '.';
-    else if (b.state === 'off') s += 'no ' + src.toLowerCase() + ' heat is planned for this interval' + ((p.st(p.Ed('hybrid_available', 'switch')) || {}).state === 'off' ? ' (the source is marked not available now)' : '') + (a.next_change ? '; next planned at ' + tf(isoS(a.next_change), 'hm') : '; none in the rest of the plan') + '.';
-    else s += 'no current recommendation: ' + (a.reason || 'no valid plan yet (check the plan and fit status)') + '.';
-    s += '\n**Planned per day:** heat pump €' + fx(pc.electricity_cost, 2) + ' + ' + src.toLowerCase() + ' €' + fx(pc.gas_cost, 2) + (SRC.fuel ? ' (' + fx(pc.gas_m3 || 0, 2) + ' ' + SRC.fuel + ')' : '') + ' = €' + fx(p.sv(p.E('plan_cost')), 2);
+    let s = '**' + src + ' ' + (shadow ? T('recommendation (shadow mode)') : 'now') + ':** ';
+    if (b.state === 'on') s += (I18N.lang === 'de' ? src : src.toLowerCase()) + T(' heat is planned for this interval') + (a.water_temperature != null ? T(', water ') + a.water_temperature + ' °C' : '') + (a.heat_kw != null ? ', ' + a.heat_kw + ' kW' : '') + (a.next_change ? T(', until ') + tf(isoS(a.next_change), 'hm') : '') + '.';
+    else if (b.state === 'off') s += T('no') + ' ' + (I18N.lang === 'de' ? src : src.toLowerCase()) + T(' heat is planned for this interval') + ((p.st(p.Ed('hybrid_available', 'switch')) || {}).state === 'off' ? T(' (the source is marked not available now)') : '') + (a.next_change ? T('; next planned at') + ' ' + tf(isoS(a.next_change), 'hm') : T('; none in the rest of the plan')) + '.';
+    else s += T('no current recommendation: ') + (a.reason || T('no valid plan yet (check the plan and fit status)')) + '.';
+    s += T('\n**Planned per day:** heat pump €') + fx(pc.electricity_cost, 2) + ' + ' + (I18N.lang === 'de' ? src : src.toLowerCase()) + ' €' + fx(pc.gas_cost, 2) + (SRC.fuel ? ' (' + fx(pc.gas_m3 || 0, 2) + ' ' + SRC.fuel + ')' : '') + ' = €' + fx(p.sv(p.E('plan_cost')), 2);
     return md(s);
   }
   function freqText(p) {
@@ -1682,41 +1714,41 @@
     if (a.control_by !== 'frequency') return md('**No compressor frequency source:** the planned water temperature is sent and the heat pump picks its own compressor speed (measured: 5–8 % more heat than planned above minimum load). Add the HeishaMon compressor frequency as a source to steer the compressor to the planned output.');
     const words = { aimup: '⬆️ Speeding up at this check', aimdown: '⬇️ Slowing down at this check', await: '⏳ Waiting for the next check', fhold: '⏺️ Holding the frequency', minhold: '⏺️ Holding minimum load', start: '▶️ Starting', off: '⏹️ Planned off', none: 'No change' };
     const ck = a.check_clock || {};
-    return md('**Frequency control:** the compressor is steered to the planned output.\nWanted **' + n1(a.freq_wanted) + ' Hz** · estimate **' + n1(a.freq_estimate) + ' ± ' + n1(a.freq_estimate_sd) + ' Hz** · reading ' + n1(a.compressor_freq, 0) + ' Hz' + (a.freq_cap ? ' · limit ' + n1(a.freq_cap, 0) + ' Hz' : '') +
-      '\n' + (words[a.decision] || a.decision || '') + ' · water target ' + ((p.st(p.E('water_target')) || {}).state || '–') + ' °C, ' + (p.waterCorr() != null ? p.waterLabel('flow') + ' ' + n1(p.sv(p.E('corrected_flow_temperature'))) + ' °C (the steering compares the target with the raw HeishaMon outlet, ' + n1(a.outlet) + ' °C)' : 'outlet (raw HeishaMon) ' + n1(a.outlet) + ' °C') + ' · *' + (a.reason || '') + '*' +
-      '\nThe heat pump checks its target once a minute: ' + (ck.known ? 'next check **' + ck.next_check + '** (in ' + ck.seconds_to_check + ' s), learned from ' + ck.steps_seen + ' steps' : '*check moment not known yet* (found from the next step)') + '.');
+    return md(T('**Frequency control:** the compressor is steered to the planned output.\nWanted **') + n1(a.freq_wanted) + T(' Hz** · estimate **') + n1(a.freq_estimate) + ' ± ' + n1(a.freq_estimate_sd) + T(' Hz** · reading ') + n1(a.compressor_freq, 0) + ' Hz' + (a.freq_cap ? T(' · limit ') + n1(a.freq_cap, 0) + ' Hz' : '') +
+      '\n' + T(words[a.decision] || a.decision || '') + T(' · water target ') + ((p.st(p.E('water_target')) || {}).state || '–') + ' °C, ' + (p.waterCorr() != null ? p.waterLabel('flow') + ' ' + n1(p.sv(p.E('corrected_flow_temperature'))) + T(' °C (the steering compares the target with the raw HeishaMon outlet, ') + n1(a.outlet) + ' °C)' : T('outlet (raw HeishaMon) ') + n1(a.outlet) + ' °C') + ' · *' + (a.reason || '') + '*' +
+      T('\nThe heat pump checks its target once a minute: ') + (ck.known ? T('next check **') + ck.next_check + '** (in ' + ck.seconds_to_check + T(' s), learned from ') + ck.steps_seen + ' steps' : T('*check moment not known yet* (found from the next step)')) + '.');
   }
   function steeringText(p) {
     const s = p.st(p.E('steering')) || {}, a = s.attributes || {}, names = { target: 'Water temperature', alt: 'Alternative outdoor sensor', defrost: 'Defrost', pump: 'Pump', curve: 'Heating curve' };
-    let t = s.state === 'off' ? 'The optimiser is **off**: it does not plan or send anything.' : s.state === 'shadow' ? '**Shadow mode:** nothing is sent to the heat pump. The list shows what *would* be sent.'
-      : s.state === 'paused' ? '**Paused:** someone else changed a value, so the optimiser waits.' : '**Steering is on:** the optimiser sends these values to the heat pump.';
-    t += '\nWater temperature now: **' + ((p.st(p.E('water_target')) || {}).state || '–') + ' °C** (' + (p.attr('water_target').reason || '') + ').';
-    for (const [k, v] of Object.entries(a.paused_until || {})) t += '\n⏸️ ' + (names[k] || k) + ' paused until ' + tf(isoS(v), 'hm') + '.';
+    let t = s.state === 'off' ? T('The optimiser is **off**: it does not plan or send anything.') : s.state === 'shadow' ? T('**Shadow mode:** nothing is sent to the heat pump. The list shows what *would* be sent.')
+      : s.state === 'paused' ? T('**Paused:** someone else changed a value, so the optimiser waits.') : T('**Steering is on:** the optimiser sends these values to the heat pump.');
+    t += T('\nWater temperature now: **') + ((p.st(p.E('water_target')) || {}).state || '–') + ' °C** (' + (p.attr('water_target').reason || '') + ').';
+    for (const [k, v] of Object.entries(a.paused_until || {})) t += '\n⏸️ ' + (names[k] || k) + T(' paused until ') + tf(isoS(v), 'hm') + '.';
     const log = (a.log || []).slice(0, 10);
     let html = md(t) + '<ul>';
-    for (const e of log) html += '<li><b>' + esc(tf(isoS(e.ts), 'dhm')) + '</b> · ' + esc(names[e.item] || e.item) + ': ' + esc(e.item === 'target' && e.action === 'set' ? 'set to ' + Math.round(e.value) + ' °C' : e.item === 'alt' ? 'switched ' + e.action : e.action) + (e.dry_run ? ' <i>(dry run)</i>' : '') + '</li>';
+    for (const e of log) html += '<li><b>' + esc(tf(isoS(e.ts), 'dhm')) + '</b> · ' + esc(names[e.item] || e.item) + ': ' + esc(e.item === 'target' && e.action === 'set' ? T('set to ') + Math.round(e.value) + ' °C' : e.item === 'alt' ? 'switched ' + e.action : e.action) + (e.dry_run ? ' <i>(dry run)</i>' : '') + '</li>';
     if (!log.length) html += '<li><i>Nothing sent yet.</i></li>';
     return html + '</ul>';
   }
   function sensorsText(p) {
     const fs = p.attr('corrected_flow_rate').flow_sensor || {}, h2 = p.attr('water_loop_model'), wc = h2.water_calibration || {};
-    let s = '**Water sensors:** ' + (wc.note || 'no estimate yet') + (wc.offset_k != null ? ' · ' + (wc.applied ? 'corrected by ' + wc.offset_k + ' K in the models and the panel (the steering keeps the raw HeishaMon readings)' : 'not corrected (*Correct the water temperatures* is off)') : '') + (wc.advice ? '\n⚠️ *' + wc.advice + '*' : '');
-    s += '\n\n**Flow sensor:** zero offset ' + (fs.zero_offset_lpm != null ? fs.zero_offset_lpm : '–') + ' l/min' + (fs.check_sensor ? ' ⚠️ *reads flow with the pump off: check the sensor\'s plug and the filter*' : '') + (fs.stale ? ' · no pump stop measured for a week' : '') + ' (corrected in every model and the pump steering).';
+    let s = T('**Water sensors:** ') + (wc.note || T('no estimate yet')) + (wc.offset_k != null ? ' · ' + (wc.applied ? T('corrected by ') + wc.offset_k + T(' K in the models and the panel (the steering keeps the raw HeishaMon readings)') : T('not corrected (*Correct the water temperatures* is off)')) : '') + (wc.advice ? '\n⚠️ *' + wc.advice + '*' : '');
+    s += T('\n\n**Flow sensor:** zero offset ') + (fs.zero_offset_lpm != null ? fs.zero_offset_lpm : '–') + ' l/min' + (fs.check_sensor ? T(' ⚠️ *reads flow with the pump off: check the sensor\'s plug and the filter*') : '') + (fs.stale ? T(' · no pump stop measured for a week') : '') + T(' (corrected in every model and the pump steering).');
     const cn = h2.circuit_now;
-    s += '\n\n**Water loop model:** ' + (h2.status || 'not loaded') + (cn ? ' · circuit ' + cn.lpm_per_krpm + ' l/min per 1000 rpm (' + Math.round(cn.shift * 100) + ' % vs the fit)' + (cn.changed ? ' ⚠️ *the circuit changed (a valve, fancoil or bypass?)*' : '') : '') + (h2.inside_envelope === false ? ' · outside the range it was fitted on' : '');
+    s += T('\n\n**Water loop model:** ') + (h2.status || T('not loaded')) + (cn ? T(' · circuit ') + cn.lpm_per_krpm + T(' l/min per 1000 rpm (') + Math.round(cn.shift * 100) + T(' % vs the fit)') + (cn.changed ? T(' ⚠️ *the circuit changed (a valve, fancoil or bypass?)*') : '') : '') + (h2.inside_envelope === false ? T(' · outside the range it was fitted on') : '');
     const a = p.attr('unit_map');
-    s += '\n\n**Unit map vs measured:** ' + (a.status || 'not loaded') + supportBadge(p);
-    if (a.now) s += '\n**Now:** the map expects **' + Math.round(a.now.power_kw * 1000) + ' W** at ' + a.now.hz + ' Hz for **' + a.now.heat_kw + ' kW** of heat, measured ' + Math.round(a.now.power_measured_kw * 1000) + ' W at ' + a.now.hz_measured + ' Hz';
-    if (a.last_day) s += '\n**Last day** (' + a.last_day.minutes + ' min): electricity map ' + a.last_day.power_model_kwh + ' vs measured ' + a.last_day.power_measured_kwh + ' kWh · bias ' + a.last_day.bias_pct + ' %';
+    s += T('\n\n**Unit map vs measured:** ') + (a.status || T('not loaded')) + supportBadge(p);
+    if (a.now) s += T('\n**Now:** the map expects **') + Math.round(a.now.power_kw * 1000) + ' W** at ' + a.now.hz + T(' Hz for **') + a.now.heat_kw + T(' kW** of heat, measured ') + Math.round(a.now.power_measured_kw * 1000) + ' W at ' + a.now.hz_measured + ' Hz';
+    if (a.last_day) s += T('\n**Last day** (') + a.last_day.minutes + T(' min): electricity map ') + a.last_day.power_model_kwh + T(' vs measured ') + a.last_day.power_measured_kwh + T(' kWh · bias ') + a.last_day.bias_pct + ' %';
     return md(s);
   }
   // the Model: supported when the manifest lists it (sensor.wpo_model); the validation labels gate nothing
   function supportBadge(p) {
     const su = p.attr('model').support || {};
     if (!su.model) return '';
-    if (!su.supported) return ' · Model **' + su.model + '**: **not supported** (no unit map)' + (su.help_url ? ' · [supported Models](' + su.help_url + ')' : '');
-    const tags = [su.oem_validated ? 'validated on OEM data' : null, su.user_validated ? "validated on users' units" : null].filter(Boolean);
-    return ' · Model **' + su.model + '**: supported' + (tags.length ? ' (' + tags.join(', ') + ')' : '') + (su.map_version ? ', map ' + su.map_version : '');
+    if (!su.supported) return T(' · Model **') + su.model + T('**: **not supported** (no unit map)') + (su.help_url ? T(' · [supported Models](') + su.help_url + ')' : '');
+    const tags = [su.oem_validated ? T('validated on OEM data') : null, su.user_validated ? "validated on users' units" : null].filter(Boolean);
+    return T(' · Model **') + su.model + T('**: supported') + (tags.length ? ' (' + tags.join(', ') + ')' : '') + (su.map_version ? T(', map ') + su.map_version : '');
   }
   function pv(p, k) { const l = (p.ws.learned || {})[k]; if (typeof l === 'number') return l; const a = p.sv(p.Ed('p_' + k, 'number')); return a != null ? a : p.sv(p.E('fit_' + k)); }
   // the key figures of the fits as tiles, each with its explanation behind the (i)
@@ -1726,24 +1758,24 @@
     const fe = () => p.E('fit_status');
     return [
       { label: 'Last fit', icon: 'mdi:chart-bell-curve', value: () => ((p.st(fe()) || {}).state || '–') + (f().fitted_at ? ' · ' + ago(isoS(f().fitted_at)) : ''), eid: fe,
-        tip: () => md('The last fit of the House and Water loop models from your history: ' + ((p.st(fe()) || {}).state || '–') + (f().fitted_at ? ', ' + ago(isoS(f().fitted_at)) : '') + ' (' + (f().hours_house || '–') + ' hours of data).' + (f().message ? '\n*' + f().message + '*' : '') + (pv(p, 'heat_loss') == null ? '\nNo learned house values yet (they appear after the first fit).' : '')) },
+        tip: () => md(T('The last fit of the House and Water loop models from your history: ') + ((p.st(fe()) || {}).state || '–') + (f().fitted_at ? ', ' + ago(isoS(f().fitted_at)) : '') + ' (' + (f().hours_house || '–') + T(' hours of data).') + (f().message ? '\n*' + f().message + '*' : '') + (pv(p, 'heat_loss') == null ? T('\nNo learned house values yet (they appear after the first fit).') : '')) },
       { label: 'Model error (24 h)', icon: 'mdi:target', value: () => fmtU(p.sv(p.E('fit_rmse')), 'K'), eid: () => p.E('fit_rmse'),
         tip: 'How far the House model is typically off over 24 h: the room simulated freely from the measured heat and weather, against the room sensor, after each fit.' },
       { label: 'Model bias', icon: 'mdi:tune-variant', value: () => fmtU(p.sv(p.E('model_bias')), 'kW'), eid: () => p.E('model_bias'),
         tip: 'The heat (kW) the plan adds to the House model now, so that it follows the room (0: the model is right).' },
       { label: 'Heat loss', icon: 'mdi:home-export-outline', value: () => fv(pv(p, 'heat_loss'), 3, 'kW/K'), eid: fe,
-        tip: () => { const hl = pv(p, 'heat_loss'); return md('The heat the house loses per °C between inside and outside' + (hl == null ? '.' : ': about **' + fx(hl * 21, 1) + ' kW** at 0 °C outside and 21 °C inside.')); } },
+        tip: () => { const hl = pv(p, 'heat_loss'); return md(T('The heat the house loses per °C between inside and outside') + (hl == null ? '.' : T(': about **') + fx(hl * 21, 1) + T(' kW** at 0 °C outside and 21 °C inside.'))); } },
       { label: 'Stored warmth', icon: 'mdi:wall', value: () => fv(pv(p, 'thermal_mass'), 1, 'kWh/K'), eid: fe,
-        tip: () => { const hl = pv(p, 'heat_loss'), tm = pv(p, 'thermal_mass'); return md('The heat stored in the room air and furnishings per °C' + (hl != null && tm ? ': without heating at 0 °C outside the house cools about **' + fx(hl * 21 / tm, 2) + ' °C per hour**.' : '.')); } },
+        tip: () => { const hl = pv(p, 'heat_loss'), tm = pv(p, 'thermal_mass'); return md(T('The heat stored in the room air and furnishings per °C') + (hl != null && tm ? T(': without heating at 0 °C outside the house cools about **') + fx(hl * 21 / tm, 2) + T(' °C per hour**.') : '.')); } },
       { label: 'People and appliances', icon: 'mdi:account-group', value: () => fv(pv(p, 'internal_heat_gain'), 2, 'kW'), eid: fe,
         tip: 'The heat people, appliances and lights add on average (the Internal heat gain of the House model).' },
       { label: 'Falls short below (typical day)', icon: 'mdi:snowflake-alert', value: () => { const b = hb(); if (!b) return '–'; const sb = short(); return sb == null ? 'never' : fx(sb, 0) + ' °C'; }, eid: fe,
         tip: () => balanceText(p) },
       { label: 'Radiators max', icon: 'mdi:radiator', when: () => !!hb() && hb().radiators_kw != null, value: () => fx(hb().radiators_kw, 1) + ' kW at ' + Math.round(hb().flow_max) + ' °C', eid: fe,
-        tip: () => md('The most the radiators give the house at the highest flow temperature (*Max flow temperature*, ' + Math.round(hb().flow_max) + ' °C) with the room at ' + hb().target + ' °C, from the Water loop model\'s emitter law.') },
+        tip: () => md(T('The most the radiators give the house at the highest flow temperature (*Max flow temperature*, ') + Math.round(hb().flow_max) + T(' °C) with the room at ') + hb().target + T(' °C, from the Water loop model\'s emitter law.')) },
       { label: 'After a start', icon: 'mdi:rocket-launch-outline', when: () => !!(f().start_profile || []).length, value: () => f().start_profile.slice(0, 2).map((x) => x.minute + '′ ' + Math.round(x.heat * 100) + ' %').join(' · '), eid: fe,
-        tip: () => md('The share of full heat in the minutes after a compressor start: ' + f().start_profile.map((x) => x.minute + '′ ' + Math.round(x.heat * 100) + ' %').join(' · ') + '.') },
-      { label: 'Heat pump data', icon: 'mdi:heat-pump-outline', when: () => !!p.attr('unit_map').unit_map, value: () => { const u = p.attr('unit_map').unit_map; return u.source === 'unit map' ? (u.map_version || 'unit map') : 'no unit map'; }, eid: () => p.E('unit_map'),
+        tip: () => md(T('The share of full heat in the minutes after a compressor start: ') + f().start_profile.map((x) => x.minute + '′ ' + Math.round(x.heat * 100) + ' %').join(' · ') + '.') },
+      { label: 'Heat pump data', icon: 'mdi:heat-pump-outline', when: () => !!p.attr('unit_map').unit_map, value: () => { const u = p.attr('unit_map').unit_map; return u.source === 'unit map' ? (u.map_version || T('unit map')) : T('no unit map'); }, eid: () => p.E('unit_map'),
         tip: () => unitMapText(p) },
       { label: 'Other heat sources', icon: 'mdi:fireplace', when: () => (p.attr('other_heat').sources || []).length > 0, value: () => (p.attr('other_heat').sources || []).map((x) => x.name).join(', '), eid: () => p.E('other_heat'),
         tip: () => otherHeatText(p) },
@@ -1753,35 +1785,35 @@
   function unitMapText(p) {
     const a = p.attr('unit_map'), u = a.unit_map;
     if (!u) return '';
-    const src = u.source === 'unit map' ? 'the unit map of ' + (a.model || 'this Model') + (u.map_version ? ' (' + u.map_version + ')' : '')
-      : 'no unit map: ' + (u.map_file || 'not supported') + ' (no plan)';
-    return md('Heat per Hz, COP, lowest and highest output come from ' + src + '.');
+    const src = u.source === 'unit map' ? T('the unit map of ') + (a.model || T('this Model')) + (u.map_version ? ' (' + u.map_version + ')' : '')
+      : T('no unit map: ') + (u.map_file || T('not supported')) + T(' (no plan)');
+    return md(T('Heat per Hz, COP, lowest and highest output come from ') + src + '.');
   }
   function balanceText(p) {
     const hb = p.attr('fit_status').heat_balance; if (!hb) return md('*No fit yet.*');
     const alt = hb.short_below_alt_range != null, sb = alt ? hb.short_below_alt : hb.short_below, rg = alt ? hb.short_below_alt_range : hb.short_below_range;
-    let s = 'Over a day at ' + hb.target + ' °C' + (alt ? ', with the alternative outdoor sensor' : '') + ': ';
-    s += sb != null ? 'the heat pump falls short below **' + sb + ' °C** outdoors on a typical day' + (rg ? ' (' + rg[1] + ' °C on a windy grey day, ' + (rg[0] != null ? rg[0] + ' °C' : 'never') + ' on a calm sunny day)' : '') + (alt && hb.short_below != null ? '; without the alternative sensor below ' + hb.short_below + ' °C' : '') + '.' : 'the heat pump keeps up at every outdoor temperature down to −30 °C.';
-    s += ' (Typical day: no sun, ' + Math.round(hb.wind_kmh[0]) + ' km/h wind; the band runs from a calm day with ' + Math.round(hb.sun_wm2 || 80) + ' W/m² sun to ' + Math.round(hb.wind_kmh[1]) + ' km/h wind without sun.)';
-    if (hb.radiators_kw != null && sb != null) s += ' The radiators give at most ' + hb.radiators_kw + ' kW at ' + Math.round(hb.flow_max) + ' °C water.';
+    let s = T('Over a day at ') + hb.target + ' °C' + (alt ? T(', with the alternative outdoor sensor') : '') + ': ';
+    s += sb != null ? T('the heat pump falls short below **') + sb + T(' °C** outdoors on a typical day') + (rg ? ' (' + rg[1] + T(' °C on a windy grey day, ') + (rg[0] != null ? rg[0] + ' °C' : 'never') + T(' on a calm sunny day)') : '') + (alt && hb.short_below != null ? '; without the alternative sensor below ' + hb.short_below + ' °C' : '') + '.' : T('the heat pump keeps up at every outdoor temperature down to −30 °C.');
+    s += T(' (Typical day: no sun, ') + Math.round(hb.wind_kmh[0]) + ' km/h wind; the band runs from a calm day with ' + Math.round(hb.sun_wm2 || 80) + T(' W/m² sun to ') + Math.round(hb.wind_kmh[1]) + T(' km/h wind without sun.)');
+    if (hb.radiators_kw != null && sb != null) s += T(' The radiators give at most ') + hb.radiators_kw + ' kW at ' + Math.round(hb.flow_max) + T(' °C water.');
     return md(s);
   }
   function maxRoomText(p) {
     const hb = p.attr('fit_status').heat_balance; if (!hb || !hb.max_room) return '';
     const at = (t) => hb.max_room.find((x) => x[0] === t); const m0 = at(0), mr = at(-10); if (!m0 || !mr) return '';
     const c25 = (v) => v < 25 ? v : '25+';
-    let s = 'The warmest room temperature the heat pump holds as a 24 h average' + (hb.short_below_alt_range != null ? ' (with the alternative outdoor sensor)' : '') + ': at 0 °C outside about **' + c25(m0[1]) + ' °C** on a typical day, at −10 °C about **' + mr[1] + ' °C** (' + mr[2] + ' °C windy and grey, ' + c25(mr[3]) + ' °C calm and sunny). Limited by the heat pump\'s maximum at the flow temperature it then needs, and by the radiators at ' + Math.round(hb.flow_max) + ' °C water.';
+    let s = T('The warmest room temperature the heat pump holds as a 24 h average') + (hb.short_below_alt_range != null ? T(' (with the alternative outdoor sensor)') : '') + T(': at 0 °C outside about **') + c25(m0[1]) + T(' °C** on a typical day, at −10 °C about **') + mr[1] + ' °C** (' + mr[2] + T(' °C windy and grey, ') + c25(mr[3]) + T(' °C calm and sunny). Limited by the heat pump\'s maximum at the flow temperature it then needs, and by the radiators at ') + Math.round(hb.flow_max) + T(' °C water.');
     if (hb.climate) {
       let typ = 0, worst = 0;
       for (const c of hb.climate) { const m = at(c[0]); if (m && c[1]) { if (m[1] < hb.target) typ += c[1]; if (m[2] < hb.target) worst += c[1]; } }
-      s += ' Here, over the last ' + Math.round(hb.climate_years) + ' years, about **' + Math.round(typ) + ' days a year** were cold enough that it cannot hold ' + hb.target + ' °C on a typical day (' + Math.round(worst) + ' if every day were windy and grey).';
+      s += T(' Here, over the last ') + Math.round(hb.climate_years) + T(' years, about **') + Math.round(typ) + T(' days a year** were cold enough that it cannot hold ') + hb.target + T(' °C on a typical day (') + Math.round(worst) + T(' if every day were windy and grey).');
     }
     return md(s);
   }
   function activityText(p) {
     const at = p.attr('activity'), a = at.fit || {}, c = at.pump_calibration || {};
-    let s = a.state === 'running' ? '**Learning…** since ' + tf(isoS(a.started), 'hm') + '; a second press is refused until it is done.' : a.finished ? 'Last learned ' + tf(isoS(a.finished), 'dmhm') + ' in ' + Math.round(a.duration_s || 0) + ' s: ' + String(a.result || '').slice(0, 120) : '';
-    if (c.state === 'running') s += '\n**Pump calibration running:** ' + c.message; else if (c.state === 'requested') s += '\n**Pump calibration requested:** ' + c.message; else if (c.message) s += '\nPump calibration: ' + c.message;
+    let s = a.state === 'running' ? T('**Learning…** since ') + tf(isoS(a.started), 'hm') + '; a second press is refused until it is done.' : a.finished ? T('Last learned ') + tf(isoS(a.finished), 'dmhm') + ' in ' + Math.round(a.duration_s || 0) + ' s: ' + String(a.result || '').slice(0, 120) : '';
+    if (c.state === 'running') s += T('\n**Pump calibration running:** ') + c.message; else if (c.state === 'requested') s += T('\n**Pump calibration requested:** ') + c.message; else if (c.message) s += T('\nPump calibration: ') + c.message;
     return md(s);
   }
 
@@ -1871,7 +1903,7 @@
       const wl = p.attr('water_loop_model'), u = num(wl.emitter_u), n = num(wl.emitter_n);
       const grid = []; for (let d = 0; d <= 30; d += 0.5) grid.push(d);
       const sets = [], series = [];
-      if (u && n) { sets.push(grid.map((d) => [d, u * Math.pow(d, n)])); series.push({ label: 'Water loop model U·ΔT^n (U ' + u + ', n ' + n + ')', unit: 'kW', color: PAL.plan, width: 2.5 }); }
+      if (u && n) { sets.push(grid.map((d) => [d, u * Math.pow(d, n)])); series.push({ label: T('Water loop model U·ΔT^n (U ') + u + ', n ' + n + ')', unit: 'kW', color: PAL.plan, width: 2.5 }); }
       const rows = await hourly(p, ['E:corrected_flow_temperature', 'E:corrected_return_temperature', 'S:room', 'E:house_heat_power', 'E:hot_water_heat_power', 'E:outdoor_air'], 30);
       const meas = rows.filter(([, c]) => c[0] && c[1] && c[2] && c[3] && c[0].mean != null && c[1].mean != null && c[2].mean != null && c[3].mean > 0.3 && !(c[4] && c[4].mean > 0.05))
         .map(([, c]) => [(c[0].mean + c[1].mean) / 2 - c[2].mean, kwOf(c[3]), ramp(c[5] ? c[5].mean : null, -5, 15)]).filter((q) => q[0] > 0 && q[0] < 40);
@@ -1887,8 +1919,8 @@
   function pumpCalText(p) {
     const a = pumpCal(p); if (!a) return '';
     const at = isoS(a.calibrated), basis = (a.electricity || {}).basis;
-    return md('**Calibrated** ' + (at ? tf(at, 'dmhm') + ' (' + ago(at) + ')' : '–') + ', ' + a.points.length + ' points' + (a.aux_w != null ? '; besides the pump the unit drew ' + fx(a.aux_w, 0) + ' W then' : '') + '.' +
-      (basis ? ' The pump\'s share of the electricity now comes from: ' + (basis === 'calibration' ? 'this curve' : basis === 'history' ? 'the hours the pump ran alone' : 'nothing yet') + '.' : ''));
+    return md('**Calibrated** ' + (at ? tf(at, 'dmhm') + ' (' + ago(at) + ')' : '–') + ', ' + a.points.length + ' points' + (a.aux_w != null ? '; besides the pump the unit drew ' + fx(a.aux_w, 0) + T(' W then') : '') + '.' +
+      (basis ? T(' The pump\'s share of the electricity now comes from: ') + (basis === 'calibration' ? T('this curve') : basis === 'history' ? T('the hours the pump ran alone') : T('nothing yet')) + '.' : ''));
   }
   const PUMP_CURVE = { title: 'Pump: flow against power', h: 240, empty: 'No pump measurements yet.',
     note: 'The pump calibration (*Calibrate the pump*, mode on) steps the pump\'s maximum duty through about ten values while the compressor is off and measures the flow and the electricity at each. Points: those measurements, coloured by the duty (dark: low, yellow: high); line: the curve fitted to them (power rises with the speed cubed). HeishaOpt uses it to choose the duty for the flow the plan wants (*Steer the pump duty*) and to count the pump\'s share of the electricity. Grey: hours in the last 30 days with the pump running and the compressor off. The power is the whole unit\'s with the compressor off, as the calibration measured it.',
@@ -1983,11 +2015,11 @@
   function measuredSaving(p, n) {
     const ds = ((p.ws.saving || {}).days || []), cut = tf(nowS() - n * D, 'ymd'), sel = ds.filter((d) => d.date >= cut);
     const ok = sel.filter((d) => d.status !== 'missing'), miss = sel.length - ok.length;
-    if (!ok.length) return p.ws.saving ? (p.ws.saving.message || 'no days yet') : '–';
+    if (!ok.length) return p.ws.saving ? (p.ws.saving.message || T('no days yet')) : '–';
     const eur = '€ ' + fx(ok.reduce((s, d) => s + (d.saving || 0), 0), 2), ks = ok.map(savingKwh).filter((v) => v != null);
     const kwh = ks.length ? fx(ks.reduce((s, v) => s + v, 0), 1) + ' kWh' : null;
     const main = p.tariffKind() === 'fixed' && kwh ? kwh + ' (' + eur + ')' : eur + (kwh ? ' · ' + kwh : '');
-    return main + ' (' + ok.length + ' d' + (miss ? ', ' + miss + ' not compared' : '') + ')';
+    return main + ' (' + ok.length + ' d' + (miss ? ', ' + miss + T(' not compared') : '') + ')';
   }
   // a day's saving in kWh of electricity (history/saving.py saving_kwh; days stored before it: from the € and kWh fields)
   function savingKwh(d) {
@@ -2023,11 +2055,11 @@
     }
     const ks = [...agg.keys()].sort(), x = ks.map((k) => isoS(k + 'T00:00:00Z') - tzOffset(isoS(k + 'T00:00:00Z'))), A = ks.map((k) => agg.get(k));
     const mean = (l) => l.length ? l.reduce((s, v) => s + v, 0) / l.length : null, nd = (k) => per === 'day' ? 1 : per === 'week' ? 7 : 30.4;
-    const xFmt = (v) => per === 'month' ? tf(v + 2 * D, 'mon') : (per === 'week' ? 'week of ' : '') + tf(v, 'day');
+    const xFmt = (v) => per === 'month' ? tf(v + 2 * D, 'mon') : (per === 'week' ? T('week of ') : '') + tf(v, 'day');
     const sz = per === 'day' ? 0.7 : 0.75;
     if (which === 'energy') {
       return { time: true, x, xLabel: per, xFmt, units: ['kWh', 'COP'], scales: { kWh: { range: (u, a, b) => [0, b * 1.08] }, COP: { range: (u, a, b) => [0, Math.max(6, b)] } },
-        series: [{ label: 'Heat delivered to hot water', unit: 'kWh', color: PAL.hw, bars: sz, area: 0.8, width: 0, values: A.map((a) => a.house + a.hw), fmt: (v) => fx(v, 1) + ' kWh (with house)' },
+        series: [{ label: 'Heat delivered to hot water', unit: 'kWh', color: PAL.hw, bars: sz, area: 0.8, width: 0, values: A.map((a) => a.house + a.hw), fmt: (v) => fx(v, 1) + T(' kWh (with house)') },
           { label: 'Heat delivered to house', unit: 'kWh', color: p.theme.meas, bars: sz, area: 0.85, width: 0, values: A.map((a) => a.house), fmt: (v) => fx(v, 1) + ' kWh' },
           { label: 'Electricity', unit: 'kWh', color: p.theme.measDark, bars: sz * 0.45, area: 1, width: 0, values: A.map((a) => a.el), fmt: (v) => fx(v, 1) + ' kWh' },
           { label: 'COP', unit: 'COP', color: PAL.plan, width: 2, values: A.map((a) => a.el > 0.1 ? (a.house + a.hw) / a.el : null), spanGaps: true }] };
@@ -2055,7 +2087,7 @@
     const e = document.createElementNS(SVGNS, tag);
     for (const [k, v] of Object.entries(attrs || {})) {
       if (v === undefined || v === null || v === false) continue;
-      if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? '' : v);
+      if (k === 'text') e.textContent = T(v); else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? '' : k === 'aria-label' ? T(v) : v);
     }
     for (const c of kids.flat()) if (c != null && c !== false) e.append(c);
     return e;
@@ -2165,13 +2197,13 @@
       this.cur = f;
       for (const u of this.ups) { try { u(f); } catch (e) { console.error('HeishaOpt energy flow', e); } }
       this.renderTime(f);
-      this.$legend.textContent = !fitted ? 'The house\'s flows (sun, losses, storage) appear after the first fit of the House model; until then the heat pump side only.'
-        : 'Arrow widths on one kW scale for every hour shown. Dashed outline: an estimate from the fitted House model; solid: measured (corrected)' + (f.kind === 'plan' ? ', here planned.' : '.');
+      this.$legend.textContent = !fitted ? T('The house\'s flows (sun, losses, storage) appear after the first fit of the House model; until then the heat pump side only.')
+        : T('Arrow widths on one kW scale for every hour shown. Dashed outline: an estimate from the fitted House model; solid: measured (corrected)') + (f.kind === 'plan' ? T(', here planned.') : '.');
     }
     // the time control: Now, a step back and forward, and the hours as a strip (measured grey, plan blue, as in the graphs)
     renderTime(f) {
       const fr = this.frames(), n = nowS(), th = this.p.theme;
-      const t = isoS(f.ts), lab = f.kind === 'now' ? 'Now · live' : f.kind === 'plan' ? tf(t, 'dhm') + ' · planned (' + (f.hours && f.hours < 0.99 ? Math.round(f.hours * 60) + ' min' : 'hourly mean') + ')' : tf(t, 'dhm') + ' · measured (hourly mean)';
+      const t = isoS(f.ts), lab = f.kind === 'now' ? T('Now · live') : f.kind === 'plan' ? tf(t, 'dhm') + T(' · planned (') + (f.hours && f.hours < 0.99 ? Math.round(f.hours * 60) + ' min' : T('hourly mean')) + ')' : tf(t, 'dhm') + T(' · measured (hourly mean)');
       const mx = Math.max(1, ...fr.map((x) => num(x.heat_kw) || 0));
       const strip = h('div', { class: 'ef-strip', role: 'slider', tabindex: '0', 'aria-label': 'Hour shown', 'aria-valuemin': '0', 'aria-valuemax': String(Math.max(0, fr.length - 1)),
         'aria-valuenow': String(Math.max(0, fr.findIndex((x) => x.ts === this.selTs))), 'aria-valuetext': lab,
@@ -2179,12 +2211,12 @@
       let nowDone = false;
       for (const x of fr) {
         const tx = isoS(x.ts);
-        if (!nowDone && tx > n - 1800 && x.kind === 'plan') { strip.append(h('span', { class: 'ef-now' + (this.selTs == null ? ' on' : ''), title: 'Now', onclick: () => this.select(null) })); nowDone = true; }
+        if (!nowDone && tx > n - 1800 && x.kind === 'plan') { strip.append(h('span', { class: 'ef-now' + (this.selTs == null ? ' on' : ''), title: T('Now'), onclick: () => this.select(null) })); nowDone = true; }
         const v = num(x.heat_kw) || 0, col = x.kind === 'plan' ? PAL.plan : th.meas;
-        strip.append(h('span', { class: 'ef-h' + (x.ts === this.selTs ? ' on' : ''), title: tf(tx, 'dhm') + ' · ' + (x.kind === 'plan' ? 'plan' : 'measured') + ' · heat ' + EF_KW(v),
+        strip.append(h('span', { class: 'ef-h' + (x.ts === this.selTs ? ' on' : ''), title: tf(tx, 'dhm') + ' · ' + (x.kind === 'plan' ? 'plan' : 'measured') + T(' · heat ') + EF_KW(v),
           onclick: () => this.select(x.ts) }, h('i', { style: 'height:' + Math.max(2, Math.round(22 * v / mx)) + 'px;background:' + col })));
       }
-      if (!nowDone) strip.append(h('span', { class: 'ef-now' + (this.selTs == null ? ' on' : ''), title: 'Now', onclick: () => this.select(null) }));
+      if (!nowDone) strip.append(h('span', { class: 'ef-now' + (this.selTs == null ? ' on' : ''), title: T('Now'), onclick: () => this.select(null) }));
       const focus = this.p.shadowRoot && this.p.shadowRoot.activeElement && this.$time.contains(this.p.shadowRoot.activeElement);
       this.el.classList.toggle('ef-anim', EF_ANIM.get());
       this.$time.replaceChildren(h('div', { class: 'ef-ctl' },
@@ -2192,7 +2224,7 @@
         h('button', { class: 'chipbtn', title: 'An hour back', 'aria-label': 'An hour back', onclick: () => this.step(-1), disabled: !fr.length }, '◀'),
         h('button', { class: 'chipbtn', title: 'An hour on', 'aria-label': 'An hour on', onclick: () => this.step(1), disabled: !fr.length }, '▶'),
         h('span', { class: 'ef-when' + (f.kind === 'plan' ? ' plan' : '') }, lab),
-        h('button', { class: 'chipbtn ef-animbtn' + (EF_ANIM.get() ? ' on' : ''), 'aria-pressed': String(EF_ANIM.get()), title: 'Moving dots along the flows (starts from your system\'s animation setting)',
+        h('button', { class: 'chipbtn ef-animbtn' + (EF_ANIM.get() ? ' on' : ''), 'aria-pressed': String(EF_ANIM.get()), title: T('Moving dots along the flows (starts from your system\'s animation setting)'),
           onclick: () => { EF_ANIM.set(!EF_ANIM.get()); this.key = null; this.update(); } }, 'Animate')), fr.length ? strip : null,
         fr.length ? h('div', { class: 'ef-axis' }, h('span', {}, 'last 24 h, measured'), h('span', {}, 'the plan')) : null);
       if (focus) { const s = this.$time.querySelector('.ef-strip'); if (s) s.focus(); }
@@ -2222,8 +2254,8 @@
         el.setAttribute('tabindex', '0'); el.setAttribute('role', 'button'); el.setAttribute('aria-label', L(EF_INFO[k] ? EF_INFO[k][0] : k)); el.classList.add('ef-hit');
         el._tip = () => { const f = this.cur || {}, [name, what] = EF_INFO[k] || [k, '']; const r = fn ? fn(f) : {};
           const eid = eidOf(k, f);
-          return '<p><b>' + esc(L(name)) + (r.v != null ? ': ' + esc(r.v) : '') + '</b></p>' + (what ? '<p>' + esc(L(what)) + '</p>' : '') + (r.src ? '<p><i>' + esc(r.src) + '</i></p>' : '')
-            + (eid ? '<p><a class="tip-open" role="button" tabindex="0" data-eid="' + esc(eid) + '">' + esc(L(hoverDev ? 'Click to open' : 'Open')) + ' ' + esc(eid) + ' ›</a></p>' : ''); };
+          return '<p><b>' + esc(L(name)) + (r.v != null ? ': ' + esc(r.v) : '') + '</b></p>' + (what ? '<p>' + esc(L(what)) + '</p>' : '') + (r.src ? '<p><i>' + esc(L(r.src)) + '</i></p>' : '')
+            + (eid ? '<p><a class="tip-open" role="button" tabindex="0" data-eid="' + esc(eid) + '">' + esc(L(hoverDev ? T('Click to open') : T('Open'))) + ' ' + esc(eid) + ' ›</a></p>' : ''); };
         el.addEventListener('mouseenter', () => { if (!p._tipPinned) p.tipOpen(el, false); });
         el.addEventListener('mouseleave', () => { if (p._tipAt === el && !p._tipPinned) p.tipClose(); });
         el.addEventListener('focus', () => { if (p._tipAt !== el) p.tipOpen(el, false); });
@@ -2233,11 +2265,11 @@
         el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (p._tipAt === el && p._tipPinned) p.tipClose(); else p.tipOpen(el, true); } });
         return el;
       };
-      const src = (f, what) => f.kind === 'plan' ? 'The plan for this hour (' + what.plan + ').' : f.kind === 'measured' ? 'Measured: the hourly mean of ' + what.hist + '.' : 'Measured now: ' + what.now + '.';
-      const model = (f) => f.kind === 'plan' ? 'Estimate from the fitted House model on the plan\'s heat, room and weather forecast.' : f.kind === 'measured'
-        ? 'Estimate from the fitted House model on the measured heat and room and Open-Meteo\'s weather for that hour.' : 'Estimate from the fitted House model on the heat now (' + ((this.cur || {}).emit_from || 'radiators') + '), the room and the weather now (forecast).';
+      const src = (f, what) => f.kind === 'plan' ? T('The plan for this hour (') + what.plan + ').' : f.kind === 'measured' ? T('Measured: the hourly mean of ') + what.hist + '.' : T('Measured now: ') + what.now + '.';
+      const model = (f) => f.kind === 'plan' ? T('Estimate from the fitted House model on the plan\'s heat, room and weather forecast.') : f.kind === 'measured'
+        ? T('Estimate from the fitted House model on the measured heat and room and Open-Meteo\'s weather for that hour.') : T('Estimate from the fitted House model on the heat now (') + ((this.cur || {}).emit_from || 'radiators') + T('), the room and the weather now (forecast).');
       const meter = (this.data() || {}).meter;
-      const corrNow = meter ? 'the heat meter' : 'HeishaOpt\'s corrected sensors';
+      const corrNow = meter ? T('the heat meter') : T('HeishaOpt\'s corrected sensors');
       // a value box: label above, value below (a sub line optional); dashed: a model estimate
       const box = (x, y, label, k, val, opts = {}) => {
         const w = opts.w || 104, hh = opts.sub ? 52 : 42;
@@ -2292,28 +2324,28 @@
       const W = (f) => (this.data() || {}).meter;
 
       // -------- outdoor (above the heat pump)
-      box(...O(0, -56), 'Outdoor air', 'out', (f) => fmtU(f.t_air != null ? f.t_air : f.t_out, '°C'), { tip: (f) => ({ v: fmtU(f.t_air != null ? f.t_air : f.t_out, '°C'), src: f.t_air != null ? 'The air at the outdoor unit: Open-Meteo + the learned local shift (' + (f.kind === 'now' ? 'corrected sensor' : f.kind === 'plan' ? 'forecast' : 'hourly') + ').' : 'Open-Meteo (forecast for now).' }) });
-      box(...O(112, -56), 'Wind', 'wind_s', (f) => fmtU(f.wind, 'km/h'), { tip: (f) => ({ v: fmtU(f.wind, 'km/h'), src: f.kind === 'measured' ? 'Open-Meteo\'s history for that hour.' : 'Open-Meteo\'s forecast.' }) });
-      box(...O(224, -56), 'Sun', 'irr', (f) => fmtU(f.irr, 'W/m²'), { tip: (f) => ({ v: fmtU(f.irr, 'W/m²'), src: f.kind === 'measured' ? 'Open-Meteo\'s history for that hour.' : 'Open-Meteo\'s forecast.' }) });
-      box(...O(336, -56), 'Humidity', 'rh', (f) => f.rh == null ? '–' : Math.round(f.rh) + ' %', { tip: (f) => ({ v: f.rh == null ? null : Math.round(f.rh) + ' %', src: f.kind === 'measured' ? 'Open-Meteo\'s history for that hour.' : 'Open-Meteo\'s forecast.' }) });
+      box(...O(0, -56), 'Outdoor air', 'out', (f) => fmtU(f.t_air != null ? f.t_air : f.t_out, '°C'), { tip: (f) => ({ v: fmtU(f.t_air != null ? f.t_air : f.t_out, '°C'), src: f.t_air != null ? T('The air at the outdoor unit: Open-Meteo + the learned local shift (') + (f.kind === 'now' ? T('corrected sensor') : f.kind === 'plan' ? 'forecast' : 'hourly') + ').' : T('Open-Meteo (forecast for now).') }) });
+      box(...O(112, -56), 'Wind', 'wind_s', (f) => fmtU(f.wind, 'km/h'), { tip: (f) => ({ v: fmtU(f.wind, 'km/h'), src: f.kind === 'measured' ? T('Open-Meteo\'s history for that hour.') : T('Open-Meteo\'s forecast.') }) });
+      box(...O(224, -56), 'Sun', 'irr', (f) => fmtU(f.irr, 'W/m²'), { tip: (f) => ({ v: fmtU(f.irr, 'W/m²'), src: f.kind === 'measured' ? T('Open-Meteo\'s history for that hour.') : T('Open-Meteo\'s forecast.') }) });
+      box(...O(336, -56), 'Humidity', 'rh', (f) => f.rh == null ? '–' : Math.round(f.rh) + ' %', { tip: (f) => ({ v: f.rh == null ? null : Math.round(f.rh) + ' %', src: f.kind === 'measured' ? T('Open-Meteo\'s history for that hour.') : T('Open-Meteo\'s forecast.') }) });
       // the power limit at the electricity while one is in force (now: the live limit, schedules included; plan: the plan\'s per hour)
       const plT = sv('text', { x: O(262, 340)[0], y: O(0, 340)[1], class: 'ef-sub' });
       const plG = tipOn(sv('g', { class: 'ef-b ef-plim' }, plT), 'plim', (f) => ({ v: f.p_limit ? '≤ ' + EF_KW(f.p_limit) : null,
-        src: f.kind === 'plan' ? 'The plan\'s power limit in this hour (setting and schedules): the heat pump\'s electricity stays under it.' : 'The power limit in force now (setting and schedules)' + (f.p_capped ? ': it limits the compressor now.' : '; it does not limit the compressor now.') }));
+        src: f.kind === 'plan' ? T('The plan\'s power limit in this hour (setting and schedules): the heat pump\'s electricity stays under it.') : T('The power limit in force now (setting and schedules)') + (f.p_capped ? T(': it limits the compressor now.') : '; it does not limit the compressor now.') }));
       lay.labels.append(plG);
       ups.push((f) => { const on = num(f.p_limit) > 0; plG.style.display = on ? '' : 'none'; if (on) plT.textContent = L('Limit') + ' ' + EF_KW(f.p_limit) + (f.p_capped ? ' · ' + L('limiting') : ''); });
 
       // -------- the heat pump: fan, evaporator, expansion valve, compressor, condenser; the energy bands
       const hpSrc = (f, now, hist, plan) => src(f, { now, hist, plan });
       arrow([O(0, 200), O(116, 200), O(116, 284), O(244, 284)], 'air', C.air, (f) => f.air_kw, { head: false, pill: O(0, 140), name: 'Air',
-        src: (f) => hpSrc(f, 'heat − electricity, from ' + corrNow, 'heat − electricity', 'planned heat − planned electricity') });
+        src: (f) => hpSrc(f, T('heat − electricity, from ') + corrNow, 'heat − electricity', 'planned heat − planned electricity') });
       arrow([O(244, 340), O(244, 284)], 'elec', C.elec, (f) => f.elec_kw, { head: false, pill: O(258, 302), name: 'Electricity',
         src: (f) => hpSrc(f, 'the electricity sensor', 'the electricity', 'the unit map\'s electricity for the planned heat') });
       arrow([O(244, 284), O(368, 284), O(368, 190), O(436, 190)], 'heat', C.heat, (f) => f.heat_kw, { pill: O(384, 152), pillTop: true, name: 'Heat',
-        src: (f) => hpSrc(f, 'corrected flow × corrected ΔT' + (meter ? ' (the heat meter)' : ''), 'the heat power (corrected)', 'planned heat into the water') });
+        src: (f) => hpSrc(f, T('corrected flow × corrected ΔT') + (meter ? T(' (the heat meter)') : ''), 'the heat power (corrected)', 'planned heat into the water') });
       // the backup heater: electricity straight into the flow after the heat exchanger, while it is on
-      arrow(nar ? [O(410, 344), O(410, 196)] : [O(410, 278), O(410, 196)], 'bh', C.elec, (f) => f.kind === 'now' ? f.bh_kw : null, { pill: nar ? O(256, 334) : O(392, 280), name: 'Backup heater',
-        src: (f) => 'On (HeishaMon). Its power: the Backup heater power setting, else the capacity set on the heat pump, else the Model\'s.' + (f.hex != null && f.flow != null ? ' Water from the heat exchanger ' + fx(f.hex, 1) + ' °C, after the heater ' + fx(f.flow, 1) + ' °C.' : '') });
+      arrow(nar ? [O(410, 344), O(410, 196)] : [O(410, 278), O(410, 196)], 'bh', C.elec, (f) => f.kind === 'now' ? f.bh_kw : null, { pill: nar ? O(256, 334) : O(392, 280), name: T('Backup heater'),
+        src: (f) => T('On (HeishaMon). Its power: the Backup heater power setting, else the capacity set on the heat pump, else the Model\'s.') + (f.hex != null && f.flow != null ? T(' Water from the heat exchanger ') + fx(f.hex, 1) + T(' °C, after the heater ') + fx(f.flow, 1) + ' °C.' : '') });
       const P = lay.parts;
       // the refrigerant circuit: cold after the expansion valve and through the coil, hot after the compressor
       const ref = (pts, col) => { const d = 'M' + pts.map((q) => q.join(' ')).join(' L'); P.append(sv('path', { d, class: 'ef-ref', stroke: col })); const m = sv('path', { d, class: 'ef-flow ef-rf', stroke: col }); P.append(m);
@@ -2321,23 +2353,23 @@
       ref([O(368, 96), O(116, 96), O(116, 110)], C.air); ref([O(116, 284), O(220, 284)], C.air); ref([O(268, 284), O(368, 284), O(368, 270)], C.heat);
       // which way the refrigerant goes: compressor → condenser (up) → expansion valve → evaporator (down) → compressor
       const chev = (at, dir, col) => { const [x, y] = at, a = { l: 180, r: 0, u: -90, d: 90 }[dir];
-        lay.labels.append(sv('path', { d: 'M-5 -6 L3 0 L-5 6', class: 'ef-chev', stroke: col, transform: 'translate(' + x + ' ' + y + ') rotate(' + a + ')' })); };
+        lay.labels.append(sv('path', { d: 'M-5 -6 L3 0 L-5 6', class: 'ef-chev', stroke: col, transform: 'translate(' + x + ' ' + y + T(') rotate(') + a + ')' })); };
       chev(O(312, 96), 'l', C.air); chev(O(180, 96), 'l', C.air); chev(O(116, 190), 'd', C.air); chev(O(168, 284), 'r', C.air);
       chev(O(312, 284), 'r', C.heat); chev(O(368, 190), 'u', C.heat);
       // fan and evaporator coil
       const fan = sv('g', { class: 'ef-part' }, sv('circle', { cx: O(52, 200)[0], cy: O(52, 200)[1], r: 36 }),
         ...[0, 72, 144, 216, 288].map((a) => sv('ellipse', { cx: O(52, 200)[0], cy: O(52, 200)[1] - 16, rx: 7, ry: 15, transform: 'rotate(' + a + ' ' + O(52, 200).join(' ') + ')' })),
         sv('circle', { cx: O(52, 200)[0], cy: O(52, 200)[1], r: 4, class: 'hub' }));
-      P.append(tipOn(fan, 'fan', (f) => ({ v: f.fan != null ? fmtU(f.fan, '') + ' rpm' : null, src: 'The outdoor fan draws the outdoor air through the coil.' })));
+      P.append(tipOn(fan, 'fan', (f) => ({ v: f.fan != null ? fmtU(f.fan, '') + ' rpm' : null, src: T('The outdoor fan draws the outdoor air through the coil.') })));
       const coil = sv('g', { class: 'ef-part' }, sv('rect', { x: O(104, 84)[0], y: O(104, 84)[1], width: 24, height: 212, rx: 5 }),
         ...[0, 1, 2, 3].map((i) => sv('line', { x1: O(109 + i * 5, 96)[0], y1: O(0, 96)[1], x2: O(109 + i * 5, 284)[0], y2: O(0, 284)[1], class: 'fin' })));
-      P.append(tipOn(coil, 'air', (f) => ({ v: EF_KW(f.air_kw), src: 'The evaporator (outdoor coil): the refrigerant takes heat from the outdoor air. ' + (f.kind === 'plan' ? 'Planned.' : 'Heat − electricity, measured.') })));
+      P.append(tipOn(coil, 'air', (f) => ({ v: EF_KW(f.air_kw), src: T('The evaporator (outdoor coil): the refrigerant takes heat from the outdoor air. ') + (f.kind === 'plan' ? T('Planned.') : T('Heat − electricity, measured.')) })));
       const vx = O(244, 96);
       P.append(tipOn(sv('g', { class: 'ef-part' }, sv('polygon', { points: [[vx[0] - 14, vx[1] - 9], [vx[0] + 14, vx[1] + 9], [vx[0] + 14, vx[1] - 9], [vx[0] - 14, vx[1] + 9]].map((q) => q.join(',')).join(' ') })), 'xv',
         (f) => { const mx = this._xvMax, pc = f.xv != null && mx > 0 ? Math.round(clamp(100 * f.xv / mx, 0, 100)) : null;
           return { v: f.xv == null ? null : Math.round(f.xv) + ' ' + L('steps') + (pc != null ? ' · ' + pc + ' % ' + L('open') : ''),
-            src: f.xv == null ? '' : 'Raw HeishaMon (Expansion valve, TOP142): the valve\'s opening in steps of its motor, 0 is closed; more steps, more refrigerant flow.'
-              + (pc != null ? ' % of the most open it was in the last 30 days (' + Math.round(mx) + ' steps).' : '') }; }));
+            src: f.xv == null ? '' : T('Raw HeishaMon (Expansion valve, TOP142): the valve\'s opening in steps of its motor, 0 is closed; more steps, more refrigerant flow.')
+              + (pc != null ? T(' % of the most open it was in the last 30 days (') + Math.round(mx) + ' steps).' : '') }; }));
       // its opening right under it (live only: HeishaMon's reading)
       if (p.st(p.S('expansion_valve'))) { const xt = sv('text', { x: vx[0], y: vx[1] + 24, class: 'ef-sub', 'text-anchor': 'middle' }), xg = sv('g', { class: 'ef-b ef-k-xvl' }, xt);
         lay.labels.append(xg);
@@ -2355,15 +2387,15 @@
       const comp = sv('g', { class: 'ef-part' }, sv('circle', { cx: cx[0], cy: cx[1], r: 24 }), sv('path', { d: 'M' + (cx[0] - 20.8) + ' ' + (cx[1] - 12) + ' L' + (cx[0] + 23.2) + ' ' + (cx[1] - 6.2) + ' M' + (cx[0] - 20.8) + ' ' + (cx[1] + 12) + ' L' + (cx[0] + 23.2) + ' ' + (cx[1] + 6.2), class: 'ln' }));
       // its frequency right by it
       { const ht = sv('text', { x: cx[0], y: cx[1] - 32, class: 'ef-val', 'text-anchor': 'middle' }), hg = sv('g', { class: 'ef-b ef-k-hz' }, ht);
-        lay.labels.append(tipOn(hg, 'hz', (f) => ({ v: fmtU(f.hz, 'Hz'), src: f.kind === 'plan' ? 'Planned (the unit map).' : f.kind === 'measured' ? 'The hourly mean (HeishaMon).' : 'Measured (HeishaMon).' })));
+        lay.labels.append(tipOn(hg, 'hz', (f) => ({ v: fmtU(f.hz, 'Hz'), src: f.kind === 'plan' ? T('Planned (the unit map).') : f.kind === 'measured' ? T('The hourly mean (HeishaMon).') : T('Measured (HeishaMon).') })));
         ups.push((f) => { ht.textContent = fmtU(f.hz, 'Hz'); }); }
-      P.append(tipOn(comp, 'hz', (f) => ({ v: fmtU(f.hz, 'Hz'), src: f.kind === 'plan' ? 'The plan\'s frequency for the planned heat (the unit map).' : 'Measured (HeishaMon).' })));
+      P.append(tipOn(comp, 'hz', (f) => ({ v: fmtU(f.hz, 'Hz'), src: f.kind === 'plan' ? T('The plan\'s frequency for the planned heat (the unit map).') : T('Measured (HeishaMon).') })));
       const cond = sv('g', { class: 'ef-part' }, sv('rect', { x: O(356, 84)[0], y: O(356, 84)[1], width: 24, height: 212, rx: 5 }),
         ...[0, 1, 2, 3].map((i) => sv('line', { x1: O(361 + i * 5, 96)[0], y1: O(0, 96)[1], x2: O(361 + i * 5, 284)[0], y2: O(0, 284)[1], class: 'fin' })));
       P.append(tipOn(cond, 'heat', (f) => ({ v: EF_KW(f.heat_kw), src: 'The condenser (plate heat exchanger): the hot refrigerant gives its heat to the heating water.' })));
       // the heat pump's values
-      box(...O(192, 164), 'COP', 'cop', (f) => f.cop == null ? '–' : fx(f.cop, 1), { sub: (f) => f.kind === 'now' && f.cop15 != null ? '15 min: ' + fx(f.cop15, 1) : '',
-        tip: (f) => ({ v: f.cop == null ? '–' : fx(f.cop, 2), src: f.kind === 'plan' ? 'Planned heat ÷ planned electricity.' : 'Heat ÷ electricity, measured' + (f.kind === 'now' ? ' now (the COP now sensor is the 15-minute mean).' : ', the hourly means.') }) });
+      box(...O(192, 164), 'COP', 'cop', (f) => f.cop == null ? '–' : fx(f.cop, 1), { sub: (f) => f.kind === 'now' && f.cop15 != null ? T('15 min: ') + fx(f.cop15, 1) : '',
+        tip: (f) => ({ v: f.cop == null ? '–' : fx(f.cop, 2), src: f.kind === 'plan' ? T('Planned heat ÷ planned electricity.') : T('Heat ÷ electricity, measured') + (f.kind === 'now' ? T(' now (the COP now sensor is the 15-minute mean).') : T(', the hourly means.')) }) });
       // a defrost, the one state the drawing does not show by itself: a label at the outdoor coil while it runs
       { const dt = sv('text', { x: O(116, 74)[0], y: O(0, 74)[1], class: 'ef-lab', 'text-anchor': 'middle', text: L('Defrost') }), dg = sv('g', { class: 'ef-b ef-k-defrost' }, dt);
         lay.labels.append(tipOn(dg, 'defrost', () => ({ v: L('now'), src: 'HeishaMon: the unit is defrosting the outdoor coil (heat from the water melts the frost).' })));
@@ -2374,7 +2406,7 @@
       const hasDis = !!p.st(p.S('discharge_temp')), hasHp = !!p.st(p.S('high_pressure'));
       if (hasDis || hasHp) { const gt = sv('text', { x: O(316, 244)[0], y: O(0, 244)[1], class: 'ef-sub', 'text-anchor': 'middle' }), gt2 = sv('text', { x: O(316, 258)[0], y: O(0, 258)[1], class: 'ef-sub', 'text-anchor': 'middle' }), gg = sv('g', { class: 'ef-b ef-k-dis' }, gt, gt2);
         lay.labels.append(tipOn(gg, hasDis ? 'dis' : 'hp', (f) => ({ v: [f.dis != null ? fmtU(f.dis, '°C') : null, hpTxt(f) || null].filter(Boolean).join(', '),
-          src: 'Raw HeishaMon: ' + (hasDis ? 'the compressor\'s discharge temperature' : '') + (hasDis && hasHp ? ' and ' : '') + (hasHp ? 'the high pressure, which rises with the flow temperature: the compressor works harder' : '') + '.' })));
+          src: T('Raw HeishaMon: ') + (hasDis ? T('the compressor\'s discharge temperature') : '') + (hasDis && hasHp ? ' and ' : '') + (hasHp ? T('the high pressure, which rises with the flow temperature: the compressor works harder') : '') + '.' })));
         ups.push((f) => { gg.style.display = f.kind === 'now' && (f.dis != null || f.hp != null) ? '' : 'none';
           gt.textContent = hasDis ? L('Hot gas') + ' ' + fmtU(f.dis, '°C') : L('High pressure'); gt2.textContent = f.hp != null ? hpTxt(f) : ''; }); }
       // the water leaving the heat exchanger (before the backup heater): a label on the flow right after the condenser
@@ -2413,28 +2445,28 @@
       for (const e of lay.pipes.querySelectorAll('.ef-flow')) e.classList.add('ef-house-pipe');
       const pmp = sv('g', { class: 'ef-part' }, sv('circle', { cx: pumpAt[0], cy: pumpAt[1], r: 12 }), sv('path', { d: 'M' + (pumpAt[0] + 4) + ' ' + (pumpAt[1] - 6) + ' L' + (pumpAt[0] - 4) + ' ' + pumpAt[1] + ' L' + (pumpAt[0] + 4) + ' ' + (pumpAt[1] + 6), class: 'ln' }));
       P.append(tipOn(pmp, 'lpm', (f) => ({ v: fmtU(f.lpm, 'l/min'), src: 'The circulation pump.' })));
-      const wsrc = (f, what) => f.kind === 'plan' ? 'Planned.' : (f.kind === 'measured' ? 'The hourly mean of ' : 'Measured now: ') + (W() ? 'the heat meter\'s ' + what : p.waterLabel(what).toLowerCase()) + '.';
-      box(...bxFlow, W() ? 'Flow (meter)' : 'Flow', 'flow', (f) => fmtU(f.flow, '°C'), { sub: (f) => f.flow != null && f.ret != null ? 'spread ' + fx(f.flow - f.ret, 1) + ' K' : '', swatch: C.heat,
-        tip: (f) => ({ v: fmtU(f.flow, '°C'), src: wsrc(f, 'flow temperature') + (f.flow != null && f.ret != null ? ' Spread (flow − return): ' + fx(f.flow - f.ret, 1) + ' K.' : '') }) });
-      box(...bxRet, W() ? 'Return (meter)' : 'Return', 'ret', (f) => fmtU(f.ret, '°C'), { swatch: C.air, tip: (f) => ({ v: fmtU(f.ret, '°C'), src: wsrc(f, 'return temperature') }) });
-      box(...bxLpm, W() ? 'Flow rate (meter)' : 'Pump flow', 'lpm', (f) => fmtU(f.lpm, 'l/min'), { tip: (f) => ({ v: fmtU(f.lpm, 'l/min'), src: f.kind === 'plan' ? 'The flow the pump steering is expected to set.' : wsrc(f, 'flow rate') }) });
+      const wsrc = (f, what) => f.kind === 'plan' ? T('Planned.') : (f.kind === 'measured' ? T('The hourly mean of ') : T('Measured now: ')) + (W() ? T('the heat meter\'s ') + what : p.waterLabel(what).toLowerCase()) + '.';
+      box(...bxFlow, W() ? T('Flow (meter)') : T('Flow'), 'flow', (f) => fmtU(f.flow, '°C'), { sub: (f) => f.flow != null && f.ret != null ? 'spread ' + fx(f.flow - f.ret, 1) + ' K' : '', swatch: C.heat,
+        tip: (f) => ({ v: fmtU(f.flow, '°C'), src: wsrc(f, 'flow temperature') + (f.flow != null && f.ret != null ? T(' Spread (flow − return): ') + fx(f.flow - f.ret, 1) + ' K.' : '') }) });
+      box(...bxRet, W() ? T('Return (meter)') : T('Return'), 'ret', (f) => fmtU(f.ret, '°C'), { swatch: C.air, tip: (f) => ({ v: fmtU(f.ret, '°C'), src: wsrc(f, 'return temperature') }) });
+      box(...bxLpm, W() ? T('Flow rate (meter)') : T('Pump flow'), 'lpm', (f) => fmtU(f.lpm, 'l/min'), { tip: (f) => ({ v: fmtU(f.lpm, 'l/min'), src: f.kind === 'plan' ? T('The flow the pump steering is expected to set.') : wsrc(f, 'flow rate') }) });
       // the hot-water tank on the three-way valve right after the condenser: lit, and the water going there, while it heats it
       const tankOn = (f) => !!f.tank || (num(f.dhw_kw) || 0) > 0.3;
       if (dhwShown) {
       const vt = O(450, 190), branch = sv('path', { d: 'M' + vt[0] + ' ' + vt[1] + ' V' + (dhwAt[1] + 6), class: 'ef-pipe ef-branch' }), bdots = sv('path', { d: 'M' + vt[0] + ' ' + vt[1] + ' V' + (dhwAt[1] + 6), class: 'ef-flow' });
       const valve = sv('g', { class: 'ef-part' }, sv('polygon', { points: [[vt[0] - 9, vt[1] - 6], [vt[0] + 9, vt[1] - 6], [vt[0], vt[1] + 1]].map((q) => q.join(',')).join(' ') }), sv('polygon', { points: [[vt[0] - 6, vt[1] - 15], [vt[0] - 6, vt[1] + 3], [vt[0] + 1, vt[1] - 6]].map((q) => q.join(',')).join(' ') }));
-      lay.pipes.append(branch, bdots); P.append(tipOn(valve, 'dhw', (f) => ({ v: tankOn(f) ? 'to the tank' : 'to the house', src: 'The three-way valve sends the heated water to the house or to the hot-water tank.' })));
+      lay.pipes.append(branch, bdots); P.append(tipOn(valve, 'dhw', (f) => ({ v: tankOn(f) ? T('to the tank') : T('to the house'), src: T('The three-way valve sends the heated water to the house or to the hot-water tank.') })));
       ups.push((f) => { const on = tankOn(f), q = num(f.lpm); branch.setAttribute('stroke', on ? C.dhw : th.meas); bdots.setAttribute('stroke', C.dhw); bdots.style.display = on ? '' : 'none';
         bdots.style.animationDuration = q > 0.5 ? (24 / (q * 4)).toFixed(2) + 's' : '0s'; bdots.classList.toggle('still', !(on && q > 0.5)); });
       const tank = sv('g', { class: 'ef-part ef-tank' }, sv('rect', { x: dhwAt[0], y: dhwAt[1] - 34, width: 26, height: 40, rx: 8 }));
       const tankLab = sv('text', { x: dhwAt[0] + 13, y: dhwAt[1] + 20, class: 'ef-sub', 'text-anchor': 'middle', text: 'DHW' });
-      tank.append(tankLab); P.append(tipOn(tank, 'dhw', (f) => ({ v: f.dhw_kw > 0.05 ? EF_KW(f.dhw_kw) : 'not now', src: f.kind === 'plan' ? 'The plan does not plan the hot water.' : 'The hot water heat power (corrected).' })));
+      tank.append(tankLab); P.append(tipOn(tank, 'dhw', (f) => ({ v: f.dhw_kw > 0.05 ? EF_KW(f.dhw_kw) : T('not now'), src: f.kind === 'plan' ? T('The plan does not plan the hot water.') : T('The hot water heat power (corrected).') })));
       ups.push((f) => { const on = tankOn(f); tank.firstChild.setAttribute('fill', on ? alpha(C.dhw, 0.55) : 'none'); tank.firstChild.setAttribute('stroke', on ? C.dhw : th.meas); });
       }
       // while the tank is heated the house's pipes stand still
       ups.push((f) => { for (const e of lay.pipes.querySelectorAll('.ef-house-pipe')) e.classList.toggle('still', tankOn(f) || !(num(f.lpm) > 0.5)); });
       if (hyb) arrow(nar ? [O(-40, 330), O(-14, 330)] : [[mx - 30, G.hy + 120], [mx - 30, G.hy + 186]], 'hybrid', C.hybrid, (f) => f.boiler_kw != null ? f.boiler_kw : (f.house || {}).boiler_kw,
-        { pill: nar ? O(0, 324) : [mx - 22, G.hy + 82], name: SRC.name, src: (f) => f.kind === 'plan' ? 'Planned.' : f.kind === 'measured' ? 'The planned heat of that hour (the integration\'s own record).' : 'Now.' });
+        { pill: nar ? O(0, 324) : [mx - 22, G.hy + 82], name: SRC.name, src: (f) => f.kind === 'plan' ? T('Planned.') : f.kind === 'measured' ? T('The planned heat of that hour (the integration\'s own record).') : T('Now.') });
 
       // -------- the house: emitters, the room, the heat stored, the losses, sun and people
       const hs = sv('g', { class: 'ef-house' },
@@ -2443,7 +2475,7 @@
       P.append(hs);
       const rad = sv('g', { class: 'ef-part' }, sv('rect', { x: U(52, 206)[0], y: U(0, 206)[1], width: 44, height: 104, rx: 5 }),
         ...[0, 1, 2, 3, 4].map((i) => sv('line', { x1: U(58 + i * 8, 212)[0], y1: U(0, 212)[1], x2: U(58 + i * 8, 304)[0], y2: U(0, 304)[1], class: 'fin' })));
-      P.append(tipOn(rad, 'emit', (f) => ({ v: EF_KW(f.house ? f.house.emit_kw : f.house_kw), src: f.kind === 'now' ? (f.emit_from === 'radiators' ? 'The emitter law on the corrected water temperatures (HeishaOpt\'s water node).' : 'The house heat power (corrected).') : f.kind === 'plan' ? 'The planned heat into the water, about what the emitters give over the hour.' : 'The house heat power, hourly mean (corrected).' })));
+      P.append(tipOn(rad, 'emit', (f) => ({ v: EF_KW(f.house ? f.house.emit_kw : f.house_kw), src: f.kind === 'now' ? (f.emit_from === 'radiators' ? T('The emitter law on the corrected water temperatures (HeishaOpt\'s water node).') : T('The house heat power (corrected).')) : f.kind === 'plan' ? T('The planned heat into the water, about what the emitters give over the hour.') : T('The house heat power, hourly mean (corrected).') })));
       const sunC = U(30, 34);
       const sunG = sv('g', { class: 'ef-sunglyph' }, sv('circle', { cx: sunC[0], cy: sunC[1], r: 10, fill: C.sun, stroke: 'none' }),
         ...[0, 45, 90, 135, 180, 225, 270, 315].map((a) => { const r = a * Math.PI / 180; return sv('line', { x1: sunC[0] + 14 * Math.cos(r), y1: sunC[1] + 14 * Math.sin(r), x2: sunC[0] + 19 * Math.cos(r), y2: sunC[1] + 19 * Math.sin(r), stroke: C.sun, 'stroke-width': 2.5, 'stroke-linecap': 'round' }); }));
@@ -2454,7 +2486,7 @@
       const windC = U(420, 36);
       const windG = sv('g', { class: 'ef-windglyph', transform: 'translate(' + windC[0] + ' ' + windC[1] + ')' },
         ...['M-16 -8 H6 a5 5 0 1 0 -5 -5', 'M-20 0 H12', 'M-14 8 H8 a5 5 0 1 1 -5 5'].map((d) => sv('path', { d, fill: 'none', stroke: C.wind, 'stroke-width': 2.5, 'stroke-linecap': 'round' })));
-      P.append(tipOn(windG, 'wind_s', (f) => ({ v: fmtU(f.wind, 'km/h'), src: f.kind === 'measured' ? 'Open-Meteo\'s history for that hour.' : 'Open-Meteo\'s forecast.' })));
+      P.append(tipOn(windG, 'wind_s', (f) => ({ v: fmtU(f.wind, 'km/h'), src: f.kind === 'measured' ? T('Open-Meteo\'s history for that hour.') : T('Open-Meteo\'s forecast.') })));
       ups.push((f) => { const w = num(f.wind) || 0, c = w >= 3 ? C.wind : th.meas; windG.style.opacity = w >= 3 ? (0.55 + 0.45 * clamp(w / 40, 0, 1)).toFixed(2) : '0.45';
         for (const e of windG.children) e.setAttribute('stroke', c); });
       const R = { x: U(150, 158)[0], y: U(0, 158)[1], w: 124, h: 66 };
@@ -2463,10 +2495,10 @@
         const msrc = (f) => model(f);
         arrow([U(40, 46), U(96, 104), U(172, 158)], 'sun', C.sun, hb('sun_kw'), { model: true, pill: U(30, 112), name: 'Sun', src: msrc, reverse: false });
         arrow([U(96, 258), U(134, 258), U(160, 224)], 'emit', C.heat, (f) => f.house ? f.house.emit_kw : null, { pill: U(104, 268), name: 'Emitters',
-          src: (f) => (f.kind === 'now' ? (f.emit_from === 'radiators' ? 'The emitter law on the corrected water temperatures (HeishaOpt\'s water node): what the emitters give the rooms now. It differs from the heat pump\'s heat into the water while the water warms up or cools down (the water stores heat), and by the hot water.' : 'The house heat power now (corrected).') : f.kind === 'plan' ? 'The planned heat into the water (the emitters give about this over the hour).' : 'The house heat power, hourly mean (corrected): the heat pump\'s heat without the hot water.') });
+          src: (f) => (f.kind === 'now' ? (f.emit_from === 'radiators' ? T('The emitter law on the corrected water temperatures (HeishaOpt\'s water node): what the emitters give the rooms now. It differs from the heat pump\'s heat into the water while the water warms up or cools down (the water stores heat), and by the hot water.') : T('The house heat power now (corrected).')) : f.kind === 'plan' ? T('The planned heat into the water (the emitters give about this over the hour).') : T('The house heat power, hourly mean (corrected): the heat pump\'s heat without the hot water.')) });
         if (hyb) arrow([U(96, 286), U(176, 286), U(190, 224)], 'hybrid', C.hybrid, hb('boiler_kw'), { show: (f) => !!f.house, layer: lay.bands });
         arrow([U(212, 326), U(212, 224)], 'internal', C.internal, hb('internal_kw'), { model: true, pill: U(100, 298), name: 'People', src: msrc });
-        arrow([U(196, 326), U(196, 224)], 'other', C.other, hb('other_kw'), { show: (f) => f.house && f.house.other_kw > 0.05, src: (f) => f.kind === 'plan' ? 'The plan\'s assumption: the heat now, fading out.' : 'Observed (sensor.wpo_other_heat).' });
+        arrow([U(196, 326), U(196, 224)], 'other', C.other, hb('other_kw'), { show: (f) => f.house && f.house.other_kw > 0.05, src: (f) => f.kind === 'plan' ? T('The plan\'s assumption: the heat now, fading out.') : T('Observed (sensor.wpo_other_heat).') });
         arrow([U(274, 210), U(442, 210)], 'trans', C.trans, hb('trans_kw'), { model: true, pill: U(290, 160), name: 'Walls', src: msrc });
         arrow([U(262, 158), U(330, 118), U(446, 98)], 'wind', C.wind, hb('wind_kw'), { model: true, pill: U(318, 62), name: 'Wind', src: msrc });
         // the house as a heat store: empty at the lower hard limit, full at the upper one; the free band marked on it
@@ -2481,11 +2513,11 @@
         const gauge = sv('g', { class: 'ef-part ef-gauge' }, zLo, gBand, zHi, sv('rect', { x: gx[0], y: gx[1], width: gw, height: gh, rx: 4, class: 'model' }), gLo, gHi, gFill, gH, gT);
         const kwh = (v) => fx(v, Math.abs(v) < 9.95 ? 1 : 0);
         P.append(tipOn(gauge, 'store', (f) => { const st = f.store, hc = f.house || {};
-          return { v: st ? kwh(st.kwh) + ' of ' + kwh(st.cap) + ' kWh' : hc.stored_kwh != null ? (hc.stored_kwh >= 0 ? '+' : '−') + kwh(Math.abs(hc.stored_kwh)) + ' kWh against the comfort target' : null,
-            src: (st ? 'The house as a heat store: empty at the lower hard limit, full at the upper one; green the free band, the hard zones on either side up to the hard limits, as on the room\'s comfort graph'
+          return { v: st ? kwh(st.kwh) + ' of ' + kwh(st.cap) + ' kWh' : hc.stored_kwh != null ? (hc.stored_kwh >= 0 ? '+' : '−') + kwh(Math.abs(hc.stored_kwh)) + T(' kWh against the comfort target') : null,
+            src: (st ? T('The house as a heat store: empty at the lower hard limit, full at the upper one; green the free band, the hard zones on either side up to the hard limits, as on the room\'s comfort graph')
               + (st.lo != null && st.hi != null ? ' (' + kwh(st.lo) + '–' + kwh(st.hi) + ' kWh)' : '') + '. '
               : 'The heat in the house compared with the house at the comfort target throughout. ')
-              + 'The room air and furnishings (' + fx((this.data() || {}).mass_kwh_k, 1) + ' kWh/K) and the walls and floors, each at its own temperature. ' + model(f) }; }));
+              + T('The room air and furnishings (') + fx((this.data() || {}).mass_kwh_k, 1) + T(' kWh/K) and the walls and floors, each at its own temperature. ') + model(f) }; }));
         const span = () => { let m = 2; for (const x of [...this.frames(), this.cur || {}]) if (x.house && x.house.stored_kwh != null) m = Math.max(m, Math.abs(x.house.stored_kwh)); return m; };
         ups.push((f) => { const st = f.store, s = f.house && f.house.stored_kwh != null ? f.house.stored_kwh : null; gauge.style.display = f.house ? '' : 'none';
           const lv = st && st.cap > 0 ? st.kwh / st.cap : s == null ? 0.5 : 0.5 + s / (2 * span());
@@ -2497,9 +2529,9 @@
           gT.textContent = st ? kwh(st.kwh) + ' / ' + kwh(st.cap) + ' kWh' : s == null ? '' : (s >= 0 ? '+' : '−') + kwh(Math.abs(s)) + ' kWh ' + L('vs target');
  });
         arrow([U(246, 224), U(246, 300), U(378, 300)], 'store', C.store, hb('stored_kw'), { model: true, pill: U(258, 308), name: 'Store',
-          src: (f) => { const hb2 = f.house || {}; return 'Heat in − heat out (it closes: in = out + stored). ' + (hb2.stored_air_kw != null ? 'Room air and furnishings ' + EF_SIGNED(hb2.stored_air_kw) + ' (the room\'s change × the fitted heat capacity), the rest ' + EF_SIGNED(hb2.stored_mass_kw) + ' into the walls and floors' + (f.kind === 'measured' ? ' (with what the model does not explain)' : '') + '. ' : '') + model(f); } });
+          src: (f) => { const hb2 = f.house || {}; return 'Heat in − heat out (it closes: in = out + stored). ' + (hb2.stored_air_kw != null ? T('Room air and furnishings ') + EF_SIGNED(hb2.stored_air_kw) + T(' (the room\'s change × the fitted heat capacity), the rest ') + EF_SIGNED(hb2.stored_mass_kw) + T(' into the walls and floors') + (f.kind === 'measured' ? T(' (with what the model does not explain)') : '') + '. ' : '') + model(f); } });
       } else {
-        arrow([U(96, 258), U(134, 258), U(160, 224)], 'emit', C.heat, (f) => f.house_kw, { pill: U(104, 268), name: 'Emitters', src: (f) => f.kind === 'plan' ? 'Planned heat.' : 'The house heat power (corrected).' });
+        arrow([U(96, 258), U(134, 258), U(160, 224)], 'emit', C.heat, (f) => f.house_kw, { pill: U(104, 268), name: 'Emitters', src: (f) => f.kind === 'plan' ? T('Planned heat.') : T('The house heat power (corrected).') });
         lay.labels.append(sv('text', { x: U(220, 120)[0], y: U(0, 120)[1], class: 'ef-sub', 'text-anchor': 'middle', text: 'Sun, losses and storage: after the first fit' }));
       }
       // the room: its temperature and the comfort band
@@ -2511,7 +2543,7 @@
       const rz = (col) => sv('rect', { y: R.y + 48, height: 6, style: 'fill:' + col }), zL = rz(alpha(C.hard, 0.6)), zH = rz(alpha(C.hard, 0.6));
       const band = sv('rect', { y: R.y + 48, height: 6, style: 'fill:' + C.comfort }), mark = sv('rect', { y: R.y + 45, width: 3, height: 12, rx: 1, class: 'ef-mark' });
       rg.append(rv, bandBg, zL, zH, band, mark); lay.labels.append(tipOn(rg, 'room', (f) => ({ v: fmtU(f.room, '°C'),
-        src: (f.tmin != null && f.tmax != null ? 'Free band ' + fx(f.tmin, 2) + '–' + fx(f.tmax, 2) + ' °C' + (f.hmin != null && f.hmax != null ? ', hard limits ' + fx(f.hmin, 2) + ' and ' + fx(f.hmax, 2) + ' °C' : '') : '') + (f.target != null ? ', target ' + fx(f.target, 2) + ' °C. ' : '. ') + (f.kind === 'plan' ? 'The plan\'s room.' : f.kind === 'measured' ? 'The room sensor, hourly mean.' : 'The room sensor now.') })));
+        src: (f.tmin != null && f.tmax != null ? T('Free band ') + fx(f.tmin, 2) + '–' + fx(f.tmax, 2) + ' °C' + (f.hmin != null && f.hmax != null ? T(', hard limits ') + fx(f.hmin, 2) + ' and ' + fx(f.hmax, 2) + ' °C' : '') : '') + (f.target != null ? T(', target ') + fx(f.target, 2) + ' °C. ' : '. ') + (f.kind === 'plan' ? T('The plan\'s room.') : f.kind === 'measured' ? T('The room sensor, hourly mean.') : T('The room sensor now.')) })));
       ups.push((f) => { rv.textContent = fmtU(f.room, '°C'); const lo = f.tmin != null ? f.tmin : f.target != null ? f.target - 0.25 : null, hi = f.tmax != null ? f.tmax : f.target != null ? f.target + 0.25 : null;
         const hl = num(f.hmin), hh = num(f.hmax), hard = hl != null && hh != null && lo != null && hi != null;
         const a = hard ? hl - 0.25 : (lo != null ? lo : 20) - 1, b = hard ? hh + 0.25 : (hi != null ? hi : 22) + 1, X = (v) => R.x + 12 + (R.w - 24) * clamp((v - a) / (b - a), 0, 1);
@@ -2521,7 +2553,7 @@
       // a "planned" stamp on the drawing
       const stamp = sv('text', { x: G.W - 8, y: 18, class: 'ef-stamp', 'text-anchor': 'end' });
       lay.labels.append(stamp);
-      ups.push((f) => { stamp.textContent = f.kind === 'plan' ? 'PLAN' : f.kind === 'measured' ? 'MEASURED · HOURLY MEAN' : ''; stamp.setAttribute('fill', f.kind === 'plan' ? PAL.plan : th.text); });
+      ups.push((f) => { stamp.textContent = T(f.kind === 'plan' ? 'PLAN' : f.kind === 'measured' ? T('MEASURED · HOURLY MEAN') : ''); stamp.setAttribute('fill', f.kind === 'plan' ? PAL.plan : th.text); });
       this.$svg.replaceChildren(svg);
     }
   }
