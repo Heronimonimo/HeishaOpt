@@ -522,7 +522,7 @@ def unreadable_note(report: list | None) -> str:
     ents = sorted({x["entity"] for x in report})
     since = max(x["readable_from"] for x in report)
     return (f"Recorder database partly unreadable ({', '.join(ents)}): fitted only from {_day(since)} on; "
-            "check the result and apply it by hand; Home Assistant's Recorder database may need a repair")
+            "check the result and use it with *Use the learned values*; Home Assistant's Recorder database may need a repair")
 
 
 async def _fetch(hass, sources: dict, keys, start, end, period: str,
