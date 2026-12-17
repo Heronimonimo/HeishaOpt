@@ -6,18 +6,23 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2026.12.0b2] - 2026-12-17
+
+Fixes and small additions on top of 2026.12.0b1: the fit survives a partly damaged Recorder database (issue #8), and the Energy flows diagram gets the expansion valve, the COP in the live view and working hover inside the house. Updating from 2026.12.0b1 needs no other steps.
+
 ### Added
 
 - **Energy flows: the expansion valve's position** (HeishaMon TOP142, in steps; found automatically, diagnostics only): the % open under the valve, its tooltip the opening in steps and as % of the most open it was in the last 30 days (the range differs per Model; HeishaMon gives none), and a click opens the sensor (it opened the compressor's before).
 
 ### Changed
 
+- **Docs:** *Using it → Energy flows* describes the expansion valve and the COP; *Troubleshooting → The fits* explains the Recorder messages.
 - **Energy flows: the COP live too**, in the middle of the refrigerant loop (it showed only for a past or planned hour, beside the expansion valve).
 
 ### Fixed
 
 - **Energy flows: hover and click inside the house.** The house outline lay over the arrows, pills and boxes inside it and took the mouse; the stored-heat bar now answers over its whole height.
-- **A damaged part of the Recorder database no longer stops the fit** (issue #8). When the statistics read fails with a database error (e.g. *database disk image is malformed*), each sensor is read on its own; a sensor whose older statistics cannot be read is read over shorter recent stretches, and the fit then uses only the period where every sensor reads, so a missing boiler activity is never taken as *off*. The fit's message (and `sensor.wpo_health`) names the sensor and the date the history starts, and such a fit is not applied automatically: check it and apply it by hand. If no recent stretch reads either, the fit stops with a clear message naming the sensor and the window, and the last applied model stays. Repairing the database itself stays with Home Assistant.
+- **A damaged part of the Recorder database no longer stops the fit** (issue #8). When the statistics read fails with a database error (e.g. *database disk image is malformed*), each sensor is read on its own; a sensor whose older statistics cannot be read is read over shorter recent stretches, and the fit then uses only the period where every sensor reads, so a missing boiler activity is never taken as *off*. The fit's message (and `sensor.wpo_health`) names the sensor and the date the history starts, and such a fit is not applied automatically: check it and use it with *Use the learned values* (Settings tab). If no recent stretch reads either, the fit stops with a clear message naming the sensor and the window, and the last applied model stays. Repairing the database itself stays with Home Assistant.
 
 ## [2026.12.0b1] - 2026-12-17
 

@@ -95,6 +95,21 @@ after the heat stops, the start-up profile). The heat pump itself is not fitted:
 map. `sensor.wpo_fit_status` says what was fitted and what was not; its
 attributes hold the details.
 
+### *Recorder database partly unreadable* or *the Recorder database cannot be read*
+
+A part of Home Assistant's Recorder database is damaged (the log shows e.g. *database disk image is malformed*).
+HeishaOpt then reads each sensor on its own:
+
+- If a sensor's older statistics can't be read but recent ones can, the fit uses only the period where **every**
+  sensor reads, and says from which date and for which sensor. Such a fit is **not applied automatically**: check
+  it in *What it learned* and use it with *Use the learned values* on the Settings tab if it looks right.
+- If nothing recent reads either, the fit stops with *the Recorder database cannot be read for …*; the last applied
+  model stays.
+
+The cause is the database itself: see Home Assistant's
+[Recorder documentation](https://www.home-assistant.io/integrations/recorder/) on repairing or replacing a damaged
+database. `sensor.wpo_health` shows the problem under *reduced* until a fit reads everything again.
+
 ### *house: no physical solution*
 
 The house fit found a heat or loss coefficient of zero or below: the history does not show the room warming with

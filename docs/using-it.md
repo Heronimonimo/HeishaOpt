@@ -139,8 +139,12 @@ The first card on the panel's *Now & plan* tab is a schematic of where the heat 
 the [live demo](https://heronimonimo.github.io/HeishaOpt/demo/).
 
 - **Heat pump:** the energy from the outdoor air plus the electricity make the heat into the water, as arrows whose
-  widths add up; the compressor with its frequency, the refrigerant's temperatures when HeishaMon has them, *Defrost*
-  while it defrosts, a power limit in force, and the backup heater.
+  widths add up; the COP in the middle of the refrigerant loop, small arrows for the refrigerant's direction, the
+  compressor with its frequency, the refrigerant's temperatures on their pipes when HeishaMon has them, *Defrost* while
+  it defrosts, a power limit in force, and the backup heater.
+- **Expansion valve:** when HeishaMon reports its position (TOP142, in steps of the valve's motor; 0 is closed), the
+  diagram shows how far it is open as a % of the most open it was in the last 30 days. The range differs per Model
+  (for example 0–120 steps), so HeishaOpt takes it from your own history; hover for the steps.
 - **Water loop:** flow and return (coloured cold to warm) and the flow rate (the dots move faster with more flow); the
   hot-water tank and the second heat source when you have them.
 - **House:** heat in (the radiators, the sun, people and appliances, other heat sources), heat out (through the walls
