@@ -440,7 +440,26 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   p.showTab('learned'); await sleep(300);
   const repl = [...root.querySelectorAll('a.chipbtn')].find((a) => a.textContent === 'Report model accuracy');
   check(repl && /issues\/new\?template=model_report\.yml/.test(repl.href) && /SDC0709J3E5: supported \(validated on users' units\), map 2026\.12\.11-2/.test(root.textContent), 'Your Model: support badge and the Report model accuracy link');
-  check(errors.length === 0, 'no errors (' + errors.length + ')');
+  p.showTab('settings'); await sleep(100);
+  const lsel = root.querySelector('select[aria-label="Language"]');
+  check(lsel && [...lsel.options].map((o) => o.value).join() === ',en,nl,de' && /As Home Assistant \(English\)/.test(lsel.options[0].textContent), 'Settings: the language (As Home Assistant, English, Nederlands, Deutsch)');
   p.remove();
+  // the panel in Dutch (chosen in this browser) and in German (Home Assistant's language): the dictionaries as the demo embeds them
+  w.HeishaOptI18n = { nl: JSON.parse(fs.readFileSync(path.join(fe, 'i18n', 'nl.json'), 'utf8')), de: JSON.parse(fs.readFileSync(path.join(fe, 'i18n', 'de.json'), 'utf8')) };
+  const mount = async (locale) => { const q = w.document.createElement('heishaopt-panel'); q.panel = p.panel; q.narrow = false; w.document.body.append(q);
+    const hs = w.makeFakeHass({ onChange: (x) => { q.hass = Object.assign({}, x); } }); if (locale) hs.locale = { language: locale }; q.hass = hs; await sleep(1500); return q; };
+  w.localStorage.setItem('heishaopt.lang', '"nl"');
+  let q = await mount('de');
+  const tabs = (x) => [...x.shadowRoot.querySelectorAll('.tab')].map((b) => b.textContent);
+  check(tabs(q)[0] === 'Nu & plan' && tabs(q).includes('Instellingen') && q.getAttribute('lang') === 'nl', 'Dutch chosen in this browser wins over Home Assistant\'s German (' + tabs(q).slice(0, 3).join(', ') + ')');
+  check(/Energiestromen/.test(q.shadowRoot.textContent), 'Dutch: the Energy flows card');
+  q.remove(); w.localStorage.removeItem('heishaopt.lang');
+  q = await mount('de-AT');
+  check(tabs(q)[0] === 'Jetzt & Plan' && tabs(q).includes('Einstellungen'), 'German from Home Assistant\'s language (de-AT)');
+  q.remove();
+  q = await mount('fr');
+  check(tabs(q)[0] === 'Now & plan', 'another language: English');
+  q.remove();
+  check(errors.length === 0, 'no errors (' + errors.length + ')');
   setTimeout(() => process.exit(process.exitCode || 0), 50);
 })().catch((e) => { console.log('FAIL', e && e.stack || e); process.exit(1); });
