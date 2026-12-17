@@ -14,14 +14,16 @@ from ..models.capacity import plan_limit
 from ..models import frequency_limits as FL
 from ..config import CFG
 from ..const import (SRC_HEX_OUT, FITTED_KEYS, NUM_BY_KEY, SRC_ALT, SRC_BOILER_ACTIVE, SRC_BOILER_HEAT, SRC_HEAT,
+                    SRC_DHW_INSTALLED, SRC_TANK_TEMP,
                     SRC_MODEL, SRC_OUT_HP)
 from ..models.defrost import defrost_hours
 from ..models.fit import FitResult, drop_boiler_hours, fit_all, fit_off_drop, fit_water_loop, heat_scale, house_known, scale_heat
 from . import heat_meter
 from .measured_history import (tsat_from, HOUSE_HEAT_POWER_ENTITY, circuit_ratio, correct_history_rows, envelope as water_loop_envelope, fetch_rows,
                                fetch_rows_5min, fetch_rows_5min_house, house_envelope, seed_history,
-                               RecorderUnreadable, unreadable_note)
-from ..models.house_model import WIND_REF, Params, flow_for, local_air, mass_rows, sun_kw, unit_of
+                               RecorderUnreadable, unreadable_note, DHW_ON_KW, fetch_rows_5min_tank)
+from ..models.tank_model import TankModel, fit_tank, run_mode_key
+from ..models.house_model import WIND_REF, Params, flow_for, local_air, local_hour, mass_rows, sun_kw, unit_of
 from . import climate
 from ..models import unit_map as MF
 from ..plan.optimizer import qmax_at
@@ -37,6 +39,7 @@ RAMP_TRIM = (_LIVE["ramp_trim_heat"], _LIVE["ramp_trim_elec"])  # trailing ramp 
 WATER_LOOP_DAYS = _FIT["water_loop_days"]   # d of the recorder's 5-minute statistics for the Water loop model and the off-drop fit
 STORE_SAVE_FIT_S = CFG["timing"]["store_save_fit_s"]  # store write delay after Apply fit
 CAPACITY_ITER = CFG["capacity"]["max_heat_iter"]   # the plan's maximum heat: outlet ↔ heat at the frequency limit
+TANK_FIT_DAYS = CFG["tank"]["fit_days"]     # d of 5-minute statistics for the tank model (models/tank_model.py)
 
 
 BALANCE_CACHE_S = 900.0                     # s: the heat balance is computed again at most this often (same fit)
@@ -85,7 +88,54 @@ class LocalFit(Part):
         except Exception as err:  # noqa: BLE001
             _LOGGER.exception("Fit failed")
             fit = FitResult(ok=False, message=f"error: {err}")
+        try:                                           # the tank model: on its own, never fails the house fit
+            note = await self._fit_tank()
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.warning("Tank model not fitted: %s", err)
+            note = f"tank model not fitted: {err}"
+        if note:
+            fit.message += "; " + note
         await self._fit_finish(fit, apply)
+
+    def tank_sourced(self) -> bool:
+        """A tank may be there: the tank temperature is a source and HeishaMon's DHW installed (TOP100) is not off."""
+        src = self.coord.sources
+        if not src.get(SRC_TANK_TEMP):
+            return False
+        st = self.hass.states.get(src.get(SRC_DHW_INSTALLED) or "")
+        return st is None or str(st.state).lower() in ("unknown", "unavailable") or self.coord.pump.tank_installed()
+
+    def tank_present(self) -> bool:
+        """A hot-water tank on the heat pump (ADR-0012): sourced, and DHW installed on or (unknown) Tank runs seen.
+        Without it everything about the tank stays out of the plan and the panel."""
+        if not self.tank_sourced():
+            return False
+        return self.coord.pump.tank_installed() or bool(self.tank and self.tank.runs > 0)
+
+    async def _fit_tank(self) -> str:
+        """The tank model (models/tank_model.py) from the 5-minute statistics, only when a tank may be there. A fit
+        with too little data keeps the last usable model (a week away, a purged recorder). The fit's note ('' without)."""
+        if not self.tank_sourced():
+            return ""
+        rows = await fetch_rows_5min_tank(self.hass, self.coord.sources, TANK_FIT_DAYS)
+        m = await self.hass.async_add_executor_job(lambda: fit_tank(rows, local_hour, dhw_on_kw=DHW_ON_KW, now=_time.time()))
+        if m.ok or not (self.tank and self.tank.ok):
+            self.tank = m
+            return "tank model: " + m.why if m.ok else "no tank model yet: " + m.why
+        return "tank model kept (" + m.why + ")"
+
+    def tank_info(self) -> dict | None:
+        """The tank model and the tank now, for the panel and the diagnostics; None without a tank."""
+        if not self.tank_present():
+            return None
+        m: TankModel | None = self.tank
+        lv = self.coord.live
+        out = m.to_dict() if m else {"ok": False, "why": "no fit yet"}
+        return {**out, "use_k_day": rnd(m.daily_use_k(), "temperature") if m else None,
+                "temp": getattr(lv, "tank_temp", None), "target": getattr(lv, "tank_target", None),
+                # the run mode set now (read only): the plan takes that mode's learned runs (model.run_heat(t, mode=))
+                "run_mode_state": getattr(lv, "tank_run_mode", None),
+                "run_mode": run_mode_key(getattr(lv, "tank_run_mode", None))}
 
     async def _fit_history(self):
         """The measured history for the fit, every row set through the one correction (measured_history.

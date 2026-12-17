@@ -161,6 +161,11 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
     check(/\d+ steps · \d+ % open/.test(t) && /\d+ % open/.test(efText()), 'energy flows: the expansion valve in steps and % of its 30-day maximum, the % under the valve'); }
   // the hot-water tank only with DHW installed
   check(!!efc.querySelector('.ef-tank'), 'energy flows: the hot-water tank with DHW installed');
+  // the tank temperature in the tank (ADR-0012): live and only with its source (the demo has none: then empty)
+  { const tt = efc.querySelector('.ef-tank-t'), has = !!p.st(p.S('tank_temp')) && ef.selTs == null;
+    check(!!tt && (has ? /^\d+°$/.test(tt.textContent) : tt.textContent === ''), 'energy flows: the tank temperature only with its source (' + (has ? tt.textContent : 'none') + ')');
+    const tm = efc.querySelector('.ef-tank-m'), hasM = !!p.st(p.S('tank_run_mode')) && ef.selTs == null;   // the run mode set, read only
+    check(!!tm && (hasM || tm.textContent === '') && !/undefined|null/.test(tm.textContent), 'energy flows: the run mode under the tank only with its source (' + (tm ? tm.textContent || 'none' : '') + ')'); }
   const dI = 'binary_sensor.hp_dhw_installed', hs0 = p.hass;
   p.hass = Object.assign({}, hs0, { states: Object.assign({}, hs0.states, { [dI]: Object.assign({}, hs0.states[dI], { state: 'off' }) }) }); ef.update(); await sleep(50);
   check(!p.$pages.now.querySelector('.ef-card .ef-tank') && !p.$pages.now.querySelector('.ef-card .ef-branch'), 'energy flows: no hot-water tank when DHW is not installed');
@@ -182,6 +187,18 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   const ltl = lt.map((t) => t.querySelector('.l').firstChild.textContent);
   check(['Last fit', 'Model error (24 h)', 'Model bias', 'Heat loss', 'Stored warmth', 'People and appliances', 'Falls short below (typical day)'].every((l) => ltl.includes(l)), 'What it learned: the key-figure tiles (' + ltl.join(', ') + ')');
   check(lt.every((t) => t.querySelector('.tip')) && !/Stored warmth:|Over a day at|Heat loss:/.test(p.$pages.learned.textContent), 'What it learned: every tile has an (i), no paragraphs');
+  // the hot-water tank's tiles (panel_data "tank", ADR-0012) only with a tank: none in the demo, learning, then the model
+  { const TK = ['Hot-water tank', 'Tank standing loss', 'Tank daily use', 'Tank heat capacity'];
+    const tiles = () => [...p.$pages.learned.querySelectorAll('.tile')].map((t) => [t.querySelector('.l').firstChild.textContent, t.querySelector('.v').textContent]).filter((x) => TK.includes(x[0]));
+    const ws0 = p.ws.tank, redo = () => { for (const b of p.blocks) b.update(); };
+    check(!!ws0 || tiles().length === 0, 'What it learned: no tank tiles without a tank (' + tiles().map((x) => x[0]).join(', ') + ')');
+    p.ws.tank = { ok: false, why: '1 Tank runs in 2 days: needs 4 runs and 3 days', runs: 1 }; redo();
+    const t1 = tiles();
+    p.ws.tank = { ok: true, loss_k: 0.3, use_k_day: 13.0, use_h: Array.from({ length: 24 }, (_, i) => (i === 7 ? 3.5 : 0.2)), capacity: 0.25, runs: 12, run_all: { heat_kw: 2.2, elec_kw: 0.8, cop: 2.75, hz: 35, runs: 12 }, why: '12 Tank runs in 10 days' }; redo();
+    const t2 = tiles();
+    p.ws.tank = ws0; redo();
+    check(t1.length === 1 && t1[0][0] === 'Hot-water tank' && t2.map((x) => x[0]).join() === 'Tank standing loss,Tank daily use,Tank heat capacity'
+      && t2.every((x) => /\d/.test(x[1]) && !/NaN|undefined|null/.test(x[1])), 'What it learned: the tank tiles: learning, then loss, use and capacity (' + t2.map((x) => x.join(' ')).join(', ') + ')'); }
   const zb = (n) => root.querySelector('.zoom button[data-p="' + n + '"]');
   check(!zb('7 d') && !zb('30 d') && zb('48 h plan') && zb('24 h') && zb('4 h'), 'zoom presets: 4 h, 24 h, 48 h plan (no 7 d / 30 d)');
   check(!p.$pages.now.contains(p.charts.get('price').el) && !p.$pages.now.contains(p.charts.get('cost').el) && !/Cheapest electricity|Price settings: Settings/.test(p.$pages.now.textContent), 'Now & plan: no price or cost graph, no price text');

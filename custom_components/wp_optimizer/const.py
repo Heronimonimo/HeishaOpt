@@ -56,6 +56,15 @@ SRC_FAN = "fan_speed"               # Fan1_Motor_Speed (TOP62)
 SRC_ANTI_FREEZE = "anti_freeze"     # optional: HeishaMon TOP109 Anti_Freeze_Mode (the expansion vessel heater; ADR-0010)
 SRC_PAD_HEATER = "pad_heater"       # optional: HeishaMon TOP114 External_Pad_Heater (base-pan heater type A / B)
 SRC_ERROR = "error"                 # optional: the heat pump's last error (HeishaMon TOP44 main/Error; heatpump/errors.py)
+# optional: the hot-water tank (ADR-0012; models/tank_model.py): its temperature, the target the heat pump heats it to
+# (the writable SetDHWTemp, SET11, whose state is TOP9) and the reheat delta (a run starts that far below the target)
+SRC_TANK_TEMP = "tank_temp"         # DHW_Temp (TOP10)
+SRC_TANK_TARGET = "tank_target"     # DHW_Target_Temp (TOP9; the number SET11 SetDHWTemp)
+SRC_TANK_DELTA = "tank_delta"       # DHW_Heat_Delta (TOP22)
+SRC_TANK_ELEC = "tank_elec"         # DHW_Power_Consumption (TOP41): a Tank run's electricity, measured
+SRC_TANK_RUN_MODE = "tank_run_mode"  # the run mode, read only: DHW_Capacity_Mode (TOP145, J) or Smart_DHW (TOP140, K/L)
+SRC_FORCE_DHW = "force_dhw"         # SetForceDHW (SET10): starts a planned run (stage 4; nothing writes it yet)
+TANK_SOURCES = [SRC_TANK_TEMP, SRC_TANK_TARGET, SRC_TANK_DELTA, SRC_TANK_ELEC, SRC_TANK_RUN_MODE, SRC_FORCE_DHW]
 REFRIGERANT_SOURCES = [SRC_HEX_OUT, SRC_DISCHARGE, SRC_INSIDE_PIPE, SRC_EVA_OUT, SRC_EXP_VALVE, SRC_IPM, SRC_FAN]
 REQUIRED_SOURCES = [SRC_ROOM, SRC_PRICE, SRC_HEAT, SRC_ELEC, SRC_OUTLET, SRC_OUT_HP]
 REMOVED_SOURCES = ("weather", "outdoor", "wind", "irradiance", "humidity")   # options keys dropped by the migration (v2)
@@ -74,7 +83,7 @@ OPTIONAL_SOURCES = [SRC_DHW, SRC_MODEL, SRC_FREQ, SRC_DEFROST, SRC_INLET, SRC_PU
                     SRC_VALVE, SRC_HEATER_H, SRC_PIPE, SRC_ALT, SRC_TARGET_SET,
                     SRC_PUMP_DUTY, SRC_PUMP_SPEED, SRC_HP_SWITCH, SRC_DHW_INSTALLED, SRC_BOILER_ACTIVE,
                     SRC_HEATER_SET, SRC_HEATER_ON, SRC_HEATER_CAP, SRC_HEATER_OUTDOOR, SRC_HP_PRESSURE,
-                    *REFRIGERANT_SOURCES, SRC_ANTI_FREEZE, SRC_PAD_HEATER, SRC_ERROR]
+                    *REFRIGERANT_SOURCES, SRC_ANTI_FREEZE, SRC_PAD_HEATER, SRC_ERROR, *TANK_SOURCES]
 
 
 @dataclass(frozen=True)
@@ -223,7 +232,8 @@ SWITCHES = {k: (e["name"], e["default"], e["icon"]) for k, e in CFG["settings_sw
 ORDER = ["room", "price", "heat_power", "elec_power", "dhw_power",
          "outlet", "inlet", "pump_flow", "compressor_freq", "model", "defrost", "three_way_valve", "heater_hours",
          "outdoor_pipe", "outdoor_hp", "alt_sensor", "water_target_set", "pump_duty_set", "pump_speed",
-         "heatpump_switch", "dhw_installed", "room_heater_set", "heater_on", "heater_capacity", "heater_outdoor_set",
+         "heatpump_switch", "dhw_installed", "tank_temp", "tank_target", "tank_delta", "tank_elec",
+         "tank_run_mode", "force_dhw", "room_heater_set", "heater_on", "heater_capacity", "heater_outdoor_set",
          "high_pressure", "boiler_active", "hex_outlet", "discharge_temp", "inside_pipe", "eva_outlet", "expansion_valve", "ipm_temp",
          "fan_speed", "anti_freeze", "pad_heater", "error"]
 SOURCE_KEYS = [k for k in ORDER if k in REQUIRED_SOURCES + OPTIONAL_SOURCES]
@@ -235,4 +245,6 @@ def source_domain(key: str):
             "anti_freeze": ["binary_sensor", "sensor", "switch", "select"], "pad_heater": ["sensor", "select"],
             "room_heater_set": ["select", "input_select"], "alt_sensor": ["switch", "binary_sensor", "input_boolean"],
             "water_target_set": ["number", "input_number"], "pump_duty_set": ["number", "input_number"],
-            "heater_outdoor_set": ["number", "input_number"]}.get(key, "sensor")
+            "heater_outdoor_set": ["number", "input_number"], "tank_target": ["number", "sensor", "input_number"],
+            "tank_delta": ["sensor", "number"], "tank_run_mode": ["sensor", "select", "binary_sensor", "switch"],
+            "force_dhw": ["switch", "select", "input_boolean"]}.get(key, "sensor")

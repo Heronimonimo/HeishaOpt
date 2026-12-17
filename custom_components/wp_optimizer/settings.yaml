@@ -485,6 +485,23 @@ statistics:
   history_max_gap_s: 600         # s: a longer gap between samples is not integrated (HA was down)
   dhw_on_kw: 0.3                 # kW of hot-water heat in a 5-minute slot: the slot counts as hot water
 
+# ---------------------------------------------------------------- the hot-water tank model (models/tank_model.py; ADR-0012)
+# Learned in the Local fit from the 5-minute statistics of the tank temperature (TOP10), the hot-water heat (TOP40) and
+# the outdoor temperature: outside Tank runs the tank falls by a standing loss and by use per hour of the day; a run
+# heats it by its heat over the tank's heat capacity.
+tank:
+  fit_days: 14                   # d of 5-minute statistics read (as far back as the recorder keeps them: default 10)
+  min_runs: 4                    # Tank runs needed for a model ...
+  min_days: 3                    # ... and days with the tank temperature
+  run_min_k: 3.0                 # K: a run that heated the tank less than this is left out of the heat capacity
+  settle_rows: 3                 # 5-minute rows after a run left out of the loss and use (the tank's layers settle)
+  rise_max_k: 0.5                # K per 5 minutes: a larger rise outside a run is another heater (an element): left out
+  loss_hours: 3                  # the standing loss: the mean fall of this many slowest hours of the day
+  hour_min_rows: 24              # 5-minute pairs an hour of the day needs (fewer: from the hours next to it)
+  capacity_range: [0.05, 2.0]    # kWh/K: a tank's heat capacity (100 l: 0.116, 300 l: 0.35)
+  band_k: 5.0                    # K: a run's heat, electricity and frequency per outdoor band this wide ...
+  band_min_runs: 2               # ... from this many runs in the band (fewer: the plan takes the unit map there)
+
 # ---------------------------------------------------------------- water sensors' offset (measured_history.WaterCal)
 water_cal:
   circ_after_min: 15.0           # min after the compressor stopped before the water counts as unheated

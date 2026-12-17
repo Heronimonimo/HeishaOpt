@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Added
+
+- **Hot-water tank model** (the first step of planned Tank runs, [ADR-0012](docs/adr/0012-planned-tank-runs.md)): new optional sources found in HeishaMon: the tank temperature (TOP10), the Tank target (SET11, TOP9), the reheat delta (TOP22), the hot water electricity (TOP41), the run mode (TOP145 / TOP140, read only) and *Force DHW* (SET10, not written yet). With a tank, the daily fit learns how fast the tank cools (standing loss), how much hot water is used per hour of the day, the tank's heat capacity, and a Tank run's heat, electricity, compressor frequency and length as measured, per run mode and outdoor temperature; shown under *What it learned*. The Energy flows card shows the tank temperature and the run mode. Nothing changes in the plan or the steering yet, and nothing at all without a tank.
+
 ### Changed
 
 - **The planner computes about ten times faster** (a replan some 0.3 s instead of 3.5 s, with a second heat source 0.5 s instead of 5 s): its backward pass runs in numpy, with the same plans.

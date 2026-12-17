@@ -43,6 +43,7 @@ Pure Python, no Home Assistant: the physics, the house and unit models and the f
 - `models/power_units.py`: Power sources may be power sensors (W, kW) or energy meters (Wh, kWh), e.g.
 - `models/pump_model.py`: The heat pump's own circulation pump: measured (calibration) and steered (pump duty per plan step).
 - `models/rounding.py`: The one rounding rule: every value HeishaOpt shows or stores is rounded by its kind of quantity, with the decimals of settings.yaml `rounding` (temperature, power_kw, frequency_hz, ...).
+- `models/tank_model.py`: The hot-water tank model (ADR-0012): the tank temperature (HeishaMon TOP10) falls by a standing loss and by use per hour of the day (the draws), and a Tank run heats it by the run's heat over the tank's heat capacity.
 - `models/unit_map.py`: The supported Models and their unit maps (ADR-0009): the manifest, identifying a Model and loading its map.
 - `models/unit_view.py`: The heat pump as the plan and the steering see it: heat per Hz, the electricity (COP), the minimum and the maximum output.
 

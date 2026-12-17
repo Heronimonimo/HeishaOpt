@@ -65,6 +65,13 @@ and with a dynamic tariff the price sensor.
   the heat pump: its power in W, or its kWh total).
 - **Optional, found automatically:** the alternative outdoor sensor switch, compressor frequency, pump flow, speed and
   duty, defrost state, three-way valve, the backup heater's set and state (HeishaMon 4.2+), and more.
+- **Hot-water tank (optional, found automatically):** the tank temperature (TOP10), the Tank target (SET11
+  *SetDHWTemp*, a number; TOP9 on older HeishaMon versions), the reheat delta (TOP22), the hot water electricity
+  (TOP41), the run mode, read only (*DHW capacity* TOP145 on J, *Smart DHW* TOP140 on K and L) and *Force DHW* (SET10,
+  not written yet). With a tank (HeishaMon's *DHW installed*, TOP100, on) HeishaOpt learns the tank model from them
+  (*What it learned*: standing loss, daily use, heat capacity; a Tank run's heat, electricity, compressor frequency and
+  length as measured, per run mode and outdoor temperature; [ADR-0012](adr/0012-planned-tank-runs.md)) and shows the
+  tank temperature and the run mode on the Energy flows card. Without a tank they are ignored.
 - **HeishaMon address:** empty = the HeishaMon device's configuration URL. Used for the HeishaMon setup check and the
   rules.
 

@@ -25,7 +25,8 @@ from ..config import CFG
 from ..models.power_units import unit_kind
 from ..const import (SRC_BOILER_ACTIVE, SRC_BOILER_HEAT, SRC_DHW, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_OUTDOOR,
                     SRC_HEATER_H, SRC_HP_PRESSURE, SRC_OUT_HP, SRC_OUTLET, SRC_ROOM, SRC_PUMP,
-                    SRC_PUMP_SPEED, SRC_PIPE, SRC_HEX_OUT, SRC_DISCHARGE, SRC_INSIDE_PIPE, SRC_EVA_OUT, SRC_IPM, SRC_FAN)
+                    SRC_PUMP_SPEED, SRC_PIPE, SRC_HEX_OUT, SRC_DISCHARGE, SRC_INSIDE_PIPE, SRC_EVA_OUT, SRC_IPM, SRC_FAN,
+                    SRC_TANK_DELTA, SRC_TANK_ELEC, SRC_TANK_RUN_MODE, SRC_TANK_TARGET, SRC_TANK_TEMP)
 from ..models.rounding import rnd
 from . import heat_meter as _hm
 
@@ -416,7 +417,7 @@ def correct_history_rows(rows: list[dict], flow_zero: FlowZero | None, watercal:
 
 FIVE_MIN_DAYS = CFG["statistics"]["five_min_days"]   # 5-minute statistics fetched (the recorder keeps ~10 days)
 HEATER_MIN_H = CFG["statistics"]["heater_min_h"]     # heater hours rose by more than this: the backup heater ran
-POWER_SOURCES = {SRC_HEAT, SRC_ELEC, SRC_DHW, _hm.SRC_M_HEAT}
+POWER_SOURCES = {SRC_HEAT, SRC_ELEC, SRC_DHW, SRC_TANK_ELEC, _hm.SRC_M_HEAT}
 # wind, sun ("irr") and humidity ("rh") come only from Open-Meteo's history (weather_history.apply), "out" first from it
 ROW_KEYS = {SRC_ROOM: "room", SRC_OUTDOOR: "out",
             SRC_HEAT: "q", SRC_ELEC: "pel", SRC_DHW: "dhw", SRC_OUTLET: "flow", SRC_FREQ: "f", SRC_INLET: "inlet", SRC_HEATER_H: "hh",
@@ -424,7 +425,11 @@ ROW_KEYS = {SRC_ROOM: "room", SRC_OUTDOOR: "out",
             SRC_HP_PRESSURE: "hp_p", SRC_PUMP: "lpm", SRC_PUMP_SPEED: "prpm", **_hm.ROW_KEYS}   # + the heat meter's
 FIT_KEYS = set(ROW_KEYS)                         # the house/heat pump fit's sources (fetch_rows)
 ROW_KEYS.update({SRC_PIPE: "pipe", SRC_HEX_OUT: "hex", SRC_DISCHARGE: "dis", SRC_INSIDE_PIPE: "ipipe",
-                 SRC_EVA_OUT: "eva", SRC_IPM: "ipm", SRC_FAN: "fan"})
+                 SRC_EVA_OUT: "eva", SRC_IPM: "ipm", SRC_FAN: "fan",
+                 # the hot-water tank (ADR-0012): its temperature, target and reheat delta, for the tank model
+                 SRC_TANK_TEMP: "tank", SRC_TANK_TARGET: "tank_set", SRC_TANK_DELTA: "tank_delta", SRC_TANK_ELEC: "dhw_pel"})
+# fetch_rows_5min_tank: with the compressor frequency (TOP8) and the hot-water electricity (TOP41) a run as measured
+TANK_KEYS = (SRC_TANK_TEMP, SRC_TANK_TARGET, SRC_TANK_DELTA, SRC_TANK_ELEC, SRC_DHW, SRC_FREQ, SRC_OUTDOOR)
 
 
 def source_kind(hass, entity_id: str) -> tuple[str, float]:
@@ -661,6 +666,50 @@ async def fetch_rows_5min(hass, sources: dict, report: list | None = None) -> li
                                            SRC_OUTLET, SRC_INLET, SRC_HEX_OUT, SRC_OUTDOOR, *_hm.METER_SOURCES},
                            end - timedelta(days=FIVE_MIN_DAYS), end, "5minute", report)
     return rows
+
+
+async def fetch_rows_5min_tank(hass, sources: dict, days: float) -> list[dict]:
+    """5-minute rows (short-term statistics, all there are in `days`) for the tank model (models/tank_model.py): ts,
+    tank (°C, TOP10), tank_set (the Tank target), tank_delta, dhw (kW of hot-water heat, TOP40), dhw_pel (kW of
+    hot-water electricity, TOP41), f (the compressor frequency, TOP8), out and mode (the run mode's state in the
+    period's middle, from the state history: it has no statistics). [] without the tank temperature."""
+    from homeassistant.util import dt as dt_util
+    if not sources.get(SRC_TANK_TEMP):
+        return []
+    end = dt_util.utcnow()
+    end = end.replace(minute=end.minute - end.minute % 5, second=0, microsecond=0)
+    rows, _ = await _fetch(hass, sources, set(TANK_KEYS), end - timedelta(days=days), end, "5minute")
+    states = await fetch_states(hass, sources.get(SRC_TANK_RUN_MODE), end - timedelta(days=days + 30), end)
+    i, cur = 0, None
+    for r in rows:
+        for k in ("tank", "tank_set", "tank_delta", "dhw", "dhw_pel", "f", "out"):
+            r.setdefault(k, None)
+        while i < len(states) and states[i][0] <= r["ts"] + 150:
+            cur, i = states[i][1], i + 1
+        r["mode"] = cur
+    return rows
+
+
+async def fetch_states(hass, entity_id: str | None, start, end) -> list[tuple[float, str]]:
+    """[(ts, state), ...] of an entity from the recorder's state history (for states without statistics, like a
+    mode), the state at start first; [] without the entity or when the recorder cannot be read."""
+    if not entity_id:
+        return []
+    try:
+        from functools import partial
+        from homeassistant.components.recorder import get_instance, history
+        rec = get_instance(hass)
+        res = await rec.async_add_executor_job(partial(history.get_significant_states, hass, start, end, [entity_id],
+                                                       None, True, False, False, False))
+    except Exception as err:  # noqa: BLE001 - the runs are then learned without their mode
+        _LOGGER.warning("State history of %s not read: %s", entity_id, err)
+        return []
+    out = []
+    for st in (res or {}).get(entity_id, []):
+        t = getattr(st, "last_updated", None) or getattr(st, "last_changed", None)
+        if t is not None:
+            out.append((t.timestamp(), str(st.state)))
+    return sorted(out)
 
 
 # ================================================================================ 5-minute rows for the measured saving

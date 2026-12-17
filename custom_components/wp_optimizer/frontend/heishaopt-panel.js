@@ -1764,6 +1764,12 @@
     const f = () => p.attr('fit_status'), hb = () => f().heat_balance || null, fv = (v, d, u) => v == null ? '–' : fx(v, d) + ' ' + u;
     const short = () => { const b = hb(); if (!b) return null; const alt = b.short_below_alt_range != null; return alt ? b.short_below_alt : b.short_below; };
     const fe = () => p.E('fit_status');
+    // the hot-water tank's model (panel_data "tank", ADR-0012): only with a tank; learning until it has enough runs
+    const tk = () => p.ws.tank || null, tkOk = () => !!tk() && !!tk().ok, te = () => p.S('tank_temp');
+    // a run as measured (never an assumed frequency): its heat, and its COP and compressor frequency where sourced
+    const runText = () => { const r = tk().run_all || {}; if (num(r.heat_kw) == null) return '';
+      return T(' A run gives the tank about ') + fx(r.heat_kw, 1) + ' kW' + (num(r.cop) != null ? ' (COP ' + fx(r.cop, 1) + ')' : '') + (num(r.hz) != null ? ', ' + fx(r.hz, 0) + ' Hz' : '') + '.'; };
+    const peak = () => { const u = tk().use_h || []; let b = 0; for (let i = 1; i < u.length; i++) if (u[i] > u[b]) b = i; return b; };
     return [
       { label: 'Last fit', icon: 'mdi:chart-bell-curve', value: () => ((p.st(fe()) || {}).state || '–') + (f().fitted_at ? ' · ' + ago(isoS(f().fitted_at)) : ''), eid: fe,
         tip: () => md(T('The last fit of the House and Water loop models from your history: ') + ((p.st(fe()) || {}).state || '–') + (f().fitted_at ? ', ' + ago(isoS(f().fitted_at)) : '') + ' (' + (f().hours_house || '–') + T(' hours of data).') + (f().message ? '\n*' + f().message + '*' : '') + (pv(p, 'heat_loss') == null ? T('\nNo learned house values yet (they appear after the first fit).') : '')) },
@@ -1787,6 +1793,14 @@
         tip: () => unitMapText(p) },
       { label: 'Other heat sources', icon: 'mdi:fireplace', when: () => (p.attr('other_heat').sources || []).length > 0, value: () => (p.attr('other_heat').sources || []).map((x) => x.name).join(', '), eid: () => p.E('other_heat'),
         tip: () => otherHeatText(p) },
+      { label: 'Hot-water tank', icon: 'mdi:water-boiler', when: () => !!tk() && !tk().ok, value: () => T('Learning'), eid: te,
+        tip: () => md(T('The tank model is learned from the tank temperature and the hot water heat power in the 5-minute history, after a few Tank runs: ') + (tk().why || '–') + '.') },
+      { label: 'Tank standing loss', icon: 'mdi:water-thermometer-outline', when: tkOk, value: () => fv(tk().loss_k, 2, 'K/h'), eid: te,
+        tip: 'How fast the hot-water tank cools without use (its standing loss), from the quietest hours of the day.' },
+      { label: 'Tank daily use', icon: 'mdi:shower-head', when: tkOk, value: () => fv(tk().use_k_day, 1, 'K/day'), eid: te,
+        tip: () => md(T('How much the hot water used (showers, taps) cools the tank over a day, on top of the standing loss; the most around **') + peak() + ':00**.') },
+      { label: 'Tank heat capacity', icon: 'mdi:water-boiler', when: tkOk, value: () => fv(tk().capacity, 2, 'kWh/K'), eid: te,
+        tip: () => md(T('The heat per °C of tank temperature, from ') + tk().runs + T(' Tank runs: about **') + Math.round(tk().capacity / 0.001163) + T(' litres** of water.') + runText()) },
     ];
   }
   // the heat pump's numbers: the Model's unit map (models/unit_map.py)
@@ -2164,7 +2178,8 @@
         p_limit: (num(plw.limit_w) || 0) > 0 ? plw.limit_w / 1000 : null, p_capped: !!plw.capped, room: p.sv(p.S('room')),
         target: num(nw.target) != null ? num(nw.target) : num(p.setting('target_temp', 'number')), tmin: num(nw.tmin), tmax: num(nw.tmax), hmin: num(nw.hmin), hmax: num(nw.hmax),
         house: nw.house || null, store: nw.store || null, house_kw: p.sv(p.E('house_heat_power')), dhw_kw: p.sv(p.E('hot_water_heat_power')), radiators_kw: num(nw.radiators_kw), emit_from: nw.emit_from,
-        tank: !!(valve && /^(tank|dhw|hot.?water|on|1|true)$/i.test(valve.state)), defrost: !!(dfr && /^(on|1|true|defrost.*)$/i.test(dfr.state)),
+        tank: !!(valve && /^(tank|dhw|hot.?water|on|1|true)$/i.test(valve.state)), tank_temp: p.sv(p.S('tank_temp')), tank_target: p.sv(p.S('tank_target')),
+        tank_mode: ((s) => s && !/^(unknown|unavailable)$/i.test(s.state) ? String(s.state) : null)(p.st(p.S('tank_run_mode'))), defrost: !!(dfr && /^(on|1|true|defrost.*)$/i.test(dfr.state)),
         fan: p.sv(p.S('fan_speed')), dis: p.sv(p.S('discharge_temp')), eva: p.sv(p.S('eva_outlet')), xv: p.sv(p.S('expansion_valve')), pipe: p.sv(p.S('outdoor_pipe')), liq: p.sv(p.S('inside_pipe')), hp: p.sv(p.S('high_pressure')), hex: p.sv(p.S('hex_outlet')),
         bh_kw: /^(on|1|true)$/i.test((p.st(p.S('heater_on')) || {}).state || '') ? (num((p.attr('water_target').backup_heater || {}).kw) || num(p.setting('heater_kw', 'number')) || 3) : null, cop15: p.sv(p.E('cop_now')) };
     }
@@ -2468,8 +2483,16 @@
         bdots.style.animationDuration = q > 0.5 ? (24 / (q * 4)).toFixed(2) + 's' : '0s'; bdots.classList.toggle('still', !(on && q > 0.5)); });
       const tank = sv('g', { class: 'ef-part ef-tank' }, sv('rect', { x: dhwAt[0], y: dhwAt[1] - 34, width: 26, height: 40, rx: 8 }));
       const tankLab = sv('text', { x: dhwAt[0] + 13, y: dhwAt[1] + 20, class: 'ef-sub', 'text-anchor': 'middle', text: 'DHW' });
-      tank.append(tankLab); P.append(tipOn(tank, 'dhw', (f) => ({ v: f.dhw_kw > 0.05 ? EF_KW(f.dhw_kw) : T('not now'), src: f.kind === 'plan' ? T('The plan does not plan the hot water.') : T('The hot water heat power (corrected).') })));
-      ups.push((f) => { const on = tankOn(f); tank.firstChild.setAttribute('fill', on ? alpha(C.dhw, 0.55) : 'none'); tank.firstChild.setAttribute('stroke', on ? C.dhw : th.meas); });
+      // the tank temperature in the tank (HeishaMon TOP10, ADR-0012): live only, empty without the source
+      const tankT = sv('text', { x: dhwAt[0] + 13, y: dhwAt[1] - 10, class: 'ef-sub ef-tank-t', 'text-anchor': 'middle', text: '' });
+      // the run mode that is set (read only, ADR-0012 decision 10: DHW capacity mode / Smart DHW), under the tank
+      const tankM = sv('text', { x: dhwAt[0] + 13, y: dhwAt[1] + 32, class: 'ef-sub ef-tank-m', 'text-anchor': 'middle', text: '' });
+      const modeNow = (f) => !f.tank_mode ? '' : T(' Run mode: ') + f.tank_mode + '.' + (/variable/i.test(f.tank_mode) ? T(' Variable: a run at low power that fits under a power limit, but the house waits about twice as long.')
+        : /standard/i.test(f.tank_mode) ? T(' Standard: a short run at high power, for a short cheap window.') : '');
+      const tankNow = (f) => (num(f.tank_temp) == null ? '' : T(' The tank: ') + fx(f.tank_temp, 0) + ' °C' + (num(f.tank_target) != null ? T(', its target ') + fx(f.tank_target, 0) + ' °C' : '') + '.') + modeNow(f);
+      tank.append(tankLab, tankT, tankM); P.append(tipOn(tank, 'dhw', (f) => ({ v: f.dhw_kw > 0.05 ? EF_KW(f.dhw_kw) : T('not now'), src: (f.kind === 'plan' ? T('The plan does not plan the hot water.') : T('The hot water heat power (corrected).')) + tankNow(f) })));
+      ups.push((f) => { const on = tankOn(f); tank.firstChild.setAttribute('fill', on ? alpha(C.dhw, 0.55) : 'none'); tank.firstChild.setAttribute('stroke', on ? C.dhw : th.meas);
+        tankT.textContent = num(f.tank_temp) == null ? '' : Math.round(f.tank_temp) + '°'; tankM.textContent = f.tank_mode || ''; });
       }
       // while the tank is heated the house's pipes stand still
       ups.push((f) => { for (const e of lay.pipes.querySelectorAll('.ef-house-pipe')) e.classList.toggle('still', tankOn(f) || !(num(f.lpm) > 0.5)); });

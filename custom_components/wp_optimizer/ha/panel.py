@@ -259,6 +259,12 @@ def panel_data(hass, entry) -> dict:
             guard = coord.defrost_guard.guard_panel()
         except Exception:  # noqa: BLE001 - the panel works without it
             guard = None
+    tank = None
+    if coord is not None:
+        try:                                  # the tank model and the tank now (ADR-0012); None without a tank
+            tank = coord.local_fit.tank_info()
+        except Exception:  # noqa: BLE001 - the panel works without it
+            tank = None
     return {"version": _version(), "entry_id": entry.entry_id, "sources": sources, "entities": ents,
             "model_report": report,
             # the steering gate and the request for frequency data (the box at the top; heatpump/frequency_report.py)
@@ -274,6 +280,8 @@ def panel_data(hass, entry) -> dict:
             "saving": saving,
             # the alternative-sensor boost's defrost guard on HeishaMon: status, last check, the rules to paste
             "defrost_guard": guard,
+            # the hot-water tank: its learned model (What it learned) and temperature now; None without a tank
+            "tank": tank,
             # banners at the top ({id, level, text, icon}): the first days' notice (first_days_notice)
             "notices": notices(coord)}
 

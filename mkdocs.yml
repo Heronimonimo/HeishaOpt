@@ -136,6 +136,7 @@ nav:
           - "0009 Unit maps built per Model": adr/0009-unit-maps-built-per-model.md
           - "0010 Map electricity and auxiliary loads": adr/0010-map-electricity-and-auxiliary-loads.md
           - "0011 Fit rounds, verified limits and unit pages": adr/0011-fit-rounds-verified-limits-and-dashboard.md
+          - "0012 Planned tank runs": adr/0012-planned-tank-runs.md
       - Model build (GitHub): https://github.com/Heronimonimo/HeishaOpt/blob/dev/tools/modelbuild/README.md
       - Glossary (GitHub): https://github.com/Heronimonimo/HeishaOpt/blob/dev/GLOSSARY.md
       - Changelog (GitHub): https://github.com/Heronimonimo/HeishaOpt/blob/dev/CHANGELOG.md
