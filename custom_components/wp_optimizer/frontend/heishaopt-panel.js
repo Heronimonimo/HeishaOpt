@@ -703,7 +703,7 @@
     .ef-arrow { opacity: .8; } .ef-head { opacity: .8; } .ef-a:hover .ef-arrow, .ef-a:hover .ef-head, .ef-a:focus .ef-arrow, .ef-a:focus .ef-head { opacity: 1; }
     .ef-part circle, .ef-part rect, .ef-part polygon, .ef-part ellipse { fill: var(--card-background-color, #fff); stroke: var(--secondary-text-color); stroke-width: 1.5; }
     .ef-part ellipse { fill: none; } .ef-part .hub { fill: var(--secondary-text-color); } .ef-part .fin, .ef-part .ln { stroke: var(--secondary-text-color); stroke-width: 1; fill: none; }
-    .ef-part.ef-tank rect { stroke-width: 1.5; } .ef-gauge .ef-band { fill: var(--primary-text-color); stroke: none; opacity: .1; } .ef-gauge rect.model { fill: none; stroke: var(--secondary-text-color); stroke-dasharray: 4 3; } .ef-mid { stroke: var(--secondary-text-color); stroke-width: 1; }
+    .ef-part.ef-tank rect { stroke-width: 1.5; } .ef-gauge .ef-zone { stroke: none; } .ef-gauge .ef-zl { stroke-width: 1.5; } .ef-gauge rect.model { fill: none; stroke: var(--secondary-text-color); stroke-dasharray: 4 3; } .ef-mid { stroke: var(--secondary-text-color); stroke-width: 1; }
     .ef-house .roof { fill: none; stroke: var(--divider-color); stroke-width: 2; stroke-linejoin: round; } .ef-house .walls { fill: var(--secondary-background-color, rgba(127,127,127,.08)); fill-opacity: .35; stroke: var(--divider-color); stroke-width: 2; }
     .ef-ref { fill: none; stroke-width: 3; opacity: .55; } .ef-pipe { fill: none; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; opacity: .35; }
     .ef-halo { fill: none; stroke: var(--card-background-color, #fff); stroke-width: 13; stroke-linejoin: round; }
@@ -2058,7 +2058,7 @@
   // from the same Okabe-Ito set: the cold side / outdoor air sky blue, the warm side / heat orange, sun yellow,
   // the loss through the walls blue; the heat stored in the house the graphs' measured grey
   const efCol = (th) => ({ air: PAL.plan2, heat: PAL.low, elec: th.measDark, sun: PAL.yellow, trans: PAL.plan, wind: PAL.plan2,
-    internal: PAL.other[0], other: PAL.other[0], hybrid: PAL.cap, dhw: PAL.hw, store: th.measDark, comfort: PAL.comfort });   // store: validated against the house's other arrows (dataviz validator, both modes)
+    internal: PAL.other[0], other: PAL.other[0], hybrid: PAL.cap, dhw: PAL.hw, store: th.measDark, comfort: PAL.comfort, hard: PAL.hard });   // store: validated against the house's other arrows (dataviz validator, both modes)
   const EF_KW = (v) => v == null || !Number.isFinite(+v) ? '–' : fx(v, Math.abs(v) < 9.95 ? 1 : 0) + ' kW';
   const EF_SIGNED = (v) => v == null || !Number.isFinite(+v) ? '–' : (v > 0.05 ? '+' : v < -0.05 ? '−' : '') + fx(Math.abs(v), 1) + ' kW';
   const EF_W = 26, EF_MIN = 3;                     // px of the widest arrow; the thinnest drawn
@@ -2387,15 +2387,18 @@
         arrow([U(262, 158), U(330, 118), U(446, 98)], 'wind', C.wind, hb('wind_kw'), { model: true, pill: U(318, 62), name: 'Wind', src: msrc });
         // the house as a heat store: empty at the lower hard limit, full at the upper one; the free band marked on it
         const gx = U(380, 236), gw = 30, gh = 88, gy = (lv) => gx[1] + gh * (1 - clamp(lv, 0, 1));
-        const gBand = sv('rect', { x: gx[0], width: gw, class: 'ef-band' }), gFill = sv('rect', { x: gx[0], width: gw, rx: 4, style: 'fill:' + alpha(C.store, 0.55) + ';stroke:' + C.store });
-        const gLo = sv('line', { x1: gx[0] - 4, x2: gx[0] + gw + 4, class: 'ef-mid' }), gHi = sv('line', { x1: gx[0] - 4, x2: gx[0] + gw + 4, class: 'ef-mid' });
+        // the zones as on the room's comfort graph: the hard zones (free band to hard limit) and the free band; the content a bar inside
+        const zone = (col, a) => sv('rect', { x: gx[0], width: gw, class: 'ef-zone', style: 'fill:' + alpha(col, a) });
+        const zLo = zone(C.hard, 0.18), gBand = zone(C.comfort, 0.16), zHi = zone(C.hard, 0.18);
+        const gFill = sv('rect', { x: gx[0] + 8, width: gw - 16, rx: 2, style: 'fill:' + alpha(C.store, 0.8) + ';stroke:' + C.store });
+        const gLo = sv('line', { x1: gx[0] - 4, x2: gx[0] + gw + 4, class: 'ef-zl', style: 'stroke:' + C.comfort }), gHi = sv('line', { x1: gx[0] - 4, x2: gx[0] + gw + 4, class: 'ef-zl', style: 'stroke:' + C.comfort });
         const gH = sv('text', { x: gx[0] - 6, y: gx[1] + 12, class: 'ef-lab', 'text-anchor': 'end', text: L('Stored heat') });
         const gT = sv('text', { x: gx[0] - 6, y: gx[1] + 28, class: 'ef-sub', 'text-anchor': 'end' });
-        const gauge = sv('g', { class: 'ef-part ef-gauge' }, gBand, gFill, sv('rect', { x: gx[0], y: gx[1], width: gw, height: gh, rx: 4, class: 'model' }), gLo, gHi, gH, gT);
+        const gauge = sv('g', { class: 'ef-part ef-gauge' }, zLo, gBand, zHi, gFill, sv('rect', { x: gx[0], y: gx[1], width: gw, height: gh, rx: 4, class: 'model' }), gLo, gHi, gH, gT);
         const kwh = (v) => fx(v, Math.abs(v) < 9.95 ? 1 : 0);
         P.append(tipOn(gauge, 'store', (f) => { const st = f.store, hc = f.house || {};
           return { v: st ? kwh(st.kwh) + ' of ' + kwh(st.cap) + ' kWh' : hc.stored_kwh != null ? (hc.stored_kwh >= 0 ? '+' : '−') + kwh(Math.abs(hc.stored_kwh)) + ' kWh against the comfort target' : null,
-            src: (st ? 'The house as a heat store: empty at the lower hard limit, full at the upper one; the two lines and the light band are the free band'
+            src: (st ? 'The house as a heat store: empty at the lower hard limit, full at the upper one; green the free band, the hard zones on either side up to the hard limits, as on the room\'s comfort graph'
               + (st.lo != null && st.hi != null ? ' (' + kwh(st.lo) + '–' + kwh(st.hi) + ' kWh)' : '') + '. '
               : 'The heat in the house compared with the house at the comfort target throughout. ')
               + 'The room air and furnishings (' + fx((this.data() || {}).mass_kwh_k, 1) + ' kWh/K) and the walls and floors, each at its own temperature. ' + model(f) }; }));
@@ -2405,8 +2408,8 @@
           const ok = st && st.cap > 0 && st.lo != null && st.hi != null, lo = ok ? st.lo / st.cap : 0.5, hi = ok ? st.hi / st.cap : 0.5;
           gFill.setAttribute('y', gy(Math.max(lv, 0.03)).toFixed(1)); gFill.setAttribute('height', (gh * clamp(Math.max(lv, 0.03), 0, 1)).toFixed(1));
           for (const [ln, v] of [[gLo, lo], [gHi, hi]]) { ln.setAttribute('y1', gy(v).toFixed(1)); ln.setAttribute('y2', gy(v).toFixed(1)); }
-          gHi.style.display = ok ? '' : 'none'; gBand.style.display = ok ? '' : 'none';
-          if (ok) { gBand.setAttribute('y', gy(hi).toFixed(1)); gBand.setAttribute('height', Math.max(0, gy(lo) - gy(hi)).toFixed(1)); }
+          for (const z of [gHi, zLo, gBand, zHi]) z.style.display = ok ? '' : 'none';
+          if (ok) for (const [z, a, b] of [[zHi, 1, hi], [gBand, hi, lo], [zLo, lo, 0]]) { z.setAttribute('y', gy(a).toFixed(1)); z.setAttribute('height', Math.max(0, gy(b) - gy(a)).toFixed(1)); }
           gT.textContent = st ? kwh(st.kwh) + ' / ' + kwh(st.cap) + ' kWh' : s == null ? '' : (s >= 0 ? '+' : '−') + kwh(Math.abs(s)) + ' kWh ' + L('vs target');
  });
         arrow([U(246, 224), U(246, 300), U(378, 300)], 'store', C.store, hb('stored_kw'), { model: true, pill: U(258, 308), name: 'Store',
