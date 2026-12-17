@@ -14,7 +14,7 @@ from __future__ import annotations
 import logging
 import time
 
-from ..models.energy_balance import IN_KEYS, OUT_KEYS, hardware, house_balance, mean_rows
+from ..models.energy_balance import IN_KEYS, OUT_KEYS, hardware, house_balance, mean_rows, store_levels
 from ..models.house_model import local_air, local_hour, mass_rows, outlet_rise, smooth_irr, smooth_irr_rows
 from ..models.rounding import rnd
 
@@ -40,9 +40,24 @@ def _r(v, kind):
     return None if v is None else rnd(v, kind)
 
 
-def measured_frames(p, rows: list[dict], target: float | None, is_fitted: bool, hours: int = PAST_H) -> list[dict]:
+def _band(settings: dict | None, ts: float) -> tuple | None:
+    """(free min, reference, free max, hard min, hard max) at this time (plan.inputs.band_at, local time)."""
+    if not settings or settings.get("target_temp") is None:
+        return None
+    from datetime import datetime
+    from ..const import PERIODS
+    from ..plan.inputs import band_at
+    try:
+        return band_at(datetime.fromtimestamp(ts).astimezone(), settings, PERIODS)
+    except Exception:  # noqa: BLE001 - the store without its limits
+        return None
+
+
+def measured_frames(p, rows: list[dict], target: float | None, is_fitted: bool, hours: int = PAST_H,
+                    settings: dict | None = None) -> list[dict]:
     """The last `hours` hourly rows as frames. Row keys: ts (start), room, out, wind, irr (weather_history.apply),
-    q (heat into the water, all), q_house (into the house), pel, f, flow, inlet, lpm, boiler."""
+    q (heat into the water, all), q_house (into the house), pel, f, flow, inlet, lpm, boiler. settings: for the
+    comfort band and the hard limits of each hour (the store)."""
     rows = sorted(rows, key=lambda r: r["ts"])
     slow = smooth_irr_rows(rows)
     mass = mass_rows(rows)
@@ -68,6 +83,11 @@ def measured_frames(p, rows: list[dict], target: float | None, is_fitted: bool, 
                                         irr_slow=slow[i], hour=local_hour(r["ts"] + 1800),
                                         q_emit=q_house if q_house is not None else 0.0, q_boiler=r.get("boiler") or 0.0,
                                         room_change_kh=ch, t_mass=mass[i], target=target)
+        b = _band(settings, r["ts"] + 3600)
+        if b:
+            fr["tmin"], fr["tmax"] = _r(b[0], "temperature"), _r(b[2], "temperature")
+            if fr["house"]:
+                fr["store"] = store_levels(p, fr["house"].get("stored_kwh"), target, b[0], b[2], b[3], b[4])
         out.append(fr)
     return out[-hours:]
 
@@ -96,7 +116,8 @@ def plan_frames(p, steps: list[dict], room0: float | None, irr_slow0: tuple | No
                "q": q, "pel": s.get("p_el"), "hz": s.get("hz"), "flow": s.get("flow") if q > 0 else None,
                "ret": (s["flow"] - 2 * outlet_rise(p, q)) if q > 0 and s.get("flow") is not None else None,
                "lpm": s.get("pump_lpm_plan") if q > 0 else None, "boiler": s.get("q_boiler") or 0.0,
-               "other": s.get("q_other") or 0.0, "target": s.get("target"), "tmin": s.get("tmin"), "tmax": s.get("tmax")}
+               "other": s.get("q_other") or 0.0, "target": s.get("target"), "tmin": s.get("tmin"), "tmax": s.get("tmax"),
+               "hmin": s.get("hmin"), "hmax": s.get("hmax")}
         if is_fitted and rec["t_out"] is not None:
             rec["house"] = house_balance(p, room=rec["room"], t_out=rec["t_out"], wind=rec["wind"], irr=rec["irr"],
                                          irr_slow=fs, hour=local_hour(s["ts"] + dt / 2), q_emit=q,
@@ -129,6 +150,8 @@ def plan_frames(p, steps: list[dict], room0: float | None, irr_slow0: tuple | No
             if "stored_air_kw" in hb:
                 hb["stored_mass_kw"] = rnd(hb["stored_kw"] - hb["stored_air_kw"], "power_kw")
             fr["house"] = hb
+            e = g[-1]                                          # the store at the hour's end, as stored_kwh
+            fr["store"] = store_levels(p, hb["stored_kwh"], e["target"], e["tmin"], e["tmax"], e["hmin"], e["hmax"])
         out.append(fr)
     return out
 
@@ -165,6 +188,9 @@ def now_frame(coord, p, is_fitted: bool, now: float | None = None) -> dict:
                                     irr_slow=irs[1] if irs else None, hour=local_hour(now), q_emit=q_emit,
                                     q_boiler=0.0, q_other=oh or 0.0, t_mass=tm[1] if tm else None, target=fr["target"])
         fr["emit_from"] = "radiators" if radiators is not None else "house heat power"
+        b = _band(coord.settings, now)
+        if b:
+            fr["store"] = store_levels(p, fr["house"].get("stored_kwh"), fr["target"], b[0], b[2], b[3], b[4])
     return fr
 
 
@@ -217,7 +243,7 @@ async def async_energy_flow(hass, entry, ents: dict | None = None, now: float | 
     if past is None:
         try:
             rows = await _past_rows(hass, coord, ents or {})
-            past = measured_frames(p, [r for r in rows if r["ts"] < now], target, is_fitted)
+            past = measured_frames(p, [r for r in rows if r["ts"] < now], target, is_fitted, settings=st)
         except Exception as err:  # noqa: BLE001 - the plan and now still show
             _LOGGER.debug("energy flow: the measured hours not read: %s", err)
             past = []

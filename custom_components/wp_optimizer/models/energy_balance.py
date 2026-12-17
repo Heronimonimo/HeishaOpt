@@ -11,6 +11,9 @@ it also holds what the model does not explain). `stored_kwh` is the heat in the 
 C·(T − target) + Cm·(T_mass − target). Every term is rounded first and `stored` is the sum of the rounded terms, so the
 balance closes exactly as shown: in = out + stored.
 
+The house as a heat store (`store_levels`): empty at the lower hard limit, full at the upper one, with the free band
+in between, all in kWh of the whole house (C + Cm) at one temperature; the content is `stored_kwh` on that scale.
+
 The heat pump side of a period (`hardware`): air = heat − electricity (the energy taken from the outdoor air), COP =
 heat ÷ electricity; from measured (corrected) or planned heat and electricity, never a model of its own."""
 from __future__ import annotations
@@ -25,6 +28,19 @@ OUT_KEYS = ("trans_kw", "wind_kw")                                       # heat 
 def mass_capacity(p: Params) -> float:
     """kWh/K of the walls and floors (the building-mass node): Hm × its time constant; 0 for a one-node house."""
     return max(0.0, p.mass_coupling) * MASS_TAU_H
+
+
+def store_levels(p: Params, stored_kwh: float | None, target: float | None, tmin: float | None, tmax: float | None,
+                 hmin: float | None, hmax: float | None) -> dict | None:
+    """The house as a heat store, kWh from the lower hard limit: {kwh (content), cap (at the upper hard limit), lo, hi
+    (the free band's edges)}. stored_kwh is relative to `target` (house_balance). None without the limits."""
+    if stored_kwh is None or target is None or hmin is None or hmax is None or hmax <= hmin:
+        return None
+    c = p.thermal_mass + mass_capacity(p)
+    if c <= 0:
+        return None
+    at = lambda t: None if t is None else rnd(c * (t - hmin), "energy_kwh")
+    return {"kwh": rnd(stored_kwh + c * (target - hmin), "energy_kwh"), "cap": at(hmax), "lo": at(tmin), "hi": at(tmax)}
 
 
 def house_balance(p: Params, *, room: float, t_out: float, wind: float | None, irr: float | None,

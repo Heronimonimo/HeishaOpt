@@ -167,21 +167,25 @@ The first card on the panel's *Now & plan* tab is a schematic of where the heat 
 - **Outdoors:** the outdoor air, wind and sun (Open-Meteo, the air shifted to the unit like *Outdoor air at the unit*).
 - **Heat pump:** the energy from the outdoor air (heat − electricity), the electricity and the heat into the water, as
   arrows whose widths add up (air + electricity = heat), with the compressor frequency, the COP and, when HeishaMon has
-  them, the fan speed, the hot gas and the evaporator outlet.
+  them, the fan speed, the hot gas, the evaporator outlet and the outdoor pipe (the temperature the unit starts and
+  ends a defrost by).
 - **Water loop:** flow and return (coloured from cold to warm), the spread and the flow rate (the dots move faster with
-  more flow); a heat meter's readings when you have one; the hot-water tank on its three-way valve when the unit heats
-  one; the second heat source when a hybrid is set up.
+  more flow); a heat meter's readings when you have one; the hot-water tank on its three-way valve when DHW is
+  installed (HeishaMon's *DHW installed*); the second heat source when a hybrid is set up.
 - **House:** the heat from the emitters, the sun through the windows, people and appliances (internal heat gains),
   other heat sources and the second heat source in, the loss through the walls (transmission) and the extra loss by
   the wind out, and the rest: **stored heat** taken up by, or drawn from, the room air and the walls and floors.
-  In each hour the arrows in equal the arrows out plus the stored heat. The gauge shows the stored heat compared with
-  the house at the comfort target throughout (kWh; below the middle line the house holds less heat than at the target).
+  In each hour the arrows in equal the arrows out plus the stored heat. The house is drawn as one heat store with one
+  arrow that points into it while it fills and out of it while it gives heat back. The store is empty at the lower
+  hard limit and full at the upper one; the two lines and the light band on it are the free band. Next to it: what it
+  holds (kWh, of what it holds at the upper limit) and how fast it fills or empties (kW).
   The room temperature is shown on the comfort band.
 
 All arrows are on one kW scale. Solid outlines are measured (corrected) values; **dashed outlines are estimates from
 the fitted House model** (the sun, internal heat gains, the losses and the stored heat). Before the first applied fit
 only the heat pump and the water loop are drawn, with a line saying the house's flows come after the first fit.
-Tap any part for its value, what it is and where it comes from.
+Tap any part for its value, what it is and where it comes from. A measured value opens its Home Assistant entity:
+with a mouse a click opens it, on a phone the tooltip has the link.
 
 The time strip above it picks an hour: *Now* (live), the last 24 h (measured, hourly means from the recorder) or the
 plan's next 24 h (planned; marked *PLAN*). The animation stops when the system asks for reduced motion.

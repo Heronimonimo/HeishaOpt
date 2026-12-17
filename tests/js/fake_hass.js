@@ -118,6 +118,7 @@
     'sensor.wpo_plan_cost': (t) => +planCost(t).toFixed(2), 'sensor.wpo_plan_saving': (t) => +(planCost(t) * saveFrac(t)).toFixed(2),
     'sensor.hp_three_way_valve': (t) => dhw(t) ? 'Tank' : 'Room', 'switch.hp_defrost': (t) => defrost(t) ? 'on' : 'off',
     'sensor.hp_fan1_motor_speed': (t) => running(t) ? Math.round(280 + 7 * hz(t)) : 0, 'sensor.hp_discharge_temp': (t) => running(t) ? +(flowC(t) + 12 + 0.35 * hz(t)).toFixed(1) : +(air(t) + 2).toFixed(1),
+    'binary_sensor.hp_dhw_installed': () => 'on', 'sensor.hp_outside_pipe_temp': (t) => running(t) ? +(air(t) - 6 - 0.08 * hz(t)).toFixed(1) : +air(t).toFixed(1),
     'sensor.hp_eva_outlet_temp': (t) => running(t) ? +(air(t) - 3 - 0.06 * hz(t)).toFixed(1) : +air(t).toFixed(1),
   };
   const UNITS = { 'sensor.hp_fan1_motor_speed': 'R/min', 'sensor.hp_compressor_freq': 'Hz', 'sensor.hp_s0_watt': 'W', 'sensor.nordpool_kwh': 'EUR/kWh',
@@ -255,7 +256,8 @@
   const SOURCES = { room: 'sensor.living_room_temperature', outdoor: 'sensor.hp_outside_temp',
     price: 'sensor.nordpool_kwh', heat_power: 'sensor.wpo_heat_power', elec_power: 'sensor.hp_s0_watt', outlet: 'sensor.hp_main_outlet_temp', inlet: 'sensor.hp_main_inlet_temp',
     pump_flow: 'sensor.hp_pump_flow', compressor_freq: 'sensor.hp_compressor_freq', three_way_valve: 'sensor.hp_three_way_valve', defrost: 'switch.hp_defrost',
-    outdoor_hp: 'sensor.hp_outside_temp', fan_speed: 'sensor.hp_fan1_motor_speed', discharge_temp: 'sensor.hp_discharge_temp', eva_outlet: 'sensor.hp_eva_outlet_temp' };
+    outdoor_hp: 'sensor.hp_outside_temp', fan_speed: 'sensor.hp_fan1_motor_speed', discharge_temp: 'sensor.hp_discharge_temp', eva_outlet: 'sensor.hp_eva_outlet_temp',
+    dhw_installed: 'binary_sensor.hp_dhw_installed', outdoor_pipe: 'sensor.hp_outside_pipe_temp' };
 
   // the measured saving per day (history/saving.py) for the last 60 days: a few days not compared
   function savingDays(now) {
@@ -281,6 +283,9 @@
     b.stored_kwh = +(CAP * (room - TARGET) + MASS_K * (tm - TARGET)).toFixed(4);
     return b;
   }
+  // the house as a heat store (energy_balance.store_levels): kWh from the lower hard limit, the free band on it
+  const storeOf = (b, h) => { if (!h) return null; const c = CAP + MASS_K, at = (v) => +(c * (v - b.hlo)).toFixed(3);
+    return { kwh: +(h.stored_kwh + c * (TARGET - b.hlo)).toFixed(3), cap: at(b.hhi), lo: at(b.lo), hi: at(b.hi) }; };
   function energyFlow(now, fitted) {
     const frames = [], h0 = Math.floor(now / H) * H, n = H / DT, iso = (t) => new Date(t * 1000).toISOString();
     for (let k = -24; k < 24; k++) {
@@ -290,15 +295,17 @@
       q /= n; qw /= n; el /= n; rm /= n;
       const heat = q + qw, on = heat > 0.05 && el > 0.02, b = bounds(m);
       frames.push({ ts: iso(t), kind: plan ? 'plan' : 'measured', hours: plan ? 1 : undefined, t_out: +out(m).toFixed(2), t_air: +air(m).toFixed(2), wind: +wind(m).toFixed(1), irr: Math.round(irr(m)),
-        room: +rm.toFixed(2), target: TARGET, tmin: plan ? +b.lo.toFixed(2) : undefined, tmax: plan ? b.hi : undefined,
+        room: +rm.toFixed(2), target: TARGET, tmin: +b.lo.toFixed(2), tmax: b.hi,
         heat_kw: r3(heat), elec_kw: r3(el), air_kw: on ? r3(heat - el) : null, cop: on ? +(heat / el).toFixed(2) : null, house_kw: r3(q), dhw_kw: plan ? null : r3(qw),
         hz: +(hzs / n).toFixed(1), flow: +(fl / n).toFixed(2), ret: +(rt / n).toFixed(2), lpm: +(lp / n).toFixed(2), boiler_kw: 0,
         house: fitted ? houseBal(rm, out(m), wind(m), irr(m), q, roomSim(t + H) - roomSim(t), TM[ix(m)]) : null });
+      frames[frames.length - 1].store = storeOf(b, frames[frames.length - 1].house);
     }
     const rq = dhw(now) ? 0 : EU * Math.pow(Math.max(0, (flowC(now) + retC(now)) / 2 - roomSim(now)), EN), bn = bounds(now);
+    const hNow = fitted ? houseBal(roomSim(now), out(now), wind(now), irr(now), rq, null, TM[ix(now)]) : null;
     return { fitted, meter: false, hybrid: false, hybrid_source: null, mass_kwh_k: CAP, frames,
       now: { ts: iso(now), kind: 'now', t_out: +out(now).toFixed(2), wind: +wind(now).toFixed(1), irr: Math.round(irr(now)), target: TARGET, tmin: +bn.lo.toFixed(2), tmax: bn.hi, room: +roomEst(now).toFixed(2),
-        radiators_kw: r3(rq), house_kw: r3(SIM.qh[ix(now)]), dhw_kw: r3(SIM.qw[ix(now)]), emit_from: 'radiators', house: fitted ? houseBal(roomSim(now), out(now), wind(now), irr(now), rq, null, TM[ix(now)]) : null } };
+        radiators_kw: r3(rq), house_kw: r3(SIM.qh[ix(now)]), dhw_kw: r3(SIM.qw[ix(now)]), emit_from: 'radiators', house: hNow, store: storeOf(bn, hNow) } };
   }
   function sample(eid, t) { const f = FN[eid]; if (!f) return null; const v = f(t); return typeof v === 'number' ? +v.toFixed(3) : v; }
   function makeFakeHass(opts = {}) {

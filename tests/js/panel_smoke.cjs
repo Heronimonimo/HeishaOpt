@@ -121,6 +121,22 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   check(!!efc.querySelector('.ef-pill.model') && !!efc.querySelector('.ef-box:not(.model)'), 'energy flows: model estimates dashed, measured values solid');
   efc.querySelector('.ef-ctl button').click(); await sleep(20);
   check(ef.selTs === null && /live/.test(efc.querySelector('.ef-when').textContent), 'energy flows: Now goes back to the live values');
+  // the store: one store (from the lower to the upper hard limit, the free band on it) and one arrow without a pill
+  check(fr0.filter((f) => f.house).every((f) => f.store && f.store.cap > 0 && f.store.lo < f.store.hi && f.store.hi <= f.store.cap) && !efc.querySelector('.ef-k-store .ef-pill')
+    && /Stored heat/.test(efText()) && /\d \/ \d[\d.,]* kWh/.test(efText()), 'energy flows: the store from the hard limits with the free band, its value on the store, not on the arrow');
+  // the outdoor pipe (defrost), live only
+  check(!!efc.querySelector('.ef-k-pipe') && /Outdoor pipe/.test(efText()), 'energy flows: the outdoor pipe temperature');
+  // a value opens its entity: the link in the tooltip (touch), a hass-more-info event
+  let opened = null; p.addEventListener('hass-more-info', (e) => { opened = e.detail.entityId; });
+  efc.querySelector('.ef-b.ef-k-flow').dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true }));
+  const lnk = root.querySelector('.tipbox a.tip-open'); if (lnk) lnk.dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true }));
+  check(!!lnk && !!opened && /temp/.test(opened) && !root.querySelector('.tipbox').classList.contains('open'), 'energy flows: a value opens its entity (' + opened + ')');
+  // the hot-water tank only with DHW installed
+  check(!!efc.querySelector('.ef-tank'), 'energy flows: the hot-water tank with DHW installed');
+  const dI = 'binary_sensor.hp_dhw_installed', hs0 = p.hass;
+  p.hass = Object.assign({}, hs0, { states: Object.assign({}, hs0.states, { [dI]: Object.assign({}, hs0.states[dI], { state: 'off' }) }) }); ef.update(); await sleep(50);
+  check(!p.$pages.now.querySelector('.ef-card .ef-tank') && !p.$pages.now.querySelector('.ef-card .ef-branch'), 'energy flows: no hot-water tank when DHW is not installed');
+  p.hass = hs0; ef.update(); await sleep(50);
   const dark0 = p.theme.dark;
   tb.click(); await sleep(50);
   const efc1 = p.$pages.now.querySelector('.ef-card');
