@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2026.12.0b4] - 2026-12-17
+
+The H generation monobloc 5, 7 and 9 kW in shadow mode, and *Share frequency data* for every Model. Updating from 2026.12.0b3 needs no other steps; the new maps download by themselves, and after updating reload the panel (Ctrl+F5) once.
+
 ### Added
 
 - **H generation monobloc 5, 7 and 9 kW** (WH-MDC05/07/09H3E5): supported in shadow mode. No Heat Pump KEYMARK certificate ever listed them, so their unit maps are fitted on the tested EN 14511 points of Panasonic's catalogue (in the BAFA list) and the Panasonic tables, with the H generation's 12 W standby as a low-confidence stand-in (ADR-0010 amendment). Their maximum frequency is fitted, the minimum from forum reports; frequency reports from owners make them steerable.
@@ -13,8 +17,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Fixed
 
-- **Share frequency data** opened an empty form for a Steerable Model (the J monobloc and the L): HeishaOpt now reads the history and fills in the report for every Model, so owners of a Steerable Model can check its verified limits. Until the report is ready, *Contribute* says why (sensors missing, reading the history, not enough running hours yet). The *Frequency report* form explains the panel button and what happens after a report (ADR-0011)
-
+- **Share frequency data** opened an empty form for a Steerable Model (the J monobloc and the L): HeishaOpt now reads the history and fills in the report for every Model, so owners of a Steerable Model can check its verified limits. Until the report is ready, *Contribute* says why (sensors missing, reading the history, not enough running hours yet). The *Frequency report* form explains the panel button and what happens after a report (ADR-0011).
 - **Panel translations:** the last English labels in Dutch and German: *DHW* on the tank, *now* in the graphs, the flow-return *spread*, the *PLAN* stamp, *VAT* in the settings and the defrost tooltip.
 
 ## [2026.12.0b3] - 2026-12-17
