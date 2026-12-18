@@ -44,7 +44,7 @@ B = {"J": "r0_j", "L": "r0_l", "JS": "r0_fitmax", "JS5": "r0_fitmax", "K": "r0_f
 for s in r0["sets"]:
     study = R.read(os.path.join(R.ROUNDS, s["round"] + ".yaml"))
     job = next(j for j in study["jobs"] if j["name"] == f"{s['round']}-{s['series']}")
-    got = norm(RC.flags(B.get(s["series"], "r0_keymark"), s["series"], doc))
+    got = norm(RC.flags(B.get(s["series"], "r0_keymark"), s["series"], doc, verified=lambda c: False))   # as at R0: no split maximum verified yet
     want = norm(job["flags"])
     assert got == want, (s["series"], {k: (got.get(k), want.get(k)) for k in set(got) | set(want) if got.get(k) != want.get(k)})
     with open(os.path.join(CUR.ROUNDS, "R0", s["params"]), encoding="utf-8") as f:
@@ -54,7 +54,8 @@ for s in r0["sets"]:
 a_j, a_l = norm(RC.flags("shared", "J", doc)), norm(RC.flags("shared", "L", doc))
 assert a_j["--fix"] == {"fw": 3.0, "d": 0.2045} and a_l["--fix"] == {"fw": 3.0, "d": 0.23}
 assert a_j["--free"] == {"ks", "r0", "kw", "t0"} and a_j["--pin-max"] == "below" and "--fit-max-models" not in a_j  # J verified
-assert norm(RC.flags("shared", "K", doc))["--fit-max-models"] == {"UDZ07KE5", "UDZ05KE5", "UDZ09KE5"}
+assert norm(RC.flags("shared", "K", doc))["--fit-max-models"] == {"UDZ07KE5", "UDZ09KE5"}   # the K 5 kW verified (18 Dec 2026)
+assert norm(RC.flags("shared", "K", doc, verified=lambda c: False))["--fit-max-models"] == {"UDZ07KE5", "UDZ05KE5", "UDZ09KE5"}
 assert RC.resolve("shared", "L", doc)["applied"][0]["hardware"]
 assert RC.resolve("shared", "J", doc)["applied"] == []
 

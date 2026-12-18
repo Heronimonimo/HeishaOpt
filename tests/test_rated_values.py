@@ -17,7 +17,7 @@ from tools.modelbuild.unit_pages import data as D        # noqa: E402
 FROZEN = {
     'MDC07J3E5': ('J', 7.0, {35: (7.0, 1.47), 55: (7.0, 2.48)}, 51, [(7.0, 35.0), (7.0, 55.0)], 0, (30.214286, 27.714286)),
     'WDG07LE5': ('L', 7.0, None, 60, [(7.0, 35.0), (7.0, 55.0)], 0, (29.571429, 27.285714)),
-    'UDZ05KE5': ('K', 5.0, None, 46, [(7.0, 35.0), (7.0, 55.0)], 9, (29.59, 27.36)),
+    'UDZ05KE5': ('K', 5.0, None, 46, [(7.0, 35.0), (7.0, 55.0)], 1, (29.59, 27.36)),   # 9 pinned until its maximum was verified (18 Dec 2026)
 }
 
 for code, (series, nominal, rated, n, cells, pinned, trets) in FROZEN.items():

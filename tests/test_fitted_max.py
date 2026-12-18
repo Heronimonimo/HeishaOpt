@@ -22,7 +22,8 @@ from tools.modelbuild.cycle_model import model as M
 assert M.known_cold_steps("UD09JE5") == [(-11.0, 95.0)] and M.known_cold_steps("UD07JE5") == [(-11.0, 86.0)]
 assert M.step_cap({"steps": [(-11.0, 95.0)], "ta": -15.0}) == 95.0 and M.step_cap({"steps": [(-11.0, 95.0)], "ta": -7.0}) is None
 assert M.step_cap({"steps": [(-11.0, 68.5), (None, 33.5)], "ta": 12.0}) == 33.5 and M.step_cap({"ta": 0.0}) is None
-assert F.model_cap("UD09JE5") == 95.0 and F.model_cap("MDC05J3E5") == 33.5     # the J: its verified steps
+assert F.model_cap("UD09JE5") == 95.0 and F.model_cap("MDC05J3E5") == 68.5     # the J: its verified cold-band steps
+assert F.model_cap("UDZ05KE5") == 69.5 and F.known_cap([{"up_to_c": -4, "max_hz": 60.0}]) is None   # a warmer step: no cap
 fitted = [{"up_to_c": -11, "max_hz": 86.0, "source": "an owner"},
           {"up_to_c": None, "max_hz": 63.5, "source": LIM.FIT_TAG + "round X, set x)"}]
 assert F.known_cap(fitted) == 86.0 and F.known_cap(fitted[1:]) is None

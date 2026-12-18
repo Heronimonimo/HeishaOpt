@@ -4,8 +4,8 @@
 
 Every heat pump Model HeishaMon supports (43), one row per outdoor / monobloc unit, in three tiers:
 
-- **Steers** (7): Models with verified frequency limits (Steerable): MDC05H3E5, MDC05J3E5, MDC07J3E5, MDC09J3E5, WDG05LE5, WDG07LE5, WDG09LE5.
-- **Plans, doesn't steer yet** (28): Models with a unit map but no verified limits (Supported, shadow mode): MDC07H3E5, MDC09H3E5, UD12HE5, UD12HE8, UQ09HE8, UQ12HE8, UQ16HE8, UX09HE5, UX09HE8, MXC12H9E8, UX12HE5, UX12HE8, UX16HE8, UD03JE5, UD05JE5, UD07JE5, UD09JE5, MXC09J3E5, MXC09J3E8, MXC12J6E5, MXC12J9E8, MXC16J9E8, UDZ05KE5, UDZ07KE5, UDZ09KE5, UXZ09KE8, UXZ12KE5, UXZ12KE8. Steering needs verified limits: a [frequency report](https://github.com/Heronimonimo/HeishaOpt/issues/new?template=frequency_report.yml) from the panel helps verify them.
+- **Steers** (8): Models with verified frequency limits (Steerable): MDC05H3E5, MDC05J3E5, MDC07J3E5, MDC09J3E5, UDZ05KE5, WDG05LE5, WDG07LE5, WDG09LE5.
+- **Plans, doesn't steer yet** (27): Models with a unit map but no verified limits (Supported, shadow mode): MDC07H3E5, MDC09H3E5, UD12HE5, UD12HE8, UQ09HE8, UQ12HE8, UQ16HE8, UX09HE5, UX09HE8, MXC12H9E8, UX12HE5, UX12HE8, UX16HE8, UD03JE5, UD05JE5, UD07JE5, UD09JE5, MXC09J3E5, MXC09J3E8, MXC12J6E5, MXC12J9E8, MXC16J9E8, UDZ07KE5, UDZ09KE5, UXZ09KE8, UXZ12KE5, UXZ12KE8. Steering needs verified limits: a [frequency report](https://github.com/Heronimonimo/HeishaOpt/issues/new?template=frequency_report.yml) from the panel helps verify them.
 - **Other Models** (8): no unit map yet, so HeishaOpt installs but makes no plan; [help add yours](model-reports.md).
 
 Each Model with a Model file links to its page: its state, frequency limits, unit map and fit ([Unit maps per Model](models/index.md)).
@@ -24,6 +24,7 @@ Each Model with a Model file links to its page: its state, frequency limits, uni
 | [MDC05J3E5](models/MDC05J3E5.md) | J | 5 | monobloc | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ |
 | [MDC07J3E5](models/MDC07J3E5.md) | J | 7 | monobloc | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — |
 | [MDC09J3E5](models/MDC09J3E5.md) | J | 9 | monobloc | ✅ | ✅ | ✅ | ✅ | ✅ | — | — |
+| [UDZ05KE5](models/UDZ05KE5.md) | K | 5 | split | ✅ | ✅ | ✅ | ✅ | ✅ | — | — |
 | [WDG05LE5](models/WDG05LE5.md) | L | 5 | hydro split (all-in-one indoor) | ✅ | ✅ | ✅ | ✅ | ✅ | — | — |
 | [WDG07LE5](models/WDG07LE5.md) | L | 7 | hydro split (all-in-one indoor) | ✅ | ✅ | ✅ | ✅ | ✅ | — | — |
 | [WDG09LE5](models/WDG09LE5.md) | L | 9 | hydro split | ✅ | ✅ | ✅ | ✅ | ✅ | — | — |
@@ -49,7 +50,6 @@ Each Model with a Model file links to its page: its state, frequency limits, uni
 | [MXC12J6E5](models/MXC12J6E5.md) | J (T-CAP) | 12 | monobloc | ✅ | — | ✅ | ✅ | ✅ | — | — |
 | [MXC12J9E8](models/MXC12J9E8.md) | J (T-CAP) | 12 | monobloc | ✅ | — | ✅ | ✅ | ✅ | — | — |
 | [MXC16J9E8](models/MXC16J9E8.md) | J (T-CAP) | 16 | monobloc | ✅ | — | ✅ | ✅ | ✅ | — | — |
-| [UDZ05KE5](models/UDZ05KE5.md) | K | 5 | split | ✅ | — | ✅ | ✅ | ✅ | — | — |
 | [UDZ07KE5](models/UDZ07KE5.md) | K | 7 | split (all-in-one indoor) | ✅ | — | ✅ | ✅ | ✅ | — | — |
 | [UDZ09KE5](models/UDZ09KE5.md) | K | 9 | split (all-in-one indoor) | ✅ | — | ✅ | ✅ | ✅ | — | — |
 | [UXZ09KE8](models/UXZ09KE8.md) | K (T-CAP) | 9 | split | ✅ | — | ✅ | ✅ | ✅ | — | — |

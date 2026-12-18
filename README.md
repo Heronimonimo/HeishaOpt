@@ -14,8 +14,8 @@ HeishaOpt is free and stays free. If it saves you money, you can buy me a coffee
 > **Beta out now: [2026.12.0b12](https://github.com/Heronimonimo/HeishaOpt/releases/tag/v2026.12.0b12)**: pounds and Octopus Energy prices for UK users, heat pumps that HeishaMon does not list yet recognised by themselves, planned hot-water tank runs (opt-in *Plan hot water*), maps for 39 Models and the panel in Dutch and German. In HACS, turn on beta versions for HeishaOpt. Take a Home Assistant backup before updating.
 
 **Works with** (by Model, the outdoor or monobloc unit; [all Models](https://heronimonimo.github.io/HeishaOpt/supported-models/)):
-- **Steers:** Aquarea J monobloc WH-MDC05/07/09J3E5, H monobloc WH-MDC05H3E5, L Series WH-WDG05/07/09LE5.
-- **Plans, doesn't steer yet:** H monobloc WH-MDC07/09H3E5; T-CAP J WH-MXC09J3E5, WH-MXC09J3E8, WH-MXC12J6E5, WH-MXC12/16J9E8; T-CAP H WH-MXC09H3E8, WH-MXC12H9E8; split J WH-UD03/05/07/09JE5; split H WH-UD12/16HE5, WH-UD12HE8; split K WH-UDZ03/05/07/09KE5; T-CAP split H WH-UX09/12HE5, WH-UX09/12/16HE8, WH-UQ09/12/16HE8; T-CAP split K WH-UXZ09/12KE5, WH-UXZ09/12KE8. HeishaOpt plans for these and shows what it would do (`shadow`); steering needs verified frequency limits. [Help by sending a frequency report](https://heronimonimo.github.io/HeishaOpt/model-reports/).
+- **Steers:** Aquarea J monobloc WH-MDC05/07/09J3E5, H monobloc WH-MDC05H3E5, K 5 kW WH-UDZ05KE5, L Series WH-WDG05/07/09LE5.
+- **Plans, doesn't steer yet:** H monobloc WH-MDC07/09H3E5; T-CAP J WH-MXC09J3E5, WH-MXC09J3E8, WH-MXC12J6E5, WH-MXC12/16J9E8; T-CAP H WH-MXC09H3E8, WH-MXC12H9E8; split J WH-UD03/05/07/09JE5; split H WH-UD12/16HE5, WH-UD12HE8; K WH-UDZ03/07/09KE5; T-CAP split H WH-UX09/12HE5, WH-UX09/12/16HE8, WH-UQ09/12/16HE8; T-CAP split K WH-UXZ09/12KE5, WH-UXZ09/12KE8. HeishaOpt plans for these and shows what it would do (`shadow`); steering needs verified frequency limits. [Help by sending a frequency report](https://heronimonimo.github.io/HeishaOpt/model-reports/).
 - **Other Models:** no unit map yet, so HeishaOpt installs but makes no plan; [help add yours](https://heronimonimo.github.io/HeishaOpt/model-reports/).
 
 <p>

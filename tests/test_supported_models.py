@@ -22,7 +22,7 @@ for r in rows:                                           # a Model HeishaOpt sup
     assert not r['marks'][0] or r['marks'][4], r['code']
 # Steerable (ADR-0011): the manifest's state; today the J monobloc, the L (verified 16 Dec 2026) and the 5H (18 Dec 2026); listed first
 steer = {e['code'] for e in man['maps'] if e.get('state') == 'steerable'}
-assert steer == {'MDC05J3E5', 'MDC07J3E5', 'MDC09J3E5', 'WDG05LE5', 'WDG07LE5', 'WDG09LE5', 'MDC05H3E5'}, steer
+assert steer == {'MDC05J3E5', 'MDC07J3E5', 'MDC09J3E5', 'WDG05LE5', 'WDG07LE5', 'WDG09LE5', 'MDC05H3E5', 'UDZ05KE5'}, steer
 assert [r['code'] for r in rows if r['marks'][1]] == [r['code'] for r in rows[:len(steer)]]
 from tools.modelbuild import limits as LIM                # the manifest's state is what the limits give
 for e in man['maps']:

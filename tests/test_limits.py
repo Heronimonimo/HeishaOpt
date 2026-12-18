@@ -44,11 +44,11 @@ k3 = LIM.resolve("UDZ03KE5")                                   # fitted in a stu
 assert all(r["origin"]["max_hz"]["origin"] == "proposal" for r in k3["rows"])
 tck = LIM.resolve("UXZ09KE5")                                  # T-CAP K: the fit does not identify the maximum
 assert LIM.has_maximum(tck) and all(r["origin"]["max_hz"]["origin"] == "proposal" for r in tck["rows"] if r["max_hz"])
-assert at(LIM.resolve("UDZ05KE5", fitted={"c": 70.0, "m": 60.0, "w": 50.0}), 7)["max_hz"] == 50.0   # a round being built
-u5 = LIM.resolve("UDZ05KE5")                                   # verified in part (#21): the rest stays proposed / fitted
-assert at(u5, 2)["max_hz"] == 53.5 and at(u5, 2)["origin"]["max_hz"]["origin"] == "verified"
-assert at(u5, -7)["origin"]["max_hz"]["origin"] == "fitted" and at(u5, 7)["origin"]["min_hz"]["origin"] == "verified"
-assert LIM.state(u5, has_map=True) != LIM.STEERABLE
+assert at(LIM.resolve("UDZ07KE5", fitted={"c": 70.0, "m": 60.0, "w": 50.0}), 7)["max_hz"] == 50.0   # a round being built
+u5 = LIM.resolve("UDZ05KE5")              # Steerable (18 Dec 2026): #21 and Panasonic's step points (-11, -4, +4 C)
+assert [at(u5, t)["max_hz"] for t in (-20, -10, -7, -2, 2, 7, 20)] == [69.5, 63.5, 63.5, 53.5, 53.5, 44.5, 44.5]
+assert at(u5, -7)["origin"]["max_hz"]["origin"] == "verified" and [s["up_to_c"] for s in u5["max_steps"]] == [-11, -4, 4, None]
+assert LIM.state(u5, has_map=True) == LIM.STEERABLE
 
 # what the fit reads: verified, else proposed, never fitted
 assert [r["max_hz"] for r in LIM.inputs("UD07JE5")["frequency_limits"]][2] == 63.5      # the Proposal's (UB1) value
