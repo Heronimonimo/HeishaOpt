@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Fixed
+
+- **Status messages in English in the Dutch and German panel:** the *Sensor health* chip and its warning (*no plan*, *plan stale or missing: …*, *no price list found in the attributes of …*, start-up, weather and Model messages) are now translated; names, times and numbers in them stay as they are. A message the panel does not know yet stays English. The plan note for a two-rate tariff now reads *tariff with two rates*.
+
 ## [2026.12.0b9] - 2026-12-18
 
 Zonneplan prices work, the device page shows the HeishaOpt version, and with *Night reduction* at 0 the day and night times are hidden. Updating from 2026.12.0b8 needs no other steps; after updating reload the panel (Ctrl+F5) once.

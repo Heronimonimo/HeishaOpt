@@ -34,6 +34,58 @@
     return t == null || t === '' ? s : m[1] + t + m[3];
   };
   const L = (t, p) => typeof t === 'function' ? L(p ? t(p) : '') : typeof t === 'string' ? T(t).split('{src}').join(T(SRC.name)) : t;
+  // the integration's status messages (sensor.wpo_health's state and *reduced*, the plan status: coordinator.py,
+  // plan/replan.py, plan/forecast.py, history/fit_run.py) come in English with names, times and numbers in them. They
+  // are translated here: a fixed text through T, the others by pattern (the template's @1, @2 take the parts, which
+  // are translated in turn). An unknown message stays English. Keep in step with the Python texts.
+  const MSG_FIXED = ['not run yet', 'mode is off', 'no plan', 'defrost state unknown: water target left unchanged',
+    'compressor running judged from heat output', 'house heat power unavailable: HeishaMon heat sensor used',
+    'heat output unavailable: bias correction pauses', 'power consumption unavailable: measured COP pauses',
+    'no weather forecast and no outdoor reading', 'no price sensor (dynamic tariff): set one, or a fixed or two-rate tariff',
+    'no steps (prices or weather missing)', 'start-up: fitting the models (1-3 min), then the first plan',
+    'start-up: fitting the models (1-3 min), then the first new plan', 'start-up: computing the first plan (2-5 min)',
+    'no outdoor temperature: Open-Meteo unreachable and the heat pump\'s outdoor sensor unavailable',
+    'no outdoor temperature: set the home location in Home Assistant and the heat pump\'s outdoor sensor unavailable',
+    'no weather forecast (current values held)', 'fixed tariff', 'tariff with two rates', 'price forecast unavailable',
+    'off: no Model, no plan', 'selected by hand', 'auto: no model sensor configured', 'this heat pump (model unknown)',
+    'no unit map loaded'];
+  const MSG_PAT = [
+    [/^plan stale or missing: ([\s\S]*)$/, 'plan stale or missing: @1'],
+    [/^restored plan from (\d\d:\d\d) in use; ([\s\S]*)$/, 'restored plan from @1 in use; @2'],
+    [/^restored plan from (\d\d:\d\d), in use until the first new plan$/, 'restored plan from @1, in use until the first new plan'],
+    [/^start-up: the room temperature settles \((\d+) min\), then the models are fitted and the first new plan follows$/, 'start-up: the room temperature settles (@1 min), then the models are fitted and the first new plan follows'],
+    [/^start-up: the room temperature settles \((\d+) min\), then the models are fitted and the first plan follows$/, 'start-up: the room temperature settles (@1 min), then the models are fitted and the first plan follows'],
+    [/^Open-Meteo unreachable: planning on its forecast of (.+)$/, 'Open-Meteo unreachable: planning on its forecast of @1'],
+    [/^no weather forecast: outdoor from (.+), held flat$/, 'no weather forecast: outdoor from @1, held flat'],
+    [/^no home location in Home Assistant: outdoor from (.+), held flat$/, 'no home location in Home Assistant: outdoor from @1, held flat'],
+    [/^room temperature unavailable \((.+)\)$/, 'room temperature unavailable (@1)'],
+    [/^no price list found in the attributes of (.+)$/, 'no price list found in the attributes of @1'],
+    [/^only (\d+) steps with a known price$/, 'only @1 steps with a known price'],
+    [/^not supported: ([\s\S]*)$/, 'not supported: @1'],
+    [/^the unit map of (\S+) is not loaded yet \(([\s\S]*)\)$/, 'the unit map of @1 is not loaded yet (@2)'],
+    [/^no feasible action at step (\d+)$/, 'no feasible action at step @1'],
+    [/^auto: model '(.*)' is not supported \(no unit map for it\)$/, 'auto: model \'@1\' is not supported (no unit map for it)'],
+    [/^auto: (\S+) reports (.*)$/, 'auto: @1 reports @2'],
+    [/^(\S+) is not supported \(not in the manifest\)$/, '@1 is not supported (not in the manifest)'],
+    [/^no unit map for (.+)$/, 'no unit map for @1'],
+    [/^error: ([\s\S]*)$/, 'error: @1'],
+    [/^fit: ([\s\S]*)$/, 'fit: @1'],
+  ];
+  const msgT = (m) => {
+    if (typeof m !== 'string' || !m) return m;
+    const ok = /^ok, ([\d.]+) h((?:, [\s\S]+)?)$/.exec(m);      // a plan: "ok, 48 h" and its notes
+    if (ok) return T('ok, @1 h').split('@1').join(ok[1]) + (ok[2] ? ok[2].slice(2).split(', ').map((x) => ', ' + msgT(x)).join('') : '');
+    const fh = /^([\d.]+) h on forecast prices$/.exec(m);
+    if (fh) return T('@1 h on forecast prices').split('@1').join(fh[1]);
+    for (const [re, tpl] of MSG_PAT) {
+      const x = re.exec(m);
+      if (x) return T(tpl).replace(/@(\d)/g, (_, i) => msgT(x[+i]));
+    }
+    return T(m);
+  };
+  // sensor.wpo_health's state: ok / degraded / no plan
+  const HEALTH_TXT = { ok: 'OK', degraded: 'Reduced', 'no plan': 'No plan' };
+  const healthT = (v) => T(HEALTH_TXT[v] || v);
   // the local air shift (model.local_air, from panel_data): the forecast of the air at the outdoor unit = the
   // Open-Meteo forecast + this; null: not known or no *Outdoor air at the unit* sensor (Open-Meteo's forecast then)
   const AIR = { p: null };
@@ -1092,7 +1144,7 @@
       chips.push(mk('mdi:chart-bell-curve', T('Fit ') + (fa ? when(fa) : '–'), this.E('fit_status'), fitOld ? 'bad' : '', T('Last House model fit') + (fitOld ? T(': more than 8 days ago (red)') : '')));
       chips.push(mk('mdi:calendar-clock', T('Plan ') + (pa ? when(pa) : '–'), this.E('plan_status'), planOld ? 'bad' : '', T('Last plan') + (planOld ? T(': older than 30 minutes (red)') : '')));
       // Sensor health and Steering lead the one chip row (below the title, above the tabs); the Mode stays in the bar
-      const b = (key, icon, name, bad) => { const eid = this.E(key), s = this.st(eid); return s ? mk(icon, s.state, eid, bad(s.state) ? 'bad' : '', name + ': ' + s.state) : null; };
+      const b = (key, icon, name, bad) => { const eid = this.E(key), s = this.st(eid), v = s && (key === 'health' ? healthT(s.state) : s.state); return s ? mk(icon, v, eid, bad(s.state) ? 'bad' : '', T(name) + ': ' + v) : null; };
       const lead = [b('health', 'mdi:heart-pulse', 'Sensor health', (v) => v !== 'ok'), b('steering', 'mdi:steering', 'Steering', (v) => v === 'paused')].filter(Boolean);
       this.$status.replaceChildren(h('div', { class: 'chips' }, lead, chips));
       const ms = this.st(this.Ed('mode', 'select'));
@@ -1135,7 +1187,7 @@
         if (active) out.push(['error', T('**Heat pump error ') + (a.code || er.state) + '**' + (a.meaning ? ': ' + a.meaning : '') + (first ? T(' · first seen ') + tf(first, 'dmhm') + ' (' + ago(first) + ')' : '') + (last ? T(', last seen ') + ago(last) : '') + (a.reported && a.reported !== a.code ? T(' · HeishaMon now reports ') + a.reported : '') + (a.source ? T('. *Source: ') + a.source + '*' : ''), 'mdi:alert-circle']);
       }
       const hl = this.st(this.E('health'));
-      if (hl && hl.state !== 'ok') out.push(['warning', T('Sensor health: ') + hl.state + ((hl.attributes.reduced || []).length ? ' — ' + hl.attributes.reduced.join('; ') : ''), 'mdi:heart-pulse']);
+      if (hl && hl.state !== 'ok') out.push(['warning', T('Sensor health: ') + healthT(hl.state) + ((hl.attributes.reduced || []).length ? ' — ' + hl.attributes.reduced.map(msgT).join('; ') : ''), 'mdi:heart-pulse']);
       const hideNotice = (id) => { LS.set('noticeHide.' + id, Date.now() + 3 * 86400000); this.renderBanners(); };
       const boxes = out.map(([lvl, t, icon, id]) => h('div', { class: 'banner ' + lvl + (id ? ' notice-' + id : '') }, h('ha-icon', { icon: icon || (lvl === 'error' ? 'mdi:alert-circle' : 'mdi:alert') }), h('span', { html: md(t) }),
         id ? h('button', { class: 'chipbtn', style: 'margin-left:auto', title: 'Hide this notice in this browser for 3 days', onclick: () => hideNotice(id) }, 'Hide') : null));

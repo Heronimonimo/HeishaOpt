@@ -104,7 +104,7 @@ class Planner(Part):
                                    now.timestamp() + float(self.settings["horizon_h"]) * 3600 + 3600,
                                    await self.tariff_holiday())
             self._new_prices([(0.0, tariff.published_end(now, tz), 0.0)])   # the fit: once a day, as with day-ahead
-            self._price_note = ", fixed tariff" if tariff.kind(self.settings) == "fixed" else ", two-rate tariff"
+            self._price_note = ", fixed tariff" if tariff.kind(self.settings) == "fixed" else ", tariff with two rates"
         else:
             pst = hass.states.get(src[SRC_PRICE]) if src.get(SRC_PRICE) else None
             prices = parse_prices(dict(pst.attributes) if pst else {}, tz, now)
