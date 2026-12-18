@@ -26,7 +26,7 @@ from ..models.power_units import unit_kind
 from ..const import (SRC_BOILER_ACTIVE, SRC_BOILER_HEAT, SRC_DHW, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_OUTDOOR,
                     SRC_HEATER_H, SRC_HP_PRESSURE, SRC_OUT_HP, SRC_OUTLET, SRC_ROOM, SRC_PUMP,
                     SRC_PUMP_SPEED, SRC_PIPE, SRC_HEX_OUT, SRC_DISCHARGE, SRC_INSIDE_PIPE, SRC_EVA_OUT, SRC_IPM, SRC_FAN,
-                    SRC_TANK_DELTA, SRC_TANK_ELEC, SRC_TANK_RUN_MODE, SRC_TANK_TARGET, SRC_TANK_TEMP)
+                    SRC_TANK_DELTA, SRC_TANK_ELEC, SRC_TANK_RUN_MODE, SRC_TANK_TARGET, SRC_TANK_TEMP, SRC_VALVE)
 from ..models.rounding import rnd
 from . import heat_meter as _hm
 
@@ -427,7 +427,8 @@ FIT_KEYS = set(ROW_KEYS)                         # the house/heat pump fit's sou
 ROW_KEYS.update({SRC_PIPE: "pipe", SRC_HEX_OUT: "hex", SRC_DISCHARGE: "dis", SRC_INSIDE_PIPE: "ipipe",
                  SRC_EVA_OUT: "eva", SRC_IPM: "ipm", SRC_FAN: "fan",
                  # the hot-water tank (ADR-0012): its temperature, target and reheat delta, for the tank model
-                 SRC_TANK_TEMP: "tank", SRC_TANK_TARGET: "tank_set", SRC_TANK_DELTA: "tank_delta", SRC_TANK_ELEC: "dhw_pel"})
+                 SRC_TANK_TEMP: "tank", SRC_TANK_TARGET: "tank_set", SRC_TANK_DELTA: "tank_delta", SRC_TANK_ELEC: "dhw_pel",
+                 SRC_VALVE: "valve"})   # the 3-way valve (TOP20, 1 = hot water) where it has statistics
 # fetch_rows_5min_tank: with the compressor frequency (TOP8) and the hot-water electricity (TOP41) a run as measured
 TANK_KEYS = (SRC_TANK_TEMP, SRC_TANK_TARGET, SRC_TANK_DELTA, SRC_TANK_ELEC, SRC_DHW, SRC_FREQ, SRC_OUTDOOR)
 
@@ -591,13 +592,19 @@ async def _fetch(hass, sources: dict, keys, start, end, period: str,
                 d["hp_p_min"] = None if r.get("min") is None else float(r["min"])
             if key == SRC_PUMP_SPEED:                   # the pump stood still all period: the flow sensor's zero
                 d["prpm_max"] = None if r.get("max") is None else float(r["max"])
+            if key == SRC_TANK_TEMP:                    # the tank's span in the period: a reheat (or a tap) moves it
+                d["tank_rng"] = (None if r.get("max") is None or r.get("min") is None
+                                 else float(r["max"]) - float(r["min"]))
+            if key == SRC_VALVE:                        # the valve on the tank at any time in the period
+                d["valve_max"] = None if r.get("max") is None else float(r["max"])
             if key == SRC_FREQ:                         # hourly min/max tell whether it ran all period
                 d["fmin"] = None if r.get("min") is None else float(r["min"])
                 d["fmax"] = None if r.get("max") is None else float(r["max"])
     names = (list(dict.fromkeys(ROW_KEYS[k] for k in ids)) + (["fmin", "fmax"] if SRC_FREQ in ids else [])
              + (["flow_min"] if SRC_OUTLET in ids else []) + (["heater"] if SRC_HEATER_H in ids else [])
              + (["hp_jump"] if SRC_OUT_HP in ids else []) + (["prpm_max"] if SRC_PUMP_SPEED in ids else [])
-             + (["hp_p_min"] if SRC_HP_PRESSURE in ids else []))
+             + (["hp_p_min"] if SRC_HP_PRESSURE in ids else []) + (["tank_rng"] if SRC_TANK_TEMP in ids else [])
+             + (["valve_max"] if SRC_VALVE in ids else []))
     return [{"ts": ts, **{k: by_ts[ts].get(k) for k in names}} for ts in sorted(by_ts)], missing
 
 

@@ -120,3 +120,19 @@ sp3 = part.support_panel()
 assert sp3["model_status"] == "by_hand" and "model_status" not in sp3["yaml"]      # a Model: no reason needed
 coord.settings.update(hp_model="auto"); coord.local_fit.model_code = None
 print("frequency report ok")
+
+# hot water (#20): any signal with a value leaves the hour out; an hour none of them covers stays in and is counted
+H = 3600
+hw_rows = [{"ts": 0 * H, "f": 80.0, "fmin": 70.0, "hp_out": 2.0, "dhw": 1.2},              # heat power: hot water
+           {"ts": 1 * H, "f": 80.0, "fmin": 70.0, "hp_out": 2.0, "valve_max": 1.0},       # the valve on the tank
+           {"ts": 2 * H, "f": 80.0, "fmin": 70.0, "hp_out": 2.0, "tank_rng": 6.0},        # the tank warmed 6 K
+           {"ts": 3 * H, "f": 45.0, "fmin": 40.0, "hp_out": 2.0, "dhw": 0.0, "tank_rng": 1.0},   # heating, checked
+           {"ts": 4 * H, "f": 50.0, "fmin": 40.0, "hp_out": 2.0}]                         # heating?, no signal
+hw = FR.hourly_limits(hw_rows, 15.0)
+assert hw["hours"] == 2 and hw["bins"][0]["max_hz"] == 50.0, hw
+assert hw["hot_water"] == {"by": ["heat_power", "valve", "tank_temp"], "left_out_hours": 3, "unfiltered_hours": 1}, hw
+assert FR.hot_water({"tank_rng": 1.0}) is False and FR.hot_water({}) is None and FR.hot_water({"valve_max": 0.0}) is False
+y = FR.to_yaml(FR.report("UDZ07KE5", "v", hw, None, None, None, None, True))
+assert "tank: true" in y and 'hot_water: {by: ["heat_power", "valve", "tank_temp"], left_out_hours: 3, unfiltered_hours: 1}' in y, y
+assert "tank:" not in FR.to_yaml(FR.report("UDZ07KE5", "v", hw, None))
+print("hot water ok")
