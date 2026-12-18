@@ -16,6 +16,10 @@ Which value a Unit uses, per grid point of the Series (decision 11):
   minimum   verified; else the Proposal; else fitted (no round fits a minimum yet)
   min_stable_hz as the minimum
 The steps (frequency_max_steps) follow the same rule per step (a step's band: its up_to_c, the warmest step 'w').
+A Model without steps of its own takes Panasonic's step pattern (pattern_steps, owner 18 Dec 2026): the maximum
+steps at a reading of -4 and +4 C (as every J, L and K with known steps), at -11 C when the grid is higher at -15 C
+than at -7 C, at +9 C (the L) when lower at +12 C than at +7 C, each step the value of the grid point it covers;
+not when the grid does not fit that pattern (the warmer grid point's value between points, as before).
 
     resolve(code, round_name=None) -> {code, series, grid, round, rows, max_steps, steerable}
         rows       [{outdoor_c, min_hz, max_hz, min_stable_hz, <confidence keys>, origin: {min_hz, max_hz,
@@ -220,16 +224,49 @@ def resolve(code: str, round_name: str | None = None, hardware: str = HARDWARE, 
         for s in psteps:
             t = s.get('up_to_c')
             if fit and not (t is not None and under_known(t)):
-                steps.append({'up_to_c': t, 'max_hz': fit[band_of(t)], 'confidence': 'low',
+                steps.append({'up_to_c': t, 'max_hz': fit[step_band(t)], 'confidence': 'low',
                               'origin': _origin(FITTED, round_name=rname)})
             else:
                 steps.append({'up_to_c': t, 'max_hz': s.get('max_hz'), 'confidence': s.get('confidence'),
                               'origin': _origin(PROPOSAL, s, pr, series) if s.get('max_hz') is not None else None})
+    if not steps:
+        steps = pattern_steps(rows, grid)
     for s in steps or []:
         if s['confidence'] is None:
             del s['confidence']
     return {'code': code, 'series': series, 'grid': grid, 'round': rname, 'rows': rows, 'max_steps': steps,
             'steerable': is_steerable(rows, steps)}
+
+
+PATTERN = 'panasonic step pattern'      # a step placed by pattern_steps (its value: the grid point's, with its origin)
+
+
+def step_band(up_to_c) -> str:
+    """The fit band a step's maximum comes from, by the grid points it covers at Panasonic's step points: up to -4 C the
+    cold band (it covers -7 C), up to +4 C the mid band (-2 and +2 C), warmer the warm band."""
+    if up_to_c is None:
+        return 'w'
+    return 'c' if up_to_c <= -4 else 'm' if up_to_c <= 4 else 'w'
+
+
+def pattern_steps(rows: list, grid: list) -> list | None:
+    """Panasonic's step pattern from the grid maxima (module docstring): [{up_to_c, max_hz, confidence, origin, at}]
+    with the origin of the grid point the value comes from; None when a value is missing or the grid does not fit."""
+    by = {r['outdoor_c']: r for r in rows}
+    need = (-15.0, -7.0, 2.0, 7.0, 12.0)
+    if not all(t in grid and by.get(t, {}).get('max_hz') is not None for t in need):
+        return None
+    mx = {t: by[t]['max_hz'] for t in grid if by.get(t, {}).get('max_hz') is not None}
+    plan = ([(-11, -15.0)] if mx[-15.0] != mx[-7.0] else []) + [(-4, -7.0), (4, 2.0)]
+    plan += [(9, 7.0), (None, 12.0)] if mx[12.0] != mx[7.0] else [(None, 7.0)]
+    steps = [{'up_to_c': up, 'max_hz': mx[g], 'confidence': by[g].get('max_hz_confidence') or by[g].get('confidence'),
+              'origin': dict(by[g]['origin'].get('max_hz') or {}, placed=PATTERN)} for up, g in plan]
+
+    def at(t):
+        return next(s['max_hz'] for s in steps if s['up_to_c'] is None or t <= s['up_to_c'])
+    if any(at(t) != v for t, v in mx.items()):                 # a grid point the pattern would change: not this Model
+        return None
+    return steps
 
 
 def is_steerable(rows: list, steps: list | None = None) -> bool:

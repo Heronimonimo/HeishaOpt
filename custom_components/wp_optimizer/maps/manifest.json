@@ -240,7 +240,38 @@
      }
     ],
     "series_rows": null,
-    "max_steps": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 58.0,
+      "confidence": "low",
+      "origin": {
+       "origin": "fitted",
+       "round": "R1/B2",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 58.0,
+      "confidence": "low",
+      "origin": {
+       "origin": "fitted",
+       "round": "R1/B2",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 58.0,
+      "confidence": "low",
+      "origin": {
+       "origin": "fitted",
+       "round": "R1/B2",
+       "placed": "panasonic step pattern"
+      }
+     }
+    ],
     "max_monotonic": true
    },
    "operating_range": {
@@ -538,7 +569,38 @@
      }
     ],
     "series_rows": null,
-    "max_steps": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 67.5,
+      "confidence": "low",
+      "origin": {
+       "origin": "fitted",
+       "round": "R1/B2",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 59.5,
+      "confidence": "low",
+      "origin": {
+       "origin": "fitted",
+       "round": "R1/B2",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 59.5,
+      "confidence": "low",
+      "origin": {
+       "origin": "fitted",
+       "round": "R1/B2",
+       "placed": "panasonic step pattern"
+      }
+     }
+    ],
     "max_monotonic": true
    },
    "operating_range": {
@@ -828,7 +890,7 @@
     "series_rows": null,
     "max_steps": [
      {
-      "up_to_c": -3,
+      "up_to_c": -4,
       "max_hz": 94.0,
       "confidence": "low",
       "origin": {
@@ -837,7 +899,7 @@
       }
      },
      {
-      "up_to_c": 6,
+      "up_to_c": 4,
       "max_hz": 84.5,
       "confidence": "high",
       "origin": {
@@ -1170,7 +1232,41 @@
      }
     ],
     "series_rows": null,
-    "max_steps": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 63.0,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-16",
+       "source": "frequency_log/HS12.yaml",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 54.0,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-16",
+       "source": "frequency_log/HS12.yaml",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 54.0,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-16",
+       "source": "frequency_log/HS12.yaml",
+       "placed": "panasonic step pattern"
+      }
+     }
+    ],
     "max_monotonic": true
    },
    "operating_range": {
@@ -1463,7 +1559,41 @@
      }
     ],
     "series_rows": null,
-    "max_steps": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 65.0,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-16",
+       "source": "frequency_log/HS12.yaml",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 56.5,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-16",
+       "source": "frequency_log/HS12.yaml",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 56.5,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-16",
+       "source": "frequency_log/HS12.yaml",
+       "placed": "panasonic step pattern"
+      }
+     }
+    ],
     "max_monotonic": true
    },
    "operating_range": {
@@ -1752,7 +1882,41 @@
      }
     ],
     "series_rows": null,
-    "max_steps": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 71.0,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-16",
+       "source": "frequency_log/HS12.yaml",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 62.0,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-16",
+       "source": "frequency_log/HS12.yaml",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 62.0,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-16",
+       "source": "frequency_log/HS12.yaml",
+       "placed": "panasonic step pattern"
+      }
+     }
+    ],
     "max_monotonic": true
    },
    "operating_range": {
@@ -2396,15 +2560,6 @@
       }
      },
      {
-      "up_to_c": -2,
-      "max_hz": 68.5,
-      "confidence": "low",
-      "origin": {
-       "origin": "verified",
-       "date": "2026-12-16"
-      }
-     },
-     {
       "up_to_c": 4,
       "max_hz": 68.5,
       "confidence": "low",
@@ -2766,15 +2921,6 @@
       }
      },
      {
-      "up_to_c": -2,
-      "max_hz": 78.5,
-      "confidence": "low",
-      "origin": {
-       "origin": "verified",
-       "date": "2026-12-16"
-      }
-     },
-     {
       "up_to_c": 4,
       "max_hz": 78.5,
       "confidence": "low",
@@ -2784,7 +2930,7 @@
       }
      },
      {
-      "up_to_c": 10,
+      "up_to_c": 9,
       "max_hz": 68.5,
       "confidence": "low",
       "origin": {
@@ -3144,7 +3290,7 @@
       }
      },
      {
-      "up_to_c": -7,
+      "up_to_c": -4,
       "max_hz": 63.5,
       "confidence": "low",
       "origin": {
@@ -3491,7 +3637,7 @@
       }
      },
      {
-      "up_to_c": -7,
+      "up_to_c": -4,
       "max_hz": 72.5,
       "confidence": "low",
       "origin": {
@@ -3809,7 +3955,38 @@
      }
     ],
     "series_rows": null,
-    "max_steps": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 70.0,
+      "confidence": "low",
+      "origin": {
+       "origin": "fitted",
+       "round": "R1/B2",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 56.0,
+      "confidence": "low",
+      "origin": {
+       "origin": "fitted",
+       "round": "R1/B2",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 37.5,
+      "confidence": "low",
+      "origin": {
+       "origin": "fitted",
+       "round": "R1/B2",
+       "placed": "panasonic step pattern"
+      }
+     }
+    ],
     "max_monotonic": true
    },
    "operating_range": {
@@ -4111,7 +4288,38 @@
      }
     ],
     "series_rows": null,
-    "max_steps": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 80.0,
+      "confidence": "low",
+      "origin": {
+       "origin": "fitted",
+       "round": "R1/B2",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 74.0,
+      "confidence": "low",
+      "origin": {
+       "origin": "fitted",
+       "round": "R1/B2",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 55.0,
+      "confidence": "low",
+      "origin": {
+       "origin": "fitted",
+       "round": "R1/B2",
+       "placed": "panasonic step pattern"
+      }
+     }
+    ],
     "max_monotonic": true
    },
    "operating_range": {
@@ -4255,7 +4463,7 @@
       "max_hz": 63.5,
       "min_stable_hz": null,
       "min_hz_confidence": "medium",
-      "max_hz_confidence": "medium",
+      "max_hz_confidence": "low",
       "origin": {
        "min_hz": {
         "origin": "verified",
@@ -4274,7 +4482,7 @@
       "max_hz": 63.5,
       "min_stable_hz": null,
       "min_hz_confidence": "medium",
-      "max_hz_confidence": "medium",
+      "max_hz_confidence": "low",
       "origin": {
        "min_hz": {
         "origin": "verified",
@@ -4416,7 +4624,7 @@
      {
       "up_to_c": -4,
       "max_hz": 63.5,
-      "confidence": "medium",
+      "confidence": "low",
       "origin": {
        "origin": "verified",
        "date": "2026-12-18"
@@ -4752,7 +4960,38 @@
      }
     ],
     "series_rows": null,
-    "max_steps": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 80.5,
+      "confidence": "low",
+      "origin": {
+       "origin": "fitted",
+       "round": "R1/B2",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 73.5,
+      "confidence": "low",
+      "origin": {
+       "origin": "fitted",
+       "round": "R1/B2",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 67.5,
+      "confidence": "low",
+      "origin": {
+       "origin": "fitted",
+       "round": "R1/B2",
+       "placed": "panasonic step pattern"
+      }
+     }
+    ],
     "max_monotonic": true
    },
    "operating_range": {
@@ -5059,7 +5298,38 @@
      }
     ],
     "series_rows": null,
-    "max_steps": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 86.5,
+      "confidence": "low",
+      "origin": {
+       "origin": "fitted",
+       "round": "R1/B2",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 79.5,
+      "confidence": "low",
+      "origin": {
+       "origin": "fitted",
+       "round": "R1/B2",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 77.5,
+      "confidence": "low",
+      "origin": {
+       "origin": "fitted",
+       "round": "R1/B2",
+       "placed": "panasonic step pattern"
+      }
+     }
+    ],
     "max_monotonic": true
    },
    "operating_range": {
@@ -5357,7 +5627,41 @@
      }
     ],
     "series_rows": null,
-    "max_steps": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 58.5,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-16",
+       "source": "frequency_log/K3.yaml",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 53.0,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-16",
+       "source": "frequency_log/K3.yaml",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 37.0,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-16",
+       "source": "frequency_log/K3.yaml",
+       "placed": "panasonic step pattern"
+      }
+     }
+    ],
     "max_monotonic": true
    },
    "operating_range": {
@@ -7502,7 +7806,41 @@
      }
     ],
     "series_rows": null,
-    "max_steps": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 82.0,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-15",
+       "source": "frequency_log/TC.yaml",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 68.0,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-15",
+       "source": "frequency_log/TC.yaml",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 46.0,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-15",
+       "source": "frequency_log/TC.yaml",
+       "placed": "panasonic step pattern"
+      }
+     }
+    ],
     "max_monotonic": true
    },
    "operating_range": {
@@ -7820,7 +8158,41 @@
      }
     ],
     "series_rows": null,
-    "max_steps": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 82.0,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-15",
+       "source": "frequency_log/TC.yaml",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 68.0,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-15",
+       "source": "frequency_log/TC.yaml",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 46.0,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-15",
+       "source": "frequency_log/TC.yaml",
+       "placed": "panasonic step pattern"
+      }
+     }
+    ],
     "max_monotonic": true
    },
    "operating_range": {
@@ -8138,7 +8510,41 @@
      }
     ],
     "series_rows": null,
-    "max_steps": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 70.5,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-15",
+       "source": "frequency_log/TC16.yaml",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 58.5,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-15",
+       "source": "frequency_log/TC16.yaml",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 39.5,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-15",
+       "source": "frequency_log/TC16.yaml",
+       "placed": "panasonic step pattern"
+      }
+     }
+    ],
     "max_monotonic": true
    },
    "operating_range": {
@@ -8437,7 +8843,41 @@
      }
     ],
     "series_rows": null,
-    "max_steps": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 61.5,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-16",
+       "source": "frequency_log/TCH.yaml",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 51.0,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-16",
+       "source": "frequency_log/TCH.yaml",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 34.5,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-16",
+       "source": "frequency_log/TCH.yaml",
+       "placed": "panasonic step pattern"
+      }
+     }
+    ],
     "max_monotonic": true
    },
    "operating_range": {
@@ -8749,7 +9189,41 @@
      }
     ],
     "series_rows": null,
-    "max_steps": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 82.0,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-16",
+       "source": "frequency_log/TCH.yaml",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 68.0,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-16",
+       "source": "frequency_log/TCH.yaml",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 46.0,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-16",
+       "source": "frequency_log/TCH.yaml",
+       "placed": "panasonic step pattern"
+      }
+     }
+    ],
     "max_monotonic": true
    },
    "operating_range": {
@@ -9063,7 +9537,41 @@
      }
     ],
     "series_rows": null,
-    "max_steps": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 61.5,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-16",
+       "source": "frequency_log/TCHS.yaml",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 51.0,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-16",
+       "source": "frequency_log/TCHS.yaml",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 34.5,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-16",
+       "source": "frequency_log/TCHS.yaml",
+       "placed": "panasonic step pattern"
+      }
+     }
+    ],
     "max_monotonic": true
    },
    "operating_range": {
@@ -9365,7 +9873,41 @@
      }
     ],
     "series_rows": null,
-    "max_steps": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 82.0,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-16",
+       "source": "frequency_log/TCHS.yaml",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 68.0,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-16",
+       "source": "frequency_log/TCHS.yaml",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 46.0,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-16",
+       "source": "frequency_log/TCHS.yaml",
+       "placed": "panasonic step pattern"
+      }
+     }
+    ],
     "max_monotonic": true
    },
    "operating_range": {
@@ -9677,7 +10219,41 @@
      }
     ],
     "series_rows": null,
-    "max_steps": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 61.5,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-16",
+       "source": "frequency_log/TCHS.yaml",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 51.0,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-16",
+       "source": "frequency_log/TCHS.yaml",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 34.5,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-16",
+       "source": "frequency_log/TCHS.yaml",
+       "placed": "panasonic step pattern"
+      }
+     }
+    ],
     "max_monotonic": true
    },
    "operating_range": {
@@ -9989,7 +10565,41 @@
      }
     ],
     "series_rows": null,
-    "max_steps": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 61.5,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-16",
+       "source": "frequency_log/TCHS.yaml",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 51.0,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-16",
+       "source": "frequency_log/TCHS.yaml",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 34.5,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-16",
+       "source": "frequency_log/TCHS.yaml",
+       "placed": "panasonic step pattern"
+      }
+     }
+    ],
     "max_monotonic": true
    },
    "operating_range": {
@@ -10291,7 +10901,41 @@
      }
     ],
     "series_rows": null,
-    "max_steps": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 82.0,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-16",
+       "source": "frequency_log/TCHS.yaml",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 68.0,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-16",
+       "source": "frequency_log/TCHS.yaml",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 46.0,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-16",
+       "source": "frequency_log/TCHS.yaml",
+       "placed": "panasonic step pattern"
+      }
+     }
+    ],
     "max_monotonic": true
    },
    "operating_range": {
@@ -10613,7 +11257,41 @@
      }
     ],
     "series_rows": null,
-    "max_steps": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 82.0,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-16",
+       "source": "frequency_log/TCHS.yaml",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 68.0,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-16",
+       "source": "frequency_log/TCHS.yaml",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 46.0,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-16",
+       "source": "frequency_log/TCHS.yaml",
+       "placed": "panasonic step pattern"
+      }
+     }
+    ],
     "max_monotonic": true
    },
    "operating_range": {
@@ -10915,7 +11593,41 @@
      }
     ],
     "series_rows": null,
-    "max_steps": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 70.5,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-16",
+       "source": "frequency_log/TCHS16.yaml",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 58.5,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-16",
+       "source": "frequency_log/TCHS16.yaml",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 39.5,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-16",
+       "source": "frequency_log/TCHS16.yaml",
+       "placed": "panasonic step pattern"
+      }
+     }
+    ],
     "max_monotonic": true
    },
    "operating_range": {
@@ -11213,7 +11925,41 @@
      }
     ],
     "series_rows": null,
-    "max_steps": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 70.5,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-16",
+       "source": "frequency_log/TCHS16.yaml",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 58.5,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-16",
+       "source": "frequency_log/TCHS16.yaml",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 39.5,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-16",
+       "source": "frequency_log/TCHS16.yaml",
+       "placed": "panasonic step pattern"
+      }
+     }
+    ],
     "max_monotonic": true
    },
    "operating_range": {
@@ -11502,7 +12248,41 @@
      }
     ],
     "series_rows": null,
-    "max_steps": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 61.5,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-15",
+       "source": "frequency_log/TCK.yaml",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 51.0,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-15",
+       "source": "frequency_log/TCK.yaml",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 34.5,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-15",
+       "source": "frequency_log/TCK.yaml",
+       "placed": "panasonic step pattern"
+      }
+     }
+    ],
     "max_monotonic": true
    },
    "operating_range": {
@@ -11804,7 +12584,41 @@
      }
     ],
     "series_rows": null,
-    "max_steps": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 61.5,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-15",
+       "source": "frequency_log/TCK.yaml",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 51.0,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-15",
+       "source": "frequency_log/TCK.yaml",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 34.5,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-15",
+       "source": "frequency_log/TCK.yaml",
+       "placed": "panasonic step pattern"
+      }
+     }
+    ],
     "max_monotonic": true
    },
    "operating_range": {
@@ -12106,7 +12920,41 @@
      }
     ],
     "series_rows": null,
-    "max_steps": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 82.0,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-15",
+       "source": "frequency_log/TCK.yaml",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 68.0,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-15",
+       "source": "frequency_log/TCK.yaml",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 46.0,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-15",
+       "source": "frequency_log/TCK.yaml",
+       "placed": "panasonic step pattern"
+      }
+     }
+    ],
     "max_monotonic": true
    },
    "operating_range": {
@@ -12408,7 +13256,41 @@
      }
     ],
     "series_rows": null,
-    "max_steps": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 82.0,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-15",
+       "source": "frequency_log/TCK.yaml",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 68.0,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-15",
+       "source": "frequency_log/TCK.yaml",
+       "placed": "panasonic step pattern"
+      }
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 46.0,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-15",
+       "source": "frequency_log/TCK.yaml",
+       "placed": "panasonic step pattern"
+      }
+     }
+    ],
     "max_monotonic": true
    },
    "operating_range": {

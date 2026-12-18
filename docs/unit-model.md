@@ -198,6 +198,8 @@ Both give about the same COP; with heat lost, the heat per Hz falls as well. The
 
 **Maximum steps.** A Model's `frequency_max_steps` (a maximum per range of outdoor temperature, flat between steps) that is known (an owner's or a manual's value) is always a hard ceiling in the fit: a point solved above it is computed at it, and it is never a target.
 
+**Panasonic's step pattern** (owner, 18 Dec 2026). Every J, L and K with known steps changes its maximum at a reading of −4 and +4 °C (and at −11 °C; the L also at +9 °C). A Model without steps of its own takes that pattern from its grid maxima (`limits.pattern_steps`): up to −4 °C the −7 °C value, up to +4 °C the +2 °C value, warmer the +7 °C value; a step at −11 °C when −15 °C is higher than −7 °C, at +9 °C when +12 °C is lower than +7 °C. Between grid points HeishaOpt then uses the step, not the warmer grid point's value. The steps go to the manifest with the origin of their grid point and `placed: panasonic step pattern`; the fit never reads them (only Verified limits and Proposals).
+
 **Fitted maximum.** For the Models a Recipe names (`--fit-max-models`), the maximum is a parameter per outdoor band, [`fm_<code>_c/m/w`](#p-fm):
 
 - `c` for $T_a \le -7$ °C, `m` for $-7 < T_a < 5$ °C, `w` for $T_a \ge 5$ °C.

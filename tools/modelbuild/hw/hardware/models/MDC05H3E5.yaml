@@ -100,13 +100,15 @@ frequency_limits:
     max_hz_confidence: "low"
 frequency_max_steps:
   # The maximum as a step function of the unit's own outdoor reading: a reading up to and including up_to_c takes
-  # max_hz (flat between the steps); the grid rows above follow from it. Heating only.
-  - up_to_c: -3
+  # max_hz (flat between the steps); the grid rows above follow from it. Heating only. The steps at Panasonic's
+  # step points -4 and +4 C (owner 18 Dec 2026; were -3 and +6): the 92 / 87.5 Hz hours at -4 / -3 C are hourly means
+  # of a reading that flips between bins, and +5 / +6 C already stayed below the 84.5 Hz plateau (71.4 / 66.6 Hz).
+  - up_to_c: -4
     max_hz: 94.0
     confidence: "low"
     verified: "2026-12-18"
     source: "https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3): 87.5 Hz at -3 and 92 Hz at -4 °C (hourly means), above the 84.5 Hz plateau, so a higher step below about -2 °C; 94 Hz as the R1 fit's cold band (KEYMARK points); verified by the owner 18 Dec 2026 (proposal 2026-12-18, Frequency log H5; the reporter confirmed an MDC05H3E5 monobloc)"
-  - up_to_c: 6
+  - up_to_c: 4
     max_hz: 84.5
     confidence: "high"
     verified: "2026-12-18"

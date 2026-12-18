@@ -8,6 +8,9 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Changed
 
+- **Panasonic's step pattern for the maximum frequency of every Model** (owner, 18 Dec 2026). The J, L and K units with known limits all change their maximum at an outdoor reading of −4 and +4 °C (and at −11 °C). A Model without steps of its own now uses that pattern from its grid values, instead of the warmer grid point's value between grid points: from −6 to −4 °C and at +3/+4 °C the plan counts on the higher maximum. This applies to the Models that plan in `shadow`; no new maps.
+- **H monobloc 5 kW (WH-MDC05H3E5): its maximum steps at −4 and +4 °C** (were −3 and +6 °C), Panasonic's step points; the values stay 94 / 84.5 / 63.5 Hz and so do its grid points. At a reading of −3 and +5/+6 °C the maximum is now the lower one.
+- **Every Model's steps at Panasonic's step points** (−11, −4, +4, +9 °C): the J 9 kW's step from 68.5 to 58.5 Hz moves from +10 to +9 °C, as on the L (only a reading of +10 °C changes: 58.5 Hz); the J 7/9 kW's −2 °C entries (the same value as the next step) are merged, and the split J's steps sit at −4 instead of −7 °C (the same values).
 - **The K 5 kW (WH-UDZ05KE5, All-in-One and split) steers** (mode *on*): its frequency limits are set at every point (owner decision, 18 Dec 2026). Minimum 19.5 Hz; maximum 69.5 Hz up to −11 °C, 63.5 up to −4 °C, 53.5 up to +4 °C and 44.5 above, at Panasonic's step points as on the J and L. Measured by an owner ([#21](https://github.com/Heronimonimo/HeishaOpt/issues/21)): the minimum, the 53.5 Hz plateau and 63.5 Hz at −4 °C; 44.5 from another owner's 44 Hz at +8 °C; 69.5 is the fit's. The ones not measured are marked low confidence in the Model file; a report after a cold spell replaces them.
 
 ### Fixed
