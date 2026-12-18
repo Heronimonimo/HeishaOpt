@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Fixed
+
+- **A Model that HeishaMon does not list yet is recognised by itself** (Model *auto*). The HeishaMon integration turns the 10 model bytes into a name from HeishaMon's own list, and for bytes not in that list its model sensor only reads *Unknown model for HeishaMon*: the bytes HeishaOpt's Model list knows (the K All-in-One 5 kW, the newer L All-in-One 9 kW and the revised split L 7 kW) never reached HeishaOpt (Tweakers, 18 Dec 2026). HeishaOpt now also listens to HeishaMon's model topic on MQTT (`<prefix>/main/Heat_Pump_Model`, the prefix from the HeishaMon integration's entry) and uses those bytes while the sensor says unknown; the sensor's name still wins whenever it has one (`heatpump/model_bytes.py`). Without MQTT in Home Assistant nothing changes. Choose *auto* again if you picked the Model by hand.
+
 ### Added
 
 - **Docs: Updating from 0.27**, a page for installs still on 0.27.0: the backup, refreshing HACS, what the update converts by itself, the repair issues to work through, and how to go back.
@@ -13,12 +17,12 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [2026.12.0b11] - 2026-12-18
 
-Two heat pumps that HeishaMon does not list yet are now recognised by themselves: a K All-in-One 5 kW and a newer L All-in-One 9 kW. Updating from b10 needs no action; with one of these units, set Model back to auto if you chose it by hand.
+Two heat pumps that HeishaMon does not list yet are in HeishaOpt's Model list: a K All-in-One 5 kW and a newer L All-in-One 9 kW. **Correction:** with this release they are not recognised by themselves yet, because the HeishaMon integration passes only "Unknown model for HeishaMon" on for them, not their model bytes; choose the Model by hand. The next beta reads the bytes from MQTT (see *Unreleased*). Updating from b10 needs no action.
 
 ### Added
 
-- **A K All-in-One 5 kW that HeishaMon does not list yet is recognised** ([#17](https://github.com/Heronimonimo/HeishaOpt/issues/17): indoor unit WH-ADC0309K3E5, outdoor unit WH-UDZ05KE5, model bytes `E2 D5 0D 99 94 02 D6 0F 66 95`). It was reported as an unknown Model and had to be chosen by hand.
-- **A newer L All-in-One 9 kW is recognised** (indoor unit WH-ADC0509L3E5, outdoor unit WH-WDG09LE5, model bytes `E2 D5 0C 29 99 83 92 0D 29 98`: one byte differs from the one HeishaMon lists). It steers like every L.
+- **A K All-in-One 5 kW that HeishaMon does not list yet is recognised** ([#17](https://github.com/Heronimonimo/HeishaOpt/issues/17): indoor unit WH-ADC0309K3E5, outdoor unit WH-UDZ05KE5, model bytes `E2 D5 0D 99 94 02 D6 0F 66 95`). Chosen by hand until the next beta (see the correction above).
+- **A newer L All-in-One 9 kW is recognised** (indoor unit WH-ADC0509L3E5, outdoor unit WH-WDG09LE5, model bytes `E2 D5 0C 29 99 83 92 0D 29 98`: one byte differs from the one HeishaMon lists). It steers like every L. Chosen by hand until the next beta (see the correction above).
 
 ## [2026.12.0b10] - 2026-12-18
 

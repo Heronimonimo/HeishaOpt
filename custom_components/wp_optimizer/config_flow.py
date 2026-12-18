@@ -40,6 +40,7 @@ from .ha.panel import OPT_HIDE_PANEL
 from .history import heat_meter
 from .ha.settings_migrate import coerce, entry_settings
 from .models import model_support
+from .heatpump.model_bytes import effective_raw
 from .models.other_heat import OPT_KEY as OPT_HEAT_SOURCES, clean_sources as _clean_heat_sources
 
 
@@ -167,7 +168,11 @@ def model_info(hass, options: dict) -> dict:
     merged, _ = resolve(hass, options)
     eid = merged.get(SRC_MODEL)
     st = hass.states.get(eid) if eid else None
-    raw = st.state if st is not None and st.state not in ("unknown", "unavailable", "") else None
+    # while HeishaMon's integration does not know the Model: the bytes a running HeishaOpt saw on MQTT (Reconfigure)
+    coord = next((getattr(e, "runtime_data", None) for e in hass.config_entries.async_entries(DOMAIN)
+                  if getattr(e, "runtime_data", None) is not None), None)
+    raw = effective_raw(st.state if st is not None else None,
+                        getattr(getattr(coord, "model_bytes", None), "signature", None))
     choice = entry_settings(options).get("hp_model", "auto")
     return model_support.describe(raw, choice)
 

@@ -26,6 +26,7 @@ from ..models.tank_model import TankModel, fit_tank, run_mode_key
 from ..models.house_model import WIND_REF, Params, flow_for, local_air, local_hour, mass_rows, sun_kw, unit_of
 from . import climate
 from ..models import unit_map as MF
+from ..heatpump.model_bytes import effective_raw
 from ..plan.optimizer import qmax_at
 from ..models.rounding import rnd
 from ..part import Part
@@ -394,10 +395,13 @@ class LocalFit(Part):
         else:
             eid = self.coord.sources.get(SRC_MODEL)
             st = self.hass.states.get(eid) if eid else None
-            raw = st.state if st else None
+            sig = getattr(getattr(self.coord, "model_bytes", None), "signature", None)
+            raw = effective_raw(st.state if st else None, sig)
             e = MF.identify(raw)
             self.model_code = e["code"] if e else None
-            if e:
+            if e and raw == sig:
+                self.model_reason = f"auto: HeishaMon's model bytes {raw} (MQTT; {eid} does not know this Model)"
+            elif e:
                 self.model_reason = f"auto: {eid} reports {raw}"
             elif not eid:
                 self.model_reason = "auto: no model sensor configured"
