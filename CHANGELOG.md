@@ -6,6 +6,17 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Added
+
+- **A warning when the electricity sensor reads 0 W while the compressor runs.** HeishaMon's own consumption (*Heat Power Consumed*) is Panasonic's estimate in 200 W steps and reads 0 W at low load (an S0 meter beside it measured 215 W at 18 Hz), so the COP, the costs and the Model report came out wrong. When over the last 6 hours at least half of 30 or more running minutes read 0 W, the panel says so and points to an S0 or kWh meter in Reconfigure.
+- **Graph legends show the values without hovering:** with the cursor off a graph, its legend shows the values now (the newest bar in the Costs graphs).
+- **The Contribute tab and the README have a Ko-fi button** (no obligation; FUNDING.yml gives the repository its Sponsor button).
+
+### Changed
+
+- **No hot water on the heat pump: no hot water in the panel.** When HeishaMon's *DHW installed* (TOP100) says no, the hot-water graph, tile and Costs bars are hidden, as the Energy flows already did.
+- **Clearer settings:** the alternative outdoor sensor's learned offset and slope, its steering switch and the defrost guard's status show only with that sensor on; better explanations of the flow temperature limits (your own, not from the heating curve), the heating curve (the fallback while HeishaOpt steers), the backup heater and the water temperature correction.
+
 ### Fixed
 
 - **A heat pump whose Model HeishaOpt could not read was told it is not supported** ([#16](https://github.com/Heronimonimo/HeishaOpt/issues/16): a supported 5H whose HeishaMon model sensor gave nothing; no plan, and a frequency report without a Model). The panel's notice now says *HeishaOpt does not know which heat pump you have*, why (the model sensor is not in the setup, reports nothing, or reports a string no Model matches) and how to choose the Model by hand (Reconfigure → *Model*). The frequency report carries that reason as `model_status` (no sensor name) and the notice asks to add the Model in the issue's Notes.

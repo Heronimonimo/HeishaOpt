@@ -30,6 +30,7 @@ from .const import (INTERNAL_SETTINGS, LEARNED_KEYS, NUMBERS, SELECTS, SRC_ALT, 
 from .heatpump.controller import Controller
 from .models.defrost import DeltaTOffset
 from .heatpump.defrost_guard import DefrostGuard
+from .heatpump.elec_check import ElecCheck
 from .heatpump.rules_delivery import RulesCheck
 from .ha.discovery import resolve
 from .heatpump.errors import HeatPumpErrors
@@ -181,6 +182,7 @@ class WpoCoordinator:
         self.live.water_corrected: dict = {}                # the corrected water now: flow / inlet (°C), lpm (measured_history)
         self.live.outdoor_air: dict = {}                    # the air at the outdoor unit now (live.outdoor_air_now)
         self.heat_counters = HeatCounters()            # heat delivered, removed by cooling, removed by defrost (kWh)
+        self.elec_check = ElecCheck()                  # the electricity sensor at 0 W while the compressor runs (the panel's banner)
         self.live.cop_now: float | None = None              # measured: heat power / electricity over 15 min (space heating only)
         self.live.elec_now: float | None = None             # kW electricity now (the power source)
         self.plimit = PowerLimiter()                   # *Power limit now*: off below the minimum load (heatpump/power_limit.py) ...
