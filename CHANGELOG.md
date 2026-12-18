@@ -10,6 +10,15 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 - **A split K 7 kW variant recognised by itself** (WH-SDC0309K3E5 + WH-UDZ07KE5, model bytes `E2 D5 0B 08 95 02 D6 10 67 95`, not in HeishaMon's list yet; #20), and its owner's frequency report in the K frequency log (round FR5): about 80 Hz maximum from −1 to +4 °C, 19.5 Hz minimum from +8 °C. The K 7 kW still plans in `shadow`.
 
+### Fixed
+
+- **Zonneplan's current electricity tariff sensor** (`sensor.zonneplan_current_electricity_tariff`) gave no plan ("no price list found"): its prices are in `electricity_price`, which is read now (#24; fix by rvdgaag).
+- **The panel kept jumping on iPhone** (Home Assistant app): the charts and the energy flows redrew on every height change, which changed the height again. They redraw on width changes only now.
+
+### Changed
+
+- **Frequency logs:** two more owners' frequency reports, a split K 7 kW (#22, round FR6) and a J 7 kW monobloc (#23, round FR2).
+
 ## [2026.12.0b14] - 2026-12-18
 
 A stove (or other heat source) can now be set to heat only its own room: while it burns, the heat pump keeps heating the rest of the house instead of backing off because the living room is warm. After updating: set it per source under Reconfigure → More settings → Other heat sources → *Heats only its own room*.

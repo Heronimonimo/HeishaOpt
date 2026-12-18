@@ -43,6 +43,13 @@ zp = {"forecast": [{"start_date": (zp_t0 + timedelta(minutes=15 * i)).isoformat(
 pz = inp.parse_prices(zp, tz, now)
 assert len(pz) == 8 and abs(pz[0][2] - 0.215) < 1e-9 and abs(pz[7][2] - 0.222) < 1e-9, pz[:2]
 assert pz[0][1] - pz[0][0] == 900 and pz[7][1] - pz[7][0] == 900
+# Zonneplan current electricity tariff sensor (#24, Dec 2026): the price is in electricity_price (0.0000001 €/kWh);
+# it was ignored and the plan said "no price list"
+zpe = {"forecast": [{"start_date": (zp_t0 + timedelta(hours=i)).isoformat(), "electricity_price": 3242775 + 1000 * i,
+                     "electricity_price_excl_tax": 2134294, "tariff_group": "normal"} for i in range(3)]}
+pze = inp.parse_prices(zpe, tz, now)
+assert len(pze) == 3 and abs(pze[0][2] - 0.3242775) < 1e-9 and abs(pze[2][2] - 0.3244775) < 1e-9, pze
+assert pze[0][1] - pze[0][0] == 3600
 epex = {"data": [{"start_time": t.isoformat(), "end_time": (t + timedelta(minutes=15)).isoformat(), "price_per_kwh": 0.12}
                  for t in q15(-1) + q15(0) + q15(1)]}
 px = inp.parse_prices(epex, tz, now)                   # yesterday, today and tomorrow in one list
