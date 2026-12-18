@@ -116,6 +116,36 @@ assert d(ts, t0 + 120, True, enabled=False, target=48.0, force_on=True) == (None
 # the operating mode
 assert TC.mode_has_dhw("Heat+DHW") and TC.mode_has_dhw("DHW only") and TC.mode_has_dhw("4") and TC.mode_has_dhw("Auto(Heat)+DHW")
 assert TC.mode_has_dhw("Heat only") is False and TC.mode_has_dhw("1") is False and TC.mode_has_dhw("unavailable") is None
+# Tank preloading (ADR-0012 decision 11): the run's Tank target is its planned end, whole degrees, between the Normal
+# and the Maximum tank target; Force DHW once the unit shows it; no planned end or no top: the Normal tank target
+
+
+def dp(ts, now, planned, top=53.0, **kw):
+    n = TC.TankNow(now=now, planned=planned, **{"valve_tank": False, "day": "2026-12-18", "hour": 14, **kw})
+    w = ts.decide(n, enabled=True, floor=FLOOR, normal=NORMAL, min_run_s=MIN_RUN, top=top)
+    return (w.target, w.force)
+
+
+ts = TC.TankSteer()
+assert dp(ts, t0, False, target=40.0) == (FLOOR, None)
+assert dp(ts, t0 + 60, True, target=40.0, run_end=51.4) == (51.0, None)          # the planned end, rounded
+assert "51 °C" in ts.last.reason
+assert dp(ts, t0 + 90, True, target=48.0, run_end=51.4) == (51.0, None)          # 48 shown: not yet 51, no Force DHW
+assert dp(ts, t0 + 120, True, target=51.0, run_end=51.4) == (51.0, True)         # 51 shown: Force DHW
+assert dp(ts, t0 + 400, True, target=51.0, run_end=52.6, valve_tank=True) == (53.0, None)   # a replan: the new end
+ts = TC.TankSteer()
+dp(ts, t0, False)
+assert dp(ts, t0 + 60, True, target=40.0, run_end=58.0) == (53.0, None)          # never above the Maximum tank target
+ts = TC.TankSteer()
+dp(ts, t0, False)
+assert dp(ts, t0 + 60, True, target=40.0, run_end=45.0) == (NORMAL, None)        # never below the Normal tank target
+ts = TC.TankSteer()
+dp(ts, t0, False)
+assert dp(ts, t0 + 60, True, target=40.0) == (NORMAL, None)                      # no planned end: the Normal target
+ts = TC.TankSteer()
+dp(ts, t0, False, top=None)
+assert dp(ts, t0 + 60, True, top=None, target=40.0, run_end=51.0) == (NORMAL, None)   # no top: no preloading
+print("Tank preloading: the run's Tank target is its planned end ok")
 print("TankSteer ok")
 
 # ---------------------------------------------------------------- 2. the fallback rules and the conflict check

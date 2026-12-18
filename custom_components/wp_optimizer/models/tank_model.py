@@ -17,7 +17,14 @@ The interface the plan uses (all temperatures °C, heat kW, time h, hour = local
   temperature; the plan uses the learned run there and the unit map only elsewhere. Each takes ``mode=`` the run mode
   in force (run_mode_key of the source's state, ADR-0012 decision 10): that mode's own runs when it has min_runs of
   them, else all runs.
-* ``model.capacity`` (kWh/K), ``model.loss_k`` (K/h), ``model.use_h`` (24 × K/h), ``model.daily_use_k()``."""
+* ``model.capacity`` (kWh/K), ``model.loss_k`` (K/h), ``model.use_h`` (24 × K/h), ``model.daily_use_k()``.
+* ``model.end_max``: the highest tank temperature a learned run ended at (°C; None: none yet). Above it nothing is
+  learned: Tank preloading (ADR-0012 decision 11) plans there with the loss and electricity scaled up.
+
+All temperatures are the tank sensor's (TOP10), not the tank's mean: a tank is layered (cold water comes in at the
+bottom, the sensor sits at one height) and the water leaving it is not measured, so the loss, the use per hour, the
+capacity and a run's heat are all learned in the sensor's K from the history, and the use is what the sensor shows
+falling outside runs beyond the standing loss."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -46,6 +53,7 @@ class TankModel:
     run_modes: dict = field(default_factory=dict)
     runs: int = 0                          # runs that gave a heat capacity
     days: int = 0                          # days with the tank temperature
+    end_max: float | None = None           # °C: the highest tank temperature a learned run ended at
     why: str = ""                          # what is missing (not ok) or the fit's note
     fitted_at: float | None = None
 
@@ -143,7 +151,7 @@ class TankModel:
                 "run_all": _band_out(self.run_all) if self.run_all else None,
                 "run_modes": {k: {"bands": [_band_out(b) for b in v.get("bands") or []],
                                   "all": _band_out(v["all"]) if v.get("all") else None} for k, v in self.run_modes.items()},
-                "runs": self.runs, "days": self.days,
+                "runs": self.runs, "days": self.days, "end_max": rnd(self.end_max, "temperature"),
                 "why": self.why, "fitted_at": self.fitted_at}
 
     @classmethod
@@ -162,6 +170,7 @@ class TankModel:
                                         "all": _band_in(v["all"]) if v.get("all") else None}
                                for k, v in (d.get("run_modes") or {}).items()},
                     runs=int(d.get("runs") or 0), days=int(d.get("days") or 0), why=str(d.get("why") or ""),
+                    end_max=None if d.get("end_max") is None else float(d["end_max"]),
                     fitted_at=d.get("fitted_at"))
         except (TypeError, ValueError, IndexError):
             return None
@@ -312,6 +321,7 @@ def fit_tank(rows: list[dict], hour_of, *, dhw_on_kw: float, now: float | None =
         lost = sum(m.loss_k + full[int(math.floor(hour_of(rows[k]["ts"]))) % 24] for k in range(i, k1 + 1)) * ROW_H
         if t1 - t0 >= _T["run_min_k"] and e > 0:
             caps.append(e / (t1 - t0 + lost))
+            m.end_max = t1 if m.end_max is None else max(m.end_max, t1)
         body = [rows[k] for k in range(i + 1 if j > i else i, j + 1)]
         outs = [rows[k]["out"] for k in range(i, j + 1) if rows[k].get("out") is not None]
         heat.append((statistics.fmean(outs) if outs else None,

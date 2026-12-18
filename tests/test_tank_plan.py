@@ -250,6 +250,54 @@ print("fingerprints without the tank", fp)
 assert fp == GOLD, (fp, GOLD)
 
 
+# ---------------------------------------------------------------- 7. Tank preloading (ADR-0012 decision 11)
+# a Maximum tank target equal to the Normal tank target: the input and the plan exactly as without it
+same_top = TP.tank_input(tank_model(), st, p, floor=FLOOR, target=TARGET, min_run_min=30, t0=46.0, top=TARGET)
+assert same_top.nodes == tk.nodes and same_top.top == TARGET and not any(same_top.fall2) and not any(same_top.pel2)
+pl_same = O.optimise(p, s, st, 21.0, False, tank=same_top)
+assert pl_same.steps == plan.steps and pl_same.cost == plan.cost
+# the axis goes on to the top at most 2 K apart; above the target the loss and a learned run's electricity rise
+TOP = 53.0
+pre_tk = TP.tank_input(tank_model(), st, p, floor=FLOOR, target=TARGET, min_run_min=30, t0=46.0, top=TOP)
+assert [round(v, 6) for v in pre_tk.nodes] == [39.0, 40.0, 42.0, 44.0, 46.0, 48.0, 49.666667, 51.333333, 53.0, 54.0], pre_tk.nodes
+assert abs(pre_tk.fall2[0] - 0.15 * 0.25 / (TARGET - 20.0)) < 1e-12           # 0.15 K/h at 48 °C, ∝ (tank − 20 °C)
+assert pre_tk.pel1[0] == 0.0 and pre_tk.pel2[0] > 0 and pre_tk.pel0[0] == tk.pel0[0], (pre_tk.pel1[0], pre_tk.pel2[0])
+# a day of dear hours after a cheap afternoon: the afternoon's run stores heat above the target, the dear day has
+# fewer runs, the plan is cheaper than with the store capped at the target
+two = day(192)
+cap = O.optimise(p, s, two, 21.0, False, tank=TP.tank_input(tank_model(), two, p, floor=FLOOR, target=TARGET,
+                                                             min_run_min=30, t0=46.0))
+tk_two = TP.tank_input(tank_model(), two, p, floor=FLOOR, target=TARGET, min_run_min=30, t0=46.0, top=TOP)
+pre = O.optimise(p, s, two, 21.0, False, tank=tk_two)
+assert cap.ok and pre.ok
+hi1 = max(r["tank_temp"] for r in pre.steps[:96])
+dear = lambda pl: sum(r["tank_pel"] * 0.25 for r in pl.steps[96:] if r["tank"])
+print(f"preload: day 1 tank up to {hi1} °C (capped {max(r['tank_temp'] for r in cap.steps[:96])}); day 2 run "
+      f"electricity {dear(pre):.2f} kWh (capped {dear(cap):.2f}); plan €{pre.cost:.3f} (capped €{cap.cost:.3f})")
+assert hi1 > TARGET + 1.0, hi1
+assert dear(pre) < dear(cap) - 0.1 and pre.cost < cap.cost, (dear(pre), dear(cap), pre.cost, cap.cost)
+assert max(r["tank_temp"] for r in pre.steps) <= TOP + 1e-6
+check_runs(pre, tk_two, "preload")
+# every run step carries its run's end (the tank after its last step): the Tank target the steering gives it
+for a, b in runs_of(pre):
+    assert all(pre.steps[i]["tank_end"] == pre.steps[b]["tank_temp"] for i in range(a, b + 1)), (a, b)
+assert all("tank_end" not in r for r in pre.steps if not r["tank"])
+# flat prices: nothing to store for, the runs end at the Normal tank target
+flat = day(96, cheap=(0, 0), warm=(0, 0))
+plf = O.optimise(p, s, flat, 21.0, False, tank=TP.tank_input(tank_model(), flat, p, floor=FLOOR, target=TARGET,
+                                                              min_run_min=30, t0=46.0, top=TOP))
+assert plf.ok and plf.tank_runs > 0 and max(r["tank_temp"] for r in plf.steps) <= TARGET + 1e-6, \
+    max(r["tank_temp"] for r in plf.steps)
+# the end value counts the tank only up to the target: no run in the last dear hours just to end above it
+end_tk = TP.tank_input(tank_model(), day(24), p, floor=FLOOR, target=TARGET, min_run_min=30, t0=47.0, top=TOP)
+ple = O.optimise(p, s, day(24), 21.0, False, tank=end_tk)
+assert ple.ok and ple.tank_runs == 0, [r["tank"] for r in ple.steps]
+print("Tank preloading: stores before a dear day, not at flat prices, no credit above the target ok")
+same_as_reference("preloading (top 53 °C)", p, s, short,
+                  TP.tank_input(tank_model(), short, p, t0=47.0, top=TOP, **args))
+same_as_reference("preloading, a unit-map run, a tank above the target", p, s, short,
+                  TP.tank_input(tank_model(bands=(20.0,)), short, p, t0=50.5, top=TOP, **args))
+
 # the replan: the optimiser gets a tank only with a tank source, a usable model and not in mode on
 async def replan(tank_source=True, model=True, mode=None):
     src = S.src                                        # the coordinator keeps the dict: a new one per setup

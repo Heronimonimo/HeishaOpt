@@ -120,10 +120,11 @@ What it writes (only on a change, in whole degrees):
 
 - **Between planned runs** the Tank target (SET11) is the *Tank floor* (40 °C by default), so the heat pump's own
   reheat only starts when the tank falls the reheat delta (TOP22) below the floor.
-- **At a planned run** the Tank target is set to the *Normal tank target* (48 °C), then *Force DHW* (SET10) is sent
+- **At a planned run** the Tank target is set to the run's planned end: the *Normal tank target* (48 °C), or higher up
+  to the *Maximum tank target* (53 °C) where the plan stores heat for dearer hours (*Tank preloading*), then *Force DHW* (SET10) is sent
   once when the heat pump shows the new target (at the latest a minute later). If the unit keeps *Force DHW* set after
   the run started or ended, HeishaOpt resets it once.
-- **The run ends** when the heat pump reaches the target, or earlier with the *Tank floor*: when the plan pauses it after
+- **The run ends** when the heat pump reaches that target, or earlier with the *Tank floor*: when the plan pauses it after
   the *Minimum run time*, at once when the room falls below its hard minimum, and at once when *Power limit now* falls
   below the run's electricity.
 - **A run that does not start** (the three-way valve not on the tank 10 minutes after *Force DHW*) is logged and

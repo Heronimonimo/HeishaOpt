@@ -157,7 +157,10 @@ class TankIn:
     is one more continuous state (linear between `nodes`), a Tank run one more action. Per plan step: `fall` (K the
     tank falls outside a run), `gain` (K a whole run step adds; 0: no run allowed in the step: no learned run there, or
     its electricity above the step's power limit), the run's electricity `pel0 + pel1 · (tank − target)` (kW: the
-    learned run's, else the run's heat over the unit map's COP at the tank's water temperature) and `heat` (kW)."""
+    learned run's, else the run's heat over the unit map's COP at the tank's water temperature) and `heat` (kW).
+    Tank preloading (ADR-0012 decision 11): a run may go on up to `top` (the Maximum tank target; None: the target);
+    above the target the fall grows by `fall2` K per K and the run's electricity by `pel2` kW per K (both 0 without
+    preloading: the plan as before). The end value counts the tank only up to the target."""
     floor: float                     # °C: the Tank floor (a hard limit, its penalty like the room's)
     target: float                    # °C: the Normal tank target (a run ends there; a step that crosses it is partial)
     nodes: list                      # °C: the tank axis (floor − 1 … target + 1)
@@ -171,6 +174,16 @@ class TankIn:
     end_k: float = 0.0               # €/K: the tank's shortfall below the target at the horizon end (the cost to reheat)
     below_k: float = 0.5             # K: a run starts or continues only with the tank this far below the target
     run0: int = 0                    # plan steps a run in progress has run (0: none)
+    top: float | None = None         # °C: the Maximum tank target (a run ends there; None: the target, no preloading)
+    fall2: list | None = None        # K per K above the target: the extra fall there (None: 0)
+    pel2: list | None = None         # kW per K above the target: the run's extra electricity there (None: 0)
+
+    def __post_init__(self):
+        if self.top is None or self.top < self.target:
+            self.top = self.target
+        n = len(self.fall)
+        self.fall2 = list(self.fall2) if self.fall2 is not None else [0.0] * n
+        self.pel2 = list(self.pel2) if self.pel2 is not None else [0.0] * n
 
 
 def _soft(d: float, w: float) -> float:
@@ -767,9 +780,11 @@ def _make_options(p: Params, s: Settings, sp: _Space, vat, wtab):
             # (the power limit, the target) or the room is below its hard minimum (ADR-0012 decision 4)
             hm = pr.st.hmin
             gk = tk.gain[k]
-            can_run = gk > 0 and y < tk.target - tk.below_k
-            y1 = y - tk.fall[k]
-            house = rt == 0 or rt == TR - 1 or not can_run or (hm is not None and t + d < hm)
+            can_run = gk > 0 and y < tk.top - tk.below_k
+            y1 = y - (tk.fall[k] + tk.fall2[k] * max(0.0, y - tk.target))
+            # a run may end at the Normal tank target also within the Minimum run time (as before Tank preloading,
+            # when the heat pump ended it there): going on above it is the plan's choice, never forced
+            house = rt == 0 or rt == TR - 1 or not can_run or y >= tk.target - tk.below_k or (hm is not None and t + d < hm)
             tkh = (False, y1, 0, 0.0, 0.0)
         else:
             can_run, y1, house, tkh = False, 0.0, True, None
@@ -819,11 +834,11 @@ def _make_options(p: Params, s: Settings, sp: _Space, vat, wtab):
             m2, start = trans(m, True)                 # a Tank run: the compressor on, the house gets no heat pump heat
             if m2 is not None:
                 y2 = y1 + gk
-                if y2 >= tk.target:                    # the heat pump ends the run at the target: a partial step
-                    frac, y2, r2 = (tk.target - y1) / gk, tk.target, 0
+                if y2 >= tk.top:                       # the heat pump ends the run at its target: a partial step
+                    frac, y2, r2 = (tk.top - y1) / gk, tk.top, 0
                 else:
                     frac, r2 = 1.0, (rt + 1 if rt + 1 < TR - 1 else TR - 1)
-                pel_t = (tk.pel0[k] + tk.pel1[k] * (y - tk.target)) * frac
+                pel_t = (tk.pel0[k] + tk.pel1[k] * (y - tk.target) + tk.pel2[k] * max(0.0, y - tk.target)) * frac
                 sw = (1.0 if start else 0.0) + (1.0 if rt == 0 else 0.0)
                 for b in blev:
                     mb2 = btrans(mb, b > 0)
@@ -1122,10 +1137,12 @@ def _backward(sp: _Space, steps: list[Step], mnom: list, options, V_end) -> list
                 return np.where(ok, cc + vat(base, d2, xn, t2, yt), INF), ok
 
             if tk is not None:                         # options(): the tank's fall, whether a run may go on, the lock
-                y1 = yP - tk.fall[k]
+                y1 = yP - (tk.fall[k] + tk.fall2[k] * np.maximum(0.0, yP - tk.target))
                 gk = tk.gain[k]
-                can = (yP < tk.target - tk.below_k) if gk > 0 else np.zeros(Pn, bool)
-                free = ~can if st.hmin is None else (~can | (tP + dP < st.hmin))
+                can = (yP < tk.top - tk.below_k) if gk > 0 else np.zeros(Pn, bool)
+                free = ~can | (yP >= tk.target - tk.below_k)
+                if st.hmin is not None:
+                    free = free | (tP + dP < st.hmin)
             else:
                 y1 = None
             AV = np.full((NA + 1, Pn), INF)            # per action its value (last row: padding, never allowed) ...
@@ -1138,10 +1155,10 @@ def _backward(sp: _Space, steps: list[Step], mnom: list, options, V_end) -> list
                 AV[a], AOK[a] = value(base, off_stage[b], y1)
             if tank_ids and gk > 0 and can.any():      # a Tank run: the house as off, the run's electricity, the tank
                 y2 = y1 + gk
-                reached = y2 >= tk.target
-                frac = np.where(reached, (tk.target - y1) / gk, 1.0)
-                y2 = np.where(reached, tk.target, y2)
-                tpel = (tk.pel0[k] + tk.pel1[k] * (yP - tk.target)) * frac
+                reached = y2 >= tk.top
+                frac = np.where(reached, (tk.top - y1) / gk, 1.0)
+                y2 = np.where(reached, tk.top, y2)
+                tpel = (tk.pel0[k] + tk.pel1[k] * (yP - tk.target) + tk.pel2[k] * np.maximum(0.0, yP - tk.target)) * frac
                 tank_stage = {}
                 for a in tank_ids:
                     _, mm, rn, b = acts[a]
@@ -1305,6 +1322,18 @@ def _plan_from(p: Params, s: Settings, sp: _Space, rows_out: list) -> Plan:
         plan.energy_el += pel * st.dt_h
         plan.starts += 1 if start else 0
         plan.comfort_kh_below += max(0.0, st.target - (t2 + d2)) * st.dt_h
+    if tk is not None:                                 # each run's end (the tank after its last step), on its steps:
+        rows, k = plan.steps, 0                        # the Tank target the steering gives it (Tank preloading)
+        while k < len(rows):
+            if not rows[k].get("tank"):
+                k += 1
+                continue
+            j = k
+            while j + 1 < len(rows) and rows[j + 1].get("tank"):
+                j += 1
+            for i in range(k, j + 1):
+                rows[i]["tank_end"] = rows[j]["tank_temp"]
+            k = j + 1
     return plan
 
 

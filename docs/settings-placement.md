@@ -97,6 +97,7 @@ The hot-water settings (ADR-0012) are the three *Hot-water tank* rows under Adva
 | `min_off` | Min off time | 15 min |
 | `tank_floor` | Tank floor (the plan never lets the tank fall below it) | 40 °C (40–55) |
 | `tank_target_normal` | Normal tank target (a Tank run heats the tank to it) | 48 °C (40–60) |
+| `tank_target_max` | Maximum tank target (a planned Tank run may heat the tank this far, to store heat for expensive hours) | 53 °C (40–55) |
 | `tank_min_run` | Minimum run time of a Tank run | 30 min (15–120, steps of 15) |
 | `min_on` | Min on time | 15 min |
 | `pump_dt_k` | Pump: ΔT to aim for without a usable power curve (steer pump duty) | 3.2 K |

@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Added
+
+- **Tank preloading** (with *Plan hot water*; [ADR-0012](docs/adr/0012-planned-tank-runs.md) decision 11): the plan treats the tank as a store up to the new *Maximum tank target* (default 53 °C, at most 55 °C; under *Advanced* → *Hot-water tank*). Before dearer hours a planned run may heat the tank above the *Normal tank target* and the dear hours then need fewer runs; the plan does it only where it pays, counting the lower COP and the larger standing loss of a hotter tank, and only for hot water used within the plan. *Plan hot water* gives such a run its planned end as the Tank target; the tank graph shows it. Above the Normal tank target nothing is learned yet, so the loss and the electricity there are estimates; the tank card shows up to which temperature runs were learned. Set it equal to the Normal tank target for no preloading. A hotter tank gives hotter tap water: a thermostatic mixing valve is advised.
+
 ## [2026.12.0b5] - 2026-12-18
 
 Planned hot-water tank runs (ADR-0012), a planner about ten times and the daily fit about six times faster, and HeishaMon setup and rules install working again. Updating from 2026.12.0b4 needs no other steps; after updating reload the panel (Ctrl+F5) once. With a tank, *Plan hot water* is off until you switch it on; without a tank nothing changes in what HeishaOpt plans or steers. Not yet confirmed on a unit: whether *Force DHW* resets itself and whether the Tank floor ends a run at once; please report what you see.
