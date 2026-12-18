@@ -13,34 +13,34 @@ rounds:
 proposals:
   - model: "MDC05H3E5"
     date: "2026-12-18"
-    note: "from the first user frequency report (#16, an MDC05H3E5 owner, 4420 running hours; Frequency log round FR3): the minimum 17 Hz, a cap of 84.5 Hz (Panasonic limits are often .5 values; whole-Hz readings of 84 and 85 average 84.6) from -2 to +4 °C and at least 92 Hz at -4 °C, 63.5 Hz from +7 °C; the colder and warmer maxima are lower bounds or held flat (low confidence). Replaces the proposal of 2026-12-11 (minimum 16 Hz, maximum unknown)"
+    note: "from the first user frequency report (#16, an MDC05H3E5 owner, 4420 running hours; Frequency log round FR3): the minimum 17 Hz, a cap of 84.5 Hz (Panasonic limits are often .5 values; whole-Hz readings of 84 and 85 average 84.6) from -2 to +4 °C and above 92 Hz below about -2 °C (94 Hz from the R1 fit), 63.5 Hz from +7 °C; the colder and warmer maxima are lower bounds or held flat (low confidence). Replaces the proposal of 2026-12-11 (minimum 16 Hz, maximum unknown)"
     frequency_limits:
       - outdoor_c: -20
         min_hz: 17.5
-        max_hz: 92.0
+        max_hz: 94.0
         min_stable_hz: null
-        source: "min: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3: one owner's MDC05H3E5, 4420 running hours, hourly means per 1 °C): 17.5 Hz as measured above +5 °C (the unit never ran that low below +5 °C: the load kept it higher); the minimum is taken as constant over the outdoor range; max: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3: one owner's MDC05H3E5, 4420 running hours, hourly means per 1 °C): at least 92 Hz (highest hourly mean at -4 °C, 9 h near it); nothing measured below -4 °C; the R1 fit's cold band 94 Hz (KEYMARK) agrees"
+        source: "min: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3: one owner's MDC05H3E5, 4420 running hours, hourly means per 1 °C): 17.5 Hz as measured above +5 °C (the unit never ran that low below +5 °C: the load kept it higher); the minimum is taken as constant over the outdoor range; max: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3): higher than 84.5 below about -2 °C (87.5 Hz at -3, 92 Hz at -4 °C, both hourly means: the cap is higher still, the owner, 18 Dec 2026); 94 Hz as the R1 fit's cold band (round R1, set B: KEYMARK points, outdoor <= -7 °C)"
         min_hz_confidence: "medium"
         max_hz_confidence: "low"
       - outdoor_c: -15
         min_hz: 17.5
-        max_hz: 92.0
+        max_hz: 94.0
         min_stable_hz: null
-        source: "min: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3: one owner's MDC05H3E5, 4420 running hours, hourly means per 1 °C): 17.5 Hz as measured above +5 °C (the unit never ran that low below +5 °C: the load kept it higher); the minimum is taken as constant over the outdoor range; max: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3: one owner's MDC05H3E5, 4420 running hours, hourly means per 1 °C): at least 92 Hz (highest hourly mean at -4 °C, 9 h near it); nothing measured below -4 °C; the R1 fit's cold band 94 Hz (KEYMARK) agrees"
+        source: "min: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3: one owner's MDC05H3E5, 4420 running hours, hourly means per 1 °C): 17.5 Hz as measured above +5 °C (the unit never ran that low below +5 °C: the load kept it higher); the minimum is taken as constant over the outdoor range; max: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3): higher than 84.5 below about -2 °C (87.5 Hz at -3, 92 Hz at -4 °C, both hourly means: the cap is higher still, the owner, 18 Dec 2026); 94 Hz as the R1 fit's cold band (round R1, set B: KEYMARK points, outdoor <= -7 °C)"
         min_hz_confidence: "medium"
         max_hz_confidence: "low"
       - outdoor_c: -10
         min_hz: 17.5
-        max_hz: 92.0
+        max_hz: 94.0
         min_stable_hz: null
-        source: "min: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3: one owner's MDC05H3E5, 4420 running hours, hourly means per 1 °C): 17.5 Hz as measured above +5 °C (the unit never ran that low below +5 °C: the load kept it higher); the minimum is taken as constant over the outdoor range; max: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3: one owner's MDC05H3E5, 4420 running hours, hourly means per 1 °C): at least 92 Hz (highest hourly mean at -4 °C, 9 h near it); nothing measured below -4 °C; the R1 fit's cold band 94 Hz (KEYMARK) agrees"
+        source: "min: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3: one owner's MDC05H3E5, 4420 running hours, hourly means per 1 °C): 17.5 Hz as measured above +5 °C (the unit never ran that low below +5 °C: the load kept it higher); the minimum is taken as constant over the outdoor range; max: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3): higher than 84.5 below about -2 °C (87.5 Hz at -3, 92 Hz at -4 °C, both hourly means: the cap is higher still, the owner, 18 Dec 2026); 94 Hz as the R1 fit's cold band (round R1, set B: KEYMARK points, outdoor <= -7 °C)"
         min_hz_confidence: "medium"
         max_hz_confidence: "low"
       - outdoor_c: -7
         min_hz: 17.5
-        max_hz: 92.0
+        max_hz: 94.0
         min_stable_hz: null
-        source: "min: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3: one owner's MDC05H3E5, 4420 running hours, hourly means per 1 °C): 17.5 Hz as measured above +5 °C (the unit never ran that low below +5 °C: the load kept it higher); the minimum is taken as constant over the outdoor range; max: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3: one owner's MDC05H3E5, 4420 running hours, hourly means per 1 °C): at least 92 Hz at -4 °C (9 h near it), 87.5 Hz at -3 °C; the cap rises below about -3 °C"
+        source: "min: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3: one owner's MDC05H3E5, 4420 running hours, hourly means per 1 °C): 17.5 Hz as measured above +5 °C (the unit never ran that low below +5 °C: the load kept it higher); the minimum is taken as constant over the outdoor range; max: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3): higher than 84.5 below about -2 °C (87.5 Hz at -3, 92 Hz at -4 °C, both hourly means: the cap is higher still, the owner, 18 Dec 2026); 94 Hz as the R1 fit's cold band (round R1, set B: KEYMARK points, outdoor <= -7 °C)"
         min_hz_confidence: "medium"
         max_hz_confidence: "medium"
       - outdoor_c: -2
@@ -85,6 +85,19 @@ proposals:
         source: "min: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3: one owner's MDC05H3E5, 4420 running hours, hourly means per 1 °C): the lowest hourly mean 17.3-17.4 Hz at +7..+16 °C over hundreds of hours (28-102 h per bin near it); Panasonic limits are often .5 values and HeishaMon reads whole Hz, so 17.5 Hz (17 and 18 read: means of 17.3-17.4); older reports 16-18 Hz (FR2 snippets); max: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3: one owner's MDC05H3E5, 4420 running hours, hourly means per 1 °C): no cap seen above +9 °C (the lower hourly means there follow the load); held at the +7 °C value (the maximum never rises when warmer)"
         min_hz_confidence: "high"
         max_hz_confidence: "low"
+    frequency_max_steps:
+      - up_to_c: -3
+        max_hz: 94.0
+        confidence: "low"
+        source: "https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3): 87.5 Hz at -3 and 92 Hz at -4 °C (hourly means), above the 84.5 Hz plateau, so a higher step below about -2 °C; 94 Hz from the R1 fit's cold band (round R1, set B)"
+      - up_to_c: 6
+        max_hz: 84.5
+        confidence: "high"
+        source: "https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3): a plateau of 84.6 Hz (whole-Hz readings of a 84.5 Hz cap) at -2..+4 °C with up to 41 hours per bin at it; below it at +5 (71.4) and +6 (66.6) °C"
+      - up_to_c: null
+        max_hz: 63.5
+        confidence: "low"
+        source: "https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3): 63.6 Hz at +7 and +8 °C (7 and 4 h near it); possibly the load rather than a cap"
 readings:
   - model: "MDC05H3E5"
     size_kw: 5
