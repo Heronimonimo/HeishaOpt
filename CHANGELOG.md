@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Changed
+
+- **K All-in-One / split 5 kW (WH-UDZ05KE5): frequency limits verified in part** from the first K frequency report ([#21](https://github.com/Heronimonimo/HeishaOpt/issues/21), 3703 running hours; Frequency log K, round FR4): the minimum 19.5 Hz at +2, +7 and +12 °C and the maximum 53.5 Hz at −2 and +2 °C (it was the fit's 54 Hz). The other grid points keep the proposed minimum and the fitted maximum, so the Model still runs in shadow mode; a report from a colder spell can complete it.
+
 ### Fixed
 
 - **A Model that HeishaMon does not list yet is recognised by itself** (Model *auto*). The HeishaMon integration turns the 10 model bytes into a name from HeishaMon's own list, and for bytes not in that list its model sensor only reads *Unknown model for HeishaMon*: the bytes HeishaOpt's Model list knows (the K All-in-One 5 kW, the newer L All-in-One 9 kW and the revised split L 7 kW) never reached HeishaOpt (Tweakers, 18 Dec 2026). HeishaOpt now also listens to HeishaMon's model topic on MQTT (`<prefix>/main/Heat_Pump_Model`, the prefix from the HeishaMon integration's entry) and uses those bytes while the sensor says unknown; the sensor's name still wins whenever it has one (`heatpump/model_bytes.py`). Without MQTT in Home Assistant nothing changes. Choose *auto* again if you picked the Model by hand.

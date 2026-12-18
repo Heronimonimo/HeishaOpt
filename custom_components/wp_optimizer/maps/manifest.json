@@ -4294,10 +4294,10 @@
      {
       "outdoor_c": -2,
       "min_hz": 19.5,
-      "max_hz": 54.0,
+      "max_hz": 53.5,
       "min_stable_hz": null,
       "min_hz_confidence": "high",
-      "max_hz_confidence": "low",
+      "max_hz_confidence": "high",
       "origin": {
        "min_hz": {
         "origin": "proposal",
@@ -4305,8 +4305,8 @@
         "source": "frequency_log/K.yaml"
        },
        "max_hz": {
-        "origin": "fitted",
-        "round": "R1/B2"
+        "origin": "verified",
+        "date": "2026-12-18"
        },
        "min_stable_hz": null
       }
@@ -4314,19 +4314,18 @@
      {
       "outdoor_c": 2,
       "min_hz": 19.5,
-      "max_hz": 54.0,
+      "max_hz": 53.5,
       "min_stable_hz": null,
       "min_hz_confidence": "high",
-      "max_hz_confidence": "low",
+      "max_hz_confidence": "high",
       "origin": {
        "min_hz": {
-        "origin": "proposal",
-        "date": "2026-12-15",
-        "source": "frequency_log/K.yaml"
+        "origin": "verified",
+        "date": "2026-12-18"
        },
        "max_hz": {
-        "origin": "fitted",
-        "round": "R1/B2"
+        "origin": "verified",
+        "date": "2026-12-18"
        },
        "min_stable_hz": null
       }
@@ -4340,9 +4339,8 @@
       "max_hz_confidence": "low",
       "origin": {
        "min_hz": {
-        "origin": "proposal",
-        "date": "2026-12-15",
-        "source": "frequency_log/K.yaml"
+        "origin": "verified",
+        "date": "2026-12-18"
        },
        "max_hz": {
         "origin": "fitted",
@@ -4360,9 +4358,8 @@
       "max_hz_confidence": "low",
       "origin": {
        "min_hz": {
-        "origin": "proposal",
-        "date": "2026-12-15",
-        "source": "frequency_log/K.yaml"
+        "origin": "verified",
+        "date": "2026-12-18"
        },
        "max_hz": {
         "origin": "fitted",
