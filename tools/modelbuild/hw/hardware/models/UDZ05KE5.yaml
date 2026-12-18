@@ -20,6 +20,75 @@ constants:
 keymark_certificates:
   value: ["011-1W0605"]
   source: "heatpumpkeymark.com, holder Panasonic Marketing Europe GmbH (9 Dec 2026)"
+frequency_limits:
+  # Verified in part from the user report #21 (Frequency log K, round FR4; the owner, 18 Dec 2026): the minimum at
+  # +2/+7/+12 °C and the maximum at -2/+2 °C. The other values stay the proposal's or the fit's (limits.resolve), so the
+  # Model is not steerable yet: that needs both limits verified at every grid point (ADR-0011).
+  - outdoor_c: -20
+    min_hz: null
+    max_hz: null
+    min_stable_hz: null
+    verified: "2026-12-18"
+    note: "nothing verified at this point yet (null): the proposal's minimum and the fit's maximum apply (Frequency log K)"
+  - outdoor_c: -15
+    min_hz: null
+    max_hz: null
+    min_stable_hz: null
+    verified: "2026-12-18"
+    note: "nothing verified at this point yet (null): the proposal's minimum and the fit's maximum apply (Frequency log K)"
+  - outdoor_c: -10
+    min_hz: null
+    max_hz: null
+    min_stable_hz: null
+    verified: "2026-12-18"
+    note: "nothing verified at this point yet (null): the proposal's minimum and the fit's maximum apply (Frequency log K)"
+  - outdoor_c: -7
+    min_hz: null
+    max_hz: null
+    min_stable_hz: null
+    verified: "2026-12-18"
+    note: "nothing verified at this point yet (null): the proposal's minimum and the fit's maximum apply (Frequency log K)"
+  - outdoor_c: -2
+    min_hz: null
+    max_hz: 53.5
+    min_stable_hz: null
+    verified: "2026-12-18"
+    source: "max: https://github.com/Heronimonimo/HeishaOpt/issues/21 (Frequency log K, round FR4): the frequency stops at 53.5-53.6 Hz from -3 to +2 °C (19 h near it at -2 °C, 7 h at -1 and 0 °C), a held cap as in the fit (54 Hz, round R1/B2; Panasonic limits are often .5 values); 63.5 Hz at -4 °C: the cap steps up below about -3 °C"
+    max_hz_confidence: "high"
+  - outdoor_c: 2
+    min_hz: 19.5
+    max_hz: 53.5
+    min_stable_hz: null
+    verified: "2026-12-18"
+    source: "min: https://github.com/Heronimonimo/HeishaOpt/issues/21 (Frequency log K, round FR4: one owner's WH-ADC0309K3E5 + WH-UDZ05KE5, 3703 running hours, hourly means per 1 °C): 19.5 Hz as measured from +2 °C up, hundreds of hours near it; the same as the proposal (owner reports, 19-20 Hz); max: https://github.com/Heronimonimo/HeishaOpt/issues/21 (Frequency log K, round FR4): the frequency stops at 53.5-53.6 Hz from -3 to +2 °C (19 h near it at -2 °C, 7 h at -1 and 0 °C), a held cap as in the fit (54 Hz, round R1/B2; Panasonic limits are often .5 values); 63.5 Hz at -4 °C: the cap steps up below about -3 °C"
+    min_hz_confidence: "high"
+    max_hz_confidence: "high"
+  - outdoor_c: 7
+    min_hz: 19.5
+    max_hz: null
+    min_stable_hz: null
+    verified: "2026-12-18"
+    source: "min: https://github.com/Heronimonimo/HeishaOpt/issues/21 (Frequency log K, round FR4: one owner's WH-ADC0309K3E5 + WH-UDZ05KE5, 3703 running hours, hourly means per 1 °C): 19.5 Hz as measured from +2 °C up, hundreds of hours near it; the same as the proposal (owner reports, 19-20 Hz)"
+    min_hz_confidence: "high"
+  - outdoor_c: 12
+    min_hz: 19.5
+    max_hz: null
+    min_stable_hz: null
+    verified: "2026-12-18"
+    source: "min: https://github.com/Heronimonimo/HeishaOpt/issues/21 (Frequency log K, round FR4: one owner's WH-ADC0309K3E5 + WH-UDZ05KE5, 3703 running hours, hourly means per 1 °C): 19.5 Hz as measured from +2 °C up, hundreds of hours near it; the same as the proposal (owner reports, 19-20 Hz)"
+    min_hz_confidence: "high"
+  - outdoor_c: 15
+    min_hz: null
+    max_hz: null
+    min_stable_hz: null
+    verified: "2026-12-18"
+    note: "nothing verified at this point yet (null): the proposal's minimum and the fit's maximum apply (Frequency log K)"
+  - outdoor_c: 20
+    min_hz: null
+    max_hz: null
+    min_stable_hz: null
+    verified: "2026-12-18"
+    note: "nothing verified at this point yet (null): the proposal's minimum and the fit's maximum apply (Frequency log K)"
 own_fit: []
 reference_table:
   value: "UDZ05KE5"
