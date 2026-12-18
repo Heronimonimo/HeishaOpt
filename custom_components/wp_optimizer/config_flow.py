@@ -158,7 +158,13 @@ def _heat_source_selector():
                                  "selector": {"entity": {"domain": "sensor", "device_class": "power"}}},
                 "threshold": {"label": "Threshold for a sensor as 'on when' (W or °C; empty: 50 W / 40 °C)",
                               "required": False, "selector": {"number": {"min": -50, "max": 100000, "step": 1,
-                                                                         "mode": "box"}}}}))
+                                                                         "mode": "box"}}},
+                "own_room": {"label": "Heats only its own room (a stove with the doors shut): while it is on, the heat "
+                                      "pump keeps heating the rest of the house as without it", "required": False,
+                             "selector": {"boolean": {}}},
+                "own_room_below_c": {"label": "... only below this outdoor temperature (°C; empty: always)",
+                                     "required": False, "selector": {"number": {"min": -30, "max": 30, "step": 0.5,
+                                                                                "mode": "box"}}}}))
 
 
 

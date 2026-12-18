@@ -80,6 +80,8 @@
     if (ok) return T('ok, @1 h').split('@1').join(ok[1]) + (ok[2] ? ok[2].slice(2).split(', ').map((x) => ', ' + msgT(x)).join('') : '');
     const fh = /^([\d.]+) h on forecast prices$/.exec(m);
     if (fh) return T('@1 h on forecast prices').split('@1').join(fh[1]);
+    const own = /^(.+) heats only its own room: planned from ([\d.-]+) °C$/.exec(m);
+    if (own) return T('@1 heats only its own room: planned from @2 °C').split('@1').join(own[1]).split('@2').join(own[2]);
     for (const [re, tpl] of MSG_PAT) {
       const x = re.exec(m);
       if (x) return T(tpl).replace(/@(\d)/g, (_, i) => msgT(x[+i]));
@@ -1417,7 +1419,8 @@
     heatSourcesView() {
       const KIND = { electric: 'electric heater', airco: 'airco', fuel: 'stove / fuel' };
       return this.text(() => { const l = (this.ws.options || {}).heat_sources || [];
-        return l.length ? md(l.map((x) => '- **' + (x.name || '–') + '** (' + (KIND[x.kind] || x.kind || '') + T('): on when ') + (x.on_entity || '–') + (x.power_entity ? T(', electricity ') + x.power_entity : '')).join('\n')) : 'none'; }, 'note');
+        return l.length ? md(l.map((x) => '- **' + (x.name || '–') + '** (' + (KIND[x.kind] || x.kind || '') + T('): on when ') + (x.on_entity || '–') + (x.power_entity ? T(', electricity ') + x.power_entity : '')
+          + (x.own_room ? (x.own_room_below_c == null ? T(', heats only its own room') : T(', heats only its own room below @1 °C').split('@1').join(x.own_room_below_c)) : '')).join('\n')) : 'none'; }, 'note');
     }
     // HeishaMon's setup and HeishaOpt's rules on HeishaMon (wp_optimizer/heishamon): read first, change only after a confirmation
     heishamonBox() {
@@ -1813,7 +1816,7 @@ function freqStatus(s) {
         sub('Heat pump', 'The Model comes from HeishaMon, unless the setup chose one. Its Frequency limits are drawn under What it learned.'),
         p.settings(null, [{ key: 'hp_model', dom: 'select', name: 'Heat pump Model (auto: from HeishaMon)', tip: 'auto: from HeishaMon; the setup can choose one to override it. Its Frequency limits are drawn under What it learned.' }, { key: 'model', dom: 'sensor', name: 'Model in use' }]),
         p.text(() => md(supportBadge(p).replace(/^ · /, '')), 'note'),
-        sub('Other heat sources', 'Heat in the house that HeishaOpt observes but does not steer (a room heater, an airco used on its own, a stove). The plan counts the heat they give now and lets it fade out.'), p.heatSourcesView(), setupHint()),
+        sub('Other heat sources', 'Heat in the house that HeishaOpt observes but does not steer (a room heater, an airco used on its own, a stove). The plan counts the heat they give now and lets it fade out. A source set to heat only its own room (a stove with the doors shut) is left out while it is on: the heat pump keeps heating the rest of the house.'), p.heatSourcesView(), setupHint()),
       sec('learned', 'Learned values', false, 'Fitted from your own history. A value set here is used at once; the next fit replaces it when *Apply a fit automatically* is on. *Learn now* fits at once.', p.settings(null, LEARN_ACTIONS), p.text(() => activityText(p), 'note'), p.settings(null, LEARNED_ROWS)),
       sec('advanced', 'Advanced', false, 'Settings most installs never change.', p.settings(null, OPTIONS_ROWS), tankSettings(p), guardBox(p), p.settings(null, OPTIONS_ROWS_2),
         sub('HeishaMon', '**Check HeishaMon’s settings**: HeishaOpt works best with *Installer settings* and *Publish rule executions to MQTT* on; it can turn them on (it reads HeishaMon’s settings and sends them back unchanged with only these on; passwords stay as they are). **Install HeishaOpt’s rules**: HeishaOpt reads HeishaMon’s rules first and says what installing does (other rules: backed up, then overwritten); nothing changes before you confirm. Only in mode on: the fallback in the rules steers.'),

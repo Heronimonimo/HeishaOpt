@@ -3,7 +3,7 @@ only observes (a wood stove, a fireplace, an airco / split unit, an electric hea
 part is history/other_heat_live.py, the House model fit's in models/fit.py.
 
 Linked in the options flow (*Other heat sources*), stored in the options as a list ``[{name, on_entity, kind,
-power_entity, threshold}]``:
+power_entity, threshold, own_room, own_room_below_c}]``:
 
 * ``on_entity``: when it is on: a switch / binary_sensor / input_boolean (state on), a climate entity (``hvac_action``
   heating; without that attribute its state ``heat``), or a sensor above ``threshold``: a power sensor (W or kW;
@@ -12,6 +12,11 @@ power_entity, threshold}]``:
   refined by the fit's scale), ``fuel`` (wood, pellets, gas: no electricity, output unknown).
 * ``power_entity`` (optional, electric and airco): the electricity it uses. Then its heat is measured: power × COP.
   Otherwise the House model fit learns its heat output (kW while on) as a gain term.
+* ``own_room`` (optional): it heats only its own room (a stove in the living room, the doors shut: owner, 18 Dec 2026).
+  While it is on (and, with ``own_room_below_c``, the outdoor temperature below that) the plan leaves its heat out and
+  starts from the lower of the room reading and the comfort target, so the heat pump keeps heating the rest of the house
+  as without the stove; the building-mass estimate and the model-bias correction hold, and the House model fit leaves
+  those hours (and its heat fading out after them) out. Above the threshold the source counts as before.
 
 The plan does not forecast what people do: while a source is on its heat goes into the live state, and the plan lets
 it fade out from now (on) or from when it went off, with the kind's time constant (DECAY_H: a stove's mass keeps
@@ -49,9 +54,9 @@ def _slug(s: str) -> str:
 
 
 def parse_sources(raw) -> list[dict]:
-    """The options' list as [{"id", "name", "on_entity", "power_entity", "kind", "threshold", "mode"}]: entries
-    without an on-entity are dropped; mode "measured" with a power sensor for an electric heater or airco, else
-    "learned"."""
+    """The options' list as [{"id", "name", "on_entity", "power_entity", "kind", "threshold", "mode", "own_room",
+    "own_room_below_c"}]: entries without an on-entity are dropped; mode "measured" with a power sensor for an electric
+    heater or airco, else "learned"."""
     out, ids = [], set()
     for i, e in enumerate(raw or ()):
         if not isinstance(e, dict) or not e.get("on_entity"):
@@ -68,8 +73,26 @@ def parse_sources(raw) -> list[dict]:
         except (TypeError, ValueError):
             thr = None
         out.append({"id": sid, "name": name, "on_entity": str(e["on_entity"]), "power_entity": power, "kind": kind,
-                    "threshold": thr, "mode": "measured" if power and kind in ("electric", "airco") else "learned"})
+                    "threshold": thr, "mode": "measured" if power and kind in ("electric", "airco") else "learned",
+                    "own_room": bool(e.get("own_room")), "own_room_below_c": _num(e.get("own_room_below_c"))})
     return out
+
+
+def _num(v) -> float | None:
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return None
+    return f if math.isfinite(f) else None
+
+
+def own_room_now(src: dict, on: bool | None, t_out: float | None) -> bool:
+    """The source heats only its own room now: own_room set, on, and colder outside than own_room_below_c (no threshold:
+    always; outdoor unknown: counts as below)."""
+    if not src.get("own_room") or not on:
+        return False
+    below = src.get("own_room_below_c")
+    return below is None or t_out is None or t_out < below
 
 
 def clean_sources(raw) -> list[dict]:
@@ -79,7 +102,8 @@ def clean_sources(raw) -> list[dict]:
         if isinstance(e, dict) and e.get("on_entity"):
             out.append({"name": str(e.get("name") or e["on_entity"]), "on_entity": e["on_entity"],
                         "kind": e.get("kind") if e.get("kind") in KINDS else "fuel",
-                        "power_entity": e.get("power_entity") or None, "threshold": e.get("threshold")})
+                        "power_entity": e.get("power_entity") or None, "threshold": e.get("threshold"),
+                        "own_room": bool(e.get("own_room")), "own_room_below_c": _num(e.get("own_room_below_c"))})
     return out
 
 

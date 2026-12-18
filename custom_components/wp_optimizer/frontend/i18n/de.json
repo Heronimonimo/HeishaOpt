@@ -285,7 +285,6 @@
  "Heat demand, typical day": "Wärmebedarf, typischer Tag",
  "Heat demand, windy and grey": "Wärmebedarf, windig und grau",
  "Heat exchanger outlet": "Austritt Wärmetauscher",
- "Heat in the house that HeishaOpt observes but does not steer (a room heater, an airco used on its own, a stove). The plan counts the heat they give now and lets it fade out.": "Wärme im Haus, die HeishaOpt beobachtet, aber nicht steuert (ein Raumheizgerät, ein separat genutztes Klimagerät, ein Ofen). Der Plan rechnet mit der Wärme, die sie jetzt abgeben, und lässt sie abklingen.",
  "Heat in − heat out (it closes: in = out + stored).": "Wärme rein − Wärme raus (geht auf: rein = raus + gespeichert).",
  "Heat in − heat out: stored in the room air, furnishings, walls and floors (+), or drawn from them (−).": "Wärme rein − Wärme raus: gespeichert in Raumluft, Einrichtung, Wänden und Böden (+) oder daraus entnommen (−).",
  "Heat into the water": "Wärme ins Wasser",
@@ -1084,5 +1083,9 @@
  "The heat pump's water sensors read a little off. On: HeishaOpt corrects them in its models (the heat, the COP) and in the panel. The heat pump and the steering keep the heat pump's own readings.": "Die Wassertemperatursensoren der Wärmepumpe weichen etwas ab. An: HeishaOpt korrigiert sie in seinen Modellen (Wärme, COP) und im Panel. Die Wärmepumpe und die Steuerung behalten die eigenen Messwerte der Wärmepumpe.",
  "The hottest water HeishaOpt may ask for; also the temperature the radiators' maximum output is computed at. Your own limit: not from the heating curve.": "Das heißeste Wasser, das HeishaOpt anfordern darf; auch die Temperatur, bei der die maximale Leistung der Heizkörper berechnet wird. Deine eigene Grenze: nicht aus der Heizkurve.",
  "of": "von",
- "running minutes in the last 6 hours).": "Laufminuten in den letzten 6 Stunden)."
+ "running minutes in the last 6 hours).": "Laufminuten in den letzten 6 Stunden).",
+ "Heat in the house that HeishaOpt observes but does not steer (a room heater, an airco used on its own, a stove). The plan counts the heat they give now and lets it fade out. A source set to heat only its own room (a stove with the doors shut) is left out while it is on: the heat pump keeps heating the rest of the house.": "Wärme im Haus, die HeishaOpt beobachtet, aber nicht steuert (ein Raumheizgerät, ein separat genutztes Klimagerät, ein Ofen). Der Plan rechnet mit der Wärme, die sie jetzt abgeben, und lässt sie abklingen. Eine Quelle, die nur ihren eigenen Raum heizt (ein Ofen bei geschlossenen Türen), zählt nicht, solange sie brennt: die Wärmepumpe heizt den Rest des Hauses weiter.",
+ ", heats only its own room": ", heizt nur seinen eigenen Raum",
+ ", heats only its own room below @1 °C": ", heizt nur seinen eigenen Raum unter @1 °C",
+ "@1 heats only its own room: planned from @2 °C": "@1 heizt nur seinen eigenen Raum: geplant ab @2 °C"
 }

@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Added
+
+- **A stove that heats only its own room** (Other heat sources → *Heats only its own room*, optionally below an outdoor temperature; ErikVers and phrancus on Tweakers). While it burns the plan leaves its heat out and starts from the lower of the room reading and the comfort target, so the heat pump keeps heating the rest of the house instead of backing off because the living room is warm. The building-mass estimate and the model bias hold, and the House model fit leaves those hours out. See [Using it → Other heat sources](https://heronimonimo.github.io/HeishaOpt/using-it/#other-heat-sources).
+
 ## [2026.12.0b13] - 2026-12-18
 
 The K 5 kW (WH-UDZ05KE5, All-in-One and split) now steers: its frequency limits are set at every point, from an owner's report (#21) and Panasonic's step points. Every Model's maximum frequency now follows Panasonic's step pattern (changes at −4 and +4 °C), and the 5H's steps moved to those points. After updating: K 5 kW owners can switch Mode to *on* after a few days of sensible plans in *shadow* (zone 1 in direct mode).
