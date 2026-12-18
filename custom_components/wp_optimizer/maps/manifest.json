@@ -4182,6 +4182,11 @@
      "bytes": "E2 D5 0D 36 99 02 D6 10 66 95",
      "label": "WH-ADC0309K3E5AN 5 1ph HP - All-In-One K-series - AN",
      "kw": 5
+    },
+    {
+     "bytes": "E2 D5 0D 99 94 02 D6 0F 66 95",
+     "label": "WH-ADC0309K6E5 5 1ph HP - All-In-One K-series",
+     "kw": 5
     }
    ],
    "aliases": [],
