@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2026.12.0b14] - 2026-12-18
+
+A stove (or other heat source) can now be set to heat only its own room: while it burns, the heat pump keeps heating the rest of the house instead of backing off because the living room is warm. After updating: set it per source under Reconfigure → More settings → Other heat sources → *Heats only its own room*.
+
 ### Added
 
 - **A stove that heats only its own room** (Other heat sources → *Heats only its own room*, optionally below an outdoor temperature; ErikVers and phrancus on Tweakers). While it burns the plan leaves its heat out and starts from the lower of the room reading and the comfort target, so the heat pump keeps heating the rest of the house instead of backing off because the living room is warm. The building-mass estimate and the model bias hold, and the House model fit leaves those hours out. See [Using it → Other heat sources](https://heronimonimo.github.io/HeishaOpt/using-it/#other-heat-sources).
