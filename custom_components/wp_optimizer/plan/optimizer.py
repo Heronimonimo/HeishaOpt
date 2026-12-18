@@ -147,6 +147,8 @@ class Plan:
     tank_el_kwh: float = 0.0         # kWh of electricity of the planned Tank runs (included in energy_el)
     tank_heat_kwh: float = 0.0       # kWh of heat the planned Tank runs give the tank
     tank_runs: int = 0               # planned Tank runs (a run of consecutive tank steps counts once)
+    baseline_tank_cost: float = 0.0  # € of the heat pump's own reheat over the horizon (included in baseline_cost;
+                                     # plan/tank_plan.reheat_cost, ADR-0012 stage 3)
 
 
 @dataclass

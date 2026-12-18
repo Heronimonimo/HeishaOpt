@@ -239,6 +239,10 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             await coord.heishamon.async_alt_failsafe("HeishaOpt unloads")
         except Exception as err:                     # noqa: BLE001  never block the unload
             _LOGGER.warning("Alternative sensor fail-safe failed: %s", err)
+        try:                                         # the Normal tank target back if Plan hot water steered it
+            await coord.heishamon.async_tank_handback("HeishaOpt unloads")
+        except Exception as err:                     # noqa: BLE001  never block the unload
+            _LOGGER.warning("Tank target hand-back failed: %s", err)
     from .ha.panel import async_remove_panel
     async_remove_panel(hass)
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)

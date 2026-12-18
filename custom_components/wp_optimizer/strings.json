@@ -72,7 +72,8 @@
           "tank_delta": "Tank reheat delta (auto: HeishaMon TOP22 DHW heat delta; a Tank run starts this far below the Tank target)",
           "tank_elec": "Hot water electricity (auto: HeishaMon TOP41 DHW power consumption; a Tank run's electricity, for the tank model)",
           "tank_run_mode": "Tank run mode, variable or standard (auto: HeishaMon TOP145 DHW capacity mode on J, TOP140 Smart DHW on K and L; read only, the tank model learns runs per mode)",
-          "force_dhw": "Force DHW (auto: HeishaMon SET10 SetForceDHW; to start planned Tank runs later, not written yet)",
+          "force_dhw": "Force DHW (auto: HeishaMon SET10 SetForceDHW; starts the planned Tank runs with Plan hot water on)",
+          "operating_mode": "Operating mode (auto: HeishaMon TOP4, the select SET9; read only: Plan hot water only when it includes hot water)",
           "anti_freeze": "Anti-freeze mode (auto: HeishaMon TOP109; switches the expansion vessel heater, 30 W below 3 °C)",
           "pad_heater": "External pad heater (auto: HeishaMon TOP114; the base-pan heater type A / B)",
           "room_heater_set": "Backup heater blocked / free (auto: HeishaMon SET45 SetRoomHeaterState; for Steer the backup heater)",
@@ -250,6 +251,10 @@
     "heishamon_rules_outdated": {
       "title": "HeishaOpt's rules on HeishaMon are out of date",
       "description": "HeishaMon holds HeishaOpt's rules, but not the current ones ({marker}): {reason}.\n\nUpdate them on the HeishaOpt panel: Settings → Advanced → HeishaMon rules (copy, or install on HeishaMon with a confirmation)."
+    },
+    "heishamon_rules_tank": {
+      "title": "HeishaOpt's rules on HeishaMon do not set the Normal tank target back",
+      "description": "Plan hot water is on, but HeishaOpt's rules on HeishaMon lack the current fallback step for the tank ({marker}): {reason}. Between planned Tank runs the Tank target stands at the Tank floor; if HeishaOpt stops, this step sets the Normal tank target back.\n\nUpdate the rules on the HeishaOpt panel: Settings → Advanced → HeishaMon rules (copy, or install on HeishaMon with a confirmation)."
     },
     "heishamon_rules_conflict": {
       "title": "HeishaMon rules write what HeishaOpt steers",

@@ -37,6 +37,7 @@ MIN_PLAN_STEPS = CFG["plan"]["min_steps"]
 PLAN_EARLY_S = CFG["plan"]["early_after_s"]
 HOLD_FIRST_S = CFG["plan"]["hold_first_after_s"]   # a plan made this long into its first step keeps on/off in it
 STARTED_RUNNING_S = CFG["live"]["started_running_s"]  # a compressor already running at start-up: not our start
+REHEAT_DELTA_K = CFG["tank"]["reheat_delta_k"]   # K: the reheat delta when TOP22 is not sourced
 QMIN_FALLBACK_T_OUT = CFG["plan"]["qmin_fallback_t_out"]  # outdoor °C for the minimum output without a plan step
 ROOM_SOURCES = {"pellet_stove", "airco"}      # hybrid: these heat the room directly, not the water ...
 ELEC_SOURCES = {"electric_element", "airco"}  # ... these run on electricity (each step's price ÷ COP)
@@ -172,6 +173,12 @@ class Planner(Part):
         tank = self.tank_input(steps, p)
         plan = await hass.async_add_executor_job(optimise, p, s, steps, start, on0, tm, b_on0, self.coord.live.drop,
                                                  self.coord.live.water_x, hold, tank)
+        if tank is not None and plan.ok and plan.steps:
+            # the plan comparison with hot water: the heat pump's own reheat (ADR-0012 stage 3)
+            delta = getattr(self.coord.live, "tank_delta", None)
+            plan.baseline_tank_cost = tank_plan.reheat_cost(tank, steps, abs(delta) if delta else REHEAT_DELTA_K,
+                                                            plan.steps[-1].get("tank_temp"))
+            plan.baseline_cost += plan.baseline_tank_cost
         ts = self.target_settings()
         mf = self._min_freq()
         wo = self.coord.water_off()                          # the plan shows the target as sent (target.as_sent)
@@ -195,13 +202,17 @@ class Planner(Part):
                                              steps[0].irr, steps[0].wind, unit_air(steps[0]))
 
     def tank_input(self, steps: list, p):
-        """The hot-water tank for the optimiser (plan/tank_plan.py; ADR-0012 stage 2), None when the plan leaves it out:
-        no tank (tank_present), no usable Tank model, no tank temperature now, or mode on. Stage 2 only shows the
-        planned Tank runs: nothing starts them yet (Force DHW comes with *Plan hot water*), so in mode on a plan with
-        runs would keep the house unheated through runs that do not happen; the steering keeps the plan without them."""
+        """The hot-water tank for the optimiser (plan/tank_plan.py; ADR-0012), None when the plan leaves it out: no tank
+        (tank_present), no usable Tank model, no tank temperature now. In mode on only while *Plan hot water* steers the
+        runs (heatpump/tank_control.py) and not blocked by runs that did not start today: without it a plan with runs
+        would keep the house unheated through runs that do not happen. In shadow the runs are shown."""
         lf, lv = self.coord.local_fit, self.coord.live
-        if self.settings["mode"] == "on" or not lf.tank_present():
+        if not lf.tank_present():
             return None
+        if self.settings["mode"] == "on":
+            ts = getattr(lv, "tank_steer", None)
+            if not hasattr(lv, "tank_steering_on") or not lv.tank_steering_on() or (ts is not None and ts.blocked):
+                return None
         st = self.settings
         return tank_plan.tank_input(lf.tank, steps, p, floor=float(st["tank_floor"]), target=float(st["tank_target_normal"]),
                                     min_run_min=float(st["tank_min_run"]), t0=getattr(lv, "tank_temp", None),
@@ -473,7 +484,7 @@ class Planner(Part):
         on = (st.get("q_set") or 0) > 0
         running = getattr(self.coord.live, "_was_running", False)
         start, stop = getattr(self.coord.live, "_start_ts", None), getattr(self.coord.live, "_stop_ts", None)
-        if running and not on and start is not None and not self.coord.live.dhw_now \
+        if running and not on and start is not None and not self.coord.live.dhw_now and not st.get("tank") \
                 and start - self.coord._started >= STARTED_RUNNING_S and now - start < self.settings["min_on"] * 60:
             left = (start + self.settings["min_on"] * 60 - now) / 60
             return {**st, "q_set": rnd(self._qmin_now(st), "power_kw"), "mode": "low", "flow": None,

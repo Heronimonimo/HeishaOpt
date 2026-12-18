@@ -12,7 +12,9 @@ user's alternative-sensor offset and slope and pump duty). This module never gen
   old rules when the new ones do not parse) and its retained MQTT topic ``<base>/rules/state`` (1: rules running).
 * Read-only check (after a start and daily): ``GET /rules``; a repair when HeishaOpt's rules are there but out of date
   (while the boost is on heatpump/defrost_guard.py raises its own issue), and one listing rule blocks of the user's own that
-  write commands HeishaOpt steers (they would fight over the heat pump)."""
+  write commands HeishaOpt steers (they would fight over the heat pump). With *Plan hot water* on (ADR-0012 stage 4)
+  the Tank target (SetDHWTemp) and Force DHW (SetForceDHW) count as steered too, and HeishaOpt's rules without the
+  fallback's Normal tank target step raise their own issue."""
 from __future__ import annotations
 
 from ..config import CFG
@@ -27,6 +29,7 @@ _LOGGER = logging.getLogger(__name__.rsplit(".", 2)[0] + ".coordinator")
 
 ISSUE_OUTDATED = "heishamon_rules_outdated"
 ISSUE_CONFLICT = "heishamon_rules_conflict"
+ISSUE_TANK = "heishamon_rules_tank"
 START_DELAY_S = CFG["heishamon_web"]["rules_start_delay_s"]   # s: the first read-only check after a start
 CHECK_HOUR, CHECK_MINUTE = 4, 23
 APPLY_WAIT_S = CFG["heishamon_web"]["rules_apply_wait_s"]   # s: HeishaMon parses saved rules on its next loop (timerqueue 0 s); then read back
@@ -38,6 +41,8 @@ STEERED = {"@setz1heatrequesttemperature": "water target", "@setheatpump": "heat
            "@setmaxpumpduty": "max pump duty", "@setaltexternalsensor": "alternative outdoor sensor",
            "@setroomheaterstate": "backup heater block", "@setheateronoutdoortemp": "heater on outdoor temperature",
            "@setforcedefrost": "forced defrost", "@setcurves": "heating curve"}
+# ... and with Plan hot water on (ADR-0012 stage 4): rules of your own that set the tank fight its planned runs
+STEERED_TANK = {"@setdhwtemp": "tank target", "@setforcedhw": "Force DHW"}
 
 
 def own_names(want: HR.Rules) -> set[str]:
@@ -46,9 +51,11 @@ def own_names(want: HR.Rules) -> set[str]:
     return {n for n, _b in blocks}
 
 
-def analyse(text: str | None, want: HR.Rules) -> dict:
+def analyse(text: str | None, want: HR.Rules, tank: bool = False) -> dict:
     """What HeishaMon's rules hold: kind empty / own (only HeishaOpt's blocks, any version) / other (rules of the
-    user's own too); the foreign blocks; the blocks of the user's own that write steered commands; the guard check."""
+    user's own too); the foreign blocks; the blocks of the user's own that write steered commands (tank: the tank's
+    too, Plan hot water on); the guard check."""
+    steered = {**STEERED, **STEERED_TANK} if tank else STEERED
     blocks, problem = HR._blocks(HR.tokens(text or ""))
     markers = [n for n, _b in blocks if HR.MARKER.match(n)]
     own = own_names(want) if markers else set()        # without a version block nothing there is HeishaOpt's
@@ -57,7 +64,7 @@ def analyse(text: str | None, want: HR.Rules) -> dict:
     for n, body in blocks:
         if n in own or HR.MARKER.match(n):
             continue
-        cmds = sorted({STEERED[t] for t in body.split(" ") if t in STEERED})
+        cmds = sorted({steered[t] for t in body.split(" ") if t in steered})
         if cmds:
             conflicts.append({"block": n, "writes": cmds})
     if not (text or "").strip():
@@ -200,14 +207,25 @@ class RulesCheck:
                 _LOGGER.debug("HeishaMon rules check: %s", err)
                 self.state = st
                 return st
+            tank = bool(self.settings.get("plan_hot_water"))
+            steered = {**STEERED, **STEERED_TANK} if tank else STEERED
             if want is None:                              # no guard for this Model: only the conflict check
                 blocks, _p = HR._blocks(HR.tokens(text or ""))
                 a = {"kind": "other" if blocks else "empty", "conflicts": [
-                    {"block": n, "writes": sorted({STEERED[t] for t in b.split(" ") if t in STEERED})}
-                    for n, b in blocks if any(t in STEERED for t in b.split(" "))], "markers": [],
+                    {"block": n, "writes": sorted({steered[t] for t in b.split(" ") if t in steered})}
+                    for n, b in blocks if any(t in steered for t in b.split(" "))], "markers": [],
                     "status": "unavailable", "reason": no_rules}
             else:
-                a = analyse(text, want)
+                a = analyse(text, want, tank)
+            # Plan hot water on with HeishaOpt's rules there: their fallback sets the Normal tank target back
+            tf = HR.tank_fallback(text, want) if (tank and want is not None and a["markers"]) else None
+            st["tank_fallback"] = tf or ("ok" if tank and want is not None and a["markers"] else None)
+            if tf:
+                ir.async_create_issue(self.hass, DOMAIN, ISSUE_TANK, is_fixable=False, is_persistent=False,
+                                      severity=ir.IssueSeverity.WARNING, translation_key=ISSUE_TANK,
+                                      translation_placeholders={"reason": tf, "marker": want.marker})
+            else:
+                ir.async_delete_issue(self.hass, DOMAIN, ISSUE_TANK)
             st.update(status=a["status"], reason=a["reason"], kind=a["kind"], conflicts=a["conflicts"],
                       markers=a["markers"])
             if a["conflicts"]:

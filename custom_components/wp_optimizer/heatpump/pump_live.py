@@ -416,7 +416,8 @@ class Pump(Part):
             self._pump_state = "base"
             return
         q = (step or {}).get("q_set") or 0.0
-        if unsafe or self.coord.live.dhw_now or test or step is None:
+        if unsafe or self.coord.live.dhw_now or (step or {}).get("tank") or test or step is None:
+            # a planned Tank run too: the valve may not be on the tank yet, and the run takes the user's duty
             state, duty, why = "base", base, "hot water, defrost, test mode or no plan: the user's duty"
         elif q <= 0 and not running:
             # the lowest duty, but not below the minimum flow (the heat pump may still start by itself)

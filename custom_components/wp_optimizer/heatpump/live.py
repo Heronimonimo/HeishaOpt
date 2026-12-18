@@ -18,8 +18,10 @@ from ..config import CFG
 from ..history import heat_meter
 from ..const import (SRC_ALT, SRC_DEFROST, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_OUT_HP, SRC_OUTDOOR, SRC_OUTLET,
                     SRC_BOILER_ACTIVE, SRC_HEATER_CAP, SRC_HEATER_ON, SRC_HEATER_OUTDOOR, SRC_HEATER_SET, SRC_HP_SWITCH, SRC_PUMP_SPEED, SRC_PUMP, SRC_PUMP_DUTY,
-                    SRC_ROOM, SRC_TANK_RUN_MODE, SRC_TANK_TARGET, SRC_TANK_TEMP, SRC_TARGET_SET, SRC_VALVE)
+                    SRC_ROOM, SRC_TANK_DELTA, SRC_TANK_RUN_MODE, SRC_TANK_TARGET, SRC_TANK_TEMP, SRC_TARGET_SET, SRC_VALVE,
+                    SRC_FORCE_DHW, SRC_OPERATING_MODE)
 from .controller import ControlSettings, Controller, Now, Want
+from .tank_control import START_WAIT_S as TANK_START_WAIT_S, TankNow, mode_has_dhw
 from ..models.defrost import OFFSET_MIN_H, heat_power_kw
 from .frequency_control import EARLY_MAX_S, MOVE_KINDS, early_lead_s, hz_for
 from .heater_control import BOOST_K as HEATER_BOOST_K, DEFAULT_KW as HEATER_DEFAULT_KW, OUTDOOR_FREE_C
@@ -119,6 +121,7 @@ class LiveControl(Part):
         self.dhw_now = vst is not None and str(vst.state).lower() == "tank"
         # the tank (ADR-0012): shown on the panel; None without the sources
         self.tank_temp, self.tank_target = _float(hass, src.get(SRC_TANK_TEMP)), _float(hass, src.get(SRC_TANK_TARGET))
+        self.tank_delta = _float(hass, src.get(SRC_TANK_DELTA))      # the reheat delta (TOP22; HeishaMon: negative)
         mst = hass.states.get(src.get(SRC_TANK_RUN_MODE) or "")   # read only (ADR-0012 decision 10)
         self.tank_run_mode = None if mst is None or _is_unknown(mst) else str(mst.state)
         ast = hass.states.get(src.get(SRC_ALT) or "")
@@ -466,7 +469,8 @@ class LiveControl(Part):
         """Steer the heat pump (mode on) or record what would be sent (mode shadow)."""
         mode = self.settings["mode"]
         live = self.coord.frequency_report.steering_live()   # mode on and the Model Steerable (else shadow); raises or
-        if mode == "off":                                    # clears the "limits not verified" repair issue
+        tw = self._tank_update(now, live)                    # clears the "limits not verified" repair issue
+        if mode == "off":
             self.control_last = []
             return
         if live != self._was_live:
@@ -483,6 +487,8 @@ class LiveControl(Part):
             items += ("heater",)
         if src.get(SRC_HEATER_OUTDOOR) and self.heater_outdoor_want is not None:
             items += ("heater_outdoor",)
+        if tw is not None:                           # Plan hot water: the Tank target and Force DHW
+            items += ("tank", "force")
         hst = hass.states.get(src.get(SRC_HP_SWITCH) or "")
         pw = self.coord.pump.pump_want or (None, False, None)
         cur = Now(target=_float(hass, src.get(SRC_TARGET_SET)),
@@ -491,11 +497,13 @@ class LiveControl(Part):
                   pump=self.coord.pump.duty_seen(now),          # a stale HeishaMon duty is not someone else's change
                   hp_on=None if hst is None or str(hst.state) not in ("on", "off") else hst.state == "on",
                   heater_free=self._heater_free_now(), heater_outdoor=_float(hass, src.get(SRC_HEATER_OUTDOOR)),
-                  outlet=_float(hass, src.get(SRC_OUTLET)), running=self._was_running)
+                  outlet=_float(hass, src.get(SRC_OUTLET)), running=self._was_running,
+                  tank_target=self.tank_target, force_dhw=self._force_state())
         want = Want(target=self.coord.steer.target_now if step is not None and self.coord.steer.target_now is not None else None,
                     alt=self.alt_want, pump=pw[0], pump_urgent=pw[1],
                     hp_on=self.coord.pump.hp_want, heater_free=self.coord.heater.want if s.get("control_heater") else None,
-                    heater_outdoor=self.heater_outdoor_want)
+                    heater_outdoor=self.heater_outdoor_want, tank_target=tw.target if tw else None,
+                    force_dhw=tw.force if tw else None)
         cs = ControlSettings(t_low=s["target_low"], flow_max=s["flow_max"], fallback_target=s["fallback_target"], items=items,
                              user_pump=getattr(self.coord.pump, "pump_base", None))
         cmds = self.controller.decide(now, want, cur, cs, dry=not live)
@@ -512,6 +520,12 @@ class LiveControl(Part):
                 call = ("number", "set_value", {"entity_id": src[SRC_PUMP_DUTY], "value": value})
             elif item == "heater_outdoor":
                 call = ("number", "set_value", {"entity_id": src[SRC_HEATER_OUTDOOR], "value": value})
+            elif item == "tank":
+                call = ("number", "set_value", {"entity_id": src[SRC_TANK_TARGET], "value": value})
+            elif item == "force":
+                call = self._force_call(value)
+                if call is None:
+                    continue
             elif item == "heater":
                 call = ("select", "select_option", {"entity_id": src[SRC_HEATER_SET], "option": "free" if value else "blocked"})
             elif item == "hp":
@@ -522,6 +536,111 @@ class LiveControl(Part):
             else:
                 continue
             _LOGGER.info("Steering the heat pump: %s %s.%s %s", item, call[0], call[1], call[2])
+            self.coord.heishamon.count_command(now, item, value)
+            hass.async_create_task(hass.services.async_call(call[0], call[1], call[2], blocking=False))
+
+    # ------------------------------------------------------------------ Plan hot water (ADR-0012 stage 4)
+    def tank_steer_available(self) -> tuple[bool, str]:
+        """(Plan hot water can steer, why not): a tank (DHW installed on), the Tank target as a writable number (SET11),
+        Force DHW (SET10) and an operating mode (TOP4) that includes hot water; HeishaOpt never changes that mode."""
+        lf, src = self.coord.local_fit, self.coord.sources
+        if not lf.tank_present():
+            return False, "no hot-water tank (the tank temperature source, TOP10)"
+        if not self.coord.pump.tank_installed():
+            return False, "HeishaMon's DHW installed (TOP100) is not on"
+        miss = [n for k, n in ((SRC_TANK_TARGET, "the Tank target (SET11)"), (SRC_FORCE_DHW, "Force DHW (SET10)"),
+                               (SRC_OPERATING_MODE, "the operating mode (TOP4)")) if not src.get(k)]
+        if miss:
+            return False, "missing source: " + ", ".join(miss)
+        if not str(src[SRC_TANK_TARGET]).startswith(("number.", "input_number.")):
+            return False, "the Tank target source is not writable (HeishaMon's number SET11)"
+        st = self.hass.states.get(src[SRC_OPERATING_MODE])
+        has = mode_has_dhw(None if st is None else st.state)
+        if has is None:
+            return False, "the operating mode is not known yet"
+        if not has:
+            return False, f"the operating mode ({st.state}) has no hot water; HeishaOpt never changes it"
+        if lf.tank is None or not lf.tank.ready:
+            return False, "the Tank model is not learned yet"
+        return True, ""
+
+    def tank_steering_on(self, live: bool | None = None) -> bool:
+        """Plan hot water steers now: switched on, available, mode on and the Model steered (not shadow)."""
+        if not self.settings.get("plan_hot_water") or self.settings.get("mode") != "on":
+            return False
+        live = self.coord.frequency_report.steering_live() if live is None else live
+        return bool(live) and self.tank_steer_available()[0]
+
+    def _force_state(self) -> bool | None:
+        st = self.hass.states.get(self.coord.sources.get(SRC_FORCE_DHW) or "")
+        if st is None or _is_unknown(st):
+            return None
+        return str(st.state).lower() in ("on", "1", "true", "yes")
+
+    def _force_call(self, value: bool) -> tuple | None:
+        """The service call that sets Force DHW: a switch (HeishaMon), else a select's on/off option."""
+        eid = self.coord.sources.get(SRC_FORCE_DHW)
+        if not eid:
+            return None
+        if eid.split(".", 1)[0] in ("switch", "input_boolean"):
+            return (eid.split(".", 1)[0], "turn_on" if value else "turn_off", {"entity_id": eid})
+        st = self.hass.states.get(eid)
+        opts = [str(o) for o in ((st.attributes.get("options") if st is not None else None) or [])]
+        want = ("on", "1", "true") if value else ("off", "0", "false")
+        opt = next((o for o in opts if o.lower() in want), None)
+        return None if opt is None else ("select", "select_option", {"entity_id": eid, "option": opt})
+
+    def _tank_update(self, now: float, live: bool):
+        """TankSteer's wish now (heatpump/tank_control.py): a TankWant while Plan hot water steers, else None. Switched
+        off (or no longer available, or not mode on) after steering, the Normal tank target is handed back here at once,
+        in any mode (like the alternative sensor's fail-safe: the tank must not stay at the floor)."""
+        ts = getattr(self, "tank_steer", None)
+        if ts is None or not self.coord.sources.get(SRC_TANK_TARGET):
+            return None
+        enabled = self.tank_steering_on(live)
+        if not enabled and not ts.steered:
+            ts.decide(TankNow(now=now, planned=None, valve_tank=self.dhw_now), enabled=False, floor=0, normal=0,
+                      min_run_s=0)
+            return None
+        s, hass, src = self.settings, self.hass, self.coord.sources
+        step = self.coord.planner.current_step()
+        planned = None if step is None or "tank" not in step else bool(step["tank"])
+        lt = dt_util.now()
+        run_kw = (step or {}).get("tank_pel") or None
+        if run_kw is None and self.coord.local_fit.tank is not None:
+            from ..models.tank_model import run_mode_key
+            run_kw = self.coord.local_fit.tank.run_elec((step or {}).get("t_out"), run_mode_key(self.tank_run_mode))
+        hard = (step or {}).get("hmin") if (step or {}).get("hmin") is not None else (step or {}).get("tmin")
+        n = TankNow(now=now, planned=planned, valve_tank=self.dhw_now, target=self.tank_target,
+                    force_on=self._force_state(), room=_float(hass, src.get(SRC_ROOM)), hard_min=hard,
+                    limit_w=self.coord.planner.power_limit_w(), run_kw=run_kw, day=lt.date().isoformat(), hour=lt.hour,
+                    defrost=self._defrost_state() is not False)
+        fails = ts.fails_today
+        w = ts.decide(n, enabled=enabled, floor=float(s["tank_floor"]), normal=float(s["tank_target_normal"]),
+                      min_run_s=float(s["tank_min_run"]) * 60.0)
+        if ts.fails_today > fails:
+            # the next plan leaves the runs out while blocked (planner.tank_input)
+            _LOGGER.warning("Plan hot water: a planned Tank run did not start (Force DHW sent, the three-way valve not on the "
+                            "tank within %.0f min; %d today%s)", TANK_START_WAIT_S / 60, ts.fails_today,
+                            ", no more runs planned today: the Normal tank target is handed back" if ts.blocked else "")
+        if enabled:
+            return w
+        self._tank_handback(now, w)
+        return None
+
+    def _tank_handback(self, now: float, w) -> None:
+        """The Normal tank target back (and our Force DHW off) after Plan hot water stopped steering."""
+        hass, src = self.hass, self.coord.sources
+        calls = []
+        if w.target is not None and (self.tank_target is None or round(self.tank_target) != round(w.target)):
+            calls.append(("tank", float(round(w.target)), ("number", "set_value", {"entity_id": src[SRC_TANK_TARGET],
+                                                                                  "value": float(round(w.target))})))
+        if w.force is False:
+            c = self._force_call(False)
+            if c is not None:
+                calls.append(("force", False, c))
+        for item, value, call in calls:
+            _LOGGER.info("Plan hot water off: %s %s.%s %s", item, call[0], call[1], call[2])
             self.coord.heishamon.count_command(now, item, value)
             hass.async_create_task(hass.services.async_call(call[0], call[1], call[2], blocking=False))
 

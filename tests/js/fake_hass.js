@@ -236,7 +236,7 @@
       if (NUM_ENTITIES.includes(k)) set('number.wpo_' + k, v, { min: mn, max: mx, step: st, mode: 'box', unit_of_measurement: u || undefined });
       else if (k.startsWith('p_')) LEARNED[k.slice(2)] = v; else WS_SETTINGS[k] = v;
     for (const [k, v] of [['price_incl', 'off'], ['price_forecast', 'on'], ['fit_auto_apply', 'on'], ['control_target', 'on'], ['control_curve', 'on'], ['control_hp_off', 'on'], ['control_pump', 'on'],
-      ['control_heater', 'off'], ['use_alt', 'on'], ['control_alt', 'on'], ['correct_water_temps', 'on'], ['hybrid', opts.hybridSource ? 'on' : 'off'], ['hybrid_parallel', 'off'], ['hybrid_available', 'on'], ['hybrid_modulating', 'on']]) { if (SW_ENTITIES.includes(k)) set('switch.wpo_' + k, v); else WS_SETTINGS[k] = v === 'on'; }
+      ['control_heater', 'off'], ['plan_hot_water', 'off'], ['use_alt', 'on'], ['control_alt', 'on'], ['correct_water_temps', 'on'], ['hybrid', opts.hybridSource ? 'on' : 'off'], ['hybrid_parallel', 'off'], ['hybrid_available', 'on'], ['hybrid_modulating', 'on']]) { if (SW_ENTITIES.includes(k)) set('switch.wpo_' + k, v); else WS_SETTINGS[k] = v === 'on'; }
     // step 8: the Model and the hybrid source are setup settings (Reconfigure), no entities
     set('select.wpo_mode', 'shadow', { options: ['off', 'shadow', 'on'] }); WS_SETTINGS.hp_model = 'auto'; WS_SETTINGS.hybrid_source = opts.hybridSource || 'gas_boiler';
     set('time.wpo_day_start', '0' + DAY0 + ':00:00'); set('time.wpo_night_start', NIGHT0 + ':00:00');
@@ -246,7 +246,7 @@
   // step 8 (docs/settings-placement.md): only the daily-use settings are entities; the setup and Configure settings
   // come with panel_data (settings), the learned values too (learned)
   const NUM_ENTITIES = ['target_temp', 'soft_band', 'hard_band', 'night_reduction', 'night_transition_min', 'power_limit', 'power_limit_plan', 'hybrid_gas_price'];
-  const SW_ENTITIES = ['control_target', 'control_curve', 'control_hp_off', 'control_pump', 'control_heater', 'hybrid_available'];
+  const SW_ENTITIES = ['control_target', 'control_curve', 'control_hp_off', 'control_pump', 'control_heater', 'plan_hot_water', 'hybrid_available'];
   const WS_SETTINGS = {}, LEARNED = {};
   // the Settings tab's editors (ha/panel_settings.py): a few metas of each place and the entry's own choices
   const SETTING_META = { markup: { dom: 'number', place: 'setup', min: 0, max: 1, step: 0.0001, unit: '€/kWh' }, tariff: { dom: 'select', place: 'setup', options: ['dynamic', 'fixed', 'two_rate'] },

@@ -63,6 +63,8 @@ HP_RULES: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     # read only: what a run is (J: DHW capacity mode, K/L: Smart DHW; ADR-0012 decision 10)
     "tank_run_mode": (("TOP145", "TOP140"), (r"dhw_capacity_mode", r"dhw_capacity", r"smart_dhw")),
     "force_dhw": (("SET10",), (r"force_dhw",)),
+    # read only (ADR-0012 stage 4: Plan hot water only when the operating mode includes hot water; never written)
+    "operating_mode": (("TOP4", "SET9"), (r"operating_mode_state", r"operating_mode")),
     # "Aquarea Defrost routine" is a switch whose state IS main/Defrosting_State (TOP26) and whose
     # command is SetForceDefrost; older versions exposed the state as a sensor.
     "defrost": (("TOP26", "SET12"), (r"defrosting_state", r"defrost_state", r"defrost_routine")),
@@ -77,7 +79,8 @@ HP_DOMAINS = {"defrost": ("switch", "sensor", "binary_sensor"), "alt_sensor": ("
               "room_heater_set": ("select",), "heater_on": ("binary_sensor",),
               "heater_outdoor_set": ("number",), "anti_freeze": ("binary_sensor", "sensor", "switch", "select"),
               "pad_heater": ("sensor", "select"), "tank_target": ("number", "sensor"), "tank_delta": ("sensor", "number"),
-              "tank_run_mode": ("sensor", "select", "binary_sensor", "switch"), "force_dhw": ("switch", "select")}
+              "tank_run_mode": ("sensor", "select", "binary_sensor", "switch"), "force_dhw": ("switch", "select"),
+              "operating_mode": ("select", "sensor")}
 DOMAIN_FIRST = {"tank_target"}   # the writable number before a read-only sensor of the same value
 
 
@@ -210,7 +213,8 @@ def discover(ents: list[Ent], entries: set[str] | None = None) -> tuple[dict[str
                 "pump_duty_set", "pump_speed", "heatpump_switch", "dhw_installed", "room_heater_set", "heater_on",
                 "heater_capacity", "heater_outdoor_set", "high_pressure", "hex_outlet", "discharge_temp", "inside_pipe",
                 "eva_outlet", "expansion_valve", "ipm_temp", "fan_speed", "anti_freeze", "pad_heater", "error",
-                "tank_temp", "tank_target", "tank_delta", "tank_elec", "tank_run_mode", "force_dhw"):
+                "tank_temp", "tank_target", "tank_delta", "tank_elec", "tank_run_mode", "force_dhw",
+                "operating_mode"):
         if key in hp:
             eid, disabled = hp[key]
             src[key] = eid

@@ -427,7 +427,7 @@ Per day, the measured electricity outside hot water divided by the electricity t
 _Avoid_: correction factor, calibration factor, gain
 
 **Measured saving**:
-Per past day, the Plain-thermostat baseline's cost (scaled by the Model factor) minus the measured cost of the heat pump's electricity outside hot water.
+Per past day, the Plain-thermostat baseline's cost (scaled by the Model factor) minus the measured cost of the heat pump's electricity outside hot water. With a learned Tank model hot water counts on both sides: the measured Tank runs, and in the baseline the heat pump's own reheat (ADR-0012).
 _Avoid_: actual saving, real saving, plan saving (that is the plan's expected one)
 
 **kWh saved**:

@@ -135,7 +135,20 @@ class LocalFit(Part):
                 "temp": getattr(lv, "tank_temp", None), "target": getattr(lv, "tank_target", None),
                 # the run mode set now (read only): the plan takes that mode's learned runs (model.run_heat(t, mode=))
                 "run_mode_state": getattr(lv, "tank_run_mode", None),
-                "run_mode": run_mode_key(getattr(lv, "tank_run_mode", None))}
+                "run_mode": run_mode_key(getattr(lv, "tank_run_mode", None)),
+                "steer": self._tank_steer_info()}
+
+    def _tank_steer_info(self) -> dict | None:
+        """*Plan hot water* (ADR-0012 stage 4) for the panel: switched on, available (else why not), steering now, the
+        steering's state, runs that did not start today; night_block: an L all-in-one, whose *Smart DHW* (customer
+        menu, not readable) blocks tank heating 20:00-05:00."""
+        lv = self.coord.live
+        if not hasattr(lv, "tank_steer_available"):
+            return None
+        ok, why = lv.tank_steer_available()
+        series = str((MF.entry_for(getattr(self, "model_code", None)) or {}).get("series") or "")
+        return {"switch": bool(self.settings.get("plan_hot_water")), "available": ok, "why": why or None,
+                "on": lv.tank_steering_on(), **lv.tank_steer.info(), "night_block": series.upper().startswith("L")}
 
     async def _fit_history(self):
         """The measured history for the fit, every row set through the one correction (measured_history.

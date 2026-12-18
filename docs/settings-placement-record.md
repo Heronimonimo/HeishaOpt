@@ -44,7 +44,7 @@ setting's explanation behind its (i):
 | Learned values | the actions *Busy with* (status), *Learn now*, *Use the learned values*; the `p_*` values (a manual override) |
 | Advanced | `flow_min`, `flow_max`, `target_low`, `fallback_target`, `min_on`, `min_off`, `pump_min_flow`, `pump_dt_k`, the action *Calibrate the pump*, `heater_kw`, `use_alt`, `control_alt`, `alt_offset_k`, `alt_slope` (with the defrost guard), `fit_days`, `fit_auto_apply`, `correct_water_temps`; *HeishaMon*: check and turn on HeishaMon's setup, install HeishaOpt's rules (each after a confirmation); the panel's own *Hide the panel* |
 
-There were no hot-water settings in the approved list; ADR-0012 stage 2 (18 Dec 2026) added `tank_floor`, `tank_target_normal` and `tank_min_run` under Advanced, shown only with a tank (see [Where each setting lives](settings-placement.md)). The Group column in the tables below is the approved grouping of the flows and entities.
+There were no hot-water settings in the approved list; ADR-0012 stage 2 (18 Dec 2026) added `tank_floor`, `tank_target_normal` and `tank_min_run` under Advanced, and stage 4 the switch `plan_hot_water` next to them, shown only with a tank (see [Where each setting lives](settings-placement.md)). The Group column in the tables below is the approved grouping of the flows and entities.
 
 5. **Dropped** in step 7 (fixed or removed).
 

@@ -5,7 +5,8 @@ colder and allows a higher compressor frequency) makes the heat pump judge its d
 come late. The safety lives on HeishaMon itself, in its rules engine: the **defrost guard** evaluates the Model's deice
 condition from the service manual (the manifest's ``deice``, models/unit_map.py) on the real outdoor temperature behind the lowered
 reading ((reading - offset) / (1 + slope)) and forces a defrost (@SetForceDefrost); a dead-man fallback puts the
-alternative sensor back and follows the heating curve when HeishaOpt falls silent. HeishaOpt never steers defrosts.
+alternative sensor back and follows the heating curve when HeishaOpt falls silent (and, with a tank, sets the Normal
+tank target back: *Plan hot water* may have left the Tank floor). HeishaOpt never steers defrosts.
 
 * ``generate``: the rules text (template v1 of 9 Dec 2026) with this Model's deice values and the user's offset and
   slope, headed by a version block ``on heishaopt_r<version>_<hash> then`` (HeishaMon's rules have no comments; an
@@ -31,7 +32,7 @@ from ..config import CFG
 
 _R = CFG["heishamon_rules"]
 VERSION = int(_R["version"])               # the template's version (raise on every change of the generated text)
-T0 = int(_R["timer_first"])                # timers T0 .. T0 + 4
+T0 = int(_R["timer_first"])                # timers T0 .. T0 + 4 (T0 + 5: the Normal tank target, with a tank)
 LOCK_MIN = int(_R["lock_min"])             # min without a next forced defrost
 DEADMAN_MIN = int(_R["deadman_min"])       # min without a new water target → the fallback
 CURVE_EVERY_MIN = int(_R["curve_every_min"])
@@ -109,10 +110,11 @@ class Rules:
     values: dict = field(default_factory=dict)
 
 
-def generate(v: dict, user_duty: int | None = None) -> Rules:
+def generate(v: dict, user_duty: int | None = None, tank_normal: float | None = None) -> Rules:
     """The rules for these guard values (guard_values) and the user's pump duty (the dead-man fallback puts it back;
-    None: that step is left out)."""
-    t = [T0 + k for k in range(5)]     # tick, alternative sensor back, heat pump on, pump duty, curve target
+    None: that step is left out); tank_normal: the Normal tank target the fallback sets back (ADR-0012 stage 4, a tank
+    with its Tank target source; None: no tank step, the rules as without a tank)."""
+    t = [T0 + k for k in range(6)]     # tick, alternative sensor back, heat pump on, pump duty, curve target, tank
     lock = _n(LOCK_MIN)
     boot_guard = [f"#altA = {_n(v['offset'])};", f"#altB = {_n(v['slope'])};", "#runMin = 0;", "#dfLock = 0;",
                   "#pipeMin = 0;", f"setTimer({t[0]}, {TICK_S});"]
@@ -220,7 +222,16 @@ def generate(v: dict, user_duty: int | None = None) -> Rules:
                    "   end",
                    f"   setTimer({t[4]}, {STEP_GAP_S});",
                    "end"])
-    fb.append([f"on timer={t[4]} then", "   curveTarget();", "end"])
+    if tank_normal is None:
+        fb.append([f"on timer={t[4]} then", "   curveTarget();", "end"])
+    else:                              # the Normal tank target back (Plan hot water leaves the Tank floor between runs)
+        tn = _n(round(float(tank_normal)))
+        fb.append([f"on timer={t[4]} then", "   curveTarget();", f"   setTimer({t[5]}, {STEP_GAP_S});", "end"])
+        fb.append([f"on timer={t[5]} then",
+                   f"   if @DHW_Target_Temp != {tn} then",
+                   f"      @SetDHWTemp = {tn};",
+                   "   end",
+                   "end"])
     curve = ["on curveTarget then",
              "   calcReal();",
              "   if isset(#realT) == 1 then",
@@ -254,7 +265,25 @@ def generate(v: dict, user_duty: int | None = None) -> Rules:
     marker = f"heishaopt_r{VERSION}_{digest}"
     head = [f"on {marker} then", "   #hoRules = 1;", "end"]
     text = "\n\n".join("\n".join(b) for b in [head] + blocks) + "\n"
-    return Rules(text=text, marker=marker, digest=digest, version=VERSION, guard=guard, boot_guard=bg, values=dict(v))
+    vals = dict(v) if tank_normal is None else {**v, "tank_normal": float(round(float(tank_normal)))}
+    return Rules(text=text, marker=marker, digest=digest, version=VERSION, guard=guard, boot_guard=bg, values=vals)
+
+
+TANK_BLOCK = f"timer={T0 + 5}"         # the fallback's Normal tank target step (normalized block name)
+
+
+def tank_fallback(text: str | None, want: Rules) -> str | None:
+    """With a tank step in the wanted rules: None when HeishaMon's rules hold it as generated now, else why not."""
+    if "tank_normal" not in want.values:
+        return None
+    blocks, _ = _blocks(tokens(text or ""))
+    have = [b for n, b in blocks if n == TANK_BLOCK]
+    wb = [b for n, b in _blocks(tokens(want.text))[0] if n == TANK_BLOCK]
+    if not have:
+        return "the fallback has no step that sets the Normal tank target back"
+    if have[0] != wb[0]:
+        return f"the fallback's Normal tank target is not {_n(want.values['tank_normal'])} °C"
+    return None
 
 
 # ------------------------------------------------------------------------------------------------ tokens and blocks

@@ -63,8 +63,11 @@ SRC_TANK_TARGET = "tank_target"     # DHW_Target_Temp (TOP9; the number SET11 Se
 SRC_TANK_DELTA = "tank_delta"       # DHW_Heat_Delta (TOP22)
 SRC_TANK_ELEC = "tank_elec"         # DHW_Power_Consumption (TOP41): a Tank run's electricity, measured
 SRC_TANK_RUN_MODE = "tank_run_mode"  # the run mode, read only: DHW_Capacity_Mode (TOP145, J) or Smart_DHW (TOP140, K/L)
-SRC_FORCE_DHW = "force_dhw"         # SetForceDHW (SET10): starts a planned run (stage 4; nothing writes it yet)
-TANK_SOURCES = [SRC_TANK_TEMP, SRC_TANK_TARGET, SRC_TANK_DELTA, SRC_TANK_ELEC, SRC_TANK_RUN_MODE, SRC_FORCE_DHW]
+SRC_FORCE_DHW = "force_dhw"         # SetForceDHW (SET10): starts a planned run (*Plan hot water*, ADR-0012 stage 4)
+SRC_OPERATING_MODE = "operating_mode"  # Operating_Mode_State (TOP4; the select SetOperationMode, SET9): read only, never
+                                     # written: *Plan hot water* only when it includes hot water (Heat+DHW and the like)
+TANK_SOURCES = [SRC_TANK_TEMP, SRC_TANK_TARGET, SRC_TANK_DELTA, SRC_TANK_ELEC, SRC_TANK_RUN_MODE, SRC_FORCE_DHW,
+                SRC_OPERATING_MODE]
 REFRIGERANT_SOURCES = [SRC_HEX_OUT, SRC_DISCHARGE, SRC_INSIDE_PIPE, SRC_EVA_OUT, SRC_EXP_VALVE, SRC_IPM, SRC_FAN]
 REQUIRED_SOURCES = [SRC_ROOM, SRC_PRICE, SRC_HEAT, SRC_ELEC, SRC_OUTLET, SRC_OUT_HP]
 REMOVED_SOURCES = ("weather", "outdoor", "wind", "irradiance", "humidity")   # options keys dropped by the migration (v2)
@@ -233,7 +236,7 @@ ORDER = ["room", "price", "heat_power", "elec_power", "dhw_power",
          "outlet", "inlet", "pump_flow", "compressor_freq", "model", "defrost", "three_way_valve", "heater_hours",
          "outdoor_pipe", "outdoor_hp", "alt_sensor", "water_target_set", "pump_duty_set", "pump_speed",
          "heatpump_switch", "dhw_installed", "tank_temp", "tank_target", "tank_delta", "tank_elec",
-         "tank_run_mode", "force_dhw", "room_heater_set", "heater_on", "heater_capacity", "heater_outdoor_set",
+         "tank_run_mode", "force_dhw", "operating_mode", "room_heater_set", "heater_on", "heater_capacity", "heater_outdoor_set",
          "high_pressure", "boiler_active", "hex_outlet", "discharge_temp", "inside_pipe", "eva_outlet", "expansion_valve", "ipm_temp",
          "fan_speed", "anti_freeze", "pad_heater", "error"]
 SOURCE_KEYS = [k for k in ORDER if k in REQUIRED_SOURCES + OPTIONAL_SOURCES]
@@ -247,4 +250,5 @@ def source_domain(key: str):
             "water_target_set": ["number", "input_number"], "pump_duty_set": ["number", "input_number"],
             "heater_outdoor_set": ["number", "input_number"], "tank_target": ["number", "sensor", "input_number"],
             "tank_delta": ["sensor", "number"], "tank_run_mode": ["sensor", "select", "binary_sensor", "switch"],
-            "force_dhw": ["switch", "select", "input_boolean"]}.get(key, "sensor")
+            "force_dhw": ["switch", "select", "input_boolean"],
+            "operating_mode": ["select", "sensor", "input_select"]}.get(key, "sensor")

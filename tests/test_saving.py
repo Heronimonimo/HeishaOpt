@@ -119,6 +119,49 @@ for x in hw[100:112]:
 r8 = run(hw)
 assert r8["status"] == "ok" and r8["measured_kwh"] < r["measured_kwh"], (r8, r)
 
+# hot water in the saving (ADR-0012 stage 3): with a ready Tank model the measured side counts the runs' electricity
+# and the baseline reheats by the heat pump's own rule (the reheat delta below the Normal tank target)
+TM = importlib.import_module("wpo.models.tank_model")
+use = [0.0] * 24
+use[7] = use[19] = 2.0
+band = {"t_out": 2.5, "heat_kw": 4.0, "elec_kw": 1.33, "cop": 3.0, "hz": 40.0, "length_h": 1.0, "runs": 6}
+tmodel = TM.TankModel(ok=True, loss_k=0.3, use_h=use, capacity=0.2, run_bands=[band], run_all=dict(band, t_out=None),
+                      runs=6, days=7)
+
+
+def tank_rows(start_h=1.0, t0=44.0):
+    """A measured day with one Tank run from start_h to the Normal tank target (48 °C), the tank by the model."""
+    rows = day_rows()
+    t, on = t0, False
+    for x in rows:
+        h = ((x[0] - T0) / 3600) % 24
+        on = on or start_h <= h < start_h + 0.1
+        if on:
+            t += 4.0 / 12 / 0.2
+            x[I["dhw"]], x[I["elec"]], x[I["heat"]], x[I["dhw_pel"]] = 1.0, 0.02, 0.0, 1.33   # TOP16 ~0, TOP41 the run's
+            on = t < 48.0
+        t -= tmodel.fall_kh(h - 1 / 12) / 12
+        x[I["tank"]], x[I["tank_delta"]] = round(t, 1), -5.0
+    return rows
+
+
+TK = {"model": tmodel, "target": 48.0, "mode": None}
+tr = tank_rows()
+# without a ready Tank model (or without one at all): exactly the old behaviour
+old_rec = S.compute_day(p, s, tr, dear, T0, T1, SET, TZ, 0.0, False)
+assert S.compute_day(p, s, tr, dear, T0, T1, SET, TZ, 0.0, False, tank={"model": TM.TankModel(), "target": 48.0}) == old_rec
+assert S.compute_day(p, s, tr, dear, T0, T1, SET, TZ, 0.0, False, tank=None) == old_rec and "measured_tank_kwh" not in old_rec
+# a flat price: the run's timing is worth nothing; the tank's end difference is credited, so about no saving from it
+fa, fb = (S.compute_day(p, s, tr, flat, T0, T1, SET, TZ, 0.0, False, tank=t) for t in (None, TK))
+assert fb["status"] == "ok" and abs(fb["saving"] - fa["saving"]) < 0.02, (fa, fb)
+assert fb["measured_tank_kwh"] > 0 and fb["measured_kwh"] > fa["measured_kwh"] and fb["baseline_tank_runs"] >= 1, fb
+# dear days, cheap nights: the measured run in the cheap night against the heat pump's own reheat in the day saves
+da, db = (S.compute_day(p, s, tr, dear, T0, T1, SET, TZ, 0.0, False, tank=t) for t in (None, TK))
+assert db["saving"] > da["saving"] + 0.03 and db["baseline_tank_cost"] > db["measured_tank_cost"], (da, db)
+# the same run in the dear evening saves less than in the night
+de = S.compute_day(p, s, tank_rows(start_h=18.0), dear, T0, T1, SET, TZ, 0.0, False, tank=TK)
+assert de["saving"] < db["saving"], (db, de)
+
 # the days to compute: the last RECOMPUTE_DAYS before today not stored, or stored missing; today not yet
 stored = {"2026-12-01": {"status": "ok"}, "2026-12-02": {"status": "missing"}}
 days = S.days_to_compute(stored, date(2026, 12, 4))

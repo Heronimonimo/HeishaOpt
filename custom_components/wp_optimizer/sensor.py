@@ -246,7 +246,9 @@ def _cost_attrs(c) -> dict:
             # the planned Tank runs (ADR-0012; included in the totals above), only when the plan holds the tank
             **({"tank_cost": _r(getattr(p, "tank_cost", 0.0) * f, "money"),
                 "tank_electricity_kwh": _r(getattr(p, "tank_el_kwh", 0.0) * f, "energy_kwh"),
-                "tank_heat_kwh": _r(getattr(p, "tank_heat_kwh", 0.0) * f, "energy_kwh"), "tank_runs": getattr(p, "tank_runs", 0)}
+                "tank_heat_kwh": _r(getattr(p, "tank_heat_kwh", 0.0) * f, "energy_kwh"), "tank_runs": getattr(p, "tank_runs", 0),
+                # the heat pump's own reheat in the thermostat comparison (included in baseline_cost)
+                "tank_baseline_cost": _r(getattr(p, "baseline_tank_cost", 0.0) * f, "money")}
                if p.steps and "tank" in p.steps[0] else {})}
 
 

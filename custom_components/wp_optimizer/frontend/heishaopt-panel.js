@@ -1424,10 +1424,12 @@
     pg.append(p.chartCard('overview', { note: 'Grey: measured. Blue: the plan (heating), orange: the plan at minimum load (the lowest compressor frequency); dark: its electricity. Line: the all-in price (right axis), dashed where it is a price forecast. ▼ a planned start; along the bottom: hot water (pink) and defrosts (light blue). Hover or tap for the values; COP and cost at that moment appear under the graph.' }));
     pg.append(p.chartCard('room', { note: 'Grey: measured (the room sensor). Blue: the plan; dotted in the legend: HeishaOpt\'s estimate the plan starts from (the reading filtered through the House model), off until clicked. Green: the allowed range, from the day or night minimum to the maximum; orange: the hard limits.' }));
     // the hot-water tank's plan (ADR-0012), only with a tank: the planned Tank runs are also the pink band above
-    const tkc = p.chartCard('tank', { note: 'Grey: the tank temperature (measured). Blue: the tank temperature the plan expects. Pink (right axis): the planned Tank runs, their electricity; also pink in the graph above. The plan heats the house or the tank in each step and warms the house before a run where that is cheaper. Shown only: nothing starts the runs yet, the heat pump still heats the tank by its own rules.' });
+    const tkc = p.chartCard('tank', { note: 'Grey: the tank temperature (measured). Blue: the tank temperature the plan expects. Pink (right axis): the planned Tank runs, their electricity; also pink in the graph above. The plan heats the house or the tank in each step and warms the house before a run where that is cheaper. With *Plan hot water* on (mode on) HeishaOpt starts the runs; otherwise they are shown only and the heat pump heats the tank by its own rules.' });
     tkc.classList.add('tank-plan');
-    p.blocks.push({ update: () => tkc.classList.toggle('hide', !p.ws.tank) });
-    pg.append(tkc);
+    // Plan hot water's state in a card of its own: a graph card carries no paragraph under the graph (its text is behind the (i))
+    const tks = h('div', { class: 'card tank-steer' }, p.text(() => tankSteerText(p), 'note'));
+    p.blocks.push({ update: () => { tkc.classList.toggle('hide', !p.ws.tank); tks.classList.toggle('hide', !p.ws.tank); } });
+    pg.append(tkc, tks);
   }
   // Weather: the measured weather and the forecast the plan uses, and the learned shift of the air at the outdoor unit
   function buildWeather(p) {
@@ -1481,6 +1483,11 @@
       { label: '1 °C cooler saves per day', icon: 'mdi:thermometer-minus', value: () => '€ ' + fx(p.sv(p.E('saving_k_day')), 2), eid: () => p.E('saving_k_day') },
       { label: 'Electricity per day (plan)', icon: 'mdi:lightning-bolt', value: () => fx(p.attr('plan_cost').electricity_kwh, 1) + ' kWh', eid: () => p.E('plan_cost') },
       { label: 'Heat per day (plan)', icon: 'mdi:fire', value: () => fx(p.attr('plan_cost').heat_kwh, 1) + ' kWh', eid: () => p.E('plan_cost') },
+      // the planned Tank runs (ADR-0012), only when the plan holds the tank: in the plan cost, and the heat pump's own
+      // reheat in the thermostat comparison
+      { label: 'Hot water per day (plan)', icon: 'mdi:water-boiler', when: () => p.attr('plan_cost').tank_cost != null, eid: () => p.E('plan_cost'),
+        value: () => { const a = p.attr('plan_cost'); return '€ ' + fx(a.tank_cost, 2) + ' · ' + fx(a.tank_electricity_kwh, 1) + ' kWh'; },
+        tip: () => { const a = p.attr('plan_cost'); return md(T('The planned Tank runs (') + (a.tank_runs || 0) + T(' in the plan): their electricity, included in the plan cost. The thermostat comparison includes the heat pump\'s own reheat (a run whenever the tank falls the reheat delta below the Normal tank target): € ') + fx(a.tank_baseline_cost, 2) + T(' per day.')); } },
     ])));
     const per = h('div', { class: 'chips' }), sel = LS.get('costPer', 'day');
     for (const [k, l] of [['day', 'Per day, 14 days'], ['week', 'Per week, 12 weeks'], ['month', 'Per month, 12 months']]) per.append(h('button', { class: 'chipbtn' + (k === sel ? ' on' : ''), onclick: () => { LS.set('costPer', k); for (const b of per.children) b.classList.toggle('on', b === event.target); for (const c of p.costCharts) { c.builtFor = null; } p.refreshXY(); } }, l));
@@ -1488,7 +1495,7 @@
     const e = p.xyCard({ title: 'Energy', h: 220, data: (pp) => energyBars(pp, 'energy'), empty: 'No long-term statistics yet.',
       note: 'From the recorder\'s long-term statistics. Bars: Heat delivered to house (grey) and to hot water (pink, on top); dark bar inside: electricity. Line: the measured COP of the period.' });
     const c = p.xyCard({ title: 'Cost and saving', h: 200, data: (pp) => energyBars(pp, 'cost'), empty: 'No long-term statistics yet.',
-      note: 'Grey bars: the measured electricity × the all-in price, hour by hour. Green bars: the **Measured saving**: what a plain thermostat (a weather-compensated heating curve that holds your comfort reference, no optimisation) would have cost on the same days, simulated with the House model on the measured weather and prices, less what it cost (heating only; hot water left out). Green line (right axis): the saving added up. Red dots: days not compared (too little data, the second heat source ran, no price or the model disagrees with the meter); hover for the reason. Blue line: what the plans expected per day. Computed every night for the day before.' });
+      note: 'Grey bars: the measured electricity × the all-in price, hour by hour. Green bars: the **Measured saving**: what a plain thermostat (a weather-compensated heating curve that holds your comfort reference, no optimisation) would have cost on the same days, simulated with the House model on the measured weather and prices, less what it cost (heating; hot water too once the Tank model is learned, against the heat pump\'s own reheat). Green line (right axis): the saving added up. Red dots: days not compared (too little data, the second heat source ran, no price or the model disagrees with the meter); hover for the reason. Blue line: what the plans expected per day. Computed every night for the day before.' });
     p.costCharts = p.xy.slice(-2);
     pg.append(e, c);
   }
@@ -1520,6 +1527,8 @@
       LS.set('explore', sel); LS.set('exploreShow', show);
       drawPicker(); chart.key = null; p.refreshCharts();
     };
+    let hadTank = !!p.ws.tank;
+    p.blocks.push({ update: () => { if (!!p.ws.tank !== hadTank) { hadTank = !!p.ws.tank; drawPicker(); } } });   // the tank chip only with a tank
     const drawPicker = () => {
       const u = units();
       picker.replaceChildren(
@@ -1528,7 +1537,7 @@
           h('button', { class: 'chipbtn', title: 'Save this choice as Custom (this browser)', onclick: () => LS.set('exploreCustom', sel) }, 'Save as Custom'),
           h('button', { class: 'chipbtn', title: 'Copy a link to this choice', onclick: () => navigator.clipboard && navigator.clipboard.writeText(location.origin + location.pathname + '#explore=' + sel.join(',')) }, 'Copy link')),
         h('div', { class: 'grp' }, h('span', { class: 'gl' }, 'Show'), [['both', 'Measured + plan'], ['m', 'Measured'], ['p', 'Plan']].map(([k, l]) => h('button', { class: 'chipbtn' + (show === k ? ' on' : ''), onclick: () => { show = k; apply(); } }, l))),
-        ...QUANT.map(([g, qs]) => h('div', { class: 'grp' }, h('span', { class: 'gl' }, g), qs.map(([id, label]) => {
+        ...QUANT.map(([g, qs]) => h('div', { class: 'grp' }, h('span', { class: 'gl' }, g), qs.filter(([id]) => id !== 'tank' || p.ws.tank).map(([id, label]) => {
           const on = sel.includes(id), unit = QMAP[id].unit, third = !on && u.length >= 2 && !u.includes(unit);
           return h('button', { class: 'chipbtn' + (on ? ' on' : ''), disabled: third, title: third ? T('A third unit (') + unit + T('): remove a graph in ') + u.join(T(' or ')) + T(' first') : unit,
             onclick: () => { sel = on ? sel.filter((x) => x !== id) : sel.concat(id); apply(); } }, L(label));
@@ -1567,8 +1576,22 @@
     { section: 'Backup heater' }, { key: 'heater_kw', dom: 'number', name: 'Backup heater power (0: from HeishaMon or the model code)', tip: '0: the capacity set on the heat pump (HeishaMon TOP147), else the Model\'s.' },
     { section: 'Alternative outdoor sensor' }, { key: 'use_alt', dom: 'switch', name: 'Use the alternative outdoor sensor (see README)', tip: 'An NTC on the heat pump\'s alternative outdoor input reads about 4–5 K low, which unlocks higher frequency steps at a lower COP. At your own risk (README).' }, { key: 'control_alt', dom: 'switch', name: 'Steer the alternative outdoor sensor', tip: 'Let HeishaOpt switch the alternative sensor on and off in mode on; needs the defrost guard on HeishaMon.' },
     { key: 'alt_offset_k', dom: 'number', name: 'Reading offset at 0 °C', tip: 'The sensor\'s reading = T + offset + slope × T.' }, { key: 'alt_slope', dom: 'number', name: 'Offset slope per K outdoor', tip: 'The sensor\'s reading = T + offset + slope × T.' }];
+  // *Plan hot water* (ADR-0012 stage 4; panel_data tank.steer): switched on or off, available or why not, what it does
+  // now, runs that did not start today; the L all-in-one's Smart DHW night block when runs at night did not start
+  function tankSteerText(p) {
+    const s = (p.ws.tank || {}).steer;
+    if (!s) return '';
+    let out;
+    if (s.on) out = T('**Plan hot water** is on: HeishaOpt starts the planned Tank runs (the Normal tank target, then Force DHW once) and keeps the Tank target at the Tank floor between them.') + (s.reason ? T(' Now: ') + s.reason + '.' : '');
+    else if (!s.available) out = (s.switch ? T('**Plan hot water** is on but cannot steer: ') : T('**Plan hot water** is not available: ')) + (s.why || '–') + T('. The planned runs are shown only.');
+    else if (s.switch) out = T('**Plan hot water** is on; it starts the planned runs only in mode on (with a steered Model).');
+    else out = T('**Plan hot water** is off: the planned runs are shown only; the heat pump heats the tank by its own rules.');
+    if (s.fails_today) out += T(' Planned runs that did not start today (Force DHW sent, the valve not on the tank within 10 minutes): ') + s.fails_today + (s.blocked ? T('; no more runs are planned today, the heat pump reheats by itself.') : '.');
+    if (s.night_block && (s.fails || []).some((f) => f.night)) out += T(' An L all-in-one: its *Smart DHW* setting (customer menu) blocks tank heating from 20:00 to 05:00 and HeishaOpt cannot read it. Turn it off, or planned runs at night will not start.');
+    return md(out);
+  }
   // the hot-water tank in the plan (ADR-0012), only with a tank (tankSettings)
-  const TANK_ROWS = [{ section: 'Hot-water tank' }, { key: 'tank_floor', dom: 'number', name: 'Tank floor', tip: 'The plan never lets the tank fall below it (a hard limit, like the room\'s).' },
+  const TANK_ROWS = [{ section: 'Hot-water tank' }, { key: 'plan_hot_water', dom: 'switch', name: 'Plan hot water', tip: 'Mode on: HeishaOpt starts the planned Tank runs. At a planned run it sets the Normal tank target and then sends Force DHW once; between runs the Tank target is the Tank floor; it ends a run early with the Tank floor (the plan pauses it after the Minimum run time, the room below its hard minimum, a power limit below the run\'s electricity). It never changes the operating mode: only available when that includes hot water. Off (the default): the runs are shown only.' }, { key: 'tank_floor', dom: 'number', name: 'Tank floor', tip: 'The plan never lets the tank fall below it (a hard limit, like the room\'s).' },
     { key: 'tank_target_normal', dom: 'number', name: 'Normal tank target', tip: 'What a planned Tank run heats the tank to; the heat pump ends the run there. Below 50 °C for the COP; above the Tank floor (else the plan leaves the tank out).' },
     { key: 'tank_min_run', dom: 'number', name: 'Minimum run time', tip: 'A planned Tank run is not stopped earlier, unless the tank reaches its target or the room falls below its hard minimum.' }];
   function tankSettings(p) {
@@ -2514,7 +2537,7 @@
       const modeNow = (f) => !f.tank_mode ? '' : T(' Run mode: ') + f.tank_mode + '.' + (/variable/i.test(f.tank_mode) ? T(' Variable: a run at low power that fits under a power limit, but the house waits about twice as long.')
         : /standard/i.test(f.tank_mode) ? T(' Standard: a short run at high power, for a short cheap window.') : '');
       const tankNow = (f) => (num(f.tank_temp) == null ? '' : T(' The tank: ') + fx(f.tank_temp, 0) + ' °C' + (num(f.tank_target) != null ? T(', its target ') + fx(f.tank_target, 0) + ' °C' : '') + '.') + modeNow(f);
-      tank.append(tankLab, tankT, tankM); P.append(tipOn(tank, 'dhw', (f) => ({ v: f.dhw_kw > 0.05 ? EF_KW(f.dhw_kw) : T('not now'), src: (f.kind === 'plan' ? (num(f.dhw_kw) > 0.05 ? T('A planned Tank run (shown only: nothing starts it yet).') : f.tank_temp != null ? T('No Tank run planned in this hour.') : T('The plan does not plan the hot water.')) : T('The hot water heat power (corrected).')) + tankNow(f) })));
+      tank.append(tankLab, tankT, tankM); P.append(tipOn(tank, 'dhw', (f) => ({ v: f.dhw_kw > 0.05 ? EF_KW(f.dhw_kw) : T('not now'), src: (f.kind === 'plan' ? (num(f.dhw_kw) > 0.05 ? (((p.ws.tank || {}).steer || {}).on ? T('A planned Tank run (Plan hot water starts it).') : T('A planned Tank run (shown only: Plan hot water does not start it).')) : f.tank_temp != null ? T('No Tank run planned in this hour.') : T('The plan does not plan the hot water.')) : T('The hot water heat power (corrected).')) + tankNow(f) })));
       ups.push((f) => { const on = tankOn(f); tank.firstChild.setAttribute('fill', on ? alpha(C.dhw, 0.55) : 'none'); tank.firstChild.setAttribute('stroke', on ? C.dhw : th.meas);
         tankT.textContent = num(f.tank_temp) == null ? '' : Math.round(f.tank_temp) + '°'; tankM.textContent = f.tank_mode || ''; });
       }

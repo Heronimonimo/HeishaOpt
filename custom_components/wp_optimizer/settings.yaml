@@ -265,7 +265,7 @@ writes:
 # alternative-sensor offset and slope (read-only check of HeishaMon's /rules page).
 heishamon_rules:
   version: 1                     # the rules template's version (the block heishaopt_r<version>_<hash>); raise on every template change
-  timer_first: 91                # the rules' timers are timer_first .. timer_first + 4 (91-95; 91-99 kept for HeishaOpt, the user's own rules use others)
+  timer_first: 91                # the rules' timers are timer_first .. timer_first + 4, + 5 with a tank (91-96; 91-99 kept for HeishaOpt, the user's own rules use others)
   lock_min: 15                   # min: after a forced defrost no next one for this long (the defrost itself takes 3-10 min)
   deadman_min: 180               # min: no new water target from HeishaOpt for this long → the dead-man fallback (alternative sensor back, curve)
   curve_every_min: 30            # min: in the fallback, the water target from the heating curve this often
@@ -508,6 +508,13 @@ tank:
                                  # here; 1 K: 11 nodes, ~5.5x; tests/test_tank_plan.py)
   run_below_k: 0.5               # K: a planned run starts or goes on only with the tank this far below the target
   run_water_k: 5.0               # K: a run's water above the tank, for the unit map's COP where no run was learned
+  # the heat pump's own reheat (the baselines of the measured saving and the plan comparison, ADR-0012 stage 3): a run
+  # starts when the tank is the reheat delta (TOP22) below the Normal tank target and heats it to the target
+  reheat_delta_k: 5.0            # K: the reheat delta when TOP22 is not sourced (Panasonic allows 2-15 K)
+  # steering planned runs (*Plan hot water*, heatpump/tank_control.py, ADR-0012 stage 4)
+  start_wait_s: 600              # s: a run started with Force DHW whose valve is not on the tank after this did not start
+  fail_limit: 3                  # runs that did not start in a day: no more runs are planned until the next day
+  force_after_s: 60              # s: Force DHW follows the Normal tank target once the heat pump shows it, at most this late
 
 # ---------------------------------------------------------------- water sensors' offset (measured_history.WaterCal)
 water_cal:
@@ -1270,6 +1277,10 @@ settings_switches:
     name: "Steer the backup heater (mode on): free only when the heat pump cannot keep up, within the power limit"
     default: false
     icon: "mdi:heating-coil"
+  plan_hot_water:
+    name: "Plan hot water (mode on): start the planned Tank runs with the Tank target and Force DHW"
+    default: false                # opt-in (ADR-0012 decision 7); available only with a tank, its sources and a mode with hot water
+    icon: "mdi:water-boiler-auto"
   hybrid:
     place: "setup"
     name: "Hybrid: a second heat source (gas boiler, electric element, pellet stove, airco)"

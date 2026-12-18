@@ -23,11 +23,11 @@ The tab is a column of fold-outs, each setting's explanation behind its (i):
 | Comfort (open) | `target_temp`, `soft_band`, `hard_band`, `night_reduction`, `day_start`, `night_start`, `night_transition_min` |
 | Costs and tariff | read-only (setup): `tariff` and its `tariff_*` values, `price_incl`, `markup`, `energy_tax`, `vat`, `price_forecast` |
 | Power limits | `power_limit`, `power_limit_plan`, the Power limit schedules (edited here) |
-| Steering (mode on) | `control_target`, `control_curve`, `control_hp_off`, `control_pump`, `control_heater` |
+| Steering (mode on) | `control_target`, `control_curve`, `control_hp_off`, `control_pump`, `control_heater` (`plan_hot_water`: under Advanced → *Hot-water tank*) |
 | Second heat source | `hybrid_available`, `hybrid_gas_price`; read-only (setup): `hybrid` and the other `hybrid_*` values |
 | Sources and sensors | read-only (setup): the sources, the HeishaMon device and address, `hp_model`, the Other heat sources |
 | Learned values | the actions *Busy with* (status), *Learn now*, *Use the learned values*; the `p_*` values (a manual override) |
-| Advanced | `flow_min`, `flow_max`, `target_low`, `fallback_target`, `min_on`, `min_off`, `pump_min_flow`, `pump_dt_k`, the action *Calibrate the pump*, `heater_kw`, `use_alt`, `control_alt`, `alt_offset_k`, `alt_slope` (with the defrost guard), `fit_days`, `fit_auto_apply`, `correct_water_temps`; *Hot-water tank* (only with a tank): `tank_floor`, `tank_target_normal`, `tank_min_run`; *HeishaMon*: check and turn on HeishaMon's setup, install HeishaOpt's rules (each after a confirmation); the panel's own *Hide the panel* |
+| Advanced | `flow_min`, `flow_max`, `target_low`, `fallback_target`, `min_on`, `min_off`, `pump_min_flow`, `pump_dt_k`, the action *Calibrate the pump*, `heater_kw`, `use_alt`, `control_alt`, `alt_offset_k`, `alt_slope` (with the defrost guard), `fit_days`, `fit_auto_apply`, `correct_water_temps`; *Hot-water tank* (only with a tank): `plan_hot_water`, `tank_floor`, `tank_target_normal`, `tank_min_run`; *HeishaMon*: check and turn on HeishaMon's setup, install HeishaOpt's rules (each after a confirmation); the panel's own *Hide the panel* |
 
 The hot-water settings (ADR-0012) are the three *Hot-water tank* rows under Advanced, shown only with a tank.
 
@@ -63,6 +63,7 @@ The hot-water settings (ADR-0012) are the three *Hot-water tank* rows under Adva
 |---|---|---|
 | `control_curve` | Set the heat pump's heating curve from the House model after each fit (mode on) | true |
 | `control_heater` | Steer the backup heater (mode on): free only when the heat pump cannot keep up, within the power limit | false |
+| `plan_hot_water` | Plan hot water (mode on): start the planned Tank runs with the Tank target and Force DHW | false |
 | `control_hp_off` | Stop the heat pump and its pump in planned off steps (mode on; not with a hot-water tank) | true |
 | `control_pump` | Steer the pump duty (mode on; needs a pump calibration) | true |
 | `control_target` | Steer the water target (mode on) | true |

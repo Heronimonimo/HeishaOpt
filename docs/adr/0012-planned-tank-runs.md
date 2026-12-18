@@ -1,6 +1,6 @@
 # The plan schedules the hot-water tank's runs and steers them with the tank target
 
-Status: accepted (17 Dec 2026, owner decisions in the hot-water design review that day; decision 3 revised and decisions 9 and 10 added the same evening after the forum research below); not implemented yet.
+Status: accepted (17 Dec 2026, owner decisions in the hot-water design review that day; decision 3 revised and decisions 9 and 10 added the same evening after the forum research below); implemented in stages 1–4 (Dec 2026); decisions 3 (Force DHW reset, early end) to be confirmed on a unit.
 
 Until now HeishaOpt measured hot water but neither planned nor steered it: a Tank run came whenever the heat pump's own reheat logic started one (the tank more than *DHW heat delta*, TOP22, below the tank target), took the heat away from the house for 30–90 minutes at whatever price that hour had, and was left out of the fits and the savings. The plan did not know it was coming, so the room cooled during the run with nothing done beforehand.
 

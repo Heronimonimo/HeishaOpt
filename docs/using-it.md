@@ -81,7 +81,8 @@ it chase noise.
 - **Power limit now** (`number.wpo_power_limit`, W; 0 = none) caps the heat pump's electricity live, e.g. set by your
   own automation from the house's total load or a charger. It works as a frequency limit: the highest frequency whose
   expected electricity fits. Below the minimum load's electricity the heat pump goes off, and starts again as soon as
-  the limit allows it and *Min off time* has passed. Hot water and defrosts are not limited; the heat pump's own start
+  the limit allows it and *Min off time* has passed. Hot water and defrosts are not limited (a run *Plan hot water*
+  started ends when the limit falls below its electricity); the heat pump's own start
   ramp can exceed the limit for a few minutes. Needs the compressor-frequency source.
 - **Power limit for the plan** (`number.wpo_power_limit_plan`, W; 0 = none): a lasting cap, e.g. a grid-connection
   limit, that the plan knows about, so it shifts heat to other hours. Live, the lower of the two limits is in force.
@@ -104,6 +105,44 @@ most one change per 10 minutes. While steered, *Heater on outdoor temp* (SET46) 
 never blocks (your value is put back when steering stops). Hot water: blocked; a defrost: left as it is.
 
 ![Backup heater steering: blocked unless the heat pump cannot keep up](images/backup-heater.svg)
+
+## Hot water (Plan hot water)
+
+With a hot-water tank and its Tank model learned, the plan decides when to heat the tank (a *Tank run*, see
+[How it works](how-it-works.md)). In mode `shadow` the runs are shown only. To have HeishaOpt start them, switch on
+**Plan hot water** (`switch.wpo_plan_hot_water`, off by default; Settings → Advanced → *Hot-water tank*) in mode `on`.
+It is offered only with the tank sources found in HeishaMon (the tank temperature TOP10, the Tank target SET11, *Force
+DHW* SET10, the operating mode TOP4), with *DHW installed* (TOP100) on, a learned Tank model and an operating mode that
+includes hot water; otherwise it is unavailable and the tank card on *Now & plan* says why. HeishaOpt never changes the
+operating mode.
+
+What it writes (only on a change, in whole degrees):
+
+- **Between planned runs** the Tank target (SET11) is the *Tank floor* (40 °C by default), so the heat pump's own
+  reheat only starts when the tank falls the reheat delta (TOP22) below the floor.
+- **At a planned run** the Tank target is set to the *Normal tank target* (48 °C), then *Force DHW* (SET10) is sent
+  once when the heat pump shows the new target (at the latest a minute later). If the unit keeps *Force DHW* set after
+  the run started or ended, HeishaOpt resets it once.
+- **The run ends** when the heat pump reaches the target, or earlier with the *Tank floor*: when the plan pauses it after
+  the *Minimum run time*, at once when the room falls below its hard minimum, and at once when *Power limit now* falls
+  below the run's electricity.
+- **A run that does not start** (the three-way valve not on the tank 10 minutes after *Force DHW*) is logged and
+  counted on the tank card; after three in a day no more runs are planned that day and the *Normal tank target* is put
+  back, so the heat pump reheats by itself.
+- **Switched off, mode no longer `on`, or HeishaOpt unloaded:** the *Normal tank target* is put back at once. HeishaOpt's
+  HeishaMon rules (Settings → Advanced → *HeishaMon*) also set it back when HeishaOpt falls silent; with Plan hot water
+  on, a repair issue says when the installed rules lack that step, and rules of your own that write `SetDHWTemp` or
+  `SetForceDHW` are reported as a conflict.
+
+Runs the heat pump starts by itself are never blocked, and the house steering steps aside during a run (the pump keeps
+your duty). On an **L all-in-one**, its *Smart DHW* setting (customer menu; HeishaOpt cannot read it) blocks tank
+heating from 20:00 to 05:00: turn it off, or planned runs at night will not start.
+
+!!! warning "First tests: please report"
+    Two things are not confirmed on a unit yet: whether *Force DHW* resets itself when the run ends (HeishaOpt resets
+    it once if not), and whether writing the *Tank floor* ends a running Tank run at once. If you try Plan hot water,
+    please report what your heat pump did (the *Heat pump* tab lists every command sent), with your Model, in an issue
+    on GitHub.
 
 ## Pump
 

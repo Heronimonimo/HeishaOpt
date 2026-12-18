@@ -14,6 +14,8 @@ returns the commands to send. Safety:
   * pump duty: a running adjustment at most once per `pump_min_s`; off ↔ running (urgent) at once
   * heat pump on/off (stop in off steps): at most one change per `hp_min_dwell_s`
   * backup heater free / blocked (Steer the backup heater): when heater_control.HeaterDecider changes its wish
+  * Tank target (Plan hot water, heatpump/tank_control.py): whole degrees, on change, not again while its echo is
+    pending; Force DHW: sent when TankSteer asks (once per run), reset when it asks, not again while its echo is pending
   * a change by someone else (a value we did not send, after `echo_s`) pauses that item for
     `override_pause_s` (Mode on only: in shadow another controller, e.g. Node-RED, is still at work). Not a pause:
     what the fallback rules do when they take over (alternative sensor off, heat pump on, pump duty back to the
@@ -57,6 +59,8 @@ class Want:
     hp_on: bool | None = None      # heat pump switched on (True) / off (False); None: leave it
     heater_free: bool | None = None  # backup heater free (True) / blocked (False); None: leave it (heatpump/heater_control.py)
     heater_outdoor: float | None = None  # Heater on outdoor temp to set (20 while steered, your value after); None: leave
+    tank_target: float | None = None  # the Tank target (°C, SET11); None: leave it (heatpump/tank_control.py)
+    force_dhw: bool | None = None  # Force DHW (SET10): True start a run, False reset it; None: leave it
 
 
 @dataclass
@@ -70,6 +74,8 @@ class Now:
     hp_on: bool | None = None
     heater_free: bool | None = None
     heater_outdoor: float | None = None
+    tank_target: float | None = None
+    force_dhw: bool | None = None
 
 
 STARTUP_SETTLE_S = CFG["control"]["startup_settle_s"]   # s after a (re)start: values may be stale — not someone else
@@ -236,6 +242,22 @@ class Controller:
             if last is None or last[1] != want.heater_outdoor or now - last[0] >= cs.echo_s:
                 out.append(("heater_outdoor", want.heater_outdoor))
                 self._note(now, "heater_outdoor", "Heater on outdoor temp", want.heater_outdoor, dry)
+        # ---- the Tank target and Force DHW (Plan hot water; what and when: heatpump/tank_control.TankSteer)
+        if "tank" in cs.items and want.tank_target is not None:
+            if not dry:
+                self._override(now, "tank", None if cur.tank_target is None else float(round(cur.tank_target)), cs, dry)
+            if not self.is_paused(now, "tank"):
+                v = float(round(want.tank_target))
+                last = self.sent.get("tank")
+                echo_pending = last is not None and last[1] == v and now - last[0] < cs.echo_s
+                if (cur.tank_target is None or round(cur.tank_target) != v) and not echo_pending:
+                    out.append(("tank", v))
+                    self._note(now, "tank", "Tank target", v, dry)
+        if "force" in cs.items and want.force_dhw is not None and cur.force_dhw is not want.force_dhw:
+            last = self.sent.get("force")
+            if last is None or last[1] != want.force_dhw or now - last[0] >= cs.echo_s:
+                out.append(("force", want.force_dhw))
+                self._note(now, "force", "Force DHW" if want.force_dhw else "Force DHW reset", want.force_dhw, dry)
         for item, value in out:
             self.sent[item] = (now, value)
         return out
