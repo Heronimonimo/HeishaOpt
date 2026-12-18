@@ -8,7 +8,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Added
 
-- **A K All-in-One 5 kW that HeishaMon does not list yet is recognised** ([#17](https://github.com/Heronimonimo/HeishaOpt/issues/17): indoor unit WH-ADC0309K6E5, outdoor unit WH-UDZ05KE5, model bytes `E2 D5 0D 99 94 02 D6 0F 66 95`). It was reported as an unknown Model and had to be chosen by hand.
+- **A K All-in-One 5 kW that HeishaMon does not list yet is recognised** ([#17](https://github.com/Heronimonimo/HeishaOpt/issues/17): indoor unit WH-ADC0309K3E5, outdoor unit WH-UDZ05KE5, model bytes `E2 D5 0D 99 94 02 D6 0F 66 95`). It was reported as an unknown Model and had to be chosen by hand.
 
 ## [2026.12.0b10] - 2026-12-18
 

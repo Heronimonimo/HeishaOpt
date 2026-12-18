@@ -1953,13 +1953,14 @@ models:
       reference_table: "UDZ09KE5"
     gaps: []
   # not in HeishaMon's table: reported by a HeishaOpt user (GitHub issue #17, 18 Dec 2026), a K All-in-One 5 kW with
-  # indoor unit WH-ADC0309K6E5 (6 kW heater) and outdoor unit WH-UDZ05KE5 (type plates); its bytes follow HeishaMon's
-  # K All-in-One entries #90 / #49 (... 0D 99 94 02 D6 0x 6y 95, y = 6 / 7 / 8 for 5 / 7 / 9 kW). The owner is asked
-  # to report it upstream; when HeishaMon lists it, this entry takes its index.
+  # indoor unit WH-ADC0309K3E5 and outdoor unit WH-UDZ05KE5 (type plates; the owner corrected the indoor unit from
+  # K6E5 the same day). HeishaMon lists this indoor unit with the 7 and 9 kW (#49, #90 ... 0D 99 94 02 D6 0x 6y 95,
+  # y = 7 / 8), and the 5 kW only as the AN variant (#57); these bytes (y = 6) are the 5 kW. The owner is asked to
+  # report it upstream; when HeishaMon lists it, this entry takes its index.
   - index: null
     top92_bytes: "E2 D5 0D 99 94 02 D6 0F 66 95"
-    top92_label: "WH-ADC0309K6E5 5 1ph HP - All-In-One K-series"
-    indoor: "WH-ADC0309K6E5"
+    top92_label: "WH-ADC0309K3E5 5 1ph HP - All-In-One K-series"
+    indoor: "WH-ADC0309K3E5"
     outdoor: "WH-UDZ05KE5"
     kit: null
     outdoor_code: "UDZ05KE5"
