@@ -1,6 +1,6 @@
 # The plan schedules the hot-water tank's runs and steers them with the tank target
 
-Status: accepted (17 Dec 2026, owner decisions in the hot-water design review that day; decision 3 revised and decisions 9 and 10 added the same evening after the forum research below); implemented in stages 1–4 (Dec 2026); decisions 3 (Force DHW reset, early end) to be confirmed on a unit.
+Status: accepted (17 Dec 2026, owner decisions in the hot-water design review that day; decision 3 revised and decisions 9 and 10 added the same evening after the forum research below); implemented in stages 1–4 (Dec 2026); decisions 3 (Force DHW reset, early end) to be confirmed on a unit. Decision 11 (Tank preloading) added 18 Dec 2026 on a tester's suggestion: accepted, not implemented yet.
 
 Until now HeishaOpt measured hot water but neither planned nor steered it: a Tank run came whenever the heat pump's own reheat logic started one (the tank more than *DHW heat delta*, TOP22, below the tank target), took the heat away from the house for 30–90 minutes at whatever price that hour had, and was left out of the fits and the savings. The plan did not know it was coming, so the room cooled during the run with nothing done beforehand.
 
@@ -30,12 +30,21 @@ Prior art (researched 17 Dec 2026): the Node-RED flow HeishaMoNR (edterbak) and 
    - **Run mode**, "variable" or "standard" (*DHW capacity* TOP145 on J; *Smart DHW* TOP140/SET40 on K and L): it decides what a run is. A J log: variable about 1.5 kW at 34 Hz for about 2 h to 43–45 °C, standard about 4 kW at 78 Hz for about 1 h to 49 °C. Every learned run is tagged with the mode it ran in; the tank model learns power, heat and length per mode and outdoor temperature, and the plan uses the mode that is set. HeishaOpt does not write it: writing SetSmartDHW did not change the mode on a K all-in-one (HeishaMon #1122), and the J's TOP145 has no known write. If a tester confirms a working write, the plan may later choose the mode per run (a separate decision). The panel shows the mode that is set and its trade-off (variable: lower power, fits under a power limit, the house waits about twice as long; standard: a short run for a short cheap window).
    - **Night block** (*Smart DHW* in the L all-in-one's customer menu: no tank heating 20:00–05:00 unless the tank is below 20 °C): where it can be read, no run is planned in its window; where it cannot, the panel warns when planned runs in that window do not start. Whether *Force DHW* overrides it is unknown.
 
+11. **The tank is a store, up to the Maximum tank target (Tank preloading)**: the plan already models the tank as a store (its temperature, the outflow by standing loss and use per hour, the inflow of a run); until now its top was the Normal tank target, because a run always ended there. That cap is lifted: the store goes up to the **Maximum tank target** (default 53 °C) and the plan chooses where each run ends. Preloading is then no feature of its own: before a day of expensive hours the optimiser stores the next day's hot water the evening or night before, and skips runs in the expensive hours, wherever that is cheaper, without a rule (no "+5 K the day before"). For that the store has to be right above the Normal tank target too:
+   - **The outflow depends on the temperature**: the standing loss is proportional to the tank's excess over its surroundings (the learned loss at the Normal tank target, scaled by (tank − 20 °C) / (Normal tank target − 20 °C), until runs above it show more); the use per hour stays the same energy, so the same K per hour.
+   - **The inflow costs more higher up**: the electricity per K rises with the water temperature (the unit map's COP at the tank + the run's water excess, also on top of a learned run's electricity, measured at the Normal tank target); the run's heat per step stays as learned, so the extra K take extra steps.
+   - **The store's value at the plan's end counts only up to the Normal tank target**: heat stored past the horizon is not credited, so the plan never fills the store on a value it cannot see.
+   - **Steering**: HeishaOpt sets the Tank target to the run's planned end, rounded to whole °C (SET11 takes whole degrees), before *Force DHW*; the heat pump ends the run there. Ending early (the floor), the Minimum run time, the power limit and the hard limits are as for any run.
+   - **What the Normal tank target still is**: the end of a run when filling higher does not pay, the fallback rules' target when HeishaOpt is gone, and the plain-thermostat baseline's reheat target (baselines unchanged).
+   - **Opt-in and off**: part of *Plan hot water*; a Maximum tank target equal to the Normal tank target is the store as before. The setting goes up to 55 °C: above about 50–53 °C an Aquarea heats slowly and at a poor COP (prior art), and the booster heater stays unsteered (decision 9). A hotter tank gives hotter tap water: the setting's help text names a thermostatic mixing valve.
+
 ## Consequences
 
 - Real runs take 50–120 minutes (forum logs); the Minimum run time (30 min) is a floor, not a length.
 - Settings that undo planned runs are checked and shown: *Smart DHW* on L all-in-ones blocks tank heating 20:00–05:00, *DHW defrost* causes extra reheats, and the unit's own weekly timer competes with the plan.
 
-- The plan's state grows by the tank temperature (a coarse grid, about 1 K between the floor and the normal target); a plan must still finish in a few seconds.
+- The plan's state grows by the tank temperature (a coarse grid, at most 2 K apart between the floor and the normal target); a plan must still finish in a few seconds. Preloading adds the nodes up to the Maximum tank target (about 3 more at 48 → 53 °C: some 40 % more plan time with a tank).
+- Preloading needs the runs above the Normal tank target to be learned: until there are some, their cost comes from the unit map and the scaled loss, and the first preloads on a unit are the test of both.
 - Hot water enters the cost and the savings: the measured side counts the tank's electricity, and the baseline gets the heat pump's own reheat behaviour.
 - The fits keep leaving tank hours out of the house and water-loop fits.
 
@@ -49,3 +58,6 @@ Prior art (researched 17 Dec 2026): the Node-RED flow HeishaMoNR (edterbak) and 
 - **Limit a run's power** (demand control, SG Ready, pump duty, the heat-up time TOP159): none shown to work in tank runs on J/K/L. Rejected for now; revisit with measurements.
 - **A fixed number of runs per day, or a fixed window**: simpler, but the optimiser already weighs price, COP and starts. Rejected (owner).
 - **A preheat rule** (raise the water target for an hour before a run): no prior art, and the plan does it where it pays. Rejected.
+- **Preload by a rule** (the Normal tank target +5 K the day before a day of expensive hours, as suggested on Tweakers): simple, but blind to how expensive, to the outdoor temperature and to the loss. Not needed: with the tank modelled as a store up to the Maximum tank target the optimiser does it where it pays (decision 11; owner, 18 Dec 2026).
+- **A higher Normal tank target** (store more every day): a lower COP and more loss on every run, also on days with flat prices. Rejected.
+- **Preload with the booster heater on solar surplus** (60 °C and up): needs steering the element (decision 9 leaves it alone) and a solar-surplus forecast HeishaOpt does not have. Deferred.
