@@ -922,7 +922,11 @@
       this.$wrap.append(this.$banner, ...Object.values(this.$pages));
       this.buildPages();
       this._built = true;
-      this._ro = new ResizeObserver(() => { for (const c of this.charts.values()) c.resize(); for (const x of this.xy || []) x.resize(); });
+      // width changes only: on iOS a height change (the browser bars, a redrawn card) fires it too, and resizing then
+      // changes the height again, a loop that keeps the page jumping
+      this._roW = null;
+      this._ro = new ResizeObserver((es) => { const w = Math.round(es[0].contentRect.width); if (w === this._roW) return; this._roW = w;
+        for (const c of this.charts.values()) c.resize(); for (const x of this.xy || []) x.resize(); });
       this._ro.observe(this.$wrap);
       this.showTab(TABS.some((t) => t[0] === this.tab) ? this.tab : 'now');
       this._onHass(true);
@@ -2345,7 +2349,9 @@ function freqStatus(s) {
       this.$time = h('div', { class: 'ef-time' }); this.$svg = h('div', { class: 'ef-svg' });
       this.$legend = h('div', { class: 'derived ef-legend' });
       this.el = h('div', { class: 'ef' }, this.$time, this.$svg, this.$legend);
-      if (typeof ResizeObserver !== 'undefined') { this._ro = new ResizeObserver(() => this.update()); this._ro.observe(this.el); }
+      // redraw on width changes only: the redraw itself changes the height, which on iOS fired it again and again
+      if (typeof ResizeObserver !== 'undefined') { this._roW = null; this._ro = new ResizeObserver((es) => { const w = Math.round(es[0].contentRect.width);
+        if (w === this._roW) return; this._roW = w; this.update(); }); this._ro.observe(this.el); }
     }
     data() { return this.p.ws.energy_flow || null; }
     frames() { const d = this.data(); return (d && Array.isArray(d.frames) ? d.frames : []).filter((f) => isoS(f.ts) != null); }

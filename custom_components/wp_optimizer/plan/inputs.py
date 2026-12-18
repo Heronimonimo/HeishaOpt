@@ -42,8 +42,9 @@ def parse_prices(attrs: dict, tz: tzinfo, now: datetime) -> list[tuple[float, fl
     - EPEX Spot: data = [{start_time, end_time, price_per_kwh}] (yesterday, today and tomorrow)
     - Energi Data Service: raw_today / raw_tomorrow = [{hour (datetime), price}]; its `forecast` (Carnot's
       price forecast, [{hour, price}]) is not a published price and is left out here
-    - Zonneplan (HACS zonneplan_one): forecast = [{start_date, price_tax_included: {amount}}], the amount in
-      0.0000001 €/kWh (the sensor's state is scaled, its list is not); the price with tax, as its state
+    - Zonneplan (HACS zonneplan_one): forecast = [{start_date, price_tax_included: {amount}}] or (its current
+      electricity tariff sensor) [{start_date, electricity_price}], the amount in 0.0000001 €/kWh (the sensor's state
+      is scaled, its list is not); the price with tax, as its state
     - Octopus Energy (UK, ha/price_source.py adds them from its rate events): rates = [{start, end, value_inc_vat}]
     - generic: prices / forecast / data / rates = [{start|start_time|from|time, end|end_time|till, value|price}]
     - plain lists today / tomorrow = [v, v, ...] from local midnight (24, 96, 23/25, 92/100 values)
@@ -62,6 +63,9 @@ def parse_prices(attrs: dict, tz: tzinfo, now: datetime) -> list[tuple[float, fl
             v = _num(it.get("value", it.get("price", it.get("price_per_kwh", it.get("value_inc_vat")))))
             if v is None and isinstance(it.get("price_tax_included"), dict):   # Zonneplan: 0.0000001 €/kWh
                 v = _num(it["price_tax_included"].get("amount"))
+                v = v * 1e-7 if v is not None else None
+            if v is None and "electricity_price" in it:   # Zonneplan, current electricity tariff sensor: the same unit
+                v = _num(it["electricity_price"])
                 v = v * 1e-7 if v is not None else None
             if s is not None and v is not None:
                 out.append((s, e, v))
