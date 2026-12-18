@@ -23,7 +23,7 @@ from homeassistant.core import callback
 from . import heishamon_rules as HR
 from ..models import unit_map as MF
 from ..config import CFG
-from ..const import DOMAIN, SRC_ALT, SRC_MODEL, SRC_TARGET_SET
+from ..const import DOMAIN, SRC_ALT, SRC_MODEL, SRC_TANK_TARGET, SRC_TARGET_SET
 from ..part import Part
 
 _LOGGER = logging.getLogger(__name__.rsplit(".", 2)[0] + ".coordinator")
@@ -85,7 +85,11 @@ class DefrostGuard(Part):
         if v is None:
             return None, why
         duty = getattr(self.coord.pump, "pump_base", None)
-        self._guard_rules = HR.generate(v, int(duty) if isinstance(duty, (int, float)) and duty > 0 else None)
+        # with a tank and its Tank target source the fallback sets the Normal tank target back (Plan hot water, ADR-0012)
+        tank = (self.settings.get("tank_target_normal") if (self.coord.sources or {}).get(SRC_TANK_TARGET)
+                and self.coord.local_fit.tank_present() else None)
+        self._guard_rules = HR.generate(v, int(duty) if isinstance(duty, (int, float)) and duty > 0 else None,
+                                        None if tank is None else float(tank))
         return self._guard_rules, None
 
     def _heishamon_config_urls(self) -> list[str]:

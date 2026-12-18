@@ -91,9 +91,11 @@ With a fixed price the cost is the electricity itself, so the plan uses as few k
   frequency, held there by the water target.
 - **Staying on track:** every 15 minutes it plans again from the room temperature, so errors don't build up; a slow
   correction learns heat the model misses, and the daily fit catches lasting changes.
-- **Hot water (shown only):** with a hot-water tank and its model learned, the plan also decides when to heat the tank
-  (a *Tank run*): in each quarter hour the heat pump heats the house or the tank, never both. Nothing starts the runs
-  yet; the heat pump still heats the tank by its own rules.
+- **Hot water:** with a hot-water tank and its model learned, the plan also decides when to heat the tank (a *Tank
+  run*): in each quarter hour the heat pump heats the house or the tank, never both. In mode `shadow` the runs are shown
+  only; in mode `on` the plan holds the tank only with *Plan hot water* on, which starts the runs with the Tank target
+  and *Force DHW* (`heatpump/tank_control.py`; see [Using it](using-it.md#hot-water-plan-hot-water)). Without it the
+  heat pump heats the tank by its own rules.
 
 ??? info "The plan's algorithm"
     `sensor.wpo_plan_heat` holds the full plan in its `plan` attribute, which is not recorded. Dynamic programming over the room temperature (0.05 K grid), the on/off timers (minimum on and off time, the start-up ramp), the drop after the heat stops and the heating water (its excess over the room at 0, 5, 12 and 24 K); between grid points and nodes the value is interpolated linearly. The heat is continuous: per state the best heat between minimum load and the maximum is searched (golden section, to 0.2 kW), so the plan neither alternates fixed levels nor needs averaging afterwards. The backward pass runs in numpy, every state of a step at once with the searches in lockstep (the same values as the step-by-step pure-Python pass it replaced, about ten times faster: some 0.3 s for 25 hours of 15-minute steps), and a scheduled replan that took longer than 45 s starts 5 minutes earlier the next time, so it is ready on the quarter hour. Cost, saving against a plain thermostat, and the value of 1 K lower per day are separate sensors.

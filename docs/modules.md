@@ -81,6 +81,7 @@ Reading and steering the heat pump through HeishaMon: the live tick, the steerin
 - `heatpump/pump_live.py`: The circulation pump, live: the calibration (button "Calibrate the pump") and the duty wanted per plan step (switch "Steer the pump duty").
 - `heatpump/rules_delivery.py`: HeishaOpt's rules on HeishaMon: delivery and a read-only conflict check (refactor step 8).
 - `heatpump/steering.py`: The water-target steering's own state (architecture #1): the frequency estimate and the identified frequency controller, the heat pump's check clock, the moves and pulses, the decision in progress, the outlet window and the target sent.
+- `heatpump/tank_control.py`: Steering the planned Tank runs (ADR-0012 stage 4, the switch *Plan hot water*).
 - `heatpump/test_mode.py`: Test mode (identification): the plan is ignored and the test water target (or frequency) is sent as set, with the safety rules kept here.
 - `heatpump/unit_live.py`: Coordinator part (coord.unit_map): the unit map of this Model (ADR-0009: downloaded per Model, models/unit_map.py) and the live comparison of the map's electricity with the measured one (always on).
 - `heatpump/water_target.py`: Direct water target temperature (for SetZ1HeatRequestTemperature in direct mode).

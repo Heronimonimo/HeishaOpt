@@ -35,7 +35,19 @@ class WpoSwitch(WpoEntity, SwitchEntity, RestoreEntity):
     def available(self) -> bool:
         if self.key == "price_forecast":               # extends a dynamic price list only: unavailable otherwise
             return tariff.is_dynamic(self.coordinator.settings)
+        if self.key == "plan_hot_water":               # a tank, its sources and a mode with hot water (the panel says why not)
+            return self.coordinator.live.tank_steer_available()[0]
         return True
+
+    @property
+    def extra_state_attributes(self) -> dict | None:
+        if self.key != "plan_hot_water":
+            return None
+        ok, why = self.coordinator.live.tank_steer_available()
+        info = self.coordinator.live.tank_steer.info()
+        return {"available_reason": why or None, "steering": self.coordinator.live.tank_steering_on(),
+                "state": info["state"], "reason": info["reason"], "runs_not_started_today": info["fails_today"],
+                "blocked_today": info["blocked"]}
 
     @property
     def is_on(self) -> bool:
@@ -52,8 +64,16 @@ class WpoSwitch(WpoEntity, SwitchEntity, RestoreEntity):
             self.async_write_ha_state()
             raise HomeAssistantError("Pump steering needs this installation's pump calibration first "
                                      "(the calibration runs by itself in a quiet off period, or Calibrate pump)")
+        if self.key == "plan_hot_water":
+            ok, why = self.coordinator.live.tank_steer_available()
+            if not ok:
+                self.async_write_ha_state()
+                raise HomeAssistantError(f"Plan hot water is not available: {why}")
         self.coordinator.set_setting(self.key, True)
         self.async_write_ha_state()
+        if self.key == "plan_hot_water" and hasattr(self.coordinator, "rules"):
+            # the HeishaMon rules: the Normal tank target's fallback and rules of your own that write the tank
+            self.hass.async_create_task(self.coordinator.rules.check("Plan hot water switched on"))
 
     async def async_turn_off(self, **kwargs) -> None:
         self.coordinator.set_setting(self.key, False)

@@ -24,7 +24,8 @@ import time as _time
 from homeassistant.core import callback
 
 from ..config import CFG
-from ..const import DOMAIN, SRC_ALT, SRC_HEATER_OUTDOOR, SRC_HEATER_SET, SRC_HP_SWITCH, SRC_PUMP_DUTY, SRC_TARGET_SET
+from ..const import (DOMAIN, SRC_ALT, SRC_FORCE_DHW, SRC_HEATER_OUTDOOR, SRC_HEATER_SET, SRC_HP_SWITCH, SRC_PUMP_DUTY,
+                     SRC_TANK_TARGET, SRC_TARGET_SET)
 from ..part import Part
 
 _LOGGER = logging.getLogger(__name__.rsplit(".", 2)[0] + ".coordinator")
@@ -33,7 +34,8 @@ WRITES_LIMIT = _W["limit_per_hour"]          # writes in a rolling hour above wh
 WRITES_CLEAR_S = _W["clear_after_s"]         # ... and under it this long before it clears
 INSTALLER_GRACE_S = _W["installer_grace_s"]  # after a start: HeishaMon publishes every topic within this
 WRITE_SINKS = {"target": SRC_TARGET_SET, "alt": SRC_ALT, "pump": SRC_PUMP_DUTY, "hp": SRC_HP_SWITCH,
-               "heater": SRC_HEATER_SET, "heater_outdoor": SRC_HEATER_OUTDOOR}
+               "heater": SRC_HEATER_SET, "heater_outdoor": SRC_HEATER_OUTDOOR,
+               "tank": SRC_TANK_TARGET, "force": SRC_FORCE_DHW}   # Plan hot water (ADR-0012 stage 4)
 HOUR, DAY = 3600.0, 86400.0
 
 
@@ -150,12 +152,17 @@ class HeishaMonLink(Part):
         self.installer_problem: str | None = None
 
     def to_dict(self) -> dict:
-        return {"writes": self.writes.to_list(), "alt_on_by_us": self.coord.alt_on_by_us}
+        ts = getattr(self.coord.live, "tank_steer", None)
+        return {"writes": self.writes.to_list(), "alt_on_by_us": self.coord.alt_on_by_us,
+                "tank_by_us": bool(ts and ts.steered)}
 
     def load(self, d: dict | None) -> None:
         d = d or {}
         self.writes.load(d.get("writes"), _time.time())
         self.coord.alt_on_by_us = bool(d.get("alt_on_by_us"))
+        ts = getattr(self.coord.live, "tank_steer", None)
+        if ts is not None:                         # the Tank target steered before a restart: handed back if no longer on
+            ts.steered = bool(d.get("tank_by_us"))
 
     def count_command(self, now: float, item: str, value) -> None:
         """A command HeishaOpt sends (live); the alternative sensor's flag for the fail-safe."""
@@ -212,6 +219,26 @@ class HeishaMonLink(Part):
 
     def writes_info(self) -> dict:
         return {**self.writes.info(_time.time()), "installer_settings": self.installer_problem or "ok"}
+
+    async def async_tank_handback(self, why: str) -> bool:
+        """The Normal tank target back when Plan hot water steered the Tank target (it may stand at the Tank floor) and
+        HeishaOpt unloads. True: a command was sent."""
+        ts = getattr(self.coord.live, "tank_steer", None)
+        eid = (getattr(self.coord, "_sources", None) or {}).get(SRC_TANK_TARGET)
+        if ts is None or not ts.steered or not eid:
+            return False
+        ts.steered = False
+        normal = float(round(float(self.settings.get("tank_target_normal") or 48)))
+        st = self.hass.states.get(eid)
+        try:
+            if st is not None and round(float(st.state)) == normal:
+                return False
+        except (TypeError, ValueError):
+            pass
+        _LOGGER.info("Normal tank target %.0f °C set back (%s): Plan hot water steered the Tank target", normal, why)
+        self.writes.add(_time.time(), "tank")
+        await self.hass.services.async_call("number", "set_value", {"entity_id": eid, "value": normal}, blocking=True)
+        return True
 
     async def async_alt_failsafe(self, why: str) -> bool:
         """Switch the alternative sensor off if HeishaOpt switched it on and it is still on. True: a command was sent."""

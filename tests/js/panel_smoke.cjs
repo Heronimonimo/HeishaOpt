@@ -212,6 +212,13 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
       && def(tc, 'tank_run_p').src.plan(row) === 1.1 && def(tc, 'tank_p').src.plan(row) === 46.5 && def(ov, 'elec_tank_p').src.plan(row) === 1.12
       && def(ov, 'elec_tank_p').src.plan({ q_set: 2, p_el: 0.6 }) === 0 && def(tc, 'tank_run_p').src.plan({ q_set: 2 }) === null,
       'tank plan: with a tank the graph (tank temperature, Tank runs), the band on the overview and the settings (' + ids(tc).join() + ')');
+    // Plan hot water (ADR-0012 stage 4): the switch's state and why it is not available in the tank card, its row under Advanced
+    p.ws.tank = { ...p.ws.tank, steer: { switch: false, available: false, why: 'the operating mode (Heat only) has no hot water', on: false, fails_today: 0, blocked: false, fails: [], night_block: false } }; redo();
+    const t1 = card.textContent;
+    p.ws.tank = { ...p.ws.tank, steer: { switch: true, available: true, why: null, on: true, state: 'run', reason: 'a planned run', fails_today: 2, blocked: false, fails: [{ night: true }], night_block: true } }; redo();
+    const t2 = card.textContent;
+    check(/Plan hot water.*not available.*Heat only/.test(t1) && /Plan hot water.*is on: HeishaOpt starts/.test(t2) && /did not start today.*2/.test(t2) && /Smart DHW/.test(t2)
+      && /Plan hot water/.test(tset.textContent), 'tank plan: Plan hot water in the tank card (off and why not; on, failures, the Smart DHW warning) and under Advanced');
     p.ws.tank = ws0; redo(); }
   const zb = (n) => root.querySelector('.zoom button[data-p="' + n + '"]');
   check(!zb('7 d') && !zb('30 d') && zb('48 h plan') && zb('24 h') && zb('4 h'), 'zoom presets: 4 h, 24 h, 48 h plan (no 7 d / 30 d)');
@@ -285,6 +292,12 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   p.showTab('explore'); await sleep(500);
   const dis = [...root.querySelectorAll('.picker .chipbtn[disabled]')];
   check(dis.length > 0, 'explore: chips of a third unit disabled (' + dis.length + ')');
+  { const tankChip = () => [...root.querySelectorAll('.picker .chipbtn')].some((b) => b.textContent === 'Hot-water tank');
+    const ws0 = p.ws.tank, had = tankChip();
+    p.ws.tank = { ok: true, runs: 12 }; for (const b of p.blocks) b.update();
+    const has = tankChip();
+    p.ws.tank = ws0; for (const b of p.blocks) b.update();
+    check(had === !!ws0 && has && tankChip() === !!ws0, 'explore: the Hot-water tank chip only with a tank'); }
   // the second heat source by its kind's name (glossary), in the plan graph's legend and the Explore chips
   p.showTab('hp'); await sleep(800);
   const hy = p.charts.get('hybrid');

@@ -1,0 +1,176 @@
+"""Steering the planned Tank runs (ADR-0012 stage 4, the switch *Plan hot water*). Pure logic: TankSteer.decide gets
+the plan step in force and the tank's state now and returns what the Tank target (SetDHWTemp, SET11) and *Force DHW*
+(SetForceDHW, SET10) should be; live.py hands that to the Controller, which writes on change only (whole degrees,
+the echo window), like the water target.
+
+* Outside a planned run the Tank target is the **Tank floor**: the heat pump reheats by itself only below the floor
+  less its reheat delta.
+* At a planned run: the **Normal tank target**, then *Force DHW* once (when the heat pump shows the new target, at most
+  force_after_s later: a run forced with the target still at the floor would end at once). Never again while the run
+  goes on (a setup that re-sent it every 15 minutes started a new cycle each time); when the unit keeps it set (its
+  state on) after the run started or ended, it is reset once.
+* The run ends with the Tank floor: when the plan pauses it (not within the *Minimum run time*), when the room falls
+  below its hard minimum (at once), when the power limit in force falls below the run's electricity (at once, ADR-0012
+  decision 9), or when the heat pump ended it (the valve left the tank). Another run starts only after a plan step
+  without one (no restarts with Force DHW inside one planned block).
+* A run whose valve is not on the tank start_wait_s after *Force DHW* did not start: logged and counted; after
+  fail_limit of them in a day no more runs are planned that day (blocked) and the Normal tank target is handed back.
+* No plan step, a plan without the tank, or blocked: the **Normal tank target** (the heat pump's own reheat). Runs
+  HeishaOpt did not plan are never blocked or ended (nothing but the floor is written outside planned runs).
+* Switched off (or no longer available) after steering: the Normal tank target back once, *Force DHW* reset if it was
+  ours and still on."""
+from __future__ import annotations
+
+from collections import deque
+from dataclasses import dataclass, field
+
+from ..config import CFG
+
+_T = CFG["tank"]
+START_WAIT_S = float(_T["start_wait_s"])   # s: the valve on the tank within this after Force DHW, or the run did not start
+FAIL_LIMIT = int(_T["fail_limit"])         # runs not started in a day: then no more runs planned that day
+FORCE_AFTER_S = float(_T["force_after_s"])   # s: Force DHW at most this long after the Normal tank target
+NIGHT_BLOCK = (20, 5)                      # L all-in-one *Smart DHW*: no tank heating 20:00-05:00 (ADR-0012 decision 10)
+
+
+@dataclass
+class TankNow:
+    now: float
+    planned: bool | None            # the plan step in force holds a Tank run; None: no step, or a plan without the tank
+    valve_tank: bool                # the three-way valve on the tank (live.dhw_now)
+    target: float | None = None     # the Tank target the heat pump shows (TOP9 / SET11)
+    force_on: bool | None = None    # Force DHW's state (None: unknown)
+    room: float | None = None
+    hard_min: float | None = None   # the room's hard minimum in this step
+    limit_w: float = 0.0            # the power limit in force (W; 0: none)
+    run_kw: float | None = None     # the run's electricity (kW): the planned step's, else the learned run's
+    day: str = ""                   # the local date (the failures count per day)
+    hour: int | None = None         # the local hour (the night block's note)
+    defrost: bool = False           # defrosting or its state unknown: the valve may leave the tank for a while
+
+
+@dataclass
+class TankWant:
+    target: float | None = None     # the Tank target to write (None: leave it)
+    force: bool | None = None       # True: send Force DHW; False: reset it; None: leave it
+    state: str = "off"              # off | idle | starting | run | handed back
+    reason: str = ""
+
+
+@dataclass
+class TankSteer:
+    run_on: bool = False            # a planned run HeishaOpt started is on
+    run_start: float | None = None  # when its Normal tank target was set
+    force_at: float | None = None   # when Force DHW was sent for it (None: not yet)
+    valve_seen: bool = False        # its valve was on the tank
+    failed: bool = False            # it did not start (counted)
+    force_ours: bool = False        # Force DHW sent by us and not seen off since
+    reset_sent: bool = False        # its reset was sent (once per run)
+    wait_gap: bool = False          # a run ended: the next only after a step without one
+    steered: bool = False           # the Tank target was steered (a hand-back is due when switched off)
+    day: str = ""
+    fails_today: int = 0
+    blocked: bool = False           # fail_limit runs did not start today: no more runs planned today
+    fails: deque = field(default_factory=lambda: deque(maxlen=20))   # [{"ts", "hour", "night"}] runs not started
+    last: TankWant = field(default_factory=TankWant)
+
+    def _force_reset(self, n: TankNow) -> bool | None:
+        """False once when our Force DHW is still on after its run started (valve on the tank) or ended."""
+        if n.force_on is False:
+            self.force_ours = False
+        if self.force_ours and n.force_on is True and not self.reset_sent and (self.valve_seen or not self.run_on):
+            self.reset_sent = True
+            return False
+        return None
+
+    def _end(self, n: TankNow, floor: float, why: str) -> TankWant:
+        self.run_on, self.wait_gap = False, True
+        return TankWant(floor, self._force_reset(n), "idle", why)
+
+    def decide(self, n: TankNow, *, enabled: bool, floor: float, normal: float, min_run_s: float) -> TankWant:
+        self.last = self._decide(n, enabled, float(floor), float(normal), float(min_run_s))
+        return self.last
+
+    def _decide(self, n: TankNow, enabled: bool, floor: float, normal: float, min_run_s: float) -> TankWant:
+        if n.day != self.day:                        # a new day: the failures start again
+            self.day, self.fails_today, self.blocked = n.day, 0, False
+        if not enabled:
+            if not self.steered:
+                return TankWant(None, None, "off", "Plan hot water off: nothing written")
+            self.steered, self.run_on, self.wait_gap = False, False, False
+            return TankWant(normal, self._force_reset(n), "off", "Plan hot water off: the Normal tank target back")
+        self.steered = True
+        if n.planned is None or self.blocked:
+            self.run_on = self.wait_gap = False
+            why = ("runs that did not start today: the heat pump's own reheat until tomorrow" if self.blocked
+                   else "no plan with the tank: the heat pump's own reheat")
+            return TankWant(normal, self._force_reset(n), "handed back", why)
+        stop = None
+        if n.room is not None and n.hard_min is not None and n.room < n.hard_min:
+            stop = f"hard stop: the room {n.room:.1f} °C below its hard minimum {n.hard_min:.1f} °C"
+        elif n.limit_w > 0 and n.run_kw is not None and n.run_kw * 1000.0 > n.limit_w:
+            stop = f"power limit {n.limit_w:.0f} W below the run's {n.run_kw * 1000:.0f} W"
+        if self.run_on:
+            if n.valve_tank:
+                self.valve_seen = True
+            elif (not self.valve_seen and not self.failed and self.force_at is not None
+                  and n.now - self.force_at >= START_WAIT_S):
+                self.failed = True                   # Force DHW sent, the valve never went to the tank
+                self.fails_today += 1
+                self.fails.append({"ts": n.now, "hour": n.hour, "night": _in_night(n.hour)})
+                self.blocked = self.fails_today >= FAIL_LIMIT
+            if stop:
+                return self._end(n, floor, stop + ": the run ends")
+            if self.failed:
+                why = (f"the run did not start ({self.fails_today} today"
+                       + (f"; no more runs planned today)" if self.blocked else ")"))
+                if self.blocked:
+                    self.run_on = False
+                    return TankWant(normal, self._force_reset(n), "handed back", why)
+                return self._end(n, floor, why)
+            if self.valve_seen and not n.valve_tank and not n.defrost:
+                return self._end(n, floor, "the heat pump ended the run (the tank at its target)")
+            held = self.run_start is not None and n.now - self.run_start < min_run_s
+            if not n.planned and not held:
+                return self._end(n, floor, "the plan pauses the run")
+            if self.force_at is None:                # the target first, then Force DHW once
+                if (n.target is not None and n.target >= normal - 0.5) or n.now - self.run_start >= FORCE_AFTER_S:
+                    self.force_at, self.force_ours, self.reset_sent = n.now, True, False
+                    return TankWant(normal, True, "starting", "a planned Tank run: Force DHW")
+                return TankWant(normal, None, "starting", "a planned Tank run: the Normal tank target first")
+            why = "a planned Tank run" + ("" if n.planned else " (held: the Minimum run time)")
+            return TankWant(normal, self._force_reset(n), "run", why)
+        if not n.planned:
+            self.wait_gap = False
+        elif not stop and not self.wait_gap:
+            self.run_on, self.run_start, self.force_at = True, n.now, None
+            self.valve_seen, self.failed = n.valve_tank, False
+            if n.target is not None and n.target >= normal - 0.5:   # already there: Force DHW at once
+                self.force_at, self.force_ours, self.reset_sent = n.now, True, False
+                return TankWant(normal, True, "starting", "a planned Tank run: Force DHW")
+            return TankWant(normal, None, "starting", "a planned Tank run: the Normal tank target first")
+        why = (stop + ": the planned run waits") if stop and n.planned else (
+            "the planned run ended: the next after a step without one" if n.planned else "no planned run: the Tank floor")
+        return TankWant(floor, self._force_reset(n), "idle", why)
+
+    def info(self) -> dict:
+        return {"state": self.last.state, "reason": self.last.reason, "target": self.last.target,
+                "fails_today": self.fails_today, "blocked": self.blocked, "fail_limit": FAIL_LIMIT,
+                "fails": list(self.fails)[-5:]}
+
+
+def _in_night(hour: int | None) -> bool:
+    return hour is not None and (hour >= NIGHT_BLOCK[0] or hour < NIGHT_BLOCK[1])
+
+
+def mode_has_dhw(state) -> bool | None:
+    """The operating mode (HeishaMon TOP4, the select SetOperationMode) includes hot water: "Heat+DHW", "DHW only",
+    "Auto(Heat)+DHW", ... or the numbers 3-6 and 8; None when unknown."""
+    if state is None:
+        return None
+    s = str(state).strip().lower()
+    if s in ("", "unknown", "unavailable", "none"):
+        return None
+    if s.isdigit():
+        return int(s) in (3, 4, 5, 6, 8)
+    return "dhw" in s or "tank" in s or "hot water" in s

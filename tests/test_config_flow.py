@@ -254,7 +254,7 @@ print("reconfigure ok")
 setup_keys = [*CF.MAIN_SETTINGS, *CF.DYNAMIC_SETTINGS, *CF.PRICE_SETTINGS, *CF.SOURCES_SETTINGS, *CF.HYBRID_SETTINGS,
               *TF.KEYS]
 assert sorted(setup_keys) == sorted(C.SETUP_KEYS), set(setup_keys) ^ set(C.SETUP_KEYS)
-assert len(C.ENTITY_KEYS) == 17, sorted(C.ENTITY_KEYS)
+assert len(C.ENTITY_KEYS) == 18, sorted(C.ENTITY_KEYS)     # + plan_hot_water (ADR-0012 stage 4)
 of = CF.WpoOptionsFlow(); of.hass = hass; of.config_entry = entry
 r = run(of.async_step_init())
 assert r["type"] == "form" and r["step_id"] == "init" and list(flow_stub.fields(r)) == ["hide_panel"], r

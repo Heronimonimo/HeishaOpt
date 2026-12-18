@@ -50,9 +50,13 @@ on timer=91 then ... end                   // every minute: the defrost guard, t
 on deice then ... end                      // your Model's deice line, @SetForceDefrost
 on timer=92 .. timer=95 then ... end       // the fallback: alternative sensor back, heat pump on, pump duty, curve
 on curveTarget then ... end
+on timer=96 then ... end                   // with a hot-water tank: the Normal tank target back (@SetDHWTemp)
 ```
 
-HeishaOpt uses timers **91–95** (91–99 are reserved for it). Rules of your own can stay next to them, as long as they
+HeishaOpt uses timers **91–95**, and **96** with a hot-water tank (91–99 are reserved for it). The tank step sets the
+*Normal tank target* back when HeishaOpt falls silent, since *Plan hot water* keeps the Tank target at the *Tank floor*
+between runs; it does not change the guard's version or hash. With *Plan hot water* on, rules of your own that write
+`SetDHWTemp` or `SetForceDHW` are a conflict too. Rules of your own can stay next to them, as long as they
 have no other `on System#Boot`, `on deice`, `on calcReal` or `on @Defrosting_State` block and do not write what
 HeishaOpt steers (below). A complete example for a J Series 5 kW is `tests/data/heishamon_rules_v1.txt` (timers 1–5
 there are 91–95).

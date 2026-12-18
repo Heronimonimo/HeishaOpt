@@ -1218,6 +1218,12 @@ _nums[_after:_after] = [
     _num("tank_floor", "Tank floor (the plan never lets the tank fall below it)", 40, 55, 1, "°C", 40, "mdi:water-thermometer-outline"),
     _num("tank_target_normal", "Normal tank target (a Tank run heats the tank to it)", 40, 60, 1, "°C", 48, "mdi:water-thermometer"),
     _num("tank_min_run", "Minimum run time of a Tank run", 15, 120, 15, "min", 30, "mdi:timer-sand")]
+# 18 Dec 2026: Plan hot water (ADR-0012 stage 4), an entity switch, off by default
+_sw = list(SNAPSHOT["const.SWITCHES"].items())
+_sw.insert(next(i for i, (k, _) in enumerate(_sw) if k == "control_heater") + 1,
+           ("plan_hot_water", ("Plan hot water (mode on): start the planned Tank runs with the Tank target and Force DHW",
+                               False, "mdi:water-boiler-auto")))
+SNAPSHOT["const.SWITCHES"] = dict(_sw)
 diffs = [d for k in SNAPSHOT for d in same(SNAPSHOT[k], now[k], k)]
 assert not diffs, "\n".join(diffs)
 

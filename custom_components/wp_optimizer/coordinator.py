@@ -49,6 +49,7 @@ from .heatpump.heishamon_link import HeishaMonLink
 from .history.weather_history import WeatherHistory
 from .heatpump.live import LiveControl
 from .heatpump.power_limit import PowerLimiter
+from .heatpump.tank_control import TankSteer
 from .heatpump.pump_live import Pump
 from .heatpump.unit_live import UnitMapLive
 from .models.observer import BIAS_KEEP_H, HISTORY_KEEP as BIAS_HISTORY_KEEP, BiasObserver, RoomFilter
@@ -67,7 +68,7 @@ from .models.tank_model import TankModel
 # capacity (HeishaMon TOP147) is in HeishaMon's installer group, off by default: then the model code gives it
 INFO_SOURCES = {"error", "heater_capacity", "hex_outlet", "discharge_temp", "inside_pipe", "eva_outlet", "expansion_valve", "ipm_temp", "fan_speed",
                 "anti_freeze", "pad_heater", "tank_temp", "tank_target", "tank_delta", "tank_elec",
-                "tank_run_mode", "force_dhw"}   # the tank: only shown and learned (ADR-0012)
+                "tank_run_mode", "force_dhw", "operating_mode"}   # the tank (ADR-0012): Plan hot water says when it lacks them
 _LOGGER = logging.getLogger(__name__)
 # tunable values: settings.yaml (sections fit, live, timing); the parts' own in their modules
 _TIME = CFG["timing"]
@@ -214,6 +215,7 @@ class WpoCoordinator:
         self.live.tank_temp: float | None = None          # °C the tank now (HeishaMon TOP10; None without a tank source)
         self.live.tank_target: float | None = None        # °C the Tank target now (TOP9 / SET11)
         self.live.tank_delta: float | None = None         # K the reheat delta now (TOP22)
+        self.live.tank_steer = TankSteer()                # Plan hot water: the Tank target and Force DHW (ADR-0012 stage 4)
         self.live.tank_run_mode: str | None = None        # the run mode's state now (TOP145 / TOP140), read only
         # named ".defrost" for history: it holds the ΔT offset, capacity, bias, frequency model and moves
         self._store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.defrost")
