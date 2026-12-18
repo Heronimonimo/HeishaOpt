@@ -47,8 +47,8 @@ def known_cap(steps) -> float | None:
     steps: a Model's frequency_max_steps as the fit reads them (limits.inputs)."""
     cap = None
     for st in steps or []:
-        if LIM.FIT_TAG in str(st.get('source') or '') or st.get('max_hz') is None or st.get('up_to_c') is None:
-            break  # the warmest step (up_to_c null) is no colder step (MDC05H3E5, 18 Dec 2026)
+        if LIM.FIT_TAG in str(st.get('source') or '') or st.get('max_hz') is None:
+            break
         cap = float(st['max_hz']) if cap is None else min(cap, float(st['max_hz']))
     return cap
 

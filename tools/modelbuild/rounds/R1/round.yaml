@@ -499,8 +499,8 @@ variants:
     fitted_max:
       - model: "MDC05H3E5"
         series: "H5"
-        max_hz_c: 84.5  # capped by the verified step 84.5 Hz up to +6 C (18 Dec 2026); the set fitted 94.0
-        max_hz_m: 76.0
+        max_hz_c: 63.5  # capped by the verified steps (18 Dec 2026; fitted_max.known_cap); the set fitted 94.0 / 76.0; unused: the verified limits come first
+        max_hz_m: 63.5
         max_hz_w: 56.5
       - model: "MDC07H3E5"
         series: "H"
