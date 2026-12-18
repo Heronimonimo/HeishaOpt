@@ -37,7 +37,7 @@ assert at(u7, -20)["max_hz"] == 86.0 and at(u7, -20)["origin"]["max_hz"]["origin
 assert at(u7, -10)["max_hz"] == 63.5 and at(u7, -10)["origin"]["max_hz"] == {"origin": "fitted", "round": CUR.current_spec()}
 assert at(u7, -10)["origin"]["min_hz"]["origin"] == "proposal"
 assert at(u7, -10)["max_hz_confidence"] == "low" and at(u7, -10)["min_hz_confidence"] == "medium"
-assert [(s["up_to_c"], s["origin"]["origin"]) for s in u7["max_steps"]][:2] == [(-11, "proposal"), (-7, "fitted")]
+assert [(s["up_to_c"], s["origin"]["origin"]) for s in u7["max_steps"]][:2] == [(-11, "proposal"), (-4, "fitted")]
 assert LIM.state(u7, has_map=False) == LIM.UNSUPPORTED
 
 k3 = LIM.resolve("UDZ03KE5")                                   # fitted in a study (K3M1), not in R0: a Proposal
@@ -108,3 +108,14 @@ finally:
     shutil.rmtree(d)
     LIM.clear_cache()
 print("limits ok")
+
+# Panasonic's step pattern (owner, 18 Dec 2026): a Model without steps of its own takes steps at -4 and +4 C from its
+# grid maxima; every Model's own steps sit at -11, -4, +4 or +9 C
+k7 = LIM.resolve("UDZ07KE5")
+assert [(s["up_to_c"], s["origin"].get("placed")) for s in k7["max_steps"]] == [(-4, LIM.PATTERN), (4, LIM.PATTERN), (None, LIM.PATTERN)]
+assert [s["max_hz"] for s in k7["max_steps"]] == [at(k7, -7)["max_hz"], at(k7, 2)["max_hz"], at(k7, 7)["max_hz"]]
+assert LIM.pattern_steps([{"outdoor_c": t, "max_hz": 50.0, "origin": {}} for t in (-15, -7, 2, 7)], [-15, -7, 2, 7, 12]) is None   # a gap
+assert LIM.step_band(-11) == "c" and LIM.step_band(-4) == "c" and LIM.step_band(4) == "m" and LIM.step_band(9) == "w" and LIM.step_band(None) == "w"
+for code in ("MDC05J3E5", "MDC07J3E5", "MDC09J3E5", "MDC05H3E5", "WDG05LE5", "WDG07LE5", "WDG09LE5", "UDZ05KE5", "UD07JE5", "UD09JE5"):
+    assert {s["up_to_c"] for s in LIM.resolve(code)["max_steps"]} <= {-11, -4, 4, 9, None}, code
+print("panasonic step pattern ok")

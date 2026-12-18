@@ -90,7 +90,7 @@ proposals:
         max_hz: 86.0
         confidence: "low"
         source: "haustechnikdialog.de (search snippet only, thread not identified): '7 kW J split, same compressor as the Jeisha, min 19 Hz, max 86 Hz', no outdoor temperature stated (the J family's coldest step: below -10 C, up to and including -11 C as the J monobloc; owner, 15 Dec 2026)"
-      - up_to_c: -7
+      - up_to_c: -4
         max_hz: 63.5
         confidence: "low"
         source: "maximum: estimated from the fit (round UB1, set ub1_js: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 63.5 / 65.8 / 111.3 Hz, lowered in the cold at high water by kw 0.034, t0 15.0 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
@@ -181,7 +181,7 @@ proposals:
         max_hz: 95.0
         confidence: "medium"
         source: "photovoltaikforum.com 189605 p.69 #682/#683 (Tigo Ambivalenter, Jan 2023, KIT-ADC09J3E5C): 'Obere Frequenz' 95 Hz, lower 19 Hz, no outdoor temperature stated (the J family's coldest step: below -10 C, up to and including -11 C as the J monobloc; owner, 15 Dec 2026)"
-      - up_to_c: -7
+      - up_to_c: -4
         max_hz: 72.5
         confidence: "low"
         source: "maximum: estimated from the fit (round UB1, set ub1_js: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 72.6 / 73.9 / 72.1 Hz, lowered in the cold at high water by kw 0.034, t0 15.0 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
