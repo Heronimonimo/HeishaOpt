@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2026.12.0b15] - 2026-12-18
+
+Zonneplan's current electricity tariff sensor works now, the panel no longer jumps on iPhone, and HeishaOpt recognises one more split K 7 kW variant by itself.
+
 ### Added
 
 - **A split K 7 kW variant recognised by itself** (WH-SDC0309K3E5 + WH-UDZ07KE5, model bytes `E2 D5 0B 08 95 02 D6 10 67 95`, not in HeishaMon's list yet; #20), and its owner's frequency report in the K frequency log (round FR5): about 80 Hz maximum from −1 to +4 °C, 19.5 Hz minimum from +8 °C. The K 7 kW still plans in `shadow`.
