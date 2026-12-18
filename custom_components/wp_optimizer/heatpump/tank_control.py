@@ -123,7 +123,7 @@ class TankSteer:
                 return self._end(n, floor, stop + ": the run ends")
             if self.failed:
                 why = (f"the run did not start ({self.fails_today} today"
-                       + (f"; no more runs planned today)" if self.blocked else ")"))
+                       + ("; no more runs planned today)" if self.blocked else ")"))
                 if self.blocked:
                     self.run_on = False
                     return TankWant(normal, self._force_reset(n), "handed back", why)

@@ -1426,9 +1426,10 @@
     // the hot-water tank's plan (ADR-0012), only with a tank: the planned Tank runs are also the pink band above
     const tkc = p.chartCard('tank', { note: 'Grey: the tank temperature (measured). Blue: the tank temperature the plan expects. Pink (right axis): the planned Tank runs, their electricity; also pink in the graph above. The plan heats the house or the tank in each step and warms the house before a run where that is cheaper. With *Plan hot water* on (mode on) HeishaOpt starts the runs; otherwise they are shown only and the heat pump heats the tank by its own rules.' });
     tkc.classList.add('tank-plan');
-    tkc.append(p.text(() => tankSteerText(p), 'note'));
-    p.blocks.push({ update: () => tkc.classList.toggle('hide', !p.ws.tank) });
-    pg.append(tkc);
+    // Plan hot water's state in a card of its own: a graph card carries no paragraph under the graph (its text is behind the (i))
+    const tks = h('div', { class: 'card tank-steer' }, p.text(() => tankSteerText(p), 'note'));
+    p.blocks.push({ update: () => { tkc.classList.toggle('hide', !p.ws.tank); tks.classList.toggle('hide', !p.ws.tank); } });
+    pg.append(tkc, tks);
   }
   // Weather: the measured weather and the forecast the plan uses, and the learned shift of the air at the outdoor unit
   function buildWeather(p) {

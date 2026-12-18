@@ -201,7 +201,7 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
       && t2.every((x) => /\d/.test(x[1]) && !/NaN|undefined|null/.test(x[1])), 'What it learned: the tank tiles: learning, then loss, use and capacity (' + t2.map((x) => x.join(' ')).join(', ') + ')'); }
   // the hot-water tank in the plan (ADR-0012 stage 2), only with a tank: the tank graph (planned tank temperature,
   // planned Tank runs as a band), the runs' band on the overview and the tank settings under Advanced
-  { const card = p.$pages.now.querySelector('.tank-plan'), tset = p.$pages.settings.querySelector('.tank-settings'), tc = p.charts.get('tank'), ov = p.charts.get('overview');
+  { const card = p.$pages.now.querySelector('.tank-plan'), steerc = p.$pages.now.querySelector('.tank-steer'), tset = p.$pages.settings.querySelector('.tank-settings'), tc = p.charts.get('tank'), ov = p.charts.get('overview');
     const ws0 = p.ws.tank, redo = () => { for (const b of p.blocks) b.update(); }, ids = (c) => c.defs().map((d) => d.id), def = (c, id) => c.defs().find((d) => d.id === id);
     check(!!card && !!tset && !!tc && (!!ws0 || (card.classList.contains('hide') && tset.classList.contains('hide') && !ids(ov).includes('elec_tank_p') && ids(tc).length === 0)),
       'tank plan: no tank graph, band or settings without a tank');
@@ -214,11 +214,11 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
       'tank plan: with a tank the graph (tank temperature, Tank runs), the band on the overview and the settings (' + ids(tc).join() + ')');
     // Plan hot water (ADR-0012 stage 4): the switch's state and why it is not available in the tank card, its row under Advanced
     p.ws.tank = { ...p.ws.tank, steer: { switch: false, available: false, why: 'the operating mode (Heat only) has no hot water', on: false, fails_today: 0, blocked: false, fails: [], night_block: false } }; redo();
-    const t1 = card.textContent;
+    const t1 = steerc.textContent;
     p.ws.tank = { ...p.ws.tank, steer: { switch: true, available: true, why: null, on: true, state: 'run', reason: 'a planned run', fails_today: 2, blocked: false, fails: [{ night: true }], night_block: true } }; redo();
-    const t2 = card.textContent;
+    const t2 = steerc.textContent;
     check(/Plan hot water.*not available.*Heat only/.test(t1) && /Plan hot water.*is on: HeishaOpt starts/.test(t2) && /did not start today.*2/.test(t2) && /Smart DHW/.test(t2)
-      && /Plan hot water/.test(tset.textContent), 'tank plan: Plan hot water in the tank card (off and why not; on, failures, the Smart DHW warning) and under Advanced');
+      && /Plan hot water/.test(tset.textContent), 'tank plan: Plan hot water under the tank graph (off and why not; on, failures, the Smart DHW warning) and under Advanced');
     p.ws.tank = ws0; redo(); }
   const zb = (n) => root.querySelector('.zoom button[data-p="' + n + '"]');
   check(!zb('7 d') && !zb('30 d') && zb('48 h plan') && zb('24 h') && zb('4 h'), 'zoom presets: 4 h, 24 h, 48 h plan (no 7 d / 30 d)');
