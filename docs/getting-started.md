@@ -108,7 +108,7 @@ on the integration). Details: [Setup](setup.md); [where each setting lives](sett
 
 Calendar versions like Home Assistant: `YYYY.M.P` (e.g. `2026.12.0`), betas `YYYY.M.PbN`. HACS installs the stable
 versions; betas only if you enable beta versions for this repository. Breaking changes and what to do after updating
-are under *Breaking* in the [CHANGELOG](https://github.com/Heronimonimo/HeishaOpt/blob/dev/CHANGELOG.md).
+are under *Breaking* in the [CHANGELOG](https://github.com/Heronimonimo/HeishaOpt/blob/dev/CHANGELOG.md). Coming from 0.27.0: [Updating from 0.27](updating-from-0.27.md).
 
 ## Privacy
 
