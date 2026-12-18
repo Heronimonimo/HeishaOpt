@@ -12,79 +12,79 @@ rounds:
     note: "user frequency report (#16, Dylantje2 on Tweakers): an MDC05H3E5 (5H, the owner told us; the report itself had no Model because HeishaMon's model sensor gave nothing), 4420 running hours from the HeishaOpt panel's Share frequency data; bins under 5 hours left out"
 proposals:
   - model: "MDC05H3E5"
-    date: "2026-12-11"
-    note: "the limits of models/MDC05H3E5.yaml before ADR-0011 (moved unchanged on 2026-12-16; date: the last change of those rows)"
+    date: "2026-12-18"
+    note: "from the first user frequency report (#16, an MDC05H3E5 owner, 4420 running hours; Frequency log round FR3): the minimum 17 Hz, a cap of 84.5 Hz (Panasonic limits are often .5 values; whole-Hz readings of 84 and 85 average 84.6) from -2 to +4 °C and above 92 Hz below about -2 °C (94 Hz from the R1 fit), 63.5 Hz from +7 °C; the colder and warmer maxima are lower bounds or held flat (low confidence). Replaces the proposal of 2026-12-11 (minimum 16 Hz, maximum unknown)"
     frequency_limits:
       - outdoor_c: -20
-        min_hz: 16.0
-        max_hz: null
+        min_hz: 17.5
+        max_hz: 94.0
         min_stable_hz: null
-        source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; 16 Hz read on the remote of this Model (single unconfirmed report)"
-        confidence: "low"
-        note: "maximum not known yet (learned at runtime; contributions welcome)"
+        source: "min: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3: one owner's MDC05H3E5, 4420 running hours, hourly means per 1 °C): 17.5 Hz as measured above +5 °C (the unit never ran that low below +5 °C: the load kept it higher); the minimum is taken as constant over the outdoor range; max: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3): higher than 84.5 below about -2 °C (87.5 Hz at -3, 92 Hz at -4 °C, both hourly means: the cap is higher still, the owner, 18 Dec 2026); 94 Hz as the R1 fit's cold band (round R1, set B: KEYMARK points, outdoor <= -7 °C)"
+        min_hz_confidence: "medium"
+        max_hz_confidence: "low"
       - outdoor_c: -15
-        min_hz: 16.0
-        max_hz: null
+        min_hz: 17.5
+        max_hz: 94.0
         min_stable_hz: null
-        source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; 16 Hz read on the remote of this Model (single unconfirmed report)"
-        confidence: "low"
-        note: "maximum not known yet (learned at runtime; contributions welcome)"
+        source: "min: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3: one owner's MDC05H3E5, 4420 running hours, hourly means per 1 °C): 17.5 Hz as measured above +5 °C (the unit never ran that low below +5 °C: the load kept it higher); the minimum is taken as constant over the outdoor range; max: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3): higher than 84.5 below about -2 °C (87.5 Hz at -3, 92 Hz at -4 °C, both hourly means: the cap is higher still, the owner, 18 Dec 2026); 94 Hz as the R1 fit's cold band (round R1, set B: KEYMARK points, outdoor <= -7 °C)"
+        min_hz_confidence: "medium"
+        max_hz_confidence: "low"
       - outdoor_c: -10
-        min_hz: 16.0
-        max_hz: null
+        min_hz: 17.5
+        max_hz: 94.0
         min_stable_hz: null
-        source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; 16 Hz read on the remote of this Model (single unconfirmed report)"
-        confidence: "low"
-        note: "maximum not known yet (learned at runtime; contributions welcome)"
+        source: "min: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3: one owner's MDC05H3E5, 4420 running hours, hourly means per 1 °C): 17.5 Hz as measured above +5 °C (the unit never ran that low below +5 °C: the load kept it higher); the minimum is taken as constant over the outdoor range; max: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3): higher than 84.5 below about -2 °C (87.5 Hz at -3, 92 Hz at -4 °C, both hourly means: the cap is higher still, the owner, 18 Dec 2026); 94 Hz as the R1 fit's cold band (round R1, set B: KEYMARK points, outdoor <= -7 °C)"
+        min_hz_confidence: "medium"
+        max_hz_confidence: "low"
       - outdoor_c: -7
-        min_hz: 16.0
-        max_hz: null
+        min_hz: 17.5
+        max_hz: 94.0
         min_stable_hz: null
-        source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; 16 Hz read on the remote of this Model (single unconfirmed report)"
-        confidence: "low"
-        note: "maximum not known yet (learned at runtime; contributions welcome)"
+        source: "min: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3: one owner's MDC05H3E5, 4420 running hours, hourly means per 1 °C): 17.5 Hz as measured above +5 °C (the unit never ran that low below +5 °C: the load kept it higher); the minimum is taken as constant over the outdoor range; max: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3): higher than 84.5 below about -2 °C (87.5 Hz at -3, 92 Hz at -4 °C, both hourly means: the cap is higher still, the owner, 18 Dec 2026); 94 Hz as the R1 fit's cold band (round R1, set B: KEYMARK points, outdoor <= -7 °C)"
+        min_hz_confidence: "medium"
+        max_hz_confidence: "medium"
       - outdoor_c: -2
-        min_hz: 16.0
-        max_hz: null
+        min_hz: 17.5
+        max_hz: 84.5
         min_stable_hz: null
-        source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; 16 Hz read on the remote of this Model (single unconfirmed report)"
-        confidence: "low"
-        note: "maximum not known yet (learned at runtime; contributions welcome)"
+        source: "min: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3: one owner's MDC05H3E5, 4420 running hours, hourly means per 1 °C): 17.5 Hz as measured above +5 °C (the unit never ran that low below +5 °C: the load kept it higher); the minimum is taken as constant over the outdoor range; max: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3: one owner's MDC05H3E5, 4420 running hours, hourly means per 1 °C): a plateau of 84.6 Hz from -2 to +4 °C with 19, 41 and 30 hours near it at -2, -1 and 0 °C: a cap of 84.5 Hz (Panasonic limits are often .5 values; whole-Hz readings of 84 and 85 average 84.6)"
+        min_hz_confidence: "medium"
+        max_hz_confidence: "high"
       - outdoor_c: 2
-        min_hz: 16.0
-        max_hz: null
+        min_hz: 17.5
+        max_hz: 84.5
         min_stable_hz: null
-        source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; 16 Hz read on the remote of this Model (single unconfirmed report)"
-        confidence: "low"
-        note: "maximum not known yet (learned at runtime; contributions welcome)"
+        source: "min: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3: one owner's MDC05H3E5, 4420 running hours, hourly means per 1 °C): 17.5 Hz as measured above +5 °C (the unit never ran that low below +5 °C: the load kept it higher); the minimum is taken as constant over the outdoor range; max: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3: one owner's MDC05H3E5, 4420 running hours, hourly means per 1 °C): the 84.6 Hz plateau holds at +1..+4 °C (16, 6, 10, 2 h near it): a cap of 84.5 Hz (Panasonic limits are often .5 values; whole-Hz readings of 84 and 85 average 84.6)"
+        min_hz_confidence: "high"
+        max_hz_confidence: "high"
       - outdoor_c: 7
-        min_hz: 16.0
-        max_hz: null
+        min_hz: 17.5
+        max_hz: 63.5
         min_stable_hz: null
-        source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; 16 Hz read on the remote of this Model (single unconfirmed report)"
-        confidence: "low"
-        note: "maximum not known yet (learned at runtime; contributions welcome)"
+        source: "min: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3: one owner's MDC05H3E5, 4420 running hours, hourly means per 1 °C): the lowest hourly mean 17.3-17.4 Hz at +7..+16 °C over hundreds of hours (28-102 h per bin near it); Panasonic limits are often .5 values and HeishaMon reads whole Hz, so 17.5 Hz (17 and 18 read: means of 17.3-17.4); older reports 16-18 Hz (FR2 snippets); max: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3: one owner's MDC05H3E5, 4420 running hours, hourly means per 1 °C): 71.4 Hz at +5, 66.6 at +6, 63.6 at +7 and +8 (7 and 4 h near it): 63.5 Hz by the same .5 rule; possibly the load, not a cap; the R1 fit's warm band (56.5 Hz) is too low here"
+        min_hz_confidence: "high"
+        max_hz_confidence: "low"
       - outdoor_c: 12
-        min_hz: 16.0
-        max_hz: null
+        min_hz: 17.5
+        max_hz: 63.5
         min_stable_hz: null
-        source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; 16 Hz read on the remote of this Model (single unconfirmed report)"
-        confidence: "low"
-        note: "maximum not known yet (learned at runtime; contributions welcome)"
+        source: "min: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3: one owner's MDC05H3E5, 4420 running hours, hourly means per 1 °C): the lowest hourly mean 17.3-17.4 Hz at +7..+16 °C over hundreds of hours (28-102 h per bin near it); Panasonic limits are often .5 values and HeishaMon reads whole Hz, so 17.5 Hz (17 and 18 read: means of 17.3-17.4); older reports 16-18 Hz (FR2 snippets); max: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3: one owner's MDC05H3E5, 4420 running hours, hourly means per 1 °C): no cap seen above +9 °C (the lower hourly means there follow the load); held at the +7 °C value (the maximum never rises when warmer)"
+        min_hz_confidence: "high"
+        max_hz_confidence: "low"
       - outdoor_c: 15
-        min_hz: 16.0
-        max_hz: null
+        min_hz: 17.5
+        max_hz: 63.5
         min_stable_hz: null
-        source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; 16 Hz read on the remote of this Model (single unconfirmed report)"
-        confidence: "low"
-        note: "maximum not known yet (learned at runtime; contributions welcome)"
+        source: "min: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3: one owner's MDC05H3E5, 4420 running hours, hourly means per 1 °C): the lowest hourly mean 17.3-17.4 Hz at +7..+16 °C over hundreds of hours (28-102 h per bin near it); Panasonic limits are often .5 values and HeishaMon reads whole Hz, so 17.5 Hz (17 and 18 read: means of 17.3-17.4); older reports 16-18 Hz (FR2 snippets); max: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3: one owner's MDC05H3E5, 4420 running hours, hourly means per 1 °C): no cap seen above +9 °C (the lower hourly means there follow the load); held at the +7 °C value (the maximum never rises when warmer)"
+        min_hz_confidence: "high"
+        max_hz_confidence: "low"
       - outdoor_c: 20
-        min_hz: 16.0
-        max_hz: null
+        min_hz: 17.5
+        max_hz: 63.5
         min_stable_hz: null
-        source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; 16 Hz read on the remote of this Model (single unconfirmed report)"
-        confidence: "low"
-        note: "maximum not known yet (learned at runtime; contributions welcome)"
+        source: "min: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3: one owner's MDC05H3E5, 4420 running hours, hourly means per 1 °C): the lowest hourly mean 17.3-17.4 Hz at +7..+16 °C over hundreds of hours (28-102 h per bin near it); Panasonic limits are often .5 values and HeishaMon reads whole Hz, so 17.5 Hz (17 and 18 read: means of 17.3-17.4); older reports 16-18 Hz (FR2 snippets); max: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3: one owner's MDC05H3E5, 4420 running hours, hourly means per 1 °C): no cap seen above +9 °C (the lower hourly means there follow the load); held at the +7 °C value (the maximum never rises when warmer)"
+        min_hz_confidence: "high"
+        max_hz_confidence: "low"
 readings:
   - model: "MDC05H3E5"
     size_kw: 5
