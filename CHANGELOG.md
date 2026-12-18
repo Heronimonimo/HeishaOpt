@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2026.12.0b16] - 2026-12-18
+
+The frequency report now leaves hot-water runs out by the 3-way valve and the tank temperature too, and says how it filtered them. If you shared a report before, please share it again.
+
 ### Fixed
 
 - **Frequency report: hot-water hours could count as heating.** Hours were left out by the hot-water heat power only; without its history a hot-water run, which goes to the unit's top frequency in any weather, looked like a heating maximum (#20). The 3-way valve and the tank temperature now leave them out too, and the report says how hot water was filtered (`tank`, `hot_water`: by which signals, how many hours left out, how many none of them covered). The panel says so before you share when hours could not be checked.
