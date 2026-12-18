@@ -107,12 +107,20 @@ def install():
 
     def _cfg(**kw):
         return kw
+
+    def _num_cfg(**kw):
+        # Home Assistant's NumberSelector takes a step of at least 0.001 or "any" (else vol.Invalid, a bare 400 in the
+        # flow: #14, 18 Dec 2026)
+        st = kw.get("step", 1)
+        if st != "any" and not float(st) >= 1e-3:
+            raise ValueError(f"NumberSelector step {st!r}: Home Assistant needs >= 0.001 or 'any'")
+        return kw
     sel = _mod("homeassistant.helpers.selector", EntitySelector=type("EntitySelector", (_Sel,), {}),
                DeviceSelector=type("DeviceSelector", (_Sel,), {}), NumberSelector=type("NumberSelector", (_Sel,), {}),
                SelectSelector=type("SelectSelector", (_Sel,), {}), BooleanSelector=type("BooleanSelector", (_Sel,), {}),
                TextSelector=type("TextSelector", (_Sel,), {}), TimeSelector=type("TimeSelector", (_Sel,), {}), ObjectSelector=type("ObjectSelector", (_Sel,), {}),
                ObjectSelectorConfig=lambda **k: k,
-               EntitySelectorConfig=_cfg, DeviceSelectorConfig=_cfg, NumberSelectorConfig=_cfg, SelectSelectorConfig=_cfg,
+               EntitySelectorConfig=_cfg, DeviceSelectorConfig=_cfg, NumberSelectorConfig=_num_cfg, SelectSelectorConfig=_cfg,
                NumberSelectorMode=types.SimpleNamespace(BOX="box"),
                SelectSelectorMode=types.SimpleNamespace(DROPDOWN="dropdown", LIST="list"))
     sys.modules["homeassistant.helpers"].selector = sel

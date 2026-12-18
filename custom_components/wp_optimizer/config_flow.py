@@ -94,7 +94,10 @@ def setting_selector(key: str, currency: str | None = None):
     """The form field of a setting, from its definition in settings.yaml; a price's € shown as `currency`."""
     if key in NUM_BY_KEY:
         n = NUM_BY_KEY[key]
-        cfg = {"min": n.min, "max": n.max, "step": n.step, "mode": selector.NumberSelectorMode.BOX}
+        # Home Assistant's form field takes a step of at least 0.001 (else the form fails with a bare 400: #14); a
+        # finer one (the tax and price parts, 0.0001 €/kWh) becomes "any", which takes every decimal
+        step = n.step if n.step >= 1e-3 else "any"
+        cfg = {"min": n.min, "max": n.max, "step": step, "mode": selector.NumberSelectorMode.BOX}
         if n.unit:
             cfg["unit_of_measurement"] = n.unit.replace("€", currency) if currency else n.unit
         return selector.NumberSelector(selector.NumberSelectorConfig(**cfg))

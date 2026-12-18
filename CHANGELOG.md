@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Fixed
+
+- **Setup and Reconfigure stuck at the tariff** with a dynamic tariff whose prices exclude tax and VAT ([#14](https://github.com/Heronimonimo/HeishaOpt/issues/14)): the *Price parts* step failed with a bare *400: Bad Request*. Its fields (energy tax and the other price parts) asked Home Assistant for steps of 0.0001 €/kWh, finer than its number field takes; they now take any decimal. The tests check every setting's form field against Home Assistant's rule.
+
 ## [2026.12.0b7] - 2026-12-18
 
 Tank preloading: with *Plan hot water* on, a cheap run may heat the tank above the Normal tank target before expensive hours. Also *Copy report* next to *Share frequency data*, and copy buttons that work over plain http. Updating from 2026.12.0b6 needs no other steps; after updating reload the panel (Ctrl+F5) once. With a tank, set the *Maximum tank target* equal to the Normal tank target to keep the runs as before; preloading above the normal target is not yet measured on a unit, please report what you see.
