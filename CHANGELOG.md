@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2026.12.0b9] - 2026-12-18
+
+Zonneplan prices work, the device page shows the HeishaOpt version, and with *Night reduction* at 0 the day and night times are hidden. Updating from 2026.12.0b8 needs no other steps; after updating reload the panel (Ctrl+F5) once.
+
 ### Added
 
 - **Zonneplan prices** (HACS `zonneplan_one`): its *Current hourly* and *Current quarter hourly electricity tariff* now give the plan its price list (its `forecast`: `start_date` and the price with tax in 0.0000001 €/kWh). Before, the plan stopped with *no price list found in the attributes of …*. HeishaOpt takes the price with tax, as the sensor shows it: if that is the all-in price on your bill, turn on *Price already includes tax and VAT* ([Setup → Sources](docs/setup.md#sources)).
