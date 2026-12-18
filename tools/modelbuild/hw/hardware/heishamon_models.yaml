@@ -2003,6 +2003,30 @@ models:
     heishaopt:
       reference_table: "WDG09LE5"
     gaps: []
+  # not in HeishaMon's table yet: proposed upstream in heishamon/HeishaMon PR #1162 (15 Dec 2026), a split L 7 kW
+  # "revised model", indoor unit WH-SDC0509L3E5 and outdoor unit WH-WDG07LE5. Byte 8 0D instead of #48's 0C, as the
+  # split L 9 kW's revised model (#78). When HeishaMon lists it, this entry takes its index.
+  - index: null
+    top92_bytes: "E2 D5 0B 34 99 83 92 0D 28 98"
+    top92_label: "WH-SDC0509L3E5 7 1 ph HP - split L-series 3kW elec heating - revised model"
+    indoor: "WH-SDC0509L3E5"
+    outdoor: "WH-WDG07LE5"
+    kit: "KIT-WC07L3E5"
+    outdoor_code: "WDG07LE5"
+    series: "L"
+    refrigerant: "R290"
+    type: "hydro split"
+    kw: 7
+    phase: "1ph"
+    tcap: false
+    keymark:
+      - certificate: "011-1W0631"
+        subtype: "Aquarea Hydro Split 5-7 kW STD (L Series)"
+        valid_until: "2033-05-31"
+    panasonic_table: "PAPAMY2307068CE Heating Capacity Table; Panasonic Aquarea range 2025/2026 catalogue p.120"
+    heishaopt:
+      reference_table: "WDG07LE5"
+    gaps: []
 aliases:
   - model: "MDC05H3E5"
     codes: ["MDC05H3E5"]

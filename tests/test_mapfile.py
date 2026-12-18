@@ -62,6 +62,8 @@ _real = json.load(open(os.path.join(os.path.dirname(__file__), '..', 'custom_com
 assert (MF.identify("E2 D5 0D 99 94 02 D6 0F 66 95", _real) or {}).get("code") == "UDZ05KE5"
 # an L All-in-One 9 kW with byte 8 0D, steerable (Tweakers 18 Dec 2026)
 assert (MF.identify("E2 D5 0C 29 99 83 92 0D 29 98", _real) or {}).get("code") == "WDG09LE5"
+# a split L 7 kW revised model (heishamon/HeishaMon PR #1162)
+assert (MF.identify("E2 D5 0B 34 99 83 92 0D 28 98", _real) or {}).get("code") == "WDG07LE5"
 
 # ---- the lookup
 u = MF.load(data, entry, lpm=12.0, pump_kw=lambda l: 0.002 * l)

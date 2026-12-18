@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Added
+
+- **A revised split L 7 kW is recognised** (indoor unit WH-SDC0509L3E5, outdoor unit WH-WDG07LE5, model bytes `E2 D5 0B 34 99 83 92 0D 28 98`, proposed for HeishaMon's list in heishamon/HeishaMon#1162). It steers like every L.
+
 ## [2026.12.0b11] - 2026-12-18
 
 Two heat pumps that HeishaMon does not list yet are now recognised by themselves: a K All-in-One 5 kW and a newer L All-in-One 9 kW. Updating from b10 needs no action; with one of these units, set Model back to auto if you chose it by hand.

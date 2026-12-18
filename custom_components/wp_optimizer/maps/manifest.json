@@ -5771,6 +5771,11 @@
      "bytes": "E2 D5 0C 67 00 83 92 0C 28 98",
      "label": "WH-ADC0509L3E5AN 7 1ph HP - All-In-One L-series - AN",
      "kw": 7
+    },
+    {
+     "bytes": "E2 D5 0B 34 99 83 92 0D 28 98",
+     "label": "WH-SDC0509L3E5 7 1 ph HP - split L-series 3kW elec heating - revised model",
+     "kw": 7
     }
    ],
    "aliases": [],
