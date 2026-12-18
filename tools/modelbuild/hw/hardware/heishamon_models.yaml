@@ -2027,6 +2027,32 @@ models:
     heishaopt:
       reference_table: "WDG07LE5"
     gaps: []
+  # not in HeishaMon's table: reported by a HeishaOpt user (GitHub issue #20, 18 Dec 2026), a split K 7 kW, indoor
+  # unit WH-SDC0309K3E5 and outdoor unit WH-UDZ07KE5 (type plate; the owner first gave the 9 kW from the invoice).
+  # HeishaMon has this pair as #40 (... D6 0E 67 95) and #56 (... D6 0F 67 95, sold in Poland); these bytes have 10 in
+  # byte 8. The owner says the installer switched to a slightly different version for the long pipe run. The owner is
+  # asked to report it upstream; when HeishaMon lists it, this entry takes its index.
+  - index: null
+    top92_bytes: "E2 D5 0B 08 95 02 D6 10 67 95"
+    top92_label: "WH-SDC0309K3E5 7 1ph HP - split K-series"
+    indoor: "WH-SDC0309K3E5"
+    outdoor: "WH-UDZ07KE5"
+    kit: "KIT-WC07K3E5"
+    outdoor_code: "UDZ07KE5"
+    series: "K"
+    refrigerant: "R32"
+    type: "split"
+    kw: 7
+    phase: "1ph"
+    tcap: false
+    keymark:
+      - certificate: "011-1W0605"
+        subtype: "Aquarea Split 5-9 kW STD (K Series)"
+        valid_until: "2033-04-30"
+    panasonic_table: "PAPAMY2306062CE / PAPAMY2302047CE Heating Capacity Table; Panasonic Aquarea range 2025/2026 catalogue p.125"
+    heishaopt:
+      reference_table: "UDZ07KE5"
+    gaps: []
 aliases:
   - model: "MDC05H3E5"
     codes: ["MDC05H3E5"]
