@@ -13,6 +13,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 ### Fixed
 
 - **Share frequency data** opened an empty form when the GitHub app caught the link (the app ignores the filled-in report). The panel now has **Copy report** next to the button and says so; the form's Report field says it too.
+- **Copy buttons did nothing over plain http** (Copy report, the rules' Copy, the Explore view's Copy link): browsers give scripts the clipboard only on https. They now fall back to the older copy route, and when the browser refuses that too, Copy report shows the report selected in a box to copy by hand.
 
 ## [2026.12.0b6] - 2026-12-18
 

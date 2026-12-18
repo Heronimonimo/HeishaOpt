@@ -1159,7 +1159,7 @@
       // the box shows only for a Model that is not supported; the link exists once the history holds enough whole
       // running hours (support_panel: url None below min_hours, or while the sensors are missing or the read failed)
       if (s.url) btns.push(h('a', { class: 'chipbtn', href: s.url, target: '_blank', rel: 'noopener', title: 'Opens a prefilled GitHub issue; you review and submit it yourself', onclick: () => setTimeout(() => hide(90), 500) }, 'Share frequency data'));
-      if (s.url && s.yaml) btns.push(freqCopy(this, () => this.ws.support));
+      if (s.url && s.yaml) btns.push(freqCopy(this, () => this.ws.support, null));
       btns.push(h('button', { class: 'chipbtn', onclick: () => hide(30) }, 'Not now'));
       return h('div', { class: 'banner info support' }, h('ha-icon', { icon: 'mdi:sine-wave' }),
         h('div', {}, h('span', { html: md(t) }), status ? h('div', { class: 'note', html: md(status) }) : null,
@@ -1538,7 +1538,7 @@
         h('div', { class: 'grp' }, h('span', { class: 'gl' }, 'Presets'), Object.entries(EXPLORE_PRESETS).map(([n, qs]) => h('button', { class: 'chipbtn' + (qs.join() === sel.join() ? ' on' : ''), onclick: () => { sel = qs.slice(); apply(); } }, n)),
           h('button', { class: 'chipbtn', onclick: () => { sel = LS.get('exploreCustom', []); apply(); } }, 'Custom'),
           h('button', { class: 'chipbtn', title: 'Save this choice as Custom (this browser)', onclick: () => LS.set('exploreCustom', sel) }, 'Save as Custom'),
-          h('button', { class: 'chipbtn', title: 'Copy a link to this choice', onclick: () => navigator.clipboard && navigator.clipboard.writeText(location.origin + location.pathname + '#explore=' + sel.join(',')) }, 'Copy link')),
+          h('button', { class: 'chipbtn', title: 'Copy a link to this choice', onclick: () => copyText(p, location.origin + location.pathname + '#explore=' + sel.join(','), 'Link copied') }, 'Copy link')),
         h('div', { class: 'grp' }, h('span', { class: 'gl' }, 'Show'), [['both', 'Measured + plan'], ['m', 'Measured'], ['p', 'Plan']].map(([k, l]) => h('button', { class: 'chipbtn' + (show === k ? ' on' : ''), onclick: () => { show = k; apply(); } }, l))),
         ...QUANT.map(([g, qs]) => h('div', { class: 'grp' }, h('span', { class: 'gl' }, g), qs.filter(([id]) => id !== 'tank' || p.ws.tank).map(([id, label]) => {
           const on = sel.includes(id), unit = QMAP[id].unit, third = !on && u.length >= 2 && !u.includes(unit);
@@ -1620,11 +1620,34 @@
   // The report as the form's Report field holds it, for Copy report: the GitHub app (it catches github.com links) and,
 // at times, GitHub's own page open the form without the prefilled field (18 Dec 2026); pasting it then still works.
 const FREQ_APP_NOTE = 'Opened in the GitHub app, the form comes up empty: the app ignores the filled-in report. Open the link in a browser instead, or click **Copy report** and paste it into the form\'s *Report* field.';
-function freqCopy(p, s) {
+function freqCopy(p, s, box) {
   return h('button', { class: 'chipbtn freqcopy', title: 'Copies the report for the form\'s Report field', onclick: () => {
     const x = s();
-    if (x && x.yaml && navigator.clipboard) navigator.clipboard.writeText('```yaml\n' + x.yaml + '```').then(() => p.toast(T('Report copied')), () => {});
+    if (!x || !x.yaml) return;
+    const text = '```yaml\n' + x.yaml + '```';
+    copyText(p, text, 'Report copied', () => {
+      // copying blocked here too: the report to select and copy by hand
+      if (!box) return;
+      box.value = text; box.classList.remove('hide'); box.focus(); box.select();
+      p.toast(T('Copying is blocked in this browser: the report is selected below, copy it from there'));
+    });
   } }, 'Copy report');
+}
+// Copy to the clipboard. navigator.clipboard exists only on https (a secure context); Home Assistant over plain http
+// (common at home) has none, and the buttons did nothing (18 Dec 2026). Then the old way: a selected textarea and
+// execCommand('copy'). fail() runs when both are refused.
+function copyText(p, text, ok, fail) {
+  const done = () => p.toast(T(ok));
+  const legacy = () => {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0';
+    document.body.appendChild(ta); ta.focus(); ta.select();
+    let r = false; try { r = document.execCommand('copy'); } catch (e) { r = false; }
+    ta.remove(); return r;
+  };
+  const fallback = () => { if (legacy()) done(); else if (fail) fail(); else p.toast(T('Copying is blocked in this browser')); };
+  if (navigator.clipboard && window.isSecureContext !== false) navigator.clipboard.writeText(text).then(done, fallback);
+  else fallback();
 }
 function freqStatus(s) {
     if (!s || s.url) return null;
@@ -1642,7 +1665,8 @@ function freqStatus(s) {
     const freq = h('a', { class: 'chipbtn', target: '_blank', rel: 'noopener', title: 'The lowest and highest hourly compressor frequency per 1 °C of your unit’s outdoor reading' }, 'Share frequency data');
     const freqNote = h('div', { class: 'note', style: 'margin-top:6px' });
     const freqApp = h('div', { class: 'note', style: 'margin-top:6px', html: md(T(FREQ_APP_NOTE)) });
-    const freqCp = freqCopy(p, () => p.ws.support);
+    const freqBox = h('textarea', { class: 'hide freqtext', readonly: '', rows: 8, style: 'width:100%;margin-top:6px;font-family:monospace;font-size:12px' });
+    const freqCp = freqCopy(p, () => p.ws.support, freqBox);
     // every Model state has a report once the history allows it (a Steerable Model's checks its verified limits); until
     // then the button opens nothing (it used to open the empty form, which looked like a prefill that failed) and the
     // note says why
@@ -1653,7 +1677,7 @@ function freqStatus(s) {
       const ok = !!(x && x.url && x.yaml); freqCp.classList.toggle('hide', !ok); freqApp.classList.toggle('hide', !ok); } });
     pg.append(h('div', { class: 'grid2' },
       card('Your Model: model accuracy', () => md(T('The Model and how well HeishaOpt knows it') + (supportBadge(p) || T(': not known yet')) + T('. A report of your local accuracy helps it become *verified by users*.')), rep),
-      card('Frequency limits', 'Your history holds the lowest and highest compressor frequency your unit runs at each outdoor temperature. Sharing them lets HeishaOpt steer your Model (or check its limits). The button opens a GitHub issue filled in from your history; you review and submit it yourself.', freqNote, freqApp, freq, freqCp),
+      card('Frequency limits', 'Your history holds the lowest and highest compressor frequency your unit runs at each outdoor temperature. Sharing them lets HeishaOpt steer your Model (or check its limits). The button opens a GitHub issue filled in from your history; you review and submit it yourself.', freqNote, freqApp, freq, freqCp, freqBox),
       card('Hardware data', 'A correction of a value in the hardware files (with its source): the *Hardware data* issue form. Frequency limits go through *Share frequency data* above.',
         link(REPO + '/issues/new?template=hardware_data.yml', 'Hardware data form')),
       card('A Model that is not supported yet', 'The list of HeishaMon Models and what is known about each. A Model gets supported once its unit map can be built from public data and its frequency limits are known: share your frequency data above and ask for it.',
@@ -1732,7 +1756,7 @@ function freqStatus(s) {
   }
   function guardBox(p) {
     const pre = h('pre', { style: 'max-height:320px;overflow:auto;font-size:12px;white-space:pre' }), sum = h('summary', {}, 'HeishaMon rules to paste');
-    const copy = h('button', { class: 'chipbtn', onclick: () => { if (navigator.clipboard) navigator.clipboard.writeText(pre.textContent).then(() => p.toast('Rules copied'), () => {}); } }, 'Copy');
+    const copy = h('button', { class: 'chipbtn', onclick: () => copyText(p, pre.textContent, 'Rules copied') }, 'Copy');
     const det = h('details', { class: 'sub' }, sum, copy, pre);
     let last = null, checked = null;
     p.blocks.push({ update: () => {

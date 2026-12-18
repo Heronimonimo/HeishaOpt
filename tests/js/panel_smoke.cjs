@@ -471,6 +471,16 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   let copied = null; const clip = globalThis.navigator && navigator.clipboard;
   if (clip) { const w = clip.writeText; clip.writeText = (t) => { copied = t; return Promise.resolve(); }; ccopy().click(); await sleep(20); clip.writeText = w;
     check(copied === '```yaml\nheishaopt_frequency_report: 1\n```', 'Contribute: Copy report copies the fenced report (' + copied + ')'); }
+  // over plain http there is no navigator.clipboard (18 Dec 2026: the button did nothing): execCommand('copy') then,
+  // and when that is refused too the report shows selected in a box
+  if (!clip) {
+    const doc = p.$pages.contribute.ownerDocument; const ex = doc.execCommand; let cmd = null;
+    doc.execCommand = (c) => { cmd = c; return true; }; ccopy().click(); await sleep(20);
+    check(cmd === 'copy' && p.$pages.contribute.querySelector('.freqtext').classList.contains('hide'), 'Contribute: Copy report without navigator.clipboard copies via execCommand');
+    doc.execCommand = () => false; ccopy().click(); await sleep(20); doc.execCommand = ex;
+    const box = p.$pages.contribute.querySelector('.freqtext');
+    check(!box.classList.contains('hide') && box.value === '```yaml\nheishaopt_frequency_report: 1\n```', 'Contribute: copying refused, the report shows in a box to copy by hand');
+  }
   p.ws.support = null; p.renderBanners(); await sleep(50);
   check(!root.querySelector('.banner.support'), 'supported Model: no support box');
   // the first days' notice (ha/panel.py notices): a calm info banner with the First days link; Hide keeps it away here

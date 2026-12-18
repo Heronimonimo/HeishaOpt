@@ -1017,5 +1017,8 @@
  "Planned run end": "Geplantes Ladungsende",
  "**Plan hot water** is on: HeishaOpt starts the planned Tank runs (the Tank target the plan gives the run, then Force DHW once) and keeps the Tank target at the Tank floor between them. The Tank target of a run is the Normal tank target, or up to the Maximum tank target where the plan stores heat for dearer hours.": "**Warmwasser planen** ist an: HeishaOpt startet die geplanten Speicherladungen (das Speicherziel, das der Plan der Ladung gibt, dann einmal Force DHW) und hält das Speicherziel dazwischen auf der Speicheruntergrenze. Das Speicherziel einer Ladung ist das normale Speicherziel, oder bis zum maximalen Speicherziel, wo der Plan Wärme für teurere Stunden speichert.",
  "Runs learned up to": "Ladungen gelernt bis",
- "°C; above it the plan estimates the standing loss and the electricity (Tank preloading).": "°C; darüber schätzt der Plan den Bereitschaftsverlust und den Strom (Speicher vorladen)."
+ "°C; above it the plan estimates the standing loss and the electricity (Tank preloading).": "°C; darüber schätzt der Plan den Bereitschaftsverlust und den Strom (Speicher vorladen).",
+ "Copying is blocked in this browser: the report is selected below, copy it from there": "Kopieren ist in diesem Browser blockiert: Der Bericht ist unten markiert, kopiere ihn von dort",
+ "Copying is blocked in this browser": "Kopieren ist in diesem Browser blockiert",
+ "Link copied": "Link kopiert"
 }
