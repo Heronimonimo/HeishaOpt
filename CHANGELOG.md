@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2026.12.0b12] - 2026-12-18
+
+For UK users: prices and costs in pounds, and Octopus Energy's half-hourly rates as the price source. Model *auto* now also recognises heat pumps that HeishaMon does not list yet, by reading their model bytes from MQTT (the K All-in-One 5 kW, the newer L All-in-One 9 kW and the revised split L 7 kW). The K 5 kW's frequency limits are verified in part from the first K frequency report, and a new docs page explains updating from 0.27. After updating: if you chose your Model by hand because it was not recognised, set it back to *auto*.
+
 ### Changed
 
 - **K All-in-One / split 5 kW (WH-UDZ05KE5): frequency limits verified in part** from the first K frequency report ([#21](https://github.com/Heronimonimo/HeishaOpt/issues/21), 3703 running hours; Frequency log K, round FR4): the minimum 19.5 Hz at +2, +7 and +12 °C and the maximum 53.5 Hz at −2 and +2 °C (it was the fit's 54 Hz). The other grid points keep the proposed minimum and the fitted maximum, so the Model still runs in shadow mode; a report from a colder spell can complete it.

@@ -11,7 +11,7 @@
 
 HeishaOpt is free and stays free. If it saves you money, you can buy me a coffee; there is no obligation.
 
-> **Beta out now: [2026.12.0b11](https://github.com/Heronimonimo/HeishaOpt/releases/tag/v2026.12.0b11)**: planned hot-water tank runs with preloading before expensive hours (opt-in *Plan hot water*), a planner ten times faster, maps for 39 Models, the Energy flows view and the panel in Dutch and German. In HACS, turn on beta versions for HeishaOpt. Take a Home Assistant backup before updating.
+> **Beta out now: [2026.12.0b12](https://github.com/Heronimonimo/HeishaOpt/releases/tag/v2026.12.0b12)**: pounds and Octopus Energy prices for UK users, heat pumps that HeishaMon does not list yet recognised by themselves, planned hot-water tank runs (opt-in *Plan hot water*), maps for 39 Models and the panel in Dutch and German. In HACS, turn on beta versions for HeishaOpt. Take a Home Assistant backup before updating.
 
 **Works with** (by Model, the outdoor or monobloc unit; [all Models](https://heronimonimo.github.io/HeishaOpt/supported-models/)):
 - **Steers:** Aquarea J monobloc WH-MDC05/07/09J3E5, H monobloc WH-MDC05H3E5, L Series WH-WDG05/07/09LE5.
