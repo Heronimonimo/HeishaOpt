@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2026.12.0b13] - 2026-12-18
+
+The K 5 kW (WH-UDZ05KE5, All-in-One and split) now steers: its frequency limits are set at every point, from an owner's report (#21) and Panasonic's step points. Every Model's maximum frequency now follows Panasonic's step pattern (changes at −4 and +4 °C), and the 5H's steps moved to those points. After updating: K 5 kW owners can switch Mode to *on* after a few days of sensible plans in *shadow* (zone 1 in direct mode).
+
 ### Changed
 
 - **Panasonic's step pattern for the maximum frequency of every Model** (owner, 18 Dec 2026). The J, L and K units with known limits all change their maximum at an outdoor reading of −4 and +4 °C (and at −11 °C). A Model without steps of its own now uses that pattern from its grid values, instead of the warmer grid point's value between grid points: from −6 to −4 °C and at +3/+4 °C the plan counts on the higher maximum. This applies to the Models that plan in `shadow`; no new maps.
