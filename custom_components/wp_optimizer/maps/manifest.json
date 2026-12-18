@@ -4171,7 +4171,7 @@
    "code": "UDZ05KE5",
    "model": "WH-UDZ05KE5",
    "series": "K",
-   "state": "supported",
+   "state": "steerable",
    "heishamon": [
     {
      "bytes": "E2 D5 0B 08 95 02 D6 0E 66 95",
@@ -4214,19 +4214,18 @@
      {
       "outdoor_c": -20,
       "min_hz": 19.5,
-      "max_hz": 70.0,
+      "max_hz": 69.5,
       "min_stable_hz": null,
-      "min_hz_confidence": "high",
+      "min_hz_confidence": "medium",
       "max_hz_confidence": "low",
       "origin": {
        "min_hz": {
-        "origin": "proposal",
-        "date": "2026-12-15",
-        "source": "frequency_log/K.yaml"
+        "origin": "verified",
+        "date": "2026-12-18"
        },
        "max_hz": {
-        "origin": "fitted",
-        "round": "R1/B2"
+        "origin": "verified",
+        "date": "2026-12-18"
        },
        "min_stable_hz": null
       }
@@ -4234,19 +4233,18 @@
      {
       "outdoor_c": -15,
       "min_hz": 19.5,
-      "max_hz": 70.0,
+      "max_hz": 69.5,
       "min_stable_hz": null,
-      "min_hz_confidence": "high",
+      "min_hz_confidence": "medium",
       "max_hz_confidence": "low",
       "origin": {
        "min_hz": {
-        "origin": "proposal",
-        "date": "2026-12-15",
-        "source": "frequency_log/K.yaml"
+        "origin": "verified",
+        "date": "2026-12-18"
        },
        "max_hz": {
-        "origin": "fitted",
-        "round": "R1/B2"
+        "origin": "verified",
+        "date": "2026-12-18"
        },
        "min_stable_hz": null
       }
@@ -4254,19 +4252,18 @@
      {
       "outdoor_c": -10,
       "min_hz": 19.5,
-      "max_hz": 70.0,
+      "max_hz": 63.5,
       "min_stable_hz": null,
-      "min_hz_confidence": "high",
-      "max_hz_confidence": "low",
+      "min_hz_confidence": "medium",
+      "max_hz_confidence": "medium",
       "origin": {
        "min_hz": {
-        "origin": "proposal",
-        "date": "2026-12-15",
-        "source": "frequency_log/K.yaml"
+        "origin": "verified",
+        "date": "2026-12-18"
        },
        "max_hz": {
-        "origin": "fitted",
-        "round": "R1/B2"
+        "origin": "verified",
+        "date": "2026-12-18"
        },
        "min_stable_hz": null
       }
@@ -4274,19 +4271,18 @@
      {
       "outdoor_c": -7,
       "min_hz": 19.5,
-      "max_hz": 70.0,
+      "max_hz": 63.5,
       "min_stable_hz": null,
-      "min_hz_confidence": "high",
-      "max_hz_confidence": "low",
+      "min_hz_confidence": "medium",
+      "max_hz_confidence": "medium",
       "origin": {
        "min_hz": {
-        "origin": "proposal",
-        "date": "2026-12-15",
-        "source": "frequency_log/K.yaml"
+        "origin": "verified",
+        "date": "2026-12-18"
        },
        "max_hz": {
-        "origin": "fitted",
-        "round": "R1/B2"
+        "origin": "verified",
+        "date": "2026-12-18"
        },
        "min_stable_hz": null
       }
@@ -4296,13 +4292,12 @@
       "min_hz": 19.5,
       "max_hz": 53.5,
       "min_stable_hz": null,
-      "min_hz_confidence": "high",
+      "min_hz_confidence": "medium",
       "max_hz_confidence": "high",
       "origin": {
        "min_hz": {
-        "origin": "proposal",
-        "date": "2026-12-15",
-        "source": "frequency_log/K.yaml"
+        "origin": "verified",
+        "date": "2026-12-18"
        },
        "max_hz": {
         "origin": "verified",
@@ -4333,7 +4328,7 @@
      {
       "outdoor_c": 7,
       "min_hz": 19.5,
-      "max_hz": 41.5,
+      "max_hz": 44.5,
       "min_stable_hz": null,
       "min_hz_confidence": "high",
       "max_hz_confidence": "low",
@@ -4343,8 +4338,8 @@
         "date": "2026-12-18"
        },
        "max_hz": {
-        "origin": "fitted",
-        "round": "R1/B2"
+        "origin": "verified",
+        "date": "2026-12-18"
        },
        "min_stable_hz": null
       }
@@ -4352,7 +4347,7 @@
      {
       "outdoor_c": 12,
       "min_hz": 19.5,
-      "max_hz": 41.5,
+      "max_hz": 44.5,
       "min_stable_hz": null,
       "min_hz_confidence": "high",
       "max_hz_confidence": "low",
@@ -4362,8 +4357,8 @@
         "date": "2026-12-18"
        },
        "max_hz": {
-        "origin": "fitted",
-        "round": "R1/B2"
+        "origin": "verified",
+        "date": "2026-12-18"
        },
        "min_stable_hz": null
       }
@@ -4371,19 +4366,18 @@
      {
       "outdoor_c": 15,
       "min_hz": 19.5,
-      "max_hz": 41.5,
+      "max_hz": 44.5,
       "min_stable_hz": null,
       "min_hz_confidence": "high",
       "max_hz_confidence": "low",
       "origin": {
        "min_hz": {
-        "origin": "proposal",
-        "date": "2026-12-15",
-        "source": "frequency_log/K.yaml"
+        "origin": "verified",
+        "date": "2026-12-18"
        },
        "max_hz": {
-        "origin": "fitted",
-        "round": "R1/B2"
+        "origin": "verified",
+        "date": "2026-12-18"
        },
        "min_stable_hz": null
       }
@@ -4391,26 +4385,62 @@
      {
       "outdoor_c": 20,
       "min_hz": 19.5,
-      "max_hz": 41.5,
+      "max_hz": 44.5,
       "min_stable_hz": null,
       "min_hz_confidence": "high",
       "max_hz_confidence": "low",
       "origin": {
        "min_hz": {
-        "origin": "proposal",
-        "date": "2026-12-15",
-        "source": "frequency_log/K.yaml"
+        "origin": "verified",
+        "date": "2026-12-18"
        },
        "max_hz": {
-        "origin": "fitted",
-        "round": "R1/B2"
+        "origin": "verified",
+        "date": "2026-12-18"
        },
        "min_stable_hz": null
       }
      }
     ],
     "series_rows": null,
-    "max_steps": null,
+    "max_steps": [
+     {
+      "up_to_c": -11,
+      "max_hz": 69.5,
+      "confidence": "low",
+      "origin": {
+       "origin": "verified",
+       "date": "2026-12-18"
+      }
+     },
+     {
+      "up_to_c": -4,
+      "max_hz": 63.5,
+      "confidence": "medium",
+      "origin": {
+       "origin": "verified",
+       "date": "2026-12-18"
+      }
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 53.5,
+      "confidence": "high",
+      "origin": {
+       "origin": "verified",
+       "date": "2026-12-18"
+      }
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 44.5,
+      "confidence": "low",
+      "origin": {
+       "origin": "verified",
+       "date": "2026-12-18"
+      }
+     }
+    ],
     "max_monotonic": true
    },
    "operating_range": {

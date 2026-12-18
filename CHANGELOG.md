@@ -6,6 +6,14 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Changed
+
+- **The K 5 kW (WH-UDZ05KE5, All-in-One and split) steers** (mode *on*): its frequency limits are set at every point (owner decision, 18 Dec 2026). Minimum 19.5 Hz; maximum 69.5 Hz up to −11 °C, 63.5 up to −4 °C, 53.5 up to +4 °C and 44.5 above, at Panasonic's step points as on the J and L. Measured by an owner ([#21](https://github.com/Heronimonimo/HeishaOpt/issues/21)): the minimum, the 53.5 Hz plateau and 63.5 Hz at −4 °C; 44.5 from another owner's 44 Hz at +8 °C; 69.5 is the fit's. The ones not measured are marked low confidence in the Model file; a report after a cold spell replaces them.
+
+### Fixed
+
+- **Model build: a Model's fitted cold maximum is capped only by its cold steps** (`fitted_max.known_cap`): with every step known, its warmest step (the mild-weather maximum) capped the cold band. The 5H's record in Fit round R1/B said 63.5 instead of its fitted 94 Hz (unused: its verified limits come first); the records are corrected.
+
 ## [2026.12.0b12] - 2026-12-18
 
 For UK users: prices and costs in pounds, and Octopus Energy's half-hourly rates as the price source. Model *auto* now also recognises heat pumps that HeishaMon does not list yet, by reading their model bytes from MQTT (the K All-in-One 5 kW, the newer L All-in-One 9 kW and the revised split L 7 kW). The K 5 kW's frequency limits are verified in part from the first K frequency report, and a new docs page explains updating from 0.27. After updating: if you chose your Model by hand because it was not recognised, set it back to *auto*.

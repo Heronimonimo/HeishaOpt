@@ -43,11 +43,15 @@ def bands(par: dict, code: str, cap: float | None = None) -> dict | None:
 
 
 def known_cap(steps) -> float | None:
-    """The lowest known (not fitted) colder step's max_hz, before the first fitted or unknown step; None without one.
+    """The lowest known (not fitted) step's max_hz among the steps of the cold band (up to -7 C, BANDS), before the first
+    fitted or unknown step; None without one. A warmer step is no cap on the cold band: with all steps known (the K
+    5 kW, 18 Dec 2026) the warmest step would cap it at the mild-weather maximum.
     steps: a Model's frequency_max_steps as the fit reads them (limits.inputs)."""
     cap = None
     for st in steps or []:
         if LIM.FIT_TAG in str(st.get('source') or '') or st.get('max_hz') is None:
+            break
+        if st.get('up_to_c') is None or float(st['up_to_c']) > BANDS[0][2]:
             break
         cap = float(st['max_hz']) if cap is None else min(cap, float(st['max_hz']))
     return cap
