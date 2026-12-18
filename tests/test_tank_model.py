@@ -64,6 +64,9 @@ assert abs(m.loss_k - LOSS) < 0.06, m.loss_k
 assert abs(m.daily_use_k() - use_day) < 0.1 * use_day, m.daily_use_k()
 assert m.use_h[7] > 3.0 and m.use_h[19] > 1.5 and max(m.use_h[0:5]) < 0.3, [round(v, 2) for v in m.use_h]
 assert abs(m.capacity - CAP) < 0.1 * CAP, m.capacity
+# the highest tank temperature a learned run ended at (Tank preloading: above it nothing is learned), kept when stored
+assert m.end_max is not None and 40.0 < m.end_max < 70.0, m.end_max
+assert abs(TM.TankModel.from_dict(m.to_dict()).end_max - m.end_max) < 0.01, (m.end_max, m.to_dict()["end_max"])
 # a run as measured per outdoor band (the first row's ramp left out): heat, electricity, COP and the frequency
 for t in (-2.0, 3.0, 8.0):
     assert abs(m.run_heat(t) - run_kw(t)) < 0.25, (t, m.run_heat(t), run_kw(t))

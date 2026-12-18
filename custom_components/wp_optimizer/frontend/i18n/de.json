@@ -52,7 +52,6 @@
  "**Plan hot water** is not available:": "**Warmwasser planen** ist nicht verfügbar:",
  "**Plan hot water** is off: the planned runs are shown only; the heat pump heats the tank by its own rules.": "**Warmwasser planen** ist aus: die geplanten Ladungen werden nur angezeigt; die Wärmepumpe heizt den Speicher nach ihren eigenen Regeln.",
  "**Plan hot water** is on but cannot steer:": "**Warmwasser planen** ist an, kann aber nicht steuern:",
- "**Plan hot water** is on: HeishaOpt starts the planned Tank runs (the Normal tank target, then Force DHW once) and keeps the Tank target at the Tank floor between them.": "**Warmwasser planen** ist an: HeishaOpt startet die geplanten Speicherladungen (das normale Speicherziel, dann einmal Force DHW) und hält das Speicherziel dazwischen auf der Speicheruntergrenze.",
  "**Plan hot water** is on; it starts the planned runs only in mode on (with a steered Model).": "**Warmwasser planen** ist an; es startet die geplanten Ladungen nur im Modus on (mit einem gesteuerten Modell).",
  "**Planned per day:** heat pump €": "**Geplant pro Tag:** Wärmepumpe €",
  "**Power limit schedules:**": "**Zeitpläne für die Leistungsbegrenzung:**",
@@ -819,7 +818,6 @@
  "Weekends off-peak all day": "Wochenenden ganztägig Niedertarif",
  "What HeishaOpt is doing now: learning, a pump calibration, or nothing.": "Was HeishaOpt jetzt tut: lernen, eine Pumpenkalibrierung oder nichts.",
  "What HeishaOpt may send to the heat pump in mode on. In mode shadow nothing is sent; the Heat pump tab shows what would be.": "Was HeishaOpt im Modus on an die Wärmepumpe senden darf. Im Modus shadow wird nichts gesendet; der Tab Wärmepumpe zeigt, was gesendet würde.",
- "What a planned Tank run heats the tank to; the heat pump ends the run there. Below 50 °C for the COP; above the Tank floor (else the plan leaves the tank out).": "Worauf eine geplante Speicherladung den Speicher heizt; die Wärmepumpe beendet die Ladung dort. Unter 50 °C für den COP; über der Speicheruntergrenze (sonst lässt der Plan den Speicher weg).",
  "What it learned": "Was es gelernt hat",
  "What the heat pump does now": "Was die Wärmepumpe jetzt tut",
  "Wind": "Wind",
@@ -1012,5 +1010,12 @@
  "Copies the report for the form's Report field": "Kopiert den Bericht für das Feld Report des Formulars",
  "Copy report": "Bericht kopieren",
  "Opened in the GitHub app, the form comes up empty: the app ignores the filled-in report. Open the link in a browser instead, or click **Copy report** and paste it into the form's *Report* field.": "In der GitHub-App geöffnet, bleibt das Formular leer: Die App ignoriert den ausgefüllten Bericht. Öffne den Link stattdessen im Browser, oder klicke auf **Bericht kopieren** und füge ihn in das Feld *Report* des Formulars ein.",
- "Report copied": "Bericht kopiert"
+ "Report copied": "Bericht kopiert",
+ "What a planned Tank run heats the tank to, unless the plan stores heat up to the Maximum tank target; the heat pump ends the run at the Tank target it gets. Below 50 °C for the COP; above the Tank floor (else the plan leaves the tank out).": "Worauf eine geplante Speicherladung den Speicher heizt, außer der Plan speichert Wärme bis zum maximalen Speicherziel; die Wärmepumpe beendet die Ladung beim Speicherziel, das sie bekommt. Unter 50 °C für den COP; über der Speicheruntergrenze (sonst lässt der Plan den Speicher weg).",
+ "Maximum tank target": "Maximales Speicherziel",
+ "Tank preloading: before dearer hours a planned Tank run may heat the tank above the Normal tank target, up to this, so the dear hours need fewer runs. The plan does it only where it pays, counting the lower COP and the larger standing loss of a hotter tank, and only for hot water used within the plan. Equal to the Normal tank target: no preloading. At most 55 °C: an Aquarea heats slowly above 50–53 °C. A hotter tank gives hotter tap water: a thermostatic mixing valve after the tank is advised.": "Speicher vorladen: vor teureren Stunden darf eine geplante Speicherladung den Speicher über das normale Speicherziel heizen, bis zu diesem Ziel, damit die teuren Stunden weniger Ladungen brauchen. Der Plan tut das nur, wo es sich lohnt, mit dem niedrigeren COP und dem größeren Bereitschaftsverlust eines heißeren Speichers gerechnet, und nur für Warmwasser, das innerhalb des Plans verbraucht wird. Gleich dem normalen Speicherziel: kein Vorladen. Höchstens 55 °C: eine Aquarea heizt über 50–53 °C langsam. Ein heißerer Speicher gibt heißeres Zapfwasser: ein thermostatischer Mischer nach dem Speicher ist zu empfehlen.",
+ "Planned run end": "Geplantes Ladungsende",
+ "**Plan hot water** is on: HeishaOpt starts the planned Tank runs (the Tank target the plan gives the run, then Force DHW once) and keeps the Tank target at the Tank floor between them. The Tank target of a run is the Normal tank target, or up to the Maximum tank target where the plan stores heat for dearer hours.": "**Warmwasser planen** ist an: HeishaOpt startet die geplanten Speicherladungen (das Speicherziel, das der Plan der Ladung gibt, dann einmal Force DHW) und hält das Speicherziel dazwischen auf der Speicheruntergrenze. Das Speicherziel einer Ladung ist das normale Speicherziel, oder bis zum maximalen Speicherziel, wo der Plan Wärme für teurere Stunden speichert.",
+ "Runs learned up to": "Ladungen gelernt bis",
+ "°C; above it the plan estimates the standing loss and the electricity (Tank preloading).": "°C; darüber schätzt der Plan den Bereitschaftsverlust und den Strom (Speicher vorladen)."
 }

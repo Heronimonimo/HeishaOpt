@@ -614,10 +614,10 @@ class LiveControl(Part):
         n = TankNow(now=now, planned=planned, valve_tank=self.dhw_now, target=self.tank_target,
                     force_on=self._force_state(), room=_float(hass, src.get(SRC_ROOM)), hard_min=hard,
                     limit_w=self.coord.planner.power_limit_w(), run_kw=run_kw, day=lt.date().isoformat(), hour=lt.hour,
-                    defrost=self._defrost_state() is not False)
+                    defrost=self._defrost_state() is not False, run_end=(step or {}).get("tank_end"))
         fails = ts.fails_today
         w = ts.decide(n, enabled=enabled, floor=float(s["tank_floor"]), normal=float(s["tank_target_normal"]),
-                      min_run_s=float(s["tank_min_run"]) * 60.0)
+                      min_run_s=float(s["tank_min_run"]) * 60.0, top=s.get("tank_target_max"))
         if ts.fails_today > fails:
             # the next plan leaves the runs out while blocked (planner.tank_input)
             _LOGGER.warning("Plan hot water: a planned Tank run did not start (Force DHW sent, the three-way valve not on the "

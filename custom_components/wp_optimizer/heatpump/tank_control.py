@@ -3,6 +3,9 @@ the plan step in force and the tank's state now and returns what the Tank target
 (SetForceDHW, SET10) should be; live.py hands that to the Controller, which writes on change only (whole degrees,
 the echo window), like the water target.
 
+* Tank preloading (ADR-0012 decision 11): a planned run's Tank target is its planned end (the plan step's
+  tank_end), rounded to whole degrees (SET11) and kept between the Normal tank target and the Maximum tank target; the
+  heat pump ends the run there. Without a planned end: the Normal tank target.
 * Outside a planned run the Tank target is the **Tank floor**: the heat pump reheats by itself only below the floor
   less its reheat delta.
 * At a planned run: the **Normal tank target**, then *Force DHW* once (when the heat pump shows the new target, at most
@@ -47,6 +50,7 @@ class TankNow:
     day: str = ""                   # the local date (the failures count per day)
     hour: int | None = None         # the local hour (the night block's note)
     defrost: bool = False           # defrosting or its state unknown: the valve may leave the tank for a while
+    run_end: float | None = None    # °C: the planned run's end (the plan step's tank_end; None: the Normal tank target)
 
 
 @dataclass
@@ -87,11 +91,15 @@ class TankSteer:
         self.run_on, self.wait_gap = False, True
         return TankWant(floor, self._force_reset(n), "idle", why)
 
-    def decide(self, n: TankNow, *, enabled: bool, floor: float, normal: float, min_run_s: float) -> TankWant:
-        self.last = self._decide(n, enabled, float(floor), float(normal), float(min_run_s))
+    def decide(self, n: TankNow, *, enabled: bool, floor: float, normal: float, min_run_s: float,
+               top: float | None = None) -> TankWant:
+        self.last = self._decide(n, enabled, float(floor), float(normal), float(min_run_s),
+                                 float(normal) if top is None else max(float(normal), float(top)))
         return self.last
 
-    def _decide(self, n: TankNow, enabled: bool, floor: float, normal: float, min_run_s: float) -> TankWant:
+    def _decide(self, n: TankNow, enabled: bool, floor: float, normal: float, min_run_s: float, top: float) -> TankWant:
+        # a planned run's Tank target: its planned end, whole degrees, between the Normal and the Maximum tank target
+        goal = normal if n.run_end is None else float(round(min(top, max(normal, n.run_end))))
         if n.day != self.day:                        # a new day: the failures start again
             self.day, self.fails_today, self.blocked = n.day, 0, False
         if not enabled:
@@ -134,21 +142,21 @@ class TankSteer:
             if not n.planned and not held:
                 return self._end(n, floor, "the plan pauses the run")
             if self.force_at is None:                # the target first, then Force DHW once
-                if (n.target is not None and n.target >= normal - 0.5) or n.now - self.run_start >= FORCE_AFTER_S:
+                if (n.target is not None and n.target >= goal - 0.5) or n.now - self.run_start >= FORCE_AFTER_S:
                     self.force_at, self.force_ours, self.reset_sent = n.now, True, False
-                    return TankWant(normal, True, "starting", "a planned Tank run: Force DHW")
-                return TankWant(normal, None, "starting", "a planned Tank run: the Normal tank target first")
+                    return TankWant(goal, True, "starting", _to("a planned Tank run: Force DHW", goal, normal))
+                return TankWant(goal, None, "starting", _to("a planned Tank run: the Tank target first", goal, normal))
             why = "a planned Tank run" + ("" if n.planned else " (held: the Minimum run time)")
-            return TankWant(normal, self._force_reset(n), "run", why)
+            return TankWant(goal, self._force_reset(n), "run", _to(why, goal, normal))
         if not n.planned:
             self.wait_gap = False
         elif not stop and not self.wait_gap:
             self.run_on, self.run_start, self.force_at = True, n.now, None
             self.valve_seen, self.failed = n.valve_tank, False
-            if n.target is not None and n.target >= normal - 0.5:   # already there: Force DHW at once
+            if n.target is not None and n.target >= goal - 0.5:     # already there: Force DHW at once
                 self.force_at, self.force_ours, self.reset_sent = n.now, True, False
-                return TankWant(normal, True, "starting", "a planned Tank run: Force DHW")
-            return TankWant(normal, None, "starting", "a planned Tank run: the Normal tank target first")
+                return TankWant(goal, True, "starting", _to("a planned Tank run: Force DHW", goal, normal))
+            return TankWant(goal, None, "starting", _to("a planned Tank run: the Tank target first", goal, normal))
         why = (stop + ": the planned run waits") if stop and n.planned else (
             "the planned run ended: the next after a step without one" if n.planned else "no planned run: the Tank floor")
         return TankWant(floor, self._force_reset(n), "idle", why)
@@ -157,6 +165,11 @@ class TankSteer:
         return {"state": self.last.state, "reason": self.last.reason, "target": self.last.target,
                 "fails_today": self.fails_today, "blocked": self.blocked, "fail_limit": FAIL_LIMIT,
                 "fails": list(self.fails)[-5:]}
+
+
+def _to(why: str, goal: float, normal: float) -> str:
+    """The reason with the run's Tank target when it is above the Normal tank target (Tank preloading)."""
+    return why if goal <= normal else f"{why} (to {goal:.0f} °C: stores heat for dearer hours)"
 
 
 def _in_night(hour: int | None) -> bool:

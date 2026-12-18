@@ -52,7 +52,6 @@
  "**Plan hot water** is not available:": "**Warm water plannen** is niet beschikbaar:",
  "**Plan hot water** is off: the planned runs are shown only; the heat pump heats the tank by its own rules.": "**Warm water plannen** staat uit: de geplande runs worden alleen getoond; de warmtepomp warmt de boiler op volgens zijn eigen regels.",
  "**Plan hot water** is on but cannot steer:": "**Warm water plannen** staat aan maar kan niet sturen:",
- "**Plan hot water** is on: HeishaOpt starts the planned Tank runs (the Normal tank target, then Force DHW once) and keeps the Tank target at the Tank floor between them.": "**Warm water plannen** staat aan: HeishaOpt start de geplande boilerruns (het normale boilerdoel, dan eenmaal Force DHW) en houdt het boilerdoel daartussen op de boilerondergrens.",
  "**Plan hot water** is on; it starts the planned runs only in mode on (with a steered Model).": "**Warm water plannen** staat aan; het start de geplande runs alleen in modus on (met een gestuurd model).",
  "**Planned per day:** heat pump €": "**Gepland per dag:** warmtepomp €",
  "**Power limit schedules:**": "**Schema's vermogenslimiet:**",
@@ -819,7 +818,6 @@
  "Weekends off-peak all day": "Weekenden de hele dag daltarief",
  "What HeishaOpt is doing now: learning, a pump calibration, or nothing.": "Wat HeishaOpt nu doet: leren, een pompkalibratie of niets.",
  "What HeishaOpt may send to the heat pump in mode on. In mode shadow nothing is sent; the Heat pump tab shows what would be.": "Wat HeishaOpt in modus on naar de warmtepomp mag sturen. In modus shadow wordt niets gestuurd; het tabblad Warmtepomp laat zien wat er gestuurd zou worden.",
- "What a planned Tank run heats the tank to; the heat pump ends the run there. Below 50 °C for the COP; above the Tank floor (else the plan leaves the tank out).": "Waartoe een geplande boilerrun de boiler opwarmt; daar beëindigt de warmtepomp de run. Onder 50 °C voor de COP; boven de boilerondergrens (anders laat het plan de boiler weg).",
  "What it learned": "Wat het leerde",
  "What the heat pump does now": "Wat de warmtepomp nu doet",
  "Wind": "Wind",
@@ -1012,5 +1010,12 @@
  "Copies the report for the form's Report field": "Kopieert het rapport voor het veld Report van het formulier",
  "Copy report": "Rapport kopiëren",
  "Opened in the GitHub app, the form comes up empty: the app ignores the filled-in report. Open the link in a browser instead, or click **Copy report** and paste it into the form's *Report* field.": "Geopend in de GitHub-app blijft het formulier leeg: de app negeert het ingevulde rapport. Open de link in een browser, of klik op **Rapport kopiëren** en plak het in het veld *Report* van het formulier.",
- "Report copied": "Rapport gekopieerd"
+ "Report copied": "Rapport gekopieerd",
+ "What a planned Tank run heats the tank to, unless the plan stores heat up to the Maximum tank target; the heat pump ends the run at the Tank target it gets. Below 50 °C for the COP; above the Tank floor (else the plan leaves the tank out).": "Waartoe een geplande boilerrun de boiler opwarmt, tenzij het plan warmte opslaat tot het maximale boilerdoel; de warmtepomp beëindigt de run bij het boilerdoel dat hij krijgt. Onder 50 °C voor de COP; boven de boilerondergrens (anders laat het plan de boiler weg).",
+ "Maximum tank target": "Maximaal boilerdoel",
+ "Tank preloading: before dearer hours a planned Tank run may heat the tank above the Normal tank target, up to this, so the dear hours need fewer runs. The plan does it only where it pays, counting the lower COP and the larger standing loss of a hotter tank, and only for hot water used within the plan. Equal to the Normal tank target: no preloading. At most 55 °C: an Aquarea heats slowly above 50–53 °C. A hotter tank gives hotter tap water: a thermostatic mixing valve after the tank is advised.": "Boiler voorladen: vóór duurdere uren mag een geplande boilerrun de boiler boven het normale boilerdoel opwarmen, tot dit doel, zodat de dure uren minder runs nodig hebben. Het plan doet dat alleen waar het loont, met de lagere COP en het grotere stilstandsverlies van een hetere boiler meegerekend, en alleen voor warm water dat binnen het plan gebruikt wordt. Gelijk aan het normale boilerdoel: niet voorladen. Hoogstens 55 °C: een Aquarea warmt boven 50–53 °C langzaam op. Een hetere boiler geeft heter tapwater: een thermostatische mengkraan na de boiler is aan te raden.",
+ "Planned run end": "Gepland einde van de run",
+ "**Plan hot water** is on: HeishaOpt starts the planned Tank runs (the Tank target the plan gives the run, then Force DHW once) and keeps the Tank target at the Tank floor between them. The Tank target of a run is the Normal tank target, or up to the Maximum tank target where the plan stores heat for dearer hours.": "**Warm water plannen** staat aan: HeishaOpt start de geplande boilerruns (het boilerdoel dat het plan de run geeft, dan eenmaal Force DHW) en houdt het boilerdoel daartussen op de boilerondergrens. Het boilerdoel van een run is het normale boilerdoel, of tot het maximale boilerdoel waar het plan warmte opslaat voor duurdere uren.",
+ "Runs learned up to": "Runs geleerd tot",
+ "°C; above it the plan estimates the standing loss and the electricity (Tank preloading).": "°C; daarboven schat het plan het stilstandsverlies en de stroom (boiler voorladen)."
 }

@@ -217,7 +217,8 @@ class Planner(Part):
         return tank_plan.tank_input(lf.tank, steps, p, floor=float(st["tank_floor"]), target=float(st["tank_target_normal"]),
                                     min_run_min=float(st["tank_min_run"]), t0=getattr(lv, "tank_temp", None),
                                     running=bool(getattr(lv, "dhw_now", False)),
-                                    mode=run_mode_key(getattr(lv, "tank_run_mode", None)))
+                                    mode=run_mode_key(getattr(lv, "tank_run_mode", None)),
+                                    top=float(st.get("tank_target_max") or st["tank_target_normal"]))
 
     def boiler_now(self) -> dict | None:
         """The second heat source's request in the current plan step (hybrid; the name is from when it was only a

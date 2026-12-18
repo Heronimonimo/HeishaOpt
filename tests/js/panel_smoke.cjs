@@ -207,8 +207,9 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
       'tank plan: no tank graph, band or settings without a tank');
     p.ws.tank = { ok: true, runs: 12, capacity: 0.25, why: '12 Tank runs in 10 days' }; redo();
     const row = { tank: true, tank_pel: 1.1, tank_temp: 46.5, p_el: 1.12 };
-    check(!card.classList.contains('hide') && !tset.classList.contains('hide') && /Tank floor/.test(tset.textContent) && /Minimum run time/.test(tset.textContent)
-      && ['tank_p', 'tank_run_p'].every((i) => ids(tc).includes(i)) && ids(ov).includes('elec_tank_p')
+    check(!card.classList.contains('hide') && !tset.classList.contains('hide') && /Tank floor/.test(tset.textContent) && /Minimum run time/.test(tset.textContent) && /Maximum tank target/.test(tset.textContent)
+      && ['tank_p', 'tank_end_p', 'tank_run_p'].every((i) => ids(tc).includes(i)) && ids(ov).includes('elec_tank_p')
+      && def(tc, 'tank_end_p').src.plan({ tank: true, tank_end: 51 }) === 51 && def(tc, 'tank_end_p').src.plan({ tank: false, tank_temp: 44 }) === null
       && def(tc, 'tank_run_p').src.plan(row) === 1.1 && def(tc, 'tank_p').src.plan(row) === 46.5 && def(ov, 'elec_tank_p').src.plan(row) === 1.12
       && def(ov, 'elec_tank_p').src.plan({ q_set: 2, p_el: 0.6 }) === 0 && def(tc, 'tank_run_p').src.plan({ q_set: 2 }) === null,
       'tank plan: with a tank the graph (tank temperature, Tank runs), the band on the overview and the settings (' + ids(tc).join() + ')');

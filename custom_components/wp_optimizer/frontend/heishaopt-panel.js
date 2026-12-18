@@ -286,6 +286,7 @@
   S('elec_tank_p', { label: 'Electricity, Tank run', unit: 'kW', q: 'elec', kind: 'p', color: PAL.hw, area: 0.9, width: 0, when: TANK, src: { plan: (r) => r.tank ? r.p_el : 0 } });
   S('tank_m', { label: 'Tank', unit: '°C', q: 'tank', when: TANK, src: { hist: 'S:tank_temp' } });
   S('tank_p', { label: 'Tank', unit: '°C', q: 'tank', kind: 'p', linear: true, when: TANK, src: { plan: (r) => r.tank_temp == null ? null : r.tank_temp, atEnd: true } });
+  S('tank_end_p', { label: 'Planned run end', unit: '°C', q: 'tank', kind: 'p', dash: [4, 3], when: TANK, src: { plan: (r) => r.tank ? (r.tank_end == null ? null : r.tank_end) : null } });
   S('tank_run_p', { label: 'Tank run', unit: 'kW', q: 'tank', kind: 'p', color: PAL.hw, area: 0.45, width: 0, when: TANK, src: { plan: (r) => r.tank == null ? null : (r.tank ? r.tank_pel : 0) } });
   // temperatures
   S('room_m', { label: 'Room', unit: '°C', q: 'room', src: { hist: 'S:room' } });
@@ -367,7 +368,7 @@
     cost: { title: 'Cost (€ per hour)', h: 160, series: ['cost_m', 'cost_p'] },
     heat: { title: 'Heat (kW)', h: 200, series: ['heat_m', 'hw_m', 'other_1', 'other_2', 'other_3', 'other_m', 'heat_p', 'heat_low_p', 'other_p', 'heat_max_p', 'heat_cap_l', 'heat_plim_p'], marks: ['starts', 'events'] },
     hybrid: { title: 'Heat pump and {src}, plan (kW)', h: 170, series: ['hyb_hp_p', 'hyb_b_p'] },
-    tank: { title: 'Hot-water tank (°C) and planned Tank runs (kW)', h: 170, series: ['tank_m', 'tank_p', 'tank_run_p'] },
+    tank: { title: 'Hot-water tank (°C) and planned Tank runs (kW)', h: 170, series: ['tank_m', 'tank_p', 'tank_end_p', 'tank_run_p'] },
     elec: { title: 'Electricity use (kW)', h: 190, series: ['elec_m', 'elec_p', 'plimit_now', 'plimit_plan', 'plimit_step', 'elec_max_p', 'elec_plim_p'] },
     cop: { title: 'COP (heat ÷ electricity)', h: 170, series: ['cop_m', 'cop_p'], shade: true },
     hz: { title: 'Compressor frequency (Hz)', h: 220, series: ['hz_low_p', 'hz_m', 'hz_p', 'hz_est', 'hz_want', 'hz_cap', 'hz_max_p', 'hz_max_off_p', 'hz_plim_p'], marks: ['moves'] },
@@ -1584,7 +1585,7 @@
     const s = (p.ws.tank || {}).steer;
     if (!s) return '';
     let out;
-    if (s.on) out = T('**Plan hot water** is on: HeishaOpt starts the planned Tank runs (the Normal tank target, then Force DHW once) and keeps the Tank target at the Tank floor between them.') + (s.reason ? T(' Now: ') + s.reason + '.' : '');
+    if (s.on) out = T('**Plan hot water** is on: HeishaOpt starts the planned Tank runs (the Tank target the plan gives the run, then Force DHW once) and keeps the Tank target at the Tank floor between them. The Tank target of a run is the Normal tank target, or up to the Maximum tank target where the plan stores heat for dearer hours.') + (s.reason ? T(' Now: ') + s.reason + '.' : '');
     else if (!s.available) out = (s.switch ? T('**Plan hot water** is on but cannot steer: ') : T('**Plan hot water** is not available: ')) + (s.why || '–') + T('. The planned runs are shown only.');
     else if (s.switch) out = T('**Plan hot water** is on; it starts the planned runs only in mode on (with a steered Model).');
     else out = T('**Plan hot water** is off: the planned runs are shown only; the heat pump heats the tank by its own rules.');
@@ -1594,7 +1595,8 @@
   }
   // the hot-water tank in the plan (ADR-0012), only with a tank (tankSettings)
   const TANK_ROWS = [{ section: 'Hot-water tank' }, { key: 'plan_hot_water', dom: 'switch', name: 'Plan hot water', tip: 'Mode on: HeishaOpt starts the planned Tank runs. At a planned run it sets the Normal tank target and then sends Force DHW once; between runs the Tank target is the Tank floor; it ends a run early with the Tank floor (the plan pauses it after the Minimum run time, the room below its hard minimum, a power limit below the run\'s electricity). It never changes the operating mode: only available when that includes hot water. Off (the default): the runs are shown only.' }, { key: 'tank_floor', dom: 'number', name: 'Tank floor', tip: 'The plan never lets the tank fall below it (a hard limit, like the room\'s).' },
-    { key: 'tank_target_normal', dom: 'number', name: 'Normal tank target', tip: 'What a planned Tank run heats the tank to; the heat pump ends the run there. Below 50 °C for the COP; above the Tank floor (else the plan leaves the tank out).' },
+    { key: 'tank_target_normal', dom: 'number', name: 'Normal tank target', tip: 'What a planned Tank run heats the tank to, unless the plan stores heat up to the Maximum tank target; the heat pump ends the run at the Tank target it gets. Below 50 °C for the COP; above the Tank floor (else the plan leaves the tank out).' },
+    { key: 'tank_target_max', dom: 'number', name: 'Maximum tank target', tip: 'Tank preloading: before dearer hours a planned Tank run may heat the tank above the Normal tank target, up to this, so the dear hours need fewer runs. The plan does it only where it pays, counting the lower COP and the larger standing loss of a hotter tank, and only for hot water used within the plan. Equal to the Normal tank target: no preloading. At most 55 °C: an Aquarea heats slowly above 50–53 °C. A hotter tank gives hotter tap water: a thermostatic mixing valve after the tank is advised.' },
     { key: 'tank_min_run', dom: 'number', name: 'Minimum run time', tip: 'A planned Tank run is not stopped earlier, unless the tank reaches its target or the room falls below its hard minimum.' }];
   function tankSettings(p) {
     const el = p.settings(null, TANK_ROWS);
@@ -1833,7 +1835,8 @@ function freqStatus(s) {
     const tk = () => p.ws.tank || null, tkOk = () => !!tk() && !!tk().ok, te = () => p.S('tank_temp');
     // a run as measured (never an assumed frequency): its heat, and its COP and compressor frequency where sourced
     const runText = () => { const r = tk().run_all || {}; if (num(r.heat_kw) == null) return '';
-      return T(' A run gives the tank about ') + fx(r.heat_kw, 1) + ' kW' + (num(r.cop) != null ? ' (COP ' + fx(r.cop, 1) + ')' : '') + (num(r.hz) != null ? ', ' + fx(r.hz, 0) + ' Hz' : '') + '.'; };
+      return T(' A run gives the tank about ') + fx(r.heat_kw, 1) + ' kW' + (num(r.cop) != null ? ' (COP ' + fx(r.cop, 1) + ')' : '') + (num(r.hz) != null ? ', ' + fx(r.hz, 0) + ' Hz' : '') + '.'
+        + (num(tk().end_max) != null ? T(' Runs learned up to ') + fx(tk().end_max, 0) + T(' °C; above it the plan estimates the standing loss and the electricity (Tank preloading).') : ''); };
     const peak = () => { const u = tk().use_h || []; let b = 0; for (let i = 1; i < u.length; i++) if (u[i] > u[b]) b = i; return b; };
     return [
       { label: 'Last fit', icon: 'mdi:chart-bell-curve', value: () => ((p.st(fe()) || {}).state || '–') + (f().fitted_at ? ' · ' + ago(isoS(f().fitted_at)) : ''), eid: fe,
