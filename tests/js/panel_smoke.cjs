@@ -48,6 +48,7 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   await sleep(1500);
   const root = p.shadowRoot;
   check(!!root && root.querySelectorAll('.tab').length === 8, 'eight tabs (Weather, Contribute)');
+  check(!!root.querySelector('.kofi a[href="https://ko-fi.com/heronimonimo"]'), 'Contribute: the Ko-fi button');
   check(root.querySelectorAll('.chip').length >= 8, 'status chips');
   check(root.querySelectorAll('.top .hstatus .chip').length >= 8, 'status chips in the header, above the tabs');
   check(root.querySelector('.top .bar .title .logo[aria-label="HeishaOpt"]'), 'the HeishaOpt logo in the header instead of the text');
