@@ -1069,5 +1069,12 @@
  "start-up: the room temperature settles (@1 min), then the models are fitted and the first plan follows": "opstarten: de kamertemperatuur stabiliseert (@1 min), daarna worden de modellen gefit en volgt het eerste plan",
  "tariff with two rates": "dubbel tarief",
  "the unit map of @1 is not loaded yet (@2)": "de unitkaart van @1 is nog niet geladen (@2)",
- "this heat pump (model unknown)": "deze warmtepomp (model onbekend)"
+ "this heat pump (model unknown)": "deze warmtepomp (model onbekend)",
+ "**HeishaOpt does not know which heat pump you have.**": "**HeishaOpt weet niet welke warmtepomp je hebt.**",
+ ", which is not one of the supported Models.": ", en dat is geen van de ondersteunde Models.",
+ "HeishaMon reports": "HeishaMon meldt",
+ "HeishaMon's model sensor is not in the setup.": "De modelsensor van HeishaMon staat niet in de installatie.",
+ "HeishaMon's model sensor reports nothing (an older HeishaMon firmware, or the sensor is disabled).": "De modelsensor van HeishaMon meldt niets (een oudere HeishaMon-firmware, of de sensor staat uit).",
+ "Until it knows, it makes no plan. If your Model is in the list of [supported Models](https://heronimonimo.github.io/HeishaOpt/supported-models/), choose it by hand: Settings → Devices & services → HeishaOpt → Reconfigure → *Model*.": "Zolang hij dat niet weet, maakt hij geen plan. Staat je Model in de lijst van [ondersteunde Models](https://heronimonimo.github.io/HeishaOpt/supported-models/), kies het dan met de hand: Instellingen → Apparaten en diensten → HeishaOpt → Reconfigure → *Model*.",
+ "Not in the list? Your Home Assistant history probably holds its frequency limits. **Share frequency data** prepares a GitHub issue with only the lowest and highest hourly frequency per 1 °C of your unit's own outdoor reading and how many hours each value rests on: no location, names or time series. Add your Model in its Notes, as HeishaOpt could not read it. You review it and submit it yourself on GitHub; nothing is sent automatically.": "Staat het er niet in? Je Home Assistant-historie bevat waarschijnlijk de frequentiegrenzen. **Frequentiegegevens delen** maakt een GitHub-issue met alleen de laagste en hoogste uurfrequentie per 1 °C van de eigen buitenmeting van je unit en op hoeveel uren elke waarde rust: geen locatie, namen of tijdreeksen. Zet je Model erbij onder Notes, want HeishaOpt kon het niet lezen. Je controleert het en verstuurt het zelf op GitHub; er wordt niets automatisch verstuurd."
 }

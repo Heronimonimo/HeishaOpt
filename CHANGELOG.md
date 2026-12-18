@@ -8,6 +8,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Fixed
 
+- **A heat pump whose Model HeishaOpt could not read was told it is not supported** ([#16](https://github.com/Heronimonimo/HeishaOpt/issues/16): a supported 5H whose HeishaMon model sensor gave nothing; no plan, and a frequency report without a Model). The panel's notice now says *HeishaOpt does not know which heat pump you have*, why (the model sensor is not in the setup, reports nothing, or reports a string no Model matches) and how to choose the Model by hand (Reconfigure → *Model*). The frequency report carries that reason as `model_status` (no sensor name) and the notice asks to add the Model in the issue's Notes.
 - **Status messages in English in the Dutch and German panel:** the *Sensor health* chip and its warning (*no plan*, *plan stale or missing: …*, *no price list found in the attributes of …*, start-up, weather and Model messages) are now translated; names, times and numbers in them stay as they are. A message the panel does not know yet stays English. The plan note for a two-rate tariff now reads *tariff with two rates*.
 
 ## [2026.12.0b9] - 2026-12-18

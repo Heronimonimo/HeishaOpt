@@ -1069,5 +1069,12 @@
  "start-up: the room temperature settles (@1 min), then the models are fitted and the first plan follows": "Start: die Raumtemperatur stabilisiert sich (@1 min), dann werden die Modelle angepasst und der erste Plan folgt",
  "tariff with two rates": "Zweitarif",
  "the unit map of @1 is not loaded yet (@2)": "die Gerätekarte von @1 ist noch nicht geladen (@2)",
- "this heat pump (model unknown)": "diese Wärmepumpe (Modell unbekannt)"
+ "this heat pump (model unknown)": "diese Wärmepumpe (Modell unbekannt)",
+ "**HeishaOpt does not know which heat pump you have.**": "**HeishaOpt weiß nicht, welche Wärmepumpe du hast.**",
+ ", which is not one of the supported Models.": ", und das ist keines der unterstützten Modelle.",
+ "HeishaMon reports": "HeishaMon meldet",
+ "HeishaMon's model sensor is not in the setup.": "Der Modellsensor von HeishaMon ist nicht in der Einrichtung.",
+ "HeishaMon's model sensor reports nothing (an older HeishaMon firmware, or the sensor is disabled).": "Der Modellsensor von HeishaMon meldet nichts (eine ältere HeishaMon-Firmware, oder der Sensor ist deaktiviert).",
+ "Until it knows, it makes no plan. If your Model is in the list of [supported Models](https://heronimonimo.github.io/HeishaOpt/supported-models/), choose it by hand: Settings → Devices & services → HeishaOpt → Reconfigure → *Model*.": "Solange es das nicht weiß, erstellt es keinen Plan. Steht dein Modell in der Liste der [unterstützten Modelle](https://heronimonimo.github.io/HeishaOpt/supported-models/), wähle es von Hand: Einstellungen → Geräte & Dienste → HeishaOpt → Reconfigure → *Model*.",
+ "Not in the list? Your Home Assistant history probably holds its frequency limits. **Share frequency data** prepares a GitHub issue with only the lowest and highest hourly frequency per 1 °C of your unit's own outdoor reading and how many hours each value rests on: no location, names or time series. Add your Model in its Notes, as HeishaOpt could not read it. You review it and submit it yourself on GitHub; nothing is sent automatically.": "Nicht in der Liste? Deine Home-Assistant-Historie enthält wahrscheinlich die Frequenzgrenzen. **Frequenzdaten teilen** erstellt ein GitHub-Issue mit nur der niedrigsten und höchsten Stundenfrequenz je 1 °C der eigenen Außenmessung deines Geräts und wie vielen Stunden jeder Wert zugrunde liegt: kein Standort, keine Namen oder Zeitreihen. Trage dein Modell unter Notes ein, da HeishaOpt es nicht lesen konnte. Du prüfst es und sendest es selbst auf GitHub; nichts wird automatisch gesendet."
 }

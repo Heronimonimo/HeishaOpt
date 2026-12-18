@@ -497,6 +497,19 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
     p.toast = (m) => { said = m; }; doc.execCommand = () => false;
     if (bcopy) bcopy.click(); await sleep(20); doc.execCommand = ex; p.toast = tw;
     check(bcopy && /Copying is blocked|Kopi|Kopier/.test(said || ''), 'notice: copying refused, a message says so (' + said + ')');
+    // no Model recognised: the notice says why and how to choose it, not "no unit map" (#16: a supported 5H)
+    const nb = () => (root.querySelector('.banner.support') || {}).textContent || '';
+    const sup0 = p.ws.support;
+    p.ws.support = Object.assign({}, sup0, { model: null, top92: null, units: [], model_status: 'no_state' });
+    p.renderBanners(); await sleep(50);
+    check(/does not know which heat pump you have/.test(nb()) && /reports nothing/.test(nb()) && /Reconfigure → Model/.test(nb()) && !/has no unit map/.test(nb()), 'notice: no Model recognised (no state): why, and choose it by hand');
+    p.ws.support = Object.assign({}, sup0, { model: null, top92: 'WH-XYZ01', units: [], model_status: 'not_recognised' });
+    p.renderBanners(); await sleep(50);
+    check(/HeishaMon reports "WH-XYZ01", which is not one of the supported Models/.test(nb()), 'notice: a model string no Model matches');
+    p.ws.support = Object.assign({}, sup0, { model_status: 'by_hand' });
+    p.renderBanners(); await sleep(50);
+    check(!/does not know which heat pump/.test(nb()), 'notice: a Model known (or a by-hand one HeishaOpt lacks): the usual text');
+    p.ws.support = sup0; p.renderBanners();
   }
   p.ws.support = null; p.renderBanners(); await sleep(50);
   check(!root.querySelector('.banner.support'), 'supported Model: no support box');

@@ -99,14 +99,21 @@ def unit_codes(raw: str | None) -> list[str]:
     return out[:4]
 
 
+# why HeishaOpt has no Model (model_status: the panel's notice and the report; no entity name): "no_sensor" (no
+# HeishaMon model sensor in the setup), "no_state" (it reports nothing), "not_recognised" (it reports a string no Model
+# matches), "by_hand" (a Model chosen in the setup), "off" (Model none), "auto" (recognised) (#16: an empty report)
+MODEL_STATUSES = ("no_sensor", "no_state", "not_recognised", "by_hand", "off", "auto")
+
+
 def report(model_code: str | None, version: str | None, res: dict, period_dates: tuple[str, str] | None,
-           signature: str | None = None, hp_model_setting: str | None = None) -> dict:
+           signature: str | None = None, hp_model_setting: str | None = None, model_status: str | None = None) -> dict:
     """The report's fields. For a Model HeishaOpt does not know (no manifest entry: model None) what IS known names
     the unit: HeishaMon's model string (top92: the 10 bytes or its label), the unit codes in it and a Model chosen by
     hand in the setup (not auto / none)."""
     hand = hp_model_setting if hp_model_setting not in (None, "", "auto", "none") else None
     return {"heishaopt_frequency_report": FORMAT, "model": model_code or None, "top92": signature,
             "unit_codes": unit_codes(signature), "hp_model_setting": hand,
+            "model_status": None if model_code else model_status,
             "heishaopt_version": version or "unknown",
             "period": list(period_dates) if period_dates else None, "running_hours": res.get("hours", 0),
             "bins": res.get("bins") or []}
@@ -131,6 +138,8 @@ def to_yaml(rep: dict) -> str:
              "unit_codes: [" + ", ".join(v(u) for u in rep.get("unit_codes") or []) + "]"]
     if rep.get("hp_model_setting"):
         lines.append(f"hp_model_setting: {v(rep['hp_model_setting'])}")
+    if rep.get("model_status"):                   # no Model: why (no sensor, no state, not recognised)
+        lines.append(f"model_status: {v(rep['model_status'])}")
     lines += [f"heishaopt_version: {v(rep['heishaopt_version'])}",
              "period: " + ("[" + ", ".join(v(p) for p in rep["period"]) + "]" if rep.get("period") else "null"),
              f"running_hours: {rep['running_hours']}",
@@ -300,6 +309,20 @@ class FrequencyReport(Part):
         st = self.hass.states.get(eid) if eid else None
         return None if st is None or st.state in ("unknown", "unavailable", "") else str(st.state)[:80]
 
+    def model_status(self) -> str:
+        """Why HeishaOpt has (no) Model: MODEL_STATUSES, without the sensor's name."""
+        from ..const import SRC_MODEL
+        choice = self.settings.get("hp_model") or "auto"
+        if choice == "none":
+            return "off"
+        if choice != "auto":
+            return "by_hand"
+        if getattr(self.coord.local_fit, "model_code", None):
+            return "auto"
+        if not (getattr(self.coord, "sources", {}) or {}).get(SRC_MODEL):
+            return "no_sensor"
+        return "no_state" if self._model_raw() is None else "not_recognised"
+
     def support_panel(self) -> dict:
         """The panel's box: the gate, the report's numbers and the prefilled issue link (None below min_hours)."""
         from .unit_live import _integration_version
@@ -313,9 +336,10 @@ class FrequencyReport(Part):
                                and out["model"] not in (self.untested_ack or set()))
         raw = self._model_raw()
         out["top92"], out["units"] = raw, unit_codes(raw)    # the panel names the unit by these when no Model is known
+        out["model_status"] = self.model_status()
         if res.get("hours", 0) >= MIN_HOURS:          # every state: a Steerable Model's report checks its limits
             rep = report(out["model"], _integration_version(), res, res.get("period_dates"), raw,
-                         self.settings.get("hp_model"))
+                         self.settings.get("hp_model"), out["model_status"])
             out["url"] = issue_url(rep)
             out["yaml"] = to_yaml(rep)
         return out

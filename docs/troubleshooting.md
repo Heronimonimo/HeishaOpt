@@ -26,11 +26,14 @@ Common problems by what you see, then the fits' messages. Where to look first: `
 
 ### Model not detected or not supported
 
-The setup said *not supported* or *reports no Model yet*, and the panel shows a box *HeishaOpt does not support … yet*.
+The setup said *not supported* or *reports no Model yet*, and the panel shows a box *HeishaOpt does not know which heat
+pump you have* or *HeishaOpt does not support … yet*.
 
-- **No Model reported:** the HeishaMon integration's *heat pump model* sensor is missing or `unknown`: check that
-  HeishaMon is connected to the heat pump and the integration's entities have values. HeishaOpt picks the Model up as
-  soon as it is reported; or choose it under Reconfigure.
+- **No Model reported** (*does not know which heat pump you have*; the box says why): the HeishaMon integration's
+  *heat pump model* sensor (TOP92, *Aquarea Heatpump model*) is not in the setup, reports nothing, or reports a string
+  that matches no Model. Check that HeishaMon is connected to the heat pump and the sensor has a value (Developer tools →
+  States). HeishaOpt picks the Model up as soon as it is reported. Your Model may well be supported: if it is in the
+  [Supported Models](supported-models.md), choose it by hand under Reconfigure → *Model* and you get a plan at once.
 - **Not supported:** there is no unit map for this Model yet, so there is no plan and no steering
   ([Supported Models](supported-models.md)). The panel's *Share frequency data* (once your history holds enough running
   hours) is how a Model gets supported ([how to help](model-reports.md)).
