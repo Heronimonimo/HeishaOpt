@@ -1008,5 +1008,9 @@
  "✅ in place": "✅ vorhanden",
  "❔ not known": "❔ unbekannt",
  "⬆️ Speeding up at this check": "⬆️ Beschleunigt bei dieser Prüfung",
- "⬇️ Slowing down at this check": "⬇️ Verlangsamt bei dieser Prüfung"
+ "⬇️ Slowing down at this check": "⬇️ Verlangsamt bei dieser Prüfung",
+ "Copies the report for the form's Report field": "Kopiert den Bericht für das Feld Report des Formulars",
+ "Copy report": "Bericht kopieren",
+ "Opened in the GitHub app, the form comes up empty: the app ignores the filled-in report. Open the link in a browser instead, or click **Copy report** and paste it into the form's *Report* field.": "In der GitHub-App geöffnet, bleibt das Formular leer: Die App ignoriert den ausgefüllten Bericht. Öffne den Link stattdessen im Browser, oder klicke auf **Bericht kopieren** und füge ihn in das Feld *Report* des Formulars ein.",
+ "Report copied": "Bericht kopiert"
 }

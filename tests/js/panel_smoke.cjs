@@ -449,6 +449,10 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   p.ws.support = Object.assign({}, p.ws.support, { hours: 400, bins: 30, url: 'https://github.com/Heronimonimo/HeishaOpt/issues/new?template=frequency_report.yml&labels=frequency-report&title=Frequency+report%3A+WH-SXC09H3E5&report=%60%60%60yaml' });
   p.renderBanners(); await sleep(50);
   check(shareBtn() && /issues\/new\?template=frequency_report\.yml/.test(shareBtn().href) && !/Not enough history/.test(root.querySelector('.banner.support').textContent), 'unsupported Model: Share frequency data opens the prefilled issue');
+  check(!root.querySelector('.banner.support .freqcopy'), 'unsupported Model: no Copy report without the report text');
+  p.ws.support = Object.assign({}, p.ws.support, { yaml: 'heishaopt_frequency_report: 1\nmodel: null\n' });
+  p.renderBanners(); await sleep(50);
+  check(root.querySelector('.banner.support .freqcopy') && /GitHub app/.test(root.querySelector('.banner.support').textContent), 'unsupported Model: Copy report and the GitHub-app note with the report');
   p.ws.support = { state: 'steerable', model: 'MDC05J3E5', hours: 12, min_hours: 50, ready: true, missing: null, error: null, url: null, bins: 3 };
   p.renderBanners(); for (const b of p.blocks) b.update(); await sleep(50);
   check(!root.querySelector('.banner.support') && /12 of 50 whole running hours/.test(root.textContent), 'Steerable Model: no notice; Contribute says why there is no report yet');
@@ -457,7 +461,15 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   check(cfreq() && !cfreq().hasAttribute('href') && cfreq().hasAttribute('disabled'), 'Contribute: Share frequency data disabled without a report');
   p.ws.support = Object.assign({}, p.ws.support, { hours: 400, url: 'https://github.com/Heronimonimo/HeishaOpt/issues/new?template=frequency_report.yml&report=x' });
   for (const b of p.blocks) b.update(); await sleep(50);
+  const ccopy = () => p.$pages.contribute.querySelector('.freqcopy');
+  check(ccopy() && ccopy().classList.contains('hide'), 'Contribute: Copy report hidden without a report');
+  p.ws.support = Object.assign({}, p.ws.support, { yaml: 'heishaopt_frequency_report: 1\n' });
+  for (const b of p.blocks) b.update(); await sleep(50);
   check(cfreq().getAttribute('href') === p.ws.support.url && !cfreq().hasAttribute('disabled'), 'Contribute: ... and opens the prefilled link once it is');
+  check(!ccopy().classList.contains('hide') && /GitHub app/.test(p.$pages.contribute.textContent), 'Contribute: Copy report and the GitHub-app note with the report');
+  let copied = null; const clip = globalThis.navigator && navigator.clipboard;
+  if (clip) { const w = clip.writeText; clip.writeText = (t) => { copied = t; return Promise.resolve(); }; ccopy().click(); await sleep(20); clip.writeText = w;
+    check(copied === '```yaml\nheishaopt_frequency_report: 1\n```', 'Contribute: Copy report copies the fenced report (' + copied + ')'); }
   p.ws.support = null; p.renderBanners(); await sleep(50);
   check(!root.querySelector('.banner.support'), 'supported Model: no support box');
   // the first days' notice (ha/panel.py notices): a calm info banner with the First days link; Hide keeps it away here

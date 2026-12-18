@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Fixed
+
+- **Share frequency data** opened an empty form when the GitHub app caught the link (the app ignores the filled-in report). The panel now has **Copy report** next to the button and says so; the form's Report field says it too.
+
 ## [2026.12.0b6] - 2026-12-18
 
 *Share frequency data* now opens its GitHub form with your data filled in. Updating from 2026.12.0b5 needs no other steps; after updating reload the panel (Ctrl+F5) once.

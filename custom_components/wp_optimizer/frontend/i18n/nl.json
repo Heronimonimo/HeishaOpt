@@ -1008,5 +1008,9 @@
  "✅ in place": "✅ aanwezig",
  "❔ not known": "❔ onbekend",
  "⬆️ Speeding up at this check": "⬆️ Versnellen bij deze controle",
- "⬇️ Slowing down at this check": "⬇️ Vertragen bij deze controle"
+ "⬇️ Slowing down at this check": "⬇️ Vertragen bij deze controle",
+ "Copies the report for the form's Report field": "Kopieert het rapport voor het veld Report van het formulier",
+ "Copy report": "Rapport kopiëren",
+ "Opened in the GitHub app, the form comes up empty: the app ignores the filled-in report. Open the link in a browser instead, or click **Copy report** and paste it into the form's *Report* field.": "Geopend in de GitHub-app blijft het formulier leeg: de app negeert het ingevulde rapport. Open de link in een browser, of klik op **Rapport kopiëren** en plak het in het veld *Report* van het formulier.",
+ "Report copied": "Rapport gekopieerd"
 }
