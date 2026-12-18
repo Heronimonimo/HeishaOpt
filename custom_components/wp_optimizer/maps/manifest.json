@@ -6151,6 +6151,11 @@
      "bytes": "E2 D5 0C 67 00 83 92 0D 29 98",
      "label": "WH-ADC0509L3E5AN 9 1ph HP - All-In-One L-series",
      "kw": 9
+    },
+    {
+     "bytes": "E2 D5 0C 29 99 83 92 0D 29 98",
+     "label": "WH-ADC0509L3E5 9 1ph HP - All-In-One L-series - revised model",
+     "kw": 9
     }
    ],
    "aliases": [],

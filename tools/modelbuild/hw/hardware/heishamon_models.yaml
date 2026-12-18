@@ -1978,6 +1978,31 @@ models:
     heishaopt:
       reference_table: "UDZ05KE5"
     gaps: []
+  # not in HeishaMon's table: reported by a HeishaOpt user (Tweakers, 18 Dec 2026), an L All-in-One 9 kW, indoor unit
+  # WH-ADC0509L3E5 and outdoor unit WH-WDG09LE5 (type plates). HeishaMon has this pair as #64 (... 83 92 0C 29 98);
+  # these bytes differ in byte 8 (0D), as the split L 9 kW's "revised model" (#78 ... 83 92 0D 29 98) differs from
+  # its first version. When HeishaMon lists it, this entry takes its index.
+  - index: null
+    top92_bytes: "E2 D5 0C 29 99 83 92 0D 29 98"
+    top92_label: "WH-ADC0509L3E5 9 1ph HP - All-In-One L-series - revised model"
+    indoor: "WH-ADC0509L3E5"
+    outdoor: "WH-WDG09LE5"
+    kit: "KIT-ADC09L3E5"
+    outdoor_code: "WDG09LE5"
+    series: "L"
+    refrigerant: "R290"
+    type: "hydro split (all-in-one indoor)"
+    kw: 9
+    phase: "1ph"
+    tcap: false
+    keymark:
+      - certificate: "011-1W0632"
+        subtype: "Aquarea Hydro Split 9 kW STD (L Series)"
+        valid_until: "2033-05-31"
+    panasonic_table: "PAPAMY2307068CE Heating Capacity Table; Panasonic Aquarea range 2025/2026 catalogue p.120"
+    heishaopt:
+      reference_table: "WDG09LE5"
+    gaps: []
 aliases:
   - model: "MDC05H3E5"
     codes: ["MDC05H3E5"]
