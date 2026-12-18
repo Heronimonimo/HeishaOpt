@@ -10,6 +10,7 @@ from homeassistant.const import EntityCategory
 from .const import DOMAIN, ENTITY_KEYS, NUMBERS, OLD_COMFORT, Num, comfort_from_old
 from .ha.entity import WpoEntity
 from .ha.states import stored_state
+from .ha import currency as CUR
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -51,7 +52,7 @@ class WpoNumber(WpoEntity, RestoreNumber):
         self._attr_native_min_value = n.min
         self._attr_native_max_value = n.max
         self._attr_native_step = n.step
-        self._attr_native_unit_of_measurement = n.unit
+        self._attr_native_unit_of_measurement = CUR.unit(n.unit, getattr(coordinator, "hass", None))   # € → the user's currency
         self._attr_icon = n.icon
 
     async def async_added_to_hass(self) -> None:

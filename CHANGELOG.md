@@ -16,6 +16,8 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Added
 
+- **The pound and other currencies in the panel and the entities.** HeishaOpt shows prices and costs in Home Assistant's own currency (Settings → System → General → Currency; € when not set): the panel's texts, units and price axis (£ with pence for GBP), the cost and saving sensors and the price settings. Nothing is converted: the price sensor and the tariff are in that currency already. The setup's forms already did this. A price sensor in p/kWh is read as pence. The Dutch price forecast (stroomvoorspeller.nl) is used only with the euro.
+- **Octopus Energy (UK) as the price source** (HACS [Octopus Energy](https://github.com/BottlecapDave/HomeAssistant-OctopusEnergy)): choose the import meter's *Current Rate* sensor; HeishaOpt reads the half-hourly rates from the same meter's *Current Day Rates* and *Next Day Rates* event entities (found by the meter, so a renamed entity still works), with VAT included. Agile, Go, Cosy, Flux and Tracker all plan on their real rates. Setup finds the sensor by itself (`ha/price_source.py`, `ha/discovery.py`).
 - **Docs: Updating from 0.27**, a page for installs still on 0.27.0: the backup, refreshing HACS, what the update converts by itself, the repair issues to work through, and how to go back.
 - **A revised split L 7 kW is recognised** (indoor unit WH-SDC0509L3E5, outdoor unit WH-WDG07LE5, model bytes `E2 D5 0B 34 99 83 92 0D 28 98`, proposed for HeishaMon's list in heishamon/HeishaMon#1162). It steers like every L.
 

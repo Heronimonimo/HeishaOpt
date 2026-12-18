@@ -44,7 +44,8 @@ def parse_prices(attrs: dict, tz: tzinfo, now: datetime) -> list[tuple[float, fl
       price forecast, [{hour, price}]) is not a published price and is left out here
     - Zonneplan (HACS zonneplan_one): forecast = [{start_date, price_tax_included: {amount}}], the amount in
       0.0000001 €/kWh (the sensor's state is scaled, its list is not); the price with tax, as its state
-    - generic: prices / forecast / data = [{start|start_time|from|time, end|end_time|till, value|price}]
+    - Octopus Energy (UK, ha/price_source.py adds them from its rate events): rates = [{start, end, value_inc_vat}]
+    - generic: prices / forecast / data / rates = [{start|start_time|from|time, end|end_time|till, value|price}]
     - plain lists today / tomorrow = [v, v, ...] from local midnight (24, 96, 23/25, 92/100 values)
     A slot that appears in more than one list counts once. A missing end is the next start (the last one:
     the list's usual slot length). Values in €/MWh are converted to €/kWh."""
@@ -58,7 +59,7 @@ def parse_prices(attrs: dict, tz: tzinfo, now: datetime) -> list[tuple[float, fl
                 continue                               # Energi Data Service: Carnot's forecast, not a price
             s = _ts(it.get("start", it.get("start_time", it.get("from", it.get("time", it.get("hour", it.get("start_date")))))))
             e = _ts(it.get("end", it.get("end_time", it.get("till", it.get("end_date")))))
-            v = _num(it.get("value", it.get("price", it.get("price_per_kwh"))))
+            v = _num(it.get("value", it.get("price", it.get("price_per_kwh", it.get("value_inc_vat")))))
             if v is None and isinstance(it.get("price_tax_included"), dict):   # Zonneplan: 0.0000001 €/kWh
                 v = _num(it["price_tax_included"].get("amount"))
                 v = v * 1e-7 if v is not None else None
@@ -66,7 +67,7 @@ def parse_prices(attrs: dict, tz: tzinfo, now: datetime) -> list[tuple[float, fl
                 out.append((s, e, v))
 
     for key in ("raw_today", "raw_tomorrow", "prices_today", "prices_tomorrow", "today_interval_prices",
-                "tomorrow_interval_prices", "prices", "forecast", "data"):
+                "tomorrow_interval_prices", "prices", "forecast", "data", "rates"):
         take_dicts(attrs.get(key), forecast=key == "forecast")
     seen, uniq = set(), []
     for s, e, v in out:                                # ENTSO-e: per-day lists and a combined one

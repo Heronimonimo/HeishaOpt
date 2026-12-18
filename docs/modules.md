@@ -105,11 +105,13 @@ The recorder's history, its corrections and what is learned from it: the fit run
 Other Home Assistant glue: the panel, discovery, the settings migration, the entity base.
 
 - `ha/activity.py`: What the integration is busy with (fit, plan, pump calibration): shown at once on a button press, and used to refuse a second press while the first still runs (issue #6).
+- `ha/currency.py`: The currency HeishaOpt shows prices and costs in: Home Assistant's own (Settings → System → General → Currency).
 - `ha/discovery.py`: Find the source entities automatically.
 - `ha/energy_flow.py`: The panel's energy-flow schematic (frontend: the Energy flows card on Now & plan): per hour of the last 24 h and the plan's next hours, and now, the heat pump's split (heat = electricity + air) and the house's energy balance from the fitted House model (models/energy_balance.py), sent with panel_data as `energy_flow`.
 - `ha/entity.py`: Common base entity.
 - `ha/model_report.py`: Report model accuracy (step 8, docs/model-reports.md "Model reports"): a prefilled GitHub issue from the *Model report* form (.github/ISSUE_TEMPLATE/model_report.yml, label model-report) with only the local accuracy numbers, the Model and the HeishaOpt version: no location, no entity names, no raw data.
 - `ha/panel.py`: The HeishaOpt sidebar panel: a web component served by the integration itself (frontend/), so it works on every Home Assistant install type without pasting a dashboard or installing HACS cards.
 - `ha/panel_settings.py`: The panel's Settings tab is where every setting is edited, except what the setup sets (Reconfigure: the HeishaMon device, the Model, the room, the tariff with its prices or price sensor, the sources, HeishaMon's address, the hybrid, the other heat sources; the panel shows those read-only).
+- `ha/price_source.py`: The attributes the price list is read from (plan/inputs.parse_prices): the price sensor's own, and for the Octopus Energy integration (BottlecapDave/HomeAssistant-OctopusEnergy, the UK) its rate events.
 - `ha/settings_migrate.py`: Step 8: the setup and expert settings live in the config entry (entry.options["settings"]), the learned model values (p_*) in the integration's store; only the settings of daily use are entities (const.PLACE, docs/settings-placement.md).
 - `ha/states.py`: Small helpers of the coordinator's parts: reading Home Assistant states.

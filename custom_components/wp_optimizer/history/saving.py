@@ -43,6 +43,7 @@ import logging
 from ..plan import tariff
 from ..const import PERIODS, SRC_PRICE
 from ..plan.inputs import band_at, effective_price, parse_prices
+from ..ha.price_source import price_attributes
 from .measured_history import FIELDS, HOUSE_HEAT_POWER_ENTITY, fetch_saving_rows
 from ..models.house_model import local_air, mass_step, qmin_at, room_step, smooth_irr, water_steady
 from ..plan.optimizer import BASELINE_BACKOFF, _heat, qmax_at
@@ -392,11 +393,11 @@ def compute_days(p, s, rows: list[list], prices: list, days: list[date], setting
 
 
 def price_value(v: float, unit: str | None) -> float:
-    """A price sensor's state in €/kWh (€/MWh and ct/kWh converted; unknown unit: above 5 is €/MWh)."""
+    """A price sensor's state per kWh (per MWh, ct/kWh and p/kWh converted; unknown unit: above 5 is €/MWh)."""
     u = (unit or "").lower()
     if "mwh" in u or (not u and abs(v) > 5):
         return v / 1000.0
-    if "ct" in u or "cent" in u:
+    if "ct" in u or "cent" in u or u.split("/")[0] in ("p", "pence", "gbx"):   # pence (UK) as cents
         return v / 100.0
     return v
 
@@ -479,7 +480,7 @@ class SavingTracker:
             if st is None:
                 return
             now = dt_util.now()
-            new = parse_prices(dict(st.attributes), dt_util.get_default_time_zone(), now)
+            new = parse_prices(price_attributes(self.hass, st), dt_util.get_default_time_zone(), now)
             if new:                                   # slots of another layout (a tariff's) from there on are replaced
                 self._replace_from(min(x[0] for x in new))
             for s, e, v in new:
