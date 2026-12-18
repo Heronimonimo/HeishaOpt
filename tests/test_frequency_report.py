@@ -107,4 +107,16 @@ assert 'top92: "WH-SXC09H3E5 9 1ph T-CAP"' in sp["yaml"] and "unknown" not in sp
 assert "sensor.hp_model" not in sp["url"] and "sensor.hp_model" not in sp["yaml"]
 part._freq_report = {"hours": FR.MIN_HOURS - 1, "bins": [], "period": None}
 assert part.support_panel()["url"] is None                    # below min_hours: no link yet (the panel says why)
+# no Model: the box and the report say why (#16 came with model, top92 and unit_codes all empty), never the sensor's name
+assert sp["model_status"] == "not_recognised" and 'model_status: "not_recognised"' in sp["yaml"]
+part._freq_report = dict(res, period_dates=("2021-01-01", "2026-12-10"))
+coord.sources = {}
+sp2 = part.support_panel()
+assert sp2["model_status"] == "no_sensor" and 'model_status: "no_sensor"' in sp2["yaml"] and sp2["top92"] is None, sp2["yaml"]
+coord.sources = {"model": "sensor.hp_model"}; part.hass = coord.hass = _Hass({"sensor.hp_model": _St("unavailable")})
+assert part.support_panel()["model_status"] == "no_state"
+coord.settings.update(hp_model="MDC05H3E5"); coord.local_fit.model_code = "MDC05H3E5"
+sp3 = part.support_panel()
+assert sp3["model_status"] == "by_hand" and "model_status" not in sp3["yaml"]      # a Model: no reason needed
+coord.settings.update(hp_model="auto"); coord.local_fit.model_code = None
 print("frequency report ok")

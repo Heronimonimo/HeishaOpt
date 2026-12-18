@@ -1201,7 +1201,15 @@
       const s = this.ws.support;
       if (!s || s.state === 'steerable' || (LS.get('supportHideUntil', 0) > Date.now())) return null;
       const model = s.model ? 'WH-' + s.model : (s.units && s.units.length ? s.units.join(' / ') : T('your heat pump'));
-      const t = (s.state === 'supported'
+      // no Model recognised (#16: a supported 5H whose HeishaMon model sensor gave nothing was told it was not supported):
+      // say why and how to choose the Model by hand; the Model may well be supported
+      const why = { no_sensor: T('HeishaMon\'s model sensor is not in the setup.'), no_state: T('HeishaMon\'s model sensor reports nothing (an older HeishaMon firmware, or the sensor is disabled).'),
+        not_recognised: T('HeishaMon reports ') + '"' + (s.top92 || '') + '"' + T(', which is not one of the supported Models.') }[s.model_status];
+      const unknown = s.state !== 'supported' && !s.model && why;
+      const t = unknown
+        ? T('**HeishaOpt does not know which heat pump you have.** ') + why + T(' Until it knows, it makes no plan. If your Model is in the list of [supported Models](https://heronimonimo.github.io/HeishaOpt/supported-models/), choose it by hand: Settings → Devices & services → HeishaOpt → Reconfigure → *Model*.\n\n')
+          + T('Not in the list? Your Home Assistant history probably holds its frequency limits. **Share frequency data** prepares a GitHub issue with only the lowest and highest hourly frequency per 1 °C of your unit\'s own outdoor reading and how many hours each value rests on: no location, names or time series. Add your Model in its Notes, as HeishaOpt could not read it. You review it and submit it yourself on GitHub; nothing is sent automatically.')
+        : (s.state === 'supported'
         ? T('**HeishaOpt does not steer ') + model + T(' yet.** It plans for this Model and shows what it would send (shadow mode), but its minimum and maximum compressor frequency are not verified yet, so it does not write to the heat pump.\n\n')
         : T('**HeishaOpt does not support ') + model + T(' yet.** It has no unit map for this Model, so it makes no plan and does not steer. A Model is supported once its unit map is built from public data (Heat Pump KEYMARK points, Panasonic tables) and its compressor frequency limits are known.\n\n')) +
         T('Your Home Assistant history probably holds the frequency limits. **Share frequency data** prepares a GitHub issue with only the lowest and highest hourly frequency per 1 °C of your unit\'s own outdoor reading, how many hours each value rests on, your Model as HeishaMon reports it and the HeishaOpt version: no location, names or time series. You review it and submit it yourself on GitHub; nothing is sent automatically. Once enough reports agree, steering is enabled for your Model in an update.');   // through T: it stayed English in the Dutch and German panel (18 Dec 2026)
