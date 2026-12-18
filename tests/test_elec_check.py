@@ -1,8 +1,8 @@
 """heatpump/elec_check.py: the electricity sensor at 0 W while the compressor runs (HeishaMon's own estimate at low
 load; Tweakers 18 Dec 2026, issue #18)."""
-import importlib.util, os, sys
-p = os.path.join(os.path.dirname(__file__), '..', 'custom_components', 'wp_optimizer', 'heatpump', 'elec_check.py')
-spec = importlib.util.spec_from_file_location('elec_check', p); EC = importlib.util.module_from_spec(spec); spec.loader.exec_module(EC)
+import importlib
+import test_coordinator_smoke  # noqa: F401  stand-in HA, the package as "wpo"
+EC = importlib.import_module("wpo.heatpump.elec_check")
 
 def run(samples):
     c = EC.ElecCheck(); t = 0.0

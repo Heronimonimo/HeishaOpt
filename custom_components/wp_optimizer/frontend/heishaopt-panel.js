@@ -306,6 +306,8 @@
   // heat & power
   // own corrected values only (the raw HeishaMon reading only as a fallback where no corrected one exists); the legend
   // names carry no (measured) / (plan) / (corrected): the now marker splits history and plan, colour and style the series
+  // hot water on this heat pump: hidden everywhere when HeishaMon's DHW installed (TOP100) says no (panel_data hot_water)
+  const HW = (p) => p.ws.hot_water !== false;
   S('heat_m', { label: (p) => p.st(p.E('house_heat_power')) ? T('House heat') : T('Heat (raw HeishaMon, house + hot water)'), unit: 'kW', q: 'heat', area: 0.35, src: { hist: 'E:house_heat_power', alt: 'S:heat_power' } });
   S('heat_p', { label: 'House heat', unit: 'kW', q: 'heat', kind: 'p', area: 0.25, src: { plan: (r) => r.q_set } });
   S('heat_run_p', { label: 'Heating', unit: 'kW', q: 'heat', kind: 'p', area: 0.55, width: 0, src: { plan: (r) => notLow(r) ? r.q_set : 0 } });
@@ -335,8 +337,6 @@
   // the hot-water tank (ADR-0012), only with a tank (panel_data "tank"): the planned Tank runs (a band: their
   // electricity) and the planned tank temperature; shown only, nothing starts the runs yet
   const TANK = (p) => !!p.ws.tank;
-  // hot water on this heat pump: hidden everywhere when HeishaMon's DHW installed (TOP100) says no (panel_data hot_water)
-  const HW = (p) => p.ws.hot_water !== false;
   S('elec_tank_p', { label: 'Electricity, Tank run', unit: 'kW', q: 'elec', kind: 'p', color: PAL.hw, area: 0.9, width: 0, when: TANK, src: { plan: (r) => r.tank ? r.p_el : 0 } });
   S('tank_m', { label: 'Tank', unit: '°C', q: 'tank', when: TANK, src: { hist: 'S:tank_temp' } });
   S('tank_p', { label: 'Tank', unit: '°C', q: 'tank', kind: 'p', linear: true, when: TANK, src: { plan: (r) => r.tank_temp == null ? null : r.tank_temp, atEnd: true } });

@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from collections import deque
 
+from ..models.rounding import rnd
+
 WINDOW_S = 6 * 3600          # s: the window looked at
 MIN_RUN_S = 1800             # s: at least this much running in the window before judging
 ZERO_SHARE = 0.5             # the share of the running time at 0 that raises the banner
@@ -42,5 +44,5 @@ class ElecCheck:
         zero = sum(r[2] for r in rows)
         share = zero / run if run > 0 else None
         return {"running_min": round(run / 60), "zero_min": round(zero / 60),
-                "share": None if share is None else round(share, 2),
+                "share": rnd(share, "ratio"),
                 "flagged": run >= MIN_RUN_S and share is not None and share >= ZERO_SHARE}
