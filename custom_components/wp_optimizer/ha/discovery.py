@@ -6,7 +6,8 @@ either the new `sensor.panasonic_heat_pump_main_main_outlet_temp` style or the o
 name-based `sensor.aquarea_outlet_temperature` style, so both are matched.
 Weather: none; Open-Meteo is the only weather source (plan/forecast.py). The outdoor temperature history under it is
 the heat pump's own outdoor sensor (the internal source `outdoor` = `outdoor_hp`).
-Price: a sensor with a price list in its attributes (Nord Pool, ENTSO-e, GE-Spot, EPEX Spot, Energi Data Service, Zonneplan, or `today`).
+Price: a sensor with a price list in its attributes (Nord Pool, ENTSO-e, GE-Spot, EPEX Spot, Energi Data Service, Zonneplan, or `today`),
+or Octopus Energy's current rate (UK; its rates are on its event entities).
 Room: an existing average indoor temperature if there is an obvious one.
 """
 from __future__ import annotations
@@ -142,7 +143,10 @@ def find_price(ents: list[Ent]) -> str | None:
     cands = [e for e in ents if e.entity_id.startswith("sensor.") and not e.disabled and has_list(e)]
     pref = [e for e in cands if e.platform in ("nordpool", "entsoe", "ge_spot", "epex_spot", "energidataservice", "tibber",
                                                "frank_energie", "zonneplan_one")]
-    pick = (pref or cands)
+    # Octopus Energy (UK): the import meter's current rate; its rates come from its event entities (ha/price_source.py)
+    octo = [e for e in ents if not e.disabled and re.match(r"^sensor\.octopus_energy_electricity_.+_current_rate$", e.entity_id)
+            and "export" not in e.entity_id and not (e.attributes or {}).get("is_export")]
+    pick = (pref or octo or cands)
     return pick[0].entity_id if pick else None
 
 

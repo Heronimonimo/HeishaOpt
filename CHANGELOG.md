@@ -6,6 +6,11 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Added
+
+- **The pound and other currencies in the panel and the entities.** HeishaOpt shows prices and costs in Home Assistant's own currency (Settings → System → General → Currency; € when not set): the panel's texts, units and price axis (£ with pence for GBP), the cost and saving sensors and the price settings. Nothing is converted: the price sensor and the tariff are in that currency already. The setup's forms already did this. A price sensor in p/kWh is read as pence. The Dutch price forecast (stroomvoorspeller.nl) is used only with the euro.
+- **Octopus Energy (UK) as the price source** (HACS [Octopus Energy](https://github.com/BottlecapDave/HomeAssistant-OctopusEnergy)): choose the import meter's *Current Rate* sensor; HeishaOpt reads the half-hourly rates from the same meter's *Current Day Rates* and *Next Day Rates* event entities (found by the meter, so a renamed entity still works), with VAT included. Agile, Go, Cosy, Flux and Tracker all plan on their real rates. Setup finds the sensor by itself (`ha/price_source.py`, `ha/discovery.py`).
+
 ### Fixed
 
 - **A Model that HeishaMon does not list yet is recognised by itself** (Model *auto*). The HeishaMon integration turns the 10 model bytes into a name from HeishaMon's own list, and for bytes not in that list its model sensor only reads *Unknown model for HeishaMon*: the bytes HeishaOpt's Model list knows (the K All-in-One 5 kW, the newer L All-in-One 9 kW and the revised split L 7 kW) never reached HeishaOpt (Tweakers, 18 Dec 2026). HeishaOpt now also listens to HeishaMon's model topic on MQTT (`<prefix>/main/Heat_Pump_Model`, the prefix from the HeishaMon integration's entry) and uses those bytes while the sensor says unknown; the sensor's name still wins whenever it has one (`heatpump/model_bytes.py`). Without MQTT in Home Assistant nothing changes. Choose *auto* again if you picked the Model by hand.

@@ -38,7 +38,8 @@ kept, and HeishaOpt reloads.
   all-in) and off for a dynamic one (spot prices are without tax). With it off, a *Price parts* step asks the
   *Supplier markup*, *Energy tax* and *VAT*. The defaults are **Dutch values (2026)**: 0.02 per kWh, 0.1016 per kWh and
   21 %; change them for your country. All-in price = (price + markup + energy tax) × (1 + VAT), in the currency set in
-  Home Assistant.
+  Home Assistant (Settings → System → General → Currency): the panel, the entities and the forms show that currency
+  (£ and pence for GBP), nothing is converted.
 
 **At the end** a notification says what happens now: HeishaOpt runs in `shadow` (nothing is sent), the panel is in
 the sidebar, the first plan comes within minutes and the house is learned once a day ([First days](first-days.md)).
@@ -59,6 +60,11 @@ and with a dynamic tariff the price sensor.
 - **Price (dynamic tariff):** a sensor with today/tomorrow prices in its attributes: Nord Pool (HACS `nordpool`),
   ENTSO-e (`entsoe`), GE-Spot (`ge_spot`), EPEX Spot (HACS `epex_spot`), Energi Data Service (HACS
   `energidataservice`), Zonneplan (HACS `zonneplan_one`, its *Current hourly* or *Current quarter hourly electricity tariff*: the price with tax, as the sensor shows it: if that is the all-in price on your bill, turn on *Price already includes tax and VAT*), or plain `today`/`tomorrow` lists. 15-minute and hourly prices both work; €/MWh is converted.
+  **Octopus Energy (UK):** the HACS integration [Octopus Energy](https://github.com/BottlecapDave/HomeAssistant-OctopusEnergy):
+  pick its *Current Rate* sensor of your import meter (`sensor.octopus_energy_electricity_…_current_rate`). HeishaOpt
+  reads the rates from the same meter's *Current Day Rates* and *Next Day Rates* event entities by itself, so Agile,
+  Go, Cosy, Flux and Tracker all plan on their real half-hours. The rates include VAT: turn on *Price already includes
+  tax and VAT* and leave the markup and energy tax at 0.
   **Tibber:** its own integration has no price list in its attributes; use Nord Pool or ENTSO-e for your area and enter
   Tibber's markup as the supplier markup.
 - **Electricity:** HeishaMon's estimate, or its S0 kWh meter; or an **external meter** (a kWh meter or smart plug on

@@ -40,6 +40,7 @@ from .ha.panel import OPT_HIDE_PANEL
 from .history import heat_meter
 from .ha.settings_migrate import coerce, entry_settings
 from .models import model_support
+from .ha import currency as CUR
 from .heatpump.model_bytes import effective_raw
 from .models.other_heat import OPT_KEY as OPT_HEAT_SOURCES, clean_sources as _clean_heat_sources
 
@@ -82,13 +83,12 @@ def _entity_selector(key: str):
     return selector.EntitySelector(selector.EntitySelectorConfig(domain=_source_domain(key)))
 
 
-CURRENCY_SIGNS = {"EUR": "€", "GBP": "£", "USD": "$", "CHF": "CHF", "SEK": "kr", "NOK": "kr", "DKK": "kr"}
+CURRENCY_SIGNS = CUR.SIGNS
 
 
 def currency_sign(hass) -> str:
     """Home Assistant's currency (Settings → System → General) as shown in the price units; € when not set."""
-    code = str(getattr(getattr(hass, "config", None), "currency", None) or "EUR")
-    return CURRENCY_SIGNS.get(code, code)
+    return CUR.sign(hass)
 
 
 def setting_selector(key: str, currency: str | None = None):

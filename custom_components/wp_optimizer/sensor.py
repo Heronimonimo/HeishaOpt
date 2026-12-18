@@ -15,6 +15,7 @@ from .models.house_model import emit, unit_air
 from .ha.entity import WpoListeningEntity
 from .ha.states import iso_time as _iso
 from .models.rounding import rnd
+from .ha import currency as CUR
 
 
 def _half(v):
@@ -32,7 +33,7 @@ class WpoSensor(WpoListeningEntity, SensorEntity):
                  state_class=SensorStateClass.MEASUREMENT) -> None:
         super().__init__(coord, "sensor", key, name)
         self._value, self._attrs = value, attrs
-        self._attr_native_unit_of_measurement = unit
+        self._attr_native_unit_of_measurement = CUR.unit(unit, getattr(coord, "hass", None))   # € → the user's currency
         self._attr_icon = icon
         self._attr_state_class = state_class
 

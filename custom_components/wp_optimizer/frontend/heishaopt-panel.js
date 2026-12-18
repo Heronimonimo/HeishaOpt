@@ -27,11 +27,14 @@
   // dictionary per language (frontend/i18n/<lang>.json: {English: translation}) is looked up wherever text is shown:
   // T() in h(), sv(), md() and L(). A text without a translation stays English.
   const LANGS = { en: 'English', nl: 'Nederlands', de: 'Deutsch' };
+  // the currency: Home Assistant's own (panel_data currency, ha/currency.py); the texts and units are written with €
+  const CUR = { sign: '€', sub: 'ct' };
+  const CU = (s) => typeof s === 'string' && CUR.sign !== '€' ? s.split('€').join(CUR.sign) : s;
   const I18N = { lang: 'en', d: null };
   const T = (s) => {
-    if (!I18N.d || typeof s !== 'string' || !s) return s;
+    if (!I18N.d || typeof s !== 'string' || !s) return CU(s);
     const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(s), t = I18N.d[m[2]];
-    return t == null || t === '' ? s : m[1] + t + m[3];
+    return CU(t == null || t === '' ? s : m[1] + t + m[3]);
   };
   const L = (t, p) => typeof t === 'function' ? L(p ? t(p) : '') : typeof t === 'string' ? T(t).split('{src}').join(T(SRC.name)) : t;
   // the integration's status messages (sensor.wpo_health's state and *reduced*, the plan status: coordinator.py,
@@ -157,7 +160,7 @@
   // the all-in price per kWh now and how it is built (ha/panel.price_now_info), to check against the bill (issue #10)
   function priceNowText(b) {
     if (!b) return md('**All-in price now**: not known (no price for this hour yet).');
-    const e = (v) => fx(v, 4) + ' €/kWh';
+    const e = (v) => fx(v, 4) + CU(' €/kWh');
     if (b.incl) return md(T('**All-in price now: ') + e(b.all_in) + T('**: the price ') + b.base_from + T(', with tax and VAT already included (*Price already includes tax and VAT* on).'));
     return md(T('**All-in price now: ') + e(b.all_in) + T('** = (price') + ' ' + e(b.base) + ' ' + b.base_from + T(' + markup ') + e(b.markup) + T(' + energy tax ') + e(b.energy_tax)
       + T(') × (1 + VAT ') + fx(b.vat_pct, 1) + ' %) = ' + e(b.ex_vat) + T(' + VAT ') + e(b.vat) + T('. Compare it with the price per kWh on your bill: a wrong markup, tax or VAT shows here.'));
@@ -190,8 +193,8 @@
 
   // units: what a value is shown in, and how readings in other units convert
   const UNIT_DEC = { 'kW': 2, '°C': 1, 'K': 2, 'Hz': 0, '€/kWh': 3, '€/h': 3, '€': 2, 'l/min': 1, '%': 0, 'W/m²': 0, 'km/h': 0, 'COP': 2, 'kWh': 1 };
-  const fmtU = (v, u) => v == null ? '–' : fx(v, UNIT_DEC[u] ?? 2) + (u === 'COP' ? '' : ' ' + u);
-  const fmtAxis = (v, u, d) => u === '€/kWh' ? (d == null ? Math.round(v * 100) : fx(v * 100, Math.max(0, d - 2))) + ' ct' : u === '€/h' ? fx(v, Math.max(2, d || 0))
+  const fmtU = (v, u) => v == null ? '–' : fx(v, UNIT_DEC[u] ?? 2) + (u === 'COP' ? '' : ' ' + CU(u));
+  const fmtAxis = (v, u, d) => u === '€/kWh' ? (d == null ? Math.round(v * 100) : fx(v * 100, Math.max(0, d - 2))) + ' ' + CUR.sub : u === '€/h' ? fx(v, Math.max(2, d || 0))
     : d != null ? fx(v, d) : (Math.abs(v) < 10 && v % 1 ? fx(v, 1) : fx(v, 0));
   // decimals the tick step needs (a 0.5 step on 20-23 °C: 20.5, not 21 twice; 0.25: 20.25), at most 3
   const tickDec = (vals) => {
@@ -202,7 +205,7 @@
   function convFactor(unit, q) {
     const u = (unit || '').trim();
     if (q === 'kW') return u === 'W' ? 0.001 : u === 'MW' ? 1000 : 1;
-    if (q === '€/kWh') return /MWh/i.test(u) ? 0.001 : /^(ct|c|cent)/i.test(u) ? 0.01 : 1;
+    if (q === '€/kWh') return /MWh/i.test(u) ? 0.001 : /^(ct|c|cent)/i.test(u) || /^(p|pence|gbx)\//i.test(u) ? 0.01 : 1;
     if (q === 'km/h') return { 'm/s': 3.6, mph: 1.609344, kn: 1.852, 'ft/s': 1.09728 }[u] || 1;
     return 1;
   }
@@ -484,7 +487,7 @@
       }).filter(Boolean);
       const axes = [{ stroke: th.text, grid: { stroke: th.grid, width: 1 }, ticks: { stroke: th.grid, width: 1, size: 4 }, size: 34, font: '11px ' + th.font, values: timeVals }]
         .concat(units.map((un, i) => ({ scale: un, side: i ? 1 : 3, stroke: th.text, size: 46, font: '11px ' + th.font, grid: { show: i === 0, stroke: th.grid, width: 1 },
-          ticks: { show: false }, values: (u, vals) => axisVals(vals, un), label: units.length > 1 ? un : undefined, labelSize: 14, labelFont: '11px ' + th.font })));
+          ticks: { show: false }, values: (u, vals) => axisVals(vals, un), label: units.length > 1 ? CU(un) : undefined, labelSize: 14, labelFont: '11px ' + th.font })));
       const scales = { x: { time: true } };
       for (const un of units) scales[un] = { range: (u, mn, mx) => rangeFor(un, mn, mx) };
       const self = this;
@@ -567,7 +570,7 @@
       if (this.spec.derived === 'cop_cost') {
         const q = c.get('heat_m')[i], e = c.get('elec_m')[i], pr = c.get('price_m')[i];
         if (q != null && e > 0.05) bits.push('COP ' + fx(q / e, 1));
-        if (e != null && pr != null) bits.push('cost ' + fx(e * pr, 3) + ' €/h');
+        if (e != null && pr != null) bits.push('cost ' + fx(e * pr, 3) + CU(' €/h'));
         const row = c.planAt(c.grid[i]);
         if (row) { if (row.cop) bits.push(T('plan COP ') + fx(row.cop, 1)); if (row.hz) bits.push('plan ' + fx(row.hz, 0) + ' Hz'); if (row.hz_max) bits.push('max ' + fx(row.hz_max, 0) + ' Hz');
           bits.push('plan: ' + (row.mode === 'low' ? T('minimum load') : row.q_set > 0 ? 'heating' : 'off') + (row.price_est ? T(', price forecast') : '')); }
@@ -629,7 +632,7 @@
       const axes = [{ stroke: th.text, grid: { stroke: th.grid, width: 1 }, ticks: { show: false }, font: '11px ' + th.font, size: 36, label: L(r.xAxis), labelSize: 16, labelFont: '11px ' + th.font,
         values: r.xValues || (r.time ? timeVals : undefined) }]
         .concat(units.map((un, i) => ({ scale: un, side: i ? 1 : 3, stroke: th.text, size: 46, font: '11px ' + th.font, grid: { show: i === 0, stroke: th.grid, width: 1 }, ticks: { show: false },
-          label: (r.axisLabels || {})[un] || un, labelSize: 14, labelFont: '11px ' + th.font, values: (r.axisValues || {})[un] || ((u, vals) => axisVals(vals, un)) })));
+          label: (r.axisLabels || {})[un] || CU(un), labelSize: 14, labelFont: '11px ' + th.font, values: (r.axisValues || {})[un] || ((u, vals) => axisVals(vals, un)) })));
       const scales = Object.assign({ x: { time: !!r.time, range: r.xRange ? () => r.xRange : undefined } }, r.scales || {});
       const opts = { width: Math.max(280, this.el.clientWidth || 600), height: this.spec.h || 220, series, axes, scales, padding: [8, 4, 0, 4],
         bands: (r.bands || []).map(([a, b, c, al]) => ({ series: [a + 1, b + 1], fill: alpha(c, al) })),
@@ -929,6 +932,7 @@
     async fetchPanelData() {
       try { this.ws = Object.assign({ sources: {}, entities: {}, attributes: {}, notices: [] }, await this._hass.callWS({ type: 'wp_optimizer/panel_data' })); }
       catch (e) { this.ws.error = String(e && e.message || e); }
+      if (this.ws.currency && this.ws.currency.sign) { CUR.sign = this.ws.currency.sign; CUR.sub = this.ws.currency.sub || CUR.sub; }
       this.setAir();
       this._planAt = this.attr('plan_heat').generated_at; this._fitAt = this.attr('fit_status').fitted_at;
       setSrc(this.srcKind());
@@ -1325,7 +1329,7 @@
             if (!m) {
               if (v === undefined || v === null) return null;
               const txt = v === true ? 'on' : v === false ? 'off' : String(v);
-              return h('div', { class: 'srow' }, h('span', { class: 'sname' }, L(r.name), r.tip ? self.tip(r.tip) : null), h('span', { class: 'ro' }, txt), h('span', { class: 'unit' }, r.unit || ''));
+              return h('div', { class: 'srow' }, h('span', { class: 'sname' }, L(r.name), r.tip ? self.tip(r.tip) : null), h('span', { class: 'ro' }, txt), h('span', { class: 'unit' }, CU(r.unit || '')));
             }
             return h('div', { class: 'srow' }, h('span', { class: 'sname', title: m.place === 'learned' ? T('Set at once; the next fit replaces it (with Apply a fit automatically on)') : T('Saving reloads HeishaOpt (a few seconds)') }, L(r.name), r.tip ? self.tip(r.tip) : null),
               self.optCtl(r.key, m, v), h('span', { class: 'unit' }, r.unit || m.unit || ''));
@@ -1555,18 +1559,18 @@
     pg.append(p.chartCard('price', { note: 'Grey: measured. Blue: the plan; dashed: a price forecast from [stroomvoorspeller.nl](https://stroomvoorspeller.nl), until the real prices are published. Green background: the cheapest third of the plan\'s hours, red: the dearest third. Shaded: when it ran (grey) and when the plan runs it (blue; orange at minimum load).' }));
     pg.append(p.chartCard('cost', { note: 'Grey: the measured electricity × the all-in price. Blue: the plan.' }));
     pg.append(h('div', { class: 'card' }, h('h2', {}, 'Costs & savings'), p.tiles([
-      { label: 'Plan cost per day', icon: 'mdi:cash', value: () => '€ ' + fx(p.sv(p.E('plan_cost')), 2), eid: () => p.E('plan_cost') },
-      { label: 'Thermostat (plan comparison), per day', icon: 'mdi:thermostat', value: () => '€ ' + fx(p.attr('plan_cost').baseline_cost, 2), eid: () => p.E('plan_cost') },
-      { label: 'Plan saving per day (expected)', icon: 'mdi:piggy-bank-outline', value: () => '€ ' + fx(p.sv(p.E('plan_saving')), 2), eid: () => p.E('plan_saving') },
+      { label: 'Plan cost per day', icon: 'mdi:cash', value: () => CU('€ ') + fx(p.sv(p.E('plan_cost')), 2), eid: () => p.E('plan_cost') },
+      { label: 'Thermostat (plan comparison), per day', icon: 'mdi:thermostat', value: () => CU('€ ') + fx(p.attr('plan_cost').baseline_cost, 2), eid: () => p.E('plan_cost') },
+      { label: 'Plan saving per day (expected)', icon: 'mdi:piggy-bank-outline', value: () => CU('€ ') + fx(p.sv(p.E('plan_saving')), 2), eid: () => p.E('plan_saving') },
       { label: () => p.tariffKind() === 'fixed' ? T('kWh saved (measured), last 30 days') : T('Measured saving, last 30 days'), icon: 'mdi:piggy-bank', value: () => measuredSaving(p, 30) },
       { label: () => p.tariffKind() === 'fixed' ? T('kWh saved (measured), all days') : T('Measured saving, all days'), icon: 'mdi:sigma', value: () => measuredSaving(p, 9999) },
-      { label: '1 °C cooler saves per day', icon: 'mdi:thermometer-minus', value: () => '€ ' + fx(p.sv(p.E('saving_k_day')), 2), eid: () => p.E('saving_k_day') },
+      { label: '1 °C cooler saves per day', icon: 'mdi:thermometer-minus', value: () => CU('€ ') + fx(p.sv(p.E('saving_k_day')), 2), eid: () => p.E('saving_k_day') },
       { label: 'Electricity per day (plan)', icon: 'mdi:lightning-bolt', value: () => fx(p.attr('plan_cost').electricity_kwh, 1) + ' kWh', eid: () => p.E('plan_cost') },
       { label: 'Heat per day (plan)', icon: 'mdi:fire', value: () => fx(p.attr('plan_cost').heat_kwh, 1) + ' kWh', eid: () => p.E('plan_cost') },
       // the planned Tank runs (ADR-0012), only when the plan holds the tank: in the plan cost, and the heat pump's own
       // reheat in the thermostat comparison
       { label: 'Hot water per day (plan)', icon: 'mdi:water-boiler', when: () => p.attr('plan_cost').tank_cost != null, eid: () => p.E('plan_cost'),
-        value: () => { const a = p.attr('plan_cost'); return '€ ' + fx(a.tank_cost, 2) + ' · ' + fx(a.tank_electricity_kwh, 1) + ' kWh'; },
+        value: () => { const a = p.attr('plan_cost'); return CU('€ ') + fx(a.tank_cost, 2) + ' · ' + fx(a.tank_electricity_kwh, 1) + ' kWh'; },
         tip: () => { const a = p.attr('plan_cost'); return md(T('The planned Tank runs (') + (a.tank_runs || 0) + T(' in the plan): their electricity, included in the plan cost. The thermostat comparison includes the heat pump\'s own reheat (a run whenever the tank falls the reheat delta below the Normal tank target): € ') + fx(a.tank_baseline_cost, 2) + T(' per day.')); } },
     ])));
     const per = h('div', { class: 'chips' }), sel = LS.get('costPer', 'day');
@@ -1891,7 +1895,7 @@ function freqStatus(s) {
     if (b.state === 'on') s += (I18N.lang === 'de' ? src : src.toLowerCase()) + T(' heat is planned for this interval') + (a.water_temperature != null ? T(', water ') + a.water_temperature + ' °C' : '') + (a.heat_kw != null ? ', ' + a.heat_kw + ' kW' : '') + (a.next_change ? T(', until ') + tf(isoS(a.next_change), 'hm') : '') + '.';
     else if (b.state === 'off') s += T('no') + ' ' + (I18N.lang === 'de' ? src : src.toLowerCase()) + T(' heat is planned for this interval') + ((p.st(p.Ed('hybrid_available', 'switch')) || {}).state === 'off' ? T(' (the source is marked not available now)') : '') + (a.next_change ? T('; next planned at') + ' ' + tf(isoS(a.next_change), 'hm') : T('; none in the rest of the plan')) + '.';
     else s += T('no current recommendation: ') + (a.reason || T('no valid plan yet (check the plan and fit status)')) + '.';
-    s += T('\n**Planned per day:** heat pump €') + fx(pc.electricity_cost, 2) + ' + ' + (I18N.lang === 'de' ? src : src.toLowerCase()) + ' €' + fx(pc.gas_cost, 2) + (SRC.fuel ? ' (' + fx(pc.gas_m3 || 0, 2) + ' ' + SRC.fuel + ')' : '') + ' = €' + fx(p.sv(p.E('plan_cost')), 2);
+    s += T('\n**Planned per day:** heat pump €') + fx(pc.electricity_cost, 2) + ' + ' + (I18N.lang === 'de' ? src : src.toLowerCase()) + CU(' €') + fx(pc.gas_cost, 2) + (SRC.fuel ? ' (' + fx(pc.gas_m3 || 0, 2) + ' ' + SRC.fuel + ')' : '') + ' = €' + fx(p.sv(p.E('plan_cost')), 2);
     return md(s);
   }
   function freqText(p) {
@@ -2216,7 +2220,7 @@ function freqStatus(s) {
     const ds = ((p.ws.saving || {}).days || []), cut = tf(nowS() - n * D, 'ymd'), sel = ds.filter((d) => d.date >= cut);
     const ok = sel.filter((d) => d.status !== 'missing'), miss = sel.length - ok.length;
     if (!ok.length) return p.ws.saving ? (p.ws.saving.message || T('no days yet')) : '–';
-    const eur = '€ ' + fx(ok.reduce((s, d) => s + (d.saving || 0), 0), 2), ks = ok.map(savingKwh).filter((v) => v != null);
+    const eur = CU('€ ') + fx(ok.reduce((s, d) => s + (d.saving || 0), 0), 2), ks = ok.map(savingKwh).filter((v) => v != null);
     const kwh = ks.length ? fx(ks.reduce((s, v) => s + v, 0), 1) + ' kWh' : null;
     const main = p.tariffKind() === 'fixed' && kwh ? kwh + ' (' + eur + ')' : eur + (kwh ? ' · ' + kwh : '');
     return main + ' (' + ok.length + ' d' + (miss ? ', ' + miss + T(' not compared') : '') + ')';
@@ -2266,13 +2270,13 @@ function freqStatus(s) {
     }
     const hasSv = A.some((a) => a.nOk || (a.miss && a.miss.length));
     return { time: true, x, xLabel: per, xFmt, units: hasSv ? ['€', '€ total'] : ['€'], scales: { '€': { range: (u, a, b) => [Math.min(0, a), b * 1.1 || 1] }, '€ total': { range: (u, a, b) => [Math.min(0, a), Math.max(0, b) * 1.1 || 1] } },
-      series: [{ label: 'Electricity cost', unit: '€', color: p.theme.meas, bars: sz, area: 0.85, width: 0, values: A.map((a) => a.el > 0 ? a.cost : null), fmt: (v) => '€ ' + fx(v, 2) },
-        { label: 'Plan cost (expected)', unit: '€', color: PAL.plan, width: 2, values: A.map((a) => { const m = mean(a.pc); return m == null ? null : m * nd(); }), fmt: (v) => '€ ' + fx(v, 2), spanGaps: true },
+      series: [{ label: 'Electricity cost', unit: '€', color: p.theme.meas, bars: sz, area: 0.85, width: 0, values: A.map((a) => a.el > 0 ? a.cost : null), fmt: (v) => CU('€ ') + fx(v, 2) },
+        { label: 'Plan cost (expected)', unit: '€', color: PAL.plan, width: 2, values: A.map((a) => { const m = mean(a.pc); return m == null ? null : m * nd(); }), fmt: (v) => CU('€ ') + fx(v, 2), spanGaps: true },
         { label: 'Measured saving vs plain thermostat', unit: '€', color: PAL.wanted, bars: sz * 0.45, area: 0.9, width: 0, values: A.map((a) => a.nOk ? a.sv : null),
-          fmt: (v, i) => '€ ' + fx(v, 2) + (A[i] && A[i].svk != null ? ', ' + fx(A[i].svk, 1) + ' kWh' : '') + (A[i] && A[i].miss && A[i].miss.length ? ' (' + A[i].nOk + ' day' + (A[i].nOk === 1 ? '' : 's') + ' compared, ' + A[i].miss.length + ' not)' : '') },
+          fmt: (v, i) => CU('€ ') + fx(v, 2) + (A[i] && A[i].svk != null ? ', ' + fx(A[i].svk, 1) + ' kWh' : '') + (A[i] && A[i].miss && A[i].miss.length ? ' (' + A[i].nOk + ' day' + (A[i].nOk === 1 ? '' : 's') + ' compared, ' + A[i].miss.length + ' not)' : '') },
         { label: 'Not compared (data missing)', unit: '€', color: PAL.cap, points: true, size: 3.5, values: A.map((a) => a.miss && a.miss.length ? 0 : null),
           fmt: (v, i) => (A[i].miss || []).join('; ') || '–' },
-        { label: 'Measured saving, cumulative', unit: '€ total', color: PAL.wanted, width: 2, spanGaps: true, values: (() => { let c = 0, any = false; return A.map((a) => { if (a.nOk) { c += a.sv; any = true; } return any ? c : null; }); })(), fmt: (v) => '€ ' + fx(v, 2) }] };
+        { label: 'Measured saving, cumulative', unit: '€ total', color: PAL.wanted, width: 2, spanGaps: true, values: (() => { let c = 0, any = false; return A.map((a) => { if (a.nOk) { c += a.sv; any = true; } return any ? c : null; }); })(), fmt: (v) => CU('€ ') + fx(v, 2) }] };
   }
 
   // ------------------------------------------------------------------ the Energy flows card (Now & plan, at the top)

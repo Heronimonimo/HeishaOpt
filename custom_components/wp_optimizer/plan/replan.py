@@ -14,6 +14,8 @@ from homeassistant.util import dt as dt_util
 from ..heatpump import power_limit_schedule
 from . import price_forecast
 from . import tariff
+from ..ha import currency as CUR
+from ..ha.price_source import price_attributes
 from ..config import CFG
 from ..const import PERIODS, SRC_FREQ, SRC_HEAT, SRC_PRICE, SRC_ROOM
 from .inputs import build_steps, fill_irr_slow, parse_prices
@@ -107,13 +109,13 @@ class Planner(Part):
             self._price_note = ", fixed tariff" if tariff.kind(self.settings) == "fixed" else ", tariff with two rates"
         else:
             pst = hass.states.get(src[SRC_PRICE]) if src.get(SRC_PRICE) else None
-            prices = parse_prices(dict(pst.attributes) if pst else {}, tz, now)
+            prices = parse_prices(price_attributes(hass, pst), tz, now)
             if not prices:
                 self.coord.plan_message = (f"no price list found in the attributes of {src[SRC_PRICE]}" if src.get(SRC_PRICE)
                                      else "no price sensor (dynamic tariff): set one, or a fixed or two-rate tariff")
                 return
             self._new_prices(prices)
-        if self.settings.get("price_forecast") and tariff.is_dynamic(self.settings):
+        if self.settings.get("price_forecast") and tariff.is_dynamic(self.settings) and CUR.code(self.hass) == "EUR":   # NL spot prices in €
             pfc = await self.coord.forecast._price_forecast()
             if pfc:
                 st = self.settings                 # the forecast is spot without taxes: to the known prices' basis

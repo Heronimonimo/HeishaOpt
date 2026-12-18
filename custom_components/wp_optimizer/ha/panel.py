@@ -21,6 +21,7 @@ import os
 
 from ..const import DOMAIN, NAME
 from .model_report import model_report
+from . import currency as CUR
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -295,6 +296,7 @@ def panel_data(hass, entry) -> dict:
             "tank": tank,
             # hot water on this heat pump: HeishaMon's DHW installed (True, False, None: unknown); False hides it all
             "hot_water": hot_water,
+            "currency": CUR.info(hass),
             # the electricity sensor against the compressor (heatpump/elec_check.py): {running_min, zero_min, share, flagged}
             "elec_check": elec,
             # banners at the top ({id, level, text, icon}): the first days' notice (first_days_notice)
@@ -312,12 +314,13 @@ def price_now_info(coord, now: float | None = None) -> dict | None:
     from ..const import SRC_PRICE
     from ..plan import tariff
     from ..plan.inputs import parse_prices, price_at, price_breakdown
+    from .price_source import price_attributes
     st, now = coord.settings, (_t.time() if now is None else now)
     tz = dt_util.get_default_time_zone()
     if tariff.is_dynamic(st):
         eid = (coord.sources or {}).get(SRC_PRICE)
         pst = coord.hass.states.get(eid) if eid else None
-        prices = parse_prices(dict(pst.attributes), tz, dt_util.now()) if pst else []
+        prices = parse_prices(price_attributes(coord.hass, pst), tz, dt_util.now()) if pst else []
         return price_breakdown(price_at(prices, now), f"from {eid}" if eid else "no price sensor", st)
     hol = getattr(coord.planner, "_holiday", None)
     label = "fixed tariff setting" if tariff.kind(st) == "fixed" else "two-rate tariff setting"
