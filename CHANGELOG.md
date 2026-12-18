@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Fixed
+
+- **Frequency report: hot-water hours could count as heating.** Hours were left out by the hot-water heat power only; without its history a hot-water run, which goes to the unit's top frequency in any weather, looked like a heating maximum (#20). The 3-way valve and the tank temperature now leave them out too, and the report says how hot water was filtered (`tank`, `hot_water`: by which signals, how many hours left out, how many none of them covered). The panel says so before you share when hours could not be checked.
+
 ## [2026.12.0b15] - 2026-12-18
 
 Zonneplan's current electricity tariff sensor works now, the panel no longer jumps on iPhone, and HeishaOpt recognises one more split K 7 kW variant by itself.

@@ -1742,7 +1742,10 @@ function copyText(p, text, ok, fail) {
   else fallback();
 }
 function freqStatus(s) {
-    if (!s || s.url) return null;
+    if (!s) return null;
+    // ready to share, but hours in which hot water could not be told apart from heating (#20): a hot-water run goes to the
+    // top frequency in any weather and would look like a heating maximum
+    if (s.url) return s.hot_water_unfiltered ? s.hot_water_unfiltered + T(' of the running hours could not be checked for hot water (no history of the hot-water heat, 3-way valve or tank temperature). With a tank, add the hot-water heat or tank temperature from HeishaMon in the settings first if you can; the report says how many hours it concerns.') : null;
     if (s.missing && s.missing.length) return T('Needs the compressor frequency and the heat pump\'s own outdoor temperature sensors (HeishaMon) in the settings.');
     if (!s.ready) return T('Reading your history…');
     if (s.error) return T('Could not read the history: ') + s.error;

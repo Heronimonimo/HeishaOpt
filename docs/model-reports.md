@@ -46,6 +46,8 @@ hp_model_setting: "MDC05H3E5"                  # only when a Model was chosen by
 heishaopt_version: "2026.12.1"
 period: ["2022-10-03", "2026-12-15"]           # first and last hour used
 running_hours: 412
+tank: true                                     # HeishaMon's DHW installed (TOP100), when known
+hot_water: {by: ["heat_power", "tank_temp"], left_out_hours: 230, unfiltered_hours: 0}   # how hot-water hours were left out
 bins:                                          # per 1 °C of the unit's own outdoor reading:
   - [-7, 55, 31, 66.5, 3, 21]                  # [outdoor_c, hours, min_hz, max_hz, near_min_hours, near_max_hours]
 ```
