@@ -522,6 +522,15 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   [...fdb.querySelectorAll('button')].find((b) => b.textContent === 'Hide').click(); await sleep(50);
   check(!root.querySelector('.notice-first_days') && JSON.parse(w.localStorage.getItem('heishaopt.noticeHide.first_days')) > Date.now(), 'first days: Hide keeps it away in this browser');
   w.localStorage.removeItem('heishaopt.noticeHide.first_days'); p.ws.notices = []; p.renderBanners();
+  // the electricity sensor at 0 W while the compressor runs (heatpump/elec_check.py): a warning with the way out
+  p.ws.elec_check = { running_min: 95, zero_min: 90, share: 0.95, flagged: true }; p.renderBanners(); await sleep(50);
+  check(/reads 0 W while the compressor runs/.test(root.textContent) && /90 of 95 running minutes/.test(root.textContent) && /Reconfigure/.test(root.textContent), 'electricity at 0 W: the warning banner');
+  p.ws.elec_check = { running_min: 95, zero_min: 0, share: 0, flagged: false }; p.renderBanners(); await sleep(50);
+  check(!/reads 0 W while the compressor runs/.test(root.textContent), 'electricity measured: no warning');
+  // no hot water on this heat pump (HeishaMon's DHW installed off, panel_data hot_water false): its series are hidden
+  const hwS = w.HeishaOptPanel.SERIES.hw_m;
+  p.ws.hot_water = false; check(!p.seriesAvailable(hwS), 'DHW installed off: no hot water series');
+  p.ws.hot_water = null; check(hwS.when(p) === true, 'DHW installed unknown: hot water stays');
   // mode on for a Steerable Model not yet tried on a user's unit (support.untested): asked first; refused, nothing selected
   let asked = 0; w.confirm = () => { asked++; return false; };
   p.ws.support = { state: 'steerable', model: 'WDG07LE5', untested: true };

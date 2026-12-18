@@ -173,6 +173,7 @@ class LiveControl(Part):
         self.coord.room_filter.sample(now, room_heat, real)
         elec = self._kw(SRC_ELEC)
         self.elec_now = elec
+        self.coord.elec_check.sample(now, running and not dfr, elec)   # 0 W while running: the panel's banner
         self.coord.unit_map.unit_map_track(now, running, self.elec_now, self.heat_power)   # the unit map against the measurements (heatpump/unit_live.py)
         self.cop_now = self._cop(now, total, elec)
         if self._was_defrost and not dfr:

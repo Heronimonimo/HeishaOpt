@@ -317,7 +317,7 @@
   S('other_m', { label: 'Other heat sources, total', unit: 'kW', q: 'heat', color: PAL.other[0], width: 1, hidden: true, when: (p) => OTHER(p).length > 0, src: { hist: 'E:other_heat' } });
   S('other_p', { label: 'Other heat sources (the heat now, fading out)', unit: 'kW', q: 'heat', kind: 'p', color: PAL.other[0], dash: [3, 3], area: 0.2, when: (p) => OTHER(p).length > 0, src: { plan: (r) => r.q_other || 0 } });
   S('heat_all_m', { label: 'Heat power (house + hot water)', unit: 'kW', q: 'heatall', src: { hist: 'E:heat_power' } });
-  S('hw_m', { label: 'Hot water heat power', unit: 'kW', q: 'hw', color: PAL.hw, area: 0.3, src: { hist: 'E:hot_water_heat_power' } });
+  S('hw_m', { label: 'Hot water heat power', unit: 'kW', q: 'hw', color: PAL.hw, area: 0.3, when: HW, src: { hist: 'E:hot_water_heat_power' } });
   S('heat_max_p', { label: 'Max heat (weather and capacity)', unit: 'kW', q: 'heatlim', kind: 'l', dash: [6, 4], src: { plan: (r) => r.q_max_cond != null ? r.q_max_cond : r.q_max } });
   S('heat_cap_l', { label: 'Live cap (the lower limit in force)', unit: 'kW', q: 'heatlim', kind: 'l', color: PAL.cap, dash: [4, 3], src: { ahist: 'E:power_limit_hz', a: 'heat_kw' } });
   S('heat_plim_p', { label: 'Max heat under the plan power limit', unit: 'kW', q: 'heatlim', kind: 'l', color: PAL.plimit, dash: [6, 4], src: { plan: (r) => r.q_limit } });
@@ -335,6 +335,8 @@
   // the hot-water tank (ADR-0012), only with a tank (panel_data "tank"): the planned Tank runs (a band: their
   // electricity) and the planned tank temperature; shown only, nothing starts the runs yet
   const TANK = (p) => !!p.ws.tank;
+  // hot water on this heat pump: hidden everywhere when HeishaMon's DHW installed (TOP100) says no (panel_data hot_water)
+  const HW = (p) => p.ws.hot_water !== false;
   S('elec_tank_p', { label: 'Electricity, Tank run', unit: 'kW', q: 'elec', kind: 'p', color: PAL.hw, area: 0.9, width: 0, when: TANK, src: { plan: (r) => r.tank ? r.p_el : 0 } });
   S('tank_m', { label: 'Tank', unit: '°C', q: 'tank', when: TANK, src: { hist: 'S:tank_temp' } });
   S('tank_p', { label: 'Tank', unit: '°C', q: 'tank', kind: 'p', linear: true, when: TANK, src: { plan: (r) => r.tank_temp == null ? null : r.tank_temp, atEnd: true } });
@@ -390,6 +392,16 @@
   S('pump_p', { label: 'Pump flow', unit: 'l/min', q: 'pump', kind: 'p', src: { plan: (r) => r.pump_lpm } });
 
   // the series selector: quantities (measured and plan together) by kind
+  // a graph's legend without the cursor on it: the values now (a time graph: the last point at or before now), else
+  // the last point (the newest bar), so the values read without hovering (Tweakers 18 Dec 2026)
+  function legendIdle(u) {
+    if (!u || !u.cursor || (u.cursor.left != null && u.cursor.left >= 0 && u.cursor.idx != null)) return;   // the cursor is on it
+    const xs = u.data && u.data[0]; if (!xs || !xs.length) return;
+    let i = xs.length - 1;
+    if (u.scales.x && u.scales.x.time) { const n = Date.now() / 1000; while (i > 0 && xs[i] > n) i--; }
+    if (u.legend && u.legend.idx === i) return;
+    u.setLegend({ idx: i }, false);
+  }
   const QUANT = [
     ['Heat & power', [['heat', 'House heat', ['heat_m', 'heat_p']], ['hw', 'Hot water heat', ['hw_m']], ['heatall', 'Heat power (all)', ['heat_all_m']],
       ['elec', 'Electricity', ['elec_m', 'elec_p']], ['heatlim', 'Heat limits', ['heat_max_p', 'heat_cap_l', 'heat_plim_p']], ['other', 'Other heat sources', ['other_1', 'other_2', 'other_3', 'other_m', 'other_p']], ['plimit', 'Power limits', ['plimit_now', 'plimit_plan', 'plimit_step', 'elec_max_p', 'elec_plim_p']]]],
@@ -488,8 +500,9 @@
           setScale: [(u, k) => { if (k === 'x' && !p.syncing) p.view.set(u.scales.x.min, u.scales.x.max, self); }],
           drawClear: [(u) => self.drawUnder(u)],
           draw: [(u) => self.drawOver(u)],
-          setCursor: [(u) => { self.showDerived(u); p.hoverTime(u.cursor.idx == null || u.cursor.left == null || u.cursor.left < 0 ? null : u.posToVal(u.cursor.left, 'x')); }],
-          ready: [(u) => self.bindGestures(u)],
+          setCursor: [(u) => { legendIdle(u); self.showDerived(u); p.hoverTime(u.cursor.idx == null || u.cursor.left == null || u.cursor.left < 0 ? null : u.posToVal(u.cursor.left, 'x')); }],
+          ready: [(u) => { self.bindGestures(u); legendIdle(u); }],
+          setData: [(u) => legendIdle(u)],
         },
       };
       this.el.innerHTML = '';
@@ -622,7 +635,7 @@
         bands: (r.bands || []).map(([a, b, c, al]) => ({ series: [a + 1, b + 1], fill: alpha(c, al) })),
         tzDate: r.time ? (ts) => TZ ? uPlot.tzDate(new Date(ts * 1e3), TZ) : new Date(ts * 1e3) : undefined,
         legend: { live: true }, cursor: { points: { size: 6 }, drag: { x: !!r.time, y: false } },
-        hooks: { drawClear: [(u) => r.under && r.under(u, th)], draw: [(u) => self.drawPoints(u)] } };
+        hooks: { drawClear: [(u) => r.under && r.under(u, th)], draw: [(u) => self.drawPoints(u)], setCursor: [legendIdle], ready: [legendIdle], setData: [legendIdle] } };
       this.u = new uPlot(opts, [r.x].concat(r.series.map((s) => s.values)), this.el); if (r.time) this.u.root.classList.add('notime');
       if (r.note) this.el.append(h('div', { class: 'derived', html: md(r.note) }));
     }
@@ -1187,6 +1200,10 @@
         if (active) out.push(['error', T('**Heat pump error ') + (a.code || er.state) + '**' + (a.meaning ? ': ' + a.meaning : '') + (first ? T(' · first seen ') + tf(first, 'dmhm') + ' (' + ago(first) + ')' : '') + (last ? T(', last seen ') + ago(last) : '') + (a.reported && a.reported !== a.code ? T(' · HeishaMon now reports ') + a.reported : '') + (a.source ? T('. *Source: ') + a.source + '*' : ''), 'mdi:alert-circle']);
       }
       const hl = this.st(this.E('health'));
+      // the electricity sensor at 0 W while the compressor runs (heatpump/elec_check.py): e.g. HeishaMon's own estimate
+      const ec = this.ws.elec_check;
+      if (ec && ec.flagged) out.push(['warning', T('**Your electricity sensor reads 0 W while the compressor runs**') + ' (' + ec.zero_min + T(' of ') + ec.running_min + T(' running minutes in the last 6 hours). ')
+        + T('HeishaMon\'s own consumption (Heat Power Consumed) is Panasonic\'s estimate in 200 W steps and reads 0 W at low load, so the COP, the costs and the Model report come out wrong. Choose an S0 or kWh meter as the electricity sensor: Settings → Devices & services → HeishaOpt → Reconfigure.'), 'mdi:flash-alert']);
       if (hl && hl.state !== 'ok') out.push(['warning', T('Sensor health: ') + healthT(hl.state) + ((hl.attributes.reduced || []).length ? ' — ' + hl.attributes.reduced.map(msgT).join('; ') : ''), 'mdi:heart-pulse']);
       const hideNotice = (id) => { LS.set('noticeHide.' + id, Date.now() + 3 * 86400000); this.renderBanners(); };
       const boxes = out.map(([lvl, t, icon, id]) => h('div', { class: 'banner ' + lvl + (id ? ' notice-' + id : '') }, h('ha-icon', { icon: icon || (lvl === 'error' ? 'mdi:alert-circle' : 'mdi:alert') }), h('span', { html: md(t) }),
@@ -1521,7 +1538,7 @@
     pg.append(p.chartCard('pump', { note: 'Grey: measured, corrected for the flow sensor\'s zero. Blue: the flow the pump steering is expected to set (0: heat pump and pump stopped in an off step).' }));
     const now = h('div', { class: 'card' }, h('h2', {}, 'What the heat pump does now'), p.tiles([
       { label: 'Heat power now (house + hot water, corrected)', icon: 'mdi:fire', value: () => fmtU(p.sv(p.E('heat_power')), 'kW'), eid: () => p.E('heat_power') },
-      { label: 'Hot water heat power (corrected)', icon: 'mdi:water-boiler', value: () => fmtU(p.sv(p.E('hot_water_heat_power')), 'kW'), eid: () => p.E('hot_water_heat_power') },
+      { label: 'Hot water heat power (corrected)', icon: 'mdi:water-boiler', when: () => HW(p), value: () => fmtU(p.sv(p.E('hot_water_heat_power')), 'kW'), eid: () => p.E('hot_water_heat_power') },
       { label: 'Planned water temperature (corrected scale)', icon: 'mdi:thermometer-water', value: () => fmtU(p.sv(p.E('plan_flow')), '°C'), eid: () => p.E('plan_flow') },
       { label: () => p.waterLabel('Flow / return now'), icon: 'mdi:waves-arrow-right', value: () => { const c = p.waterCorr() != null, f = p.sv(c ? p.E('corrected_flow_temperature') : p.S('outlet')), r = p.sv(c ? p.E('corrected_return_temperature') : p.S('inlet'));
         return (f == null ? '–' : fx(f, 1)) + ' / ' + fmtU(r, '°C'); }, eid: () => p.waterCorr() != null ? p.E('corrected_flow_temperature') : p.S('outlet') },
@@ -1600,7 +1617,7 @@
           h('button', { class: 'chipbtn', title: 'Save this choice as Custom (this browser)', onclick: () => LS.set('exploreCustom', sel) }, 'Save as Custom'),
           h('button', { class: 'chipbtn', title: 'Copy a link to this choice', onclick: () => copyText(p, location.origin + location.pathname + '#explore=' + sel.join(','), 'Link copied') }, 'Copy link')),
         h('div', { class: 'grp' }, h('span', { class: 'gl' }, 'Show'), [['both', 'Measured + plan'], ['m', 'Measured'], ['p', 'Plan']].map(([k, l]) => h('button', { class: 'chipbtn' + (show === k ? ' on' : ''), onclick: () => { show = k; apply(); } }, l))),
-        ...QUANT.map(([g, qs]) => h('div', { class: 'grp' }, h('span', { class: 'gl' }, g), qs.filter(([id]) => id !== 'tank' || p.ws.tank).map(([id, label]) => {
+        ...QUANT.map(([g, qs]) => h('div', { class: 'grp' }, h('span', { class: 'gl' }, g), qs.filter(([id]) => (id !== 'tank' || p.ws.tank) && (id !== 'hw' || HW(p))).map(([id, label]) => {
           const on = sel.includes(id), unit = QMAP[id].unit, third = !on && u.length >= 2 && !u.includes(unit);
           return h('button', { class: 'chipbtn' + (on ? ' on' : ''), disabled: third, title: third ? T('A third unit (') + unit + T('): remove a graph in ') + u.join(T(' or ')) + T(' first') : unit,
             onclick: () => { sel = on ? sel.filter((x) => x !== id) : sel.concat(id); apply(); } }, L(label));
@@ -1615,6 +1632,7 @@
   // with its explanation (tip) behind an (i); the setup and advanced ones are saved through ha/panel_settings.py
   // the day and night times only matter with a night reduction: at 0 (heating 24/7 alike) they are hidden (Dylantje2,
   // Tweakers 18 Dec 2026); unknown (no entity yet): shown
+  const altOn = (p) => p.setting('use_alt', 'switch') === true;   // the alternative outdoor sensor's rows only with it on
   const nightOn = (p) => { const v = p.setting('night_reduction', 'number'); return v === null || v === undefined || Number(v) !== 0; };
   const COMFORT_ROWS = [{ key: 'target_temp', dom: 'number', name: 'Comfort target', tip: 'The room temperature the plan aims for, the middle of the comfort band.' }, { key: 'soft_band', dom: 'number', name: 'Free band around the target (±)', tip: 'Inside the target ± this the plan is free: it heats more when electricity is cheap and lets the room drift when it is dear.' },
     { key: 'hard_band', dom: 'number', name: 'Hard limits around the target (±)', tip: 'Between the free band and the target ± this the room may go, at a cost that grows smoothly; beyond it the cost is steep.' }, { key: 'night_reduction', dom: 'number', name: 'Night reduction (lower side)', tip: 'At night only the lower side of the band drops by this much, so cheap night hours can still pre-heat.' },
@@ -1622,9 +1640,9 @@
     { key: 'night_transition_min', when: nightOn, dom: 'number', name: 'Day/night transition', tip: 'The drop and the rise happen linearly over this many minutes (0: a step at the start times).' }];
   const POWER_ROWS = [{ key: 'power_limit', dom: 'number', name: 'Power limit now (0: none)', tip: 'Applied at once (0: none). The heat pump changes its frequency in steps about once a minute, so it settles under a new limit within a few minutes.' }, { key: 'power_limit_plan', dom: 'number', name: 'Power limit for the plan (0: none)', tip: 'Takes effect with the next plan, within about 15 minutes (0: none).' }];
   const HYBRID_NOW_ROWS = [{ key: 'hybrid_available', dom: 'switch', name: '{src} available now', tip: 'Off: the plan leaves the {src} off (for an automation, e.g. home or away).' }, { key: 'hybrid_gas_price', dom: 'number', name: 'Fuel price (gas per m³, pellets per kg)', tip: 'The fuel price the plan weighs against electricity.' }];
-  const STEER_ROWS = [{ key: 'control_target', dom: 'switch', name: 'Steer the water target', tip: 'Send the planned water target to the heat pump.' }, { key: 'control_curve', dom: 'switch', name: 'Set the heating curve from the House model after each fit', tip: 'Write the heating curve HeishaOpt computes from the House model to the heat pump after each fit.' },
+  const STEER_ROWS = [{ key: 'control_target', dom: 'switch', name: 'Steer the water target', tip: 'Send the planned water target to the heat pump.' }, { key: 'control_curve', dom: 'switch', name: 'Set the heating curve from the House model after each fit', tip: 'After each fit HeishaOpt writes the heating curve the House model needs to the heat pump. While HeishaOpt steers (zone 1 in direct mode) the heat pump does not use it: it is the fallback. HeishaMon\'s rules, and the heat pump without HeishaOpt, heat by it. Best left on.' },
     { key: 'control_hp_off', dom: 'switch', name: 'Stop the heat pump and its pump in planned off steps', tip: 'Not with a hot-water tank.' }, { key: 'control_pump', dom: 'switch', name: 'Steer the pump duty (needs a pump calibration)', tip: 'Set the pump duty to the flow the plan needs. Needs a pump calibration (What it learned → Calibrate the pump).' },
-    { key: 'control_heater', dom: 'switch', name: 'Steer the Backup heater (free only when the heat pump cannot keep up)', tip: 'The backup heater only when the heat pump cannot keep up, within the power limit.' }];
+    { key: 'control_heater', dom: 'switch', name: 'Steer the Backup heater (free only when the heat pump cannot keep up)', tip: 'On: HeishaOpt keeps the backup heater blocked and frees it only when the heat pump cannot keep up, within the power limit. Off: the heat pump\'s own settings decide, e.g. *Heater on outdoor temp* in HeishaMon (below that outdoor temperature the heat pump may use the heater).' }];
   const PRICE_ROWS = [{ key: 'price_incl', dom: 'switch', name: 'Price already includes tax and VAT', tip: 'On: the price sensor holds the all-in price already; markup, energy tax and VAT are not added.' }, { key: 'markup', dom: 'number', name: 'Supplier markup', tip: 'All-in price per kWh = (price + markup + energy tax) × (1 + VAT).' },
     { key: 'energy_tax', dom: 'number', name: 'Energy tax', tip: 'Per kWh, before VAT.' }, { key: 'vat', dom: 'number', name: 'VAT', tip: 'On the price + markup + energy tax.' }, { key: 'price_forecast', dom: 'switch', name: 'Plan past the last known price with a price forecast (NL)', tip: 'Day-ahead prices come around 13:00; until then the plan continues with the hourly forecast of [stroomvoorspeller.nl](https://stroomvoorspeller.nl), dashed in the graphs.', when: (p) => p.tariffKind() === 'dynamic' }];
   const HYBRID_SETUP_ROWS = [{ key: 'hybrid', dom: 'switch', name: 'Hybrid: a second heat source', tip: 'A second heat source the plan may use: a gas boiler, an electric element, a pellet stove or an airco.' }, { key: 'hybrid_source', dom: 'select', name: 'Kind (gas boiler, electric element, pellet stove, airco)' },
@@ -1634,14 +1652,14 @@
     { key: 'hybrid_gas_kwh_m3', dom: 'number', name: 'kWh per unit (gas 9.77, pellets ~4.8)', tip: 'Gas 9.77 kWh per m³, pellets about 4.8 per kg.' }, { key: 'hybrid_boiler_eff', dom: 'number', name: 'Efficiency', tip: 'Of a fuel source (boiler, pellet stove).' },
     { section: 'Electric (element, airco)' }, { key: 'hybrid_cop_7', dom: 'number', name: 'COP at +7 °C (element 1)', tip: 'Of an electric source: element 1, an airco e.g. 4.' }, { key: 'hybrid_cop_m7', dom: 'number', name: 'COP at −7 °C (element 1)', tip: 'Of an electric source: element 1, an airco e.g. 2.5.' },
     { section: 'In the water circuit (Hybrid boiler, element)' }, { key: 'hybrid_parallel', dom: 'switch', name: 'May run with the heat pump', tip: 'A source in the water circuit may run together with the heat pump (a room source always may).' }, { key: 'hybrid_boiler_flow_max', dom: 'number', name: 'Highest water temperature' }];
-  const OPTIONS_ROWS = [{ section: 'Water limits' }, { key: 'flow_min', dom: 'number', name: 'Lowest flow temperature', tip: 'The plan keeps the flow temperature within the lowest and highest flow temperature.' }, { key: 'flow_max', dom: 'number', name: 'Highest flow temperature', tip: 'Also the water temperature the radiators\' maximum is computed at.' },
+  const OPTIONS_ROWS = [{ section: 'Water limits' }, { key: 'flow_min', dom: 'number', name: 'Lowest flow temperature', tip: 'HeishaOpt sets the water target within the lowest and highest flow temperature. Your own limits: they do not come from the heating curve and HeishaOpt never changes them.' }, { key: 'flow_max', dom: 'number', name: 'Highest flow temperature', tip: 'The hottest water HeishaOpt may ask for; also the temperature the radiators\' maximum output is computed at. Your own limit: not from the heating curve.' },
     { key: 'target_low', dom: 'number', name: 'Lowest water target', tip: 'The lowest water target HeishaOpt sends.' }, { key: 'fallback_target', dom: 'number', name: 'Fallback water target (mode on, no valid plan)', tip: 'Sent once in mode on when there is no valid plan; then it waits.' },
     { section: 'Controller' }, { key: 'min_on', dom: 'number', name: 'Run at least', tip: 'Also enforced live on the heat pump.' }, { key: 'min_off', dom: 'number', name: 'Stay off at least', tip: 'Also enforced live on the heat pump.' },
     { section: 'Pump' }, { key: 'pump_min_flow', dom: 'number', name: 'Minimum flow while running', tip: 'The pump steering never sets less while the heat pump runs.' }, { key: 'pump_dt_k', dom: 'number', name: 'ΔT to aim for without a pump curve', tip: 'Without a pump calibration the pump steering aims for this difference between flow and return.' },
     { key: 'calibrate_pump', dom: 'button', name: 'Calibrate the pump (at the next off block, mode on)', tip: 'Measures the pump curve during the next long enough off block (mode on), so *Steer the pump duty* can aim for a flow.' },
     { section: 'Backup heater' }, { key: 'heater_kw', dom: 'number', name: 'Backup heater power (0: from HeishaMon or the model code)', tip: '0: the capacity set on the heat pump (HeishaMon TOP147), else the Model\'s.' },
-    { section: 'Alternative outdoor sensor' }, { key: 'use_alt', dom: 'switch', name: 'Use the alternative outdoor sensor (see README)', tip: 'An NTC on the heat pump\'s alternative outdoor input reads about 4–5 K low, which unlocks higher frequency steps at a lower COP. At your own risk (README).' }, { key: 'control_alt', dom: 'switch', name: 'Steer the alternative outdoor sensor', tip: 'Let HeishaOpt switch the alternative sensor on and off in mode on; needs the defrost guard on HeishaMon.' },
-    { key: 'alt_offset_k', dom: 'number', name: 'Reading offset at 0 °C', tip: 'The sensor\'s reading = T + offset + slope × T.' }, { key: 'alt_slope', dom: 'number', name: 'Offset slope per K outdoor', tip: 'The sensor\'s reading = T + offset + slope × T.' }];
+    { section: 'Alternative outdoor sensor' }, { key: 'use_alt', dom: 'switch', name: 'Use the alternative outdoor sensor (see README)', tip: 'An NTC on the heat pump\'s alternative outdoor input reads about 4–5 K low, which unlocks higher frequency steps at a lower COP. At your own risk (README).' }, { key: 'control_alt', when: altOn, dom: 'switch', name: 'Steer the alternative outdoor sensor', tip: 'Let HeishaOpt switch the alternative sensor on and off in mode on; needs the defrost guard on HeishaMon.' },
+    { key: 'alt_offset_k', when: altOn, dom: 'number', name: 'Reading offset at 0 °C', tip: 'Learned: how far the alternative sensor reads from the real outdoor temperature at 0 °C (its reading = T + offset + slope × T). Used only with the alternative sensor on.' }, { key: 'alt_slope', when: altOn, dom: 'number', name: 'Offset slope per K outdoor', tip: 'Learned: how the offset changes per degree outdoor (its reading = T + offset + slope × T). Used only with the alternative sensor on.' }];
   // *Plan hot water* (ADR-0012 stage 4; panel_data tank.steer): switched on or off, available or why not, what it does
   // now, runs that did not start today; the L all-in-one's Smart DHW night block when runs at night did not start
   function tankSteerText(p) {
@@ -1668,7 +1686,7 @@
     return el;
   }
   const OPTIONS_ROWS_2 = [{ section: 'Fitting' }, { key: 'fit_days', dom: 'number', name: 'Fit window: the last … heating days', tip: 'The House and Water loop model fits use the last this many heating days.' }, { key: 'fit_auto_apply', dom: 'switch', name: 'Apply a fit automatically', tip: 'Use a new fit at once. Off: press *Use the learned values* (What it learned).' },
-    { key: 'correct_water_temps', dom: 'switch', name: 'Correct the water temperatures for the sensors\' offset (models)', tip: 'In the models and the panel; the steering keeps the heat pump\'s own readings.' }];
+    { key: 'correct_water_temps', dom: 'switch', name: 'Correct the water temperatures for the sensors\' offset (models)', tip: 'The heat pump\'s water sensors read a little off. On: HeishaOpt corrects them in its models (the heat, the COP) and in the panel. The heat pump and the steering keep the heat pump\'s own readings.' }];
   const LEARNED = [['House model', [['heat_loss', 'Heat loss', 'kW/K'], ['heat_loss_wind', 'Extra heat loss per km/h wind', 'kW/K/(km/h)'], ['thermal_mass', 'Thermal mass (room air and furnishings)', 'kWh/K'],
     ['mass_coupling', 'Building-mass coupling', 'kW/K'], ['internal_heat_gain', 'Internal heat gain', 'kW'], ['sun_heat_gain', 'Sun heat gain', 'kW/(W/m²)'], ['sun_heat_gain_slow', 'Delayed sun heat gain (3 h)', 'kW/(W/m²)'],
     ['internal_heat_gain_c1', 'Internal heat gains, daily profile (24 h cos)', 'kW'], ['internal_heat_gain_s1', '… (24 h sin)', 'kW'], ['internal_heat_gain_c2', '… (12 h cos)', 'kW'], ['internal_heat_gain_s2', '… (12 h sin)', 'kW']], 'fit_status'],
@@ -1832,8 +1850,10 @@ function freqStatus(s) {
       if (r !== last) { last = r; pre.textContent = r || ''; sum.textContent = T('HeishaMon rules to paste') + ((p.ws.defrost_guard || {}).marker ? ' (' + p.ws.defrost_guard.marker + ')' : ''); }
       det.classList.toggle('hide', !r);
     } });
-    return h('div', {}, h('div', { style: 'display:flex;align-items:flex-start;gap:4px' }, p.text(() => guardText(p), 'note'),
-      p.tip('The boost can only be switched on while HeishaMon\'s rules hold HeishaOpt\'s defrost guard for this Model and the offset and slope above (checked, read-only, when switching on, after a start and daily). Paste the rules below into HeishaMon\'s web page → Rules.')), det);
+    const gl = h('div', { style: 'display:flex;align-items:flex-start;gap:4px' }, p.text(() => guardText(p), 'note'),
+      p.tip('The boost can only be switched on while HeishaMon\'s rules hold HeishaOpt\'s defrost guard for this Model and the offset and slope above (checked, read-only, when switching on, after a start and daily). Paste the rules below into HeishaMon\'s web page → Rules.'));
+    p.blocks.push({ update: () => gl.classList.toggle('hide', !altOn(p)) });   // the guard only matters for the alternative-sensor boost
+    return h('div', {}, gl, det);
   }
 
   // ------------------------------------------------------------------ texts (from the YAML dashboard's markdown cards)
@@ -2239,7 +2259,7 @@ function freqStatus(s) {
     const sz = per === 'day' ? 0.7 : 0.75;
     if (which === 'energy') {
       return { time: true, x, xLabel: per, xFmt, units: ['kWh', 'COP'], scales: { kWh: { range: (u, a, b) => [0, b * 1.08] }, COP: { range: (u, a, b) => [0, Math.max(6, b)] } },
-        series: [{ label: 'Heat delivered to hot water', unit: 'kWh', color: PAL.hw, bars: sz, area: 0.8, width: 0, values: A.map((a) => a.house + a.hw), fmt: (v) => fx(v, 1) + T(' kWh (with house)') },
+        series: [...(HW(p) ? [{ label: 'Heat delivered to hot water', unit: 'kWh', color: PAL.hw, bars: sz, area: 0.8, width: 0, values: A.map((a) => a.house + a.hw), fmt: (v) => fx(v, 1) + T(' kWh (with house)') }] : []),
           { label: 'Heat delivered to house', unit: 'kWh', color: p.theme.meas, bars: sz, area: 0.85, width: 0, values: A.map((a) => a.house), fmt: (v) => fx(v, 1) + ' kWh' },
           { label: 'Electricity', unit: 'kWh', color: p.theme.measDark, bars: sz * 0.45, area: 1, width: 0, values: A.map((a) => a.el), fmt: (v) => fx(v, 1) + ' kWh' },
           { label: 'COP', unit: 'COP', color: PAL.plan, width: 2, values: A.map((a) => a.el > 0.1 ? (a.house + a.hw) / a.el : null), spanGaps: true }] };

@@ -328,6 +328,13 @@ class Pump(Part):
                 return False
         return True
 
+    def dhw_installed(self) -> bool | None:
+        """HeishaMon's DHW installed (TOP100): True, False, or None when it is not a source or unknown."""
+        st = self.hass.states.get(self.coord.sources.get(SRC_DHW_INSTALLED) or "")
+        if st is None or str(st.state).lower() in ("unknown", "unavailable", ""):
+            return None
+        return str(st.state).lower() in ("on", "true", "1", "yes", "installed")
+
     def tank_installed(self) -> bool:
         st = self.hass.states.get(self.coord.sources.get(SRC_DHW_INSTALLED) or "")
         return st is not None and str(st.state).lower() in ("on", "true", "1", "yes", "installed")

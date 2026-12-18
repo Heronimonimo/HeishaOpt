@@ -265,6 +265,17 @@ def panel_data(hass, entry) -> dict:
             tank = coord.local_fit.tank_info()
         except Exception:  # noqa: BLE001 - the panel works without it
             tank = None
+    elec = hot_water = None
+    if coord is not None:
+        try:                                  # the electricity sensor at 0 W while the compressor runs (heatpump/elec_check.py)
+            import time as _t
+            elec = coord.elec_check.summary(_t.time())
+        except Exception:  # noqa: BLE001 - the panel works without it
+            elec = None
+        try:                                  # HeishaMon's DHW installed (TOP100): False hides hot water in the panel
+            hot_water = coord.pump.dhw_installed()
+        except Exception:  # noqa: BLE001
+            hot_water = None
     return {"version": _version(), "entry_id": entry.entry_id, "sources": sources, "entities": ents,
             "model_report": report,
             # the steering gate and the request for frequency data (the box at the top; heatpump/frequency_report.py)
@@ -282,6 +293,10 @@ def panel_data(hass, entry) -> dict:
             "defrost_guard": guard,
             # the hot-water tank: its learned model (What it learned) and temperature now; None without a tank
             "tank": tank,
+            # hot water on this heat pump: HeishaMon's DHW installed (True, False, None: unknown); False hides it all
+            "hot_water": hot_water,
+            # the electricity sensor against the compressor (heatpump/elec_check.py): {running_min, zero_min, share, flagged}
+            "elec_check": elec,
             # banners at the top ({id, level, text, icon}): the first days' notice (first_days_notice)
             "notices": notices(coord)}
 
