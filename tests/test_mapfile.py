@@ -57,6 +57,9 @@ for raw in ("AA BB CC DD EE FF 00 11 22 34", "WH-TEST 5 1ph HP", "WH-TEST 5 1ph 
     assert MF.identify(raw, man) is entry, raw
 for raw in ("AA BB CC DD EE FF 00 11 22 99", "WH-OTHER 5 1ph HP", "", None):
     assert MF.identify(raw, man) is None, raw
+# the shipped manifest: a K All-in-One 5 kW not in HeishaMon's table yet (issue #17, heishamon_models.yaml index null)
+_real = json.load(open(os.path.join(os.path.dirname(__file__), '..', 'custom_components', 'wp_optimizer', 'maps', 'manifest.json'), encoding='utf-8'))
+assert (MF.identify("E2 D5 0D 99 94 02 D6 0F 66 95", _real) or {}).get("code") == "UDZ05KE5"
 
 # ---- the lookup
 u = MF.load(data, entry, lpm=12.0, pump_kw=lambda l: 0.002 * l)

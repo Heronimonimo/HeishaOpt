@@ -1952,6 +1952,31 @@ models:
     heishaopt:
       reference_table: "UDZ09KE5"
     gaps: []
+  # not in HeishaMon's table: reported by a HeishaOpt user (GitHub issue #17, 18 Dec 2026), a K All-in-One 5 kW with
+  # indoor unit WH-ADC0309K6E5 (6 kW heater) and outdoor unit WH-UDZ05KE5 (type plates); its bytes follow HeishaMon's
+  # K All-in-One entries #90 / #49 (... 0D 99 94 02 D6 0x 6y 95, y = 6 / 7 / 8 for 5 / 7 / 9 kW). The owner is asked
+  # to report it upstream; when HeishaMon lists it, this entry takes its index.
+  - index: null
+    top92_bytes: "E2 D5 0D 99 94 02 D6 0F 66 95"
+    top92_label: "WH-ADC0309K6E5 5 1ph HP - All-In-One K-series"
+    indoor: "WH-ADC0309K6E5"
+    outdoor: "WH-UDZ05KE5"
+    kit: null
+    outdoor_code: "UDZ05KE5"
+    series: "K"
+    refrigerant: "R32"
+    type: "split (all-in-one indoor)"
+    kw: 5
+    phase: "1ph"
+    tcap: false
+    keymark:
+      - certificate: "011-1W0605"
+        subtype: "Aquarea Split 5-9 kW STD (K Series)"
+        valid_until: "2033-04-30"
+    panasonic_table: "PAPAMY2306062CE / PAPAMY2302047CE Heating Capacity Table; Panasonic Aquarea range 2025/2026 catalogue p.125"
+    heishaopt:
+      reference_table: "UDZ05KE5"
+    gaps: []
 aliases:
   - model: "MDC05H3E5"
     codes: ["MDC05H3E5"]
