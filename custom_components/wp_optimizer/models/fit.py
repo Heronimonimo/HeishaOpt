@@ -635,7 +635,85 @@ def water_loop_error(rows5: list[dict], p: Params, c: float) -> dict:
     gap, a defrost or hot water (the model is not meant for them). Measured here: 0.88 K rms at 0.10 kWh/K against
     1.32 K for a water always at its steady value. → {"rmse", "rmse_steady" (the steady water's error), "hours"
     (of heating compared), "enough" (at least water_min_hours), "days" ({day: [squared error sum, points]}, for the
-    leave-one-day-out spread)}"""
+    leave-one-day-out spread)}. The rows are
+    prepared once (_water_rows) and the simulation runs on them (_water_run); the same arithmetic in the same order
+    as row by row (_water_loop_error_py), some 8× faster: the fit runs it about 350 times."""
+    return _water_result(_water_rows(rows5, p), p, c)
+
+
+def _water_rows(rows5: list[dict], p: Params) -> list[tuple]:
+    """water_loop_error's rows prepared once (they do not change with U, n or the capacity): the simulated stretches,
+    each (x at its start, [heat], [(room, measured water, day) where compared, else None]). A stretch restarts after
+    a gap, a defrost or hot water, from the measured water of a row with the heat pump heating."""
+    rr = sorted(rows5, key=lambda r: r["ts"])
+    on = lambda r: _ok(r.get("q")) and r["q"] >= HEATING_KW
+    skip = lambda r: ((_ok(r.get("flow_min"), r.get("inlet")) and r["flow_min"] < r["inlet"] - 1.0)
+                      or (_ok(r.get("dhw")) and r["dhw"] > DHW_MAX_KW) or not _ok(r.get("room"), r.get("q")))
+    segs, cur = [], None
+    for k in range(1, len(rr)):
+        r, prev = rr[k], rr[k - 1]
+        if skip(r) or r["ts"] - prev["ts"] > _FIT["water_loop_max_gap_s"]:
+            cur = None
+            continue
+        if cur is None:
+            if not (on(prev) and _ok(prev.get("flow"), prev.get("room"))) or skip(prev):
+                continue
+            cur = (_water(p, prev) - prev["room"], [], [])
+            segs.append(cur)
+        cur[1].append(max(0.0, r["q"]))
+        cur[2].append((r["room"], _water(p, r), int(r["ts"]) // 86400, r["q"]) if on(r) and _ok(r.get("flow")) else None)
+    return segs
+
+
+def _water_run(segs: list[tuple], u: float, n: float, c: float) -> tuple[float, int, dict]:
+    """The water simulated over the prepared stretches (_water_rows) with emitter law u, n and capacity c (kWh/K):
+    model.water_step written out (WATER_SUBSTEPS pieces of 5 minutes, the same arithmetic). → (squared error sum,
+    points, {day: [squared error sum, points]})."""
+    from .house_model import WATER_SUBSTEPS
+    C = c if c > 0 else WATER_MASS_DEFAULT
+    m = max(1, WATER_SUBSTEPS)
+    h = (1 / 12) / m
+    exp, n1, nu = math.exp, n - 1.0, n * u
+    se, cnt, days = 0.0, 0, {}
+    for x, qs, cmp in segs:
+        for q, z in zip(qs, cmp):
+            x0 = x
+            for _ in range(m):
+                e0 = u * x ** n if x > 0 else 0.0
+                g = nu * (x if x > 0.3 else 0.3) ** n1
+                xs = x + (q - e0) / g
+                x2 = xs + (x - xs) * exp(-g * h / C)
+                x = 0.0 if x2 < 0 else x2
+            if z is not None:
+                e2 = (z[0] + 0.5 * (x0 + x) - z[1]) ** 2
+                se += e2
+                cnt += 1
+                d = days.get(z[2])
+                if d is None:
+                    days[z[2]] = [e2, 1]
+                else:
+                    d[0] += e2
+                    d[1] += 1
+    return se, cnt, days
+
+
+def _water_result(segs: list[tuple], p: Params, c: float) -> dict:
+    """water_loop_error's result from the prepared rows at p's emitter law and capacity c."""
+    from .house_model import water_steady
+    se, n, days = _water_run(segs, p.emitter_u, p.emitter_n, c)
+    if not n:
+        return {"rmse": None, "rmse_steady": None, "hours": 0.0, "enough": False, "days": {}}
+    ss = 0.0
+    for _x, _qs, cmp in segs:
+        for z in cmp:
+            if z is not None:
+                ss += (z[0] + water_steady(p, z[3]) - z[1]) ** 2
+    return {"rmse": math.sqrt(se / n), "rmse_steady": rnd(math.sqrt(ss / n), "temperature"), "hours": rnd(n / 12, "duration"),
+            "enough": n / 12 >= _HO["water_min_hours"], "days": days}
+
+
+def _water_loop_error_py(rows5: list[dict], p: Params, c: float) -> dict:
+    """The reference water_loop_error (row by row, as before 18 Dec): tests check the compiled one against it."""
     from .house_model import water_steady, water_step
     rr = sorted(rows5, key=lambda r: r["ts"])
     on = lambda r: _ok(r.get("q")) and r["q"] >= HEATING_KW
@@ -768,11 +846,12 @@ def fit_water_loop(rows5: list[dict], p: Params, n_default: float | None = None,
     ws = _FIT["water_loop_search"]
     q12 = p.emitter_u * 12.0 ** p.emitter_n if p.emitter_u > 0 else ws["start_u"] * 12.0 ** ws["start_n"]   # the search's centre
 
+    segs = _water_rows(rows5, p)                       # the rows prepared once for the some 350 simulations
+
     def search(n: float):
         def err(lq, c):
-            r = water_loop_error(rows5, Params(**{**p.as_dict(), "emitter_u": q12 * math.exp(lq) / 12.0 ** n,
-                                                  "emitter_n": n}), c)
-            return r["rmse"] if r["rmse"] is not None else 1e9
+            se, k, _d = _water_run(segs, q12 * math.exp(lq) / 12.0 ** n, n, c)
+            return math.sqrt(se / k) if k else 1e9
         lq, c = 0.0, (p.water_mass if p.water_mass and p.water_mass > 0 else WATER_MASS_DEFAULT)
         # coordinate search: U, then the capacity; then once more in a narrow range around both (a daily fit over
         # 30 days of 5-minute rows: about 50 simulations per n)
@@ -781,7 +860,7 @@ def fit_water_loop(rows5: list[dict], p: Params, n_default: float | None = None,
         lq, _e = _golden(lambda x: err(x, c), lq - ws["u_refine"], lq + ws["u_refine"], ws["refine_iter"])
         c, _e = _golden(lambda x: err(lq, x), max(ws["mass_range"][0], c - ws["mass_refine"]), c + ws["mass_refine"], ws["refine_iter"])
         u = q12 * math.exp(lq) / 12.0 ** n
-        return u, c, lq, err, water_loop_error(rows5, Params(**{**p.as_dict(), "emitter_u": u, "emitter_n": n}), c)
+        return u, c, lq, err, _water_result(segs, Params(**{**p.as_dict(), "emitter_u": u, "emitter_n": n}), c)
 
     none = {"water_mass": None, "emitter_u": None, "emitter_n": None, "emitter_u_ok": False, "emitter_n_ok": False,
             "hours": 0.0, "why": "no heating in the 5-minute history"}

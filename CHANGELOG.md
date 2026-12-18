@@ -15,6 +15,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Changed
 
+- **The daily fit's Water loop model about six times faster** (a week of history some 0.7 s instead of 4 s, 30 days 4 s instead of 18 s): the rows are prepared once for its some 350 simulations, with the same result.
 - **The planner computes about ten times faster** (a replan some 0.3 s instead of 3.5 s, with a second heat source 0.5 s instead of 5 s): its backward pass runs in numpy, with the same plans.
 
 ## [2026.12.0b4] - 2026-12-17
