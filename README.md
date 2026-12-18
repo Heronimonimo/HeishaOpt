@@ -7,6 +7,10 @@
 
 *A heat pump optimiser for Panasonic Aquarea through HeishaMon.*
 
+[![Buy me a coffee on Ko-fi](https://img.shields.io/badge/Buy%20me%20a%20coffee-Ko--fi-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/heronimonimo)
+
+HeishaOpt is free and stays free. If it saves you money, you can buy me a coffee; there is no obligation.
+
 > **Beta out now: [2026.12.0b9](https://github.com/Heronimonimo/HeishaOpt/releases/tag/v2026.12.0b9)**: planned hot-water tank runs with preloading before expensive hours (opt-in *Plan hot water*), a planner ten times faster, maps for 39 Models, the Energy flows view and the panel in Dutch and German. In HACS, turn on beta versions for HeishaOpt. Take a Home Assistant backup before updating.
 
 **Works with** (by Model, the outdoor or monobloc unit; [all Models](https://heronimonimo.github.io/HeishaOpt/supported-models/)):

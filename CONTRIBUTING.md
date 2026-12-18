@@ -1,5 +1,9 @@
 # Contributing and releases
 
+[![Buy me a coffee on Ko-fi](https://img.shields.io/badge/Buy%20me%20a%20coffee-Ko--fi-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/heronimonimo)
+
+HeishaOpt is a hobby project, free to use and change. Reports, Model data and code help most; a coffee on Ko-fi is welcome too, but never expected.
+
 ## Branches
 
 | Branch | Purpose |
