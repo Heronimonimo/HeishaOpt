@@ -117,6 +117,36 @@ r, err = run(W.panel_setup(hass, entry, turn_on=True, client_factory=lambda h, h
 assert r is None and "could not be reached" in err
 r, err = run(W.panel_setup(hass, flow_stub.Entry({}), client_factory=fac))       # no device, no host: Reconfigure
 assert r is None and "Reconfigure" in err
+# a POST that fails is not the verdict (ServerDisconnectedError, 18 Dec 2026): read back after a wait, post once more
+W.SAVE_RETRY_WAIT_S = 0
+
+
+class Dropping(FakeHeishaMon):
+    """drops the first `drop` POSTs; `save_then_drop`: saves, then drops the reply (as a lost 301)"""
+    def __init__(self, drop=1, save_then_drop=False):
+        super().__init__(); self.drop, self.save_then_drop, self.tries = drop, save_then_drop, 0
+
+    async def post_form(self, path, fields):
+        self.tries += 1
+        if self.save_then_drop:
+            await super().post_form(path, fields)
+            raise W.HmError("POST /savesettings: ServerDisconnectedError")
+        if self.tries <= self.drop:
+            raise W.HmError("POST /savesettings: ServerDisconnectedError")
+        await super().post_form(path, fields)
+
+
+d = Dropping(drop=1)                                  # dropped once: the second POST saves
+res = run(W.enable(d))
+assert d.tries == 2 and res["enabled"] == ["topics_installer", "rules_mqtt_events"] and not res["not_on"] and not res["changed"], res
+d = Dropping(save_then_drop=True)                     # saved, the reply lost: no second POST
+res = run(W.enable(d))
+assert d.tries == 1 and res["enabled"] == ["topics_installer", "rules_mqtt_events"] and not res["not_on"], res
+d = Dropping(drop=5)                                  # dropped every time: reported as not on, no exception
+res = run(W.enable(d))
+assert d.tries == 2 and res["not_on"] == ["topics_installer", "rules_mqtt_events"] and "NOT on" in W.result_text(res), res
+assert not any("s3cret" in r for r in records), records
+
 # the real client: every request asks HeishaMon to close the connection (it drops kept-alive ones: the shared
 # session's reuse gave ServerDisconnectedError on POST /savesettings, 11 Dec 2026)
 seen = []

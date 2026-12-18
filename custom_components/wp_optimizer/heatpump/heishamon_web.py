@@ -6,6 +6,9 @@
   page itself does: HeishaMon resets every checkbox that is not sent to disabled, so every enabled one is sent; a
   password that comes back masked (only '*') is sent as it is, which HeishaMon reads as unchanged. Only the two keys
   change; a read-back of /getsettings verifies it. Passwords are never logged.
+* a POST that fails (HeishaMon drops the connection: ServerDisconnectedError, 18 Dec 2026; its reply to a save is also
+  malformed, the 301 sent twice without a length) is not the verdict: after SAVE_RETRY_WAIT_S the read-back decides,
+  and while a key is still off the form is posted once more (from a fresh read).
 
 HeishaOpt steers the heat pump only through the HeishaMon integration; this touches HeishaMon's configuration only, and
 only after the user confirmed it (user decision 9 Dec 2026). The HTTP part is a small client class (HmClient) so the
@@ -24,6 +27,7 @@ SETUP_NAMES = {"topics_installer": "Installer settings", "rules_mqtt_events": "P
 NOT_POSTED = ("mqtt_ca_cert", "ota_password")     # an info text / never returned; the update password is not touched
 ON, OFF = "enabled", "disabled"
 TIMEOUT_S = CFG["heishamon_web"]["timeout_s"]
+SAVE_RETRY_WAIT_S = CFG["heishamon_web"]["save_retry_wait_s"]
 # HeishaMon's web server answers HTTP/1.1 without "Connection: close" but drops the connection afterwards; the shared
 # session would reuse it and the next request fails (ServerDisconnectedError on POST /savesettings, 11 Dec 2026)
 NO_REUSE = {"Connection": "close"}
@@ -129,13 +133,37 @@ async def enable(client: HmClient, keys: tuple[str, ...] | list[str] | None = No
         return out
     _LOGGER.warning("HeishaMon setup (asked by the user): turning on %s; posting all %d current settings fields "
                     "(passwords unchanged)", ", ".join(todo), len(before))
-    await client.post_form("/savesettings", savesettings_form(before, todo))
-    after = await client.get_json("/getsettings")
+    after = await _save(client, before, todo)
     not_on, changed = compare(before, after, todo)
     out.update(enabled=[k for k in todo if k not in not_on], not_on=not_on, changed=changed)
     if not_on or changed:
         _LOGGER.warning("HeishaMon setup: read-back differs: not on %s, other settings changed: %s", not_on, changed)
     return out
+
+
+async def _save(client: HmClient, before: dict, todo: list[str], sleep=None) -> dict:
+    """POST the form and read back. A failed POST is not the verdict (HeishaMon may have saved, or dropped the
+    request): wait, read back, and post once more from the fresh read while a key is still off. Raises HmError only
+    when HeishaMon cannot be read back, or when the second POST fails and the keys are still off."""
+    import asyncio
+    sleep = sleep or asyncio.sleep
+    try:
+        await client.post_form("/savesettings", savesettings_form(before, todo))
+        return await client.get_json("/getsettings")
+    except HmError as err:
+        _LOGGER.warning("HeishaMon setup: %s; reading the settings back in %s s", err, SAVE_RETRY_WAIT_S)
+    await sleep(SAVE_RETRY_WAIT_S)
+    after = await client.get_json("/getsettings")
+    still = [k for k in todo if after.get(k) != ON]
+    if not still:
+        return after                                  # saved after all (the reply was lost)
+    _LOGGER.warning("HeishaMon setup: %s still off; posting once more", ", ".join(still))
+    try:
+        await client.post_form("/savesettings", savesettings_form(after, still))
+    except HmError as err:
+        _LOGGER.warning("HeishaMon setup: %s; reading the settings back in %s s", err, SAVE_RETRY_WAIT_S)
+    await sleep(SAVE_RETRY_WAIT_S)
+    return await client.get_json("/getsettings")
 
 
 def result_text(res: dict) -> str:

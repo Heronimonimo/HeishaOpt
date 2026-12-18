@@ -18,6 +18,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 - **The daily fit's Water loop model about six times faster** (a week of history some 0.7 s instead of 4 s, 30 days 4 s instead of 18 s): the rows are prepared once for its some 350 simulations, with the same result.
 - **The planner computes about ten times faster** (a replan some 0.3 s instead of 3.5 s, with a second heat source 0.5 s instead of 5 s): its backward pass runs in numpy, with the same plans.
 
+### Fixed
+
+- **HeishaMon setup** (Settings → Advanced → HeishaMon setup): a save HeishaMon drops (`POST /savesettings: ServerDisconnectedError`) is no longer reported as a failure at once: HeishaOpt reads the settings back after 3 s and, while a switch is still off, posts once more; the result says what is on. (HeishaMon 4.4.1 also answers a save with its 301 sent twice and without a length.)
+
 ## [2026.12.0b4] - 2026-12-17
 
 The H generation monobloc 5, 7 and 9 kW in shadow mode, and *Share frequency data* for every Model. Updating from 2026.12.0b3 needs no other steps; the new maps download by themselves, and after updating reload the panel (Ctrl+F5) once.
