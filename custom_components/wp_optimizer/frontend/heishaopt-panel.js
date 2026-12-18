@@ -1626,8 +1626,8 @@ function freqCopy(p, s, box) {
     if (!x || !x.yaml) return;
     const text = '```yaml\n' + x.yaml + '```';
     copyText(p, text, 'Report copied', () => {
-      // copying blocked here too: the report to select and copy by hand
-      if (!box) return;
+      // copying blocked here too: the report to select and copy by hand (the notice at the top has no box: say so)
+      if (!box) { p.toast(T('Copying is blocked in this browser')); return; }
       box.value = text; box.classList.remove('hide'); box.focus(); box.select();
       p.toast(T('Copying is blocked in this browser: the report is selected below, copy it from there'));
     });

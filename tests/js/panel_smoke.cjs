@@ -480,6 +480,14 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
     doc.execCommand = () => false; ccopy().click(); await sleep(20); doc.execCommand = ex;
     const box = p.$pages.contribute.querySelector('.freqtext');
     check(!box.classList.contains('hide') && box.value === '```yaml\nheishaopt_frequency_report: 1\n```', 'Contribute: copying refused, the report shows in a box to copy by hand');
+    // the notice at the top has no box: refused there, a message says so (it stayed silent, 18 Dec 2026)
+    p.ws.support = { state: 'unsupported', reason: 'no unit map', model: null, top92: 'WH-SXC09H3E5', units: ['WH-SXC09H3E5'], hours: 400, min_hours: 50, ready: true, missing: null, error: null, bins: 3,
+      url: 'https://github.com/Heronimonimo/HeishaOpt/issues/new?template=frequency_report.yml&report=x', yaml: 'heishaopt_frequency_report: 1\n' };
+    p.renderBanners(); await sleep(50);
+    const bcopy = root.querySelector('.banner.support .freqcopy'); const tw = p.toast; let said = null;
+    p.toast = (m) => { said = m; }; doc.execCommand = () => false;
+    if (bcopy) bcopy.click(); await sleep(20); doc.execCommand = ex; p.toast = tw;
+    check(bcopy && /Copying is blocked|Kopi|Kopier/.test(said || ''), 'notice: copying refused, a message says so (' + said + ')');
   }
   p.ws.support = null; p.renderBanners(); await sleep(50);
   check(!root.querySelector('.banner.support'), 'supported Model: no support box');
