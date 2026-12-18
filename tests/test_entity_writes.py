@@ -49,4 +49,9 @@ assert SN._radiator_heat(c) == (round(M.emit(_p, 10.0), 3) if _p.water_mass > 0 
 ar = SN._alt_reading_attrs(c)
 assert set(ar) == {"available", "in_use", "offset_k", "slope", "offset_from", "reading_offset_off", "state"}, ar
 assert ar["offset_k"] == float(c.settings.get("alt_offset_k", -6.0)) and ar["slope"] == float(c.settings.get("alt_slope", -0.16)), ar
+# the device page shows the version (Dylantje2 asked, Tweakers 18 Dec 2026)
+import json as _json, os as _os
+_man = _json.load(open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "custom_components", "wp_optimizer", "manifest.json"), encoding="utf-8"))
+di = s._attr_device_info
+assert di["sw_version"] == _man["version"] and di["manufacturer"] == "HeishaOpt", di
 print("entity write tests ok")

@@ -43,8 +43,8 @@ and the weather from **Open-Meteo**. The setup finds them itself and does not fi
    sun, in a draught): the plan holds whatever it reads.
    *Check:* the sensor shows a statistics graph in its history (it has a `state_class`).
 3. **The electricity price.** A **dynamic** tariff needs a sensor with today's and tomorrow's prices in its
-   attributes: [Nord Pool](https://github.com/custom-components/nordpool), ENTSO-e, GE-Spot, EPEX Spot or Energi Data
-   Service ([Setup → Sources](setup.md#sources); Tibber users: see there). With a **fixed** or **two-rate** tariff you
+   attributes: [Nord Pool](https://github.com/custom-components/nordpool), ENTSO-e, GE-Spot, EPEX Spot, Energi Data
+   Service or Zonneplan ([Setup → Sources](setup.md#sources); Tibber users: see there). With a **fixed** or **two-rate** tariff you
    type the prices in the setup.
    *Check:* the price sensor's attributes (Developer tools → States) hold a list such as `raw_today` / `raw_tomorrow`.
 4. **The weather: Open-Meteo, automatic.** Nothing to pick. HeishaOpt fetches the forecast for your Home Assistant

@@ -227,6 +227,15 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   const cpg = [...p.$pages.cost.children];
   check(cpg[0].contains(p.charts.get('price').el) && cpg[1].contains(p.charts.get('cost').el), 'Costs: the price and cost graphs first');
   check(!/Comfort target/.test(p.$pages.now.textContent) && /Comfort target/.test(p.$pages.settings.textContent), 'the Comfort settings on the Settings tab, not on Now & plan');
+  { // Night reduction 0 (heating 24/7 alike): the day and night times are hidden (Dylantje2, Tweakers 18 Dec 2026)
+    const nid = p.Ed('night_reduction', 'number'), ns0 = hass.states[nid], ws0 = p.ws.settings;
+    const shown = () => { for (const b of p.blocks) b.update(); return /Night start/.test(p.$pages.settings.textContent); };
+    check(shown(), 'Comfort: Night start shown with a night reduction');
+    hass.states[nid] = Object.assign({}, ns0 || { entity_id: nid, attributes: {} }, { state: '0' });
+    if (!ns0) p.ws.settings = Object.assign({}, ws0, { night_reduction: 0 });
+    check(!shown() && /Night reduction/.test(p.$pages.settings.textContent), 'Comfort: Night reduction 0 hides the day and night times');
+    if (ns0) hass.states[nid] = ns0; else delete hass.states[nid]; p.ws.settings = ws0; shown();
+  }
   p.showTab('hp'); await sleep(100);
   p.showTab('cost'); await sleep(100);
   check(!root.querySelector('.zoom').classList.contains('hide'), 'Costs tab: the zoom row (price and cost graphs)');

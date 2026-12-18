@@ -34,6 +34,15 @@ eds = {"raw_today": [{"hour": t, "price": 1.5} for t in hrs(0)], "raw_tomorrow":
        "forecast": [{"hour": t, "price": 9.9} for t in hrs(2)], "today_mean": 1.5}
 pd = inp.parse_prices(eds, tz, now)                    # Carnot's forecast is not a price
 assert len(pd) == 48 and max(v for *_, v in pd) == 1.7, len(pd)
+# Zonneplan (zonneplan_one): forecast items with start_date and the price with tax in 0.0000001 €/kWh (Dylantje2,
+# Tweakers 18 Dec 2026: "no price list found"); 15-minute slots, the ends from the next start
+zp_t0 = datetime(2026, 11, 29, 0, 0, tzinfo=tz)
+zp = {"forecast": [{"start_date": (zp_t0 + timedelta(minutes=15 * i)).isoformat(),
+                    "price_tax_included": {"amount": 2150000 + 10000 * i}, "price_tax_excluded": {"amount": 1776860}}
+                   for i in range(8)]}
+pz = inp.parse_prices(zp, tz, now)
+assert len(pz) == 8 and abs(pz[0][2] - 0.215) < 1e-9 and abs(pz[7][2] - 0.222) < 1e-9, pz[:2]
+assert pz[0][1] - pz[0][0] == 900 and pz[7][1] - pz[7][0] == 900
 epex = {"data": [{"start_time": t.isoformat(), "end_time": (t + timedelta(minutes=15)).isoformat(), "price_per_kwh": 0.12}
                  for t in q15(-1) + q15(0) + q15(1)]}
 px = inp.parse_prices(epex, tz, now)                   # yesterday, today and tomorrow in one list

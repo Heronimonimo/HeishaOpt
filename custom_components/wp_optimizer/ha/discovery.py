@@ -6,7 +6,7 @@ either the new `sensor.panasonic_heat_pump_main_main_outlet_temp` style or the o
 name-based `sensor.aquarea_outlet_temperature` style, so both are matched.
 Weather: none; Open-Meteo is the only weather source (plan/forecast.py). The outdoor temperature history under it is
 the heat pump's own outdoor sensor (the internal source `outdoor` = `outdoor_hp`).
-Price: a sensor with a price list in its attributes (Nord Pool, ENTSO-e, GE-Spot, EPEX Spot, Energi Data Service, or `today`).
+Price: a sensor with a price list in its attributes (Nord Pool, ENTSO-e, GE-Spot, EPEX Spot, Energi Data Service, Zonneplan, or `today`).
 Room: an existing average indoor temperature if there is an obvious one.
 """
 from __future__ import annotations
