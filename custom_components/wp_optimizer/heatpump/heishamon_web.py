@@ -147,8 +147,9 @@ async def enable(client: HmClient, keys: tuple[str, ...] | list[str] | None = No
 
 async def _save(client: HmClient, before: dict, todo: list[str], sleep=None) -> dict:
     """POST the form and read back. A failed POST is not the verdict (HeishaMon may have saved, or dropped the
-    request): wait, read back, and post once more from the fresh read while a key is still off. Raises HmError only
-    when HeishaMon cannot be read back, or when the second POST fails and the keys are still off."""
+    request): wait, read back, and post once more from the fresh read while a key is still off; a second POST that
+    fails is not the verdict either. Returns the last read-back (the caller reports the keys still off). Raises
+    HmError only when HeishaMon cannot be read back."""
     import asyncio
     sleep = sleep or asyncio.sleep
     try:
