@@ -25,3 +25,12 @@ reports:
     date: "2026-12-18"
     accepted: false
     heishaopt_version: "2026.12.0b6"
+  - model: "MDC05J3E5"
+    issue: 18
+    source: "GitHub issue #18"
+    date: "2026-12-18"
+    accepted: false
+    heishaopt_version: "2026.12.0b9"
+    map_version: "2026.12.16-1"
+    electricity_mae_pct: 39.64
+    electricity_bias_pct: 39.64
