@@ -42,6 +42,8 @@ def parse_prices(attrs: dict, tz: tzinfo, now: datetime) -> list[tuple[float, fl
     - EPEX Spot: data = [{start_time, end_time, price_per_kwh}] (yesterday, today and tomorrow)
     - Energi Data Service: raw_today / raw_tomorrow = [{hour (datetime), price}]; its `forecast` (Carnot's
       price forecast, [{hour, price}]) is not a published price and is left out here
+    - Zonneplan (HACS zonneplan_one): forecast = [{start_date, price_tax_included: {amount}}], the amount in
+      0.0000001 €/kWh (the sensor's state is scaled, its list is not); the price with tax, as its state
     - generic: prices / forecast / data = [{start|start_time|from|time, end|end_time|till, value|price}]
     - plain lists today / tomorrow = [v, v, ...] from local midnight (24, 96, 23/25, 92/100 values)
     A slot that appears in more than one list counts once. A missing end is the next start (the last one:
@@ -54,9 +56,12 @@ def parse_prices(attrs: dict, tz: tzinfo, now: datetime) -> list[tuple[float, fl
                 continue
             if forecast and "hour" in it and not any(k in it for k in ("start", "start_time", "from", "time")):
                 continue                               # Energi Data Service: Carnot's forecast, not a price
-            s = _ts(it.get("start", it.get("start_time", it.get("from", it.get("time", it.get("hour"))))))
-            e = _ts(it.get("end", it.get("end_time", it.get("till"))))
+            s = _ts(it.get("start", it.get("start_time", it.get("from", it.get("time", it.get("hour", it.get("start_date")))))))
+            e = _ts(it.get("end", it.get("end_time", it.get("till", it.get("end_date")))))
             v = _num(it.get("value", it.get("price", it.get("price_per_kwh"))))
+            if v is None and isinstance(it.get("price_tax_included"), dict):   # Zonneplan: 0.0000001 €/kWh
+                v = _num(it["price_tax_included"].get("amount"))
+                v = v * 1e-7 if v is not None else None
             if s is not None and v is not None:
                 out.append((s, e, v))
 

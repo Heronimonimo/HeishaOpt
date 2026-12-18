@@ -58,7 +58,7 @@ and with a dynamic tariff the price sensor.
   cannot be reached).
 - **Price (dynamic tariff):** a sensor with today/tomorrow prices in its attributes: Nord Pool (HACS `nordpool`),
   ENTSO-e (`entsoe`), GE-Spot (`ge_spot`), EPEX Spot (HACS `epex_spot`), Energi Data Service (HACS
-  `energidataservice`), or plain `today`/`tomorrow` lists. 15-minute and hourly prices both work; €/MWh is converted.
+  `energidataservice`), Zonneplan (HACS `zonneplan_one`, its *Current hourly* or *Current quarter hourly electricity tariff*: the price with tax, as the sensor shows it: if that is the all-in price on your bill, turn on *Price already includes tax and VAT*), or plain `today`/`tomorrow` lists. 15-minute and hourly prices both work; €/MWh is converted.
   **Tibber:** its own integration has no price list in its attributes; use Nord Pool or ENTSO-e for your area and enter
   Tibber's markup as the supplier markup.
 - **Electricity:** HeishaMon's estimate, or its S0 kWh meter; or an **external meter** (a kWh meter or smart plug on

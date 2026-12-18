@@ -6,6 +6,19 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Added
+
+- **Zonneplan prices** (HACS `zonneplan_one`): its *Current hourly* and *Current quarter hourly electricity tariff* now give the plan its price list (its `forecast`: `start_date` and the price with tax in 0.0000001 €/kWh). Before, the plan stopped with *no price list found in the attributes of …*. HeishaOpt takes the price with tax, as the sensor shows it: if that is the all-in price on your bill, turn on *Price already includes tax and VAT* ([Setup → Sources](docs/setup.md#sources)).
+- **The version on the device page**: Settings → Devices & services → HeishaOpt shows the HeishaOpt version (manufacturer *HeishaOpt*).
+
+### Changed
+
+- **Comfort settings:** with *Night reduction* at 0 the day start, night start and day/night transition are hidden; they have no effect then.
+
+### Fixed
+
+- **The notice for a Model that is not supported** showed its paragraph about *Share frequency data* in English in the Dutch and German panel.
+
 ## [2026.12.0b8] - 2026-12-18
 
 Setup and Reconfigure no longer get stuck at the tariff with a dynamic tariff whose prices exclude tax and VAT (#14). Updating from 2026.12.0b7 needs no other steps.
