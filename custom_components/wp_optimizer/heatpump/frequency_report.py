@@ -307,7 +307,10 @@ class FrequencyReport(Part):
         from ..const import SRC_MODEL
         eid = (getattr(self.coord, "sources", {}) or {}).get(SRC_MODEL)
         st = self.hass.states.get(eid) if eid else None
-        return None if st is None or st.state in ("unknown", "unavailable", "") else str(st.state)[:80]
+        from .model_bytes import effective_raw
+        raw = effective_raw(st.state if st is not None else None,
+                            getattr(getattr(self.coord, "model_bytes", None), "signature", None))   # bytes from MQTT while unknown
+        return None if raw is None else raw[:80]
 
     def model_status(self) -> str:
         """Why HeishaOpt has (no) Model: MODEL_STATUSES, without the sensor's name."""

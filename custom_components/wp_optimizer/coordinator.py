@@ -25,13 +25,14 @@ from .ha.activity import Activity
 from .models.capacity import AltDecider, AltState
 from .config import CFG
 from .const import (INTERNAL_SETTINGS, LEARNED_KEYS, NUMBERS, SELECTS, SRC_ALT, SRC_DEFROST, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_OUT_HP,
-                    SRC_ERROR, SRC_OUTLET, SRC_PIPE, SRC_PUMP, SRC_ROOM, SRC_VALVE, SWITCHES, TIMES,
+                    SRC_ERROR, SRC_MODEL, SRC_OUTLET, SRC_PIPE, SRC_PUMP, SRC_ROOM, SRC_VALVE, SWITCHES, TIMES,
                     NO_REPLAN)
 from .heatpump.controller import Controller
 from .models.defrost import DeltaTOffset
 from .heatpump.defrost_guard import DefrostGuard
 from .heatpump.elec_check import ElecCheck
 from .heatpump.rules_delivery import RulesCheck
+from .heatpump.model_bytes import ModelBytes
 from .ha.discovery import resolve
 from .heatpump.errors import HeatPumpErrors
 from .heatpump.frequency_report import FrequencyReport
@@ -106,6 +107,7 @@ class WpoCoordinator:
         self.live = LiveControl(self)                    # live measurement and steering (heatpump/live.py)
         self.test_mode = TestMode(self)                  # the Test mode (heatpump/test_mode.py)
         self.pump = Pump(self)                           # Pump duty and Pump calibration (heatpump/pump_live.py)
+        self.model_bytes = ModelBytes(hass, lambda: self.local_fit.resolve_model())   # TOP92 bytes from MQTT (heatpump/model_bytes.py)
         self.unit_map = UnitMapLive(self)                # the Unit map live (heatpump/unit_live.py)
         self.heishamon = HeishaMonLink(self)             # the HeishaMon link: writes, fail-safe (heatpump/heishamon_link.py)
         self.heat_curve = HeatCurveLive(self)            # the heat pump's heating curve (heatpump/heat_curve_live.py)
@@ -377,6 +379,7 @@ class WpoCoordinator:
         self._unsubs.append(self.hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _on_stop))
         if self.alt_on_by_us:
             self.hass.async_create_task(self.heishamon.async_alt_failsafe("start-up: left on by HeishaOpt"))
+        self.hass.async_create_task(self.model_bytes.async_start(self.sources.get(SRC_MODEL), self._unsubs))
         self.rules.start(self._unsubs)               # HeishaMon's rules: out of date, conflicts (read-only)
         self.defrost_guard.guard_start()                           # the defrost guard: after the start (boost on) and daily
         self.hass.async_create_task(self.unit_map.async_load_unit_mapfile())   # the cached map, else downloaded once

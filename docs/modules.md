@@ -77,6 +77,7 @@ Reading and steering the heat pump through HeishaMon: the live tick, the steerin
 - `heatpump/heishamon_rules.py`: The HeishaMon rules HeishaOpt generates, and the check whether HeishaMon runs them.
 - `heatpump/heishamon_web.py`: HeishaMon's own web API, used only on the user's explicit request (step 8):.
 - `heatpump/live.py`: Live control: each heat-pump reading is measured (heat power, measured COP, the alternative-sensor state, the histories, starts and defrosts), the water target is decided from the plan step, and the heat pump is steered (mode on) or what would be sent is recorded (shadow).
+- `heatpump/model_bytes.py`: HeishaMon's model bytes (TOP92) straight from MQTT, for a Model the HeishaMon integration does not know yet.
 - `heatpump/power_limit.py`: Load balancing: a live cap on the heat pump's electricity (*Power limit now*, W; 0: none), e.g.
 - `heatpump/power_limit_schedule.py`: Power limit schedules: Home Assistant `schedule` helpers, each with a kW limit, that lower the power limit while they are on (e.g.
 - `heatpump/pump_live.py`: The circulation pump, live: the calibration (button "Calibrate the pump") and the duty wanted per plan step (switch "Steer the pump duty").
