@@ -17,20 +17,6 @@ body:
     attributes:
       label: Report
       description: Keep the ```yaml fences. Format documented in docs/model-reports.md.
-      value: |
-        ```yaml
-        heishaopt_model_report: 1
-        model: "MDC05J3E5"
-        heishaopt_version: "2026.12.0"
-        map_version: "2026.12.11-3"
-        electricity_mae_pct: 3.0
-        electricity_bias_pct: 0.0
-        frequency_limits:
-          - outdoor_c: [-2, 2]
-            min_hz: 19.5
-            max_hz: 46.5
-        deice_rule_contradicted: false
-        ```
     validations:
       required: true
   - type: textarea

@@ -75,7 +75,11 @@ assert parse_qs(urlparse(FR.issue_url(FR.report(None, "v", res, None, None, "non
     ["Frequency report: unknown Model"]
 # the form's field: the link fills the form's `report` textarea (.github/ISSUE_TEMPLATE/frequency_report.yml)
 FORM = open(os.path.join(PKG, "..", "..", ".github", "ISSUE_TEMPLATE", "frequency_report.yml"), encoding="utf-8").read()
-assert "id: report" in FORM and "frequency-report" in FORM and "top92:" in FORM and "unit_codes:" in FORM
+assert "id: report" in FORM and "frequency-report" in FORM and "top92" in FORM and "unit_codes" in FORM
+# no default text in that field: GitHub may show it instead of the link's report (18 Dec 2026: the form opened
+# without the data)
+FIELD = FORM[FORM.index("id: report"):]
+assert "value:" not in FIELD[:FIELD.index("  - type:")], "frequency_report.yml: the report field has a default value"
 # the worst case stays a link GitHub opens: -30..20 C, big counts, the longest model string; a defence drops the bins
 # with the fewest hours when a link would still be too long
 wide = [{"outdoor_c": t, "hours": 99999, "min_hz": 18.5, "max_hz": 120.5, "near_min_hours": 99999, "near_max_hours": 99999}

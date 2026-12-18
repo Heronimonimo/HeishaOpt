@@ -27,14 +27,7 @@ body:
     id: report
     attributes:
       label: Report
-      description: Filled in by the panel's Share frequency data. Keep the ```yaml fences. bins rows are [outdoor_c, hours, min_hz, max_hz, near_min_hours, near_max_hours]. Opened by hand without HeishaOpt? Put your outdoor and indoor unit codes in unit_codes and describe what you saw in the notes.
-      value: |
-        ```yaml
-        heishaopt_frequency_report: 1
-        model: null
-        top92: null
-        unit_codes: []
-        ```
+      description: Filled in by the panel's Share frequency data. Keep the ```yaml fences. bins rows are [outdoor_c, hours, min_hz, max_hz, near_min_hours, near_max_hours]. Opened by hand without HeishaOpt? Write a ```yaml block with the keys heishaopt_frequency_report (1), model, top92 and unit_codes (your outdoor and indoor unit codes) and describe what you saw in the notes.
     validations:
       required: true
   - type: textarea

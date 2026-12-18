@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Fixed
+
+- **Share frequency data** and **Report model accuracy** could open their GitHub form without your data: the form's own example text was in the field the link fills, and GitHub can show that instead. The forms no longer have it. Until the frequency report is ready, the *Contribute* button is greyed out and the note under it says why (it used to open the empty form). The form change works as soon as it is on `main`.
+
 ## [2026.12.0b5] - 2026-12-18
 
 Planned hot-water tank runs (ADR-0012), a planner about ten times and the daily fit about six times faster, and HeishaMon setup and rules install working again. Updating from 2026.12.0b4 needs no other steps; after updating reload the panel (Ctrl+F5) once. With a tank, *Plan hot water* is off until you switch it on; without a tank nothing changes in what HeishaOpt plans or steers. Not yet confirmed on a unit: whether *Force DHW* resets itself and whether the Tank floor ends a run at once; please report what you see.
