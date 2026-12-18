@@ -20,7 +20,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Fixed
 
-- **HeishaMon setup** (Settings → Advanced → HeishaMon setup): a save HeishaMon drops (`POST /savesettings: ServerDisconnectedError`) is no longer reported as a failure at once: HeishaOpt reads the settings back after 3 s and, while a switch is still off, posts once more; the result says what is on. (HeishaMon 4.4.1 also answers a save with its 301 sent twice and without a length.)
+- **HeishaMon setup and rules install** (Settings → Advanced): saving HeishaMon's settings and installing HeishaOpt's rules failed with `ServerDisconnectedError` / `HmError`. Cause: Home Assistant's HTTP client reused the connection of the read just before for the save, while HeishaMon closes every connection after its reply (it announces keep-alive, but does not keep it). Every request to HeishaMon now gets a connection of its own. A save HeishaMon still drops is also no longer the verdict: HeishaOpt reads the settings back after 3 s and, while a switch is still off, posts once more.
 
 ## [2026.12.0b4] - 2026-12-17
 

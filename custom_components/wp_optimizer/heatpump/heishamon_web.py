@@ -28,8 +28,11 @@ NOT_POSTED = ("mqtt_ca_cert", "ota_password")     # an info text / never returne
 ON, OFF = "enabled", "disabled"
 TIMEOUT_S = CFG["heishamon_web"]["timeout_s"]
 SAVE_RETRY_WAIT_S = CFG["heishamon_web"]["save_retry_wait_s"]
-# HeishaMon's web server answers HTTP/1.1 without "Connection: close" but drops the connection afterwards; the shared
-# session would reuse it and the next request fails (ServerDisconnectedError on POST /savesettings, 11 Dec 2026)
+# HeishaMon's web server answers HTTP/1.1 with "Keep-Alive: timeout=15" but closes the connection after every reply.
+# aiohttp (3.14.5, HA 2026.12) keeps such a connection in its pool even when the request said "Connection: close", and
+# a request sent right after (GET /getsettings → POST /savesettings, GET /rules → POST /saverules) went into the
+# closed socket: ServerDisconnectedError at once (11 and 18 Dec 2026; 0.2 s apart it worked). So every request gets
+# its own connection: a short-lived session on a force_close connector, never the shared one.
 NO_REUSE = {"Connection": "close"}
 
 
@@ -79,13 +82,14 @@ class HmClient:
         self.hass, self.base = hass, f"http://{host_from_url(host) or host}"
 
     def _session(self):
-        from homeassistant.helpers.aiohttp_client import async_get_clientsession
-        return async_get_clientsession(self.hass)
+        """A session for one request on a connection of its own (see NO_REUSE above)."""
+        import aiohttp
+        return aiohttp.ClientSession(connector=aiohttp.TCPConnector(force_close=True))
 
     async def get_json(self, path: str) -> dict:
         import aiohttp
         try:
-            async with self._session().get(self.base + path, headers=NO_REUSE, timeout=aiohttp.ClientTimeout(total=TIMEOUT_S)) as r:
+            async with self._session() as s, s.get(self.base + path, headers=NO_REUSE, timeout=aiohttp.ClientTimeout(total=TIMEOUT_S)) as r:
                 if r.status != 200:
                     raise HmError(f"GET {path}: HTTP {r.status}")
                 return await r.json(content_type=None)
@@ -95,7 +99,7 @@ class HmClient:
     async def get_text(self, path: str) -> str:
         import aiohttp
         try:
-            async with self._session().get(self.base + path, headers=NO_REUSE, timeout=aiohttp.ClientTimeout(total=TIMEOUT_S)) as r:
+            async with self._session() as s, s.get(self.base + path, headers=NO_REUSE, timeout=aiohttp.ClientTimeout(total=TIMEOUT_S)) as r:
                 if r.status != 200:
                     raise HmError(f"GET {path}: HTTP {r.status}")
                 return await r.text()
@@ -105,7 +109,7 @@ class HmClient:
     async def post_form(self, path: str, fields: list[tuple[str, str]]) -> None:
         import aiohttp
         try:
-            async with self._session().post(self.base + path, data=fields, headers=NO_REUSE, allow_redirects=False,
+            async with self._session() as s, s.post(self.base + path, data=fields, headers=NO_REUSE, allow_redirects=False,
                                             timeout=aiohttp.ClientTimeout(total=TIMEOUT_S)) as r:
                 if r.status not in (200, 301, 302, 303):
                     raise HmError(f"POST {path}: HTTP {r.status}")

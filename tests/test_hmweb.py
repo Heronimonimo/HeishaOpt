@@ -161,6 +161,9 @@ class _Resp:
 
 
 class _Sess:
+    opened = closed = 0
+    async def __aenter__(self): _Sess.opened += 1; return self
+    async def __aexit__(self, *a): _Sess.closed += 1; return False
     def get(self, url, **kw): seen.append(("GET", kw.get("headers"))); return _Resp()
     def post(self, url, **kw): seen.append(("POST", kw.get("headers"))); return _Resp()
 
@@ -173,4 +176,7 @@ if "aiohttp" not in sys.modules:
 cl = W.HmClient(None, "192.0.2.10"); cl._session = lambda: _Sess()
 run(cl.get_json("/getsettings")); run(cl.post_form("/savesettings", [("a", "b")])); run(cl.get_text("/x"))
 assert len(seen) == 3 and all(h == {"Connection": "close"} for _, h in seen), seen
+assert _Sess.opened == _Sess.closed == 3              # a session (a connection) of its own per request, closed after
+src = open(W.__file__).read()
+assert "force_close=True" in src and "async_get_clientsession" not in src   # never the shared, connection-pooling session
 print("hmweb tests ok")
