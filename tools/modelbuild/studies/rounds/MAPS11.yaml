@@ -1,0 +1,20 @@
+# Round MAPS11 (18 Dec 2026, owner: "Add the refit as variant B2 and build the map"): unit map 2026.12.18-1, format 2,
+# for the H generation monobloc 5 kW (WH-MDC05H3E5) from Fit round R1/B2's H5 set (r2s_h5g: refitted on the verified
+# limits, user report #16), with the verified limits (min 17.5 Hz, max 94 / 84.5 / 63.5 Hz). The other Models keep
+# their maps.
+# BUILD ONLY: publishing is a separate run (publish_run) after the owner's review.
+round: "MAPS11"
+props: "coolprop"
+note: "MAPS11 (18 Dec 2026): map 2026.12.18-1 (format 2) for the MDC05H3E5 of Fit round R1/B2, built, not published."
+series: "H5"
+rows: 0
+outer: 1
+jobs:
+  - name: "MAPS11-MDC05H3E5"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/rounds/R1/params/B2/H5.json --models MDC05H3E5 --map-version 2026.12.18-1"
+    extra: ""

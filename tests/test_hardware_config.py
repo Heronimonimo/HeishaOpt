@@ -123,7 +123,7 @@ assert any("verified: <YYYY-MM-DD> missing" in e and "frequency_limits[0]" in e 
 assert any("verified: <YYYY-MM-DD> missing" in e and "frequency_max_steps[1]" in e for e in broken(lambda d: rewrite(
     os.path.join(d, "models", "MDC07J3E5.yaml"), lambda doc: doc["frequency_max_steps"][1].update(verified="soon"))))
 assert all(not m.get("frequency_limits") for c, m in HC.load_model_files().items()
-           if c not in ("MDC05J3E5", "MDC07J3E5", "MDC09J3E5", "WDG05LE5", "WDG07LE5", "WDG09LE5")), "only the J monobloc and the L are verified (16 Dec 2026)"
+           if c not in ("MDC05J3E5", "MDC07J3E5", "MDC09J3E5", "WDG05LE5", "WDG07LE5", "WDG09LE5", "MDC05H3E5")), "only the J monobloc, the L (16 Dec 2026) and the 5H (18 Dec 2026) are verified"
 assert any("needs a source" in e for e in broken(lambda d: rewrite(os.path.join(d, "models", "MDC07J3E5.yaml"),
                                                                    lambda doc: doc["capacity_kw"].pop("source"))))
 assert any("needs a note" in e for e in broken(lambda d: rewrite(os.path.join(d, "models", "WDG05LE5.yaml"),
