@@ -452,6 +452,12 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   p.ws.support = { state: 'steerable', model: 'MDC05J3E5', hours: 12, min_hours: 50, ready: true, missing: null, error: null, url: null, bins: 3 };
   p.renderBanners(); for (const b of p.blocks) b.update(); await sleep(50);
   check(!root.querySelector('.banner.support') && /12 of 50 whole running hours/.test(root.textContent), 'Steerable Model: no notice; Contribute says why there is no report yet');
+  // Contribute's button opens nothing until the report is there (it opened the empty form, 18 Dec 2026) ...
+  const cfreq = () => [...p.$pages.contribute.querySelectorAll('a.chipbtn')].find((a) => a.textContent === 'Share frequency data');
+  check(cfreq() && !cfreq().hasAttribute('href') && cfreq().hasAttribute('disabled'), 'Contribute: Share frequency data disabled without a report');
+  p.ws.support = Object.assign({}, p.ws.support, { hours: 400, url: 'https://github.com/Heronimonimo/HeishaOpt/issues/new?template=frequency_report.yml&report=x' });
+  for (const b of p.blocks) b.update(); await sleep(50);
+  check(cfreq().getAttribute('href') === p.ws.support.url && !cfreq().hasAttribute('disabled'), 'Contribute: ... and opens the prefilled link once it is');
   p.ws.support = null; p.renderBanners(); await sleep(50);
   check(!root.querySelector('.banner.support'), 'supported Model: no support box');
   // the first days' notice (ha/panel.py notices): a calm info banner with the First days link; Hide keeps it away here

@@ -23,6 +23,8 @@ assert keys <= documented, keys - documented
 assert y.startswith("heishaopt_model_report: 1\nmodel: \"MDC05J3E5\""), y
 form = open(os.path.join(HERE, "..", ".github", "ISSUE_TEMPLATE", "model_report.yml"), encoding="utf-8").read()
 assert "id: report" in form and "model-report" in form
+fld = form[form.index("id: report"):]
+assert "value:" not in fld[:fld.index("  - type:")], "model_report.yml: the report field has a default value (GitHub may show it instead of the link's)"
 u = urlparse(R.issue_url(rep)); q = parse_qs(u.query)
 assert u.path == "/Heronimonimo/HeishaOpt/issues/new" and q["template"] == ["model_report.yml"] and q["labels"] == ["model-report"]
 assert q["report"][0].startswith("```yaml\n") and q["report"][0].endswith("```") and q["title"] == ["Model report: MDC05J3E5"]

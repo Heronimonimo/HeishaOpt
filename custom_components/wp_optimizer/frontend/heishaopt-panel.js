@@ -1628,8 +1628,12 @@
     p.blocks.push({ update: () => { const x = p.ws.model_report; if (x && x.url) rep.href = x.url; else rep.removeAttribute('href'); rep.classList.toggle('hide', !(x && x.url)); } });
     const freq = h('a', { class: 'chipbtn', target: '_blank', rel: 'noopener', title: 'The lowest and highest hourly compressor frequency per 1 °C of your unit’s outdoor reading' }, 'Share frequency data');
     const freqNote = h('div', { class: 'note', style: 'margin-top:6px' });
-    // every Model state has a report once the history allows it (a Steerable Model's checks its verified limits)
-    p.blocks.push({ update: () => { const x = p.ws.support; freq.href = x && x.url ? x.url : REPO + '/issues/new?template=frequency_report.yml';
+    // every Model state has a report once the history allows it (a Steerable Model's checks its verified limits); until
+    // then the button opens nothing (it used to open the empty form, which looked like a prefill that failed) and the
+    // note says why
+    p.blocks.push({ update: () => { const x = p.ws.support;
+      if (x && x.url) { freq.href = x.url; freq.removeAttribute('disabled'); freq.removeAttribute('aria-disabled'); }
+      else { freq.removeAttribute('href'); freq.setAttribute('disabled', ''); freq.setAttribute('aria-disabled', 'true'); }
       freqNote.textContent = freqStatus(x) || ''; } });
     pg.append(h('div', { class: 'grid2' },
       card('Your Model: model accuracy', () => md(T('The Model and how well HeishaOpt knows it') + (supportBadge(p) || T(': not known yet')) + T('. A report of your local accuracy helps it become *verified by users*.')), rep),
