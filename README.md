@@ -51,7 +51,7 @@ A Home Assistant integration that heats your house when electricity is cheap and
 1. **HACS:** HACS → ⋮ → *Custom repositories* → add `https://github.com/Heronimonimo/HeishaOpt`, type *Integration*; download *HeishaOpt* and restart Home Assistant. (By hand: copy `custom_components/wp_optimizer` to `/config/custom_components/`.)
 2. Settings → Devices & services → Add integration → **HeishaOpt**, then open **HeishaOpt** in the sidebar. Leave it in `shadow` for a few days before switching the Mode to `on` ([First days](https://heronimonimo.github.io/HeishaOpt/first-days/)).
 
-What you need (HeishaMon, zone 1 in direct mode, a room sensor, …) and every setup step: **[Getting started](https://heronimonimo.github.io/HeishaOpt/getting-started/)**. All documentation: **https://heronimonimo.github.io/HeishaOpt/** (also readable in [`docs/`](docs/)).
+What you need (HeishaMon, zone 1 in direct mode, a room sensor, …) and every setup step: **[Getting started](https://heronimonimo.github.io/HeishaOpt/getting-started/)**. Still on 0.27.0? **[Updating from 0.27](https://heronimonimo.github.io/HeishaOpt/updating-from-0.27/)**. All documentation: **https://heronimonimo.github.io/HeishaOpt/** (also readable in [`docs/`](docs/)).
 
 ## License
 

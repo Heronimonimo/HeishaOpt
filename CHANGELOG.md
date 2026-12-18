@@ -8,6 +8,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Added
 
+- **Docs: Updating from 0.27**, a page for installs still on 0.27.0: the backup, refreshing HACS, what the update converts by itself, the repair issues to work through, and how to go back.
 - **A revised split L 7 kW is recognised** (indoor unit WH-SDC0509L3E5, outdoor unit WH-WDG07LE5, model bytes `E2 D5 0B 34 99 83 92 0D 28 98`, proposed for HeishaMon's list in heishamon/HeishaMon#1162). It steers like every L.
 
 ## [2026.12.0b11] - 2026-12-18
