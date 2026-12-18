@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2026.12.0b8] - 2026-12-18
+
+Setup and Reconfigure no longer get stuck at the tariff with a dynamic tariff whose prices exclude tax and VAT (#14). Updating from 2026.12.0b7 needs no other steps.
+
 ### Fixed
 
 - **Setup and Reconfigure stuck at the tariff** with a dynamic tariff whose prices exclude tax and VAT ([#14](https://github.com/Heronimonimo/HeishaOpt/issues/14)): the *Price parts* step failed with a bare *400: Bad Request*. Its fields (energy tax and the other price parts) asked Home Assistant for steps of 0.0001 €/kWh, finer than its number field takes; they now take any decimal. The tests check every setting's form field against Home Assistant's rule.
