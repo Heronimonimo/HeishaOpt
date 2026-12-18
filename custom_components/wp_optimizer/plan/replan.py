@@ -161,6 +161,9 @@ class Planner(Part):
         p.internal_heat_gain += self.coord.observer.bias_kw
         start = self.coord.room_filter.update(p, _time.time(), room, st0.wind, st0.irr, float(self.settings["room_filter"]),
                                         irr_slow=st0.irr_slow, t_mass=tm, delta=self.coord.live.drop)
+        own_room = self.coord.other_heat.own_room
+        if own_room and st0.target is not None:      # a stove heating only its own room: the plan heats the house as
+            start = min(start, st0.target)           # without it, from the room reading only when that is lower
         self.coord.other_heat.apply(steps)                   # Other heat sources: their heat now, fading out (history/other_heat_live.py)
         nominal = {st["ts"]: st["t_room"] - st.get("drop", 0.0) for st in (self.plan.steps if self.plan else [])}
         for st in steps:                               # the previous plan's room path for the building mass
@@ -198,7 +201,8 @@ class Planner(Part):
         self.coord.plan_message = plan.message if not plan.ok else (
             f"ok, {hours:g} h" + ("" if fc else ", no weather forecast (current values held)") + self._price_note
             + (f", {sum(st.price_est for st in steps) * steps[0].dt_h:g} h on forecast prices"
-               if any(st.price_est for st in steps) else ""))
+               if any(st.price_est for st in steps) else "")
+            + (f", {' and '.join(own_room)} heats only its own room: planned from {start:.1f} °C" if own_room else ""))
         avg_price = sum(st.price for st in steps) / len(steps)
         self.saving_k_day = saving_per_k_day(p, s, steps[0].t_out, steps[0].target, avg_price, steps[0].rh,
                                              steps[0].irr, steps[0].wind, unit_air(steps[0]))
@@ -238,8 +242,13 @@ class Planner(Part):
 
     def update_mass(self, room: float | None) -> float | None:
         """The building-mass temperature now: the room reading smoothed with the mass time constant
-        (model.mass_step), carried from tick to tick and set from the statistics by the fit (mass_from_rows)."""
+        (model.mass_step), carried from tick to tick and set from the statistics by the fit (mass_from_rows). Held while
+        a source heats only its own room (history/other_heat_live.py): the stove's warm room is not the building's."""
         now = _time.time()
+        oh = getattr(self.coord, "other_heat", None)
+        if oh is not None and oh.own_room and self.coord.t_mass is not None:
+            self.coord.t_mass = (now, self.coord.t_mass[1])
+            return self.coord.t_mass[1]
         if room is None:
             return self.coord.t_mass[1] if self.coord.t_mass else None
         if self.coord.t_mass is None:                        # until the fit seeds it from the statistics

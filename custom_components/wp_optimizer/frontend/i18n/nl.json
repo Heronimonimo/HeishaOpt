@@ -285,7 +285,6 @@
  "Heat demand, typical day": "Warmtevraag, gewone dag",
  "Heat demand, windy and grey": "Warmtevraag, winderig en grijs",
  "Heat exchanger outlet": "Uitgang warmtewisselaar",
- "Heat in the house that HeishaOpt observes but does not steer (a room heater, an airco used on its own, a stove). The plan counts the heat they give now and lets it fade out.": "Warmte in het huis die HeishaOpt waarneemt maar niet stuurt (een kamerkachel, een los gebruikte airco, een kachel). Het plan telt de warmte die ze nu geven mee en laat die uitdoven.",
  "Heat in − heat out (it closes: in = out + stored).": "Warmte erin − warmte eruit (het sluit: erin = eruit + opgeslagen).",
  "Heat in − heat out: stored in the room air, furnishings, walls and floors (+), or drawn from them (−).": "Warmte in − warmte uit: opgeslagen in de kamerlucht, inrichting, muren en vloeren (+), of daaruit gehaald (−).",
  "Heat into the water": "Warmte naar het water",
@@ -1084,5 +1083,9 @@
  "The heat pump's water sensors read a little off. On: HeishaOpt corrects them in its models (the heat, the COP) and in the panel. The heat pump and the steering keep the heat pump's own readings.": "De watertemperatuursensoren van de warmtepomp wijken iets af. Aan: HeishaOpt corrigeert ze in zijn modellen (de warmte, de COP) en in het paneel. De warmtepomp en de sturing houden de eigen metingen van de warmtepomp.",
  "The hottest water HeishaOpt may ask for; also the temperature the radiators' maximum output is computed at. Your own limit: not from the heating curve.": "Het heetste water dat HeishaOpt mag vragen; ook de temperatuur waarbij het maximale vermogen van de radiatoren wordt berekend. Je eigen grens: niet uit de stooklijn.",
  "of": "van",
- "running minutes in the last 6 hours).": "draaiminuten in de laatste 6 uur)."
+ "running minutes in the last 6 hours).": "draaiminuten in de laatste 6 uur).",
+ "Heat in the house that HeishaOpt observes but does not steer (a room heater, an airco used on its own, a stove). The plan counts the heat they give now and lets it fade out. A source set to heat only its own room (a stove with the doors shut) is left out while it is on: the heat pump keeps heating the rest of the house.": "Warmte in het huis die HeishaOpt waarneemt maar niet stuurt (een kamerkachel, een los gebruikte airco, een kachel). Het plan telt de warmte die ze nu geven mee en laat die uitdoven. Een bron die alleen zijn eigen ruimte verwarmt (een kachel met de deuren dicht) telt niet mee zolang hij brandt: de warmtepomp blijft de rest van het huis verwarmen.",
+ ", heats only its own room": ", verwarmt alleen zijn eigen ruimte",
+ ", heats only its own room below @1 °C": ", verwarmt alleen zijn eigen ruimte onder @1 °C",
+ "@1 heats only its own room: planned from @2 °C": "@1 verwarmt alleen zijn eigen ruimte: gepland vanaf @2 °C"
 }

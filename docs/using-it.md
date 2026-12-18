@@ -219,6 +219,23 @@ without one the House model fit learns it. The plan counts the heat a source giv
 not forecast what you do. `sensor.wpo_other_heat` shows each source. Different from [Hybrid](hybrid.md): that is a
 source the plan steers.
 
+**A stove that heats only its own room.** By default a burning stove's heat counts for the whole house: the living
+room gets warm, the plan sees free heat and the heat pump backs off or stops, and with the doors shut the rest of the
+house cools down. Tick *Heats only its own room* for that source (optionally only below an outdoor temperature, so in
+spring and autumn it counts as before). While it is on:
+
+- the plan leaves its heat out and starts from the lower of the room reading and your comfort target: a cold room
+  still gets heated, a room above the target is planned as if it were at the target. The heat pump gives what the house
+  needs at this outdoor temperature, as a well-set heating curve would; it does not stop because the living room is warm;
+- the building-mass estimate and the model-bias correction hold where they were before the stove, and the House model
+  fit leaves those hours (and the fade-out after them) out, so the house model is not taught the stove;
+- the plan status says so (*Stove heats only its own room: planned from 21.5 °C*).
+
+When it goes off the plan works from the measured room again: the warm room cools back and the heat pump picks up when
+the room nears the bottom of your band. What it misses: the stove's free heat is not used to save electricity
+elsewhere (with the doors open you heat a little too much: leave the option off then); HeishaOpt sees only the
+reference room; it does not know when you will light the stove or how long it will burn.
+
 ## Alternative outdoor sensor (expert)
 
 The compressor's maximum frequency depends on the heat pump's own outdoor reading, in steps. A known trick unlocks a
