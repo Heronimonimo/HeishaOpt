@@ -547,6 +547,18 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   const tabs = (x) => [...x.shadowRoot.querySelectorAll('.tab')].map((b) => b.textContent);
   check(tabs(q)[0] === 'Nu & plan' && tabs(q).includes('Instellingen') && q.getAttribute('lang') === 'nl', 'Dutch chosen in this browser wins over Home Assistant\'s German (' + tabs(q).slice(0, 3).join(', ') + ')');
   check(/Energiestromen/.test(q.shadowRoot.textContent), 'Dutch: the Energy flows card');
+  { // the integration's status messages in Dutch: the health chip and the warning, by pattern (names and numbers kept)
+    const hq = q.hass, hst = (state, reduced) => { q.hass = Object.assign({}, hq, { states: Object.assign({}, hq.states, { 'sensor.wpo_health': { entity_id: 'sensor.wpo_health', state, attributes: { reduced } } }) }); };
+    hst('no plan', ['compressor running judged from heat output', 'plan stale or missing: no price list found in the attributes of sensor.zp_tarief']);
+    await sleep(100); if (q.renderBanners) q.renderBanners(); await sleep(50);
+    const qt = q.shadowRoot.textContent;
+    check(/Geen plan/.test(qt) && /compressor aan\/uit afgeleid uit het warmtevermogen; plan verouderd of ontbreekt: geen prijslijst gevonden in de attributen van sensor\.zp_tarief/.test(qt), 'Dutch: the sensor health and its messages translated');
+    hst('degraded', ['plan stale or missing: ok, 48 h, tariff with two rates, 3 h on forecast prices', 'restored plan from 10:15 in use; start-up: computing the first plan (2-5 min)', 'a message the panel does not know']);
+    await sleep(100); if (q.renderBanners) q.renderBanners(); await sleep(50);
+    const qt2 = q.shadowRoot.textContent;
+    check(/Beperkt/.test(qt2) && /plan verouderd of ontbreekt: ok, 48 u, dubbel tarief, 3 u op voorspelde prijzen/.test(qt2) && /hersteld plan van 10:15 in gebruik; opstarten: het eerste plan wordt berekend \(2-5 min\)/.test(qt2) && /a message the panel does not know/.test(qt2), 'Dutch: plan notes, nested messages, an unknown one stays English');
+    q.hass = hq;
+  }
   q.remove(); w.localStorage.removeItem('heishaopt.lang');
   q = await mount('de-AT');
   check(tabs(q)[0] === 'Jetzt & Plan' && tabs(q).includes('Einstellungen'), 'German from Home Assistant\'s language (de-AT)');
