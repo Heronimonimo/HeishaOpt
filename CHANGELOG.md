@@ -6,9 +6,13 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2026.12.0b6] - 2026-12-18
+
+*Share frequency data* now opens its GitHub form with your data filled in. Updating from 2026.12.0b5 needs no other steps; after updating reload the panel (Ctrl+F5) once.
+
 ### Fixed
 
-- **Share frequency data** and **Report model accuracy** could open their GitHub form without your data: the form's own example text was in the field the link fills, and GitHub can show that instead. The forms no longer have it. Until the frequency report is ready, the *Contribute* button is greyed out and the note under it says why (it used to open the empty form). The form change works as soon as it is on `main`.
+- **Share frequency data** and **Report model accuracy** could open their GitHub form without your data: the form's own example text was in the field the link fills, and GitHub can show that instead. The forms no longer have it. Until the frequency report is ready, the *Contribute* button is greyed out and the note under it says why (it used to open the empty form).
 
 ## [2026.12.0b5] - 2026-12-18
 
