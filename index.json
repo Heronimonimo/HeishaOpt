@@ -80,35 +80,35 @@
    "model": "WH-MDC05H3E5",
    "code": "MDC05H3E5",
    "series": "H5",
-   "map_version": "2026.12.17-1",
-   "path": "H5/MDC05H3E5-2026.12.17-1.map.gz",
-   "size": 5739927,
-   "sha256": "ab9a737e997fd8c8919f26d26441eec7bfcbb2c667bb00290bf787257e62a3fe",
+   "map_version": "2026.12.18-1",
+   "path": "H5/MDC05H3E5-2026.12.18-1.map.gz",
+   "size": 5712131,
+   "sha256": "9c56ac3f216438767b132a2c9334cbc43f5f11c4c1d9e486bb7495ffc7a5fcf5",
    "points": 853776,
-   "built_at": "2026-12-17T19:28:15Z",
+   "built_at": "2026-12-18T13:08:49Z",
    "source": {
-    "params": "tools/modelbuild/rounds/R1/params/B/H5.json",
+    "params": "tools/modelbuild/rounds/R1/params/B2/H5.json",
     "study": "simple_v9d",
     "maps_config_version": 1
    },
    "interpolation_error_pct": {
     "other": {
      "n": 2981,
-     "heat_p50": 0.025,
-     "heat_p95": 0.727,
-     "heat_max": 10.094,
-     "elec_p50": 0.221,
-     "elec_p95": 2.083,
-     "elec_max": 24.023
+     "heat_p50": 0.031,
+     "heat_p95": 0.39,
+     "heat_max": 6.844,
+     "elec_p50": 0.241,
+     "elec_p95": 1.198,
+     "elec_max": 25.947
     },
     "frost -8..6": {
      "n": 1009,
-     "heat_p50": 0.057,
-     "heat_p95": 0.417,
-     "heat_max": 13.69,
-     "elec_p50": 0.228,
-     "elec_p95": 0.586,
-     "elec_max": 27.834
+     "heat_p50": 0.056,
+     "heat_p95": 0.386,
+     "heat_max": 6.565,
+     "elec_p50": 0.221,
+     "elec_p95": 0.542,
+     "elec_max": 11.641
     }
    }
   },
