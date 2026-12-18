@@ -547,6 +547,146 @@ variants:
         max_hz_c: 86.5
         max_hz_m: 79.5
         max_hz_w: 77.5
+  - name: "B2"
+    recipe: "per Series"
+    note: "B with the H5 set refitted on the verified MDC05H3E5 limits (owner, 18 Dec 2026: user report #16; min 17.5 Hz, max 94 / 84.5 / 63.5 Hz): the same recipe (r0_fitmax), which fits no maximum once it is verified; the other Series' sets are B's"
+    sets:
+      - series: "H"
+        params: "params/B/H.json"
+        recipe: "r0_fitmax"
+        flags: "--models MDC07H3E5,MDC09H3E5 --sources all --free ks,r0,kw,t0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --fit-max-models MDC07H3E5,MDC09H3E5 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps grid --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 236.8
+        fit_name: "r1b_h"
+      - series: "H5"
+        params: "params/B2/H5.json"
+        recipe: "r0_fitmax"
+        flags: "--models MDC05H3E5 --sources all --free ks,r0,kw,t0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps grid --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 29.2
+        fit_name: "r2s_h5g"
+      - series: "HS12"
+        params: "params/B/HS12.json"
+        recipe: "r0_keymark"
+        flags: "--models UD12HE5,UD12HE8,UD16HE5,UD16HE8 --sources keymark --free ks,r0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps grid --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 52.8
+        fit_name: "r1b_hs12"
+      - series: "J"
+        params: "params/B/J.json"
+        recipe: "r0_j"
+        flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --sources all --free ks,r0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --fan-tie 1.0 --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps file --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 92.4
+        fit_name: "r1b_j"
+      - series: "JS"
+        params: "params/B/JS.json"
+        recipe: "r0_fitmax"
+        flags: "--models UD09JE5,UD07JE5 --sources all --free ks,r0,kw,t0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --fit-max-models UD09JE5,UD07JE5 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps grid --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 362.8
+        fit_name: "r1b_js"
+      - series: "JS5"
+        params: "params/B/JS5.json"
+        recipe: "r0_fitmax"
+        flags: "--models UD05JE5,UD03JE5 --sources all --free ks,r0,kw,t0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --fit-max-models UD05JE5,UD03JE5 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps grid --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 256.7
+        fit_name: "r1b_js5"
+      - series: "K"
+        params: "params/B/K.json"
+        recipe: "r0_fitmax"
+        flags: "--models UDZ07KE5,UDZ05KE5,UDZ09KE5 --sources all --free ks,r0,kw,t0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --fit-max-models UDZ07KE5,UDZ05KE5,UDZ09KE5 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps grid --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 782.8
+        fit_name: "r1b_k"
+      - series: "K3"
+        params: "params/B/K3.json"
+        recipe: "r0_keymark"
+        flags: "--models UDZ03KE5 --sources keymark --free ks,r0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps grid --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 28.6
+        fit_name: "r1b_k3"
+      - series: "L"
+        params: "params/B/L.json"
+        recipe: "r0_l"
+        flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --sources all --free ks,r0 --fix fw=3.0,d=0.23 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps file --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 250.1
+        fit_name: "r1b_l"
+      - series: "TC"
+        params: "params/B/TC.json"
+        recipe: "r0_keymark"
+        flags: "--models MXC12J9E8,MXC09J3E8,MXC09J3E5,MXC12J6E5 --sources keymark --free ks,r0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps grid --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 24.4
+        fit_name: "r1b_tc"
+      - series: "TC16"
+        params: "params/B/TC16.json"
+        recipe: "r0_keymark"
+        flags: "--models MXC16J9E8 --sources keymark --free ks,r0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps grid --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 25.9
+        fit_name: "r1b_tc16"
+      - series: "TCH"
+        params: "params/B/TCH.json"
+        recipe: "r0_keymark"
+        flags: "--models MXC09H3E8,MXC12H9E8 --sources keymark --free ks,r0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps grid --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 50.2
+        fit_name: "r1b_tch"
+      - series: "TCHS"
+        params: "params/B/TCHS.json"
+        recipe: "r0_keymark"
+        flags: "--models UX09HE5,UX09HE8,UX12HE5,UX12HE8,UQ09HE8,UQ12HE8 --sources keymark --free ks,r0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps grid --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 107.5
+        fit_name: "r1b_tchs"
+      - series: "TCHS16"
+        params: "params/B/TCHS16.json"
+        recipe: "r0_keymark"
+        flags: "--models UQ16HE8,UX16HE8 --sources keymark --free ks,r0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps grid --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 22.6
+        fit_name: "r1b_tchs16"
+      - series: "TCK"
+        params: "params/B/TCK.json"
+        recipe: "r0_keymark"
+        flags: "--models UXZ09KE5,UXZ09KE8,UXZ12KE5,UXZ12KE8 --sources keymark --free ks,r0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps grid --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 59.9
+        fit_name: "r1b_tck"
+    fitted_max:
+      - model: "MDC07H3E5"
+        series: "H"
+        max_hz_c: 58.0
+        max_hz_m: 58.0
+        max_hz_w: 58.0
+      - model: "MDC09H3E5"
+        series: "H"
+        max_hz_c: 67.5
+        max_hz_m: 59.5
+        max_hz_w: 59.5
+      - model: "UD03JE5"
+        series: "JS5"
+        max_hz_c: 70.0
+        max_hz_m: 56.0
+        max_hz_w: 37.5
+      - model: "UD05JE5"
+        series: "JS5"
+        max_hz_c: 80.0
+        max_hz_m: 74.0
+        max_hz_w: 55.0
+      - model: "UD07JE5"
+        series: "JS"
+        max_hz_c: 63.5
+        max_hz_m: 63.5
+        max_hz_w: 63.5
+      - model: "UD09JE5"
+        series: "JS"
+        max_hz_c: 72.5
+        max_hz_m: 72.5
+        max_hz_w: 72.0
+      - model: "UDZ05KE5"
+        series: "K"
+        max_hz_c: 70.0
+        max_hz_m: 54.0
+        max_hz_w: 41.5
+      - model: "UDZ07KE5"
+        series: "K"
+        max_hz_c: 80.5
+        max_hz_m: 73.5
+        max_hz_w: 67.5
+      - model: "UDZ09KE5"
+        series: "K"
+        max_hz_c: 86.5
+        max_hz_m: 79.5
+        max_hz_w: 77.5
   - name: "C"
     recipe: "shared2+tilt_bsplit+tilt_coil"
     note: "shared2 with the L tilt study's best options for every Series: the load approach b and its evaporator share split fitted, the evaporator gap per kW (coil_phys, ue); a proposal for the next shared recipe"

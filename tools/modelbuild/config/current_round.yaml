@@ -1,6 +1,6 @@
 # The current Fit round (ADR-0011): the one maps are built from. Accepting a round is the owner's decision: change
 # these lines in one commit. variant: the kept variant of a round with variants ("" without).
 round: "R1"
-variant: "B"
-date: "2026-12-16"
-why: "owner 16 Dec 2026: R1's per-Series recipes (variant B), refitted on today's points and limits; same sets as R0 where the data did not change, TC refitted under the known maximum steps, K with UDZ09KE5's 7183 listing. The L override (tilt-bsplitcoil) is under review."
+variant: "B2"
+date: "2026-12-18"
+why: "owner 18 Dec 2026: R1/B2, variant B with the H5 set refitted on the verified MDC05H3E5 frequency limits (user report #16); every other Series keeps its R1/B set"
