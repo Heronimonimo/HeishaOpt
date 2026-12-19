@@ -85,6 +85,9 @@ and with a dynamic tariff the price sensor.
   share* (propylene glycol, % by volume, 30 % by default: about 5 % less heat per litre). The house heat HeishaOpt
   recorded before is brought to the same factor in the fits. HeishaMon's own heat figure (TOP15) is left as the unit
   gives it.
+- **Shown in Energy flows only (optional, found automatically):** HeishaMon's *External heater state* (TOP61),
+  *Sterilization state* (TOP69), *Quiet mode level* (TOP18) and *Powerful mode time* (TOP17). They change nothing in
+  the plan.
 - **HeishaMon address:** empty = the HeishaMon device's configuration URL. Used for the HeishaMon setup check and the
   rules.
 
