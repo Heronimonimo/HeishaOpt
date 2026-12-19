@@ -175,10 +175,17 @@ heating from 20:00 to 05:00: turn it off, or planned runs at night will not star
 
 ## Why this plan
 
-Under Energy flows on *Now & plan*, a few plain sentences read from the plan itself: what it does now and why
-(heating ahead of dearer hours, or off on the heat stored in the house and when heating comes back), the cheapest
-heating stretch ahead, the most expensive hour and what the plan does there, the next hot water run, and when the
-second heat source takes over. A line only shows when it says something: with flat prices you may see just the first.
+The first card on *Now & plan*, under the chips, in three columns read from the plan itself:
+
+- **Now:** what the heat pump does (heating with its power, minimum load, off, hot water or the second heat source) at
+  the all-in price now, and why in one sentence: heating ahead of dearer hours, or off on the heat stored in the house.
+- **House as heat store:** the stored heat (empty at the lower hard limit, full at the upper one) and how far the room is
+  above its lower limit.
+- **Next:** the next change in the plan, when it comes and what it costs, and the next hot water run.
+
+One line under them gives the cheapest heating stretch ahead, the most expensive hour and when the second heat source
+takes over; a part only shows when it says something. Prices are all-in, per kWh of electricity. On a phone the
+columns stack.
 
 ## Energy flows
 

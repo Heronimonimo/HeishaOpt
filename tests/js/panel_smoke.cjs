@@ -97,10 +97,14 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   tip0.dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true }));
   root.querySelector('.tabs').dispatchEvent(new w.MouseEvent('pointerdown', { bubbles: true, composed: true }));
   check(!tbox.classList.contains('open'), 'tooltip: a tap elsewhere closes it');
-  // the Energy flows card (ha/energy_flow.py): the first card on Now & plan, drawn, every value a number
+  // Why this plan: the first card on Now & plan, three columns and no NaN; then the Energy flows card
+  // (ha/energy_flow.py), drawn, every value a number
   p.showTab('now'); await sleep(300);
-  const efc = p.$pages.now.firstElementChild, ef = p.energyFlow;
-  check(efc && efc.classList.contains('ef-card') && efc.querySelector('svg.ef-draw') && /Energy flows/.test(efc.querySelector('h2').textContent) && efc.querySelector('h2 .tip'), 'energy flows: the first card on Now & plan, an SVG drawing and an (i)');
+  const why = p.$pages.now.firstElementChild;
+  check(why && why.classList.contains('why-card') && /Why this plan/.test(why.querySelector('h3').textContent) && why.querySelectorAll('.why-col').length === 3
+    && !/NaN|undefined|null|Infinity/.test(why.textContent), 'why this plan: the first card on Now & plan, three columns, no NaN, undefined or null');
+  const efc = why && why.nextElementSibling, ef = p.energyFlow;
+  check(efc && efc.classList.contains('ef-card') && efc.querySelector('svg.ef-draw') && /Energy flows/.test(efc.querySelector('h2').textContent) && efc.querySelector('h2 .tip'), 'energy flows: the second card on Now & plan, an SVG drawing and an (i)');
   const efText = () => [...efc.querySelectorAll('text, tspan')].map((t) => t.textContent).join(' ') + ' ' + efc.querySelector('.ef-time').textContent;
   check(!/NaN|undefined|null|Infinity/.test(efText()), 'energy flows: no NaN, undefined or null text (now)');
   const swid = (k) => { const g = efc.querySelector('.ef-a.ef-k-' + k); const pth = g && g.querySelector('path'); return g && g.style.display !== 'none' && pth ? Number(pth.getAttribute('stroke-width')) : 0; };

@@ -729,7 +729,13 @@
     .card h2 { margin: 0 0 6px; font-size: 16px; font-weight: 500; display: flex; align-items: center; gap: 8px; }
     .card h3 { margin: 10px 0 4px; font-size: 14px; font-weight: 500; }
     .note, .derived, .empty { color: var(--secondary-text-color); font-size: 13px; line-height: 1.45; }
-    ul.why { margin: 2px 0 0; padding-left: 18px; font-size: 14px; color: var(--primary-text-color); } ul.why li { margin: 4px 0; }
+    .why-g { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } .why-col { padding: 0 16px; border-left: 1px solid var(--divider-color); display: flex; flex-direction: column; gap: 4px; }
+    .why-col:first-child { padding-left: 0; border-left: 0; } .why-k { font-size: 12px; color: var(--secondary-text-color); letter-spacing: .04em; text-transform: uppercase; }
+    .why-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; } .why-big { font-size: 20px; font-weight: 500; } .why-of { font-size: 13px; font-weight: 400; color: var(--secondary-text-color); }
+    .why-s { font-size: 13px; line-height: 1.5; color: var(--secondary-text-color); } .why-bar { position: relative; height: 10px; margin: 8px 0 6px; } .why-zones { position: absolute; inset: 0; border-radius: 3px; background: var(--divider-color); overflow: hidden; } .why-zones b { position: absolute; top: 0; bottom: 0; }
+    .why-bar u { position: absolute; top: -4px; bottom: -4px; width: 1.5px; background: #009E73; } .why-bar i { position: absolute; top: -3px; bottom: -3px; width: 3px; border-radius: 1px; background: var(--primary-text-color); }   /* as the Energy flows' gauge: green the free band's edges (PAL.comfort), the content a line */
+    .why-foot { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--divider-color); font-size: 13px; color: var(--secondary-text-color); } .why-foot b { color: var(--primary-text-color); font-weight: 500; }
+    @media (max-width: 700px) { .why-g { grid-template-columns: 1fr; gap: 12px; } .why-col { padding: 0; border-left: 0; } }
     .derived { min-height: 1.4em; margin-top: 2px; }
     .text { font-size: 14px; line-height: 1.5; }
     .text ul { margin: 4px 0; padding-left: 20px; }
@@ -1527,8 +1533,8 @@
   // ------------------------------------------------------------------ pages
   function buildNow(p) {
     const pg = p.$pages.now;
+    pg.append(h('div', { class: 'card why-card' }, h('h3', {}, 'Why this plan', p.tip(() => md(T('Read from the plan itself: what it does now and why, the house as a heat store (empty at the lower hard limit, full at the upper one), the next change in the plan, the cheapest heating, the most expensive hour and the {src}. Prices are all-in, per kWh of electricity. Updated with every plan.').split('{src}').join(T(SRC.name))))), p.text(() => whyText(p), 'why-body')));
     pg.append(energyCard(p));
-    pg.append(h('div', { class: 'card' }, h('h3', {}, 'Why this plan', p.tip(() => md(T('Read from the plan itself: what it does now and why, its cheapest heating, the most expensive hour, the next hot water run and the {src}. Updated with every plan.').split('{src}').join(T(SRC.name))))), p.text(() => whyText(p), 'note')));
     pg.append(p.chartCard('overview', { note: 'Grey: measured. Blue: the plan (heating), orange: the plan at minimum load (the lowest compressor frequency); dark: its electricity. Line: the all-in price (right axis), dashed where it is a price forecast. ▼ a planned start; along the bottom: hot water (pink) and defrosts (light blue). Hover or tap for the values; COP and cost at that moment appear under the graph.' }));
     pg.append(p.chartCard('room', { note: 'Grey: measured (the room sensor). Blue: the plan; dotted in the legend: HeishaOpt\'s estimate the plan starts from (the reading filtered through the House model), off until clicked. Green: the allowed range, from the day or night minimum to the maximum; orange: the hard limits.' }));
     // the hot-water tank's plan (ADR-0012), only with a tank: the planned Tank runs are also the pink band above
@@ -2934,54 +2940,83 @@ function freqStatus(s) {
       this.$svg.replaceChildren(svg);
     }
   }
-  // "Why this plan": two to five plain sentences from the plan's own rows (prices, heat, the room against its band,
-  // Tank runs, the second heat source); nothing new is computed on the server
+  // "Why this plan": three columns (now and why, the house as a heat store, the next change) and one footer line
+  // (the cheapest heating, the most expensive hour, the second heat source), all read from the plan's own rows and
+  // the Energy flows' live values; nothing new is computed on the server
   function whyText(p) {
     const all = p.attr('plan_heat').plan || [], dt = rowDt(all), n = nowS();
     const rows = all.filter((r) => isoS(r.start) + dt > n);
     if (rows.length < 4) return md('*No plan yet: the reasons show once there is a plan.*');
     const eur = (v) => CU('€') + fx(v, 2) + '/kWh', day0 = tf(n, 'ymd');
     const at = (r) => tf(isoS(r.start), tf(isoS(r.start), 'ymd') === day0 ? 'hm' : 'dhm'), till = (r) => tf(isoS(r.start) + dt, 'hm');
+    const dur = (sec) => { const m = Math.round(sec / 900) * 15; return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : ''); };
     const heat = (r) => (num(r.q) || 0) > 0.05, srcOn = (r) => (num(r.q_boiler) || 0) > 0.05;
+    const state = (r) => r.tank ? 'tank' : srcOn(r) && !heat(r) ? 'src' : heat(r) ? 'heat' : 'off';
     const avg = (a, f) => a.length ? a.reduce((x, r) => x + (num(f(r)) || 0), 0) / a.length : null;
     const src = T(SRC.name), srcL = I18N.lang === 'de' ? src : src.toLowerCase();
-    const r0 = rows[0], ahead = rows.slice(1, Math.round(12 * 3600 / dt) + 1), out = [];
+    const r0 = rows[0], ahead = rows.slice(1, Math.round(12 * 3600 / dt) + 1);
     const pAvg = avg(rows.slice(0, Math.round(24 * 3600 / dt)), (r) => r.price);
-    // now
-    if (r0.tank) out.push(T('**Hot water now:** a Tank run at ') + eur(r0.price) + (pAvg != null && r0.price < pAvg * 0.9 ? T(', below the average of the coming day (') + eur(pAvg) + ').' : '.'));
-    else if (srcOn(r0) && !heat(r0)) out.push(T('**The {src} heats now:** cheaper than the heat pump at ').split('{src}').join(srcL) + fx(r0.t_out, 0) + T(' °C outside and ') + eur(r0.price) + '.');
-    else if (!heat(r0)) {
-      const nx = ahead.find(heat), above = num(r0.t_room) != null && num(r0.tmin) != null ? r0.t_room - r0.tmin : null;
-      out.push(T('**Off now** (') + eur(r0.price) + ')' + (above != null ? T(': the room stays ') + fx(Math.max(0, above), 1) + T(' °C above its lower limit on the heat stored in the house') : '')
-        + (nx ? T('; heating again at ') + at(nx) + ' (' + eur(nx.price) + ').' : T('; no heating needed in the next 12 hours.')));
-    } else {
+    const col = (dot, head, big, sub) => '<div class="why-col"><div class="why-k">' + (dot ? '<span class="why-dot" style="background:' + dot + '"></span>' : '') + esc(head) + '</div><div class="why-big">' + big + '</div><div class="why-s">' + sub + '</div></div>';
+    // now, and why
+    let nb, ns;
+    if (r0.tank) { nb = T('Hot water'); ns = md(pAvg != null && r0.price < pAvg * 0.9 ? T('A Tank run, below the average price of the coming day (') + eur(pAvg) + ').' : T('A Tank run.')); }
+    else if (state(r0) === 'src') { nb = esc(src); ns = md(T('Cheaper than the heat pump at ') + fx(r0.t_out, 0) + T(' °C outside.')); }
+    else if (!heat(r0)) { nb = T('Off'); ns = md(pAvg != null && r0.price >= pAvg * 1.15 ? T('Price peak: the house runs on its stored heat.') : T('The house runs on its stored heat.')); }
+    else {
       const dear = ahead.reduce((m, r) => (m == null || r.price > m.price ? r : m), null), warm = num(r0.t_room) != null && num(r0.target) != null && r0.t_room > r0.target + 0.15;
-      if (dear && dear.price > r0.price * 1.25 && (warm || !heat(dear) || (num(dear.q) || 0) < (num(r0.q) || 0) - 0.2))
-        out.push(T('**Heating now** at ') + eur(r0.price) + T(': dearer hours follow (') + eur(dear.price) + T(' at ') + at(dear) + T('), so the house stores heat now and the plan heats less then.'));
-      else if (r0.mode === 'low') out.push(T('**Heating now at minimum load** (') + eur(r0.price) + T('): the lowest compressor frequency holds the room.'));
-      else out.push(T('**Heating now** at ') + eur(r0.price) + T(' to hold the room near its comfort target (') + fx(r0.target, 1) + T(' °C) at ') + fx(r0.t_out, 0) + T(' °C outside.'));
+      nb = (r0.mode === 'low' ? T('Minimum load') : T('Heating')) + ' ' + fx(r0.q, 1) + ' kW';
+      ns = md(dear && dear.price > r0.price * 1.25 && (warm || !heat(dear) || (num(dear.q) || 0) < (num(r0.q) || 0) - 0.2)
+        ? T('Dearer hours follow (') + eur(dear.price) + T(' at ') + at(dear) + T('): the house stores heat now.')
+        : r0.mode === 'low' ? T('The lowest compressor frequency holds the room.')
+          : T('Holding the room near its comfort target (') + fx(r0.target, 1) + T(' °C) at ') + fx(r0.t_out, 0) + T(' °C outside.'));
     }
-    // the cheapest heated stretch ahead
-    // (the heated quarters within 10 % of the cheapest heated price, the longest unbroken stretch of them)
-    const hp = rows.slice(1).filter(heat), pMin = hp.length ? Math.min(...hp.map((r) => r.price)) : null, blocks = [];
+    const cNow = col('#EF9F27', T('Now') + ' · ' + tf(n, 'hm'), esc(nb) + ' · ' + esc(eur(r0.price)), ns);
+    // the house as a heat store (the Energy flows' live values)
+    let lv = null; try { lv = p.energyFlow ? p.energyFlow.live() : null; } catch (e) { lv = null; }
+    const st = lv && lv.store, room = lv ? num(lv.room) : null, tmin = num(r0.tmin);
+    const margin = room != null && tmin != null ? md(T('Room ') + fx(room, 1) + T(' °C, ') + fx(Math.max(0, room - tmin), 1) + T(' °C above its lower limit.')) : '';
+    let cHouse;
+    if (st && st.cap > 0) {
+      // as the Energy flows' gauge: orange the hard zones, green the free band, the content a line
+      const pc = (v) => (clamp(v / st.cap, 0, 1) * 100).toFixed(1) + '%', ok = st.lo != null && st.hi != null;
+      const zones = ok ? '<b style="left:0;width:' + pc(st.lo) + ';background:' + alpha(PAL.hard, 0.45) + '"></b><b style="left:' + pc(st.lo) + ';width:calc(' + pc(st.hi) + ' - ' + pc(st.lo) + ');background:' + alpha(PAL.comfort, 0.3) + '"></b><b style="left:' + pc(st.hi) + ';right:0;background:' + alpha(PAL.hard, 0.45) + '"></b>' : '';
+      cHouse = col(null, T('House as heat store'), fx(st.kwh, 0) + ' <span class="why-of">' + esc(T('of ') + fx(st.cap, 0) + ' kWh') + '</span>',
+        '<div class="why-bar"><div class="why-zones">' + zones + '</div>' + (ok ? '<u style="left:calc(' + pc(st.lo) + ' - 0.75px)"></u><u style="left:calc(' + pc(st.hi) + ' - 0.75px)"></u>' : '')
+          + '<i style="left:calc(' + pc(st.kwh) + ' - 1.5px)"></i></div>' + margin);
+    } else if (lv && lv.house && lv.house.stored_kwh != null) {
+      const sk = lv.house.stored_kwh;
+      cHouse = col(null, T('House as heat store'), (sk >= 0 ? '+' : '−') + fx(Math.abs(sk), 0) + ' kWh', md(T('Against the comfort target. ')) + margin);
+    } else cHouse = col(null, T('House as heat store'), '–', md(T('Shown once the House model is fitted.')));
+    // the next change in the plan
+    const s0 = state(r0), k1 = rows.findIndex((r) => state(r) !== s0);
+    let cNext;
+    if (k1 < 0) cNext = col('#378ADD', T('Next'), esc(T('No change')), md(T('The plan keeps this up to its end.')));
+    else {
+      const r1 = rows[k1], s1 = state(r1), k2 = rows.findIndex((r, k) => k > k1 && state(r) !== s1), run = rows.slice(k1, k2 < 0 ? rows.length : k2);
+      const what = { heat: T('Heating'), off: T('Off'), tank: T('Hot water'), src: src }[s1];
+      let sub = s1 === 'heat' ? fx(avg(run, (r) => r.q), 1) + T(' kW for ') + dur(run.length * dt) + T(' at ') + eur(avg(run, (r) => r.price)) + T(' on average.')
+        : s1 === 'off' ? T('For ') + dur(run.length * dt) + T(', on the heat stored in the house.')
+          : s1 === 'tank' ? T('A Tank run of ') + dur(run.length * dt) + T(' at ') + eur(r1.price) + '.'
+            : T('For ') + dur(run.length * dt) + T(': cheaper than the heat pump at ') + fx(r1.t_out, 0) + T(' °C outside.');
+      const tk = s1 === 'tank' || r0.tank ? null : rows.slice(k1 + 1).find((r) => r.tank);
+      if (tk) sub += '\n' + T('Hot water run: ') + at(tk) + '.';
+      cNext = col('#378ADD', T('Next') + ' · ' + T('in ') + dur(isoS(r1.start) - n), esc(at(r1) + ' · ' + what), md(sub));
+    }
+    // the footer: the cheapest heating (the heated quarters within 10 % of the cheapest heated price, the longest
+    // unbroken stretch of them), the most expensive hour and the second heat source
+    const foot = [], hp = rows.slice(1).filter(heat), pMin = hp.length ? Math.min(...hp.map((r) => r.price)) : null, blocks = [];
     for (const r of rows.slice(1)) { const b = blocks[blocks.length - 1], ok = heat(r) && r.price <= pMin + Math.max(0.005, Math.abs(pMin) * 0.1); if (ok) { if (b && b.open) b.rows.push(r); else blocks.push({ rows: [r], open: true }); } else if (b) b.open = false; }
     const cheap = blocks.filter((b) => b.rows.length >= 2).map((b) => ({ ...b, p: avg(b.rows, (r) => r.price) })).sort((a, b) => b.rows.length - a.rows.length || a.p - b.p)[0];
-    if (cheap && pAvg != null && cheap.p < pAvg * 0.95) {
-      const kwh = cheap.rows.reduce((x, r) => x + (num(r.q) || 0) * dt / 3600, 0);
-      out.push(T('**Cheapest heating:** ') + at(cheap.rows[0]) + '–' + till(cheap.rows[cheap.rows.length - 1]) + ', ' + fx(kwh, 0) + T(' kWh of heat at ') + eur(cheap.p) + T(' on average.'));
-    }
-    // the dearest hour and what the plan does there
+    if (cheap && pAvg != null && cheap.p < pAvg * 0.95)
+      foot.push(T('**Cheapest heating:** ') + at(cheap.rows[0]) + '–' + till(cheap.rows[cheap.rows.length - 1]) + ', ' + fx(cheap.rows.reduce((x, r) => x + (num(r.q) || 0) * dt / 3600, 0), 0) + T(' kWh at ') + eur(cheap.p));
     const top = rows.slice(1).reduce((m, r) => (m == null || r.price > m.price ? r : m), null);
     if (top && pAvg != null && top.price > pAvg * 1.15) {
       const qAvg = avg(rows.filter(heat), (r) => r.q);
-      out.push(T('**Most expensive:** ') + at(top) + ' (' + eur(top.price) + ')' + (!heat(top) ? T(': the heat pump is off there.') : qAvg != null && top.q < qAvg - 0.2 ? T(': the plan heats ') + fx(top.q, 1) + T(' kW there, against ') + fx(qAvg, 1) + T(' kW on average.') : '.'));
+      foot.push(T('**Most expensive:** ') + at(top) + ', ' + eur(top.price) + (!heat(top) ? T(', off there') : qAvg != null && top.q < qAvg - 0.2 ? T(', ') + fx(top.q, 1) + T(' kW there against ') + fx(qAvg, 1) + T(' kW on average') : ''));
     }
-    // the next Tank run and the second heat source
-    const tk = r0.tank ? null : rows.slice(1).find((r) => r.tank);
-    if (tk) out.push(T('**Next hot water run:** ') + at(tk) + ' (' + eur(tk.price) + ').');
-    const sr = srcOn(r0) ? null : rows.slice(1).find(srcOn);
-    if (sr) out.push(T('**The {src} takes over** at ').split('{src}').join(srcL) + at(sr) + T(': cheaper than the heat pump at ') + fx(sr.t_out, 0) + T(' °C outside.'));
-    return '<ul class="why">' + out.map((x) => '<li>' + md(x) + '</li>').join('') + '</ul>';
+    const sr = s0 === 'src' || (k1 >= 0 && state(rows[k1]) === 'src') ? null : rows.slice(1).find(srcOn);
+    if (sr) foot.push(T('**The {src} takes over:** ').split('{src}').join(srcL) + at(sr));
+    return '<div class="why-g">' + cNow + cHouse + cNext + '</div>' + (foot.length ? '<div class="why-foot">' + foot.map(md).join(' &nbsp;·&nbsp; ') + '</div>' : '');
   }
   function energyCard(p) {
     const ef = new EnergyFlow(p); p.energyFlow = ef;
