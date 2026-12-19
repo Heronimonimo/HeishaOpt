@@ -1227,6 +1227,15 @@ _sw.insert(next(i for i, (k, _) in enumerate(_sw) if k == "control_heater") + 1,
                                False, "mdi:water-boiler-auto")))
 SNAPSHOT["const.SWITCHES"] = dict(_sw)
 # 19 Dec 2026: the Comfort target in steps of 0.1 °C (0.01 let the field show 21.19)
+# 19 Dec 2026: the heating liquid (HeishaMon TOP107; glycol corrects the heat from flow × ΔT) and the glycol share
+_insert_before(_nums, "hybrid_gas_price", _num("glycol_pct", "Glycol share of the heating liquid (propylene glycol, % by volume; used when the liquid is glycol)",
+                                              10, 60, 5, "%", 30, "mdi:snowflake-thermometer"))
+_sel = list(SNAPSHOT["const.SELECTS"].items())
+_sel.insert(next(i for i, (k, _) in enumerate(_sel) if k == "tariff") + 1,
+            ("heating_liquid", ("Heating liquid (auto: HeishaMon TOP107 Liquid type; with glycol the heat from flow × ΔT is corrected by the Glycol share)",
+                                ["auto", "water", "glycol"], "auto", "mdi:water-opacity")))
+SNAPSHOT["const.SELECTS"] = dict(_sel)
+SNAPSHOT["const.EXPERT"] = sorted(SNAPSHOT["const.EXPERT"] + ["glycol_pct", "heating_liquid"])
 next(n for n in _nums if n["key"] == "target_temp")["step"] = 0.1
 diffs = [d for k in SNAPSHOT for d in same(SNAPSHOT[k], now[k], k)]
 assert not diffs, "\n".join(diffs)

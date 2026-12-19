@@ -13,6 +13,7 @@ from __future__ import annotations
 import statistics as _st
 
 from ..config import CFG
+from ..models.physics import cw
 from ..models.rounding import rnd
 
 OPT_HEAT_METER = "heat_meter"                 # options: the box *I have a heat meter*
@@ -29,7 +30,6 @@ SAMPLE_S = _C["sample_s"]
 WINDOW_S = _C["window_h"] * 3600
 MIN_SAMPLES = _C["min_samples"]
 STEADY_K = _C["steady_k"]
-CP_KJ = 4.186                                 # kJ/(kg·K): water; 1 l ≈ 1 kg (as models.defrost.heat_power_kw)
 
 # l/min per unit of the flow sensor (its unit_of_measurement); unknown: None (the flow is not used)
 FLOW_UNITS = {"l/min": 1.0, "L/min": 1.0, "l/h": 1 / 60, "L/h": 1 / 60, "m³/h": 1000 / 60, "m3/h": 1000 / 60,
@@ -53,10 +53,10 @@ def active(options: dict | None) -> bool:
 
 
 def heat_kw(lpm: float | None, t_out: float | None, t_in: float | None) -> float | None:
-    """Heat (kW) from flow (l/min) × cp × ΔT, signed (negative in a defrost)."""
+    """Heat (kW) from flow (l/min) × cp × ΔT of the heating liquid (physics.cw), signed (negative in a defrost)."""
     if lpm is None or t_out is None or t_in is None:
         return None
-    return lpm / 60.0 * CP_KJ * (t_out - t_in)
+    return cw() * lpm * (t_out - t_in)
 
 
 class MeterOffset:

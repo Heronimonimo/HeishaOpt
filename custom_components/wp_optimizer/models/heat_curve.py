@@ -20,7 +20,7 @@ from dataclasses import dataclass
 import math
 
 from ..config import CFG
-from .unit_view import CW                    # water: kW per (l/min · K)
+from .unit_view import cw                    # the heating liquid: kW per (l/min · K)
 
 _H = CFG["heat_curve"]
 COLD_FLOOR_C = _H["cold_floor_c"]          # °C: the cold point never below this
@@ -48,7 +48,7 @@ def needed_flow(t_out: float, heat_loss: float, gain: float, room: float, u: flo
     if q <= 0:
         return room
     mean = room + (q / max(1e-6, u)) ** (1.0 / max(0.5, n))
-    dt = q / (CW * lpm) if lpm and lpm > 0 else 0.0
+    dt = q / (cw() * lpm) if lpm and lpm > 0 else 0.0
     return mean + dt / 2.0
 
 

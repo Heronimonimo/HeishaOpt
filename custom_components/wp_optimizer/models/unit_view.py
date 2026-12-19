@@ -12,7 +12,7 @@ import copy
 import math
 
 from ..config import CFG
-from .physics import CW as CW  # kW per (l/min · K) (physics.yaml)
+from .physics import CW as CW, cw as cw  # kW per (l/min · K) (physics.yaml): CW water, cw() the liquid now
 from .capacity import plan_reading
 from .frequency_limits import step_at
 

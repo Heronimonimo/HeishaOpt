@@ -11,6 +11,32 @@ PHYS: dict = _load(os.path.join(os.path.dirname(os.path.abspath(__file__)), "phy
 
 CP_WATER = float(PHYS["water"]["cp_kj_per_kg_k"])                 # kJ/(kg·K)
 CW = CP_WATER * float(PHYS["water"]["density_kg_per_l"]) / 60.0    # kW per (l/min · K): heat = CW · flow · ΔT
+_GLYCOL = [(float(p), float(r)) for p, r in PHYS["glycol"]["propylene_pct_ratio"]]
+_LIQUID = {"k": 1.0}                                               # the heating liquid now (set_liquid): 1 for water
+
+
+def glycol_ratio(pct: float) -> float:
+    """Heat per litre per K of propylene glycol at pct % by volume, relative to water (physics.yaml glycol)."""
+    p = min(max(float(pct), _GLYCOL[0][0]), _GLYCOL[-1][0])
+    for (p0, r0), (p1, r1) in zip(_GLYCOL, _GLYCOL[1:]):
+        if p <= p1:
+            return r0 + (r1 - r0) * (p - p0) / (p1 - p0)
+    return _GLYCOL[-1][1]
+
+
+def set_liquid(k: float) -> None:
+    """The heating liquid's factor on CW (1: water; glycol_ratio for glycol): set by the coordinator (one heat pump per
+    Home Assistant: single_config_entry), read by every flow × ΔT through cw()."""
+    _LIQUID["k"] = float(k) if k and k > 0 else 1.0
+
+
+def liquid_k() -> float:
+    return _LIQUID["k"]
+
+
+def cw() -> float:
+    """kW per (l/min · K) of the heating liquid now: heat = cw() · flow · ΔT (CW for water)."""
+    return CW * _LIQUID["k"]
 P_ATM = float(PHYS["air"]["pressure_pa"])                          # Pa
 P_ATM_MPA = P_ATM / 1e6
 CP_AIR = float(PHYS["air"]["cp_dry_j_per_kg_k"])                   # J/(kg·K)

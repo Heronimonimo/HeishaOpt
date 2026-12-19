@@ -17,7 +17,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ..config import CFG
-from .unit_view import CW                    # water: kW per (l/min · K)
+from .unit_view import cw                    # the heating liquid: kW per (l/min · K)
 
 _D = CFG["defrost"]
 OFFSET_MIN_H = _D["offset_min_h"]          # h: the ΔT offset is applied once learned this long
@@ -32,7 +32,7 @@ def heat_power_kw(pump_lpm: float | None, outlet: float | None, inlet: float | N
     during defrost (outlet below inlet; the pump flow is higher then, which is included)."""
     if pump_lpm is None or outlet is None or inlet is None:
         return None
-    return CW * pump_lpm * (outlet - inlet - offset)
+    return cw() * pump_lpm * (outlet - inlet - offset)
 
 
 @dataclass

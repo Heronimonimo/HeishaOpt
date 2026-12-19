@@ -7,6 +7,13 @@ water:
   cp_kj_per_kg_k: 4.186            # specific heat of water (at ~35 °C: 4.178; 4.186 is the usual engineering value)
   density_kg_per_l: 1.0            # l/min of water → kg/min (the flow sensors read l/min)
 
+# A heating loop with glycol (HeishaMon TOP107 Liquid_Type: Glycol): propylene glycol in water, its share by volume (%)
+# and the mixture's heat per litre per K relative to water's (cp × density of the mix / of water), at about 35 °C.
+# Approximate, from the usual property tables (ASHRAE); between the points linearly. The flow sensors read litres, so
+# heat = CW · liquid factor · flow · ΔT.
+glycol:
+  propylene_pct_ratio: [[0, 1.0], [10, 0.99], [20, 0.97], [30, 0.95], [40, 0.92], [50, 0.89], [60, 0.86]]
+
 air:
   pressure_pa: 101325.0            # standard atmosphere (the outdoor air pressure; gauge → absolute)
   cp_dry_j_per_kg_k: 1006.0        # dry air

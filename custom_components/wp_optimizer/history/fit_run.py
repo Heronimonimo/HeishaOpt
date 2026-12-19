@@ -186,6 +186,7 @@ class LocalFit(Part):
         # 3. the hourly rows: flow and water in one (the house heat power recorded since the live flow correction
         #    is right already); every model takes the water temperatures corrected (the steering keeps the heat
         #    pump's own readings)
+        self.coord.liquid.rescale_rows(house_rows)   # recorded with another liquid factor (history/liquid.py)
         correct_history_rows(house_rows, self.coord.flow_zero, None, house_since=self.coord.flow_corr_since)
         return src, house_rows, rows, rows5, wc
 
