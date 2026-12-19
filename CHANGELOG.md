@@ -11,6 +11,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 - **Docs:** an example template sensor for EDF's Tempo tariff (France), built on the RTE Tempo integration's colours, in Setup → Sources.
 - **Feature requests:** a *Feature request* form on GitHub's new-issue page, and a link to the open requests sorted by 👍, so anyone can add an idea or vote for one.
 
+### Changed
+
+- **Frequency log:** a third J monobloc 5 kW report (#30) in the J frequency log as round FR5: a minimum of 19.0–19.5 Hz at every outdoor temperature, as the limits the 5 kW steers with, so they stay as they are.
+
 ## [2026.12.0b18] - 2026-12-19
 
 The Now & plan tab opens with *Why this plan*, Energy flows shows much more of what is going on (the second heat source, other heat sources, the sun where it is, and animations), and HeishaOpt no longer pauses itself over and over when zone 1 follows the heat pump's own heating curve: it says so instead.
