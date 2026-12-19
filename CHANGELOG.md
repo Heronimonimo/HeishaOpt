@@ -20,6 +20,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Changed
 
+- **Frequency log:** a second H monobloc 5 kW report (#27) in the 5H frequency log as round FR4: 92 Hz at −4 °C, 84.5–85 Hz from −3 to +4 °C, 63.6 Hz at +7 °C and a minimum of 17.3–17.4 Hz, the same as the limits the 5H steers with, so they stay as they are.
 - **Frequency log:** a J monobloc 7 kW report (#26) in the J frequency log as round FR4: minimum 19.4 Hz, maximum at most about 50.5 Hz at every outdoor temperature, below the current limits, so the 7 kW's limits stay as they are.
 
 ## [2026.12.0b17] - 2026-12-19
