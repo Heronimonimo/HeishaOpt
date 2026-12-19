@@ -1180,5 +1180,6 @@
  "Empty": "Leeg",
  "off: the house runs on its stored heat.": "uit: het huis teert op zijn opgeslagen warmte.",
  "The walls and floors are warmer than the upper limit: the house gives that heat off first.": "De muren en vloeren zijn warmer dan de bovengrens: die warmte geeft het huis eerst af.",
- "Below the lower limit: the house needs heat to get back into its band.": "Onder de ondergrens: het huis heeft warmte nodig om terug in zijn band te komen."
+ "Below the lower limit: the house needs heat to get back into its band.": "Onder de ondergrens: het huis heeft warmte nodig om terug in zijn band te komen.",
+ "Heat pump outdoor sensor (raw HeishaMon)": "Buitensensor warmtepomp (ruwe HeishaMon)"
 }
