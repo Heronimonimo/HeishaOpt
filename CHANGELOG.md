@@ -6,6 +6,16 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Added
+
+- **Energy flows:** more of what the heat pump and the house are doing, drawn as it happens:
+  - the second heat source in its place: a gas boiler or electric element in the water loop, a pellet stove or airco straight into the room, coloured while on;
+  - each other heat source with its own symbol and its heat into the room; one heating only its own room in a dashed box, without an arrow;
+  - the tank's electric heater while it heats the tank, *Sterilising* during a sterilisation run, *Quiet* and *Powerful* mode (new optional HeishaMon sources TOP61, TOP69, TOP18, TOP17, found automatically);
+  - the heat pump greyed while the compressor stands still;
+  - the sun where it is in the sky for the hour shown (east left, west right, higher as it climbs), with its arrow into the room;
+  - with *Animate* on: the fan and the pump turn with their speed, the refrigerant runs backwards in a defrost, a stove or boiler flame flickers, heaters glow and the wind's gusts move.
+
 ### Changed
 
 - **Frequency log:** a J monobloc 7 kW report (#26) in the J frequency log as round FR4: minimum 19.4 Hz, maximum at most about 50.5 Hz at every outdoor temperature, below the current limits, so the 7 kW's limits stay as they are.

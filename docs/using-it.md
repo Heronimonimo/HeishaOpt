@@ -181,20 +181,34 @@ the [live demo](https://heronimonimo.github.io/HeishaOpt/demo/).
 - **Heat pump:** the energy from the outdoor air plus the electricity make the heat into the water, as arrows whose
   widths add up; the COP in the middle of the refrigerant loop, small arrows for the refrigerant's direction, the
   compressor with its frequency, the refrigerant's temperatures on their pipes when HeishaMon has them, *Defrost* while
-  it defrosts, a power limit in force, and the backup heater.
+  it defrosts, a power limit in force, and the backup heater. The fan turns with its speed (stopped in a defrost) and
+  the whole unit is greyed while the compressor stands still. In a defrost the refrigerant dots and arrows run
+  backwards: the unit reverses its cycle and takes heat from the water to melt the frost. *Quiet* (with its level)
+  under the fan and *Powerful* above the compressor when HeishaMon reports them (TOP18, TOP17).
 - **Expansion valve:** when HeishaMon reports its position (TOP142, in steps of the valve's motor; 0 is closed), the
   diagram shows how far it is open as a % of the most open it was in the last 30 days. The range differs per Model
   (for example 0–120 steps), so HeishaOpt takes it from your own history; hover for the steps.
-- **Water loop:** flow and return (coloured cold to warm) and the flow rate (the dots move faster with more flow); the
-  hot-water tank and the second heat source when you have them.
+- **Water loop:** flow and return (coloured cold to warm) and the flow rate (the dots move faster with more flow, the
+  pump's impeller turns with it); the hot-water tank when you have one, with a heater mark while an electric heater
+  heats it (the external heater, TOP61, or the backup heater with the valve on the tank) and *Sterilising* during a
+  sterilisation run (TOP69).
+- **Second heat source:** a gas boiler or electric element in the water loop, feeding the flow; a pellet stove or airco
+  straight into the room. Coloured while on (its activity sensor when you set one, else the plan), grey while off.
+- **Sun:** drawn where it is in the sky for the hour shown, over the roof: east on the left, west on the right,
+  higher as it climbs, dimmed below the horizon (from your Home Assistant location). Its arrow into the room is the
+  House model's solar gain.
 - **House:** heat in (the radiators, the sun, people and appliances, other heat sources), heat out (through the walls
   and by wind), and the rest **stored** in the house. The house is drawn as one heat store, empty at the lower hard
-  limit and full at the upper one, coloured as the comfort band.
+  limit and full at the upper one, coloured as the comfort band. Live, each other heat source has its own symbol
+  under the roof (a flame for a stove, an element for an electric heater, an airco) with its heat into the room; one
+  set to heat only its own room sits in a dashed box without an arrow, as the plan leaves it out. For the hours shown
+  they are one arrow, their total.
 
 All arrows are on one kW scale. Solid outlines are measured values; **dashed outlines are estimates from the House
 model** (before the first applied fit only the heat pump and the water loop are drawn). The time strip above it picks
 an hour: *Now*, the last 24 h (measured) or the plan's next 24 h (marked *PLAN*). Tap any part for its value and where
-it comes from; *Animate* turns the moving dots on or off.
+it comes from; *Animate* turns the movement on or off: the dots, the fan and pump, a flickering flame, a glowing
+heater and the wind. It starts from your system's animation setting, so with reduced motion nothing moves.
 
 ## Models and learning
 

@@ -69,7 +69,7 @@ from .models.tank_model import TankModel
 
 # sources that only refine something with a fallback: their unavailability is not a health problem. The heater
 # capacity (HeishaMon TOP147) is in HeishaMon's installer group, off by default: then the model code gives it
-INFO_SOURCES = {"error", "liquid_type", "heater_capacity", "hex_outlet", "discharge_temp", "inside_pipe", "eva_outlet", "expansion_valve", "ipm_temp", "fan_speed",
+INFO_SOURCES = {"error", "liquid_type", "ext_heater_on", "sterilization", "quiet_mode", "powerful_mode", "heater_capacity", "hex_outlet", "discharge_temp", "inside_pipe", "eva_outlet", "expansion_valve", "ipm_temp", "fan_speed",
                 "anti_freeze", "pad_heater", "tank_temp", "tank_target", "tank_delta", "tank_elec",
                 "tank_run_mode", "force_dhw", "operating_mode"}   # the tank (ADR-0012): Plan hot water says when it lacks them
 _LOGGER = logging.getLogger(__name__)
