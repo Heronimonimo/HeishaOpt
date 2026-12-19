@@ -307,6 +307,9 @@ target:
                                  # (4 Dec 08:00 and 08:04, outlet − target 5 K)
   hold_keep: 1.75                # K: the current target is kept as the hold up to this far below the outlet
                                  # (outlet jitter of 0.25 K no longer flips the target)
+  min_hold_up_k: 0.5             # K: at minimum load the hold is kept until the lowest outlet of the last minute is this
+                                 # far below it (inside the dead band, which steps up only from +1.0 K): a falling outlet
+                                 # then costs one write per ~2 K instead of per 1 K; a new hold goes to hold_keep below the highest
   rise_hz_min: 6.0               # Hz/min: aimed at the checks, up to ~7 Hz per check (one a minute), less at the end
   fall_hz_min: 6.0               # Hz/min: ... the same going down
   early_max_s: 180.0             # s: start a change at most this long before the quarter hour
@@ -328,6 +331,12 @@ check_control:
                                  # 0.25 K steps leave nothing between −1.25 and −2.0 K at an outlet of x.25)
   fast_gap: 3.75                 # K: from this gap the heat pump reacts at once and restarts its clock
   stop_gap: 2.0                  # K: outlet − target above this for 3 minutes stops the compressor (a kept down-aim stays within)
+  floor_misses: 2                # down-aims to the minimum that showed no step at their check: from this many in a row
+                                 # (or one search out this long, floor_search_s) the frequency now is taken as the
+  floor_search_s: 150.0          # heat pump's own minimum (its minimum varies with the conditions; 19 Dec: a 5H held
+  floor_seen_s: 1800.0           # 23 Hz and every check was aimed lower, 63 writes an hour) for this long, then tried again
+  deep_keep_s: 100.0             # s: on the way to the minimum, a down-aim deeper than stop_gap (no whole degree fits above
+                                 # it) stays through two checks, at most this long: well inside the 3 minutes, half the writes
   keep_up_margin: 0.25           # K: a kept up-aim stays this far below fast_gap at the lowest outlet of the last minute
   max_up: 3.0                    # K: strongest aimed gap up (stays below fast_gap if the outlet reads 0.5 K lower)
   max_down: 3.0                  # K: strongest aimed gap down

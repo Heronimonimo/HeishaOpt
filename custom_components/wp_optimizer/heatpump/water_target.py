@@ -128,6 +128,7 @@ def _clamp(v: float, s: TargetSettings) -> int:
 
 
 HOLD_KEEP = _T["hold_keep"]        # K: the current target is kept as the hold up to this far below the outlet
+MIN_HOLD_UP_K = _T["min_hold_up_k"]   # K: at minimum load the hold is kept until the outlet is this far below it
 WARMUP_MIN_TARGET = _T["warmup_min_target"]  # °C: after a start the target is at least this ...
 WARMUP_RESET_K = _T["warmup_reset_k"]    # K: a start / warm-up target is re-set only when the outlet is this far above it
 START_KEEP_K = _T["start_keep_k"]        # K: a start target stays while outlet + boost moves at most this
@@ -146,6 +147,24 @@ def _hold(outlet: float, s: TargetSettings, current: float | None = None) -> int
             and 0 < outlet - current <= max(s.soft_below, HOLD_KEEP):
         return int(current)
     v = math.ceil(outlet - s.soft_below - 1e-9)
+    if v >= outlet:
+        v = math.ceil(outlet) - 1
+    return int(min(s.t_high, max(s.t_low, v)))
+
+
+def _min_hold(outlet: float, s: TargetSettings, current: float | None, lo: float | None, hi: float | None) -> int:
+    """The hold at minimum load (frequency control): any gap from −HOLD_KEEP to +MIN_HOLD_UP_K leaves the minimum
+    frequency as it is (the dead band is −1.25 .. +1.0 K; below it the heat pump only tries to go lower), so the current
+    target is kept over that whole range, judged by the highest and lowest outlet of the last minute. A new hold goes
+    HOLD_KEEP below the highest outlet: the most room for a falling outlet (one write per ~2 K, not per 1 K). Not to
+    STOP_GAP: a hold stays for hours, and an outlet a little above its 0.25 K reading for 3 minutes stopped the
+    compressor in the simulation."""
+    lo_ = outlet if lo is None else min(lo, outlet)
+    hi_ = outlet if hi is None else max(hi, outlet)
+    if current is not None and current == int(current) and s.t_low <= current <= s.t_high \
+            and current - lo_ <= MIN_HOLD_UP_K and hi_ - current <= HOLD_KEEP:
+        return int(current)
+    v = math.ceil(hi_ - HOLD_KEEP - 1e-9)
     if v >= outlet:
         v = math.ceil(outlet) - 1
     return int(min(s.t_high, max(s.t_low, v)))
@@ -260,11 +279,11 @@ def _by_checks(live: Live, s: TargetSettings, want: float, hold: int, minimum: b
         want = max(want, live.min_freq + (MIN_AIM_HZ if minimum else 0.0))
     cur = live.sent if live.sent is not None else live.current
     cur = cur if cur is not None and cur == int(cur) else None
-    steady = hold if minimum else hold_target(o, cur, m, s.t_low, s.t_high)
+    steady = _min_hold(o, s, cur, live.outlet_lo, live.outlet_hi) if minimum else hold_target(o, cur, m, s.t_low, s.t_high)
     clock = live.clock if live.clock is not None else CheckClock()
     st = check_control(clock, live.now, x, want, o, steady, s.t_low, s.t_high, cap=cap, floor=live.min_freq,
                        up_band=min(UP_BAND_MAX, s.hz_band), down_band=s.hz_band, label="minimum" if minimum else "",
-                       lo=live.outlet_lo, hi=live.outlet_hi)
+                       lo=live.outlet_lo, hi=live.outlet_hi, sent=cur)
     if st.kind == "hold":
         if minimum:
             return Decision(steady, "minimum load: just below outlet", "minhold")
