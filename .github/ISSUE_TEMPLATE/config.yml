@@ -1,5 +1,6 @@
-# The new-issue chooser: the forms in this folder (Bug report, Model report, Frequency report, Hardware data), a blank
-# issue for anything else, and the documentation. GitHub reads this folder only from the default branch (main).
+# The new-issue chooser: the forms in this folder (Bug report, Feature request, Model report, Frequency report,
+# Hardware data), a blank issue for anything else, the documentation and the feature requests by votes. GitHub reads
+# this folder only from the default branch (main).
 blank_issues_enabled: true
 contact_links:
   - name: Documentation
@@ -8,3 +9,6 @@ contact_links:
   - name: Troubleshooting
     url: https://heronimonimo.github.io/HeishaOpt/troubleshooting/
     about: Common problems (no plan, Model not supported, mode on missing, ...) and what to do.
+  - name: Feature requests, most voted first
+    url: https://github.com/Heronimonimo/HeishaOpt/issues?q=is%3Aissue%20state%3Aopen%20label%3Aenhancement%20sort%3Areactions-%2B1-desc
+    about: The ideas so far. Give the ones you want a 👍; the most wanted are picked up first.
