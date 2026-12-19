@@ -299,6 +299,8 @@ def panel_data(hass, entry) -> dict:
             "currency": CUR.info(hass),
             # the electricity sensor against the compressor (heatpump/elec_check.py): {running_min, zero_min, share, flagged}
             "elec_check": elec,
+            # the heating liquid (history/liquid.py): {kind water|glycol, from heishamon|setting|default, glycol_pct, factor, since}
+            "liquid": coord.liquid.info() if getattr(coord, "liquid", None) else None,
             # banners at the top ({id, level, text, icon}): the first days' notice (first_days_notice)
             "notices": notices(coord)}
 

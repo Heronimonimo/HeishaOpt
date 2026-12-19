@@ -1403,7 +1403,7 @@
       const set = (value) => this.setOpt('set_setting', { key, value });
       if (m.dom === 'number') return h('input', { type: 'number', value: v == null ? '' : v, min: m.min, max: m.max, step: m.step || 'any', onchange: (e) => { if (e.target.value !== '') set(Number(e.target.value)); } });
       if (m.dom === 'switch') return h('input', { type: 'checkbox', checked: v === true, onchange: (e) => set(e.target.checked) });
-      if (m.dom === 'select') return h('select', { onchange: (e) => set(e.target.value) }, (m.options || []).map((o) => h('option', { value: o, selected: o === v }, key === 'hybrid_source' && SRC_KINDS[o] ? SRC_KINDS[o][0] : o)));
+      if (m.dom === 'select') return h('select', { onchange: (e) => set(e.target.value) }, (m.options || []).map((o) => h('option', { value: o, selected: o === v }, key === 'hybrid_source' && SRC_KINDS[o] ? SRC_KINDS[o][0] : key === 'heating_liquid' && LIQUID_KINDS[o] ? LIQUID_KINDS[o] : o)));
       if (m.dom === 'time') return h('input', { type: 'time', value: v ? String(v).slice(0, 5) : '', onchange: (e) => { if (e.target.value) set(e.target.value); } });
       return h('span', {}, String(v));
     }
@@ -1704,8 +1704,11 @@
     p.blocks.push({ update: () => el.classList.toggle('hide', !p.ws.tank) });
     return el;
   }
+  const LIQUID_KINDS = { auto: 'Auto (HeishaMon)', water: 'Water', glycol: 'Glycol' };   // the Heating liquid select's labels
   const OPTIONS_ROWS_2 = [{ section: 'Fitting' }, { key: 'fit_days', dom: 'number', name: 'Fit window: the last … heating days', tip: 'The House and Water loop model fits use the last this many heating days.' }, { key: 'fit_auto_apply', dom: 'switch', name: 'Apply a fit automatically', tip: 'Use a new fit at once. Off: press *Use the learned values* (What it learned).' },
-    { key: 'correct_water_temps', dom: 'switch', name: 'Correct the water temperatures for the sensors\' offset (models)', tip: 'The heat pump\'s water sensors read a little off. On: HeishaOpt corrects them in its models (the heat, the COP) and in the panel. The heat pump and the steering keep the heat pump\'s own readings.' }];
+    { key: 'correct_water_temps', dom: 'switch', name: 'Correct the water temperatures for the sensors\' offset (models)', tip: 'The heat pump\'s water sensors read a little off. On: HeishaOpt corrects them in its models (the heat, the COP) and in the panel. The heat pump and the steering keep the heat pump\'s own readings.' },
+    { key: 'heating_liquid', dom: 'select', name: 'Heating liquid', tip: 'Water or glycol in the heating loop. Glycol carries less heat per litre than water, so HeishaOpt corrects the heat it calculates from the flow and the temperature difference (the House model, the COP, the planned flow temperatures). **auto**: from HeishaMon (TOP107 Liquid type).' },
+    { key: 'glycol_pct', dom: 'number', name: 'Glycol share', tip: 'Propylene glycol in the heating liquid, % by volume (your installer knows it; 30 % is common). Used only when the liquid is glycol: 30 % carries about 5 % less heat per litre than water.' }];
   const LEARNED = [['House model', [['heat_loss', 'Heat loss', 'kW/K'], ['heat_loss_wind', 'Extra heat loss per km/h wind', 'kW/K/(km/h)'], ['thermal_mass', 'Thermal mass (room air and furnishings)', 'kWh/K'],
     ['mass_coupling', 'Building-mass coupling', 'kW/K'], ['internal_heat_gain', 'Internal heat gain', 'kW'], ['sun_heat_gain', 'Sun heat gain', 'kW/(W/m²)'], ['sun_heat_gain_slow', 'Delayed sun heat gain (3 h)', 'kW/(W/m²)'],
     ['internal_heat_gain_c1', 'Internal heat gains, daily profile (24 h cos)', 'kW'], ['internal_heat_gain_s1', '… (24 h sin)', 'kW'], ['internal_heat_gain_c2', '… (12 h cos)', 'kW'], ['internal_heat_gain_s2', '… (12 h sin)', 'kW']], 'fit_status'],
@@ -1951,6 +1954,10 @@ function freqStatus(s) {
     const fs = p.attr('corrected_flow_rate').flow_sensor || {}, h2 = p.attr('water_loop_model'), wc = h2.water_calibration || {};
     let s = T('**Water sensors:** ') + (wc.note || T('no estimate yet')) + (wc.offset_k != null ? ' · ' + (wc.applied ? T('corrected by ') + wc.offset_k + T(' K in the models and the panel (the steering keeps the raw HeishaMon readings)') : T('not corrected (*Correct the water temperatures* is off)')) : '') + (wc.advice ? '\n⚠️ *' + wc.advice + '*' : '');
     s += T('\n\n**Flow sensor:** zero offset ') + (fs.zero_offset_lpm != null ? fs.zero_offset_lpm : '–') + ' l/min' + (fs.check_sensor ? T(' ⚠️ *reads flow with the pump off: check the sensor\'s plug and the filter*') : '') + (fs.stale ? T(' · no pump stop measured for a week') : '') + T(' (corrected in every model and the pump steering).');
+    const lq = p.ws.liquid;                         // the heating liquid (history/liquid.py): glycol corrects the heat from flow × ΔT
+    if (lq) s += T('\n\n**Heating liquid:** ') + (lq.kind === 'glycol' ? T('glycol, ') + lq.glycol_pct + ' %' : T('water'))
+      + (lq.from === 'heishamon' ? T(' (HeishaMon TOP107)') : lq.from === 'setting' ? T(' (the Heating liquid setting)') : T(' (assumed: no TOP107 reading)'))
+      + (lq.kind === 'glycol' && lq.factor != null ? T(': the heat from flow × ΔT is ') + Math.round((1 - lq.factor) * 100) + T(' % lower than it would be with water.') : '.');
     const cn = h2.circuit_now;
     s += T('\n\n**Water loop model:** ') + (h2.status || T('not loaded')) + (cn ? T(' · circuit ') + cn.lpm_per_krpm + T(' l/min per 1000 rpm (') + Math.round(cn.shift * 100) + T(' % vs the fit)') + (cn.changed ? T(' ⚠️ *the circuit changed (a valve, fancoil or bypass?)*') : '') : '') + (h2.inside_envelope === false ? T(' · outside the range it was fitted on') : '');
     const a = p.attr('unit_map');

@@ -19,7 +19,7 @@ from ..history import heat_meter
 from ..const import (SRC_ALT, SRC_DEFROST, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_OUT_HP, SRC_OUTDOOR, SRC_OUTLET,
                     SRC_BOILER_ACTIVE, SRC_HEATER_CAP, SRC_HEATER_ON, SRC_HEATER_OUTDOOR, SRC_HEATER_SET, SRC_HP_SWITCH, SRC_PUMP_SPEED, SRC_PUMP, SRC_PUMP_DUTY,
                     SRC_ROOM, SRC_TANK_DELTA, SRC_TANK_RUN_MODE, SRC_TANK_TARGET, SRC_TANK_TEMP, SRC_TARGET_SET, SRC_VALVE,
-                    SRC_FORCE_DHW, SRC_OPERATING_MODE)
+                    SRC_FORCE_DHW, SRC_LIQUID, SRC_OPERATING_MODE)
 from .controller import ControlSettings, Controller, Now, Want
 from .tank_control import START_WAIT_S as TANK_START_WAIT_S, TankNow, mode_has_dhw
 from ..models.defrost import OFFSET_MIN_H, heat_power_kw
@@ -111,6 +111,9 @@ class LiveControl(Part):
         dstate = self._defrost_state()          # True / False / None (source set, state unknown)
         dfr = dstate is True
         unsafe = dstate is not False            # defrosting or unknown: no learning, the target is left alone
+        lq = hass.states.get(src.get(SRC_LIQUID) or "")   # water or glycol (HeishaMon TOP107): the factor on flow × ΔT
+        self.coord.liquid.apply(now, self.coord.settings.get("heating_liquid"), self.coord.settings.get("glycol_pct"),
+                                lq.state if lq is not None else None)
         self.coord.dt_offset.sample(now, pump, t_o, t_i, running, unsafe)
         total = heat_power_kw(pump, t_o, t_i, self.coord.dt_offset.offset if self.coord.dt_offset.hours >= OFFSET_MIN_H else 0.0)
         meter = self._meter(now, t_o, unsafe) if self.coord.meter_on else None

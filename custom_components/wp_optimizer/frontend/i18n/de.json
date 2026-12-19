@@ -1098,5 +1098,20 @@
  "Steering: paused": "Steuerung: pausiert",
  "at": "um",
  "changed by someone else": "von jemand anderem geändert",
- "changed by someone else to": "von jemand anderem geändert auf"
+ "changed by someone else to": "von jemand anderem geändert auf",
+ "**Heating liquid:**": "**Heizflüssigkeit:**",
+ "glycol,": "Glykol,",
+ "water": "Wasser",
+ "(HeishaMon TOP107)": "(HeishaMon TOP107)",
+ "(the Heating liquid setting)": "(die Einstellung Heizflüssigkeit)",
+ "(assumed: no TOP107 reading)": "(angenommen: kein TOP107-Wert)",
+ ": the heat from flow × ΔT is": ": die Wärme aus Durchfluss × ΔT ist",
+ "% lower than it would be with water.": "% niedriger als mit Wasser.",
+ "Heating liquid": "Heizflüssigkeit",
+ "Glycol share": "Glykolanteil",
+ "Water or glycol in the heating loop. Glycol carries less heat per litre than water, so HeishaOpt corrects the heat it calculates from the flow and the temperature difference (the House model, the COP, the planned flow temperatures). **auto**: from HeishaMon (TOP107 Liquid type).": "Wasser oder Glykol im Heizkreis. Glykol transportiert pro Liter weniger Wärme als Wasser, daher korrigiert HeishaOpt die Wärme, die es aus Durchfluss und Temperaturdifferenz berechnet (das Hausmodell, die COP, die geplanten Vorlauftemperaturen). **auto**: aus HeishaMon (TOP107 Liquid type).",
+ "Propylene glycol in the heating liquid, % by volume (your installer knows it; 30 % is common). Used only when the liquid is glycol: 30 % carries about 5 % less heat per litre than water.": "Propylenglykol in der Heizflüssigkeit, in Volumenprozent (Ihr Installateur weiß es; 30 % ist üblich). Nur verwendet, wenn die Flüssigkeit Glykol ist: bei 30 % transportiert ein Liter etwa 5 % weniger Wärme als Wasser.",
+ "Auto (HeishaMon)": "Auto (HeishaMon)",
+ "Water": "Wasser",
+ "Glycol": "Glykol"
 }

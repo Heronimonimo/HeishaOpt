@@ -26,7 +26,7 @@ from dataclasses import dataclass, field
 import math
 
 from ..config import CFG
-from .unit_view import CW                    # water: kW per (l/min · K)
+from .unit_view import cw                    # the heating liquid: kW per (l/min · K)
 from .rounding import rnd
 
 _P = CFG["pump"]
@@ -52,7 +52,7 @@ RPM_REF = _P["rpm_ref"]   # rpm: the reference speed of the fitted cubic pump po
 
 def delta_t(q_kw: float, flow_lpm: float) -> float:
     """ΔT over the radiators (K) for heat q at a flow."""
-    return q_kw / (CW * flow_lpm)
+    return q_kw / (cw() * flow_lpm)
 
 
 def _lin(x: list[float], y: list[float]) -> tuple[float, float]:

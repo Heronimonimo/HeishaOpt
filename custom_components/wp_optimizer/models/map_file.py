@@ -30,7 +30,7 @@ import math
 import sys
 from collections.abc import Callable
 
-from .unit_view import BY_HEAT_ITER, CW, DEFAULT_LPM, REF_FLOW, RH_DEFAULT, _Unit
+from .unit_view import BY_HEAT_ITER, DEFAULT_LPM, REF_FLOW, RH_DEFAULT, _Unit, cw
 
 SOURCE_MAP = "unit map"
 FORMAT = 2
@@ -195,7 +195,7 @@ class MapUnit(_Unit):
             return 0.0
         f = REF_FLOW if flow is None else flow
         lp = self.lpm if lpm is None else max(0.5, lpm)
-        mc = CW * lp
+        mc = cw() * lp
         ret, q = f - 3.0, 0.0                    # start: the return 3 K below the outlet (iterated)
         for _ in range(4):                       # the return water from the outlet and the heat
             q = max(0.0, self._heat_ret(hz, air, ret, rh, lp))
@@ -206,7 +206,7 @@ class MapUnit(_Unit):
         """(Hz, electricity kW incl. the pump and the electronics, or None) for heat q at the outlet and flow."""
         f = REF_FLOW if flow is None else flow
         lp = self.lpm if lpm is None else max(0.5, lpm)
-        cs = self._corners(air, f - q / (CW * lp), rh, lp)
+        cs = self._corners(air, f - q / (cw() * lp), rh, lp)
         if not cs:
             return 0.0, None
         hz = sum(w * self._hz_of(b, n, q) for b, n, w in cs)     # start: each corner at the heat

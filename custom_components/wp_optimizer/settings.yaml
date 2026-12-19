@@ -790,6 +790,16 @@ settings_numbers:
     unit: "°C"
     default: 40
     icon: "mdi:thermometer-water"
+  glycol_pct:
+    place: "options"
+    name: "Glycol share of the heating liquid (propylene glycol, % by volume; used when the liquid is glycol)"
+    min: 10
+    max: 60
+    step: 5
+    unit: "%"
+    default: 30
+    icon: "mdi:snowflake-thermometer"
+    expert: true
   hybrid_gas_price:
     name: "Hybrid: fuel price (gas per m³, pellets per kg)"
     min: 0
@@ -1241,6 +1251,13 @@ settings_selects:
     options: ["dynamic", "fixed", "two_rate"]
     default: "dynamic"
     icon: "mdi:cash-multiple"
+  heating_liquid:
+    place: "options"
+    name: "Heating liquid (auto: HeishaMon TOP107 Liquid type; with glycol the heat from flow × ΔT is corrected by the Glycol share)"
+    options: ["auto", "water", "glycol"]
+    default: "auto"
+    icon: "mdi:water-opacity"
+    expert: true
 
 settings_switches:
   price_incl:

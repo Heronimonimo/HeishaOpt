@@ -50,6 +50,7 @@ HP_RULES: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "ipm_temp": (("TOP55",), (r"ipm_temp",)),
     "fan_speed": (("TOP62",), (r"fan1_motor_speed",)),
     "dhw_installed": (("TOP100",), (r"dhw_installed",)),
+    "liquid_type": (("TOP107",), (r"liquid_type",)),
     "anti_freeze": (("TOP109",), (r"anti_freeze_mode", r"anti_freeze")),
     "pad_heater": (("TOP114",), (r"external_pad_heater", r"pad_heater")),
     "outdoor_pipe": (("TOP21",), (r"outside_pipe_temp", r"outdoor_pipe_temperature")),
@@ -76,7 +77,7 @@ EXCLUDE = re.compile(r"(target|pipe|_total|request|setpoint|_max|_min)")
 # the entity domains each source takes (default: sensor), in the order they are preferred
 HP_DOMAINS = {"defrost": ("switch", "sensor", "binary_sensor"), "alt_sensor": ("switch",),
               "water_target_set": ("number",), "pump_duty_set": ("number",),
-              "heatpump_switch": ("switch",), "dhw_installed": ("binary_sensor", "sensor"),
+              "heatpump_switch": ("switch",), "dhw_installed": ("binary_sensor", "sensor"), "liquid_type": ("sensor", "select"),
               "room_heater_set": ("select",), "heater_on": ("binary_sensor",),
               "heater_outdoor_set": ("number",), "anti_freeze": ("binary_sensor", "sensor", "switch", "select"),
               "pad_heater": ("sensor", "select"), "tank_target": ("number", "sensor"), "tank_delta": ("sensor", "number"),
@@ -214,7 +215,7 @@ def discover(ents: list[Ent], entries: set[str] | None = None) -> tuple[dict[str
     hp = find_heat_pump(ents, entries)
     for key in ("outlet", "inlet", "pump_flow", "heat_power", "elec_power", "dhw_power", "compressor_freq",
                 "model", "defrost", "three_way_valve", "heater_hours", "outdoor_pipe", "outdoor_hp", "alt_sensor", "water_target_set",
-                "pump_duty_set", "pump_speed", "heatpump_switch", "dhw_installed", "room_heater_set", "heater_on",
+                "pump_duty_set", "pump_speed", "heatpump_switch", "dhw_installed", "liquid_type", "room_heater_set", "heater_on",
                 "heater_capacity", "heater_outdoor_set", "high_pressure", "hex_outlet", "discharge_temp", "inside_pipe",
                 "eva_outlet", "expansion_valve", "ipm_temp", "fan_speed", "anti_freeze", "pad_heater", "error",
                 "tank_temp", "tank_target", "tank_delta", "tank_elec", "tank_run_mode", "force_dhw",

@@ -78,6 +78,13 @@ and with a dynamic tariff the price sensor.
   (*What it learned*: standing loss, daily use, heat capacity; a Tank run's heat, electricity, compressor frequency and
   length as measured, per run mode and outdoor temperature; [ADR-0012](adr/0012-planned-tank-runs.md)) and shows the
   tank temperature and the run mode on the Energy flows card. Without a tank they are ignored.
+- **Heating liquid (optional, found automatically):** HeishaMon's *Liquid type* (TOP107): Water or Glycol. Glycol
+  carries less heat per litre per degree than water, so with glycol HeishaOpt corrects the heat it calculates from the
+  flow and the temperature difference: the House model, the COP, the unit map's correction and the planned flow
+  temperatures. Settings → Advanced: *Heating liquid* (auto, water or glycol, for a unit without TOP107) and *Glycol
+  share* (propylene glycol, % by volume, 30 % by default: about 5 % less heat per litre). The house heat HeishaOpt
+  recorded before is brought to the same factor in the fits. HeishaMon's own heat figure (TOP15) is left as the unit
+  gives it.
 - **HeishaMon address:** empty = the HeishaMon device's configuration URL. Used for the HeishaMon setup check and the
   rules.
 

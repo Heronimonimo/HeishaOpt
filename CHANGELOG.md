@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Added
+
+- **Glycol in the heating loop.** HeishaOpt reads HeishaMon's *Liquid type* (TOP107) and, with glycol, corrects every heat it calculates from flow × ΔT for glycol's lower heat per litre (about 5 % at 30 %): the House model fit, the measured COP, the unit map's bias correction and the planned flow temperatures. Its own house heat recorded before is brought to the same factor in the fits. Settings → Advanced: *Heating liquid* (auto, water, glycol) and *Glycol share* (default 30 %). The Sensors info on the Heat pump tab says which liquid is used.
+
 ### Changed
 
 - **Frequency log:** a J monobloc 5 kW report (#25, without a hot-water tank) in the J frequency log as round FR3: about 46.5 Hz maximum from −5 to +2 °C, about 34 Hz from +5 °C, minimum 19.4 Hz, in line with the forum readings.

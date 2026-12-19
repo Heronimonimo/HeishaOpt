@@ -46,6 +46,7 @@ from .history.other_heat_live import OtherHeat
 from .models.alt_offset import AltOffset
 from .history.measured_history import FlowZero, HeatCounters, WaterCal, correct_history_rows
 from .history import heat_meter
+from .history.liquid import Liquid
 from .heatpump.heat_curve_live import HeatCurveLive
 from .heatpump.heishamon_link import HeishaMonLink
 from .history.weather_history import WeatherHistory
@@ -68,7 +69,7 @@ from .models.tank_model import TankModel
 
 # sources that only refine something with a fallback: their unavailability is not a health problem. The heater
 # capacity (HeishaMon TOP147) is in HeishaMon's installer group, off by default: then the model code gives it
-INFO_SOURCES = {"error", "heater_capacity", "hex_outlet", "discharge_temp", "inside_pipe", "eva_outlet", "expansion_valve", "ipm_temp", "fan_speed",
+INFO_SOURCES = {"error", "liquid_type", "heater_capacity", "hex_outlet", "discharge_temp", "inside_pipe", "eva_outlet", "expansion_valve", "ipm_temp", "fan_speed",
                 "anti_freeze", "pad_heater", "tank_temp", "tank_target", "tank_delta", "tank_elec",
                 "tank_run_mode", "force_dhw", "operating_mode"}   # the tank (ADR-0012): Plan hot water says when it lacks them
 _LOGGER = logging.getLogger(__name__)
@@ -197,6 +198,7 @@ class WpoCoordinator:
         self.flow_zero = FlowZero()                    # the flow sensor's zero offset, measured at every pump stop (measured_history.FlowZero)
         self.watercal = WaterCal()                     # the water sensors' absolute offset (measured_history.WaterCal)
         self.flow_corr_since: float | None = None      # from when the live flow (and so the heat power) is corrected
+        self.liquid = Liquid()                         # water or glycol: the factor on every flow × ΔT (history/liquid.py)
         self.meter_on = heat_meter.active(getattr(entry, "options", None))   # *I have a heat meter* (history/heat_meter.py)
         self.meter_offset = heat_meter.MeterOffset()   # HeishaMon's raw outlet − the meter's: the raw scale for every write
         self.unit_map._unit_init()                      # the unit map, the outdoor offset and the live comparison (heatpump/unit_live.py)
@@ -422,6 +424,7 @@ class WpoCoordinator:
         """The one correction of history rows (measured_history.correct_history_rows): the flow sensor's zero on the
         flow and the flow-based heat, the water sensors' offset of each row's day on outlet, inlet and lowest outlet
         (with *Correct the water temperatures* on)."""
+        self.liquid.rescale_rows(rows)             # the own house heat recorded with another liquid factor
         n_meter = heat_meter.correct_meter_rows(rows, house_since) if self.meter_on else 0   # the meter's rows first
         return {**correct_history_rows(rows, self.flow_zero, self.water_correction(), house_since=house_since),
                 "meter": n_meter}
@@ -456,7 +459,7 @@ class WpoCoordinator:
                 "t_mass": list(self.t_mass) if self.t_mass else None, "pump": self.pump._pump_stored(),
                 "drop": [self.live.drop, self.live._drop_ts], "pmin_kw": self.plimit.pmin_kw,
                 "heater_outdoor_user": self.live.heater_outdoor_user,
-                "flow_zero": [list(e) for e in self.flow_zero.events[-CFG["flow_zero"]["max_events"]:]], "flow_corr_since": self.flow_corr_since,
+                "flow_zero": [list(e) for e in self.flow_zero.events[-CFG["flow_zero"]["max_events"]:]], "flow_corr_since": self.flow_corr_since, "liquid": self.liquid.to_dict(),
                 "watercal": [list(d) for d in self.watercal.days[-60:]], "heat_counters": self.heat_counters.to_list(),
                 "water_loop": self.local_fit.water_loop, "unit": self.unit_map.unit_stored(),
                 "tank": self.local_fit.tank.to_dict() if self.local_fit.tank else None,
@@ -568,6 +571,7 @@ class WpoCoordinator:
             self.local_fit.water_loop = wl
         self.local_fit.tank = TankModel.from_dict(data.get("tank"))
         self.meter_offset.load(data.get("meter_offset"))
+        self.liquid.load(data.get("liquid"))
         v = data.get("flow_corr_since")
         self.flow_corr_since = float(v) if isinstance(v, (int, float)) else _time.time()
         v = data.get("heater_outdoor_user")
