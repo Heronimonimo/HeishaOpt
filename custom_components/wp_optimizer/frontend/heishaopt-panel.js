@@ -2442,7 +2442,8 @@ function freqStatus(s) {
         tank: !!(valve && /^(tank|dhw|hot.?water|on|1|true)$/i.test(valve.state)), tank_temp: p.sv(p.S('tank_temp')), tank_target: p.sv(p.S('tank_target')),
         tank_mode: ((s) => s && !/^(unknown|unavailable)$/i.test(s.state) ? String(s.state) : null)(p.st(p.S('tank_run_mode'))), defrost: !!(dfr && /^(on|1|true|defrost.*)$/i.test(dfr.state)),
         fan: p.sv(p.S('fan_speed')), dis: p.sv(p.S('discharge_temp')), eva: p.sv(p.S('eva_outlet')), xv: p.sv(p.S('expansion_valve')), pipe: p.sv(p.S('outdoor_pipe')), liq: p.sv(p.S('inside_pipe')), hp: p.sv(p.S('high_pressure')), hex: p.sv(p.S('hex_outlet')),
-        bh_kw: /^(on|1|true)$/i.test((p.st(p.S('heater_on')) || {}).state || '') ? (num((p.attr('water_target').backup_heater || {}).kw) || num(p.setting('heater_kw', 'number')) || 3) : null, cop15: p.sv(p.E('cop_now')),
+        ...((hn) => hn && hn.how ? { bh_kw: num(hn.kw), bh_how: hn.how } : hn ? { bh_kw: null, bh_how: null } :   // heatpump/live.py _heater_power
+          { bh_kw: /^(on|1|true)$/i.test((p.st(p.S('heater_on')) || {}).state || '') ? (num((p.attr('water_target').backup_heater || {}).kw) || num(p.setting('heater_kw', 'number')) || 3) : null, bh_how: 'setting' })(p.attr('water_target').heater_now), cop15: p.sv(p.E('cop_now')),
         heater: onS('heater_on'), ext_heat: onS('ext_heater_on'), steril: onS('sterilization'), quiet: lvl('quiet_mode'), powerful: lvl('powerful_mode'),
         boiler_on: boilerOn, boiler_real: !!(bA && !/^(unknown|unavailable)$/i.test(bA.state)), others: p.attr('other_heat').sources || [] };
     }
@@ -2596,7 +2597,7 @@ function freqStatus(s) {
           path.setAttribute('stroke-width', w.toFixed(1));
           if (head) head.setAttribute('points', [[bx, by], [end[0] - uy * hw, end[1] + ux * hw], [end[0] + uy * hw, end[1] - ux * hw]].map((q) => q.map((c) => c.toFixed(1)).join(',')).join(' '));
           if (pill) { if (opts.nameFn) pt.firstChild.textContent = opts.nameFn(v) + ' ';
-            pv.textContent = (opts.approx ? '~' : '') + (opts.signed ? EF_SIGNED(v) : EF_KW(Math.abs(v))); const tw = (pt.firstChild.textContent.length + pv.textContent.length) * 6.6 + 20; pill.setAttribute('width', tw.toFixed(0));
+            pv.textContent = ((typeof opts.approx === 'function' ? opts.approx(f) : opts.approx) ? '~' : '') + (opts.signed ? EF_SIGNED(v) : EF_KW(Math.abs(v))); const tw = (pt.firstChild.textContent.length + pv.textContent.length) * 6.6 + 20; pill.setAttribute('width', tw.toFixed(0));
               if (opts.pillAt) { const [qx, qy] = opts.pillAt(f, tw); pill.setAttribute('x', qx.toFixed(1)); pill.setAttribute('y', qy.toFixed(1)); pt.setAttribute('x', (qx + 10).toFixed(1)); pt.setAttribute('y', (qy + 15).toFixed(1)); } }
         });
         (opts.layer || lay.bands).append(g); return g;
@@ -2648,8 +2649,8 @@ function freqStatus(s) {
       arrow([O(244, 284), O(368, 284), O(368, 190), O(436, 190)], 'heat', C.heat, (f) => f.heat_kw, { pill: O(384, 152), pillTop: true, name: 'Heat',
         src: (f) => hpSrc(f, T('corrected flow × corrected ΔT') + (meter ? T(' (the heat meter)') : ''), 'the heat power (corrected)', 'planned heat into the water') });
       // the backup heater: electricity straight into the flow after the heat exchanger, while it is on
-      const bhA = arrow(nar ? [O(410, 344), O(410, 196)] : [O(410, 278), O(410, 196)], 'bh', C.elec, (f) => f.kind === 'now' ? f.bh_kw : null, { pill: nar ? O(256, 334) : O(392, 280), name: T('Backup heater'), approx: true,
-        src: (f) => T('On (HeishaMon). Its power is not measured: ~ the Backup heater power setting, else the capacity set on the heat pump, else the Model\'s. What it really draws shows on your electricity meter.') + (f.hex != null && f.flow != null ? T(' Water from the heat exchanger ') + fxD(f.hex, 1) + T(' °C, after the heater ') + fxD(f.flow, 1) + ' °C.' : '') });
+      const bhA = arrow(nar ? [O(410, 344), O(410, 196)] : [O(410, 278), O(410, 196)], 'bh', C.elec, (f) => f.kind === 'now' ? f.bh_kw : null, { pill: nar ? O(256, 334) : O(392, 280), name: T('Backup heater'), approx: (f) => f.bh_how === 'setting',
+        src: (f) => T(f.bh_how === 'meter' ? 'Measured by its own meter (Backup heater power).' : f.bh_how === 'total' ? 'Measured: your electricity meter while the compressor stands still (then the heater is nearly all it draws).' : 'On (HeishaMon). Its power is not measured: ~ the Backup heater power setting, else the capacity set on the heat pump, else the Model\'s. What it really draws shows on your electricity meter.') + (f.hex != null && f.flow != null ? T(' Water from the heat exchanger ') + fxD(f.hex, 1) + T(' °C, after the heater ') + fxD(f.flow, 1) + ' °C.' : '') });
       bhA.classList.add('ef-glow');
       const P = lay.parts;
       // the refrigerant circuit: cold after the expansion valve and through the coil, hot after the compressor

@@ -101,6 +101,13 @@ and with a dynamic tariff the price sensor.
 *WattHourTotal*). That is far more precise than the heat pump's own estimate (steps of about 200 W). An S0 meter
 measures everything behind it, hot water included; the fits already leave hot-water hours out.
 
+**Backup heater power (optional):** a meter on the backup heater alone, such as HeishaMon's second S0 input (W, kW or
+its kWh total). Energy flows then shows what the heater really draws, the backup heater steering checks the
+*Power limit now* with it, and the live COP leaves the heater's share out. Without one, HeishaOpt measures the heater
+with your own electricity meter (the one set above) while the compressor stands still, when the heater is nearly all
+it draws; with the compressor running too it shows *~* the *Backup heater power* setting, an estimate, and the live
+COP leaves those minutes out. HeishaMon's own estimate is not used for this.
+
 ### Example: EDF Tempo with a template sensor
 
 EDF's *Tempo* tariff has blue, white and red days, each with a peak price (06:00–22:00) and an off-peak price

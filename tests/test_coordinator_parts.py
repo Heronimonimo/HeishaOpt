@@ -64,6 +64,32 @@ for k in range(6):
 assert v == 10.0                                                        # clamped to COP_MAX
 print("measured COP ok")
 
+# ---------------------------------------------------------------- the backup heater's power (heatpump/live.py _heater_power)
+hass, c = T0.setup(T0.fc)
+c.sources; c._sources["heater_on"] = "binary_sensor.heater"
+hass.states.set("binary_sensor.heater", "off")
+assert c.live._heater_power(False, 3.1) == (0.0, None)                  # off
+hass.states.set("binary_sensor.heater", "on")
+assert c.live._heater_power(False, 3.1) == (3.1, "total")               # compressor still, your meter: measured
+assert c.live._heater_power(False, 0.1) == (0.0, None)                  # "on" but 0.1 kW measured: not running
+hk, how = c.live._heater_power(True, 4.0)
+assert how == "setting" and hk > 0                                      # with the compressor: the setting
+c._sources["heater_power"] = "sensor.heater_w"
+hass.states.set("sensor.heater_w", 2950, {"unit_of_measurement": "W"})
+assert c.live._heater_power(True, 4.0) == (2.95, "meter")              # its own meter wins
+hass.states.set("sensor.heater_w", 10, {"unit_of_measurement": "W"})
+assert c.live._heater_power(True, 4.0) == (0.0, None)                  # its meter says off
+# the live COP is the heat pump's own: a metered heater comes off both; estimated only: those readings are left out
+hass, c = T0.setup(T0.fc)
+for k in range(6):
+    v = c.live._cop(t0 + 60 * k, 6.0, 2.0, heater_kw=1.0)
+assert v == 5.0, v
+hass, c = T0.setup(T0.fc)
+for k in range(7):
+    v = c.live._cop(t0 + 60 * k, 3.0 if k < 6 else 9.0, 1.0, heater=(k == 6))
+assert v == 3.0 and len(c.live._cop_win) == 6, (v, len(c.live._cop_win))
+print("backup heater power ok")
+
 
 # ---------------------------------------------------------------- forecast fallback
 class Resp:

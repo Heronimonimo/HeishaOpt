@@ -1174,5 +1174,7 @@
  "@n days ago": "vor @n Tagen",
  "The panel's language in this browser. *As Home Assistant* follows your profile's language (Dutch, German and French are translated, other languages show English). Messages from the integration itself stay in English.": "Die Sprache des Panels in diesem Browser. *Wie Home Assistant* folgt der Sprache deines Profils (Niederländisch, Deutsch und Französisch sind übersetzt, andere Sprachen zeigen Englisch). Meldungen der Integration selbst bleiben auf Englisch.",
  "Français": "Français",
- "On (HeishaMon). Its power is not measured: ~ the Backup heater power setting, else the capacity set on the heat pump, else the Model's. What it really draws shows on your electricity meter.": "Ein (HeishaMon). Die Leistung ist nicht gemessen: ~ die Einstellung Leistung des Heizstabs, sonst die an der Wärmepumpe eingestellte Kapazität, sonst die des Modells. Was er wirklich verbraucht, zeigt dein Stromzähler."
+ "On (HeishaMon). Its power is not measured: ~ the Backup heater power setting, else the capacity set on the heat pump, else the Model's. What it really draws shows on your electricity meter.": "Ein (HeishaMon). Die Leistung ist nicht gemessen: ~ die Einstellung Leistung des Heizstabs, sonst die an der Wärmepumpe eingestellte Kapazität, sonst die des Modells. Was er wirklich verbraucht, zeigt dein Stromzähler.",
+ "Measured by its own meter (Backup heater power).": "Gemessen mit einem eigenen Zähler (Leistung des Heizstabs).",
+ "Measured: your electricity meter while the compressor stands still (then the heater is nearly all it draws).": "Gemessen: dein Stromzähler, während der Verdichter steht (dann ist der Heizstab fast alles, was er misst)."
 }

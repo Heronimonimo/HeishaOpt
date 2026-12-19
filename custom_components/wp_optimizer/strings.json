@@ -50,6 +50,7 @@
           "price": "Electricity price with a price list (auto: Nord Pool)",
           "heat_power": "House heat power (auto: HeishaMon Heat Power Produced)",
           "elec_power": "Electrical power consumption (auto: HeishaMon estimate; set an S0 meter here for a precise value: its power in W, or its kWh total)",
+          "heater_power": "Backup heater power (optional: a meter on the backup heater alone, e.g. HeishaMon's second S0 meter; W, kW or its kWh total)",
           "dhw_power": "Hot water heat power (W or kW, optional)",
           "outlet": "Outlet (flow) temperature (auto: HeishaMon)",
           "inlet": "Inlet (return) temperature (auto: HeishaMon)",

@@ -1174,5 +1174,7 @@
  "@n days ago": "@n dagen geleden",
  "The panel's language in this browser. *As Home Assistant* follows your profile's language (Dutch, German and French are translated, other languages show English). Messages from the integration itself stay in English.": "De taal van het paneel in deze browser. *Als Home Assistant* volgt de taal van je profiel (Nederlands, Duits en Frans zijn vertaald, andere talen tonen Engels). Meldingen van de integratie zelf blijven in het Engels.",
  "Français": "Français",
- "On (HeishaMon). Its power is not measured: ~ the Backup heater power setting, else the capacity set on the heat pump, else the Model's. What it really draws shows on your electricity meter.": "Aan (HeishaMon). Het vermogen is niet gemeten: ~ de instelling Vermogen bijverwarmingselement, anders de capaciteit die op de warmtepomp is ingesteld, anders die van het Model. Wat hij echt verbruikt zie je op je elektriciteitsmeter."
+ "On (HeishaMon). Its power is not measured: ~ the Backup heater power setting, else the capacity set on the heat pump, else the Model's. What it really draws shows on your electricity meter.": "Aan (HeishaMon). Het vermogen is niet gemeten: ~ de instelling Vermogen bijverwarmingselement, anders de capaciteit die op de warmtepomp is ingesteld, anders die van het Model. Wat hij echt verbruikt zie je op je elektriciteitsmeter.",
+ "Measured by its own meter (Backup heater power).": "Gemeten met een eigen meter (Vermogen bijverwarmingselement).",
+ "Measured: your electricity meter while the compressor stands still (then the heater is nearly all it draws).": "Gemeten: je elektriciteitsmeter terwijl de compressor stilstaat (dan is het element bijna alles wat hij meet)."
 }
