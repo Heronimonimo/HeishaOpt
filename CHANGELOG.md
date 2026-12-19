@@ -8,6 +8,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Added
 
+- **Panel in French:** *Français* as a fourth panel language next to English, Dutch and German, chosen by Home Assistant's own language or on the Settings tab. "5 min ago" and the like now follow each language's word order (*il y a 5 min*, *vor 5 min*).
 - **Docs:** an example template sensor for EDF's Tempo tariff (France), built on the RTE Tempo integration's colours, in Setup → Sources.
 - **Feature requests:** a *Feature request* form on GitHub's new-issue page, and a link to the open requests sorted by 👍, so anyone can add an idea or vote for one.
 

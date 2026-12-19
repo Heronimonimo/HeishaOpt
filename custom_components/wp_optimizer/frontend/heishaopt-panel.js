@@ -22,11 +22,11 @@
   const SRC_KINDS = { gas_boiler: ['Hybrid boiler', 'mdi:fire', 'm³'], electric_element: ['Electric element', 'mdi:flash', null], pellet_stove: ['Pellet stove', 'mdi:fireplace', 'kg'], airco: ['Airco', 'mdi:air-conditioner', null] };
   const SRC = { kind: null, name: 'Second heat source', icon: 'mdi:fire', fuel: null };
   function setSrc(kind) { const k = SRC_KINDS[kind]; Object.assign(SRC, k ? { kind, name: k[0], icon: k[1], fuel: k[2] } : { kind: null, name: 'Second heat source', icon: 'mdi:fire', fuel: null }); }
-  // the panel's language (Dutch, German, else English): Home Assistant's own (hass.locale.language), unless this browser
-  // chose another on the Settings tab ('heishaopt.lang': 'en' | 'nl' | 'de'). The texts are in English in the code; a
+  // the panel's language (Dutch, German, French, else English): Home Assistant's own (hass.locale.language), unless this browser
+  // chose another on the Settings tab ('heishaopt.lang': 'en' | 'nl' | 'de' | 'fr'). The texts are in English in the code; a
   // dictionary per language (frontend/i18n/<lang>.json: {English: translation}) is looked up wherever text is shown:
   // T() in h(), sv(), md() and L(). A text without a translation stays English.
-  const LANGS = { en: 'English', nl: 'Nederlands', de: 'Deutsch' };
+  const LANGS = { en: 'English', nl: 'Nederlands', de: 'Deutsch', fr: 'Français' };
   // the currency: Home Assistant's own (panel_data currency, ha/currency.py); the texts and units are written with €
   const CUR = { sign: '€', sub: 'ct' };
   const CU = (s) => typeof s === 'string' && CUR.sign !== '€' ? s.split('€').join(CUR.sign) : s;
@@ -174,7 +174,8 @@
   }
   function ago(t) {
     const s = nowS() - t; if (s < 90) return 'just now';
-    if (s < 5400) return Math.round(s / 60) + T(' min ago'); if (s < 2 * D) return Math.round(s / H) + T(' h ago'); return Math.round(s / D) + T(' days ago');
+    const ago = (k, n) => T(k).split('@n').join(String(n));      // the number's place differs per language (il y a 5 min)
+    if (s < 5400) return ago('@n min ago', Math.round(s / 60)); if (s < 2 * D) return ago('@n h ago', Math.round(s / H)); return ago('@n days ago', Math.round(s / D));
   }
 
   // colour-blind safe (Okabe-Ito); measured data in grey, the plan in blue
@@ -1864,7 +1865,7 @@ function freqStatus(s) {
     const own = LS.get('lang', null), sel = h('select', { 'aria-label': 'Language', onchange: (e) => { const v = e.target.value; if (v) LS.set('lang', v); else { try { localStorage.removeItem('heishaopt.lang'); } catch (err) { /* private mode */ } } location.reload(); } },
       h('option', { value: '', selected: !LANGS[own] }, T('As Home Assistant') + ' (' + LANGS[haLang()] + ')'),
       ...Object.entries(LANGS).map(([k, n]) => h('option', { value: k, selected: own === k }, n)));
-    return h('div', { class: 'settings' }, h('div', { class: 'srow' }, h('span', { class: 'sname' }, L('Language'), p.tip('The panel\'s language in this browser. *As Home Assistant* follows your profile\'s language (Dutch and German are translated, other languages show English). Messages from the integration itself stay in English.')), sel));
+    return h('div', { class: 'settings' }, h('div', { class: 'srow' }, h('span', { class: 'sname' }, L('Language'), p.tip('The panel\'s language in this browser. *As Home Assistant* follows your profile\'s language (Dutch, German and French are translated, other languages show English). Messages from the integration itself stay in English.')), sel));
   }
 
   // the alternative-sensor boost's defrost guard on HeishaMon (heatpump/defrost_guard.py): status, last check, the rules to paste

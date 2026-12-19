@@ -35,7 +35,7 @@ customElements.define('ha-icon', class extends HTMLElement { connectedCallback()
   this.innerHTML = '<svg viewBox="0 0 24 24" width="100%" height="100%" fill="currentColor"><path d="' + d + '"/></svg>'; } });
 customElements.define('ha-menu-button', class extends HTMLElement {});
 ${read(join(here, 'fake_hass.js'))}
-window.HeishaOptI18n = { nl: ${read(join(fe, 'i18n', 'nl.json'))}, de: ${read(join(fe, 'i18n', 'de.json'))} };   // the panel's translations (Settings → Panel → Language)
+window.HeishaOptI18n = { nl: ${read(join(fe, 'i18n', 'nl.json'))}, de: ${read(join(fe, 'i18n', 'de.json'))}, fr: ${read(join(fe, 'i18n', 'fr.json'))} };   // the panel's translations (Settings → Panel → Language)
 ${read(join(fe, 'heishaopt-panel.js'))}
 const frame = document.getElementById('frame');
 const panel = document.createElement('heishaopt-panel');

@@ -732,7 +732,6 @@
  "The outdoor fan draws the outdoor air through the coil.": "Der Außenventilator zieht die Außenluft durch das Register.",
  "The outdoor fan's speed (raw HeishaMon).": "Die Drehzahl des Außenventilators (HeishaMon roh).",
  "The outdoor relative humidity (Open-Meteo). Moist air near 0 °C frosts the outdoor coil faster: more defrosts.": "Die relative Luftfeuchte außen (Open-Meteo). Feuchte Luft um 0 °C lässt das Außenregister schneller vereisen: mehr Abtauvorgänge.",
- "The panel's language in this browser. *As Home Assistant* follows your profile's language (Dutch and German are translated, other languages show English). Messages from the integration itself stay in English.": "Die Sprache des Panels in diesem Browser. *Wie Home Assistant* folgt der Sprache deines Profils (Niederländisch und Deutsch sind übersetzt, andere Sprachen zeigen Englisch). Meldungen der Integration selbst bleiben auf Englisch.",
  "The plan counts the heat they give now and lets it fade out (a stove over about 1.5 h); it does not guess when you will light it.": "Der Plan zählt die Wärme, die sie jetzt abgeben, und lässt sie abklingen (ein Ofen über etwa 1,5 h); er rät nicht, wann du ihn anzündest.",
  "The plan does not plan the hot water.": "Der Plan plant das Warmwasser nicht.",
  "The plan for this hour (": "Der Plan für diese Stunde (",
@@ -829,7 +828,6 @@
  "corrected sensor": "korrigierter Sensor",
  "days a year": "Tage im Jahr",
  "days a year** were cold enough that it cannot hold": "Tagen im Jahr** so kalt, dass sie nicht",
- "days ago": "Tage her",
  "defrosting": "taut ab",
  "derived nopumpcal": "derived nopumpcal",
  "dynamic tariff": "dynamischer Tarif",
@@ -841,7 +839,6 @@
  "free to switch on": "frei zum Einschalten",
  "from the HeishaMon device": "vom HeishaMon-Gerät",
  "frost possible": "Frost möglich",
- "h ago": "h her",
  "h in all).": "h insgesamt).",
  "heat is planned for this interval": "für dieses Intervall ist Wärme geplant",
  "heat − electricity": "Wärme − Strom",
@@ -871,7 +868,6 @@
  "limiting": "begrenzt",
  "litres** of water.": "Liter** Wasser.",
  "measured: its electricity ×": "gemessen: ihr Strom ×",
- "min ago": "min her",
  "min): electricity map": "min): Stromkennfeld",
  "minimum load": "Mindestlast",
  "next check **": "nächste Prüfung **",
@@ -1173,5 +1169,10 @@
  "kW there against": "kW, gegenüber",
  "kWh at": "kWh bei",
  "°C above its lower limit.": "°C über der Untergrenze.",
- "**Not steering the water temperature:** zone 1 follows the heat pump's own heating curve. In that mode the water temperature is a shift of the curve, so HeishaOpt does not send it. Set zone 1 to **direct** mode in the heat pump's own settings; HeishaOpt starts steering by itself within a minute.": "**Steuert die Wassertemperatur nicht:** Zone 1 folgt der eigenen Heizkurve der Wärmepumpe. In diesem Modus ist die Wassertemperatur eine Verschiebung der Heizkurve, also sendet HeishaOpt sie nicht. Stelle Zone 1 in den Einstellungen der Wärmepumpe selbst auf **direct** mode; HeishaOpt beginnt dann innerhalb einer Minute von selbst zu steuern."
+ "**Not steering the water temperature:** zone 1 follows the heat pump's own heating curve. In that mode the water temperature is a shift of the curve, so HeishaOpt does not send it. Set zone 1 to **direct** mode in the heat pump's own settings; HeishaOpt starts steering by itself within a minute.": "**Steuert die Wassertemperatur nicht:** Zone 1 folgt der eigenen Heizkurve der Wärmepumpe. In diesem Modus ist die Wassertemperatur eine Verschiebung der Heizkurve, also sendet HeishaOpt sie nicht. Stelle Zone 1 in den Einstellungen der Wärmepumpe selbst auf **direct** mode; HeishaOpt beginnt dann innerhalb einer Minute von selbst zu steuern.",
+ "@n min ago": "vor @n min",
+ "@n h ago": "vor @n h",
+ "@n days ago": "vor @n Tagen",
+ "The panel's language in this browser. *As Home Assistant* follows your profile's language (Dutch, German and French are translated, other languages show English). Messages from the integration itself stay in English.": "Die Sprache des Panels in diesem Browser. *Wie Home Assistant* folgt der Sprache deines Profils (Niederländisch, Deutsch und Französisch sind übersetzt, andere Sprachen zeigen Englisch). Meldungen der Integration selbst bleiben auf Englisch.",
+ "Français": "Français"
 }

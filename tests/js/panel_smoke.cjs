@@ -566,7 +566,7 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   check(lsel && [...lsel.options].map((o) => o.value).join() === ',en,nl,de' && /As Home Assistant \(English\)/.test(lsel.options[0].textContent), 'Settings: the language (As Home Assistant, English, Nederlands, Deutsch)');
   p.remove();
   // the panel in Dutch (chosen in this browser) and in German (Home Assistant's language): the dictionaries as the demo embeds them
-  w.HeishaOptI18n = { nl: JSON.parse(fs.readFileSync(path.join(fe, 'i18n', 'nl.json'), 'utf8')), de: JSON.parse(fs.readFileSync(path.join(fe, 'i18n', 'de.json'), 'utf8')) };
+  w.HeishaOptI18n = { nl: JSON.parse(fs.readFileSync(path.join(fe, 'i18n', 'nl.json'), 'utf8')), de: JSON.parse(fs.readFileSync(path.join(fe, 'i18n', 'de.json'), 'utf8')), fr: JSON.parse(fs.readFileSync(path.join(fe, 'i18n', 'fr.json'), 'utf8')) };
   const mount = async (locale) => { const q = w.document.createElement('heishaopt-panel'); q.panel = p.panel; q.narrow = false; w.document.body.append(q);
     const hs = w.makeFakeHass({ onChange: (x) => { q.hass = Object.assign({}, x); } }); if (locale) hs.locale = { language: locale }; q.hass = hs; await sleep(1500); return q; };
   w.localStorage.setItem('heishaopt.lang', '"nl"');
