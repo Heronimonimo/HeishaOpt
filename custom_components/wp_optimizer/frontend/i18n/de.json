@@ -484,7 +484,6 @@
  "Off: the plan leaves the {src} off (for an automation, e.g. home or away).": "Aus: Der Plan lässt {src} aus (für eine Automation, z. B. zu Hause oder abwesend).",
  "Offset slope per K outdoor": "Offset-Steigung pro K außen",
  "Offset to Open-Meteo": "Offset zu Open-Meteo",
- "On (HeishaMon). Its power: the Backup heater power setting, else the capacity set on the heat pump, else the Model's.": "An (HeishaMon). Seine Leistung: die Einstellung Leistung des Heizstabs, sonst die an der Wärmepumpe eingestellte Leistung, sonst die des Modells.",
  "On the price + markup + energy tax.": "Auf Preis + Aufschlag + Energiesteuer.",
  "On: it takes a level or a water temperature. Off: on/off only, at its maximum.": "An: nimmt eine Stufe oder eine Wassertemperatur an. Aus: nur an/aus, bei seinem Maximum.",
  "On: the price sensor holds the all-in price already; markup, energy tax and VAT are not added.": "An: der Preissensor enthält bereits den Endpreis; Aufschlag, Energiesteuer und MwSt. werden nicht addiert.",
@@ -1174,5 +1173,6 @@
  "@n h ago": "vor @n h",
  "@n days ago": "vor @n Tagen",
  "The panel's language in this browser. *As Home Assistant* follows your profile's language (Dutch, German and French are translated, other languages show English). Messages from the integration itself stay in English.": "Die Sprache des Panels in diesem Browser. *Wie Home Assistant* folgt der Sprache deines Profils (Niederländisch, Deutsch und Französisch sind übersetzt, andere Sprachen zeigen Englisch). Meldungen der Integration selbst bleiben auf Englisch.",
- "Français": "Français"
+ "Français": "Français",
+ "On (HeishaMon). Its power is not measured: ~ the Backup heater power setting, else the capacity set on the heat pump, else the Model's. What it really draws shows on your electricity meter.": "Ein (HeishaMon). Die Leistung ist nicht gemessen: ~ die Einstellung Leistung des Heizstabs, sonst die an der Wärmepumpe eingestellte Kapazität, sonst die des Modells. Was er wirklich verbraucht, zeigt dein Stromzähler."
 }
