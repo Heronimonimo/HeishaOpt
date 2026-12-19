@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2026.12.0b17] - 2026-12-19
+
+HeishaOpt now corrects for glycol in the heating loop (from HeishaMon's Liquid type), and the panel is tidier: fully translated, clearer about a limited sensor status or a paused steering, and without needless decimals.
+
 ### Added
 
 - **Glycol in the heating loop.** HeishaOpt reads HeishaMon's *Liquid type* (TOP107) and, with glycol, corrects every heat it calculates from flow × ΔT for glycol's lower heat per litre (about 5 % at 30 %): the House model fit, the measured COP, the unit map's bias correction and the planned flow temperatures. Its own house heat recorded before is brought to the same factor in the fits. Settings → Advanced: *Heating liquid* (auto, water, glycol) and *Glycol share* (default 30 %). The Sensors info on the Heat pump tab says which liquid is used.
