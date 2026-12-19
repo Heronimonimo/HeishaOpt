@@ -149,7 +149,7 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   { const hO = 'binary_sensor.hp_heater_on', h0 = p.hass;
     p.hass = Object.assign({}, h0, { states: Object.assign({}, h0.states, { [hO]: Object.assign({}, h0.states[hO], { state: 'on' }) }) }); ef.update(); await sleep(50);
     const c3 = p.$pages.now.querySelector('.ef-card'), g = c3.querySelector('.ef-a.ef-k-bh');
-    check(g && g.style.display !== 'none' && /Backup heater \d/.test([...c3.querySelectorAll('text, tspan')].map((t) => t.textContent).join(' ')), 'energy flows: the backup heater arrow while it is on');
+    check(g && g.style.display !== 'none' && /Backup heater ~\d/.test([...c3.querySelectorAll('text, tspan')].map((t) => t.textContent).join(' ')), 'energy flows: the backup heater arrow while it is on');
     p.hass = h0; ef.update(); await sleep(50); }
   // the refrigerant's direction, the compressor's frequency by it, no COP box live; the Animate button toggles the dots
   check(efc.querySelectorAll('.ef-chev').length === 6 && /\d+ Hz/.test(efText()) && !!efc.querySelector('.ef-b.ef-k-cop:not([style*="none"])'), 'energy flows: the cycle\'s direction, the frequency by the compressor, the COP live too');
