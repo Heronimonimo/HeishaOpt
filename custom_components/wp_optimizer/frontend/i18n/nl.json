@@ -1088,5 +1088,15 @@
  ", heats only its own room": ", verwarmt alleen zijn eigen ruimte",
  ", heats only its own room below @1 °C": ", verwarmt alleen zijn eigen ruimte onder @1 °C",
  "@1 heats only its own room: planned from @2 °C": "@1 verwarmt alleen zijn eigen ruimte: gepland vanaf @2 °C",
- "of the running hours could not be checked for hot water (no history of the hot-water heat, 3-way valve or tank temperature). With a tank, add the hot-water heat or tank temperature from HeishaMon in the settings first if you can; the report says how many hours it concerns.": "van de draaiuren konden niet op warm water gecontroleerd worden (geen historie van het warmwatervermogen, de driewegklep of de boilertemperatuur). Heb je een boiler, voeg dan als het kan eerst het warmwatervermogen of de boilertemperatuur van HeishaMon toe in de instellingen; het rapport zegt om hoeveel uren het gaat."
+ "of the running hours could not be checked for hot water (no history of the hot-water heat, 3-way valve or tank temperature). With a tank, add the hot-water heat or tank temperature from HeishaMon in the settings first if you can; the report says how many hours it concerns.": "van de draaiuren konden niet op warm water gecontroleerd worden (geen historie van het warmwatervermogen, de driewegklep of de boilertemperatuur). Heb je een boiler, voeg dan als het kan eerst het warmwatervermogen of de boilertemperatuur van HeishaMon toe in de instellingen; het rapport zegt om hoeveel uren het gaat.",
+ "**Calibrated**": "**Gekalibreerd**",
+ "points": "punten",
+ "; besides the pump the unit drew": "; naast de pomp nam de unit",
+ "unavailable:": "niet beschikbaar:",
+ ", paused until": ", gepauzeerd tot",
+ ". Another automation, a HeishaMon rule or a change on the heat pump itself? Then HeishaOpt waits 2 h before it steers that again.": ". Een andere automatisering, een HeishaMon-regel of een wijziging op de warmtepomp zelf? Dan wacht HeishaOpt 2 uur voordat hij dat weer stuurt.",
+ "Steering: paused": "Sturing: gepauzeerd",
+ "at": "om",
+ "changed by someone else": "door iemand anders gewijzigd",
+ "changed by someone else to": "door iemand anders gewijzigd naar"
 }

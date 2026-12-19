@@ -1169,6 +1169,8 @@
       // Sensor health and Steering lead the one chip row (below the title, above the tabs); the Mode stays in the bar
       const b = (key, icon, name, bad) => { const eid = this.E(key), s = this.st(eid), v = s && (key === 'health' ? healthT(s.state) : s.state); return s ? mk(icon, v, eid, bad(s.state) ? 'bad' : '', T(name) + ': ' + v) : null; };
       const lead = [b('health', 'mdi:heart-pulse', 'Sensor health', (v) => v !== 'ok'), b('steering', 'mdi:steering', 'Steering', (v) => v === 'paused')].filter(Boolean);
+      const sp = this.st(this.E('steering'));
+      if (sp && sp.state === 'paused' && lead.length) lead[lead.length - 1].title = pauseWhy(sp.attributes || {});
       this.$status.replaceChildren(h('div', { class: 'chips' }, lead, chips));
       const ms = this.st(this.Ed('mode', 'select'));
       if (ms && !this.$mode) {
@@ -1214,7 +1216,13 @@
       const ec = this.ws.elec_check;
       if (ec && ec.flagged) out.push(['warning', T('**Your electricity sensor reads 0 W while the compressor runs**') + ' (' + ec.zero_min + T(' of ') + ec.running_min + T(' running minutes in the last 6 hours). ')
         + T('HeishaMon\'s own consumption (Heat Power Consumed) is Panasonic\'s estimate in 200 W steps and reads 0 W at low load, so the COP, the costs and the Model report come out wrong. Choose an S0 or kWh meter as the electricity sensor: Settings → Devices & services → HeishaOpt → Reconfigure.'), 'mdi:flash-alert']);
-      if (hl && hl.state !== 'ok') out.push(['warning', T('Sensor health: ') + healthT(hl.state) + ((hl.attributes.reduced || []).length ? ' — ' + hl.attributes.reduced.map(msgT).join('; ') : ''), 'mdi:heart-pulse']);
+      if (hl && hl.state !== 'ok') {
+        // why: the reduced functions and, by name, the sources that are unavailable (often the only reason, e.g. a sensor
+        // that dropped out once; coordinator.health)
+        const why = (hl.attributes.reduced || []).map(msgT), un = Object.keys(hl.attributes.unavailable_since || {});
+        if (un.length) why.push(T('unavailable: ') + un.map((k) => { const e = this.S(k), s = e && this.st(e); return (s && s.attributes && s.attributes.friendly_name) || e || k; }).join(', '));
+        out.push(['warning', T('Sensor health: ') + healthT(hl.state) + (why.length ? ' — ' + why.join('; ') : ''), 'mdi:heart-pulse']);
+      }
       const hideNotice = (id) => { LS.set('noticeHide.' + id, Date.now() + 3 * 86400000); this.renderBanners(); };
       const boxes = out.map(([lvl, t, icon, id]) => h('div', { class: 'banner ' + lvl + (id ? ' notice-' + id : '') }, h('ha-icon', { icon: icon || (lvl === 'error' ? 'mdi:alert-circle' : 'mdi:alert') }), h('span', { html: md(t) }),
         id ? h('button', { class: 'chipbtn', style: 'margin-left:auto', title: 'Hide this notice in this browser for 3 days', onclick: () => hideNotice(id) }, 'Hide') : null));
@@ -1896,7 +1904,7 @@ function freqStatus(s) {
       const bl = (p.attr('plan_heat').plan || []).filter((r) => (r.limit_by || []).some((b) => b !== 'plan'));
       if (bl.length) st += T(' In this plan the schedules set the limit from ') + tf(isoS(bl[0].start), 'dhm') + ' (' + fx(bl.length / 4, 1) + T(' h in all).');
     }
-    return md('Live, the lowest limit is in force: the two settings and the schedules that are on. Not limited: the compressor\'s start, defrosts and hot water. *Power limit for the plan* takes effect with the next plan (within about 15 minutes; the current plan was made at ' + (ga ? tf(ga, 'hm') : '–') + '). *Power limit now* is applied at once; the heat pump settles under it within a few minutes.' + st);
+    return md(T('Live, the lowest limit is in force: the two settings and the schedules that are on. Not limited: the compressor\'s start, defrosts and hot water. *Power limit for the plan* takes effect with the next plan (within about 15 minutes; the current plan was made at ') + (ga ? tf(ga, 'hm') : '–') + T('). *Power limit now* is applied at once; the heat pump settles under it within a few minutes.') + st);
   }
   function hybridText(p) {
     const src = T(SRC.name), b = p.st(p.E('second_heat_source')) || {}, a = b.attributes || {}, pc = p.attr('plan_cost');
@@ -1916,6 +1924,16 @@ function freqStatus(s) {
     return md(T('**Frequency control:** the compressor is steered to the planned output.\nWanted **') + n1(a.freq_wanted) + T(' Hz** · estimate **') + n1(a.freq_estimate) + ' ± ' + n1(a.freq_estimate_sd) + T(' Hz** · reading ') + n1(a.compressor_freq, 0) + ' Hz' + (a.freq_cap ? T(' · limit ') + n1(a.freq_cap, 0) + ' Hz' : '') +
       '\n' + T(words[a.decision] || a.decision || '') + T(' · water target ') + ((p.st(p.E('water_target')) || {}).state || '–') + ' °C, ' + (p.waterCorr() != null ? p.waterLabel('flow') + ' ' + n1(p.sv(p.E('corrected_flow_temperature'))) + T(' °C (the steering compares the target with the raw HeishaMon outlet, ') + n1(a.outlet) + ' °C)' : T('outlet (raw HeishaMon) ') + n1(a.outlet) + ' °C') + ' · *' + (a.reason || '') + '*' +
       T('\nThe heat pump checks its target once a minute: ') + (ck.known ? T('next check **') + ck.next_check + '** (in ' + ck.seconds_to_check + T(' s), learned from ') + ck.steps_seen + ' steps' : T('*check moment not known yet* (found from the next step)')) + '.');
+  }
+  // why the steering is paused, for the Steering chip: which item someone else changed, to what, and until when
+  // (heatpump/controller.py _override: that item waits override_pause_s, 2 h by default)
+  function pauseWhy(a) {
+    const names = { target: 'Water temperature', alt: 'Alternative outdoor sensor', defrost: 'Defrost', pump: 'Pump', curve: 'Heating curve' };
+    const parts = Object.entries(a.paused_until || {}).map(([k, v]) => {
+      const e = (a.log || []).find((x) => x.item === k && /someone else/.test(x.action || ''));
+      return T(names[k] || k) + (e && e.value != null ? T(' changed by someone else to ') + e.value + (e.ts ? T(' at ') + tf(isoS(e.ts), 'hm') : '') : T(' changed by someone else')) + T(', paused until ') + tf(isoS(v), 'hm');
+    });
+    return T('Steering: paused') + (parts.length ? ' — ' + parts.join('; ') + T('. Another automation, a HeishaMon rule or a change on the heat pump itself? Then HeishaOpt waits 2 h before it steers that again.') : '');
   }
   function steeringText(p) {
     const s = p.st(p.E('steering')) || {}, a = s.attributes || {}, names = { target: 'Water temperature', alt: 'Alternative outdoor sensor', defrost: 'Defrost', pump: 'Pump', curve: 'Heating curve' };
@@ -2133,7 +2151,7 @@ function freqStatus(s) {
   function pumpCalText(p) {
     const a = pumpCal(p); if (!a) return '';
     const at = isoS(a.calibrated), basis = (a.electricity || {}).basis;
-    return md('**Calibrated** ' + (at ? tf(at, 'dmhm') + ' (' + ago(at) + ')' : '–') + ', ' + a.points.length + ' points' + (a.aux_w != null ? '; besides the pump the unit drew ' + fx(a.aux_w, 0) + T(' W then') : '') + '.' +
+    return md(T('**Calibrated** ') + (at ? tf(at, 'dmhm') + ' (' + ago(at) + ')' : '–') + ', ' + a.points.length + T(' points') + (a.aux_w != null ? T('; besides the pump the unit drew ') + fx(a.aux_w, 0) + T(' W then') : '') + '.' +
       (basis ? T(' The pump\'s share of the electricity now comes from: ') + (basis === 'calibration' ? T('this curve') : basis === 'history' ? T('the hours the pump ran alone') : T('nothing yet')) + '.' : ''));
   }
   const PUMP_CURVE = { title: 'Pump: flow against power', h: 240, empty: 'No pump measurements yet.',
@@ -2784,8 +2802,8 @@ function freqStatus(s) {
   }
   function energyCard(p) {
     const ef = new EnergyFlow(p); p.energyFlow = ef;
-    const card = h('div', { class: 'card ef-card' }, h('h2', {}, 'Energy flows', p.tip(() => md('The heat pump takes energy from the **outdoor air** and adds **electricity**: together the **heat** into the heating water (arrow widths in kW, one scale). The water loop carries it to the **emitters**; the house also gains **sun** and the heat of **people and appliances**, loses heat **through the walls** (by the temperature difference) and **by wind**, and **stores** the rest in its air, walls and floors (or draws on that store). '
-      + 'Measured values are HeishaOpt\'s corrected ones (with a heat meter: its values); the house\'s flows are estimates from the fitted House model. **Now** shows the live values; ◀ ▶ or the strip go through the last 24 hours (hourly means) and the plan. Hover or tap any part for its value and where it comes from.'), 'About the energy flows')), ef.el);
+    const card = h('div', { class: 'card ef-card' }, h('h2', {}, 'Energy flows', p.tip(() => md(T('The heat pump takes energy from the **outdoor air** and adds **electricity**: together the **heat** into the heating water (arrow widths in kW, one scale). The water loop carries it to the **emitters**; the house also gains **sun** and the heat of **people and appliances**, loses heat **through the walls** (by the temperature difference) and **by wind**, and **stores** the rest in its air, walls and floors (or draws on that store). ')
+      + T('Measured values are HeishaOpt\'s corrected ones (with a heat meter: its values); the house\'s flows are estimates from the fitted House model. **Now** shows the live values; ◀ ▶ or the strip go through the last 24 hours (hourly means) and the plan. Hover or tap any part for its value and where it comes from.')), 'About the energy flows')), ef.el);
     p.blocks.push({ update: () => ef.update() });
     return card;
   }

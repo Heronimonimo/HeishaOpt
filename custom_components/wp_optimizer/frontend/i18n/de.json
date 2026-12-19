@@ -1088,5 +1088,15 @@
  ", heats only its own room": ", heizt nur seinen eigenen Raum",
  ", heats only its own room below @1 °C": ", heizt nur seinen eigenen Raum unter @1 °C",
  "@1 heats only its own room: planned from @2 °C": "@1 heizt nur seinen eigenen Raum: geplant ab @2 °C",
- "of the running hours could not be checked for hot water (no history of the hot-water heat, 3-way valve or tank temperature). With a tank, add the hot-water heat or tank temperature from HeishaMon in the settings first if you can; the report says how many hours it concerns.": "der Laufstunden konnten nicht auf Warmwasser geprüft werden (keine Historie der Warmwasserleistung, des Dreiwegeventils oder der Speichertemperatur). Mit Speicher füge wenn möglich zuerst HeishaMons Warmwasserleistung oder Speichertemperatur in den Einstellungen hinzu; der Bericht sagt, um wie viele Stunden es geht."
+ "of the running hours could not be checked for hot water (no history of the hot-water heat, 3-way valve or tank temperature). With a tank, add the hot-water heat or tank temperature from HeishaMon in the settings first if you can; the report says how many hours it concerns.": "der Laufstunden konnten nicht auf Warmwasser geprüft werden (keine Historie der Warmwasserleistung, des Dreiwegeventils oder der Speichertemperatur). Mit Speicher füge wenn möglich zuerst HeishaMons Warmwasserleistung oder Speichertemperatur in den Einstellungen hinzu; der Bericht sagt, um wie viele Stunden es geht.",
+ "**Calibrated**": "**Kalibriert**",
+ "points": "Punkte",
+ "; besides the pump the unit drew": "; neben der Pumpe nahm die Einheit",
+ "unavailable:": "nicht verfügbar:",
+ ", paused until": ", pausiert bis",
+ ". Another automation, a HeishaMon rule or a change on the heat pump itself? Then HeishaOpt waits 2 h before it steers that again.": ". Eine andere Automatisierung, eine HeishaMon-Regel oder eine Änderung an der Wärmepumpe selbst? Dann wartet HeishaOpt 2 Stunden, bevor es das wieder steuert.",
+ "Steering: paused": "Steuerung: pausiert",
+ "at": "um",
+ "changed by someone else": "von jemand anderem geändert",
+ "changed by someone else to": "von jemand anderem geändert auf"
 }
