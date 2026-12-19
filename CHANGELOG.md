@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Fixed
+
+- **Panel:** it no longer jumps back to the top when a new plan or fit comes in. Its graphs were emptied before being redrawn, so the page got shorter for a moment and the scroll position went up with it; a graph now keeps its height while it is redrawn.
+
 ## [2026.12.0b21] - 2026-12-19
 
 The backup heater's power measured: with its own meter (a new optional source, such as HeishaMon's second S0), else with your electricity meter while the compressor stands still, else *~* the setting.
