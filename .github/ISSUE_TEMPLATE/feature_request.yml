@@ -1,0 +1,45 @@
+name: Feature request
+description: An idea or wish for HeishaOpt. Vote on existing ones with a 👍 instead of adding a duplicate
+title: "Idea: <short description>"
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you! First look at the [open feature requests, most voted first](https://github.com/Heronimonimo/HeishaOpt/issues?q=is%3Aissue%20state%3Aopen%20label%3Aenhancement%20sort%3Areactions-%2B1-desc):
+        if your idea is already there, give it a 👍 (a reaction on the first post, not a "+1" comment). The most
+        wanted ideas are picked up first. Please do not paste personal data (address, location, serial numbers,
+        passwords, account names).
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: What should HeishaOpt do, or show?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: What would it help you with? How do you handle it now?
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Planning and steering
+        - Panel and Energy flows
+        - Hot water
+        - Sensors and setup
+        - Prices and tariffs
+        - Docs and translations
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Heat pump Model (optional)
+      description: If the idea is about your unit, e.g. WH-MDC05J3E5

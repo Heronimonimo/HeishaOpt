@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Added
+
+- **Feature requests:** a *Feature request* form on GitHub's new-issue page, and a link to the open requests sorted by 👍, so anyone can add an idea or vote for one.
+
 ## [2026.12.0b18] - 2026-12-19
 
 The Now & plan tab opens with *Why this plan*, Energy flows shows much more of what is going on (the second heat source, other heat sources, the sun where it is, and animations), and HeishaOpt no longer pauses itself over and over when zone 1 follows the heat pump's own heating curve: it says so instead.
