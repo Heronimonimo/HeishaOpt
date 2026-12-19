@@ -13,6 +13,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Changed
 
+- **Docs:** the install, beta, update and removal steps for the Marketplace, as HACS is built into Home Assistant from 2026.11 (Settings → Marketplace → *Add from link*); the HACS steps stay for 2026.10 and older.
 - **Frequency log:** a third J monobloc 5 kW report (#30) in the J frequency log as round FR5: a minimum of 19.0–19.5 Hz at every outdoor temperature, as the limits the 5 kW steers with, so they stay as they are.
 
 ## [2026.12.0b18] - 2026-12-19

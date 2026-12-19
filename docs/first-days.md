@@ -109,6 +109,7 @@ So, the clean way back from `on`:
    when it installed over them.
 3. Settings → Devices & services → HeishaOpt → ⋮ → **Delete**. When it unloads, HeishaOpt switches the alternative
    outdoor sensor off if it had switched it on.
-4. Remove it in HACS (or delete `custom_components/wp_optimizer`) and restart Home Assistant.
+4. Remove it: Settings → Marketplace → *HeishaOpt* → ⋮ → *Uninstall* (HACS on 2026.10 and older: HACS → *HeishaOpt* →
+   ⋮ → *Remove*), or delete `custom_components/wp_optimizer`; then restart Home Assistant.
 5. Left behind, harmless: HeishaOpt's files in `.storage` (`wp_optimizer.*`, the map cache `wp_optimizer_maps`), which
    you may delete, and HeishaMon's *Installer settings* topics if HeishaOpt turned them on.
