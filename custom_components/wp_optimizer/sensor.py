@@ -291,6 +291,8 @@ def _control_state(c):
         return "shadow (Model not supported)"
     if st != "steerable":
         return "shadow (limits not verified)"
+    if getattr(c.live, "zone1", None) == "curve" and c.settings.get("control_target"):
+        return "waiting (zone 1 not in direct mode)"
     return "paused" if any(c.live.controller.is_paused(_time.time(), i) for i in ("target", "alt", "defrost", "pump")) else "on"
 
 

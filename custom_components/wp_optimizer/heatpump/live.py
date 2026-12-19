@@ -20,7 +20,7 @@ from ..const import (SRC_ALT, SRC_DEFROST, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INL
                     SRC_BOILER_ACTIVE, SRC_HEATER_CAP, SRC_HEATER_ON, SRC_HEATER_OUTDOOR, SRC_HEATER_SET, SRC_HP_SWITCH, SRC_PUMP_SPEED, SRC_PUMP, SRC_PUMP_DUTY,
                     SRC_ROOM, SRC_TANK_DELTA, SRC_TANK_RUN_MODE, SRC_TANK_TARGET, SRC_TANK_TEMP, SRC_TARGET_SET, SRC_VALVE,
                     SRC_FORCE_DHW, SRC_LIQUID, SRC_OPERATING_MODE)
-from .controller import ControlSettings, Controller, Now, Want
+from .controller import ControlSettings, Controller, Now, Want, zone1_mode
 from .tank_control import START_WAIT_S as TANK_START_WAIT_S, TankNow, mode_has_dhw
 from ..models.defrost import OFFSET_MIN_H, heat_power_kw
 from .frequency_control import EARLY_MAX_S, MOVE_KINDS, early_lead_s, hz_for
@@ -468,6 +468,32 @@ class LiveControl(Part):
                 "min_load_w": None if self.coord.plimit.pmin_kw is None else round(self.coord.plimit.pmin_kw * 1000),
                 "power_per_hz": "plan model", "schedules_on": [e for e, _ in self.coord.planner.schedules_on_now()]}
 
+    def _zone1_mode(self) -> str | None:
+        """HeishaMon's heating mode next to the water target (sensor or select ...heating_mode); None: not found."""
+        hm = getattr(self.coord, "heishamon", None)
+        for dom in ("sensor", "select"):
+            eid = hm.entity("heating_mode", dom) if hm is not None else None
+            st = self.hass.states.get(eid) if eid else None
+            if st is not None:
+                return zone1_mode(st.state)
+        return None
+
+    def _direct_issue(self, want: bool) -> None:
+        """The repair issue "zone 1 not in direct mode": while mode on would steer but the heat pump follows its curve."""
+        if want == bool(getattr(self, "_direct_open", False)):
+            return
+        self._direct_open = want
+        try:
+            from homeassistant.helpers import issue_registry as ir
+            from ..const import DOMAIN
+            if want:
+                ir.async_create_issue(self.hass, DOMAIN, "not_direct_mode", is_fixable=False, is_persistent=False,
+                                      severity=ir.IssueSeverity.WARNING, translation_key="not_direct_mode")
+            else:
+                ir.async_delete_issue(self.hass, DOMAIN, "not_direct_mode")
+        except Exception as err:  # noqa: BLE001 - a notice only: never break the control tick
+            _LOGGER.debug("direct mode issue: %s", err)
+
     @callback
     def _control(self, now: float, step: dict | None) -> None:
         """Steer the heat pump (mode on) or record what would be sent (mode shadow)."""
@@ -483,6 +509,11 @@ class LiveControl(Part):
         src, hass, s = self.coord.sources, self.hass, self.settings
         items = tuple(k for k, key, sw in (("target", SRC_TARGET_SET, "control_target"), ("alt", SRC_ALT, "control_alt"))
                       if src.get(key) and s[sw])
+        # zone 1 must be in direct mode: in curve mode the water target is a shift, so it is not sent (and said so)
+        self.zone1 = self._zone1_mode()
+        if self.zone1 == "curve":
+            items = tuple(i for i in items if i != "target")
+        self._direct_issue(live and self.zone1 == "curve")
         if src.get(SRC_PUMP_DUTY) and self.coord.pump.pump_want is not None:
             items += ("pump",)                       # steering, or back to the user's duty after it
         if src.get(SRC_HP_SWITCH) and self.coord.pump.hp_want is not None:

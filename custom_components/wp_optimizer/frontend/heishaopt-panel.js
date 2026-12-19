@@ -1182,7 +1182,7 @@
       chips.push(mk('mdi:calendar-clock', T('Plan ') + (pa ? when(pa) : '–'), this.E('plan_status'), planOld ? 'bad' : '', T('Last plan') + (planOld ? T(': older than 30 minutes (red)') : '')));
       // Sensor health and Steering lead the one chip row (below the title, above the tabs); the Mode stays in the bar
       const b = (key, icon, name, bad) => { const eid = this.E(key), s = this.st(eid), v = s && (key === 'health' ? healthT(s.state) : s.state); return s ? mk(icon, v, eid, bad(s.state) ? 'bad' : '', T(name) + ': ' + v) : null; };
-      const lead = [b('health', 'mdi:heart-pulse', 'Sensor health', (v) => v !== 'ok'), b('steering', 'mdi:steering', 'Steering', (v) => v === 'paused')].filter(Boolean);
+      const lead = [b('health', 'mdi:heart-pulse', 'Sensor health', (v) => v !== 'ok'), b('steering', 'mdi:steering', 'Steering', (v) => v === 'paused' || /direct mode/.test(v || ''))].filter(Boolean);
       const sp = this.st(this.E('steering'));
       if (sp && sp.state === 'paused' && lead.length) lead[lead.length - 1].title = pauseWhy(sp.attributes || {});
       this.$status.replaceChildren(h('div', { class: 'chips' }, lead, chips));
@@ -1956,6 +1956,7 @@ function freqStatus(s) {
   function steeringText(p) {
     const s = p.st(p.E('steering')) || {}, a = s.attributes || {}, names = { target: 'Water temperature', alt: 'Alternative outdoor sensor', defrost: 'Defrost', pump: 'Pump', curve: 'Heating curve' };
     let t = s.state === 'off' ? T('The optimiser is **off**: it does not plan or send anything.') : s.state === 'shadow' ? T('**Shadow mode:** nothing is sent to the heat pump. The list shows what *would* be sent.')
+      : /direct mode/.test(s.state || '') ? T('**Not steering the water temperature:** zone 1 follows the heat pump\'s own heating curve. In that mode the water temperature is a shift of the curve, so HeishaOpt does not send it. Set zone 1 to **direct** mode in the heat pump\'s own settings; HeishaOpt starts steering by itself within a minute.')
       : s.state === 'paused' ? T('**Paused:** someone else changed a value, so the optimiser waits.') : T('**Steering is on:** the optimiser sends these values to the heat pump.');
     t += T('\nWater temperature now: **') + ((p.st(p.E('water_target')) || {}).state || '–') + ' °C** (' + (p.attr('water_target').reason || '') + ').';
     for (const [k, v] of Object.entries(a.paused_until || {})) t += '\n⏸️ ' + (names[k] || k) + T(' paused until ') + tf(isoS(v), 'hm') + '.';

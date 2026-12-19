@@ -145,4 +145,10 @@ assert c.decide(0, C.Want(target=28.0, alt=False), C.Now(target=33.0, alt=False)
 c = C.Controller()
 only_target = C.ControlSettings(items=("target",))
 assert c.decide(0, C.Want(target=20.0, alt=True), C.Now(target=34.0, alt=False), only_target, dry=False) == [("target", 20.0)]
+# HeishaMon's heating mode (TOP76): only direct mode takes an absolute water target
+zone1_mode = C.zone1_mode
+assert zone1_mode("Direct") == "direct" and zone1_mode("direct") == "direct" and zone1_mode("1") == "direct"
+assert zone1_mode("Compensation curve") == "curve" and zone1_mode("compensation") == "curve" and zone1_mode("0") == "curve"
+assert zone1_mode(None) is None and zone1_mode("unavailable") is None and zone1_mode("unknown") is None and zone1_mode("x") is None
+
 print("control tests ok")

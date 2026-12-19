@@ -137,3 +137,13 @@ hours were used, how many of them had heat, and the ranges of room, outdoor and 
 These use the 5-minute statistics, which Home Assistant keeps for `purge_keep_days` (default 10). The value in use
 stays until there is enough: 24 hours of heating for the heating water, 3 off blocks for the drop, 3 clean starts
 for the start-up profile.
+
+## Steering says "waiting (zone 1 not in direct mode)"
+
+HeishaOpt steers only when zone 1 is in **direct** mode. On the heat pump's own heating curve (weather compensation)
+the water temperature is a shift of the curve, a few degrees up or down, so an absolute water temperature written
+there comes back as another value. Before this check that looked like someone else changing it, and the steering
+paused itself every 2 hours. Now HeishaOpt reads HeishaMon's heating mode, does not send the water temperature while
+zone 1 follows its curve, and Home Assistant shows a repair notice. Set zone 1 to direct mode in the heat pump's own
+settings; HeishaOpt starts steering by itself within a minute. You never need to switch back: when HeishaOpt stops,
+its [rules for HeishaMon](heishamon-rules.md) follow the heating curve in direct mode.
