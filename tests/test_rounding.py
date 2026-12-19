@@ -9,7 +9,7 @@ R = importlib.import_module("wpo.models.rounding")
 PKG = os.path.join(HERE, "..", "custom_components", "wp_optimizer")
 GRID_KEYS = {("plan/optimizer.py", "key"), ("heatpump/check_control.py", "key")}
 OWN_OK = {"models/rounding.py", "history/climate.py", "plan/open_meteo.py", "heatpump/heishamon_rules.py",
-          "history/fit_run.py"}   # rnd itself; the location; HeishaMon's number format; a setting snapped to its step
+          "history/fit_run.py", "number.py"}   # rnd itself; the location; HeishaMon's number format; a setting snapped to its step (2x)
 assert R.rnd(None, "power_kw") is None and R.rnd(1.23456, "power_kw") == 1.235 and R.rnd(21.456, "temperature") == 21.46
 used, own = set(), []
 for p in glob.glob(os.path.join(PKG, "**", "*.py"), recursive=True):
