@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Changed
+
+- **Frequency log:** a J monobloc 7 kW report (#26) in the J frequency log as round FR4: minimum 19.4 Hz, maximum at most about 50.5 Hz at every outdoor temperature, below the current limits, so the 7 kW's limits stay as they are.
+
 ## [2026.12.0b17] - 2026-12-19
 
 HeishaOpt now corrects for glycol in the heating loop (from HeishaMon's Liquid type), and the panel is tidier: fully translated, clearer about a limited sensor status or a paused steering, and without needless decimals.
