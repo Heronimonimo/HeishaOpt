@@ -734,7 +734,7 @@ settings_numbers:
     name: "Comfort target"
     min: 15
     max: 26
-    step: 0.01
+    step: 0.1
     unit: "°C"
     default: 21.5
     icon: "mdi:thermometer"

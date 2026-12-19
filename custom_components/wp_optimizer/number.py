@@ -3,6 +3,7 @@ live in the config entry since step 8, the learned model values in the store (ha
 from __future__ import annotations
 
 import logging
+from decimal import Decimal
 
 from homeassistant.components.number import NumberMode, RestoreNumber
 from homeassistant.const import EntityCategory
@@ -62,7 +63,7 @@ class WpoNumber(WpoEntity, RestoreNumber):
             v = last.native_value
         else:
             v = self._converted if self._converted is not None else self._n.default
-        v = min(self._n.max, max(self._n.min, float(v)))
+        v = self._snap(v)   # also a value stored with a finer step before (the comfort target had 0.01 up to b16)
         self.coordinator.set_setting(self.key, v, replan=False)
         self.coordinator.register_entity(self.key, self)
 
@@ -70,6 +71,15 @@ class WpoNumber(WpoEntity, RestoreNumber):
     def native_value(self) -> float:
         return self.coordinator.settings[self.key]
 
+    def _snap(self, v) -> float:
+        """Within min..max and on the step (as shown: 21.2, not 21.19 or 21.200000000000003)."""
+        v = min(self._n.max, max(self._n.min, float(v)))
+        st = self._n.step
+        if st and st > 0:
+            nd = max(0, -Decimal(str(st)).normalize().as_tuple().exponent)
+            v = round(round(v / st) * st, nd)
+        return v
+
     async def async_set_native_value(self, value: float) -> None:
-        self.coordinator.set_setting(self.key, float(value))
+        self.coordinator.set_setting(self.key, self._snap(value))
         self.async_write_ha_state()

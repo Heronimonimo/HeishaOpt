@@ -6,6 +6,17 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Changed
+
+- **Frequency log:** a J monobloc 5 kW report (#25, without a hot-water tank) in the J frequency log as round FR3: about 46.5 Hz maximum from −5 to +2 °C, about 34 Hz from +5 °C, minimum 19.4 Hz, in line with the forum readings.
+- **Comfort target in steps of 0.1 °C** (was 0.01, so the field could show 21.19); a stored value is rounded to the step at the next start.
+
+### Fixed
+
+- **Panel: texts that stayed in English** in Dutch and German: tooltips and notes put together from parts were looked up as one (Energy flows and its house store and balance, the power limit, the pump calibration, the outdoor chart, other heat sources, the heat balance, the frequency check, the zoom hint).
+- **Panel: "Sensor health: Reduced" without a reason.** When the only reason is a sensor that is unavailable, the notice now names it.
+- **Panel: why the steering is paused.** The Steering chip's hover says which value someone else changed, to what and when, and until when HeishaOpt waits.
+
 ## [2026.12.0b16] - 2026-12-18
 
 The frequency report now leaves hot-water runs out by the 3-way valve and the tank temperature too, and says how it filtered them. If you shared a report before, please share it again.
