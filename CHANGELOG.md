@@ -8,6 +8,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Added
 
+- **Docs:** an example template sensor for EDF's Tempo tariff (France), built on the RTE Tempo integration's colours, in Setup → Sources.
 - **Feature requests:** a *Feature request* form on GitHub's new-issue page, and a link to the open requests sorted by 👍, so anyone can add an idea or vote for one.
 
 ## [2026.12.0b18] - 2026-12-19
