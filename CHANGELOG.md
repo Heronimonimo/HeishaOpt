@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2026.12.0b19] - 2026-12-19
+
+The panel now also speaks French, and the install steps follow Home Assistant 2026.11, where HACS is built in as the Marketplace. Also: the setup is clearer about a second heat source versus other heat sources, an EDF Tempo example for French users and a Feature request form on GitHub.
+
 ### Added
 
 - **Panel in French:** *Français* as a fourth panel language next to English, Dutch and German, chosen by Home Assistant's own language or on the Settings tab. "5 min ago" and the like now follow each language's word order (*il y a 5 min*, *vor 5 min*).
