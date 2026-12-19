@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Added
+
+- **Backup heater power:** a new optional source for a meter on the backup heater alone (such as HeishaMon's second S0 meter). Without one, the heater is measured with your own electricity meter while the compressor stands still; otherwise it stays *~* the setting. A heater that HeishaMon reports on while the meter shows it draws nothing is no longer drawn. Energy flows says which it is; the backup heater steering checks the power limit with the measured value; and the live COP is the heat pump's own (a metered heater comes off; estimated-only minutes are left out).
+
 ## [2026.12.0b20] - 2026-12-19
 
 Two fixes: sources found automatically are now ones that work (no disabled entities or leftovers of an old HeishaMon device, which kept the sensor status on *Limited*), and Energy flows marks the backup heater's power as an estimate from the settings.

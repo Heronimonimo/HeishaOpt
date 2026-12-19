@@ -42,6 +42,7 @@ SRC_BOILER_HEAT = "boiler_heat"     # internal: the integration's own planned bo
 SRC_BOILER_ACTIVE = "boiler_active"  # optional: the boiler's real activity (flame, modulation, power; > 0: active)
 SRC_HEATER_SET = "room_heater_set"  # optional: HeishaMon SetRoomHeaterState (SET45, a select blocked / free)
 SRC_HEATER_ON = "heater_on"         # optional: the backup heater really on (Internal heater state, TOP60)
+SRC_HEATER_POWER = "heater_power"   # optional: a meter on the backup heater alone (e.g. HeishaMon's second S0): W/kW or kWh
 SRC_HEATER_CAP = "heater_capacity"  # optional: the heater capacity set in the installer menu (TOP147, kW; -1 unknown)
 SRC_HP_PRESSURE = "high_pressure"   # optional: the refrigerant high pressure (HeishaMon TOP64, kPa): the power limit
 SRC_HEATER_OUTDOOR = "heater_outdoor_set"  # optional: Heater on outdoor temp (SET46, number -15..20 °C)
@@ -90,7 +91,7 @@ def migrate_options(options: dict, version: int) -> dict:
 OPTIONAL_SOURCES = [SRC_DHW, SRC_MODEL, SRC_FREQ, SRC_DEFROST, SRC_INLET, SRC_PUMP,
                     SRC_VALVE, SRC_HEATER_H, SRC_PIPE, SRC_ALT, SRC_TARGET_SET,
                     SRC_PUMP_DUTY, SRC_PUMP_SPEED, SRC_HP_SWITCH, SRC_DHW_INSTALLED, SRC_BOILER_ACTIVE,
-                    SRC_HEATER_SET, SRC_HEATER_ON, SRC_HEATER_CAP, SRC_HEATER_OUTDOOR, SRC_HP_PRESSURE,
+                    SRC_HEATER_SET, SRC_HEATER_ON, SRC_HEATER_POWER, SRC_HEATER_CAP, SRC_HEATER_OUTDOOR, SRC_HP_PRESSURE,
                     *REFRIGERANT_SOURCES, SRC_ANTI_FREEZE, SRC_PAD_HEATER, SRC_ERROR, SRC_LIQUID, SRC_EXT_HEATER, SRC_STERILIZE, SRC_QUIET,
                     SRC_POWERFUL, *TANK_SOURCES]
 
@@ -238,7 +239,7 @@ SWITCHES = {k: (e["name"], e["default"], e["icon"]) for k, e in CFG["settings_sw
 
 
 # the sources in the setup's order (config flow, the panel's Settings tab) and the entity domains each takes
-ORDER = ["room", "price", "heat_power", "elec_power", "dhw_power",
+ORDER = ["room", "price", "heat_power", "elec_power", "heater_power", "dhw_power",
          "outlet", "inlet", "pump_flow", "compressor_freq", "model", "defrost", "three_way_valve", "heater_hours",
          "outdoor_pipe", "outdoor_hp", "alt_sensor", "water_target_set", "pump_duty_set", "pump_speed",
          "heatpump_switch", "dhw_installed", "liquid_type", "ext_heater_on", "sterilization", "quiet_mode", "powerful_mode", "tank_temp", "tank_target", "tank_delta", "tank_elec",

@@ -188,6 +188,7 @@ class WpoCoordinator:
         self.elec_check = ElecCheck()                  # the electricity sensor at 0 W while the compressor runs (the panel's banner)
         self.live.cop_now: float | None = None              # measured: heat power / electricity over 15 min (space heating only)
         self.live.elec_now: float | None = None             # kW electricity now (the power source)
+        self.live.heater_now: tuple = (0.0, None)          # the backup heater now: (kW, how) (heatpump/live.py _heater_power)
         self.plimit = PowerLimiter()                   # *Power limit now*: off below the minimum load (heatpump/power_limit.py) ...
         self.live.hz_power: float | None = None             # ... and above it a frequency limit now (live._decide)
         self.heater = HeaterDecider()                  # *Steer the backup heater*: free / blocked (heatpump/heater_control.py)

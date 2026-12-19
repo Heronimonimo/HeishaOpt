@@ -17,7 +17,7 @@ from .check_control import AFTER_S, LATEST_S, LEAD_S
 from ..config import CFG
 from ..history import heat_meter
 from ..const import (SRC_ALT, SRC_DEFROST, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_OUT_HP, SRC_OUTDOOR, SRC_OUTLET,
-                    SRC_BOILER_ACTIVE, SRC_HEATER_CAP, SRC_HEATER_ON, SRC_HEATER_OUTDOOR, SRC_HEATER_SET, SRC_HP_SWITCH, SRC_PUMP_SPEED, SRC_PUMP, SRC_PUMP_DUTY,
+                    SRC_BOILER_ACTIVE, SRC_HEATER_CAP, SRC_HEATER_ON, SRC_HEATER_POWER, SRC_HEATER_OUTDOOR, SRC_HEATER_SET, SRC_HP_SWITCH, SRC_PUMP_SPEED, SRC_PUMP, SRC_PUMP_DUTY,
                     SRC_ROOM, SRC_TANK_DELTA, SRC_TANK_RUN_MODE, SRC_TANK_TARGET, SRC_TANK_TEMP, SRC_TARGET_SET, SRC_VALVE,
                     SRC_FORCE_DHW, SRC_LIQUID, SRC_OPERATING_MODE)
 from .controller import ControlSettings, Controller, Now, Want, zone1_mode
@@ -25,6 +25,7 @@ from .tank_control import START_WAIT_S as TANK_START_WAIT_S, TankNow, mode_has_d
 from ..models.defrost import OFFSET_MIN_H, heat_power_kw
 from .frequency_control import EARLY_MAX_S, MOVE_KINDS, early_lead_s, hz_for
 from .heater_control import BOOST_K as HEATER_BOOST_K, DEFAULT_KW as HEATER_DEFAULT_KW, OUTDOOR_FREE_C
+HEATER_ON_KW = 0.5   # kW: a heater meter (or the total, compressor still) below this: the heater is not running
 from ..history.measured_history import source_kind
 from ..models.house_model import NoUnit, drop_step, heat_at, local_air, unit_air, water_reading, water_step
 from ..models.power_units import EnergyRate
@@ -177,8 +178,12 @@ class LiveControl(Part):
         elec = self._kw(SRC_ELEC)
         self.elec_now = elec
         self.coord.elec_check.sample(now, running and not dfr, elec)   # 0 W while running: the panel's banner
-        self.coord.unit_map.unit_map_track(now, running, self.elec_now, self.heat_power)   # the unit map against the measurements (heatpump/unit_live.py)
-        self.cop_now = self._cop(now, total, elec)
+        self.heater_now = self._heater_power(running, elec)
+        hk, how = self.heater_now
+        # the heat pump's own electricity: without the heater's (measured by its meter); estimated only: unknown while it runs
+        elec_hp = (None if elec is None else max(0.0, elec - hk)) if how == "meter" else (None if hk else elec)
+        self.coord.unit_map.unit_map_track(now, running, elec_hp, self.heat_power)   # the unit map against the measurements (heatpump/unit_live.py)
+        self.cop_now = self._cop(now, total, elec, heater=bool(hk) and how != "meter", heater_kw=hk if how == "meter" else 0.0)
         if self._was_defrost and not dfr:
             self._defrost_end = now
         self._was_defrost = dfr
@@ -347,7 +352,8 @@ class LiveControl(Part):
                "freq_wanted": None if hz_want is None else rnd(hz_want, "frequency_hz"), "freq_cap": hz_cap,
                "planned_heat_kw": (step or {}).get("q_set"), "planned_flow": (step or {}).get("flow"),
                "min_heat_kw_now": rnd(qmn, "power_kw"), "defrost": live.defrost,
-               "power_limit": self._power_limit_info(step), "backup_heater": self._heater_info()}
+               "power_limit": self._power_limit_info(step), "backup_heater": self._heater_info(),
+               "heater_now": {"kw": rnd(self.heater_now[0], "power_kw"), "how": self.heater_now[1]}}
 
     def _elec_of_hz(self, step: dict | None, hz_now: float | None = None):
         """Expected electricity (kW) at a compressor frequency now: the heat there (the heat per Hz)
@@ -381,6 +387,23 @@ class LiveControl(Part):
         v = str(st.state).lower() if st else None
         return True if v == "free" else False if v == "blocked" else None
 
+    def _heater_power(self, running: bool, elec: float | None) -> tuple[float, str | None]:
+        """(kW, how) of the backup heater now. how: "meter" (the Backup heater power source: a meter on the heater
+        alone), "total" (the heat pump's electricity meter you set, while the compressor stands still: then the heater
+        is nearly all it measures; its pump and electronics are some tens of W), "setting" (on, but not measured:
+        heater_kw(), the setting / TOP147 / the Model's), or (0.0, None): off."""
+        if self.coord.sources.get(SRC_HEATER_POWER):
+            v = self._kw(SRC_HEATER_POWER)
+            if v is not None:
+                return (v, "meter") if v >= HEATER_ON_KW else (0.0, None)
+        if not self._heater_on():
+            return 0.0, None
+        if not running and elec is not None and (self.coord.entry.options or {}).get(SRC_ELEC):
+            # the meter says what it draws; under HEATER_ON_KW the heater is not really running (19 Dec 2026: "on"
+            # with 0.1 kW measured)
+            return (elec, "total") if elec >= HEATER_ON_KW else (0.0, None)
+        return self.heater_kw(), "setting"
+
     def _heater_on(self) -> bool:
         st = self.hass.states.get(self.coord.sources.get(SRC_HEATER_ON) or "")
         return bool(st) and str(st.state).lower() in ("on", "true", "1")
@@ -393,7 +416,8 @@ class LiveControl(Part):
             self.coord.heater.check(now, False)
             return
         room = self.coord.room_filter.value if self.coord.room_filter.value is not None else _float(self.hass, self.coord.sources.get(SRC_ROOM))
-        self.coord.heater.update(now, step, room, self.heater_kw(), self.coord.planner.power_limit_w(),
+        hk, how = self.heater_now
+        self.coord.heater.update(now, step, room, hk if how in ("meter", "total") and hk > 0 else self.heater_kw(), self.coord.planner.power_limit_w(),
                            self.elec_now, self._heater_on(), running, self.dhw_now, unsafe)
         was = self.coord.heater.not_started
         self.coord.heater.check(now, self._heater_on())
@@ -824,10 +848,14 @@ class LiveControl(Part):
         return {"value": rnd(base + off, "temperature"), "base": "Open-Meteo", "base_c": rnd(base, "temperature"),
                 "offset_k": rnd(off, "temperature")}
 
-    def _cop(self, now: float, total: float | None, elec: float | None) -> float | None:
-        """Heat / electricity over the last 15 minutes of space heating, to 0.1."""
+    def _cop(self, now: float, total: float | None, elec: float | None, heater: bool = False,
+             heater_kw: float = 0.0) -> float | None:
+        """Heat / electricity over the last 15 minutes of space heating, to 0.1: the heat pump's own. With a meter on
+        the backup heater its kW comes off both (its heat is its electricity, 1:1); on without one: not counted."""
         win = [w for w in self._cop_win if now - w[0] <= COP_WINDOW_S]
-        if total is not None and elec is not None and total >= 0 and not self.dhw_now:
+        if heater_kw > 0 and total is not None and elec is not None:
+            total, elec = total - heater_kw, max(0.0, elec - heater_kw)
+        if total is not None and elec is not None and total >= 0 and not self.dhw_now and not heater:
             win.append((now, total, elec))
         self._cop_win = win
         e = sum(w[2] for w in win)
