@@ -120,6 +120,10 @@
     },
     set(v) { this.mem = v || null; try { if (v) localStorage.setItem('heishaopt.theme', v); else localStorage.removeItem('heishaopt.theme'); } catch (e) { /* private mode */ } },
   };
+  // a graph rebuilt in place keeps its height until the new one is drawn: emptied, the page got shorter for a moment
+  // and the browser pulled the scroll position up with it (19 Dec 2026: the panel jumped to the top on a new plan)
+  const holdHeight = (el) => { const hgt = el.offsetHeight; if (hgt) el.style.minHeight = hgt + 'px';
+    return () => { if (hgt) requestAnimationFrame(() => { el.style.minHeight = ''; }); }; };
   function h(tag, props, ...kids) {
     const e = document.createElement(tag);
     for (const [k, v] of Object.entries(props || {})) {
@@ -511,9 +515,10 @@
           setData: [(u) => legendIdle(u)],
         },
       };
+      const release = holdHeight(this.el);
       this.el.innerHTML = '';
       this.u = new uPlot(opts, data, this.el); this.u.root.classList.add('notime');
-      this.el.append(this.info);
+      this.el.append(this.info); release();
     }
     height() { return Math.round(this.spec.h * (this.p.narrowScreen ? 0.85 : 1)); }
     resize() { if (this.u && this.el.clientWidth) this.u.setSize({ width: this.el.clientWidth, height: this.height() }); }
@@ -620,7 +625,8 @@
     constructor(panel, spec) { this.p = panel; this.spec = spec; this.el = h('div', { class: 'chart' }); this.u = null; }
     async build() {
       const r = await this.spec.data(this.p);
-      if (!r) { this.destroy(); this.el.innerHTML = '<div class="empty">' + esc(L(this.spec.empty || T('No data yet.'))) + '</div>'; return; }
+      const release = holdHeight(this.el);
+      if (!r) { this.destroy(); release(); this.el.innerHTML = '<div class="empty">' + esc(L(this.spec.empty || T('No data yet.'))) + '</div>'; return; }
       const uPlot = window.uPlot, th = this.p.theme, self = this;
       this.r = r; this.destroy(); this.el.innerHTML = '';
       const units = r.units || [...new Set(r.series.map((s) => s.unit))];
@@ -642,7 +648,7 @@
         tzDate: r.time ? (ts) => TZ ? uPlot.tzDate(new Date(ts * 1e3), TZ) : new Date(ts * 1e3) : undefined,
         legend: { live: true }, cursor: { points: { size: 6 }, drag: { x: !!r.time, y: false } },
         hooks: { drawClear: [(u) => r.under && r.under(u, th)], draw: [(u) => self.drawPoints(u)], setCursor: [legendIdle], ready: [legendIdle], setData: [legendIdle] } };
-      this.u = new uPlot(opts, [r.x].concat(r.series.map((s) => s.values)), this.el); if (r.time) this.u.root.classList.add('notime');
+      this.u = new uPlot(opts, [r.x].concat(r.series.map((s) => s.values)), this.el); if (r.time) this.u.root.classList.add('notime'); release();
       if (r.note) this.el.append(h('div', { class: 'derived', html: md(r.note) }));
     }
     drawPoints(u) {                                  // point series: each point its own colour (e.g. by Hz)
