@@ -8,7 +8,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Added
 
-- **Why this plan:** a card under Energy flows on *Now & plan* that says in a few plain sentences what the plan does now and why (heating ahead of dearer hours, off on the heat stored in the house), the cheapest heating stretch, the most expensive hour, the next hot water run and when the second heat source takes over.
+- **Why this plan:** the first card on *Now & plan* (above Energy flows), in three columns: what the plan does now and why, the house as a heat store, and the next change with the next hot water run; one line under them with the cheapest heating stretch, the most expensive hour and when the second heat source takes over. Prices per kWh.
 - **Docs:** a Dutch glossary (*Woordenlijst*) and a German one (*Glossar*): the English terms of the docs and GitHub next to the panel's own words, each with a one-line meaning.
 - **Energy flows:** more of what the heat pump and the house are doing, drawn as it happens:
   - the second heat source in its place: a gas boiler or electric element in the water loop, a pellet stove or airco straight into the room, coloured while on;
