@@ -1144,7 +1144,6 @@
  "): the house stores heat now.": "): das Haus speichert jetzt Wärme.",
  "**The {src} takes over:**": "**{src} übernimmt:**",
  ", off there": ", dann aus",
- ", on the heat stored in the house.": ", mit der im Haus gespeicherten Wärme.",
  "A Tank run of": "Eine Speicherladung von",
  "A Tank run, below the average price of the coming day (": "Eine Speicherladung, unter dem Durchschnittspreis der kommenden 24 Stunden (",
  "A Tank run.": "Eine Speicherladung.",
@@ -1176,5 +1175,10 @@
  "Français": "Français",
  "On (HeishaMon). Its power is not measured: ~ the Backup heater power setting, else the capacity set on the heat pump, else the Model's. What it really draws shows on your electricity meter.": "Ein (HeishaMon). Die Leistung ist nicht gemessen: ~ die Einstellung Leistung des Heizstabs, sonst die an der Wärmepumpe eingestellte Kapazität, sonst die des Modells. Was er wirklich verbraucht, zeigt dein Stromzähler.",
  "Measured by its own meter (Backup heater power).": "Gemessen mit einem eigenen Zähler (Leistung des Heizstabs).",
- "Measured: your electricity meter while the compressor stands still (then the heater is nearly all it draws).": "Gemessen: dein Stromzähler, während der Verdichter steht (dann ist der Heizstab fast alles, was er misst)."
+ "Measured: your electricity meter while the compressor stands still (then the heater is nearly all it draws).": "Gemessen: dein Stromzähler, während der Verdichter steht (dann ist der Heizstab fast alles, was er misst).",
+ "Over full": "Übervoll",
+ "Empty": "Leer",
+ "off: the house runs on its stored heat.": "aus: Das Haus zehrt von seiner gespeicherten Wärme.",
+ "The walls and floors are warmer than the upper limit: the house gives that heat off first.": "Wände und Böden sind wärmer als die Obergrenze: Diese Wärme gibt das Haus zuerst ab.",
+ "Below the lower limit: the house needs heat to get back into its band.": "Unter der Untergrenze: Das Haus braucht Wärme, um in sein Band zurückzukommen."
 }

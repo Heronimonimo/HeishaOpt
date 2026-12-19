@@ -1144,7 +1144,6 @@
  "): the house stores heat now.": "): la maison stocke de la chaleur maintenant.",
  "**The {src} takes over:**": "**{src} prend le relais :**",
  ", off there": ", alors à l'arrêt",
- ", on the heat stored in the house.": ", sur la chaleur stockée dans la maison.",
  "A Tank run of": "Une chauffe du ballon de",
  "A Tank run, below the average price of the coming day (": "Une chauffe du ballon, sous le prix moyen des prochaines 24 heures (",
  "A Tank run.": "Une chauffe du ballon.",
@@ -1176,5 +1175,10 @@
  "Français": "Français",
  "On (HeishaMon). Its power is not measured: ~ the Backup heater power setting, else the capacity set on the heat pump, else the Model's. What it really draws shows on your electricity meter.": "En marche (HeishaMon). Sa puissance n'est pas mesurée : ~ le réglage Puissance de la résistance d'appoint, sinon la capacité réglée sur la pompe à chaleur, sinon celle du Modèle. Ce qu'elle consomme réellement se voit sur votre compteur d'électricité.",
  "Measured by its own meter (Backup heater power).": "Mesurée par son propre compteur (Puissance de la résistance d'appoint).",
- "Measured: your electricity meter while the compressor stands still (then the heater is nearly all it draws).": "Mesurée : votre compteur d'électricité pendant que le compresseur est à l'arrêt (la résistance est alors presque tout ce qu'il mesure)."
+ "Measured: your electricity meter while the compressor stands still (then the heater is nearly all it draws).": "Mesurée : votre compteur d'électricité pendant que le compresseur est à l'arrêt (la résistance est alors presque tout ce qu'il mesure).",
+ "Over full": "Au-delà du plein",
+ "Empty": "Vide",
+ "off: the house runs on its stored heat.": "à l'arrêt : la maison vit sur sa chaleur stockée.",
+ "The walls and floors are warmer than the upper limit: the house gives that heat off first.": "Les murs et les sols sont plus chauds que la limite haute : la maison rend d'abord cette chaleur.",
+ "Below the lower limit: the house needs heat to get back into its band.": "Sous la limite basse : la maison a besoin de chaleur pour revenir dans sa plage."
 }

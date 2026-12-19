@@ -9,6 +9,8 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 ### Fixed
 
 - **Panel:** it no longer jumps back to the top when a new plan or fit comes in. Its graphs were emptied before being redrawn, so the page got shorter for a moment and the scroll position went up with it; a graph now keeps its height while it is redrawn.
+- **Panel, the house as a heat store:** when the walls and floors are warmer than the upper limit (after a warm spell, or a fit on unusual days), it showed a content above the store's size, such as "245 of 38 kWh". It now says *Over full* (or *Empty* below the lower limit), with a line on what that means.
+- **Panel, Why this plan:** the next *Off* reads "45 min off: the house runs on its stored heat." (the Dutch was clumsy).
 
 ## [2026.12.0b21] - 2026-12-19
 

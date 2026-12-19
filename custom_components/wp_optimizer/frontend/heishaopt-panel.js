@@ -2366,6 +2366,9 @@ function freqStatus(s) {
   const fmtUD = (v, u) => v == null ? '–' : fxD(v, UNIT_DEC[u] ?? 2) + (u === 'COP' ? '' : ' ' + CU(u));
   const EF_KW = (v) => v == null || !Number.isFinite(+v) ? '–' : fxD(v, Math.abs(v) < 9.95 ? 1 : 0) + ' kW';
   const EF_SIGNED = (v) => v == null || !Number.isFinite(+v) ? '–' : (v > 0.05 ? '+' : v < -0.05 ? '−' : '') + fxD(Math.abs(v), 1) + ' kW';
+  // the house as a heat store outside its scale (models/energy_balance.py store_levels: the content is not clamped)
+  const storeOut = (st) => st.kwh > st.cap ? T('The walls and floors are warmer than the upper limit: the house gives that heat off first. ')
+    : st.kwh < 0 ? T('Below the lower limit: the house needs heat to get back into its band. ') : '';
   // the sun's elevation and azimuth (° from north, east 90) at unix time t for a place (the usual low-precision formula, ~1°)
   const sunPos = (t, lat, lon) => {
     const R = Math.PI / 180, d = t / 86400 - 10957.5, g = (357.529 + 0.98560028 * d) * R, q = 280.459 + 0.98564736 * d;
@@ -2905,8 +2908,8 @@ function freqStatus(s) {
         const gauge = sv('g', { class: 'ef-part ef-gauge' }, zLo, gBand, zHi, sv('rect', { x: gx[0], y: gx[1], width: gw, height: gh, rx: 4, class: 'model' }), gLo, gHi, gFill, gH, gT);
         const kwh = (v) => fxD(v, Math.abs(v) < 9.95 ? 1 : 0);
         P.append(tipOn(gauge, 'store', (f) => { const st = f.store, hc = f.house || {};
-          return { v: st ? kwh(st.kwh) + T(' of ') + kwh(st.cap) + ' kWh' : hc.stored_kwh != null ? (hc.stored_kwh >= 0 ? '+' : '−') + kwh(Math.abs(hc.stored_kwh)) + T(' kWh against the comfort target') : null,
-            src: (st ? T('The house as a heat store: empty at the lower hard limit, full at the upper one; green the free band, the hard zones on either side up to the hard limits, as on the room\'s comfort graph')
+          return { v: st ? (st.kwh > st.cap ? T('Over full') + ': ' : st.kwh < 0 ? T('Empty') + ': ' : '') + kwh(st.kwh) + T(' of ') + kwh(st.cap) + ' kWh' : hc.stored_kwh != null ? (hc.stored_kwh >= 0 ? '+' : '−') + kwh(Math.abs(hc.stored_kwh)) + T(' kWh against the comfort target') : null,
+            src: (st ? storeOut(st) + T('The house as a heat store: empty at the lower hard limit, full at the upper one; green the free band, the hard zones on either side up to the hard limits, as on the room\'s comfort graph')
               + (st.lo != null && st.hi != null ? ' (' + kwh(st.lo) + '–' + kwh(st.hi) + ' kWh)' : '') + '. '
               : T('The heat in the house compared with the house at the comfort target throughout. '))
               + T('The room air and furnishings (') + fxD((this.data() || {}).mass_kwh_k, 1) + T(' kWh/K) and the walls and floors, each at its own temperature. ') + model(f) }; }));
@@ -2918,7 +2921,7 @@ function freqStatus(s) {
           for (const [ln, v] of [[gLo, lo], [gHi, hi]]) { ln.setAttribute('y1', gy(v).toFixed(1)); ln.setAttribute('y2', gy(v).toFixed(1)); }
           for (const z of [gHi, zLo, gBand, zHi]) z.style.display = ok ? '' : 'none';
           if (ok) for (const [z, a, b] of [[zHi, 1, hi], [gBand, hi, lo], [zLo, lo, 0]]) { z.setAttribute('y', gy(a).toFixed(1)); z.setAttribute('height', Math.max(0, gy(b) - gy(a)).toFixed(1)); }
-          gT.textContent = st ? kwh(st.kwh) + ' / ' + kwh(st.cap) + ' kWh' : s == null ? '' : (s >= 0 ? '+' : '−') + kwh(Math.abs(s)) + ' kWh ' + L('vs target');
+          gT.textContent = st ? (st.kwh > st.cap ? T('Over full') : st.kwh < 0 ? T('Empty') : kwh(st.kwh) + ' / ' + kwh(st.cap) + ' kWh') : s == null ? '' : (s >= 0 ? '+' : '−') + kwh(Math.abs(s)) + ' kWh ' + L('vs target');
  });
         arrow([U(246, 224), U(246, 300), U(378, 300)], 'store', C.store, hb('stored_kw'), { model: true, pill: U(258, 308), name: 'Store',
           src: (f) => { const hb2 = f.house || {}; return T('Heat in − heat out (it closes: in = out + stored). ') + (hb2.stored_air_kw != null ? T('Room air and furnishings ') + EF_SIGNED(hb2.stored_air_kw) + T(' (the room\'s change × the fitted heat capacity), the rest ') + EF_SIGNED(hb2.stored_mass_kw) + T(' into the walls and floors') + (f.kind === 'measured' ? T(' (with what the model does not explain)') : '') + '. ' : '') + model(f); } });
@@ -2989,9 +2992,10 @@ function freqStatus(s) {
       // as the Energy flows' gauge: orange the hard zones, green the free band, the content a line
       const pc = (v) => (clamp(v / st.cap, 0, 1) * 100).toFixed(1) + '%', ok = st.lo != null && st.hi != null;
       const zones = ok ? '<b style="left:0;width:' + pc(st.lo) + ';background:' + alpha(PAL.hard, 0.45) + '"></b><b style="left:' + pc(st.lo) + ';width:calc(' + pc(st.hi) + ' - ' + pc(st.lo) + ');background:' + alpha(PAL.comfort, 0.3) + '"></b><b style="left:' + pc(st.hi) + ';right:0;background:' + alpha(PAL.hard, 0.45) + '"></b>' : '';
-      cHouse = col(null, T('House as heat store'), fx(st.kwh, 0) + ' <span class="why-of">' + esc(T('of ') + fx(st.cap, 0) + ' kWh') + '</span>',
+      const out = st.kwh > st.cap || st.kwh < 0;   // outside the store (warmer walls after a warm spell, or below the lower limit): no number over its size
+      cHouse = col(null, T('House as heat store'), (out ? esc(st.kwh > st.cap ? T('Over full') : T('Empty')) : fx(st.kwh, 0)) + ' <span class="why-of">' + esc(T('of ') + fx(st.cap, 0) + ' kWh') + '</span>',
         '<div class="why-bar"><div class="why-zones">' + zones + '</div>' + (ok ? '<u style="left:calc(' + pc(st.lo) + ' - 0.75px)"></u><u style="left:calc(' + pc(st.hi) + ' - 0.75px)"></u>' : '')
-          + '<i style="left:calc(' + pc(st.kwh) + ' - 1.5px)"></i></div>' + margin);
+          + '<i style="left:calc(' + pc(st.kwh) + ' - 1.5px)"></i></div>' + (out ? md(storeOut(st)) : '') + margin);
     } else if (lv && lv.house && lv.house.stored_kwh != null) {
       const sk = lv.house.stored_kwh;
       cHouse = col(null, T('House as heat store'), (sk >= 0 ? '+' : '−') + fx(Math.abs(sk), 0) + ' kWh', md(T('Against the comfort target. ')) + margin);
@@ -3004,7 +3008,7 @@ function freqStatus(s) {
       const r1 = rows[k1], s1 = state(r1), k2 = rows.findIndex((r, k) => k > k1 && state(r) !== s1), run = rows.slice(k1, k2 < 0 ? rows.length : k2);
       const what = { heat: T('Heating'), off: T('Off'), tank: T('Hot water'), src: src }[s1];
       let sub = s1 === 'heat' ? fx(avg(run, (r) => r.q), 1) + T(' kW for ') + dur(run.length * dt) + T(' at ') + eur(avg(run, (r) => r.price)) + T(' on average.')
-        : s1 === 'off' ? T('For ') + dur(run.length * dt) + T(', on the heat stored in the house.')
+        : s1 === 'off' ? dur(run.length * dt) + T(' off: the house runs on its stored heat.')
           : s1 === 'tank' ? T('A Tank run of ') + dur(run.length * dt) + T(' at ') + eur(r1.price) + '.'
             : T('For ') + dur(run.length * dt) + T(': cheaper than the heat pump at ') + fx(r1.t_out, 0) + T(' °C outside.');
       const tk = s1 === 'tank' || r0.tank ? null : rows.slice(k1 + 1).find((r) => r.tank);
