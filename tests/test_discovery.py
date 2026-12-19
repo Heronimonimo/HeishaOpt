@@ -64,4 +64,14 @@ assert src["defrost"] == "switch.aquarea_defrost_routine", src.get("defrost")
 assert src["three_way_valve"] == "sensor.aquarea_3_way_valve" and "force_defrost" not in src
 assert src["heater_hours"] == "sensor.aquarea_electric_heater_operating_time_for_room"
 print("current ids:", src["defrost"], "|", src["three_way_valve"], "|", src["heater_hours"])
+# a dead leftover (an old HeishaMon device, unavailable) and a working entity for the same topic: the working one wins;
+# an optional source disabled in HA is not used (only a note); with none working, the first as before (19 Dec 2026)
+hp2 = [E("sensor.aquarea_heatpump_3_weg_klep", "aquarea", "old-TOP20", state="unavailable"),
+       E("sensor.panasonic_heat_pump_main_threeway_valve_state", "aquarea", "new-TOP20", state="off"),
+       E("binary_sensor.panasonic_heat_pump_main_dhw_installed", "aquarea", "new-TOP100", disabled=True),
+       E("sensor.panasonic_heat_pump_main_main_outlet_temp", "aquarea", "new-TOP6", state="unavailable")]
+src2, notes2 = D.discover(hp2)
+assert src2.get("three_way_valve") == "sensor.panasonic_heat_pump_main_threeway_valve_state", src2
+assert "dhw_installed" not in src2 and "disabled in HA" in notes2["dhw_installed"], notes2.get("dhw_installed")
+assert src2.get("outlet") == "sensor.panasonic_heat_pump_main_main_outlet_temp", src2      # none working: still picked
 print("discovery tests ok")

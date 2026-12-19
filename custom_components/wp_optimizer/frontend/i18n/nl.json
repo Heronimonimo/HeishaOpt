@@ -484,7 +484,6 @@
  "Off: the plan leaves the {src} off (for an automation, e.g. home or away).": "Uit: het plan laat de {src} uit (voor een automatisering, bijv. thuis of weg).",
  "Offset slope per K outdoor": "Helling afwijking per K buiten",
  "Offset to Open-Meteo": "Afwijking t.o.v. Open-Meteo",
- "On (HeishaMon). Its power: the Backup heater power setting, else the capacity set on the heat pump, else the Model's.": "Aan (HeishaMon). Het vermogen: de instelling Vermogen bijverwarmingselement, anders het vermogen ingesteld op de warmtepomp, anders dat van het Model.",
  "On the price + markup + energy tax.": "Over de prijs + opslag + energiebelasting.",
  "On: it takes a level or a water temperature. Off: on/off only, at its maximum.": "Aan: hij neemt een niveau of een watertemperatuur aan. Uit: alleen aan/uit, op zijn maximum.",
  "On: the price sensor holds the all-in price already; markup, energy tax and VAT are not added.": "Aan: de prijssensor bevat al de all-in prijs; opslag, energiebelasting en btw worden niet opgeteld.",
@@ -1174,5 +1173,6 @@
  "@n h ago": "@n h geleden",
  "@n days ago": "@n dagen geleden",
  "The panel's language in this browser. *As Home Assistant* follows your profile's language (Dutch, German and French are translated, other languages show English). Messages from the integration itself stay in English.": "De taal van het paneel in deze browser. *Als Home Assistant* volgt de taal van je profiel (Nederlands, Duits en Frans zijn vertaald, andere talen tonen Engels). Meldingen van de integratie zelf blijven in het Engels.",
- "Français": "Français"
+ "Français": "Français",
+ "On (HeishaMon). Its power is not measured: ~ the Backup heater power setting, else the capacity set on the heat pump, else the Model's. What it really draws shows on your electricity meter.": "Aan (HeishaMon). Het vermogen is niet gemeten: ~ de instelling Vermogen bijverwarmingselement, anders de capaciteit die op de warmtepomp is ingesteld, anders die van het Model. Wat hij echt verbruikt zie je op je elektriciteitsmeter."
 }

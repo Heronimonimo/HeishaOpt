@@ -103,6 +103,7 @@ class Ent:
     device_class: str | None = None
     config_entry: str = ""              # the integration entry it belongs to (one per HeishaMon)
     device_id: str = ""
+    state: str | None = None            # its state now (None: none, e.g. a leftover of a removed device)
 
 
 def _object_id(eid: str) -> str:
@@ -118,6 +119,11 @@ def heishamon_devices(ents: list[Ent]) -> list[str]:
     return sorted(count, key=lambda d: -count[d])
 
 
+def _live(e: Ent) -> bool:
+    """It has a state now (a leftover of a removed device, or an integration not loaded yet, has none or unavailable)."""
+    return e.state is not None and e.state != "unavailable"
+
+
 def find_heat_pump(ents: list[Ent], entries: set[str] | None = None) -> dict[str, tuple[str, bool]]:
     """{source key: (entity_id, disabled)} for every HeishaMon source found. entries: only the HeishaMon integration
     entries given (the HeishaMon device picked in the setup; one entry per HeishaMon), when any entity is in them."""
@@ -130,14 +136,15 @@ def find_heat_pump(ents: list[Ent], entries: set[str] | None = None) -> dict[str
         cands = [e for e in hp if e.entity_id.split(".")[0] in domain]
         if key in DOMAIN_FIRST:
             cands.sort(key=lambda e: domain.index(e.entity_id.split(".")[0]))
-        hit = next((e for e in cands for t in tops if e.unique_id.endswith(f"-{t}")), None)
-        if hit is None:
-            for pat in pats:
-                rx = re.compile(rf"(^|_){pat}$")
-                hit = next((e for e in cands if rx.search(_object_id(e.entity_id))
-                            and not EXCLUDE.search(_object_id(e.entity_id).replace(pat, ""))), None)
-                if hit:
-                    break
+        # every match, in order (its topic id first, then the name patterns); of those, the first that is enabled and has
+        # a state wins over a disabled one or a dead leftover (an old HeishaMon device's entities, unavailable since:
+        # 19 Dec 2026, an empty Reconfigure field kept picking them). None of them working: the first, as before.
+        hits = [e for e in cands for t in tops if e.unique_id.endswith(f"-{t}")]
+        for pat in pats:
+            rx = re.compile(rf"(^|_){pat}$")
+            hits += [e for e in cands if rx.search(_object_id(e.entity_id))
+                     and not EXCLUDE.search(_object_id(e.entity_id).replace(pat, ""))]
+        hit = min(enumerate(hits), key=lambda ie: (ie[1].disabled, not _live(ie[1]), ie[0]))[1] if hits else None
         if hit:
             out[key] = (hit.entity_id, hit.disabled)
     return out
@@ -177,7 +184,8 @@ def entities_from_hass(hass) -> list[Ent]:
         st = hass.states.get(e.entity_id)
         out.append(Ent(e.entity_id, e.platform or "", str(e.unique_id or ""), e.disabled_by is not None,
                        dict(st.attributes) if st else None, e.device_class or e.original_device_class,
-                       str(getattr(e, "config_entry_id", "") or ""), str(getattr(e, "device_id", "") or "")))
+                       str(getattr(e, "config_entry_id", "") or ""), str(getattr(e, "device_id", "") or ""),
+                       str(st.state) if st else None))
         seen.add(e.entity_id)
     for st in hass.states.async_all(["sensor", "weather"]):
         if st.entity_id not in seen:
@@ -229,6 +237,9 @@ def discover(ents: list[Ent], entries: set[str] | None = None) -> tuple[dict[str
                 "operating_mode"):
         if key in hp:
             eid, disabled = hp[key]
+            if disabled and key not in REQUIRED_SOURCES:   # an optional source disabled in HA: not used (it would only
+                notes[key] = f"HeishaMon: {eid} is disabled in HA: enable it to use it"   # show as unavailable)
+                continue
             src[key] = eid
             notes[key] = f"HeishaMon: {eid}" + (" (disabled: enable it in HA)" if disabled else "")
         else:

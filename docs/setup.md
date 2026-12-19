@@ -90,6 +90,10 @@ and with a dynamic tariff the price sensor.
 - **Shown in Energy flows only (optional, found automatically):** HeishaMon's *External heater state* (TOP61),
   *Sterilization state* (TOP69), *Quiet mode level* (TOP18) and *Powerful mode time* (TOP17). They change nothing in
   the plan.
+- **Found automatically, and which one:** an empty field is filled by HeishaOpt itself. Of several matching
+  entities it takes one that is enabled and has a value, not a leftover of an old HeishaMon device that is unavailable
+  since. An optional source that is disabled in Home Assistant is left out (Reconfigure notes it): enable the entity
+  to use it. A source you pick yourself is always used as you set it.
 - **HeishaMon address:** empty = the HeishaMon device's configuration URL. Used for the HeishaMon setup check and the
   rules.
 

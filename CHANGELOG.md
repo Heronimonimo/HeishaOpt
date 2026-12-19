@@ -6,6 +6,11 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Fixed
+
+- **Sources found automatically:** of several matching HeishaMon entities HeishaOpt now takes one that is enabled and has a value, not a leftover of an old HeishaMon device that has been unavailable since; an optional source that is disabled in Home Assistant is no longer filled in. Before, an empty field in Reconfigure kept picking them, and the sensor status stayed *Limited* naming them.
+- **Energy flows:** the backup heater's power is marked as an estimate (*~3 kW*): it is the *Backup heater power* setting, not a measurement; the tooltip says your electricity meter shows what it really draws.
+
 ## [2026.12.0b19] - 2026-12-19
 
 The panel now also speaks French, and the install steps follow Home Assistant 2026.11, where HACS is built in as the Marketplace. Also: the setup is clearer about a second heat source versus other heat sources, an EDF Tempo example for French users and a Feature request form on GitHub.

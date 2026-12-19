@@ -484,7 +484,6 @@
  "Off: the plan leaves the {src} off (for an automation, e.g. home or away).": "Arrêt : le plan laisse {src} à l'arrêt (pour une automatisation, p. ex. présent ou absent).",
  "Offset slope per K outdoor": "Pente du décalage par K extérieur",
  "Offset to Open-Meteo": "Décalage par rapport à Open-Meteo",
- "On (HeishaMon). Its power: the Backup heater power setting, else the capacity set on the heat pump, else the Model's.": "En marche (HeishaMon). Sa puissance : le paramètre Puissance de la résistance d'appoint, sinon la capacité réglée sur la pompe à chaleur, sinon celle du Modèle.",
  "On the price + markup + energy tax.": "Sur le prix + majoration + taxe sur l'énergie.",
  "On: it takes a level or a water temperature. Off: on/off only, at its maximum.": "Activé : elle accepte un niveau ou une température d'eau. Désactivé : marche/arrêt uniquement, à son maximum.",
  "On: the price sensor holds the all-in price already; markup, energy tax and VAT are not added.": "Activé : le capteur de prix contient déjà le prix tout compris ; la majoration, la taxe sur l'énergie et la TVA ne sont pas ajoutées.",
@@ -1174,5 +1173,6 @@
  "@n h ago": "il y a @n h",
  "@n days ago": "il y a @n jours",
  "The panel's language in this browser. *As Home Assistant* follows your profile's language (Dutch, German and French are translated, other languages show English). Messages from the integration itself stay in English.": "La langue du panneau dans ce navigateur. *Comme Home Assistant* suit la langue de votre profil (le néerlandais, l'allemand et le français sont traduits, les autres langues s'affichent en anglais). Les messages de l'intégration elle-même restent en anglais.",
- "Français": "Français"
+ "Français": "Français",
+ "On (HeishaMon). Its power is not measured: ~ the Backup heater power setting, else the capacity set on the heat pump, else the Model's. What it really draws shows on your electricity meter.": "En marche (HeishaMon). Sa puissance n'est pas mesurée : ~ le réglage Puissance de la résistance d'appoint, sinon la capacité réglée sur la pompe à chaleur, sinon celle du Modèle. Ce qu'elle consomme réellement se voit sur votre compteur d'électricité."
 }
