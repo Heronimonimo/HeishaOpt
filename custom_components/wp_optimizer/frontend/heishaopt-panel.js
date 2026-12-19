@@ -1152,7 +1152,7 @@
       const hRaw = this.resolve('S:heat_power') !== this.E('heat_power') ? this.sv(this.resolve('S:heat_power')) : null;
       chips.push(mk('mdi:fire', fx(this.sv(this.E('heat_power')), 1) + ' kW', this.E('heat_power'), '', T('Heat power (house + hot water, corrected: corrected flow × corrected ΔT)') + (hRaw != null ? T(' · raw HeishaMon ') + fx(hRaw, 1) + ' kW' : '')));
       const cop = this.sv(this.E('cop_now')); chips.push(mk('mdi:gauge', 'COP ' + (cop == null ? '–' : fx(cop, 1)), this.E('cop_now'), '', 'COP now (measured, 15 min: corrected heat ÷ electricity)'));
-      chips.push(mk('mdi:radiator', fx(this.sv(this.E('radiator_heat')), 1) + ' kW', this.E('radiator_heat'), '', 'Radiator heat (what the radiators give the house now, from the corrected water temperatures)'));
+      chips.push(mk('mdi:radiator', fx(this.sv(this.E('radiator_heat')), 1) + ' kW', this.E('radiator_heat'), '', 'Emitter heat (what the radiators, underfloor heating or fancoils give the house now, from the corrected water temperatures)'));
       const fl = this.waterCorr() != null ? this.E('corrected_flow_temperature') : this.S('outlet'), flRaw = this.sv(this.S('outlet'));
       chips.push(mk('mdi:waves-arrow-right', fx(this.sv(fl), 1) + ' °C', fl, '', this.waterLabel('Flow temperature') + (fl !== this.S('outlet') && flRaw != null ? T(' · raw HeishaMon ') + fx(flRaw, 1) + ' °C' : '')));
       const rt = this.waterCorr() != null ? this.E('corrected_return_temperature') : this.S('inlet'), rtRaw = this.sv(this.S('inlet'));
@@ -1693,7 +1693,7 @@
     { key: 'hybrid_gas_kwh_m3', dom: 'number', name: 'kWh per unit (gas 9.77, pellets ~4.8)', tip: 'Gas 9.77 kWh per m³, pellets about 4.8 per kg.' }, { key: 'hybrid_boiler_eff', dom: 'number', name: 'Efficiency', tip: 'Of a fuel source (boiler, pellet stove).' },
     { section: 'Electric (element, airco)' }, { key: 'hybrid_cop_7', dom: 'number', name: 'COP at +7 °C (element 1)', tip: 'Of an electric source: element 1, an airco e.g. 4.' }, { key: 'hybrid_cop_m7', dom: 'number', name: 'COP at −7 °C (element 1)', tip: 'Of an electric source: element 1, an airco e.g. 2.5.' },
     { section: 'In the water circuit (Hybrid boiler, element)' }, { key: 'hybrid_parallel', dom: 'switch', name: 'May run with the heat pump', tip: 'A source in the water circuit may run together with the heat pump (a room source always may).' }, { key: 'hybrid_boiler_flow_max', dom: 'number', name: 'Highest water temperature' }];
-  const OPTIONS_ROWS = [{ section: 'Water limits' }, { key: 'flow_min', dom: 'number', name: 'Lowest flow temperature', tip: 'HeishaOpt sets the water target within the lowest and highest flow temperature. Your own limits: they do not come from the heating curve and HeishaOpt never changes them.' }, { key: 'flow_max', dom: 'number', name: 'Highest flow temperature', tip: 'The hottest water HeishaOpt may ask for; also the temperature the radiators\' maximum output is computed at. Your own limit: not from the heating curve.' },
+  const OPTIONS_ROWS = [{ section: 'Water limits' }, { key: 'flow_min', dom: 'number', name: 'Lowest flow temperature', tip: 'HeishaOpt sets the water target within the lowest and highest flow temperature. Your own limits: they do not come from the heating curve and HeishaOpt never changes them.' }, { key: 'flow_max', dom: 'number', name: 'Highest flow temperature', tip: 'The hottest water HeishaOpt may ask for; also the temperature the emitters\' maximum output is computed at. Your own limit: not from the heating curve.' },
     { key: 'target_low', dom: 'number', name: 'Lowest water target', tip: 'The lowest water target HeishaOpt sends.' }, { key: 'fallback_target', dom: 'number', name: 'Fallback water target (mode on, no valid plan)', tip: 'Sent once in mode on when there is no valid plan; then it waits.' },
     { section: 'Controller' }, { key: 'min_on', dom: 'number', name: 'Run at least', tip: 'Also enforced live on the heat pump.' }, { key: 'min_off', dom: 'number', name: 'Stay off at least', tip: 'Also enforced live on the heat pump.' },
     { section: 'Pump' }, { key: 'pump_min_flow', dom: 'number', name: 'Minimum flow while running', tip: 'The pump steering never sets less while the heat pump runs.' }, { key: 'pump_dt_k', dom: 'number', name: 'ΔT to aim for without a pump curve', tip: 'Without a pump calibration the pump steering aims for this difference between flow and return.' },
@@ -2025,8 +2025,8 @@ function freqStatus(s) {
         tip: 'The heat people, appliances and lights add on average (the Internal heat gain of the House model).' },
       { label: 'Falls short below (typical day)', icon: 'mdi:snowflake-alert', value: () => { const b = hb(); if (!b) return '–'; const sb = short(); return sb == null ? 'never' : fx(sb, 0) + ' °C'; }, eid: fe,
         tip: () => balanceText(p) },
-      { label: 'Radiators max', icon: 'mdi:radiator', when: () => !!hb() && hb().radiators_kw != null, value: () => fx(hb().radiators_kw, 1) + ' kW at ' + Math.round(hb().flow_max) + ' °C', eid: fe,
-        tip: () => md(T('The most the radiators give the house at the highest flow temperature (*Max flow temperature*, ') + Math.round(hb().flow_max) + T(' °C) with the room at ') + hb().target + T(' °C, from the Water loop model\'s emitter law.')) },
+      { label: 'Emitters max', icon: 'mdi:radiator', when: () => !!hb() && hb().radiators_kw != null, value: () => fx(hb().radiators_kw, 1) + ' kW at ' + Math.round(hb().flow_max) + ' °C', eid: fe,
+        tip: () => md(T('The most the emitters (radiators, underfloor heating, fancoils) give the house at the highest flow temperature (*Max flow temperature*, ') + Math.round(hb().flow_max) + T(' °C) with the room at ') + hb().target + T(' °C, from the Water loop model\'s emitter law.')) },
       { label: 'After a start', icon: 'mdi:rocket-launch-outline', when: () => !!(f().start_profile || []).length, value: () => f().start_profile.slice(0, 2).map((x) => x.minute + '′ ' + Math.round(x.heat * 100) + ' %').join(' · '), eid: fe,
         tip: () => md(T('The share of full heat in the minutes after a compressor start: ') + f().start_profile.map((x) => x.minute + '′ ' + Math.round(x.heat * 100) + ' %').join(' · ') + '.') },
       { label: 'Heat pump data', icon: 'mdi:heat-pump-outline', when: () => !!p.attr('unit_map').unit_map, value: () => { const u = p.attr('unit_map').unit_map; return u.source === 'unit map' ? (u.map_version || T('unit map')) : T('no unit map'); }, eid: () => p.E('unit_map'),
@@ -2057,14 +2057,14 @@ function freqStatus(s) {
     let s = T('Over a day at ') + hb.target + ' °C' + (alt ? T(', with the alternative outdoor sensor') : '') + ': ';
     s += sb != null ? T('the heat pump falls short below **') + sb + T(' °C** outdoors on a typical day') + (rg ? ' (' + rg[1] + T(' °C on a windy grey day, ') + (rg[0] != null ? rg[0] + ' °C' : 'never') + T(' on a calm sunny day)') : '') + (alt && hb.short_below != null ? '; without the alternative sensor below ' + hb.short_below + ' °C' : '') + '.' : T('the heat pump keeps up at every outdoor temperature down to −30 °C.');
     s += T(' (Typical day: no sun, ') + Math.round(hb.wind_kmh[0]) + T(' km/h wind; the band runs from a calm day with ') + Math.round(hb.sun_wm2 || 80) + T(' W/m² sun to ') + Math.round(hb.wind_kmh[1]) + T(' km/h wind without sun.)');
-    if (hb.radiators_kw != null && sb != null) s += T(' The radiators give at most ') + hb.radiators_kw + ' kW at ' + Math.round(hb.flow_max) + T(' °C water.');
+    if (hb.radiators_kw != null && sb != null) s += T(' The emitters give at most ') + hb.radiators_kw + ' kW at ' + Math.round(hb.flow_max) + T(' °C water.');
     return md(s);
   }
   function maxRoomText(p) {
     const hb = p.attr('fit_status').heat_balance; if (!hb || !hb.max_room) return '';
     const at = (t) => hb.max_room.find((x) => x[0] === t); const m0 = at(0), mr = at(-10); if (!m0 || !mr) return '';
     const c25 = (v) => v < 25 ? v : '25+';
-    let s = T('The warmest room temperature the heat pump holds as a 24 h average') + (hb.short_below_alt_range != null ? T(' (with the alternative outdoor sensor)') : '') + T(': at 0 °C outside about **') + c25(m0[1]) + T(' °C** on a typical day, at −10 °C about **') + mr[1] + ' °C** (' + mr[2] + T(' °C windy and grey, ') + c25(mr[3]) + T(' °C calm and sunny). Limited by the heat pump\'s maximum at the flow temperature it then needs, and by the radiators at ') + Math.round(hb.flow_max) + T(' °C water.');
+    let s = T('The warmest room temperature the heat pump holds as a 24 h average') + (hb.short_below_alt_range != null ? T(' (with the alternative outdoor sensor)') : '') + T(': at 0 °C outside about **') + c25(m0[1]) + T(' °C** on a typical day, at −10 °C about **') + mr[1] + ' °C** (' + mr[2] + T(' °C windy and grey, ') + c25(mr[3]) + T(' °C calm and sunny). Limited by the heat pump\'s maximum at the flow temperature it then needs, and by the emitters at ') + Math.round(hb.flow_max) + T(' °C water.');
     if (hb.climate) {
       let typ = 0, worst = 0;
       for (const c of hb.climate) { const m = at(c[0]); if (m && c[1]) { if (m[1] < hb.target) typ += c[1]; if (m[2] < hb.target) worst += c[1]; } }
@@ -2100,7 +2100,7 @@ function freqStatus(s) {
         { label: 'Most it can give', unit: 'kW', color: PAL.plan, width: 2.5, values: pts.map((q) => q[k]) },
       ];
       if (alt) series.push({ label: 'Most without the alt. sensor (not in use)', unit: 'kW', color: p.theme.meas, dash: [5, 4], width: 1.5, values: pts.map((q) => q[3]) });
-      if (hb.radiators_kw != null) series.push({ label: 'Radiators at max water temperature', unit: 'kW', color: p.theme.meas, dash: [2, 3], width: 1.5, values: x.map(() => hb.radiators_kw) });
+      if (hb.radiators_kw != null) series.push({ label: 'Emitters at max water temperature', unit: 'kW', color: p.theme.meas, dash: [2, 3], width: 1.5, values: x.map(() => hb.radiators_kw) });
       const cl = climate(hb, x); if (cl) series.push({ label: 'Days a year at this outdoor temperature', unit: 'days', color: PAL.wanted, width: 1.5, values: cl, fmt: (v) => fx(v, 1) + ' d' });
       return { x, xLabel: 'Outdoor', xAxis: 'Outdoor temperature (°C)', xFmt: (v) => fx(v, 0) + ' °C', series, units: ['kW'].concat(cl ? ['days'] : []), bands: [[0, 1, '#d64545', 0.15]],
         scales: { kW: { range: (u, a, b) => [0, Math.max(4, b * 1.05)] }, days: logDays }, axisValues: { days: daysAxis }, axisLabels: { days: 'days a year' },

@@ -10,8 +10,8 @@ hold the detail and how it was tested. Using the features: [Using it](using-it.m
 ## Learn: the house and the water loop
 
 HeishaOpt learns your house from Home Assistant's own history: how much heat it loses per degree (more with wind),
-how much heat the room air and the walls hold, what the sun and people add, and how the radiators pass the water's heat
-to the room. The heat pump's side is not learned: it comes from your Model's unit map.
+how much heat the room air and the walls hold, what the sun and people add, and how the emitters (radiators, underfloor heating or
+fancoils) pass the water's heat to the room. The heat pump's side is not learned: it comes from your Model's unit map.
 
 <figure class="hd">
 --8<-- "images/diagrams/house-model.svg"
@@ -38,7 +38,7 @@ to the room. The heat pump's side is not learned: it comes from your Model's uni
 
     **Indoor dynamics from 5-minute data (tested, not used):** Refitting the room air capacity, the coupling to the building mass and the internal heat gains on the last week of 5-minute data (the weather terms of the hourly fit kept) was tested walk-forward as it would run live, on 30 November-3 December 2026 (hourly fit on the 60 heating days before each day, the 5-minute part on the week before): the room error 24 h ahead was 0.248 K against 0.217 K for the hourly fit alone (12 h: 0.163 against 0.157), better on one day and worse on two. The week before (cold, running all day) did not carry over to the milder days with off blocks after it. What did carry over from the 5-minute data are two short-term effects with their own parameter: the heating water as a node (above: the flow and the electricity; for the room forecast after a start better, after a stop about the same) and the extra drop of the room reading after the heat stops.
 
-- **Water loop model:** the water in the pipes and radiators has its own heat capacity. The radiators give the room
+- **Water loop model:** the water in the pipes and emitters has its own heat capacity. The emitters give the room
   U·(water − room)ⁿ (the emitter law), so after the heat pump stops, the cooling water keeps warming the room for a
   while, and a warm-up after an off block starts from cooler water (a better COP).
 
