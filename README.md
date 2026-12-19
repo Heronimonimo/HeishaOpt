@@ -48,7 +48,7 @@ A Home Assistant integration that heats your house when electricity is cheap and
 
 ## Install
 
-1. **HACS:** HACS → ⋮ → *Custom repositories* → add `https://github.com/Heronimonimo/HeishaOpt`, type *Integration*; download *HeishaOpt* and restart Home Assistant. (By hand: copy `custom_components/wp_optimizer` to `/config/custom_components/`.)
+1. **Marketplace** (Home Assistant 2026.11 and newer, where HACS is built in): Settings → Marketplace → *Add from link* → `https://github.com/Heronimonimo/HeishaOpt` → *Add*; open *HeishaOpt* → *Install*, and restart Home Assistant when asked. **HACS** (2026.10 and older): HACS → ⋮ → *Custom repositories* → add the same link, type *Integration*; download *HeishaOpt* and restart Home Assistant. (By hand: copy `custom_components/wp_optimizer` to `/config/custom_components/`.) Betas: [Versions and updates](https://heronimonimo.github.io/HeishaOpt/getting-started/#versions-and-updates).
 2. Settings → Devices & services → Add integration → **HeishaOpt**, then open **HeishaOpt** in the sidebar. Leave it in `shadow` for a few days before switching the Mode to `on` ([First days](https://heronimonimo.github.io/HeishaOpt/first-days/)).
 
 What you need (HeishaMon, zone 1 in direct mode, a room sensor, …) and every setup step: **[Getting started](https://heronimonimo.github.io/HeishaOpt/getting-started/)**. Still on 0.27.0? **[Updating from 0.27](https://heronimonimo.github.io/HeishaOpt/updating-from-0.27/)**. All documentation: **https://heronimonimo.github.io/HeishaOpt/** (also readable in [`docs/`](docs/)). The panel's Dutch and German words next to the English ones: [Woordenlijst](https://heronimonimo.github.io/HeishaOpt/woordenlijst/), [Glossar](https://heronimonimo.github.io/HeishaOpt/glossar/).

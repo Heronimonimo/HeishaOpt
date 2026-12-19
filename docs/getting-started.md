@@ -91,7 +91,13 @@ Steered today: the **J monobloc 5, 7 and 9 kW** (WH-MDC05/07/09J3E5) and the **L
 ## Install and set up
 
 1. Install the integration:
-   - **HACS:** HACS → ⋮ → *Custom repositories* → add `https://github.com/Heronimonimo/HeishaOpt`, type *Integration*. Then download *HeishaOpt* and restart Home Assistant.
+   - **Marketplace** (Home Assistant 2026.11 and newer, where HACS is built in as the Marketplace): Settings →
+     Marketplace (accept its warning the first time) → *Add from link* (top right) → enter `https://github.com/Heronimonimo/HeishaOpt` →
+     *Add*. Adding a link needs a GitHub connection; the Marketplace asks for it the first time. Then open *HeishaOpt*
+     in the list → *Install*, and restart Home Assistant when it asks (a repair under Settings → System → Repairs can
+     do it for you).
+   - **HACS** (Home Assistant 2026.10 and older): HACS → ⋮ → *Custom repositories* → add `https://github.com/Heronimonimo/HeishaOpt`, type
+     *Integration*. Then download *HeishaOpt* and restart Home Assistant.
    - **By hand:** copy `custom_components/wp_optimizer` to `/config/custom_components/` and restart Home Assistant.
 2. Settings → Devices & services → Add integration → **HeishaOpt**. The first screen asks four things: your
    **HeishaMon** (found automatically), the **Model** (confirm it; the screen says whether it is supported), the **room
@@ -106,8 +112,14 @@ on the integration). Details: [Setup](setup.md); [where each setting lives](sett
 
 ## Versions and updates
 
-Calendar versions like Home Assistant: `YYYY.M.P` (e.g. `2026.12.0`), betas `YYYY.M.PbN`. HACS installs the stable
-versions; betas only if you enable beta versions for this repository. Breaking changes and what to do after updating
+Calendar versions like Home Assistant: `YYYY.M.P` (e.g. `2026.12.0`), betas `YYYY.M.PbN`. The Marketplace and HACS
+install the stable versions; betas only if you turn them on for HeishaOpt:
+
+- **Marketplace:** Settings → Devices & services → Marketplace → the *HeishaOpt* device: enable its *Pre-release*
+  entity (it is disabled at first) and switch it on. The newest beta then shows as an update.
+- **HACS** (2026.10 and older): HACS → *HeishaOpt* → ⋮ → *Redownload*, tick *Show beta versions* and pick the beta.
+
+Updates show under Settings → Updates; restart Home Assistant after one. Breaking changes and what to do after updating
 are under *Breaking* in the [CHANGELOG](https://github.com/Heronimonimo/HeishaOpt/blob/dev/CHANGELOG.md). Coming from 0.27.0: [Updating from 0.27](updating-from-0.27.md).
 
 ## Privacy

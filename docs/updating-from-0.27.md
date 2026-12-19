@@ -16,10 +16,13 @@ page lists what to do, in order.
 
 ## Updating
 
-1. In HACS, open HeishaOpt, then ⋮ → **Update information**. HACS fetches new versions only every few hours, so
-   without this the newest version may be missing from the list.
-2. **Download** the newest version. For a beta: ⋮ → Redownload and pick the newest `2026.12.0bN` in the version
-   list.
+1. **Marketplace** (Home Assistant 2026.11 and newer): the update shows under Settings → Updates; for a beta, first
+   switch on the *Pre-release* entity of the HeishaOpt device (Settings → Devices & services → Marketplace; enable the
+   entity, it is disabled at first). The Marketplace checks a custom repository only every 48 hours: Settings →
+   Marketplace → *HeishaOpt* → ⋮ → *Install another version* picks a version straight away.
+   **HACS** (2026.10 and older): open HeishaOpt, then ⋮ → **Update information** (HACS fetches new versions only every
+   few hours), and **Download** the newest version; for a beta: ⋮ → Redownload and pick the newest `2026.12.0bN`.
+2. Install it.
 3. **Restart Home Assistant.**
 4. Reload the browser page (Ctrl+F5). **HeishaOpt** appears in the sidebar.
 
