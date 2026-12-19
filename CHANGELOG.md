@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2026.12.0b20] - 2026-12-19
+
+Two fixes: sources found automatically are now ones that work (no disabled entities or leftovers of an old HeishaMon device, which kept the sensor status on *Limited*), and Energy flows marks the backup heater's power as an estimate from the settings.
+
 ### Fixed
 
 - **Sources found automatically:** of several matching HeishaMon entities HeishaOpt now takes one that is enabled and has a value, not a leftover of an old HeishaMon device that has been unavailable since; an optional source that is disabled in Home Assistant is no longer filled in. Before, an empty field in Reconfigure kept picking them, and the sensor status stayed *Limited* naming them.
