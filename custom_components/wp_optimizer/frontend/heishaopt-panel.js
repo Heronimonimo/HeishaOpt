@@ -2863,7 +2863,11 @@ function freqStatus(s) {
       if (fitted) {
         const msrc = (f) => model(f);
         arrow([U(40, 46), U(96, 104), U(172, 158)], 'sun', C.sun, hb('sun_kw'), { model: true, pill: U(30, 112), name: 'Sun', src: msrc, reverse: false,
-          ptsFn: (f) => { const sa = sunAt(f), to = U(172, 158), dx = to[0] - sa.x, dy = to[1] - sa.y, n = Math.hypot(dx, dy) || 1; return [[sa.x + dx / n * 22, sa.y + dy / n * 22], to]; },
+          // aimed at the room's centre and ending on its edge; while heat-source symbols stand above the room, at its left third
+          ptsFn: (f) => { const sa = sunAt(f), glyphs = (hyb && roomSrc) || (perSrc && f.kind === 'now');
+            const cx = R.x + R.w / (glyphs ? 3 : 2), cy = R.y + R.h / 2, dx = sa.x - cx, dy = sa.y - cy;
+            const k = Math.min(dx ? (dx > 0 ? R.x + R.w - cx : cx - R.x) / Math.abs(dx) : Infinity, dy ? (R.h / 2) / Math.abs(dy) : Infinity), to = [cx + dx * k, cy + dy * k];
+            const n = Math.hypot(dx, dy) || 1; return [[sa.x - dx / n * 22, sa.y - dy / n * 22], to]; },
           pillAt: (f, tw) => { const sa = sunAt(f); return [sa.x > U(220, 0)[0] ? sa.x - 26 - tw : sa.x + 26, sa.y - 11]; } });
         arrow([U(96, 258), U(134, 258), U(160, 224)], 'emit', C.heat, (f) => f.house ? f.house.emit_kw : null, { pill: U(104, 268), name: 'Emitters',
           src: (f) => (f.kind === 'now' ? (f.emit_from === 'radiators' ? T('The emitter law on the corrected water temperatures (HeishaOpt\'s water node): what the emitters give the rooms now. It differs from the heat pump\'s heat into the water while the water warms up or cools down (the water stores heat), and by the hot water.') : T('The house heat power now (corrected).')) : f.kind === 'plan' ? T('The planned heat into the water (the emitters give about this over the hour).') : T('The house heat power, hourly mean (corrected): the heat pump\'s heat without the hot water.')) });
