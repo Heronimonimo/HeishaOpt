@@ -173,6 +173,13 @@ heating from 20:00 to 05:00: turn it off, or planned runs at night will not star
 - **Outdoor air at the unit** (`sensor.wpo_outdoor_air`): Open-Meteo's temperature + the learned local shift for sun
   and wind.
 
+## Why this plan
+
+Under Energy flows on *Now & plan*, a few plain sentences read from the plan itself: what it does now and why
+(heating ahead of dearer hours, or off on the heat stored in the house and when heating comes back), the cheapest
+heating stretch ahead, the most expensive hour and what the plan does there, the next hot water run, and when the
+second heat source takes over. A line only shows when it says something: with flat prices you may see just the first.
+
 ## Energy flows
 
 The first card on the panel's *Now & plan* tab is a schematic of where the heat comes from and where it goes. Try it in
