@@ -1144,7 +1144,6 @@
  "): the house stores heat now.": "): het huis slaat nu warmte op.",
  "**The {src} takes over:**": "**De {src} neemt het over:**",
  ", off there": ", dan uit",
- ", on the heat stored in the house.": ", op de warmte die in het huis zit.",
  "A Tank run of": "Een boilerrun van",
  "A Tank run, below the average price of the coming day (": "Een boilerrun, onder de gemiddelde prijs van het komende etmaal (",
  "A Tank run.": "Een boilerrun.",
@@ -1176,5 +1175,10 @@
  "Français": "Français",
  "On (HeishaMon). Its power is not measured: ~ the Backup heater power setting, else the capacity set on the heat pump, else the Model's. What it really draws shows on your electricity meter.": "Aan (HeishaMon). Het vermogen is niet gemeten: ~ de instelling Vermogen bijverwarmingselement, anders de capaciteit die op de warmtepomp is ingesteld, anders die van het Model. Wat hij echt verbruikt zie je op je elektriciteitsmeter.",
  "Measured by its own meter (Backup heater power).": "Gemeten met een eigen meter (Vermogen bijverwarmingselement).",
- "Measured: your electricity meter while the compressor stands still (then the heater is nearly all it draws).": "Gemeten: je elektriciteitsmeter terwijl de compressor stilstaat (dan is het element bijna alles wat hij meet)."
+ "Measured: your electricity meter while the compressor stands still (then the heater is nearly all it draws).": "Gemeten: je elektriciteitsmeter terwijl de compressor stilstaat (dan is het element bijna alles wat hij meet).",
+ "Over full": "Overvol",
+ "Empty": "Leeg",
+ "off: the house runs on its stored heat.": "uit: het huis teert op zijn opgeslagen warmte.",
+ "The walls and floors are warmer than the upper limit: the house gives that heat off first.": "De muren en vloeren zijn warmer dan de bovengrens: die warmte geeft het huis eerst af.",
+ "Below the lower limit: the house needs heat to get back into its band.": "Onder de ondergrens: het huis heeft warmte nodig om terug in zijn band te komen."
 }
