@@ -67,6 +67,8 @@ and with a dynamic tariff the price sensor.
   tax and VAT* and leave the markup and energy tax at 0.
   **Tibber:** its own integration has no price list in its attributes; use Nord Pool or ENTSO-e for your area and enter
   Tibber's markup as the supplier markup.
+  **EDF Tempo (France):** a template sensor turns the colours of the RTE Tempo integration into prices: see
+  [Example: EDF Tempo](#example-edf-tempo-with-a-template-sensor).
 - **Electricity:** HeishaMon's estimate, or its S0 kWh meter; or an **external meter** (a kWh meter or smart plug on
   the heat pump: its power in W, or its kWh total).
 - **Optional, found automatically:** the alternative outdoor sensor switch, compressor frequency, pump flow, speed and
@@ -94,6 +96,71 @@ and with a dynamic tariff the price sensor.
 **S0 meters:** HeishaMon's *power consumption* can be an S0 pulse counter on a real kWh meter (*Watt* or
 *WattHourTotal*). That is far more precise than the heat pump's own estimate (steps of about 200 W). An S0 meter
 measures everything behind it, hot water included; the fits already leave hot-water hours out.
+
+### Example: EDF Tempo with a template sensor
+
+EDF's *Tempo* tariff has blue, white and red days, each with a peak price (06:00–22:00) and an off-peak price
+(22:00–06:00); a Tempo day runs from 06:00 to 06:00. The HACS integration [RTE Tempo](https://github.com/hekmon/rtetempo)
+gives the colour of the current Tempo day (*Couleur actuelle*) and of the next one (*Prochaine couleur*, known from
+about 11:00 the day before), but no prices. This template sensor adds them: its state is the price now, and its
+`today` and `tomorrow` attributes are the 24 hourly prices from midnight, which HeishaOpt reads as a price list.
+
+Put it in `configuration.yaml` (or a file it includes) and restart Home Assistant. Then:
+
+- replace the **example prices** in the three `p = {...}` lines with your own contract's, all-in per kWh:
+  `[off-peak, peak]` for `Bleu`, `Blanc` and `Rouge`;
+- check the two RTE Tempo entity ids under Developer tools → States and change them if yours differ;
+- in HeishaOpt's Reconfigure: tariff *Dynamic*, price sensor *Tempo price*, and *Price already includes tax and VAT*
+  on.
+
+```yaml
+template:
+  - sensor:
+      - name: "Tempo price"
+        unique_id: tempo_price
+        unit_of_measurement: "€/kWh"
+        state_class: measurement
+        # the price now: peak 06:00-22:00, off-peak 22:00-06:00, by the colour of the current Tempo day
+        state: >
+          {% set p = {'Bleu': [0.1325, 0.1612], 'Blanc': [0.1499, 0.1871], 'Rouge': [0.1575, 0.7060]} %}
+          {% set c = states('sensor.rte_tempo_couleur_actuelle') %}
+          {% if c in p %}{{ p[c][1] if 6 <= now().hour < 22 else p[c][0] }}{% else %}unavailable{% endif %}
+        availability: "{{ states('sensor.rte_tempo_couleur_actuelle') in ['Bleu', 'Blanc', 'Rouge'] }}"
+        attributes:
+          # 24 hourly prices from midnight; a Tempo day runs 06:00-06:00
+          today: >
+            {% set p = {'Bleu': [0.1325, 0.1612], 'Blanc': [0.1499, 0.1871], 'Rouge': [0.1575, 0.7060]} %}
+            {% set cur = states('sensor.rte_tempo_couleur_actuelle') %}
+            {% set nxt = states('sensor.rte_tempo_prochaine_couleur') %}
+            {% set day = nxt if now().hour < 6 else cur %}
+            {% set ns = namespace(v=[], stop=false) %}
+            {% for h in range(24) %}
+              {% set c = cur if h < 6 else day %}
+              {% if c not in p %}{% set ns.stop = true %}{% endif %}
+              {% if not ns.stop %}{% set ns.v = ns.v + [p[c][1] if 6 <= h < 22 else p[c][0]] %}{% endif %}
+            {% endfor %}
+            {{ ns.v }}
+          # tomorrow: 00:00-06:00 belongs to today's Tempo day; from 06:00 once RTE has published tomorrow's colour
+          tomorrow: >
+            {% set p = {'Bleu': [0.1325, 0.1612], 'Blanc': [0.1499, 0.1871], 'Rouge': [0.1575, 0.7060]} %}
+            {% set cur = states('sensor.rte_tempo_couleur_actuelle') %}
+            {% set nxt = states('sensor.rte_tempo_prochaine_couleur') %}
+            {% set day = nxt if now().hour < 6 else cur %}
+            {% set next_day = nxt if now().hour >= 6 else 'unknown' %}
+            {% set ns = namespace(v=[], stop=false) %}
+            {% for h in range(24) %}
+              {% set c = day if h < 6 else next_day %}
+              {% if c not in p %}{% set ns.stop = true %}{% endif %}
+              {% if not ns.stop %}{% set ns.v = ns.v + [p[c][1] if 6 <= h < 22 else p[c][0]] %}{% endif %}
+            {% endfor %}
+            {{ ns.v }}
+```
+
+Until RTE publishes tomorrow's colour, `tomorrow` holds only 00:00–06:00 (still today's Tempo day), so the plan
+reaches 06:00 tomorrow; from about 11:00 it sees the whole next day and can heat ahead before a red day. A wood stove
+used on red days can be set up as another heat source ([Other heat sources](using-it.md#other-heat-sources)), so the plan counts its heat.
+The same pattern works for any tariff whose prices follow a known calendar: build the `today` and `tomorrow` lists
+from it.
 
 ## Heat meter
 
