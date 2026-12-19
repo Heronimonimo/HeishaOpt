@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2026.12.0b18] - 2026-12-19
+
+The Now & plan tab opens with *Why this plan*, Energy flows shows much more of what is going on (the second heat source, other heat sources, the sun where it is, and animations), and HeishaOpt no longer pauses itself over and over when zone 1 follows the heat pump's own heating curve: it says so instead.
+
 ### Added
 
 - **Why this plan:** the first card on *Now & plan* (above Energy flows), in three columns: what the plan does now and why, the house as a heat store, and the next change with the next hot water run; one line under them with the cheapest heating stretch, the most expensive hour and when the second heat source takes over. Prices per kWh.

@@ -85,9 +85,10 @@ class Steering:
 
     def settle(self, now: float, d: Decision, value: int | None, reason: str, ts: TargetSettings, live: Live,
                hz1: float | None) -> float | None:
-        """Book the decision: at most one change a minute, but only for refinements while holding steady (starting or
-        stopping a move, a pulse and its end, a new push level and a new plan step always go through); the kind in
-        progress, the pulse, the move log; the target and its reason. When the pulse's next change is due."""
+        """Book the decision: while holding steady, a refinement is sent at most every REFINE_S seconds (starting or
+        stopping a move, a pulse and its end, a new push level and a new plan step always go through; a move aims one
+        target around each check and then returns to the hold, by design); the kind in progress, the pulse, the move
+        log; the target and its reason. When the pulse's next change is due."""
         if (value is not None and self.target_now is not None and value != self.target_now
                 and d.kind == self.kind and d.kind in HOLD_KINDS and now - self.target_changed_at < REFINE_S):
             value, reason = self.target_now, f"{reason} (next change within {REFINE_S} s)"
