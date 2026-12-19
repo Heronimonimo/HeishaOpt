@@ -2940,7 +2940,7 @@ function freqStatus(s) {
     const all = p.attr('plan_heat').plan || [], dt = rowDt(all), n = nowS();
     const rows = all.filter((r) => isoS(r.start) + dt > n);
     if (rows.length < 4) return md('*No plan yet: the reasons show once there is a plan.*');
-    const eur = (v) => CU('€') + fx(v, 2), day0 = tf(n, 'ymd');
+    const eur = (v) => CU('€') + fx(v, 2) + '/kWh', day0 = tf(n, 'ymd');
     const at = (r) => tf(isoS(r.start), tf(isoS(r.start), 'ymd') === day0 ? 'hm' : 'dhm'), till = (r) => tf(isoS(r.start) + dt, 'hm');
     const heat = (r) => (num(r.q) || 0) > 0.05, srcOn = (r) => (num(r.q_boiler) || 0) > 0.05;
     const avg = (a, f) => a.length ? a.reduce((x, r) => x + (num(f(r)) || 0), 0) / a.length : null;
