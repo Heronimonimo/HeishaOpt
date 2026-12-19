@@ -1172,5 +1172,6 @@
  "kW on average": "kW gemiddeld",
  "kW there against": "kW, tegen",
  "kWh at": "kWh bij",
- "°C above its lower limit.": "°C boven de ondergrens."
+ "°C above its lower limit.": "°C boven de ondergrens.",
+ "**Not steering the water temperature:** zone 1 follows the heat pump's own heating curve. In that mode the water temperature is a shift of the curve, so HeishaOpt does not send it. Set zone 1 to **direct** mode in the heat pump's own settings; HeishaOpt starts steering by itself within a minute.": "**Stuurt de watertemperatuur niet:** zone 1 volgt de eigen stooklijn van de warmtepomp. In die stand is de watertemperatuur een verschuiving van de stooklijn, dus HeishaOpt stuurt hem niet. Zet zone 1 op **direct** mode in de instellingen van de warmtepomp zelf; HeishaOpt begint dan binnen een minuut vanzelf met sturen."
 }

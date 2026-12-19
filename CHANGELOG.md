@@ -23,6 +23,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 - **Frequency log:** a second H monobloc 5 kW report (#27) in the 5H frequency log as round FR4: 92 Hz at −4 °C, 84.5–85 Hz from −3 to +4 °C, 63.6 Hz at +7 °C and a minimum of 17.3–17.4 Hz, the same as the limits the 5H steers with, so they stay as they are.
 - **Frequency log:** a J monobloc 7 kW report (#26) in the J frequency log as round FR4: minimum 19.4 Hz, maximum at most about 50.5 Hz at every outdoor temperature, below the current limits, so the 7 kW's limits stay as they are.
 
+### Fixed
+
+- **Zone 1 on the heating curve:** HeishaOpt now reads HeishaMon's heating mode (TOP76). While zone 1 follows the heat pump's own curve (weather compensation), where the water temperature is a shift of the curve, it no longer sends a water temperature, the steering says *waiting (zone 1 not in direct mode)* and a repair notice explains it. Before, the value came back changed and the steering paused itself every 2 hours.
+
 ## [2026.12.0b17] - 2026-12-19
 
 HeishaOpt now corrects for glycol in the heating loop (from HeishaMon's Liquid type), and the panel is tidier: fully translated, clearer about a limited sensor status or a paused steering, and without needless decimals.

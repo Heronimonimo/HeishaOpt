@@ -32,6 +32,21 @@ from ..config import CFG, setting_default
 _C = CFG["control"]
 
 
+def zone1_mode(state) -> str | None:
+    """HeishaMon's heating mode (TOP76, Heating_Mode) as "direct" or "curve" (weather compensation); None: not known.
+    In curve mode the heat pump reads Z1_Heat_Request_Temp as a shift of its curve (a few degrees), so an absolute water
+    target written there comes back as another value, and the steering would pause itself as "changed by someone else"
+    every 2 hours (19 Dec 2026, a 5H in curve mode: paused 5 min after every resume)."""
+    s = str(state or "").strip().lower()
+    if not s or s in ("unknown", "unavailable", "none"):
+        return None
+    if "direct" in s or s == "1":
+        return "direct"
+    if "compens" in s or "curve" in s or s == "0":
+        return "curve"
+    return None
+
+
 @dataclass
 class ControlSettings:
     # t_low, flow_max and fallback_target: filled from the setting entities (their defaults here);

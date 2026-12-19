@@ -275,6 +275,10 @@
           }
         }
       }
+    },
+    "not_direct_mode": {
+      "title": "HeishaOpt does not steer: zone 1 is not in direct mode",
+      "description": "Mode is set to **on**, but the heat pump's zone 1 follows its own heating curve (weather compensation). In that mode the water temperature HeishaOpt sends is read as a shift of the curve, so HeishaOpt does not send it: the heat pump keeps following its curve.\n\nSet zone 1 to **direct** mode in the heat pump's own settings (its remote control; your installer can help). HeishaOpt starts steering by itself within a minute, and this notice goes away. If HeishaOpt stops later, HeishaOpt's rules for HeishaMon follow the heating curve in direct mode, so nothing needs switching back."
     }
   },
   "selector": {
