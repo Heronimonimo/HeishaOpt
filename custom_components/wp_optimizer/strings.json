@@ -8,7 +8,7 @@
           "heishamon_device": "HeishaMon (heat pump)",
           "hp_model": "Model (auto: the one HeishaMon reports)",
           "room": "Room temperature (comfort reference)",
-          "hybrid": "I have a second heat source (hybrid: gas boiler, electric element, pellet stove, airco)",
+          "hybrid": "I have a second heat source that HeishaOpt switches on and off (hybrid: gas boiler, electric element, pellet stove, airco)",
           "heat_meter": "I have a heat meter (a MID meter on the heating water)",
           "advanced": "More settings (as extra steps after this one): sources, other heat sources",
           "tariff": "Electricity tariff"
@@ -16,7 +16,7 @@
         "data_description": {
           "hp_model": "The Model decides the unit map HeishaOpt downloads. A Model that HeishaOpt does not steer (no unit map: no plan at all; or shadow only) gets a warning on the next screen, where you can go back or continue anyway.",
           "tariff": "Dynamic: a price sensor with today's (and tomorrow's) prices. Fixed: one price per kWh. Two-rate: a peak and an off-peak price by the clock. Fixed and two-rate need no price sensor.",
-          "hybrid": "Ticked: a step for the second heat source follows. Unticked: HeishaOpt plans the heat pump alone.",
+          "hybrid": "Ticked: a step for the second heat source follows, and the plan chooses per quarter hour between it and the heat pump. A stove or fireplace you light yourself is not one: add it under More settings → Other heat sources. Unticked: HeishaOpt plans the heat pump alone.",
           "heat_meter": "Ticked: a step for the meter's flow, outlet and inlet temperature follows; they replace HeishaMon's readings as the measured values. Unticked: HeishaMon's readings are used, corrected by HeishaOpt."
         }
       },
@@ -100,7 +100,7 @@
       },
       "hybrid": {
         "title": "Second heat source (hybrid)",
-        "description": "Only when a second heat source (gas boiler, electric element, pellet stove, airco) heats the same house. How it works: [Hybrid]({docs}).",
+        "description": "Only for a second heat source that HeishaOpt switches on and off through Home Assistant (gas boiler, electric element, pellet stove, airco) and that heats the same house: the plan chooses between it and the heat pump. A stove or fireplace you light yourself goes under *Other heat sources* (More settings). How it works: [Hybrid]({docs}).",
         "data": {
           "hybrid_source": "Hybrid: the second heat source",
           "hybrid_modulating": "Hybrid: the second heat source takes a level or water temperature (off: on/off only, at its maximum)",
@@ -170,7 +170,7 @@
         "title": "Other heat sources",
         "description": "Heat in the house that is not on the heat pump's water loop: a wood stove, fireplace, airco or electric heater. HeishaOpt does not steer them; it counts their heat in the plan. Leave empty if there are none.",
         "data": {
-          "heat_sources": "Other heat sources: a stove, fireplace, airco or electric heater HeishaOpt does not steer (optional)"
+          "heat_sources": "Other heat sources: a stove, fireplace, airco or electric heater you switch yourself; HeishaOpt does not steer it, it counts the heat it gives (optional)"
         },
         "data_description": {
           "heat_sources": "Heat in the house that is not on the heat pump's water loop. With a power sensor (electric heater, airco) its heat is measured (power × COP); otherwise the House model fit learns its output while it is on. While it heats, the plan counts its heat and lets it fade out."
