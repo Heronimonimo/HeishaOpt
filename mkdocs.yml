@@ -140,5 +140,7 @@ nav:
           - "0012 Planned tank runs": adr/0012-planned-tank-runs.md
       - Model build (GitHub): https://github.com/Heronimonimo/HeishaOpt/blob/dev/tools/modelbuild/README.md
       - Glossary (GitHub): https://github.com/Heronimonimo/HeishaOpt/blob/dev/GLOSSARY.md
+      - Woordenlijst (Nederlands): woordenlijst.md
+      - Glossar (Deutsch): glossar.md
       - Changelog (GitHub): https://github.com/Heronimonimo/HeishaOpt/blob/dev/CHANGELOG.md
       - Contributing (GitHub): https://github.com/Heronimonimo/HeishaOpt/blob/dev/CONTRIBUTING.md

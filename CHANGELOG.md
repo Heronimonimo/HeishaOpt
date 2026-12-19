@@ -8,6 +8,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Added
 
+- **Docs:** a Dutch glossary (*Woordenlijst*) and a German one (*Glossar*): the English terms of the docs and GitHub next to the panel's own words, each with a one-line meaning.
 - **Energy flows:** more of what the heat pump and the house are doing, drawn as it happens:
   - the second heat source in its place: a gas boiler or electric element in the water loop, a pellet stove or airco straight into the room, coloured while on;
   - each other heat source with its own symbol and its heat into the room; one heating only its own room in a dashed box, without an arrow;
