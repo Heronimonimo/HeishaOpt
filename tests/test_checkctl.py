@@ -335,3 +335,86 @@ c.moving = CK.Aim(35, 6.0, 50.0, CK.PERIOD_S, "up")
 assert CK._kept(c, CK.PERIOD_S + 20, "up", 32.0, 31.75, 32.0, 20, 55) == 35
 assert CK._kept(c, CK.PERIOD_S + 20, "up", 32.0, 31.5, 32.0, 20, 55) is None               # 3.5 K: near the fast route
 print("kept aims ok")
+
+# the edge hold on the way to the minimum (write reduction): the deepest target that may stay between checks
+p = CK._pick_down(CK.CheckClock(), 0.0, 31.0, -15.0, 20, 55, CK.MAX_DOWN, 31.0, 31.0, True)
+assert p is not None and p[0] == 29, p                    # −2.0 K: stays, −2..−4 Hz at every check
+p = CK._pick_down(CK.CheckClock(), 0.0, 31.0, -15.0, 20, 55, CK.MAX_DOWN, 31.0, 31.0, False)
+assert p is not None and p[0] == 28, p                    # not to the minimum: the strongest step, as before
+p = CK._pick_down(CK.CheckClock(), 0.0, 30.25, -15.0, 20, 55, CK.MAX_DOWN, 30.25, 30.25, True)
+assert p is not None and p[0] <= 28, p                    # x.25: no whole degree between −1.25 and −2.0 K, the deeper aim
+# ... which may stay through two checks (DEEP_KEEP_S, inside the stop rule's 3 minutes), only on the way to the minimum
+c = CK.CheckClock(); c.t0, c.confirmed = 0.0, 0.0
+c.moving = CK.Aim(28, -6.0, CK.PERIOD_S - CK.LEAD_S, CK.PERIOD_S, "down")
+assert CK._kept(c, CK.PERIOD_S + 20, "down", 30.25, 30.25, 30.25, 20, 55, to_floor=True) == 28
+assert CK._kept(c, CK.PERIOD_S + 20, "down", 30.25, 30.25, 30.25, 20, 55) is None
+assert CK._kept(c, CK.PERIOD_S - CK.LEAD_S + CK.DEEP_KEEP_S + 1, "down", 30.25, 30.25, 30.25, 20, 55, to_floor=True) is None
+assert CK._kept(c, CK.PERIOD_S + 20, "down", 30.25, 30.25, 30.5, 20, 55, to_floor=True) is None   # 2.5 K: never
+assert CK.DEEP_KEEP_S + CK.LEAD_S < 180 - 30                                                        # the stop rule's 3 minutes
+# the hold at minimum load: kept from −HOLD_KEEP to +MIN_HOLD_UP_K; a new one HOLD_KEEP below the highest outlet
+ts = T.TargetSettings(control="frequency", t_high=45.0)
+assert T._min_hold(30.0, ts, 29.0, 30.0, 30.0) == 29 and T._min_hold(30.0, ts, 30.0, 29.5, 30.0) == 30
+assert T._min_hold(30.0, ts, 31.0, 30.0, 30.0) == 29      # 1 K above the outlet: too close to the step up
+assert T._min_hold(30.0, ts, 28.0, 30.0, 30.0) == 29      # 2 K below: too close to the stop rule for hours
+assert T._min_hold(30.25, ts, 29.0, 30.0, 30.75) == 29    # within 1.75 K of the highest outlet: kept
+assert T._min_hold(30.25, ts, 29.0, 30.0, 31.0) == 30     # 2 K below the highest: one up
+print("edge hold ok")
+
+
+class Falling(Panasonic):
+    """The outlet follows the frequency (0.25 K per Hz, 5-minute time constant): a heating loop at low output."""
+    def __init__(self, *a, **kw):
+        super().__init__(*a, **kw)
+        self.base = self.outlet - 0.25 * (self.hz - self.min_hz)
+
+    def step(self, now, dt):
+        super().step(now, dt)
+        self.outlet += (self.base + 0.25 * (self.hz - self.min_hz) - self.outlet) * dt / 300.0
+
+
+# closed loop to the minimum: fewer writes with the edge hold, never a stop, the minimum reached
+orig_pick, orig_min, orig_kept = CK._pick_down, T._min_hold, CK._kept
+res = {}
+for edge in (False, True):
+    if not edge:       # as before: the strongest aim in and out around each check, the hold 1.5 K below the outlet
+        CK._pick_down = lambda clock, now, o, need, lo_t, hi_t, md, lo, hi, to_floor: CK._pick(clock, now, o, need, lo_t, hi_t, md, lo, hi)
+        CK._kept = lambda *a, to_floor=False, **k: orig_kept(*a, **k)
+        T._min_hold = lambda o, s, cur, lo, hi: T._hold(o, s, cur)
+    else:
+        CK._pick_down, CK._kept, T._min_hold = orig_pick, orig_kept, orig_min
+    tot = 0
+    for k, (start, scale, jit) in enumerate(((40, 1.0, 0.0), (35, 0.7, 0.25), (30, 1.3, 0.0), (40, 1.3, 0.25), (35, 1.0, 0.0))):
+        for cls in (Panasonic, Falling):
+            o0 = 25.0 + 0.25 * (start - 19)
+            hp = cls(start, o0, int(o0), phase=17.0 + 7 * k, scale=scale, seed=40 + k, jitter=jit)
+            log, ch, clk, mg = run(hp, lambda t: (low, None), 1800)
+            end = [hz for t, hz, *_ in log if t >= 1200]
+            assert not hp.stopped and max(end) <= 21, (edge, start, scale, cls.__name__, hp.stopped, end[-5:])
+            tot += ch
+    res[edge] = tot
+CK._pick_down, CK._kept, T._min_hold = orig_pick, orig_kept, orig_min
+print(f"to minimum load: {res[False]} target changes without the edge hold, {res[True]} with it (10 × 30 min)")
+assert res[True] < res[False], res
+
+
+class HighMin(Falling):
+    """Its own minimum is 23 Hz where the model says 19 (the minimum varies with the conditions)."""
+    def _clamp(self, v):
+        return min(self.cap, max(23.0, v))
+
+
+# a minimum above the model's: aimed lower at every check, it wrote ~50 times an hour (19 Dec, a 5H: 63); now the
+# frequency it holds is taken as its minimum for half an hour
+for seed in range(4):
+    for known in (True, False):
+        hp = HighMin(24, 26.0, 24, phase=7.0 * seed, seed=seed, jitter=0.25 * (seed % 2))
+        clk = CK.CheckClock()
+        if known:
+            clk.t0, clk.confirmed = hp.next_chk, 0.0
+        log, ch, clk, mg = run(hp, lambda t: (low, None), 7200, clock=clk)
+        prev, w = None, 0
+        for t, hz, x, tgt, kind in log:
+            w += t >= 3600 and prev is not None and tgt != prev
+            prev = tgt
+        assert not hp.stopped and w <= 8, (seed, known, w, hp.stopped)
+print("minimum above the model's ok")
