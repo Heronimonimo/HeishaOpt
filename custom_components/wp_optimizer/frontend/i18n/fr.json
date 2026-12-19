@@ -1180,5 +1180,6 @@
  "Empty": "Vide",
  "off: the house runs on its stored heat.": "à l'arrêt : la maison vit sur sa chaleur stockée.",
  "The walls and floors are warmer than the upper limit: the house gives that heat off first.": "Les murs et les sols sont plus chauds que la limite haute : la maison rend d'abord cette chaleur.",
- "Below the lower limit: the house needs heat to get back into its band.": "Sous la limite basse : la maison a besoin de chaleur pour revenir dans sa plage."
+ "Below the lower limit: the house needs heat to get back into its band.": "Sous la limite basse : la maison a besoin de chaleur pour revenir dans sa plage.",
+ "Heat pump outdoor sensor (raw HeishaMon)": "Sonde extérieure de la pompe à chaleur (HeishaMon brut)"
 }

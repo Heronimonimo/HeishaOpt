@@ -365,7 +365,7 @@
   S('out_m', { label: 'Outdoor air at the unit', unit: '°C', q: 'out', src: { hist: 'E:outdoor_air' } });
   S('out_p', { label: (p) => p.airOn() && AIR.p ? T('Outdoor air at the unit (forecast)') : T('Outdoor (forecast)'), unit: '°C', q: 'out', kind: 'p', linear: true, src: { plan: (r) => r.t_out == null ? null : r.t_out + airShift(r.irr, r.wind) } });
   S('out_st_p', { label: 'Outdoor (forecast, Open-Meteo)', unit: '°C', q: 'outraw', kind: 'p', color: PAL.plan2, width: 1, dash: [2, 3], hidden: true, linear: true, when: (p) => p.airOn() && !!AIR.p, src: { plan: (r) => r.t_out } });
-  S('out_hp', { label: 'Heat pump outdoor sensor (raw HeishaMon, lower with the alt. sensor on)', unit: '°C', q: 'outraw', color: '#b07a5a', width: 1, hidden: true, src: { hist: 'S:outdoor_hp' } });
+  S('out_hp', { label: (p) => p.setting('use_alt', 'switch') === true ? 'Heat pump outdoor sensor (raw HeishaMon, lower with the alt. sensor on)' : 'Heat pump outdoor sensor (raw HeishaMon)', unit: '°C', q: 'outraw', color: '#b07a5a', width: 1, hidden: true, src: { hist: 'S:outdoor_hp' } });
   // water: the readings corrected for the sensors' offset (*Correct the water temperatures*); raw HeishaMon only without them
   S('flow_m', { label: (p) => p.waterLabel('Flow', true), unit: '°C', q: 'flow', src: { hist: 'E:corrected_flow_temperature', alt: 'S:outlet' } });
   S('ret_m', { label: (p) => p.waterLabel('Return', true), unit: '°C', q: 'ret', light: true, src: { hist: 'E:corrected_return_temperature', alt: 'S:inlet' } });
@@ -1587,7 +1587,7 @@
         eid: () => p.st(p.E('corrected_flow_rate')) ? p.E('corrected_flow_rate') : p.S('pump_flow') },
       { label: 'Compressor', icon: 'mdi:sine-wave', value: () => fmtU(num(p.attr('water_target').compressor_freq), 'Hz'), eid: () => p.E('water_target') },
       { label: 'Efficiency now (COP, from the corrected heat)', icon: 'mdi:gauge', value: () => fx(p.sv(p.E('cop_now')), 1), eid: () => p.E('cop_now') },
-      { label: 'Alternative outdoor sensor', icon: 'mdi:thermometer-chevron-down', value: () => ((p.st(p.E('alt_sensor')) || {}).state || '–') + (p.attr('alt_sensor').reason ? ' · ' + p.attr('alt_sensor').reason : ''), eid: () => p.E('alt_sensor') },
+      { label: 'Alternative outdoor sensor', icon: 'mdi:thermometer-chevron-down', when: () => p.setting('use_alt', 'switch') === true, value: () => ((p.st(p.E('alt_sensor')) || {}).state || '–') + (p.attr('alt_sensor').reason ? ' · ' + p.attr('alt_sensor').reason : ''), eid: () => p.E('alt_sensor') },
     ]), p.text(() => freqText(p)), p.text(() => steeringText(p)), p.details('Water sensors, flow sensor and Water loop model', [p.text(() => sensorsText(p))], false, 'sensors'));
     pg.append(now);
   }

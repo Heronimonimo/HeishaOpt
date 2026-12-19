@@ -1180,5 +1180,6 @@
  "Empty": "Leer",
  "off: the house runs on its stored heat.": "aus: Das Haus zehrt von seiner gespeicherten Wärme.",
  "The walls and floors are warmer than the upper limit: the house gives that heat off first.": "Wände und Böden sind wärmer als die Obergrenze: Diese Wärme gibt das Haus zuerst ab.",
- "Below the lower limit: the house needs heat to get back into its band.": "Unter der Untergrenze: Das Haus braucht Wärme, um in sein Band zurückzukommen."
+ "Below the lower limit: the house needs heat to get back into its band.": "Unter der Untergrenze: Das Haus braucht Wärme, um in sein Band zurückzukommen.",
+ "Heat pump outdoor sensor (raw HeishaMon)": "Außensensor der Wärmepumpe (HeishaMon roh)"
 }
