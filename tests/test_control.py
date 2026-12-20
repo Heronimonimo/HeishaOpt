@@ -43,6 +43,15 @@ c.decide(60, C.Want(target=32.0), C.Now(target=30.0), CS, dry=False)            
 out = c.decide(400, C.Want(target=32.0), C.Now(target=30.0), CS, dry=False)
 assert out == [("target", 32.0)] and not c.is_paused(400, "target"), (out, c.paused)
 assert any("an earlier value of ours" in e["action"] for e in c.log)
+# ... noted once while it keeps showing, not at every check (20 Dec 2026: 8 of the same lines in a minute, no write):
+# the heat pump shows an earlier value of ours that the plan wants again, so nothing is sent and every check compared
+c = C.Controller()
+c.decide(0, C.Want(target=33.0), C.Now(target=30.0), CS, dry=False)                    # sent 33
+c.decide(100, C.Want(target=31.0), C.Now(target=33.0), CS, dry=False)                  # sent 31: lost
+for k in range(8):
+    assert c.decide(500 + 8 * k, C.Want(target=33.0), C.Now(target=33.0), CS, dry=False) == []   # 33 wanted and shown
+assert sum("an earlier value of ours" in e["action"] for e in c.log) == 1, [e["action"] for e in c.log]
+assert not c.is_paused(560, "target")
 # ... but a value of ours older than own_recent_s is someone else's again
 c = C.Controller()
 c.decide(0, C.Want(target=30.0), C.Now(target=32.0), CS, dry=False)                    # sent 30
