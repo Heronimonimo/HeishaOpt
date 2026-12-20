@@ -829,6 +829,15 @@
     .ef-anim .ef-spin.still, .ef-anim .ef-flame.still, .ef-anim .ef-glow.still, .ef-anim .ef-gust.still { animation: none; }
     @keyframes ef-spin { to { transform: rotate(360deg); } } @keyframes ef-flicker { from { transform: scale(1, 1); opacity: .85; } to { transform: scale(.86, 1.12); opacity: 1; } }
     @keyframes ef-glow { from { opacity: .5; } to { opacity: 1; } } @keyframes ef-gust { to { stroke-dashoffset: -30; } }
+    .ef-wx { pointer-events: none; } .ef-wx.ef-hit, .ef-frost { pointer-events: all; }
+    .ef-anim .ef-drift { animation: ef-drift 20s ease-in-out infinite alternate; } .ef-anim .ef-drop { animation: ef-fall 1s linear infinite; }
+    .ef-anim .ef-flake { animation: ef-flake 5s linear infinite; } .ef-anim .ef-fog { animation: ef-fog 10s ease-in-out infinite alternate; }
+    .ef-flash { opacity: .8; } .ef-anim .ef-flash { animation: ef-flash 7s linear infinite; } .ef-ray { animation: none; } .ef-anim .ef-ray { animation: ef-glow 2.2s ease-in-out infinite alternate; }
+    @keyframes ef-drift { from { transform: translateX(-24px); } to { transform: translateX(24px); } }
+    @keyframes ef-fall { from { transform: translate(var(--x0), var(--y0)); opacity: 0; } 12% { opacity: 1; } to { transform: translate(var(--x1), var(--y1)); opacity: .9; } }
+    @keyframes ef-flake { from { transform: translate(var(--x0), var(--y0)); opacity: 0; } 12% { opacity: 1; } 50% { transform: translate(calc((var(--x0) + var(--x1)) * .5 + 5px), calc((var(--y0) + var(--y1)) * .5)); } to { transform: translate(var(--x1), var(--y1)); opacity: .9; } }
+    @keyframes ef-fog { from { transform: translateX(-20px); } to { transform: translateX(20px); } }
+    @keyframes ef-flash { 0%, 92%, 95%, 100% { opacity: 0; } 93%, 94.5% { opacity: .9; } }
     .ef-part .ef-own { fill: none; stroke: var(--secondary-text-color); stroke-width: 1.2; stroke-dasharray: 3 2; } .ef-gl { stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
     .ef-track { fill: var(--divider-color); } .ef-mark { fill: var(--primary-text-color); } .ef-bolt { fill: var(--secondary-text-color); }
     .ef-hit { cursor: pointer; outline: none; } .ef-hit:focus-visible .ef-box, .ef-hit:focus-visible .ef-pill, .ef-hit:focus-visible circle, .ef-hit:focus-visible rect { stroke: var(--primary-color); stroke-width: 2; }
@@ -2454,6 +2463,8 @@ function freqStatus(s) {
     irr: ['Sun', 'Solar irradiance on a horizontal surface (Open-Meteo).'], fan: ['Fan', 'The outdoor fan\'s speed (raw HeishaMon).'],
     dis: ['Hot gas', 'The refrigerant leaving the compressor towards the condenser (raw HeishaMon).'], hp: ['High pressure', 'The refrigerant pressure on the hot side (raw HeishaMon).'], eva: ['Evaporator outlet', 'The refrigerant leaving the outdoor coil (raw HeishaMon).'],
     rh: ['Humidity', 'The outdoor relative humidity (Open-Meteo). Moist air near 0 °C frosts the outdoor coil faster: more defrosts.'],
+    sky: ['Weather', 'Open-Meteo\'s weather of the hour: clouds, rain or snow and fog, drawn over the house. Drawn only: the plan uses the temperature, wind, sun and humidity.'],
+    frost: ['Frost on the outdoor unit', 'Air near 0 °C and wet (rain, snow, fog or humid air): ice builds up on the outdoor coil, so defrosts come. The plan counts them in the heat pump\'s output.'],
     plim: ['Power limit', 'The most electricity the heat pump may use (Power limit now, Power limit for the plan and the power limit schedules).'],
     defrost: ['Defrost', 'The outdoor coil is being defrosted.'],
     hex: ['Heat exchanger outlet', 'The heating water leaving the plate heat exchanger (the condenser), before the backup heater.'],
@@ -2491,7 +2502,7 @@ function freqStatus(s) {
       const boilerOn = bA && !/^(unknown|unavailable)$/i.test(bA.state) ? (num(bA.state) != null ? num(bA.state) > 0 : /^(on|true|active|heat)/i.test(bA.state)) : bS ? bS.state === 'on' : null;
       return { kind: 'now', ts: new Date().toISOString(), heat_kw: heat, elec_kw: el, air_kw: on ? heat - el : null, cop: on ? heat / el : null,
         hz: p.sv(p.S('compressor_freq')), flow: p.sv(corr ? p.E('corrected_flow_temperature') : p.S('outlet')), ret: p.sv(corr ? p.E('corrected_return_temperature') : p.S('inlet')),
-        lpm: p.sv(lpE), t_air: air, t_out: num(nw.t_out), wind: num(nw.wind), irr: num(nw.irr), rh: num(nw.rh),
+        lpm: p.sv(lpE), t_air: air, t_out: num(nw.t_out), wind: num(nw.wind), irr: num(nw.irr), rh: num(nw.rh), sky: nw.sky || null,
         p_limit: (num(plw.limit_w) || 0) > 0 ? plw.limit_w / 1000 : null, p_capped: !!plw.capped, room: p.sv(p.S('room')),
         target: num(nw.target) != null ? num(nw.target) : num(p.setting('target_temp', 'number')), tmin: num(nw.tmin), tmax: num(nw.tmax), hmin: num(nw.hmin), hmax: num(nw.hmax),
         house: nw.house || null, store: nw.store || null, house_kw: p.sv(p.E('house_heat_power')), dhw_kw: p.sv(p.E('hot_water_heat_power')), radiators_kw: num(nw.radiators_kw), emit_from: nw.emit_from,
@@ -2915,8 +2926,15 @@ function freqStatus(s) {
         ...[0, 45, 90, 135, 180, 225, 270, 315].map((a) => { const r = a * Math.PI / 180; return sv('line', { x1: sunC[0] + 14 * Math.cos(r), y1: sunC[1] + 14 * Math.sin(r), x2: sunC[0] + 19 * Math.cos(r), y2: sunC[1] + 19 * Math.sin(r), stroke: C.sun, 'stroke-width': 2.5, 'stroke-linecap': 'round' }); }));
       P.append(tipOn(sunG, 'irr', (f) => { const sa = sunAt(f); return { v: fmtUD(f.irr, 'W/m²'), src: T('Open-Meteo. The sun ') + Math.round(sa.el) + T('° above the horizon; drawn by its direction, east on the left and west on the right.') }; }));
       ups.push((f) => { const sa = sunAt(f); sunG.setAttribute('transform', 'translate(' + (sa.x - sunC[0]).toFixed(1) + ' ' + (sa.y - sunC[1]).toFixed(1) + ')'); });
+      // below the horizon the sun is gone and the moon shows (dimmed by the clouds when the hour's weather is known)
+      const [moX, moY] = U(330, -26), moon = sv('path', { d: 'M' + moX + ' ' + (moY - 11) + ' a11 11 0 1 0 9 17 a9 9 0 1 1 -9 -17 Z', class: 'ef-moon' });
+      P.append(moon);
+      ups.push((f) => { const night = sunAt(f).el < 0, cl = f.sky ? num(f.sky.cloud) : null;
+        sunG.style.display = night ? 'none' : ''; moon.style.display = night ? '' : 'none'; moon.setAttribute('fill', th.meas);
+        moon.setAttribute('opacity', (cl == null ? 0.8 : 0.3 + 0.55 * (1 - clamp(cl, 0, 100) / 100)).toFixed(2)); });
       ups.push((f) => { const ir = num(f.irr) || 0, c = ir > 5 ? C.sun : th.meas; sunG.style.opacity = sunAt(f).el < 0 ? '0.3' : ir > 5 ? (0.55 + 0.45 * clamp(ir / 300, 0, 1)).toFixed(2) : '0.45';
-        for (const e of sunG.children) { if (e.tagName === 'circle') e.setAttribute('fill', c); else e.setAttribute('stroke', c); } });
+        const rays = ir > 60 && sunAt(f).el > 0 && !(f.sky && num(f.sky.cloud) >= 85);   // rays that shine: the sun out, not behind a closed cloud deck
+        for (const e of sunG.children) { if (e.tagName === 'circle') e.setAttribute('fill', c); else { e.setAttribute('stroke', c); e.classList.toggle('ef-ray', rays); } } });
       // the wind, outside the house as the sun: three gusts, in the wind loss's colour, grey when calm, stronger with more wind
       const windC = U(420, 36);
       const windG = sv('g', { class: 'ef-windglyph', transform: 'translate(' + windC[0] + ' ' + windC[1] + ')' },
@@ -2925,6 +2943,80 @@ function freqStatus(s) {
       for (const e of windG.children) { e.setAttribute('stroke-dasharray', '22 8'); e.classList.add('ef-gust'); }
       ups.push((f) => { const w = num(f.wind) || 0, c = w >= 3 ? C.wind : th.meas; windG.style.opacity = w >= 3 ? (0.55 + 0.45 * clamp(w / 40, 0, 1)).toFixed(2) : '0.45';
         for (const e of windG.children) { e.setAttribute('stroke', c); e.style.animationDuration = (w >= 3 ? clamp(40 / w, 0.6, 4) : 1).toFixed(2) + 's'; e.classList.toggle('still', w < 3); } });
+      // -------- the weather (Open-Meteo's weather code, rain, snowfall, cloud cover and visibility of the hour; issue #32): clouds
+      // over the house, drifting with the wind; rain or snow falling onto the roof, slanted by the wind; fog; snow on the roof; a
+      // flash in a thunderstorm; the moon at night; frost on the outdoor coil when the air is near 0 °C and wet (the weather of
+      // defrosts). Drawn only; the plan does not use it. Without the hour's weather (older hours) nothing is drawn.
+      const wxBack = sv('g', { class: 'ef-wx' }), wxFront = sv('g', { class: 'ef-wx' }), frostG = sv('g', { class: 'ef-wx ef-frost' });
+      svg.insertBefore(wxBack, svg.firstChild); P.append(wxFront);
+      let wxKey = null;
+      const WX_SNOW = '#b9cddd', WX_RAIN = PAL.plan2, WX_ICE = PAL.plan2;
+      const cloudG = (x, y, s, col, op) => sv('g', { transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s.toFixed(2)})`, opacity: op },
+        sv('ellipse', { cx: 0, cy: 8, rx: 40, ry: 13, fill: col }), sv('circle', { cx: -16, cy: 1, r: 15, fill: col }),
+        sv('circle', { cx: 5, cy: -6, r: 20, fill: col }), sv('circle', { cx: 24, cy: 4, r: 13, fill: col }));
+      const wxOf = (f) => {
+        const s = f.sky || null; if (!s) return null;
+        const code = num(s.code), rain = num(s.rain) || 0, snowf = num(s.snow) || 0, cloud = num(s.cloud), vis = num(s.vis), t = num(f.t_air != null ? f.t_air : f.t_out);
+        const snowy = snowf > 0.05 || (code != null && ((code >= 71 && code <= 77) || code === 85 || code === 86)) || (rain > 0.05 && t != null && t <= 0.5);
+        const wet = rain > 0.05 || snowf > 0.05 || (code != null && code >= 51) || (vis != null && vis < 1000) || num(f.rh) >= 85;
+        return { code, rain, snowf, snowy, cloud: cloud == null ? (code >= 3 ? 100 : code === 2 ? 50 : 0) : cloud,
+          fog: (vis != null && vis < 1000) || code === 45 || code === 48, storm: code != null && code >= 95,
+          amount: snowy ? Math.max(snowf, rain) : rain, frost: t != null && t > -7 && t < 5 && wet };
+      };
+      const WX_TXT = (c) => c == null ? null : c === 0 ? T('Clear') : c === 1 ? T('Mainly clear') : c === 2 ? T('Partly cloudy') : c === 3 ? T('Overcast')
+        : c === 45 || c === 48 ? T('Fog') : c === 56 || c === 57 ? T('Freezing drizzle') : c >= 51 && c <= 55 ? T('Drizzle') : c === 66 || c === 67 ? T('Freezing rain')
+        : c >= 61 && c <= 65 ? T('Rain') : c >= 71 && c <= 77 ? T('Snow') : c >= 80 && c <= 82 ? T('Rain showers') : c === 85 || c === 86 ? T('Snow showers')
+        : c === 95 ? T('Thunderstorm') : c >= 96 ? T('Thunderstorm with hail') : null;
+      const wxDraw = (f) => {
+        const w = wxOf(f), sa = sunAt(f), wind = num(f.wind) || 0;
+        const key = w ? [w.code, Math.round(w.cloud / 15), Math.round(w.amount * 4), w.snowy, w.fog, w.storm, w.frost, sa.el < -6, Math.round(wind / 10), Math.round(sa.x / 20)].join() : '';
+        if (key === wxKey) return;
+        wxKey = key; wxBack.replaceChildren(); wxFront.replaceChildren(); frostG.replaceChildren();
+        if (!w) return;
+        let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+        const dark = w.cloud > 85 || w.amount > 1, cCol = dark ? th.meas : th.measLight;   // one solid shape per cloud, see-through as a whole
+        const drift = wind > 1 ? clamp(200 / wind, 4, 40) : 60;
+        // clouds: up to 6, behind the drawing; from half cover on one in front of the sun
+        const n = Math.round(clamp(w.cloud, 0, 100) / 100 * 6);
+        for (let i = 0; i < n; i++) {
+          const [x, y] = U(20 + (i * 71 + rnd() * 40) % 360, -34 + rnd() * 30), g = sv('g', { class: 'ef-drift' }, cloudG(x, y, 0.6 + rnd() * 0.45, cCol, dark ? 0.5 : 0.4));
+          g.style.animationDuration = (drift * (0.8 + rnd() * 0.5)).toFixed(1) + 's'; g.style.animationDelay = (-rnd() * drift).toFixed(1) + 's';
+          wxBack.append(g);
+        }
+        if (w.cloud >= 60 && sa.el > 0) { const g = sv('g', { class: 'ef-drift' }, cloudG(sa.x + 4, sa.y + 7, 0.62, cCol, 0.8));
+          g.style.animationDuration = '16s'; wxFront.append(g); }
+        // rain or snow, from the clouds onto the roof
+        if (w.amount > 0.05) {
+          const k = Math.round(clamp(6 + w.amount * (w.snowy ? 16 : 7), 6, 44)), slant = clamp(wind / 60, 0, 1.4) * 60;
+          for (let i = 0; i < k; i++) {
+            const ux = -10 + rnd() * 450, top = -14 + rnd() * 14, fall = roofY(clamp(ux, 6, 434)) - top - 3, at = rnd() * fall, sx = slant / 120;
+            const [x, y] = U(ux - slant * 0.5 + at * sx, top + at);
+            const e = w.snowy ? sv('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: (2.2 + rnd() * 1.6).toFixed(1), fill: WX_SNOW, class: 'ef-flake' })
+              : sv('line', { x1: x.toFixed(1), y1: y.toFixed(1), x2: (x + slant / 10).toFixed(1), y2: (y + 9).toFixed(1), stroke: WX_RAIN, 'stroke-width': 1.8, 'stroke-linecap': 'round', class: 'ef-drop' });
+            e.style.setProperty('--y0', (-at).toFixed(0) + 'px'); e.style.setProperty('--y1', (fall - at).toFixed(0) + 'px');
+            e.style.setProperty('--x0', (-at * sx).toFixed(0) + 'px'); e.style.setProperty('--x1', ((fall - at) * sx).toFixed(0) + 'px');
+            e.style.animationDuration = (w.snowy ? 4 + rnd() * 3 : 0.7 + rnd() * 0.4).toFixed(2) + 's'; e.style.animationDelay = (-rnd() * 5).toFixed(2) + 's';
+            wxBack.append(e);
+          }
+          if (w.snowy) wxBack.append(sv('path', { d: 'M' + [U(8, 84), U(220, 9), U(432, 84), U(424, 88), U(220, 16), U(16, 88)].map((q) => q.join(' ')).join(' L') + ' Z', fill: WX_SNOW, opacity: 0.85 }));
+        }
+        // fog: three bands across the house, behind it
+        if (w.fog) for (let i = 0; i < 3; i++) { const [x, y] = U(-20 + rnd() * 30, 120 + i * 70), b = sv('rect', { x, y, width: 480, height: 22, rx: 11, fill: th.meas, opacity: 0.16, class: 'ef-fog' });
+          b.style.animationDuration = (9 + rnd() * 5).toFixed(1) + 's'; b.style.animationDelay = (-rnd() * 8).toFixed(1) + 's'; wxBack.append(b); }
+        if (w.storm) { const [x, y] = U(120, -30); wxFront.append(sv('path', { d: 'M' + x + ' ' + y + ' l-10 26 h9 l-10 26 l22 -32 h-9 l9 -20 Z', fill: C.sun, class: 'ef-flash' })); }
+        // frost on the outdoor coil: around the fan
+        if (w.frost) { const fc0 = O(52, 200);
+          for (const [a, r, s] of [[20, 44, 1], [80, 46, 0.8], [150, 44, 1.1], [215, 45, 0.9], [285, 44, 1], [340, 46, 0.8]]) {
+            const x = fc0[0] + r * Math.cos(a * Math.PI / 180), y = fc0[1] + r * Math.sin(a * Math.PI / 180), st = sv('g', { transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s})` });
+            for (const rot of [0, 60, 120]) st.append(sv('line', { x1: -5, y1: 0, x2: 5, y2: 0, stroke: WX_ICE, 'stroke-width': 1.5, 'stroke-linecap': 'round', transform: 'rotate(' + rot + ')' }));
+            frostG.append(st);
+          } }
+      };
+      ups.push(wxDraw);
+      // the weather's name, on the clouds and the frost: hover or tap
+      lay.labels.append(tipOn(wxFront, 'sky', (f) => { const w = wxOf(f); return { v: w ? (WX_TXT(w.code) || '–') + (w.amount > 0.05 ? ', ' + fxD(w.amount, 1) + (w.snowy ? ' cm/h' : ' mm/h') : '') + ', ' + T('clouds') + ' ' + Math.round(w.cloud) + ' %' : null,
+        src: f.kind === 'measured' ? T('Open-Meteo\'s weather for that hour.') : T('Open-Meteo\'s forecast.') }; }));
+      P.append(tipOn(frostG, 'frost', (f) => ({ v: wxOf(f) && wxOf(f).frost ? T('Near 0 °C and wet') : null })));
       const R = { x: U(150, 158)[0], y: U(0, 158)[1], w: 124, h: 66 };
       const hb = (k) => (f) => f.house ? f.house[k] : null;
       if (fitted) {

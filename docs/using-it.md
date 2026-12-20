@@ -217,12 +217,16 @@ the [live demo](https://heronimonimo.github.io/HeishaOpt/demo/).
   under the roof (a flame for a stove, an element for an electric heater, an airco) with its heat into the room; one
   set to heat only its own room sits in a dashed box without an arrow, as the plan leaves it out. For the hours shown
   they are one arrow, their total.
+- **Weather:** Open-Meteo's weather of the hour over the house: clouds, rain or snow (slanted by the wind) with snow
+  on the roof, fog, a flash in a thunderstorm, and frost on the outdoor unit when the air is near 0 °C and wet, the
+  weather that brings defrosts. The sun follows its direction across the sky; below the horizon it is gone and the
+  moon shows. The weather is only drawn: the plan uses the temperature, wind, sun and humidity.
 
 All arrows are on one kW scale. Solid outlines are measured values; **dashed outlines are estimates from the House
 model** (before the first applied fit only the heat pump and the water loop are drawn). The time strip above it picks
 an hour: *Now*, the last 24 h (measured) or the plan's next 24 h (marked *PLAN*). Tap any part for its value and where
 it comes from; *Animate* turns the movement on or off: the dots, the fan and pump, a flickering flame, a glowing
-heater and the wind. It starts from your system's animation setting, so with reduced motion nothing moves.
+heater, the wind, the clouds, rain and snow. It starts from your system's animation setting, so with reduced motion nothing moves.
 
 ## Models and learning
 

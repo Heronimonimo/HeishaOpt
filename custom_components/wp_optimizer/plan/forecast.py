@@ -23,6 +23,7 @@ _FC = CFG["forecast"]
 MIN_FETCH_S = _FC["min_fetch_s"]            # external forecasts are fetched at every plan, at most once a minute
 HTTP_TIMEOUT_S = _FC["http_timeout_s"]
 PRICE_FC_KEEP_S = _FC["price_keep_h"] * 3600  # the last price forecast is used this long when the site is unreachable
+SKY_KEEP_S = _FC["sky_keep_h"] * 3600      # the weather of each hour for the panel's drawing is kept this long
 NO_FORECAST_ISSUE = "no_weather_forecast"  # repair issue: Open-Meteo unreachable and its last forecast used up
 
 
@@ -82,7 +83,9 @@ class Forecast(Part):
             async with get(open_meteo.URL, params=open_meteo.query(self.hass.config.latitude, self.hass.config.longitude,
                                                                  past)) as r:
                 r.raise_for_status()
-                fc, cur = open_meteo.parse(await r.json())
+                data = await r.json()
+                fc, cur = open_meteo.parse(data)
+            self.sky_add(open_meteo.parse_sky(data), now)
             if self.coord.wx_hist.add(fc, now):                # the local weather history (history/weather_history.py)
                 self.coord._wx_store.async_delay_save(self.coord.wx_hist.to_list, 60)
         except Exception as err:  # noqa: BLE001 - plan on the last forecast, then the heat pump's outdoor reading
@@ -94,7 +97,8 @@ class Forecast(Part):
         store = getattr(self.coord, "_om_store", None)
         if store is not None:                              # kept over a restart (the fallback above): the hours ahead
             store.async_delay_save(lambda: {"fetched": self._om[0], "current": list(self._om[2]),
-                                            "forecast": [list(x) for x in self._om[1] if x[0] >= self._om[0] - 3600]}, 60)
+                                            "forecast": [list(x) for x in self._om[1] if x[0] >= self._om[0] - 3600],
+                                            "sky": {str(k): v for k, v in self.sky.items()}}, 60)
         return fc, cur
 
     def _om_kept(self, now: float) -> tuple | None:
@@ -105,8 +109,23 @@ class Forecast(Part):
         cur = (t[0], t[1], None, self.rh_now(now)) if t else self._om[2]
         return self._om[1], cur
 
+    def sky_add(self, sky: dict, now: float) -> None:
+        """The weather of each hour for the panel's drawing (open_meteo.parse_sky), merged with the earlier fetches (the
+        measured hours of the last day are no longer in a fetch without past days), kept SKY_KEEP_S."""
+        cur = getattr(self, "sky", None) or {}
+        cur.update(sky)
+        self.sky = {k: v for k, v in cur.items() if k >= now - SKY_KEEP_S}
+
+    def sky_at(self, t: float) -> dict | None:
+        """The weather of the hour that holds t (sky_add), None when not known."""
+        return (getattr(self, "sky", None) or {}).get(int(t // 3600 * 3600))
+
     def om_load(self, data) -> None:
         """The stored last forecast (coordinator.async_load)."""
+        try:
+            self.sky = {int(k): v for k, v in (data.get("sky") or {}).items() if isinstance(v, dict)}
+        except (AttributeError, TypeError, ValueError):
+            self.sky = {}
         try:
             self._om = (float(data["fetched"]), [tuple(x) for x in data["forecast"]], tuple(data["current"]))
         except (KeyError, TypeError, ValueError):

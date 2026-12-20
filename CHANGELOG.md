@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Added
+
+- **Weather in Energy flows** ([#32](https://github.com/Heronimonimo/HeishaOpt/issues/32)): each hour shows Open-Meteo's weather over the house: clouds, rain or snow slanted by the wind (snow also on the roof), fog, a flash in a thunderstorm, and frost on the outdoor unit when the air is near 0 °C and wet (the weather of defrosts). Below the horizon the sun is gone and the moon shows. It moves with *Animate*, and stands still with reduced motion. Open-Meteo is asked for five more hourly values in the same request (the weather code, rain, snowfall, cloud cover and visibility); they are kept for 30 hours and used only for the drawing, not by the plan.
+
 ## [2026.12.0b23] - 2026-12-20
 
 Diagnostics for an issue: one button in the panel (Contribute) saves the last 7 days, including every value HeishaOpt sent, to attach to a Bug report. Fewer writes while the check clock is unknown (after a reload, or hours at one speed), no false 2-hour pause for HeishaOpt's own earlier value, and the Glycol share only with glycol.

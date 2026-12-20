@@ -167,6 +167,18 @@ async def forecast_tests():
     hass.session.queue.append(Resp(data=om_data()))
     fc, cur = await c.forecast._weather()
     assert cur == (4.3, 14.0, None, 90) and fc == OM.parse(om_data())[0] and c.forecast._weather_fallback is None, (cur, c.forecast._weather_fallback)
+    # the weather per hour for the panel's drawing: kept from each fetch for SKY_KEEP_S, and over a restart
+    F, FC = c.forecast, sys.modules["wpo.plan.forecast"]
+    om_kept = F._om
+    F.sky = {}
+    F.sky_add({0: {"code": 3}, 3600: {"code": 61}}, 3600)
+    F.sky_add({7200: {"code": 0}}, 3600 + FC.SKY_KEEP_S)          # the first hour is now older than SKY_KEEP_S
+    assert F.sky_at(3700) == {"code": 61} and F.sky_at(100) is None and F.sky_at(7300) == {"code": 0}
+    F.om_load({"fetched": 1, "forecast": [], "current": [None, None, None, None], "sky": {"3600": {"code": 45}}})
+    assert F.sky_at(3600) == {"code": 45}
+    F.om_load(None)
+    assert F.sky_at(3600) is None
+    F._om = om_kept
     url, kw = hass.session.calls[0]
     assert url == OM.URL and kw["params"]["latitude"] == 52.1 and kw["params"]["longitude"] == 5.2, kw
     # the local weather history: Open-Meteo's past days on the first fetch, its past hours kept (step 7)

@@ -180,6 +180,8 @@ forecast:
   min_fetch_s: 60                # s: external forecasts are fetched at every plan, at most once a minute
   http_timeout_s: 20             # s: request timeout
   price_keep_h: 24               # h: the last price forecast is used this long when the site cannot be reached
+  sky_keep_h: 30                 # h: Open-Meteo's weather code, rain, snow, clouds and visibility per hour, kept for the
+                                 # panel's weather drawing (Energy flows shows the last 24 hours)
   open_meteo_days: 3             # days of Open-Meteo forecast
   location_decimals: 1           # the home location sent to Open-Meteo is rounded to this many decimals (0.1° ≈ 10 km)
                                  # (fclog.py: to fit how the forecast error fades with lead time)

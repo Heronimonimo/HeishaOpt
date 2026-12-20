@@ -290,6 +290,12 @@
   // the house as a heat store (energy_balance.store_levels): kWh from the lower hard limit, the free band on it
   const storeOf = (b, h) => { if (!h) return null; const c = CAP + MASS_K, at = (v) => +(c * (v - b.hlo)).toFixed(3);
     return { kwh: +(h.stored_kwh + c * (TARGET - b.hlo)).toFixed(3), cap: at(b.hhi), lo: at(b.lo), hi: at(b.hi) }; };
+  // the weather of each hour for the drawing (ha/energy_flow.py `sky`): a made-up 48 h with a bit of everything,
+  // the hour index k from −24 (24 h ago) to 23
+  const SKY = [[1, 0, 0, 0, 30000], [45, 0, 0, 0, 500], [3, 0, 0, 0, 9000], [53, 0.3, 0, 0, 7000], [63, 3.5, 0, 0, 5000], [95, 7.5, 0, 0, 4000],
+    [81, 1.8, 0, 0, 9000], [2, 0, 0, 0, 25000], [0, 0, 0, 0, 40000], [3, 0, 0, 0, 15000], [75, 1.2, 1.6, 0, 1500], [85, 0.5, 0.4, 0, 3000]];
+  const skyOf = (k) => { const [code, rain, snow, , vis] = SKY[((k + 24) >> 2) % SKY.length]; return { code, rain, snow, vis,
+    cloud: code === 0 ? 5 : code === 1 ? 25 : code === 2 ? 55 : code === 45 ? 100 : code >= 3 ? 95 : 50 }; };
   function energyFlow(now, fitted) {
     const frames = [], h0 = Math.floor(now / H) * H, n = H / DT, iso = (t) => new Date(t * 1000).toISOString();
     for (let k = -24; k < 24; k++) {
@@ -304,12 +310,13 @@
         hz: +(hzs / n).toFixed(1), flow: +(fl / n).toFixed(2), ret: +(rt / n).toFixed(2), lpm: +(lp / n).toFixed(2), boiler_kw: 0,
         house: fitted ? houseBal(rm, out(m), wind(m), irr(m), q, roomSim(t + H) - roomSim(t), TM[ix(m)]) : null });
       frames[frames.length - 1].store = storeOf(b, frames[frames.length - 1].house);
+      frames[frames.length - 1].sky = skyOf(k);
     }
     const rq = dhw(now) ? 0 : EU * Math.pow(Math.max(0, (flowC(now) + retC(now)) / 2 - roomSim(now)), EN), bn = bounds(now);
     const hNow = fitted ? houseBal(roomSim(now), out(now), wind(now), irr(now), rq, null, TM[ix(now)]) : null;
     return { fitted, meter: false, hybrid: false, hybrid_source: null, mass_kwh_k: CAP, frames,
       now: { ts: iso(now), kind: 'now', t_out: +out(now).toFixed(2), wind: +wind(now).toFixed(1), irr: Math.round(irr(now)), rh: Math.round(rh(now)), target: TARGET, tmin: +bn.lo.toFixed(2), tmax: bn.hi, hmin: +bn.hlo.toFixed(2), hmax: bn.hhi, room: +roomEst(now).toFixed(2),
-        radiators_kw: r3(rq), house_kw: r3(SIM.qh[ix(now)]), dhw_kw: r3(SIM.qw[ix(now)]), emit_from: 'radiators', house: hNow, store: storeOf(bn, hNow) } };
+        radiators_kw: r3(rq), house_kw: r3(SIM.qh[ix(now)]), dhw_kw: r3(SIM.qw[ix(now)]), emit_from: 'radiators', house: hNow, store: storeOf(bn, hNow), sky: skyOf(0) } };
   }
   function sample(eid, t) { const f = FN[eid]; if (!f) return null; const v = f(t); return typeof v === 'number' ? +v.toFixed(3) : v; }
   function makeFakeHass(opts = {}) {
