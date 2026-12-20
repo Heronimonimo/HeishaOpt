@@ -2788,18 +2788,18 @@
      {
       "outdoor_c": -2,
       "min_hz": 19.5,
-      "max_hz": 78.5,
+      "max_hz": 76.5,
       "min_stable_hz": null,
       "min_hz_confidence": "high",
-      "max_hz_confidence": "low",
+      "max_hz_confidence": "medium",
       "origin": {
        "min_hz": {
         "origin": "verified",
-        "date": "2026-12-16"
+        "date": "2026-12-20"
        },
        "max_hz": {
         "origin": "verified",
-        "date": "2026-12-16"
+        "date": "2026-12-20"
        },
        "min_stable_hz": null
       }
@@ -2807,18 +2807,18 @@
      {
       "outdoor_c": 2,
       "min_hz": 19.5,
-      "max_hz": 78.5,
+      "max_hz": 76.5,
       "min_stable_hz": null,
       "min_hz_confidence": "high",
-      "max_hz_confidence": "low",
+      "max_hz_confidence": "medium",
       "origin": {
        "min_hz": {
         "origin": "verified",
-        "date": "2026-12-16"
+        "date": "2026-12-20"
        },
        "max_hz": {
         "origin": "verified",
-        "date": "2026-12-16"
+        "date": "2026-12-20"
        },
        "min_stable_hz": null
       }
@@ -2922,11 +2922,11 @@
      },
      {
       "up_to_c": 4,
-      "max_hz": 78.5,
-      "confidence": "low",
+      "max_hz": 76.5,
+      "confidence": "medium",
       "origin": {
        "origin": "verified",
-       "date": "2026-12-16"
+       "date": "2026-12-20"
       }
      },
      {
