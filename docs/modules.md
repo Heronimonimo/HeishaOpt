@@ -108,7 +108,7 @@ Other Home Assistant glue: the panel, discovery, the settings migration, the ent
 
 - `ha/activity.py`: What the integration is busy with (fit, plan, pump calibration): shown at once on a button press, and used to refuse a second press while the first still runs (issue #6).
 - `ha/currency.py`: The currency HeishaOpt shows prices and costs in: Home Assistant's own (Settings → System → General → Currency).
-- `ha/diagnostics_export.py`: *Diagnostics for an issue* (the panel's Contribute tab): one file to attach to a GitHub issue, with what Download diagnostics has (diagnostics.py) plus the last 7 days: the Recorder's 5-minute statistics of the sources HeishaOpt reads, the write log (history/write_log.py) and the steering's state now.
+- `ha/diagnostics_export.py`: *Diagnostics for an issue* (the panel's Contribute tab): one file to attach to a GitHub issue, with what Download diagnostics has (diagnostics.py) plus the last 7 days: the Recorder's 5-minute statistics of the sources HeishaOpt reads (a counter as its change per 5 minutes), the state history of the sources without statistics (defrost, the three-way valve, the water target sent, the switches), the prices HeishaOpt logged, the write log (history/write_log.py), the current plan and the steering's state now.
 - `ha/discovery.py`: Find the source entities automatically.
 - `ha/energy_flow.py`: The panel's energy-flow schematic (frontend: the Energy flows card on Now & plan): per hour of the last 24 h and the plan's next hours, and now, the heat pump's split (heat = electricity + air) and the house's energy balance from the fitted House model (models/energy_balance.py), sent with panel_data as `energy_flow`.
 - `ha/entity.py`: Common base entity.

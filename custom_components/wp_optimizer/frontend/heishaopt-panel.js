@@ -1827,7 +1827,7 @@ function freqStatus(s) {
         status.textContent = T('The diagnostics could not be collected: ') + ((e && (e.message || e.code)) || e);
       } finally { btn.removeAttribute('aria-busy'); }
     });
-    return card('Diagnostics for an issue', 'One file with the last 7 days for a Bug report: the 5-minute history of the sensors HeishaOpt reads, every water target and other value it sent (or would have sent, in shadow) with the second and the reason, its starts and pauses, and the diagnostics. GitHub takes no file through a link, so you attach it yourself; nothing is sent anywhere else. No location, no HeishaMon address, no entity names. GitHub issues are public: the room temperature and the energy use show when people are home, so look at the file first if that matters to you.',
+    return card('Diagnostics for an issue', 'One file with the last 7 days for a Bug report: the 5-minute history of the sensors HeishaOpt reads, the changes of defrost, the three-way valve and the water target, the prices, the current plan, every value it sent (or would have sent, in shadow) with the second and the reason, its starts and pauses, and the diagnostics. GitHub takes no file through a link, so you attach it yourself; nothing is sent anywhere else. No location, no HeishaMon address, no entity names. GitHub issues are public: the room temperature and the energy use show when people are home, so look at the file first if that matters to you.',
       btn, issue, status);
   }
   function buildContribute(p) {

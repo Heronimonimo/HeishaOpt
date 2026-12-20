@@ -58,3 +58,33 @@ assert c["outlet"] == [None, 30.12346, None, 31.0] and c["elec_energy"] == [None
 assert c["kind"] == {"outlet": "mean", "elec_energy": "change"} and "empty" not in c
 assert "sensor." not in repr(c)
 print("diagnostics columns ok")
+
+# ---- counters as their change, HeishaMon's -128 (not installed) left out
+src2 = {"heater_hours": "sensor.hours", "tank_temp": "sensor.tank"}
+stats2 = {"sensor.hours": [{"start": t0 + 300, "mean": 16.0, "change": 0.08}],
+          "sensor.tank": [{"start": t0 + 300, "mean": -128.0}, {"start": t0 + 600, "mean": -128.0}]}
+c2 = X.columns(src2, stats2, t0, t0 + 1200, {"sensor.hours": "h"}, {"sensor.hours"})
+assert c2["heater_hours"] == [None, 0.08, None, None] and c2["kind"]["heater_hours"] == "change" and "tank_temp" not in c2
+assert X.is_counter("h", None) and X.is_counter("W", "total_increasing") and not X.is_counter("W", "measurement")
+print("counters and not installed ok")
+
+# ---- no entity id survives: known ones become their role, others <entity>; the HeishaMon address and device out
+r = X.redact({"options": {"room": "sensor.average_indoor_temperature", "heishamon_host": "192.168.1.50",
+                          "heishamon_device": "abc123"},
+              "model_reason": "auto: sensor.panasonic_model reports WH-MDC05J3E5",
+              "log": [{"reason": "set by you: number.z1_target and switch.other_thing"}],
+              "sensor.average_indoor_temperature": 1},
+             {"sensor.average_indoor_temperature": "room", "sensor.panasonic_model": "model", "number.z1_target": "water_target_set"})
+assert r["options"]["room"] == "<room>" and r["options"]["heishamon_host"] == "**redacted**" and r["options"]["heishamon_device"] == "**redacted**"
+assert r["model_reason"] == "auto: <model> reports WH-MDC05J3E5"
+assert r["log"][0]["reason"] == "set by you: <water_target_set> and <entity>" and "<room>" in r
+import json as _json, re as _re
+assert not _re.search(r"\b(sensor|number|switch)\.[a-z0-9_]+", _json.dumps(r))
+print("redaction ok")
+
+# ---- state changes and the plan as columns
+sc = X.states_compact([(t0 + 10, "on"), (t0 + 70, "31"), (t0 + 100, "off")], t0)
+assert sc == [[10.0, "on"], [70.0, 31.0], [100.0, "off"]]
+pc = X.plan_columns([{"ts": 1.0, "price": 0.21234567, "mode": "normal", "x": [1]}, {"ts": 2.0, "price": 0.3, "mode": "off"}])
+assert pc == {"mode": ["normal", "off"], "price": [0.21235, 0.3], "ts": [1.0, 2.0]} and X.plan_columns([]) is None
+print("states and plan columns ok")
