@@ -1181,5 +1181,17 @@
  "off: the house runs on its stored heat.": "uit: het huis teert op zijn opgeslagen warmte.",
  "The walls and floors are warmer than the upper limit: the house gives that heat off first.": "De muren en vloeren zijn warmer dan de bovengrens: die warmte geeft het huis eerst af.",
  "Below the lower limit: the house needs heat to get back into its band.": "Onder de ondergrens: het huis heeft warmte nodig om terug in zijn band te komen.",
- "Heat pump outdoor sensor (raw HeishaMon)": "Buitensensor warmtepomp (ruwe HeishaMon)"
+ "Heat pump outdoor sensor (raw HeishaMon)": "Buitensensor warmtepomp (ruwe HeishaMon)",
+ "(drag the file here)": "(sleep het bestand hierheen)",
+ "Attached:": "Bijgevoegd:",
+ "Collecting the last 7 days…": "De laatste 7 dagen verzamelen…",
+ "Collects the last 7 days and saves them as one file on this device": "Verzamelt de laatste 7 dagen en bewaart ze als één bestand op dit apparaat",
+ "Diagnostics for an issue": "Diagnose voor een issue",
+ "Download diagnostics for an issue": "Diagnose voor een issue downloaden",
+ "One file with the last 7 days for a Bug report: the 5-minute history of the sensors HeishaOpt reads, every water target and other value it sent (or would have sent, in shadow) with the second and the reason, its starts and pauses, and the diagnostics. GitHub takes no file through a link, so you attach it yourself; nothing is sent anywhere else. No location, no HeishaMon address, no entity names. GitHub issues are public: the room temperature and the energy use show when people are home, so look at the file first if that matters to you.": "Eén bestand met de laatste 7 dagen voor een Bug report: de 5-minutengeschiedenis van de sensoren die HeishaOpt leest, elk watertemperatuurdoel en elke andere waarde die hij stuurde (of in schaduwmodus zou sturen) met de seconde en de reden, zijn starts en pauzes, en de diagnose. GitHub neemt geen bestand mee via een link, dus je voegt het zelf toe; er wordt niets ergens anders heen gestuurd. Geen locatie, geen HeishaMon-adres, geen entiteitsnamen. GitHub-issues zijn openbaar: de kamertemperatuur en het energieverbruik laten zien wanneer er iemand thuis is, dus bekijk het bestand eerst als dat voor jou uitmaakt.",
+ "Open a Bug report": "Bug report openen",
+ "Open a Bug report and drag the file into Diagnostics and log.": "Open een Bug report en sleep het bestand naar Diagnostics and log.",
+ "Opens a Bug report with the version, Model, mode and health filled in; attach the downloaded file there": "Opent een Bug report met versie, model, modus en gezondheid ingevuld; voeg daar het gedownloade bestand toe",
+ "Saved:": "Bewaard:",
+ "The diagnostics could not be collected:": "De diagnose kon niet worden verzameld:"
 }

@@ -530,6 +530,8 @@ class LiveControl(Part):
         if live != self._was_live:
             self.controller = Controller()           # a clean start when going live (or back)
             self._was_live = live
+            self.coord.write_log.add(now, "steering", "on: steering the heat pump" if live else
+                                     f"shadow: {self.coord.frequency_report.steering_support().get('state') or 'not steering'}")
         src, hass, s = self.coord.sources, self.hass, self.settings
         items = tuple(k for k, key, sw in (("target", SRC_TARGET_SET, "control_target"), ("alt", SRC_ALT, "control_alt"))
                       if src.get(key) and s[sw])
@@ -566,6 +568,7 @@ class LiveControl(Part):
         cs = ControlSettings(t_low=s["target_low"], flow_max=s["flow_max"], fallback_target=s["fallback_target"], items=items,
                              user_pump=getattr(self.coord.pump, "pump_base", None))
         cmds = self.controller.decide(now, want, cur, cs, dry=not live)
+        self._journal()
         if cmds:
             self.control_last = [{"ts": now, "item": i, "value": v, "sent": live} for i, v in cmds]
         if not live:
@@ -870,6 +873,17 @@ class LiveControl(Part):
         return {"start": hhmm(m.get("start_ts")), "dir": m.get("dir"), "from_hz": m.get("hz_start"),
                 "to_hz": m.get("hz_end"), "wanted_hz": m.get("want"), "seconds": m.get("secs"),
                 "push_k": m.get("levels"), "overshoot_hz": m.get("overshoot")}
+
+    def _journal(self) -> None:
+        """The controller's new entries into the 7-day write log, a water target with the steering's reason."""
+        j = self.controller.journal
+        if not j:
+            return
+        for e in j:
+            reason = self.coord.steer.target_reason if e["item"] == "target" else None
+            self.coord.write_log.add(e["ts"], e["item"], e["action"], e["value"], e["dry_run"], reason)
+        j.clear()
+        self.coord.write_log_save()
 
     def _schedule_pulse(self, now: float, at: float | None) -> None:
         """Recompute the target when a step-down pulse or its pause ends (not only on a new reading)."""

@@ -126,6 +126,10 @@ def _register_ws(hass) -> None:
         handlers = []
     for handler in handlers:
         websocket_api.async_register_command(hass, handler)
+    try:                                       # Diagnostics for an issue (ha/diagnostics_export.py)
+        websocket_api.async_register_command(hass, _make_diag_ws())
+    except ImportError:
+        pass
     data["ws"] = True
 
 
@@ -458,3 +462,33 @@ def _make_set_ws() -> list:
             await ws_set(hass, connection, msg)
         out.append(handler)
     return out
+
+
+# Diagnostics for an issue (ha/diagnostics_export.py): admin only; the file's content, packed and downloaded by the panel
+WS_DIAG = f"{DOMAIN}/diagnostics_export"
+
+
+async def ws_diag(hass, connection, msg) -> None:
+    from .diagnostics_export import async_build
+    entry = _entry(hass)
+    if entry is None:
+        connection.send_error(msg["id"], "not_loaded", f"{NAME} is not loaded")
+        return
+    try:
+        connection.send_result(msg["id"], await async_build(hass, entry))
+    except Exception as err:  # noqa: BLE001 - said in the panel
+        _LOGGER.warning("Diagnostics for an issue failed: %s", err)
+        connection.send_error(msg["id"], "failed", str(err))
+
+
+def _make_diag_ws():
+    import voluptuous as vol
+    from homeassistant.components import websocket_api
+    admin = getattr(websocket_api, "require_admin", lambda f: f)
+
+    @websocket_api.websocket_command({vol.Required("type"): WS_DIAG})
+    @admin
+    @websocket_api.async_response
+    async def handler(hass, connection, msg):
+        await ws_diag(hass, connection, msg)
+    return handler
