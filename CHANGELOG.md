@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2026.12.0b23] - 2026-12-20
+
+Diagnostics for an issue: one button in the panel (Contribute) saves the last 7 days, including every value HeishaOpt sent, to attach to a Bug report. Fewer writes while the check clock is unknown (after a reload, or hours at one speed), no false 2-hour pause for HeishaOpt's own earlier value, and the Glycol share only with glycol.
+
 ### Added
 
 - **Diagnostics for an issue** (panel, Contribute): one button saves the last 7 days as one file (`.json.gz`) to attach to a Bug report: the 5-minute history of the sensors HeishaOpt reads (counters such as kWh meters and operating hours as their change per 5 minutes), the state changes of the sources without one (defrost, three-way valve, the water target on the heat pump, the switches), the prices HeishaOpt logged, the current plan, every water target and other value it sent (or would have sent, in shadow) with the second and the steering's reason, its starts, stops and pauses, and the diagnostics. It then opens a prefilled Bug report (version, Model, mode, health). GitHub takes no file through a link, so you attach it yourself; nothing is sent anywhere else. No location, no HeishaMon address, no entity names (each replaced by its role, such as `<room>`). The values sent are now kept for 7 days (in their own store file, through a restart), where the panel kept only the last 30 until the next reload.
