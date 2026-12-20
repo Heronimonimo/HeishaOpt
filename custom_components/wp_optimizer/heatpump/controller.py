@@ -100,6 +100,7 @@ HP_SWITCH_SETTLE_S = CFG["control"]["hp_switch_settle_s"]   # s after our on/off
 @dataclass
 class Controller:
     log: deque = field(default_factory=lambda: deque(maxlen=30))
+    journal: list = field(default_factory=list)     # the same entries, drained into the 7-day write log (history/write_log.py)
     sent: dict = field(default_factory=dict)        # item -> (ts, value) of our last command
     paused: dict = field(default_factory=dict)      # item -> until ts
     _fallback_done: bool = False
@@ -109,7 +110,9 @@ class Controller:
     heartbeats: int = 0
 
     def _note(self, now: float, item: str, what: str, value=None, dry: bool = False) -> None:
-        self.log.appendleft({"ts": now, "item": item, "action": what, "value": value, "dry_run": dry})
+        e = {"ts": now, "item": item, "action": what, "value": value, "dry_run": dry}
+        self.log.appendleft(e)
+        self.journal.append(e)
 
     def _override(self, now: float, item: str, value, cs: ControlSettings, dry: bool) -> bool:
         """After our command's echo window, a value on the heat pump that differs from what we sent:

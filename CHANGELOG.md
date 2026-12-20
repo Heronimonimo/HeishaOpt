@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Added
+
+- **Diagnostics for an issue** (panel, Contribute): one button saves the last 7 days as one file (`.json.gz`) to attach to a Bug report: the 5-minute history of the sensors HeishaOpt reads, every water target and other value it sent (or would have sent, in shadow) with the second and the steering's reason, its starts, stops and pauses, and the diagnostics. It then opens a prefilled Bug report (version, Model, mode, health). GitHub takes no file through a link, so you attach it yourself; nothing is sent anywhere else. No location, no HeishaMon address, no entity names. The values sent are now kept for 7 days (in their own store file, through a restart), where the panel kept only the last 30 until the next reload.
+
 ### Fixed
 
 - **Panel, Glycol share:** the setting showed also with *Heating liquid* on water, where it does nothing. It now shows only with glycol (chosen, or *auto* with HeishaMon reporting glycol).

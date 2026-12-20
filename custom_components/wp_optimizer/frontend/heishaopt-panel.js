@@ -1786,6 +1786,50 @@ function freqStatus(s) {
     if (s.error) return T('Could not read the history: ') + s.error;
     return T('Not enough history yet: ') + (s.hours || 0) + ' of ' + s.min_hours + T(' whole running hours. Come back after a few cold days.');
   }
+  // Diagnostics for an issue (ha/diagnostics_export.py): the last 7 days in one file the user attaches to a Bug report
+  // by hand (GitHub takes no file through a new-issue link; nothing is sent anywhere else)
+  async function packJson(obj) {
+    const text = JSON.stringify(obj);
+    if (typeof CompressionStream === 'function') {
+      try {
+        const blob = await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
+        return { blob: new Blob([blob], { type: 'application/gzip' }), ext: '.json.gz' };
+      } catch (e) { /* a browser without gzip: the plain file */ }
+    }
+    return { blob: new Blob([text], { type: 'application/json' }), ext: '.json' };
+  }
+  function diagCard(p, card) {
+    const status = h('div', { class: 'note', style: 'margin-top:6px' });
+    const issue = h('a', { class: 'chipbtn hide', target: '_blank', rel: 'noopener', title: 'Opens a Bug report with the version, Model, mode and health filled in; attach the downloaded file there' }, 'Open a Bug report');
+    const btn = h('a', { class: 'chipbtn', href: '#', title: 'Collects the last 7 days and saves them as one file on this device' }, 'Download diagnostics for an issue');
+    btn.addEventListener('click', async (ev) => {
+      ev.preventDefault();
+      if (btn.getAttribute('aria-busy') === 'true') return;
+      btn.setAttribute('aria-busy', 'true');
+      status.textContent = T('Collecting the last 7 days…');
+      try {
+        const d = await p._hass.callWS({ type: 'wp_optimizer/diagnostics_export' });
+        const { blob, ext } = await packJson(d);
+        const name = 'heishaopt-diagnostics-' + new Date().toISOString().slice(0, 10) + ext;
+        const url = URL.createObjectURL(blob), a = h('a', { href: url, download: name, style: 'display:none' });
+        p.shadowRoot.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        const g = d.diagnostics || {}, q = new URLSearchParams({ template: 'bug_report.yml' });
+        if (g.version) q.set('version', g.version);
+        if (g.model) q.set('model', g.model);
+        if (['shadow', 'on', 'off'].includes(g.mode)) q.set('mode', g.mode);
+        if (g.health && g.health.state) q.set('health', g.health.state);
+        q.set('diagnostics', T('Attached: ') + name + T(' (drag the file here)'));
+        issue.href = REPO + '/issues/new?' + q.toString();
+        issue.classList.remove('hide');
+        status.textContent = T('Saved: ') + name + ' (' + Math.max(1, Math.round(blob.size / 1024)) + ' kB). ' + T('Open a Bug report and drag the file into Diagnostics and log.');
+      } catch (e) {
+        status.textContent = T('The diagnostics could not be collected: ') + ((e && (e.message || e.code)) || e);
+      } finally { btn.removeAttribute('aria-busy'); }
+    });
+    return card('Diagnostics for an issue', 'One file with the last 7 days for a Bug report: the 5-minute history of the sensors HeishaOpt reads, every water target and other value it sent (or would have sent, in shadow) with the second and the reason, its starts and pauses, and the diagnostics. GitHub takes no file through a link, so you attach it yourself; nothing is sent anywhere else. No location, no HeishaMon address, no entity names. GitHub issues are public: the room temperature and the energy use show when people are home, so look at the file first if that matters to you.',
+      btn, issue, status);
+  }
   function buildContribute(p) {
     const pg = p.$pages.contribute, link = (href, label, title) => h('a', { class: 'chipbtn', href, target: '_blank', rel: 'noopener', title: title || '' }, label);
     const card = (title, text, ...btns) => h('div', { class: 'card' }, h('h3', {}, title), typeof text === 'function' ? p.text(text, 'note') : h('div', { class: 'note', html: md(text) }), h('div', { class: 'chips', style: 'margin-top:8px' }, ...btns));
@@ -1816,7 +1860,8 @@ function freqStatus(s) {
       card('A Model that is not supported yet', 'The list of HeishaMon Models and what is known about each. A Model gets supported once its unit map can be built from public data and its frequency limits are known: share your frequency data above and ask for it.',
         link(DOCS + 'supported-models/', 'Supported Models'), link(REPO + '/issues/new?template=frequency_report.yml', 'Ask for my Model')),
       card('Report a problem', T('Something wrong or unclear? First look at *Troubleshooting*. Then open an issue (the *Bug report* form) with what you saw, the HeishaOpt version (') + (p.ws.version || '?') + T('), the state of sensor.wpo_health and, if you can, the diagnostics (Settings → Devices & services → HeishaOpt → ⋮ → Download diagnostics).'),
-        link(REPO + '/issues/new/choose', 'Open an issue'), link(REPO + '/issues', 'Known issues'), link(DOCS + 'troubleshooting/', 'Troubleshooting'))));
+        link(REPO + '/issues/new/choose', 'Open an issue'), link(REPO + '/issues', 'Known issues'), link(DOCS + 'troubleshooting/', 'Troubleshooting')),
+      diagCard(p, card)));
   }
   const TARIFF_ROWS = [{ key: 'tariff', dom: 'select', name: 'Tariff (dynamic: a price sensor; fixed; two-rate)', tip: 'Dynamic: a price sensor (Sources and sensors). Fixed: one price. Two-rate: a normal and an off-peak price with its hours.' },
     { key: 'tariff_price', dom: 'number', name: 'Price (fixed; two-rate: normal / peak)', when: (p) => p.tariffKind() !== 'dynamic' },

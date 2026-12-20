@@ -47,6 +47,7 @@ from .models.alt_offset import AltOffset
 from .history.measured_history import FlowZero, HeatCounters, WaterCal, correct_history_rows
 from .history import heat_meter
 from .history.liquid import Liquid
+from .history.write_log import SAVE_S as WRITE_LOG_SAVE_S, WriteLog
 from .heatpump.heat_curve_live import HeatCurveLive
 from .heatpump.heishamon_link import HeishaMonLink
 from .history.weather_history import WeatherHistory
@@ -228,6 +229,8 @@ class WpoCoordinator:
         self._store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.defrost")
         self._entry_id = entry.entry_id
         self._plan_store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.plan")      # the last plan, for a restart
+        self._wlog_store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.write_log")  # 7 days of writes (diagnostics)
+        self.write_log = WriteLog()
         self.pump._pump_init()
         self.rules = RulesCheck(hass, self.settings, self.defrost_guard.guard_rules, self.defrost_guard.heishamon_host)   # HeishaMon's rules: read-only check
         self.defrost_guard._guard_init()                           # the alternative-sensor boost's defrost guard (heatpump/defrost_guard.py)
@@ -387,6 +390,14 @@ class WpoCoordinator:
         self.defrost_guard.guard_start()                           # the defrost guard: after the start (boost on) and daily
         self.hass.async_create_task(self.unit_map.async_load_unit_mapfile())   # the cached map, else downloaded once
 
+    def _write_log_stored(self) -> list:
+        self.write_log.prune(_time.time())
+        return self.write_log.to_list()
+
+    def write_log_save(self) -> None:
+        """The write log into its store, at most every WRITE_LOG_SAVE_S (and when HeishaOpt stops)."""
+        self._wlog_store.async_delay_save(self._write_log_stored, WRITE_LOG_SAVE_S)
+
     @callback
     def stop(self) -> None:
         for u in self._unsubs:
@@ -400,6 +411,8 @@ class WpoCoordinator:
         if self.live._aim_timer:
             self.live._aim_timer()
             self.live._aim_timer = None
+        self.write_log.add(_time.time(), "stop", "HeishaOpt stopped (a reload, Reconfigure or Home Assistant stopping)")
+        self.hass.async_create_task(self._wlog_store.async_save(self._write_log_stored()))
 
     async def _first(self, _now=None) -> None:
         if self.planner.plan is None or self.planner.plan_restored:
@@ -528,6 +541,11 @@ class WpoCoordinator:
     async def async_load(self) -> None:
         await self._remove_old_files()
         await self._restore_plan()
+        try:
+            self.write_log.load(await self._wlog_store.async_load(), _time.time())
+        except Exception as err:  # noqa: BLE001 - only the diagnostics' history of writes is lost
+            _LOGGER.warning("The write log could not be loaded: %s", err)
+        self.write_log.add(_time.time(), "start", "HeishaOpt started (a start, reload or Reconfigure)")
         try:
             self.wx_hist.load(await self._wx_store.async_load())
         except Exception as err:  # noqa: BLE001 - rebuilt from Open-Meteo's past days

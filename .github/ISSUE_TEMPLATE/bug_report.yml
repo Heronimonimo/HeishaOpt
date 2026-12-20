@@ -56,5 +56,6 @@ body:
     attributes:
       label: Diagnostics and log
       description: |
-        If you can: attach the diagnostics (Settings → Devices & services → HeishaOpt → ⋮ → Download diagnostics; your
-        HeishaMon address is left out) and the log lines of custom_components.wp_optimizer.
+        If you can: drag in the file from the panel's Contribute → *Download diagnostics for an issue* (the last 7 days,
+        best for the steering or the plan), or the diagnostics (Settings → Devices & services → HeishaOpt → ⋮ →
+        Download diagnostics; your HeishaMon address is left out), and the log lines of custom_components.wp_optimizer.
