@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Fixed
+
+- **Panel, Glycol share:** the setting showed also with *Heating liquid* on water, where it does nothing. It now shows only with glycol (chosen, or *auto* with HeishaMon reporting glycol).
+
 ## [2026.12.0b22] - 2026-12-20
 
 Fewer writes at minimum load (#29), and panel fixes: no more jump to the top, *Emitters* instead of radiators, an over-full heat store shown as such, the alternative outdoor sensor tile only with the sensor in use.

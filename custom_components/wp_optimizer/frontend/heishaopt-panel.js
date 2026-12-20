@@ -1727,10 +1727,12 @@
     return el;
   }
   const LIQUID_KINDS = { auto: 'Auto (HeishaMon)', water: 'Water', glycol: 'Glycol' };   // the Heating liquid select's labels
+  // the Glycol share only with glycol: chosen, or auto with HeishaMon reporting glycol (with water it does nothing)
+  const glycolOn = (p) => { const k = p.setting('heating_liquid', 'select'); return k === 'glycol' || ((k == null || k === 'auto') && (p.ws.liquid || {}).kind === 'glycol'); };
   const OPTIONS_ROWS_2 = [{ section: 'Fitting' }, { key: 'fit_days', dom: 'number', name: 'Fit window: the last … heating days', tip: 'The House and Water loop model fits use the last this many heating days.' }, { key: 'fit_auto_apply', dom: 'switch', name: 'Apply a fit automatically', tip: 'Use a new fit at once. Off: press *Use the learned values* (What it learned).' },
     { key: 'correct_water_temps', dom: 'switch', name: 'Correct the water temperatures for the sensors\' offset (models)', tip: 'The heat pump\'s water sensors read a little off. On: HeishaOpt corrects them in its models (the heat, the COP) and in the panel. The heat pump and the steering keep the heat pump\'s own readings.' },
     { key: 'heating_liquid', dom: 'select', name: 'Heating liquid', tip: 'Water or glycol in the heating loop. Glycol carries less heat per litre than water, so HeishaOpt corrects the heat it calculates from the flow and the temperature difference (the House model, the COP, the planned flow temperatures). **auto**: from HeishaMon (TOP107 Liquid type).' },
-    { key: 'glycol_pct', dom: 'number', name: 'Glycol share', tip: 'Propylene glycol in the heating liquid, % by volume (your installer knows it; 30 % is common). Used only when the liquid is glycol: 30 % carries about 5 % less heat per litre than water.' }];
+    { key: 'glycol_pct', when: glycolOn, dom: 'number', name: 'Glycol share', tip: 'Propylene glycol in the heating liquid, % by volume (your installer knows it; 30 % is common). Used only when the liquid is glycol: 30 % carries about 5 % less heat per litre than water.' }];
   const LEARNED = [['House model', [['heat_loss', 'Heat loss', 'kW/K'], ['heat_loss_wind', 'Extra heat loss per km/h wind', 'kW/K/(km/h)'], ['thermal_mass', 'Thermal mass (room air and furnishings)', 'kWh/K'],
     ['mass_coupling', 'Building-mass coupling', 'kW/K'], ['internal_heat_gain', 'Internal heat gain', 'kW'], ['sun_heat_gain', 'Sun heat gain', 'kW/(W/m²)'], ['sun_heat_gain_slow', 'Delayed sun heat gain (3 h)', 'kW/(W/m²)'],
     ['internal_heat_gain_c1', 'Internal heat gains, daily profile (24 h cos)', 'kW'], ['internal_heat_gain_s1', '… (24 h sin)', 'kW'], ['internal_heat_gain_c2', '… (12 h cos)', 'kW'], ['internal_heat_gain_s2', '… (12 h sin)', 'kW']], 'fit_status'],

@@ -84,7 +84,7 @@ and with a dynamic tariff the price sensor.
   carries less heat per litre per degree than water, so with glycol HeishaOpt corrects the heat it calculates from the
   flow and the temperature difference: the House model, the COP, the unit map's correction and the planned flow
   temperatures. Settings → Advanced: *Heating liquid* (auto, water or glycol, for a unit without TOP107) and *Glycol
-  share* (propylene glycol, % by volume, 30 % by default: about 5 % less heat per litre). The house heat HeishaOpt
+  share* (propylene glycol, % by volume, 30 % by default: about 5 % less heat per litre; shown only with glycol). The house heat HeishaOpt
   recorded before is brought to the same factor in the fits. HeishaMon's own heat figure (TOP15) is left as the unit
   gives it.
 - **Shown in Energy flows only (optional, found automatically):** HeishaMon's *External heater state* (TOP61),
