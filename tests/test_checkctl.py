@@ -462,3 +462,32 @@ for name, hz, out, steps, rc, rm in (("up, unit stays at 20", 20, 32.0, lambda t
     print(f"no step, {name}: {counts} target changes in 30 min")
     assert max(counts) <= 3, counts
 print("search without a step ok")
+
+# #47 (20 Dec, an L 9 kW): an aim chosen at one outlet is pulled back when the outlet runs away before its check:
+# +3.0 K at 35.0 was +3.75 K at 34.25 (the fast route: 65 Hz and a lost clock); −4 K stopped the compressor
+c = CK.CheckClock(); c.t0 = c.confirmed = 0.0
+chk = c.next_check(110.0)
+c.aim = c.moving = CK.Aim(38, 7.0, chk - 14, chk, "up")
+s_ = CK.control(c, chk - 5, 20.5, 31.4, 34.25, 35, 20, 55, lo=34.25, hi=35.0)
+assert s_.value == 37 and c.aim.target == 37 and "pulled back" in s_.reason and c.known(chk), s_
+s_ = CK.control(c, chk - 4, 20.5, 31.4, 35.0, 35, 20, 55, lo=35.0, hi=35.0)
+assert s_.value == 37                                              # not back out to 38: the aim keeps its new target
+c = CK.CheckClock(); c.t0 = c.confirmed = 0.0
+c.aim = CK.Aim(32, -7.0, chk - 14, chk, "down")
+s_ = CK.control(c, chk - 5, 38.8, 31.4, 36.0, 35, 20, 55, lo=35.5, hi=36.5)
+assert s_.value == 33 and "rose fast" in s_.reason, s_
+# a falling outlet in closed loop: no fast route, the clock kept
+class FallingFast(Panasonic):
+    def step(self, now, dt):
+        if now >= self.next_chk and self.target - self.outlet_read() >= CK.FAST_GAP:
+            self.fast_routes += 1                   # seen at the check: the fast route
+        super().step(now, dt)
+        if 200 <= now < 260:
+            self.outlet -= 0.04 * dt                # 2.4 K/min for a minute (the L at 15:46)
+for seed in (31, 32, 33, 34, 35, 36):
+    hp = FallingFast(20, 35.0, 35, phase=13.0 + seed, seed=seed)
+    log, ch, clk, mg = run(hp, lambda t: (normal(5.0), 32.0), 900)
+    print(f"outlet falling 2.4 K/min while rising 20→32 Hz (seed {seed}): fast routes {hp.fast_routes}, max gap {mg:+.2f}, "
+          f"{ch} target changes, stopped {hp.stopped}")
+    assert hp.fast_routes == 0 and not hp.stopped and mg < 4.0
+print("runaway outlet ok")

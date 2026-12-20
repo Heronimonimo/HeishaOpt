@@ -348,6 +348,11 @@ check_control:
   keep_up_margin: 0.25           # K: a kept up-aim stays this far below fast_gap at the lowest outlet of the last minute
   max_up: 3.0                    # K: strongest aimed gap up (stays below fast_gap if the outlet reads 0.5 K lower)
   max_down: 3.0                  # K: strongest aimed gap down
+  runaway_down_k: 3.5            # K: any target is pulled back as soon as the outlet runs away from it: never more than this
+                                 # below the highest outlet of the last minute, and up never FAST_GAP − keep_up_margin
+                                 # above the lowest (#47, 20 Dec, an L 9 kW: the outlet fell 0.75 K in 23 s, +3.0 K at the
+                                 # choice was +3.75 K at the check: a 65 Hz fast route, the clock forgotten, then a search
+                                 # with a write every 20-30 s; going down, −4 K stopped the compressor within 2 minutes)
   dead_up: 1.0                   # K: dead band: no change at a gap up to this ...
   dead_down: 1.25                # K: ... and down to minus this
   forget_s: 10800.0              # s (3 h): a clock not confirmed for this long is no longer trusted
