@@ -303,6 +303,15 @@
         }
       }));
     }
+    async weather(t0, t1) {                           // the past hours of Open-Meteo (HeishaOpt's weather history)
+      t1 = Math.min(t1, nowS()); if (t1 <= t0) return;
+      for (const [a, b] of this._missing(this.h, '#wx', t0, t1)) {
+        let r = null;
+        try { r = await this.hass.callWS({ type: 'wp_optimizer/weather_past', start: a, end: b }); } catch (e) { r = null; }
+        if (r) this._merge(this.h, '#wx', a, b, (r.rows || []).map((x) => [num(x[0]), x]).filter((x) => x[0] != null));
+      }
+    }
+    wx(i) { return this.hist('#wx').map((p) => [p[0], num(p[1][i])]); }
     hist(eid, attrs = false) { const c = this.h.get(attrs ? eid + '#a' : eid); return c ? c.pts : []; }
     stat(eid, period = 'hour') { const c = this.s.get(eid + '|' + period); return c ? c.pts : []; }
     async tail() {                                     // new readings since the last fetch, for every cached entity
@@ -382,6 +391,11 @@
   // the plan's water target is the one it would send: for the raw reading (+ water_offset_k), like the two above
   S('tgt_p', { label: 'Water target (for the raw reading)', unit: '°C', q: 'target', kind: 'p', dash: [2, 3], src: { plan: (r) => r.water_target } });
   // weather
+  // the past hours: Open-Meteo's, as HeishaOpt stored them (no weather sensors of its own since 16 Dec 2026); wx: the
+  // column of the weather_past rows [ts, wind, sun, humidity]
+  S('sun_m', { label: 'Sun', unit: 'W/m²', q: 'sun', area: 0.15, src: { wx: 2 } });
+  S('wind_m', { label: 'Wind', unit: 'km/h', q: 'wind', src: { wx: 1 } });
+  S('rh_m', { label: 'Humidity', unit: '%', q: 'rh', src: { wx: 3 } });
   S('sun_p', { label: 'Sun (forecast)', unit: 'W/m²', q: 'sun', kind: 'p', area: 0.25, src: { plan: (r) => r.irr } });
   S('wind_p', { label: 'Wind (forecast)', unit: 'km/h', q: 'wind', kind: 'p', linear: true, src: { plan: (r) => r.wind } });
   S('rh_p', { label: 'Humidity (forecast)', unit: '%', q: 'rh', kind: 'p', linear: true, src: { plan: (r) => r.rh } });
@@ -428,7 +442,7 @@
     ['Compressor', [['hz', 'Frequency', ['hz_m', 'hz_p']], ['hzctl', 'Frequency control', ['hz_want', 'hz_est']], ['hzlim', 'Frequency limits', ['hz_cap', 'hz_max_p', 'hz_max_off_p', 'hz_plim_p']], ['cop', 'COP', ['cop_m', 'cop_p']]]],
     ['Prices & cost', [['price', 'Price', ['price_m', 'price_p', 'price_fc']], ['cost', 'Cost per hour', ['cost_m', 'cost_p']]]],
     ['Pump', [['pump', 'Pump flow', ['pump_m', 'pump_p']]]],
-    ['Weather', [['sun', 'Sun', ['sun_p']], ['wind', 'Wind', ['wind_p']], ['rh', 'Humidity', ['rh_p']]]],
+    ['Weather', [['sun', 'Sun', ['sun_m', 'sun_p']], ['wind', 'Wind', ['wind_m', 'wind_p']], ['rh', 'Humidity', ['rh_m', 'rh_p']]]],
     ['Hybrid', [['hybrid', 'Heat pump and {src} (plan)', ['hyb_hp_p', 'hyb_b_p']]]],
   ];
   const QMAP = {}; for (const [, qs] of QUANT) for (const [id, label, ser] of qs) QMAP[id] = { id, label, ser, unit: SERIES[ser[0]].unit };
@@ -441,9 +455,9 @@
     room: { title: 'Room temperature (°C)', h: 230, series: ['hmax', 'cmax', 'cmin', 'hmin', 'room_m', 'room_p', 'room_est'],
       bands: [['hmax', 'cmax', PAL.hard, 0.18], ['cmax', 'cmin', PAL.comfort, 0.16], ['cmin', 'hmin', PAL.hard, 0.18]] },
     outdoor: { title: 'Outdoor temperature (°C)', h: 170, series: ['out_m', 'out_p', 'out_st_p', 'out_hp'], shade: true },
-    sun: { title: 'Sun (W/m²)', h: 130, series: ['sun_p'] },
-    wind: { title: 'Wind (km/h)', h: 130, series: ['wind_p'] },
-    rh: { title: 'Humidity (%)', h: 130, series: ['rh_p'] },
+    sun: { title: 'Sun (W/m²)', h: 130, series: ['sun_m', 'sun_p'] },
+    wind: { title: 'Wind (km/h)', h: 130, series: ['wind_m', 'wind_p'] },
+    rh: { title: 'Humidity (%)', h: 130, series: ['rh_m', 'rh_p'] },
     price: { title: 'Electricity price, all-in (€/kWh)', h: 190, series: ['price_m', 'price_p', 'price_fc'], shade: true, priceBands: true },
     cost: { title: 'Cost (€ per hour)', h: 160, series: ['cost_m', 'cost_p'] },
     heat: { title: 'Heat (kW)', h: 200, series: ['heat_m', 'hw_m', 'other_1', 'other_2', 'other_3', 'other_m', 'heat_p', 'heat_low_p', 'other_p', 'heat_max_p', 'heat_cap_l', 'heat_plim_p'], marks: ['starts', 'events'] },
@@ -884,7 +898,7 @@
     }
     seriesAvailable(d) {
       if (d.when && !d.when(this)) return false;
-      const s = d.src; if (s.plan || s.derived) return true;
+      const s = d.src; if (s.plan || s.derived || s.wx != null) return true;
       const e = this.resolve(s.hist || s.ahist); return !!(e && this.st(e)) || !!(s.alt && this.st(this.resolve(s.alt)));
     }
     moreInfo(eid) { if (eid) this.dispatchEvent(new CustomEvent('hass-more-info', { detail: { entityId: eid }, bubbles: true, composed: true })); }
@@ -1077,6 +1091,7 @@
       if (tier === 'hist') tasks.push(this.store.history([...ids], g0, Math.min(g1, n)));
       else tasks.push(this.store.stats([...ids], g0, Math.min(g1, n), tier), this.store.history([...ids], n - 2 * H, n));
       if (span <= 10 * D) tasks.push(this.store.history([...ahist], g0, Math.min(g1, n), true));
+      if (charts.some((c) => c.defs().some((d) => d.src.wx != null))) tasks.push(this.store.weather(g0, Math.min(g1, n)));
       await Promise.all(tasks);
       if (tier !== 'hist') {                          // entities without statistics (settings, text states): their history
         const no = [...ids].filter((e) => this.store.noStats.has(e)); if (no.length) await this.store.history(no, Math.max(g0, n - 10 * D), Math.min(g1, n));
@@ -1124,6 +1139,7 @@
               const t0f = fut.length ? fut[0][0] : n, pts = past.filter((p) => p[0] < t0f).concat(fut);
               v = resample(pts, grid, step, s.plan ? planEnd + (s.atEnd ? dt : 0) : n);
             } else if (s.plan) v = resample(planPts(s.plan, s.atEnd), grid, step, planEnd + (s.atEnd ? dt : 0));
+            else if (s.wx != null) v = resample(self.store.wx(s.wx), grid, step, n, H);
             else if (s.price && self.tariffKind() !== 'dynamic') v = grid.map((t) => t < n ? self.tariffPrice(Math.min(t + step / 2, n - 1)) : null);
             else if (s.hist) {
               let hp = histPts(self.resolve(s.hist), d);
@@ -1596,7 +1612,7 @@
   function buildWeather(p) {
     const pg = p.$pages.weather;
     const om = '[Open-Meteo.com](https://open-meteo.com) (CC BY 4.0), the only weather source';
-    const fc = T('Grey: measured. Blue: the forecast, from ') + om + '.', fco = T('The forecast the plan uses, from ') + om + T(' (no weather sensors of your own).');
+    const fc = T('Grey: measured. Blue: the forecast, from ') + om + '.', fco = T('Grey: the past hours, blue: the forecast the plan uses, both from ') + om + T(' (no weather sensors of your own).');
     const w = h('div', { class: 'grid2' }, p.chartCard('outdoor', { note: fc + T(' The air at the outdoor unit (Open-Meteo + the learned local shift for sun and wind), measured and forecast alike; Open-Meteo\'s own forecast and the heat pump\'s own outdoor sensor (raw HeishaMon: about 5 K low with the alternative sensor on) are in the legend, off until clicked.') }),
       p.chartCard('sun', { note: fco }), p.chartCard('wind', { note: fco }), p.chartCard('rh', { note: fco }));
     pg.append(h('div', { class: 'card' }, h('h2', {}, 'Weather'), w));

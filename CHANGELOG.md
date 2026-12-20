@@ -8,6 +8,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Fixed
 
+- **The sun, wind and humidity graphs show the past hours again** (Weather tab and Explore): since the inputs became Open-Meteo only (2026.12.0b1, when the weather sensors went) they showed the forecast alone. The past hours now come from the Open-Meteo history HeishaOpt already keeps (grey), the forecast stays blue.
 - **The panel no longer jumps up while scrolling in Safari** ([#35](https://github.com/Heronimonimo/HeishaOpt/issues/35)): on iOS (also in the Home Assistant app) the view kept jumping back, on Settings to *Comfort*, every few seconds. Safari keeps no scroll position when the content changes, as Chrome does, and the panel updates its values every few seconds. A jump up that no touch, wheel or key caused, just after such an update, is now put back.
 
 ### Added

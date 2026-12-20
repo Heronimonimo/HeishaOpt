@@ -347,6 +347,11 @@
           if (!R[msg.action]) throw new Error(msg.action + ' is not a HeishaMon action');
           return R[msg.action];
         }
+        if (msg.type === 'wp_optimizer/weather_past') {                 // the stored Open-Meteo hours (ha/panel.py weather_past)
+          const rows = [], b = Math.min(msg.end, now());
+          for (let t = Math.ceil(msg.start / H) * H; t <= b; t += H) rows.push([t, +wind(t).toFixed(1), Math.round(irr(t)), Math.round(rh(t))]);
+          return { rows };
+        }
         if (msg.type === 'history/history_during_period') {
           const a = Date.parse(msg.start_time) / 1000, b = Math.min(Date.parse(msg.end_time) / 1000, now()), r = {}, step = b - a > 3 * D ? 300 : 60;
           for (const id of msg.entity_ids) {

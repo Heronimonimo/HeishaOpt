@@ -352,7 +352,10 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   const hpo = lab('outdoor', 'Heat pump outdoor sensor (raw HeishaMon, lower with the alt. sensor on)');
   const omf = lab('outdoor', 'Outdoor (forecast, Open-Meteo)');
   check(hpo && !hpo.show && omf && !omf.show && !lab('outdoor', 'Outdoor (station, raw)'), 'outdoor graph: Open-Meteo\'s own forecast and the heat pump sensor in the legend, off; no station');
-  check(['sun', 'wind', 'rh'].every((id) => ser(id).every((x) => x.label == null || /forecast/.test(x.label))), 'sun, wind and humidity graphs: Open-Meteo\'s forecast only (no weather sensors)');
+  // the past hours from HeishaOpt's Open-Meteo history (wp_optimizer/weather_past), the forecast after now (20 Dec 2026)
+  const wxl = { sun: 'Sun', wind: 'Wind', rh: 'Humidity' };
+  check(Object.entries(wxl).every(([id, l]) => lab(id, l) && lab(id, l + ' (forecast)') && ser(id).length === 2), 'sun, wind and humidity graphs: the past hours (Open-Meteo history) and the forecast');
+  check(Object.entries(wxl).every(([id, l]) => { const c = p.charts.get(id), i = c.defs().findIndex((d) => d.id === id + '_m'); return i >= 0 && c.u.data[i + 1].some((v) => v != null); }), 'sun, wind and humidity graphs: the past hours have values');
   // the synthetic room (measured and plan) stays within the hard limits drawn with it
   const rc = p.charts.get('room'), rIdx = (id) => rc.u.series.indexOf(sid('room', id)), rd = rc.u.data;
   const outside = []; for (const id of ['room_m', 'room_p']) { const k = rIdx(id); if (k < 1) { outside.push(id + ' missing'); continue; }
