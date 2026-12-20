@@ -103,6 +103,15 @@ async def _coord2():
     assert c.live.heater_outdoor_want == 0.0                            # steering off: yours back
     hass.states.set("number.heater_out", 0.0); c.live._heater_outdoor_update()
     assert c.live.heater_outdoor_want is None and c.live.heater_outdoor_user is None
+    # #48: a setting within 1 K of the highest already never blocks: no write; the entity's own maximum caps it
+    c.set_setting("control_heater", True)
+    hass.states.set("number.heater_out", 19.0); c.live._heater_outdoor_update()
+    assert c.live.heater_outdoor_want is None and c.live.heater_outdoor_user is None
+    hass.states.set("number.heater_out", 5.0, {"max": 15, "min": -15}); c.live._heater_outdoor_update()
+    assert c.live.heater_outdoor_want == 15.0 and c.live.heater_outdoor_user == 5.0
+    hass.states.set("number.heater_out", 15.0, {"max": 15}); c.live._heater_outdoor_update()
+    assert c.live.heater_outdoor_want is None
+    c.set_setting("control_heater", False)
     T.src.clear(); T.src.update(saved)
     print("backup heater start helpers ok")
 
@@ -138,3 +147,18 @@ assert ctl._override(1000.0, "pump", 96.0, cs, False) is False and "pump" not in
 assert ctl._override(1000.0 + C.STARTUP_SETTLE_S - 1, "pump", 96.0, cs, False) is False
 assert ctl._override(1000.0 + C.STARTUP_SETTLE_S + 1, "pump", 96.0, cs, False) is True
 print("no false override just after a restart ok")
+
+
+# #48: a Heater on outdoor temp the heat pump does not take is sent give_up_n times, then once a day
+ctl = C.Controller()
+cs = C.ControlSettings(t_low=20, flow_max=40, fallback_target=35, items=("heater_outdoor",))
+sends = []
+for t in range(0, 3 * 3600, 60):
+    if ctl.decide(t, C.Want(heater_outdoor=20.0), C.Now(heater_outdoor=19.0), cs, False):
+        sends.append(t)
+assert len(sends) == cs.give_up_n and sends[1] - sends[0] >= cs.echo_s, sends
+assert "next try" in ctl.log[0]["action"]
+assert ctl.decide(sends[-1] + cs.give_up_s + 60, C.Want(heater_outdoor=20.0), C.Now(heater_outdoor=19.0), cs, False)
+assert not ctl.decide(sends[-1] + cs.give_up_s + 120, C.Want(heater_outdoor=20.0), C.Now(heater_outdoor=20.0), cs, False)
+assert "heater_outdoor" not in ctl.tries                                   # taken: the count starts over
+print("heater outdoor give-up ok")

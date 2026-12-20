@@ -230,6 +230,8 @@ control:
   hp_no_plan_grace_s: 900.0      # s: a heat pump stopped in an off step is switched on for a missing plan only after
                                  # this long without one (after a restart the first plan takes 3-5 minutes)
   echo_s: 300.0                  # s: HeishaMon reports a sent value back within this time
+  give_up_n: 3                   # the same setting sent this many times without the heat pump taking it ...
+  give_up_s: 86400.0             # s: ... is tried again only after this long (#48: Heater on outdoor temp)
   own_recent_s: 900.0            # s: the heat pump showing a value we sent this recently is ours (landed late, or our
                                  # last write lost): sent again, not "changed by someone else"
   heartbeat_s: 7200.0            # s: mode on with a valid plan: the water target changes at least this often (±1 K inside
@@ -346,6 +348,11 @@ check_control:
   keep_up_margin: 0.25           # K: a kept up-aim stays this far below fast_gap at the lowest outlet of the last minute
   max_up: 3.0                    # K: strongest aimed gap up (stays below fast_gap if the outlet reads 0.5 K lower)
   max_down: 3.0                  # K: strongest aimed gap down
+  runaway_down_k: 3.5            # K: any target is pulled back as soon as the outlet runs away from it: never more than this
+                                 # below the highest outlet of the last minute, and up never FAST_GAP − keep_up_margin
+                                 # above the lowest (#47, 20 Dec, an L 9 kW: the outlet fell 0.75 K in 23 s, +3.0 K at the
+                                 # choice was +3.75 K at the check: a 65 Hz fast route, the clock forgotten, then a search
+                                 # with a write every 20-30 s; going down, −4 K stopped the compressor within 2 minutes)
   dead_up: 1.0                   # K: dead band: no change at a gap up to this ...
   dead_down: 1.25                # K: ... and down to minus this
   forget_s: 10800.0              # s (3 h): a clock not confirmed for this long is no longer trusted
@@ -703,6 +710,8 @@ backup_heater:
   boost_k: 6.0                   # K: water target above the outlet while the heater is wanted but not running ...
   verify_s: 2700                 # s: ... still not running after this long: reported (its delay / start delta)
   outdoor_free_c: 20             # °C: Heater on outdoor temp while steered (its highest: the outdoor rule never blocks)
+  outdoor_free_tol_k: 1.0        # K: a setting this close below that (or the entity's own maximum) already never blocks:
+                                 # no write (#48: a unit that keeps showing 19 got 20 resent every 5 minutes)
 
 errors:                         # heat-pump errors (heatpump/errors.py: HeishaMon TOP44)
   show_h: 24                    # h: a new error shows this long at the top of the panel and as a repair issue

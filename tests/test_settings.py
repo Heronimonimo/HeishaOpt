@@ -1238,6 +1238,9 @@ SNAPSHOT["const.EXPERT"] = sorted(SNAPSHOT["const.EXPERT"] + ["glycol_pct", "hea
 next(n for n in _nums if n["key"] == "target_temp")["step"] = 0.1
 # 20 Dec 2026: a value we sent ourselves within own_recent_s is not "changed by someone else"
 SNAPSHOT["controller.ControlSettings()"]["own_recent_s"] = 900.0
+# 20 Dec 2026 (#48): a setting the heat pump does not take is tried give_up_n times, then once per give_up_s
+SNAPSHOT["controller.ControlSettings()"]["give_up_n"] = 3
+SNAPSHOT["controller.ControlSettings()"]["give_up_s"] = 86400.0
 diffs = [d for k in SNAPSHOT for d in same(SNAPSHOT[k], now[k], k)]
 assert not diffs, "\n".join(diffs)
 

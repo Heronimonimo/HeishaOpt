@@ -39,6 +39,12 @@ assert w3.update("F12", 1000) and w3.showing(1001)["code"] == "F12"
 # the same code coming back after "No error" is new again
 assert not w3.update("No error", 2000) and w3.update("F12", 3000) and len([h for h in w3.history if h["code"] == "F12"]) == 2
 assert len(E.ErrorWatch().to_dict()["history"]) == 0
+# #45: the banner goes as soon as HeishaMon reports "No error" again, within the 24 h; the history keeps it as cleared
+w4 = E.ErrorWatch(); w4.update("No error", 0)
+assert w4.update("H67", 100) and w4.showing(200)["code"] == "H67"
+assert not w4.update("No error", 300) and w4.showing(301) is None and w4.history[-1]["cleared"] == 300
+w5 = E.ErrorWatch(); w5.load(w4.to_dict())
+assert w5.update("H67", 400) and w5.showing(401)["code"] == "H67"      # after a clear the same code is new again, also after a restart
 
 # the coordinator's part: the sensor's state and attributes, the repair issue
 import test_coordinator_smoke as T
@@ -55,4 +61,8 @@ assert any(i[1] == "heat_pump_error" and i[2]["translation_placeholders"]["code"
 c.errors.issue(2000 + 25 * H)
 assert ("wp_optimizer", "heat_pump_error") in ir.DELETED and c.errors.state(2000 + 25 * H) == "ok"
 assert c._stored()["errors"]["history"][-1]["code"] == "H62"
+hass.states.set("sensor.hp_error", "H67")
+assert c.errors.read(3000) and c.errors.state(3001) == "H67"
+hass.states.set("sensor.hp_error", "No error")
+assert not c.errors.read(3100) and c.errors.state(3101) == "ok" and c.errors.attrs(3101)["history"][0]["cleared"]
 print("heat pump error tests ok")

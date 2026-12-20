@@ -58,6 +58,8 @@ class ControlSettings:
     alt_min_dwell_s: float = _C["alt_min_dwell_s"]
     override_pause_s: float = _C["override_pause_s"]
     echo_s: float = _C["echo_s"]   # HeishaMon reports a sent value back within this time
+    give_up_n: int = int(_C["give_up_n"])   # the same setting sent this often without being taken ...
+    give_up_s: float = _C["give_up_s"]      # ... is tried again only after this long
     own_recent_s: float = _C["own_recent_s"]   # a value we sent this recently is ours, not someone else's
     fallback_target: float | None = float(setting_default("fallback_target"))
     pump_min_s: float = CFG["pump"]["min_change_s"]
@@ -107,6 +109,7 @@ class Controller:
     sent: dict = field(default_factory=dict)        # item -> (ts, value) of our last command
     recent: dict = field(default_factory=dict)      # item -> [(ts, value), ...] of our commands of the last own_recent_s
     paused: dict = field(default_factory=dict)      # item -> until ts
+    tries: dict = field(default_factory=dict)       # item -> (value, sends) of a setting not yet taken by the heat pump
     _fallback_done: bool = False
     _first_check: float | None = None               # the first override check since the start
     _target_seen: tuple | None = None               # (value, since): the heat pump's target and when it last changed
@@ -265,12 +268,21 @@ class Controller:
                     out.append(("heater", want.heater_free))
                     self._note(now, "heater", "backup heater free" if want.heater_free else "backup heater blocked",
                                want.heater_free, dry)
-        if "heater_outdoor" in cs.items and want.heater_outdoor is not None and cur.heater_outdoor is not None \
-                and abs(want.heater_outdoor - cur.heater_outdoor) > 0.01:
-            last = self.sent.get("heater_outdoor")
-            if last is None or last[1] != want.heater_outdoor or now - last[0] >= cs.echo_s:
-                out.append(("heater_outdoor", want.heater_outdoor))
-                self._note(now, "heater_outdoor", "Heater on outdoor temp", want.heater_outdoor, dry)
+        if "heater_outdoor" in cs.items and want.heater_outdoor is not None and cur.heater_outdoor is not None:
+            if abs(want.heater_outdoor - cur.heater_outdoor) <= 0.01:
+                self.tries.pop("heater_outdoor", None)          # taken
+            else:
+                last = self.sent.get("heater_outdoor")
+                v, n = self.tries.get("heater_outdoor", (None, 0))
+                n = n if v == want.heater_outdoor else 0
+                wait = cs.give_up_s if n >= cs.give_up_n else cs.echo_s   # #48: not resent every 5 minutes for ever
+                if last is None or last[1] != want.heater_outdoor or now - last[0] >= wait:
+                    n = 0 if n >= cs.give_up_n else n                       # the next day's try starts a new round
+                    out.append(("heater_outdoor", want.heater_outdoor))
+                    self.tries["heater_outdoor"] = (want.heater_outdoor, n + 1)
+                    self._note(now, "heater_outdoor", "Heater on outdoor temp" + (
+                        f" (try {n + 1}: not taken by the heat pump, the next try in {cs.give_up_s / 3600:.0f} h)"
+                        if n + 1 >= cs.give_up_n else ""), want.heater_outdoor, dry)
         # ---- the Tank target and Force DHW (Plan hot water; what and when: heatpump/tank_control.TankSteer)
         if "tank" in cs.items and want.tank_target is not None:
             if not dry:

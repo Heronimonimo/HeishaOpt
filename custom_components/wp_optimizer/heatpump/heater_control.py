@@ -26,6 +26,7 @@ DEFAULT_KW = _H["default_kw"]           # kW when neither the setting nor the mo
 BOOST_K = _H["boost_k"]                 # K: the water target above the outlet while the heater is wanted but off ...
 VERIFY_S = _H["verify_s"]               # s: ... and after this long still off: reported (check its delay / start delta)
 OUTDOOR_FREE_C = _H["outdoor_free_c"]   # °C: Heater on outdoor temp while steered (the heat pump's rule never blocks)
+OUTDOOR_FREE_TOL_K = _H["outdoor_free_tol_k"]   # K: this close below it already never blocks: no write
 
 
 class HeaterDecider:

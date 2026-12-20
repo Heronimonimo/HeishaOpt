@@ -55,6 +55,7 @@ DEEP_KEEP_S = _C["deep_keep_s"]            # s: to the minimum, a down-aim deepe
 KEEP_UP_MARGIN = _C["keep_up_margin"]      # K: a kept up-aim stays this far below FAST_GAP (at the lowest outlet)
 MAX_UP = _C["max_up"]                      # K: strongest aimed gap up (stays below FAST_GAP if the outlet reads 0.5 K lower)
 MAX_DOWN = _C["max_down"]                  # K: strongest aimed gap down
+RUNAWAY_DOWN_K = _C["runaway_down_k"]      # K: never more than this below the highest outlet (the outlet ran away)
 DEAD_UP, DEAD_DOWN = _C["dead_up"], _C["dead_down"]   # K: dead band −DEAD_DOWN .. +DEAD_UP: no change
 FORGET_S = _C["forget_s"]                  # a clock not confirmed for this long is no longer trusted
 REVERSE_S = _C["reverse_s"]                # after a step, a move the other way ...
@@ -420,6 +421,29 @@ def control(clock: CheckClock, now: float, x: float, want: float, outlet: float,
             t_low: float, t_high: float, cap: float | None = None, floor: float | None = None,
             up_band: float = UP_BAND, down_band: float = DOWN_BAND, label: str = "",
             lo: float | None = None, hi: float | None = None, sent: float | None = None) -> Step:
+    """The target now (_control), pulled back when the outlet ran away from it (#47): up, never FAST_GAP −
+    KEEP_UP_MARGIN or more above the lowest outlet of the last minute (the fast route: a jump of the frequency and a
+    lost clock); down, never more than RUNAWAY_DOWN_K below the highest (the compressor stops). An aim chosen at one
+    outlet is otherwise kept until after its check, and a fast-falling or -rising outlet can carry it past both."""
+    st = _control(clock, now, x, want, outlet, hold, t_low, t_high, cap, floor, up_band, down_band, label, lo, hi, sent)
+    lo_ = outlet if lo is None else min(lo, outlet)
+    hi_ = outlet if hi is None else max(hi, outlet)
+    top = max(t_low, math.ceil(lo_ + FAST_GAP - KEEP_UP_MARGIN) - 1)
+    bottom = min(t_high, math.ceil(hi_ - RUNAWAY_DOWN_K))
+    v = min(max(st.value, bottom), top) if bottom <= top else st.value
+    if v == st.value:
+        return st
+    for a in (clock.aim, clock.moving):
+        if a is not None and a.target == st.value:
+            a.target = v
+    why = "the outlet fell fast" if v < st.value else "the outlet rose fast"
+    return Step(v, st.kind, f"{st.reason}; pulled back to {v - outlet:+.2f} K ({why})", abs(v - outlet))
+
+
+def _control(clock: CheckClock, now: float, x: float, want: float, outlet: float, hold: int,
+             t_low: float, t_high: float, cap: float | None = None, floor: float | None = None,
+             up_band: float = UP_BAND, down_band: float = DOWN_BAND, label: str = "",
+             lo: float | None = None, hi: float | None = None, sent: float | None = None) -> Step:
     """The target now. x: estimated frequency; want: wanted frequency (already within cap/floor);
     hold: the target inside the dead band for between checks and when there; floor: lowest
     frequency (a move down to it may overshoot: the heat pump stops at its minimum); lo/hi: the
