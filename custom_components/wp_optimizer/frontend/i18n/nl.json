@@ -1215,5 +1215,7 @@
  "clouds": "bewolking",
  "Open-Meteo's weather of the hour: clouds, rain or snow, fog and the snow lying on the roof and the ground, drawn over the house. Drawn only: the plan uses the temperature, wind, sun and humidity.": "Het weer van het uur volgens Open-Meteo: wolken, regen of sneeuw, mist en de sneeuw die op het dak en de grond ligt, getekend boven het huis. Alleen getekend: het plan gebruikt de temperatuur, wind, zon en luchtvochtigheid.",
  "snow on the ground": "sneeuw op de grond",
- "Clouds, rain, snow, fog and frost of the hour over the house (Open-Meteo)": "Wolken, regen, sneeuw, mist en ijs van het uur boven het huis (Open-Meteo)"
+ "Clouds, rain, snow, fog and frost of the hour over the house (Open-Meteo)": "Wolken, regen, sneeuw, mist en ijs van het uur boven het huis (Open-Meteo)",
+ ". Home Assistant keeps no statistics for these sensors, so HeishaOpt cannot learn from them. See Settings → Repairs for the fix.": ". Home Assistant houdt voor deze sensoren geen statistieken bij, dus HeishaOpt kan er niet van leren. Zie Instellingen → Reparaties voor de oplossing.",
+ "**⚠ No history for: **": "**⚠ Geen geschiedenis voor: **"
 }

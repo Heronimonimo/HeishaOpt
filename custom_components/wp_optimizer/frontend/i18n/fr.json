@@ -1215,5 +1215,7 @@
  "clouds": "nuages",
  "Open-Meteo's weather of the hour: clouds, rain or snow, fog and the snow lying on the roof and the ground, drawn over the house. Drawn only: the plan uses the temperature, wind, sun and humidity.": "La météo de l'heure selon Open-Meteo : nuages, pluie ou neige, brouillard et la neige au sol et sur le toit, dessinés au-dessus de la maison. Dessin seulement : le plan utilise la température, le vent, le soleil et l'humidité.",
  "snow on the ground": "neige au sol",
- "Clouds, rain, snow, fog and frost of the hour over the house (Open-Meteo)": "Nuages, pluie, neige, brouillard et givre de l'heure au-dessus de la maison (Open-Meteo)"
+ "Clouds, rain, snow, fog and frost of the hour over the house (Open-Meteo)": "Nuages, pluie, neige, brouillard et givre de l'heure au-dessus de la maison (Open-Meteo)",
+ ". Home Assistant keeps no statistics for these sensors, so HeishaOpt cannot learn from them. See Settings → Repairs for the fix.": ". Home Assistant ne conserve pas de statistiques pour ces capteurs, donc HeishaOpt ne peut pas en apprendre. Voir Paramètres → Réparations pour la solution.",
+ "**⚠ No history for: **": "**⚠ Pas d'historique pour : **"
 }
