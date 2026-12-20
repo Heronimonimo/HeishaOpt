@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2026.12.0b22] - 2026-12-20
+
+Fewer writes at minimum load (#29), and panel fixes: no more jump to the top, *Emitters* instead of radiators, an over-full heat store shown as such, the alternative outdoor sensor tile only with the sensor in use.
+
 ### Fixed
 
 - **Fewer writes at minimum load** (#29): when the heat pump's own minimum frequency is above the model's (it varies with the conditions), HeishaOpt aimed lower at every check, wrote the target out and back each minute and raised the *many writes* warning (63 an hour at night on a 5H). Two aims without a step now take the frequency it holds as its minimum for half an hour: in the simulation ~50 writes an hour became ~3. On the way down to the minimum it holds one target that may stay between checks (the *edge hold*) instead of a deeper one written in and out around every check, and the minimum-load hold stays over a wider range: ~13 % fewer writes in the descent, about a minute slower to the minimum.
