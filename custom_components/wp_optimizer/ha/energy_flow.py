@@ -6,7 +6,10 @@ fitted House model (models/energy_balance.py), sent with panel_data as `energy_f
   electricity, the compressor, the room), the weather from the local weather history (Open-Meteo, as the fit uses);
 * plan hours: the plan's steps (heat, electricity, weather, room, building mass) in whole hours;
 * now: the live values (the radiators' heat from the water node, the room estimate, the building mass, the weather of
-  the plan's first step).
+  the plan's first step);
+* every hour and now: `sky`, Open-Meteo's weather code, rain, snowfall, cloud cover, visibility and snow depth of
+  that hour, for the
+  drawing only (plan/forecast.py sky_at; None when not known).
 The house flows are model estimates (the fitted House model on measured or planned inputs); before the first applied
 fit there are none (`fitted` false): the panel then draws the heat pump side only."""
 from __future__ import annotations
@@ -29,6 +32,11 @@ _CACHE = "wp_optimizer_energy_flow"   # hass.data: the measured hours, fetched o
 def _iso(ts: float) -> str:
     from datetime import datetime, timezone
     return datetime.fromtimestamp(ts, timezone.utc).isoformat()
+
+
+def _ts(iso: str) -> float:
+    from datetime import datetime
+    return datetime.fromisoformat(iso).timestamp()
 
 
 def fitted(coord) -> bool:
@@ -265,7 +273,13 @@ async def async_energy_flow(hass, entry, ents: dict | None = None, now: float | 
     steps = [s for s in (plan.steps if plan else []) if s["ts"] + 900 > now]
     room0 = getattr(coord.room_filter, "value", None)
     fut = plan_frames(p, steps, room0, getattr(coord.planner, "_irr_slow", None), is_fitted)
+    frames, nf = past + fut, now_frame(coord, p, is_fitted, now)
+    sky_at = getattr(getattr(coord, "forecast", None), "sky_at", None)
+    if callable(sky_at):
+        for f in frames:
+            f["sky"] = sky_at(_ts(f["ts"]))
+        nf["sky"] = sky_at(now)
     return {"fitted": is_fitted, "meter": bool(getattr(coord, "meter_on", False)),
             "hybrid": bool(st.get("hybrid")), "hybrid_source": st.get("hybrid_source"),
             "mass_kwh_k": rnd(p.thermal_mass, "parameter"),
-            "frames": past + fut, "now": now_frame(coord, p, is_fitted, now)}
+            "frames": frames, "now": nf}

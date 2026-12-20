@@ -1,4 +1,5 @@
-"""Open-Meteo parsing: radiation placed mid-hour, humidity at the hour, current values, empty input."""
+"""Open-Meteo parsing: radiation placed mid-hour, humidity at the hour, current values, empty input; the weather per hour
+for the panel's drawing (parse_sky)."""
 import importlib, os, sys, types
 pkg = types.ModuleType("wpo"); pkg.__path__ = [os.path.join(os.path.dirname(__file__), "..", "custom_components", "wp_optimizer")]
 sys.modules["wpo"] = pkg
@@ -19,3 +20,14 @@ assert "relative_humidity_2m" in openmeteo.query(52.1, 5.2)["hourly"]
 q = openmeteo.query(52.1234, 5.1789)
 assert q["latitude"] == 52.1 and q["longitude"] == 5.2
 print("ok")
+
+# the weather for the drawing: rain, snow and the code of the hour before the stamp, clouds and visibility at the stamp
+sky = openmeteo.parse_sky({"hourly": {"time": [3600, 7200], "weather_code": [61, 71], "precipitation": [1.2, 0.4],
+                                      "snowfall": [0.0, 0.7], "cloud_cover": [100, 90], "visibility": [8000, 900],
+                                      "snow_depth": [0.0, 0.03]}})
+assert sky[0] == {"code": 61, "rain": 1.2, "snow": 0.0}, sky
+assert sky[3600] == {"cloud": 100, "vis": 8000, "depth": 0.0, "code": 71, "rain": 0.4, "snow": 0.7}, sky
+assert sky[7200] == {"cloud": 90, "vis": 900, "depth": 0.03}, sky
+assert openmeteo.parse_sky({}) == {} and openmeteo.parse_sky({"hourly": {"time": [3600]}}) == {}
+assert "weather_code" in openmeteo.query(52.1, 5.2)["hourly"] and "snow_depth" in openmeteo.query(52.1, 5.2)["hourly"]
+print("sky ok")
