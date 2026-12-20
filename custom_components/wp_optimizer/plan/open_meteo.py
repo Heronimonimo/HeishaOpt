@@ -1,11 +1,11 @@
 """Hourly forecast from Open-Meteo (free, no key): temperature, wind, solar radiation and relative humidity; and for the
-panel's drawing only (parse_sky) the weather code, rain, snowfall, cloud cover and visibility."""
+panel's drawing only (parse_sky) the weather code, rain, snowfall, cloud cover, visibility and snow depth."""
 from __future__ import annotations
 
 from ..config import CFG
 
 URL = "https://api.open-meteo.com/v1/forecast"
-SKY_FIELDS = "weather_code,precipitation,snowfall,cloud_cover,visibility"   # the panel's weather drawing (issue #32)
+SKY_FIELDS = "weather_code,precipitation,snowfall,cloud_cover,visibility,snow_depth"   # the panel's weather drawing (issue #32)
 _F = CFG["forecast"]
 
 
@@ -40,9 +40,9 @@ def parse(data: dict) -> tuple[list, tuple]:
 
 
 def parse_sky(data: dict) -> dict[int, dict]:
-    """Open-Meteo JSON → {hour start (unix s): {"code", "rain", "snow", "cloud", "vis"}} for the panel's weather drawing:
-    the WMO weather code, precipitation (mm) and snowfall (cm) of the hour (Open-Meteo stamps them at the hour's end),
-    cloud cover (%) and visibility (m) at its start. Not used by the plan."""
+    """Open-Meteo JSON → {hour start (unix s): {"code", "rain", "snow", "cloud", "vis", "depth"}} for the panel's weather
+    drawing: the WMO weather code, precipitation (mm) and snowfall (cm) of the hour (Open-Meteo stamps them at the hour's
+    end), cloud cover (%), visibility (m) and the snow lying on the ground (m) at its start. Not used by the plan."""
     h = (data or {}).get("hourly") or {}
     ts = h.get("time") or []
     col = lambda k, i: (h.get(k) or [])[i] if i < len(h.get(k) or []) else None
@@ -50,7 +50,7 @@ def parse_sky(data: dict) -> dict[int, dict]:
     for i, t in enumerate(ts):
         t = int(t)
         a = out.setdefault(t, {})
-        a["cloud"], a["vis"] = col("cloud_cover", i), col("visibility", i)
+        a["cloud"], a["vis"], a["depth"] = col("cloud_cover", i), col("visibility", i), col("snow_depth", i)
         b = out.setdefault(t - 3600, {})
         b["code"], b["rain"], b["snow"] = col("weather_code", i), col("precipitation", i), col("snowfall", i)
     return {t: v for t, v in out.items() if any(x is not None for x in v.values())}

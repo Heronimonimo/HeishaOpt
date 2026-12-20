@@ -23,10 +23,11 @@ print("ok")
 
 # the weather for the drawing: rain, snow and the code of the hour before the stamp, clouds and visibility at the stamp
 sky = openmeteo.parse_sky({"hourly": {"time": [3600, 7200], "weather_code": [61, 71], "precipitation": [1.2, 0.4],
-                                      "snowfall": [0.0, 0.7], "cloud_cover": [100, 90], "visibility": [8000, 900]}})
+                                      "snowfall": [0.0, 0.7], "cloud_cover": [100, 90], "visibility": [8000, 900],
+                                      "snow_depth": [0.0, 0.03]}})
 assert sky[0] == {"code": 61, "rain": 1.2, "snow": 0.0}, sky
-assert sky[3600] == {"cloud": 100, "vis": 8000, "code": 71, "rain": 0.4, "snow": 0.7}, sky
-assert sky[7200] == {"cloud": 90, "vis": 900}, sky
+assert sky[3600] == {"cloud": 100, "vis": 8000, "depth": 0.0, "code": 71, "rain": 0.4, "snow": 0.7}, sky
+assert sky[7200] == {"cloud": 90, "vis": 900, "depth": 0.03}, sky
 assert openmeteo.parse_sky({}) == {} and openmeteo.parse_sky({"hourly": {"time": [3600]}}) == {}
-assert "weather_code" in openmeteo.query(52.1, 5.2)["hourly"] and "visibility" in openmeteo.query(52.1, 5.2)["hourly"]
+assert "weather_code" in openmeteo.query(52.1, 5.2)["hourly"] and "snow_depth" in openmeteo.query(52.1, 5.2)["hourly"]
 print("sky ok")

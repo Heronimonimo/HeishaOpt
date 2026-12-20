@@ -294,7 +294,9 @@
   // the hour index k from −24 (24 h ago) to 23
   const SKY = [[1, 0, 0, 0, 30000], [45, 0, 0, 0, 500], [3, 0, 0, 0, 9000], [53, 0.3, 0, 0, 7000], [63, 3.5, 0, 0, 5000], [95, 7.5, 0, 0, 4000],
     [81, 1.8, 0, 0, 9000], [2, 0, 0, 0, 25000], [0, 0, 0, 0, 40000], [3, 0, 0, 0, 15000], [75, 1.2, 1.6, 0, 1500], [85, 0.5, 0.4, 0, 3000]];
-  const skyOf = (k) => { const [code, rain, snow, , vis] = SKY[((k + 24) >> 2) % SKY.length]; return { code, rain, snow, vis,
+  // snow lying (m): builds up in the snow hours (k 16…23), and the day before still a thin layer melting (k −24…−17)
+  const depthOf = (k) => k >= 16 ? 0.02 + 0.01 * (k - 16) : k < -16 ? 0.04 - 0.005 * (k + 24) : 0;
+  const skyOf = (k) => { const [code, rain, snow, , vis] = SKY[((k + 24) >> 2) % SKY.length]; return { code, rain, snow, vis, depth: depthOf(k),
     cloud: code === 0 ? 5 : code === 1 ? 25 : code === 2 ? 55 : code === 45 ? 100 : code >= 3 ? 95 : 50 }; };
   function energyFlow(now, fitted) {
     const frames = [], h0 = Math.floor(now / H) * H, n = H / DT, iso = (t) => new Date(t * 1000).toISOString();

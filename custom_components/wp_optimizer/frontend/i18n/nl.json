@@ -1204,7 +1204,6 @@
  "Mainly clear": "Overwegend helder",
  "Near 0 °C and wet": "Rond 0 °C en nat",
  "Open-Meteo's weather for that hour.": "Het weer van Open-Meteo voor dat uur.",
- "Open-Meteo's weather of the hour: clouds, rain or snow and fog, drawn over the house. Drawn only: the plan uses the temperature, wind, sun and humidity.": "Het weer van het uur volgens Open-Meteo: wolken, regen of sneeuw en mist, getekend boven het huis. Alleen getekend: het plan gebruikt de temperatuur, wind, zon en luchtvochtigheid.",
  "Overcast": "Bewolkt",
  "Partly cloudy": "Half bewolkt",
  "Rain": "Regen",
@@ -1213,5 +1212,7 @@
  "Snow showers": "Sneeuwbuien",
  "Thunderstorm": "Onweer",
  "Thunderstorm with hail": "Onweer met hagel",
- "clouds": "bewolking"
+ "clouds": "bewolking",
+ "Open-Meteo's weather of the hour: clouds, rain or snow, fog and the snow lying on the roof and the ground, drawn over the house. Drawn only: the plan uses the temperature, wind, sun and humidity.": "Het weer van het uur volgens Open-Meteo: wolken, regen of sneeuw, mist en de sneeuw die op het dak en de grond ligt, getekend boven het huis. Alleen getekend: het plan gebruikt de temperatuur, wind, zon en luchtvochtigheid.",
+ "snow on the ground": "sneeuw op de grond"
 }

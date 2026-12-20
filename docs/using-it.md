@@ -217,8 +217,8 @@ the [live demo](https://heronimonimo.github.io/HeishaOpt/demo/).
   under the roof (a flame for a stove, an element for an electric heater, an airco) with its heat into the room; one
   set to heat only its own room sits in a dashed box without an arrow, as the plan leaves it out. For the hours shown
   they are one arrow, their total.
-- **Weather:** Open-Meteo's weather of the hour over the house: clouds, rain or snow (slanted by the wind) with snow
-  on the roof, fog, a flash in a thunderstorm, and frost on the outdoor unit when the air is near 0 °C and wet, the
+- **Weather:** Open-Meteo's weather of the hour over the house: clouds, rain or snow (slanted by the wind), the snow
+  lying on the roof and the ground (thicker with Open-Meteo's snow depth, so it stays after it stops snowing), fog, a flash in a thunderstorm, and frost on the outdoor unit when the air is near 0 °C and wet, the
   weather that brings defrosts. The sun follows its direction across the sky; below the horizon it is gone and the
   moon shows. The weather is only drawn: the plan uses the temperature, wind, sun and humidity.
 

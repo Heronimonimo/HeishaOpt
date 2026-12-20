@@ -53,7 +53,7 @@ Making the plan: inputs, forecasts, prices, the optimiser and the replan.
 
 - `plan/forecast.py`: Forecasts for the plan: the hourly weather (Open-Meteo, the only weather source since 2026.12) and the day-ahead price forecast.
 - `plan/inputs.py`: Turn HA states (prices, weather forecast, settings) into optimiser steps.
-- `plan/open_meteo.py`: Hourly forecast from Open-Meteo (free, no key): temperature, wind, solar radiation and relative humidity; and for the panel's drawing only (parse_sky) the weather code, rain, snowfall, cloud cover and visibility.
+- `plan/open_meteo.py`: Hourly forecast from Open-Meteo (free, no key): temperature, wind, solar radiation and relative humidity; and for the panel's drawing only (parse_sky) the weather code, rain, snowfall, cloud cover, visibility and snow depth.
 - `plan/optimizer.py`: Heating schedule optimiser: dynamic programming over a room-temperature grid.
 - `plan/price_forecast.py`: Day-ahead price forecast (stroomvoorspeller.nl, NL) to extend the plan past the last known price.
 - `plan/replan.py`: Planning: the replan (forecasts, prices, steps, the optimiser), when it is due, the settings handed to the optimiser and the water target, and the plan step in force.

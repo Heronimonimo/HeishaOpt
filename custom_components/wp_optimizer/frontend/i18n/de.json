@@ -1204,7 +1204,6 @@
  "Mainly clear": "Überwiegend klar",
  "Near 0 °C and wet": "Um 0 °C und nass",
  "Open-Meteo's weather for that hour.": "Das Wetter von Open-Meteo für diese Stunde.",
- "Open-Meteo's weather of the hour: clouds, rain or snow and fog, drawn over the house. Drawn only: the plan uses the temperature, wind, sun and humidity.": "Das Wetter der Stunde laut Open-Meteo: Wolken, Regen oder Schnee und Nebel, über dem Haus gezeichnet. Nur gezeichnet: Der Plan nutzt Temperatur, Wind, Sonne und Luftfeuchte.",
  "Overcast": "Bedeckt",
  "Partly cloudy": "Teilweise bewölkt",
  "Rain": "Regen",
@@ -1213,5 +1212,7 @@
  "Snow showers": "Schneeschauer",
  "Thunderstorm": "Gewitter",
  "Thunderstorm with hail": "Gewitter mit Hagel",
- "clouds": "Bewölkung"
+ "clouds": "Bewölkung",
+ "Open-Meteo's weather of the hour: clouds, rain or snow, fog and the snow lying on the roof and the ground, drawn over the house. Drawn only: the plan uses the temperature, wind, sun and humidity.": "Das Wetter der Stunde laut Open-Meteo: Wolken, Regen oder Schnee, Nebel und der Schnee auf dem Dach und dem Boden, über dem Haus gezeichnet. Nur gezeichnet: Der Plan nutzt Temperatur, Wind, Sonne und Luftfeuchte.",
+ "snow on the ground": "Schnee am Boden"
 }

@@ -2463,7 +2463,7 @@ function freqStatus(s) {
     irr: ['Sun', 'Solar irradiance on a horizontal surface (Open-Meteo).'], fan: ['Fan', 'The outdoor fan\'s speed (raw HeishaMon).'],
     dis: ['Hot gas', 'The refrigerant leaving the compressor towards the condenser (raw HeishaMon).'], hp: ['High pressure', 'The refrigerant pressure on the hot side (raw HeishaMon).'], eva: ['Evaporator outlet', 'The refrigerant leaving the outdoor coil (raw HeishaMon).'],
     rh: ['Humidity', 'The outdoor relative humidity (Open-Meteo). Moist air near 0 °C frosts the outdoor coil faster: more defrosts.'],
-    sky: ['Weather', 'Open-Meteo\'s weather of the hour: clouds, rain or snow and fog, drawn over the house. Drawn only: the plan uses the temperature, wind, sun and humidity.'],
+    sky: ['Weather', 'Open-Meteo\'s weather of the hour: clouds, rain or snow, fog and the snow lying on the roof and the ground, drawn over the house. Drawn only: the plan uses the temperature, wind, sun and humidity.'],
     frost: ['Frost on the outdoor unit', 'Air near 0 °C and wet (rain, snow, fog or humid air): ice builds up on the outdoor coil, so defrosts come. The plan counts them in the heat pump\'s output.'],
     plim: ['Power limit', 'The most electricity the heat pump may use (Power limit now, Power limit for the plan and the power limit schedules).'],
     defrost: ['Defrost', 'The outdoor coil is being defrosted.'],
@@ -2957,11 +2957,12 @@ function freqStatus(s) {
       const wxOf = (f) => {
         const s = f.sky || null; if (!s) return null;
         const code = num(s.code), rain = num(s.rain) || 0, snowf = num(s.snow) || 0, cloud = num(s.cloud), vis = num(s.vis), t = num(f.t_air != null ? f.t_air : f.t_out);
+        const depth = num(s.depth) != null ? num(s.depth) * 100 : null;     // cm of snow lying on the ground (Open-Meteo: m)
         const snowy = snowf > 0.05 || (code != null && ((code >= 71 && code <= 77) || code === 85 || code === 86)) || (rain > 0.05 && t != null && t <= 0.5);
         const wet = rain > 0.05 || snowf > 0.05 || (code != null && code >= 51) || (vis != null && vis < 1000) || num(f.rh) >= 85;
         return { code, rain, snowf, snowy, cloud: cloud == null ? (code >= 3 ? 100 : code === 2 ? 50 : 0) : cloud,
           fog: (vis != null && vis < 1000) || code === 45 || code === 48, storm: code != null && code >= 95,
-          amount: snowy ? Math.max(snowf, rain) : rain, frost: t != null && t > -7 && t < 5 && wet };
+          amount: snowy ? Math.max(snowf, rain) : rain, frost: t != null && t > -7 && t < 5 && wet, depth: depth != null && depth >= 0.5 ? depth : null };
       };
       const WX_TXT = (c) => c == null ? null : c === 0 ? T('Clear') : c === 1 ? T('Mainly clear') : c === 2 ? T('Partly cloudy') : c === 3 ? T('Overcast')
         : c === 45 || c === 48 ? T('Fog') : c === 56 || c === 57 ? T('Freezing drizzle') : c >= 51 && c <= 55 ? T('Drizzle') : c === 66 || c === 67 ? T('Freezing rain')
@@ -2969,7 +2970,7 @@ function freqStatus(s) {
         : c === 95 ? T('Thunderstorm') : c >= 96 ? T('Thunderstorm with hail') : null;
       const wxDraw = (f) => {
         const w = wxOf(f), sa = sunAt(f), wind = num(f.wind) || 0;
-        const key = w ? [w.code, Math.round(w.cloud / 15), Math.round(w.amount * 4), w.snowy, w.fog, w.storm, w.frost, sa.el < -6, Math.round(wind / 10), Math.round(sa.x / 20)].join() : '';
+        const key = w ? [w.code, Math.round(w.cloud / 15), Math.round(w.amount * 4), w.snowy, w.fog, w.storm, w.frost, w.depth == null ? -1 : Math.round(w.depth), sa.el > 0, Math.round(wind / 10), Math.round(sa.x / 20)].join() : '';
         if (key === wxKey) return;
         wxKey = key; wxBack.replaceChildren(); wxFront.replaceChildren(); frostG.replaceChildren();
         if (!w) return;
@@ -2998,7 +2999,14 @@ function freqStatus(s) {
             e.style.animationDuration = (w.snowy ? 4 + rnd() * 3 : 0.7 + rnd() * 0.4).toFixed(2) + 's'; e.style.animationDelay = (-rnd() * 5).toFixed(2) + 's';
             wxBack.append(e);
           }
-          if (w.snowy) wxBack.append(sv('path', { d: 'M' + [U(8, 84), U(220, 9), U(432, 84), U(424, 88), U(220, 16), U(16, 88)].map((q) => q.join(' ')).join(' L') + ' Z', fill: WX_SNOW, opacity: 0.85 }));
+        }
+        // snow lying: on the roof and on the ground, thicker with the depth (Open-Meteo's snow depth); while it snows
+        // without a depth known, a thin layer on the roof
+        if (w.depth != null || (w.snowy && w.amount > 0.05)) {
+          const th2 = w.depth != null ? clamp(2 + w.depth * 0.5, 2, 12) : 2.5;
+          wxFront.append(sv('path', { d: 'M' + [U(4, 87), U(220, 11), U(436, 87), U(436, 87 - th2 * 0.6), U(220, 11 - th2), U(4, 87 - th2 * 0.6)].map((q) => q.join(' ')).join(' L') + ' Z', fill: WX_SNOW, opacity: 0.9 }));
+          if (w.depth != null) { const gh = clamp(2 + w.depth * 0.5, 2, 14), [gx, gy] = U(-12, 332);
+            wxFront.append(sv('rect', { x: gx, y: gy - gh, width: 464, height: gh, rx: Math.min(4, gh / 2), fill: WX_SNOW, opacity: 0.9 })); }
         }
         // fog: three bands across the house, behind it
         if (w.fog) for (let i = 0; i < 3; i++) { const [x, y] = U(-20 + rnd() * 30, 120 + i * 70), b = sv('rect', { x, y, width: 480, height: 22, rx: 11, fill: th.meas, opacity: 0.16, class: 'ef-fog' });
@@ -3014,7 +3022,8 @@ function freqStatus(s) {
       };
       ups.push(wxDraw);
       // the weather's name, on the clouds and the frost: hover or tap
-      lay.labels.append(tipOn(wxFront, 'sky', (f) => { const w = wxOf(f); return { v: w ? (WX_TXT(w.code) || '–') + (w.amount > 0.05 ? ', ' + fxD(w.amount, 1) + (w.snowy ? ' cm/h' : ' mm/h') : '') + ', ' + T('clouds') + ' ' + Math.round(w.cloud) + ' %' : null,
+      lay.labels.append(tipOn(wxFront, 'sky', (f) => { const w = wxOf(f); return { v: w ? (WX_TXT(w.code) || '–') + (w.amount > 0.05 ? ', ' + fxD(w.amount, 1) + (w.snowy ? ' cm/h' : ' mm/h') : '') + ', ' + T('clouds') + ' ' + Math.round(w.cloud) + ' %'
+          + (w.depth != null ? ', ' + T('snow on the ground') + ' ' + fxD(w.depth, 0) + ' cm' : '') : null,
         src: f.kind === 'measured' ? T('Open-Meteo\'s weather for that hour.') : T('Open-Meteo\'s forecast.') }; }));
       P.append(tipOn(frostG, 'frost', (f) => ({ v: wxOf(f) && wxOf(f).frost ? T('Near 0 °C and wet') : null })));
       const R = { x: U(150, 158)[0], y: U(0, 158)[1], w: 124, h: 66 };

@@ -7,7 +7,8 @@ fitted House model (models/energy_balance.py), sent with panel_data as `energy_f
 * plan hours: the plan's steps (heat, electricity, weather, room, building mass) in whole hours;
 * now: the live values (the radiators' heat from the water node, the room estimate, the building mass, the weather of
   the plan's first step);
-* every hour and now: `sky`, Open-Meteo's weather code, rain, snowfall, cloud cover and visibility of that hour, for the
+* every hour and now: `sky`, Open-Meteo's weather code, rain, snowfall, cloud cover, visibility and snow depth of
+  that hour, for the
   drawing only (plan/forecast.py sky_at; None when not known).
 The house flows are model estimates (the fitted House model on measured or planned inputs); before the first applied
 fit there are none (`fitted` false): the panel then draws the heat pump side only."""
