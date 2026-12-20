@@ -2947,8 +2947,11 @@ function freqStatus(s) {
       // over the house, drifting with the wind; rain or snow falling onto the roof, slanted by the wind; fog; snow on the roof; a
       // flash in a thunderstorm; the moon at night; frost on the outdoor coil when the air is near 0 °C and wet (the weather of
       // defrosts). Drawn only; the plan does not use it. Without the hour's weather (older hours) nothing is drawn.
-      const wxBack = sv('g', { class: 'ef-wx' }), wxFront = sv('g', { class: 'ef-wx' }), frostG = sv('g', { class: 'ef-wx ef-frost' });
-      svg.insertBefore(wxBack, svg.firstChild); P.append(wxFront);
+      const wxBack = sv('g', { class: 'ef-wx' }), wxFront = sv('g', { class: 'ef-wx' }), frostG = sv('g', { class: 'ef-wx ef-frost' }), wxSun = sv('g', { class: 'ef-wx' });
+      // the layers: wxBack under everything; wxFront (snow on the roof and ground, lightning) and the frost under the value
+      // pills (lay.bands) and the labels, so every value stays readable in any weather; only the cloud in front of the sun
+      // (wxSun) is over the parts, as the sun glyph is one
+      svg.insertBefore(wxBack, svg.firstChild); lay.bands.prepend(wxFront, frostG); P.append(wxSun);
       let wxKey = null;
       const WX_SNOW = '#b9cddd', WX_RAIN = PAL.plan2, WX_ICE = PAL.plan2;
       const cloudG = (x, y, s, col, op) => sv('g', { transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s.toFixed(2)})`, opacity: op },
@@ -2972,7 +2975,7 @@ function freqStatus(s) {
         const w = wxOf(f), sa = sunAt(f), wind = num(f.wind) || 0;
         const key = w ? [w.code, Math.round(w.cloud / 15), Math.round(w.amount * 4), w.snowy, w.fog, w.storm, w.frost, w.depth == null ? -1 : Math.round(w.depth), (num(f.t_air != null ? f.t_air : f.t_out) ?? 9) <= 0, sa.el > 0, Math.round(wind / 10), Math.round(sa.x / 20)].join() : '';
         if (key === wxKey) return;
-        wxKey = key; wxBack.replaceChildren(); wxFront.replaceChildren(); frostG.replaceChildren();
+        wxKey = key; wxBack.replaceChildren(); wxFront.replaceChildren(); frostG.replaceChildren(); wxSun.replaceChildren();
         if (!w) return;
         let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
         const dark = w.cloud > 85 || w.amount > 1, cCol = dark ? th.meas : th.measLight;   // one solid shape per cloud, see-through as a whole
@@ -2985,7 +2988,7 @@ function freqStatus(s) {
           wxBack.append(g);
         }
         if (w.cloud >= 60 && sa.el > 0) { const g = sv('g', { class: 'ef-drift' }, cloudG(sa.x + 4, sa.y + 7, 0.62, cCol, 0.8));
-          g.style.animationDuration = '16s'; wxFront.append(g); }
+          g.style.animationDuration = '16s'; wxSun.append(g); }
         // rain or snow, from the clouds onto the roof
         if (w.amount > 0.05) {
           const k = Math.round(clamp(6 + w.amount * (w.snowy ? 16 : 7), 6, 44)), slant = clamp(wind / 60, 0, 1.4) * 60;
@@ -3050,10 +3053,11 @@ function freqStatus(s) {
       };
       ups.push(wxDraw);
       // the weather's name, on the clouds and the frost: hover or tap
-      lay.labels.append(tipOn(wxFront, 'sky', (f) => { const w = wxOf(f); return { v: w ? (WX_TXT(w.code) || '–') + (w.amount > 0.05 ? ', ' + fxD(w.amount, 1) + (w.snowy ? ' cm/h' : ' mm/h') : '') + ', ' + T('clouds') + ' ' + Math.round(w.cloud) + ' %'
+      // over the parts but under every label, so the values (sun, wind, store …) stay readable in any weather
+      tipOn(wxFront, 'sky', (f) => { const w = wxOf(f); return { v: w ? (WX_TXT(w.code) || '–') + (w.amount > 0.05 ? ', ' + fxD(w.amount, 1) + (w.snowy ? ' cm/h' : ' mm/h') : '') + ', ' + T('clouds') + ' ' + Math.round(w.cloud) + ' %'
           + (w.depth != null ? ', ' + T('snow on the ground') + ' ' + fxD(w.depth, 0) + ' cm' : '') : null,
-        src: f.kind === 'measured' ? T('Open-Meteo\'s weather for that hour.') : T('Open-Meteo\'s forecast.') }; }));
-      P.append(tipOn(frostG, 'frost', (f) => ({ v: wxOf(f) && wxOf(f).frost ? T('Near 0 °C and wet') : null })));
+        src: f.kind === 'measured' ? T('Open-Meteo\'s weather for that hour.') : T('Open-Meteo\'s forecast.') }; });
+      tipOn(frostG, 'frost', (f) => ({ v: wxOf(f) && wxOf(f).frost ? T('Near 0 °C and wet') : null }));
       const R = { x: U(150, 158)[0], y: U(0, 158)[1], w: 124, h: 66 };
       const hb = (k) => (f) => f.house ? f.house[k] : null;
       if (fitted) {
