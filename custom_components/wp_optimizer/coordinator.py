@@ -83,6 +83,9 @@ PLAN_SAVE_S = _TIME["plan_save_s"]          # a new plan is stored within this m
 REPLAN_DELAY_S = _TIME["replan_delay_s"]    # a changed setting replans after this
 STORE_SAVE_S = _TIME["store_save_s"]        # store write delay at each tick
 HISTORY_SAVE_S = _TIME["history_save_s"]    # the store (heat counters) is written at most this often
+# the steering's learned state (check clock, moves, frequency model) handed from a stopping coordinator to the next one of
+# the same entry: a reload or Reconfigure starts with it even when the store on disk is a few minutes old
+_HANDOFF = "wp_optimizer_steer_handoff"
 
 
 # learned model values renamed to the glossary's terms (11 Dec 2026): the stored old key → the new one
@@ -411,6 +414,9 @@ class WpoCoordinator:
         if self.live._aim_timer:
             self.live._aim_timer()
             self.live._aim_timer = None
+        hd = getattr(self.hass, "data", None)
+        if isinstance(hd, dict):
+            hd.setdefault(_HANDOFF, {})[self._entry_id] = self.steer.to_dict()
         self.write_log.add(_time.time(), "stop", "HeishaOpt stopped (a reload, Reconfigure or Home Assistant stopping)")
         self.hass.async_create_task(self._wlog_store.async_save(self._write_log_stored()))
 
@@ -601,7 +607,9 @@ class WpoCoordinator:
                 self.live.drop = min(0.0, float(dv))
         except (TypeError, ValueError):
             pass
-        if self.steer.load(data, _time.time()):
+        hd = getattr(self.hass, "data", None)
+        hand = hd.get(_HANDOFF, {}).pop(self._entry_id, None) if isinstance(hd, dict) else None
+        if self.steer.load({**data, **hand} if isinstance(hand, dict) else data, _time.time()):
             _LOGGER.info("Check clock restored (confirmed %.0f min ago)", (_time.time() - self.steer.clock.confirmed) / 60)
         tm = data.get("t_mass")
         try:

@@ -18,6 +18,8 @@ returns the commands to send. Safety:
     pending; Force DHW: sent when TankSteer asks (once per run), reset when it asks, not again while its echo is pending
   * a change by someone else (a value we did not send, after `echo_s`) pauses that item for
     `override_pause_s` (Mode on only: in shadow another controller, e.g. Node-RED, is still at work). Not a pause:
+    a value we sent ourselves within the last `own_recent_s` (an earlier write that landed late, or the last one lost:
+    ours is sent again; 19 Dec 2026, a 5H: our 30 °C of a minute before counted as someone else's and paused 2 h),
     what the fallback rules do when they take over (alternative sensor off, heat pump on, pump duty back to the
     user's), and any change once our last target write is older than `fallback_quiet_s` (the rules have taken over:
     we simply take control again)
@@ -56,6 +58,7 @@ class ControlSettings:
     alt_min_dwell_s: float = _C["alt_min_dwell_s"]
     override_pause_s: float = _C["override_pause_s"]
     echo_s: float = _C["echo_s"]   # HeishaMon reports a sent value back within this time
+    own_recent_s: float = _C["own_recent_s"]   # a value we sent this recently is ours, not someone else's
     fallback_target: float | None = float(setting_default("fallback_target"))
     pump_min_s: float = CFG["pump"]["min_change_s"]
     hp_min_dwell_s: float = _C["hp_min_dwell_s"]
@@ -102,6 +105,7 @@ class Controller:
     log: deque = field(default_factory=lambda: deque(maxlen=30))
     journal: list = field(default_factory=list)     # the same entries, drained into the 7-day write log (history/write_log.py)
     sent: dict = field(default_factory=dict)        # item -> (ts, value) of our last command
+    recent: dict = field(default_factory=dict)      # item -> [(ts, value), ...] of our commands of the last own_recent_s
     paused: dict = field(default_factory=dict)      # item -> until ts
     _fallback_done: bool = False
     _first_check: float | None = None               # the first override check since the start
@@ -127,6 +131,9 @@ class Controller:
         ts, v = sent
         if value == v or now - ts <= cs.echo_s or item in self.paused:
             return False
+        if self._own_recent(now, item, value, cs):
+            self._note(now, item, f"shows {value}, an earlier value of ours (sent again, not paused)", value, dry)
+            return False                               # ours, landed late (or our last one lost): decide sends ours again
         if self._fallback_like(now, item, value, cs):
             self.sent[item] = (ts, value)              # the rules' value as the reference (our spacing still counts
                                                        # from our own command): the next command takes control again
@@ -141,6 +148,10 @@ class Controller:
         self.sent[item] = (now, value)
         self._note(now, item, f"changed by someone else to {value}: paused for {cs.override_pause_s / 3600:g} h", value, dry)
         return True
+
+    def _own_recent(self, now: float, item: str, value, cs: ControlSettings) -> bool:
+        """A value we sent ourselves within the last own_recent_s (not the last one: that is no change)."""
+        return any(v == value and now - t <= cs.own_recent_s for t, v in self.recent.get(item, ()))
 
     def _fallback_like(self, now: float, item: str, value, cs: ControlSettings) -> bool:
         """What the HeishaMon fallback rules do when they take over, or any change once we have been quiet long enough
@@ -278,4 +289,5 @@ class Controller:
                 self._note(now, "force", "Force DHW" if want.force_dhw else "Force DHW reset", want.force_dhw, dry)
         for item, value in out:
             self.sent[item] = (now, value)
+            self.recent[item] = [e for e in self.recent.get(item, ()) if now - e[0] <= cs.own_recent_s] + [(now, value)]
         return out
