@@ -155,8 +155,9 @@ heating from 20:00 to 05:00: turn it off, or planned runs at night will not star
   block HeishaOpt measures what HeishaMon's *Max pump duty* does on your heat pump (about 37 minutes) and sets your duty
   back. Then *Steer the pump duty* can be switched on. See [Pump duty](pump-duty.md).
 - **Flow sensor zero:** HeishaMon's flow sensor can drift and read flow with the pump off, which makes flow and heat
-  read high. HeishaOpt measures the zero at every pump stop and corrects the flow. An offset above 0.4 l/min is
-  reported (check the sensor's plug and the filter).
+  read high. HeishaOpt measures the zero at every pump stop (pump and compressor off, and the flow itself below
+  3 l/min) and corrects the flow. An offset above 0.4 l/min is reported (check the sensor's plug and the filter); a
+  reading of 3 l/min or more is water still flowing, not a zero, and is ignored.
 
   ![The flow sensor's zero reading with the pump off, 2023-2026](images/flow-zero.svg)
 

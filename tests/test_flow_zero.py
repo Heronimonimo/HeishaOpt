@@ -74,3 +74,33 @@ assert n == {"flow": 4, "water": 0} and abs(hourly[0]["lpm"] - (15.0 - off)) < 1
 assert abs(hourly[0]["q"] - 3.0 * (15.0 - off) / 15.0) < 1e-9, hourly[0]
 assert HY.correct_history_rows(hourly, None, None) == {"flow": 0, "water": 0} and abs(hourly[0]["lpm"] - (15.0 - off)) < 1e-9
 print("flow zero: one seeding before the correction ok")
+
+# #50: the pump speed read 0 while the water still flowed (a zero of 20.77 l/min stored). The flow itself must be near 0:
+# while it reads max_lpm or more there are no samples and the settle starts again; such a zero is refused everywhere.
+z8 = HY.FlowZero(); z8.add_event(0, 0.85)
+t = 1000
+for k in range(12):                                   # "0 rpm" for 120 s, the water still at 20.5 l/min
+    z8.sample(t, 20.5, 0, 0); t += 10
+z8.sample(t, 20.6, 2000, 0)                           # the pump speed back: nothing recorded
+assert z8.events == [(0, 0.85)], z8.events
+t += 10
+z8.sample(t, 20.4, 0, 0); t += 10                     # a real stop: the flow lags the pump speed by ~10 s
+stop = t                                              # the settle counts from the first reading below max_lpm
+z8.sample(t, 2.99, 0, 0); t += 10
+for k in range(10):
+    z8.sample(t, 0.86, 0, 0); t += 10
+z8.sample(t, 0.86, 0, 0); z8.sample(t + 10, 18.0, 2000, 0)
+assert len(z8.events) == 2 and abs(z8.events[1][0] - (stop + HY.SETTLE_S)) < 1e-9 and abs(z8.events[1][1] - 0.86) < 1e-9, z8.events
+# the flow rising again during a stop (rpm still 0): the samples so far are dropped
+z9 = HY.FlowZero(); t = 0
+for f in [0.2] * 8 + [15.0] + [0.2] * 3:
+    z9.sample(t, f, 0, 0); t += 10
+z9.sample(t, 17.0, 2000, 0)
+assert z9.events == [], z9.events                     # 3 samples after the rise, but not settled again: none taken
+# a zero of max_lpm or more (live, history or restored): refused, the last accepted one stays, listed for diagnostics
+z10 = HY.FlowZero(); z10.add_event(0, 0.85)
+assert not z10.add_event(100, 20.77) and z10.events == [(0, 0.85)]
+assert abs(z10.offset(200) - 0.72) < 1e-9 and z10.info(200)["rejected_zeros"] == [[100, 20.77]]
+assert HY.seed_from_rows(z10, [{"ts": 9000, "lpm": 19.9, "prpm_max": 0, "fmax": 0}]) == 0 and len(z10.events) == 1
+assert z10.add_event(9000, 1.56)                      # real drift (the developer's unit, 2024) is still a zero
+print("flow zero ok")

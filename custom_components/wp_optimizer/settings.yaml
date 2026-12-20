@@ -639,6 +639,8 @@ flow_zero:
   settle_s: 60.0                 # s after the pump stops before its zero counts
   stale_s: 604800.0              # s: no zero measurement for this long → stale (the last one is held)
   alert_lpm: 0.4                 # l/min of offset: worth checking the sensor's connector / the filter
+  max_lpm: 3.0                   # l/min: a 'zero' above this is water still flowing, not sensor drift (the developer's crept
+                                 # to 1.56; a running pump gives 10-30): no zero sample, no zero event (#50: 20.77 stored)
   circuit_shift: 0.1             # a relative change of flow per rpm against the fit's median: the circuit has changed
   uncertain_gap_days: 7          # d: a zero without a measurement this close is uncertain ...
   uncertain_lpm: 0.3             # l/min: ... when an offset around it is at least this
