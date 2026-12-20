@@ -226,6 +226,8 @@ control:
   hp_no_plan_grace_s: 900.0      # s: a heat pump stopped in an off step is switched on for a missing plan only after
                                  # this long without one (after a restart the first plan takes 3-5 minutes)
   echo_s: 300.0                  # s: HeishaMon reports a sent value back within this time
+  own_recent_s: 900.0            # s: the heat pump showing a value we sent this recently is ours (landed late, or our
+                                 # last write lost): sent again, not "changed by someone else"
   heartbeat_s: 7200.0            # s: mode on with a valid plan: the water target changes at least this often (±1 K inside
                                  # the dead band), so the HeishaMon fallback rules (180 min unchanged) stay quiet
   fallback_quiet_s: 10200.0      # s: no target write by us this long: the fallback rules may have taken over, so their
@@ -325,8 +327,8 @@ check_control:
   lead_s: 14.0                   # s: an aimed target is sent this long before the check ...
   latest_s: 7.0                  # s: ... (not later than this before it: else wait for the next one)
   after_s: 12.0                  # s: ... and kept until this long after it
-  find_s: 75.0                   # s: clock unknown: keep an aimed target at most this long ...
-  find_rest_s: 15.0              # s: ... then this long at the hold
+  find_s: 75.0                   # s: clock unknown: a search aim deeper than the stop rule allows to stay is out at most
+                                 # this long (one check); one that may stay is kept until its step shows
   find_max_down: 2.25            # K: clock unknown: at most this far below the outlet (whole degrees and an outlet in
                                  # 0.25 K steps leave nothing between −1.25 and −2.0 K at an outlet of x.25)
   fast_gap: 3.75                 # K: from this gap the heat pump reacts at once and restarts its clock

@@ -798,7 +798,6 @@ LIFTED = {'fit.HEATING_KW': 0.3,
  'check_control.FLOOR_MARGIN_HZ': 0.5,
  'check_control.FLOOR_EXTRA_HZ': 1.0,
  'check_control.KEEP_BAND_HZ': 0.5,
- 'check_control.FIND_REST_S': 15.0,
  'check_control.FIND_MAX_DOWN': 2.25,
  '(check_control.UP_BAND, check_control.DOWN_BAND)': (1.5, 2.0),
  'frequency_control.SCALE_START': 1.0,
@@ -1237,6 +1236,8 @@ _sel.insert(next(i for i, (k, _) in enumerate(_sel) if k == "tariff") + 1,
 SNAPSHOT["const.SELECTS"] = dict(_sel)
 SNAPSHOT["const.EXPERT"] = sorted(SNAPSHOT["const.EXPERT"] + ["glycol_pct", "heating_liquid"])
 next(n for n in _nums if n["key"] == "target_temp")["step"] = 0.1
+# 20 Dec 2026: a value we sent ourselves within own_recent_s is not "changed by someone else"
+SNAPSHOT["controller.ControlSettings()"]["own_recent_s"] = 900.0
 diffs = [d for k in SNAPSHOT for d in same(SNAPSHOT[k], now[k], k)]
 assert not diffs, "\n".join(diffs)
 

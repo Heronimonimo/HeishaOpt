@@ -21,8 +21,11 @@ The controller: between checks the target stays inside the dead band (no change)
 sends one aimed target from LEAD_S before a check until AFTER_S after it, with the gap whose
 expected step comes closest to the frequency still to go (one step per minute, up to ~8 Hz). The
 clock (CheckClock) is learned from the steps themselves: every step starts at a check, so the
-first reading that leaves the level dates a check (EXEC_S earlier). Without a known clock the
-aimed target is kept until a step shows (that finds the clock) or FIND_S has passed.
+first reading that leaves the level dates a check (EXEC_S earlier). Without a known clock the clock is learned
+when a move is needed: one aimed target, kept until a step shows (that finds the clock) while it is safe: up, below
+the fast route; down, inside the stop rule (at most STOP_GAP below the highest outlet; a deeper one at most FIND_S).
+A down search without a step means the heat pump goes no lower now: held there (FLOOR_SEEN_S). Nothing is written to
+find the clock while no move is needed.
 
 Pure Python, no Home Assistant imports: tested against a simulated heat pump (tests/test_checkctl.py).
 """
@@ -41,8 +44,7 @@ EXEC_S = _C["exec_s"]                      # the first changed reading comes thi
 LEAD_S = _C["lead_s"]                      # an aimed target is sent this long before the check ...
 LATEST_S = _C["latest_s"]                  # ... (not later than this before it: else wait for the next one)
 AFTER_S = _C["after_s"]                    # ... and kept until this long after it
-FIND_S = _C["find_s"]                      # clock unknown: keep an aimed target at most this long ...
-FIND_REST_S = _C["find_rest_s"]            # ... then this long at the hold
+FIND_S = _C["find_s"]                      # clock unknown: a search aim the stop rule does not allow to stay: at most this long
 FIND_MAX_DOWN = _C["find_max_down"]        # K: clock unknown: at most this far below the outlet
 FAST_GAP = _C["fast_gap"]                  # K: from this gap the heat pump reacts at once and restarts its clock
 STOP_GAP = _C["stop_gap"]                  # K: outlet − target above this for 3 minutes stops the compressor
@@ -197,10 +199,10 @@ class CheckClock:
         """The minimum to steer to: the model's, or higher where the heat pump just went no lower (for FLOOR_SEEN_S,
         and while the frequency stays there; the heat pump's minimum varies with its conditions)."""
         fs = self.floor_seen
-        if floor is None or fs is None:
+        if fs is None:
             return floor
         if now - fs[1] < FLOOR_SEEN_S and x >= fs[0] - LIMIT_HZ:
-            return max(floor, fs[0])
+            return fs[0] if floor is None else max(floor, fs[0])
         self.floor_seen = None
         return floor
 
@@ -326,11 +328,16 @@ class CheckClock:
                                                 "at_check": None if a.chk is None else fmt(a.chk)}}
 
 
-def _steady_push(a: Aim, outlet: float) -> bool:
-    """A search target up by less than CLEAR_PUSH_K: its step (0..+2 Hz) is too small to date a check, so
-    searching on and off with it only toggles the target; it is held instead while the rise is wanted, and
-    every check sees it."""
-    return a.chk is None and a.direction == "up" and a.target - outlet < CLEAR_PUSH_K
+def _search_safe(a: Aim, now: float, outlet: float, lo: float | None, hi: float | None) -> bool:
+    """A search aim (clock unknown) that may stay until its step shows: up, below the fast route at the lowest outlet of
+    the last minute; down, one the stop rule allows to stay (_edge_safe); a deeper one only its first FIND_S. Kept
+    instead of written in and out (19 Dec 2026, a 5H after two reloads: 32/30 °C in and out five times in a minute)."""
+    if now - a.since < FIND_S:
+        return True
+    if a.direction == "up":
+        lo_ = outlet - SPREAD_MAX if lo is None else min(lo, outlet)
+        return a.target - lo_ < FAST_GAP - KEEP_UP_MARGIN
+    return _edge_safe(a, outlet, hi)
 
 
 def _pick(clock: CheckClock, now: float, outlet: float, need: float, t_low: float, t_high: float,
@@ -454,7 +461,7 @@ def control(clock: CheckClock, now: float, x: float, want: float, outlet: float,
     # toggle met a check)
     keep = a is not None and not a.seen and (
         (a.chk is not None and now <= a.chk + AFTER_S)
-        or (a.chk is None and (now - a.since < FIND_S or _steady_push(a, outlet) or (to_floor and _edge_safe(a, outlet, hi)))))
+        or (a.chk is None and _search_safe(a, now, outlet, lo, hi)))
     ub = KEEP_BAND_HZ if keep and a.direction == "up" else up_band
     db = KEEP_BAND_HZ if keep and a.direction == "down" else down_band
     if clock.last_move is not None and now - clock.last_move[1] < REVERSE_S:
@@ -469,7 +476,7 @@ def control(clock: CheckClock, now: float, x: float, want: float, outlet: float,
             # its step is under way: keep the target as long as in the tests (12 s after the check)
             return Step(a.target, "aim", f"holding {w}: step under way", abs(a.target - outlet))
         clock.drop_aim(now)
-        if to_floor and clock.floor_seen is not None:
+        if clock.floor_seen is not None and need < 0:
             return Step(hold, "hold", f"holding {w}: the heat pump goes no lower than {clock.floor_seen[0]:.0f} Hz now")
         return Step(hold, "hold", f"holding {w}")
     direction = "up" if need > 0 else "down"
@@ -497,30 +504,31 @@ def control(clock: CheckClock, now: float, x: float, want: float, outlet: float,
             return Step(pick[0], "aim", f"{verb} to {w}: {pick[0] - outlet:+.2f} K at the check "
                                         f"(expect {pick[1]:+.0f} Hz)", abs(pick[0] - outlet))
         return between(direction, verb, chk - now)
-    # clock unknown: an aimed target until a step shows (that finds the clock), at most FIND_S
+    # clock unknown: learned when a move is needed: one aimed target until a step shows (that finds the clock)
     if a is not None and a.chk is None:
         # kept while it is outside the dead band for some of the recent outlet readings (one reading
-        # jumping 0.5 K must not drop and re-send it)
-        lo_, hi_ = (outlet, outlet) if lo is None else (lo, hi)
+        # jumping 0.5 K must not drop and re-send it; while they are not known yet, SPREAD_MAX either way)
+        lo_, hi_ = (outlet - SPREAD_MAX, outlet + SPREAD_MAX) if lo is None else (min(lo, outlet), max(hi, outlet))
         still = (a.target - lo_ > DEAD_UP) if direction == "up" else (a.target - hi_ < -DEAD_DOWN)
-        # an edge-hold search on the way to the minimum may stay: the stop rule never completes at it
-        if to_floor and direction == "down" and not a.seen and now - a.since >= FLOOR_SEARCH_S:
-            clock.floor_seen, clock.floor_miss = (x, now), 0     # out through two checks and no step: its minimum
+        # a down search without a step: the heat pump goes no lower now (its own minimum, which varies with the
+        # conditions): held there for FLOOR_SEEN_S instead of searching again and again (19 Dec 2026, a 5H: 30/32 °C
+        # in and out). An edge-hold search may stay through two checks (the stop rule never completes at it), a deeper
+        # one has had its check after FIND_S
+        if direction == a.direction == "down" and not a.seen and (
+                now - a.since >= FLOOR_SEARCH_S or (now - a.since >= FIND_S and not _edge_safe(a, outlet, hi))):
+            clock.floor_seen, clock.floor_miss = (x, now), 0
             clock.aim = None
             return Step(hold, "hold", f"holding {w}: the heat pump goes no lower than {x:.0f} Hz now")
-        if not a.seen and (now - a.since < FIND_S or _steady_push(a, outlet) or (to_floor and _edge_safe(a, outlet, hi))) \
-                and still:
+        if not a.seen and a.direction == direction and still and _search_safe(a, now, outlet, lo, hi):
             return Step(a.target, "aim", f"{verb} to {w}: {a.target - outlet:+.2f} K until the next check "
                                           f"(finding the check clock)", abs(a.target - outlet))
-        if not a.seen and now - a.since < FIND_S + FIND_REST_S:
-            return Step(hold, "await", f"{verb} to {w}: finding the check clock")
         if to_floor and direction == "down" and not a.seen:
             clock.floor_missed(x, now)
         clock.aim = None
-    # held for up to FIND_S (then FIND_S + 15 s at the hold): well inside the 3-minute stop rule. At most
-    # 2.25 K below the outlet: whole degrees and an outlet in 0.25 K steps leave nothing between
-    # −1.25 and −2.0 K at an outlet of x.25
-    pick = _pick_down(clock, now, outlet, need, t_low, t_high, FIND_MAX_DOWN, lo, hi, to_floor)
+    # down: first a target the stop rule allows to stay (kept until its step shows); else a deeper one, at most 2.25 K
+    # below the outlet (whole degrees and an outlet in 0.25 K steps leave nothing between −1.25 and −2.0 K at an outlet
+    # of x.25), kept FIND_S: well inside the 3-minute stop rule
+    pick = _pick_down(clock, now, outlet, need, t_low, t_high, FIND_MAX_DOWN, lo, hi, True)
     if pick is None:
         return Step(hold, "hold", f"holding {w} (no target fits)")
     clock.aim = Aim(pick[0], pick[1], now, None, direction)

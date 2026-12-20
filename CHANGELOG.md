@@ -12,6 +12,8 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Fixed
 
+- **Steering, writes while the check clock is unknown** (after a reload, or hours at one speed): the search for the heat pump's once-a-minute check sent its target and went back to the hold every 90 seconds for as long as no frequency step showed, and with a jumpy outlet reading even faster (a 5H after two reloads: 30 and 32 °C in and out five times in a minute). The clock is now learned when a move is needed: one target, kept until its step shows (up, clear of the fast route; down, within the stop rule). A down search that shows no step means the heat pump goes no lower now, and that frequency is held for 30 minutes. A reload or Reconfigure hands the learned clock straight to the restarted steering. Simulated with a heat pump that does not step: 40 writes in 30 minutes became 1 going up and 2 going down; the usual moves are unchanged.
+- **Steering, a false "changed by someone else"**: the heat pump showing an earlier value of HeishaOpt's own (a write that landed late, or the last one lost) paused the steering for 2 hours. A value HeishaOpt sent in the last 15 minutes now counts as its own: it sends its current value again.
 - **Panel, Glycol share:** the setting showed also with *Heating liquid* on water, where it does nothing. It now shows only with glycol (chosen, or *auto* with HeishaMon reporting glycol).
 
 ## [2026.12.0b22] - 2026-12-20

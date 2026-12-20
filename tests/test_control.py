@@ -34,6 +34,20 @@ assert not c.is_paused(60, "target")
 assert c.decide(400, C.Want(target=30.0), C.Now(target=37.0), CS, dry=False) == []       # 37 by someone else
 assert c.is_paused(400, "target") and any("someone else" in e["action"] for e in c.log)
 assert c.decide(400 + 7300, C.Want(target=30.0), C.Now(target=37.0), CS, dry=False) == [("target", 30.0)]   # after the pause
+# an earlier value of ours showing (it landed late, or our last write was lost) is not someone else: ours sent again
+# (19 Dec 2026, a 5H: our own 30 °C of a minute before paused the steering for 2 h)
+c = C.Controller()
+c.decide(0, C.Want(target=32.0), C.Now(target=30.0), CS, dry=False)                    # sent 32
+c.decide(30, C.Want(target=30.0), C.Now(target=32.0), CS, dry=False)                   # sent 30
+c.decide(60, C.Want(target=32.0), C.Now(target=30.0), CS, dry=False)                   # sent 32: lost
+out = c.decide(400, C.Want(target=32.0), C.Now(target=30.0), CS, dry=False)
+assert out == [("target", 32.0)] and not c.is_paused(400, "target"), (out, c.paused)
+assert any("an earlier value of ours" in e["action"] for e in c.log)
+# ... but a value of ours older than own_recent_s is someone else's again
+c = C.Controller()
+c.decide(0, C.Want(target=30.0), C.Now(target=32.0), CS, dry=False)                    # sent 30
+c.decide(2000, C.Want(target=32.0), C.Now(target=30.0), CS, dry=False)                 # sent 32
+assert c.decide(2400, C.Want(target=32.0), C.Now(target=30.0), CS, dry=False) == [] and c.is_paused(2400, "target")
 # the pause does not re-arm itself: their value is the new reference (7-8 Dec: pump 83 sent, 80 set by a calibration
 # script → "changed by someone else" again at the end of every pause, pump steering never came back)
 c, PS = C.Controller(), C.ControlSettings(items=("pump",))

@@ -168,10 +168,28 @@ st = CK.control(c, 1000.0 + CK.FIND_S + 1, 19.9, 20.7, 32.5, 32, 20, 55, floor=1
 assert st.value == 34, st                                                          # a small push (< 1.75 K): held on ...
 st = CK.control(c, 1000.0 + CK.FIND_S + 6, 20.4, 20.7, 32.5, 32, 20, 55, floor=19.0, up_band=1.2, lo=32.5, hi=32.5)
 assert st.value == 32, st                                                          # ... until the rise is no longer wanted
-c = CK.CheckClock()                                                                # a clear push searches FIND_S, then rests
+# the clock is learned when a move is needed: one search target, kept until its step shows while it is safe
+c = CK.CheckClock()                                                                # a clear push up: kept on
 st = CK.control(c, 1000.0, 25.0, 30.0, 32.0, 32, 20, 55, lo=32.0, hi=32.0)
 assert st.kind == "aim" and st.value - 32.0 >= CK.CLEAR_PUSH_K, st
-assert CK.control(c, 1000.0 + CK.FIND_S + 1, 25.0, 30.0, 32.0, 32, 20, 55, lo=32.0, hi=32.0).value == 32
+for dt in (CK.FIND_S + 1, 300.0, 900.0):
+    assert CK.control(c, 1000.0 + dt, 25.0, 30.0, 32.0, 32, 20, 55, lo=32.0, hi=32.0).value == st.value
+c = CK.CheckClock()                                                                # one jumpy reading before the window is known
+st = CK.control(c, 1000.0, 25.0, 19.0, 32.75, 32, 20, 55, floor=19.0)
+assert st.kind == "aim" and CK.control(c, 1010.0, 24.6, 19.0, 32.25, 32, 20, 55, floor=19.0).value == st.value
+c = CK.CheckClock()                                                                # down, deeper than may stay: no step at its check
+st = CK.control(c, 1000.0, 30.0, 24.0, 33.0, 33, 20, 55, floor=19.0, lo=33.0, hi=33.25)
+assert st.kind == "aim" and 33.0 - st.value > CK._edge_room(33.0, 33.25), st
+assert CK.control(c, 1000.0 + CK.FIND_S - 1, 30.0, 24.0, 33.0, 33, 20, 55, floor=19.0, lo=33.0, hi=33.25).value == st.value
+st = CK.control(c, 1000.0 + CK.FIND_S + 1, 30.0, 24.0, 33.0, 33, 20, 55, floor=19.0, lo=33.0, hi=33.25)
+assert st.value == 33 and "no lower than 30" in st.reason and c.floor_seen == (30.0, 1000.0 + CK.FIND_S + 1), st
+for dt in (120.0, 600.0, CK.FLOOR_SEEN_S - 10):                                    # held there, not searched again
+    assert CK.control(c, 1000.0 + dt, 30.0, 24.0, 33.0, 33, 20, 55, floor=19.0, lo=33.0, hi=33.25).value == 33
+c = CK.CheckClock()                                                                # down inside the stop rule: kept two checks
+st = CK.control(c, 1000.0, 30.0, 24.0, 33.0, 33, 20, 55, floor=19.0, lo=33.0, hi=33.0)
+assert st.kind == "aim" and st.value == 31, st
+assert CK.control(c, 1000.0 + CK.FLOOR_SEARCH_S - 1, 30.0, 24.0, 33.0, 33, 20, 55, floor=19.0, lo=33.0, hi=33.0).value == 31
+assert CK.control(c, 1000.0 + CK.FLOOR_SEARCH_S + 1, 30.0, 24.0, 33.0, 33, 20, 55, floor=19.0, lo=33.0, hi=33.0).value == 33
 # the clock survives a restart of Home Assistant (stored), not when too old or invalid
 c = CK.CheckClock(); c.t0, c.confirmed, c.n_obs = 1000.0, 5000.0, 7
 d = c.to_dict(); c2 = CK.CheckClock()
@@ -418,3 +436,29 @@ for seed in range(4):
             prev = tgt
         assert not hp.stopped and w <= 8, (seed, known, w, hp.stopped)
 print("minimum above the model's ok")
+
+# the clock unknown and the heat pump not stepping (its own limit or logic, not known to us): the search target is not
+# written in and out every 90 s (19 Dec 2026, a 5H after two reloads: 30/32 °C five times in a minute). Dev before this:
+# 40 target changes in 30 minutes either way
+
+
+class Stuck(Panasonic):
+    real_cap, real_min = 47.0, 19.0
+
+    def _clamp(self, v):
+        return min(self.real_cap, max(self.real_min, v))
+
+
+for name, hz, out, steps, rc, rm in (("up, unit stays at 20", 20, 32.0, lambda t: (normal(3.5), 26.0), 20.0, 19.0),
+                                     ("down, unit stays at 30", 30, 33.0, lambda t: (normal(3.4), 24.0), 47.0, 30.0),
+                                     ("to the minimum, unit stays at 24", 24, 32.5, lambda t: (low, None), 47.0, 24.0)):
+    counts = []
+    for seed in range(1, 5):
+        hp = Stuck(hz, out, int(out), phase=7.0 * seed, seed=seed, jitter=0.25)
+        hp.real_cap, hp.real_min = rc, rm
+        log, ch, clk, mg = run(hp, steps, 1800)
+        assert not hp.stopped and hp.fast_routes == 0
+        counts.append(ch)
+    print(f"no step, {name}: {counts} target changes in 30 min")
+    assert max(counts) <= 3, counts
+print("search without a step ok")
