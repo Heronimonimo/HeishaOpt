@@ -105,6 +105,7 @@ class Live:
     since: float | None = None         # minutes since the compressor started (None: not known)
     outlet_rate: float | None = None   # K/min, the outlet's rise over the last minute (None: not known yet)
     ramp_done: bool = False            # the start ramp has ended (stays so until the next start)
+    fresh: bool = False                # just after the integration started (live.START_WAIT_S): a reading may still be missing
 
 
 @dataclass
@@ -245,6 +246,10 @@ def _decide(step: dict | None, qmin_now: float, live: Live, s: TargetSettings) -
     low = step.get("mode") == "low" or (step.get("mode") is None and q <= qmin_now + s.minload_margin)
     want = flow if flow is not None else live.outlet
     deepest = int(math.ceil(live.outlet - s.step_down - 1e-9))
+    if s.control == "frequency" and live.fresh and (live.freq is None or (not low and live.hz_want is None)):
+        # just after a start the frequency reading (or the plan's frequency) can be missing for a moment; the flow
+        # steering below then wrote its own target between two frequency holds (a 5H on b23: 30, 33, 30 in 3 s)
+        return Decision(None, "just started: waiting for the frequency, the target stays", "none")
     if s.control == "frequency" and live.freq is not None:
         if live.model is None:
             live.model = Model()                       # the identified defaults

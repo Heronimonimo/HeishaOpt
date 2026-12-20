@@ -249,3 +249,14 @@ for _o in (26.25, 28.0, 30.25):
     _l.since = 6.0                                                                       # after the ramp: as before
     assert T.decide({"q_set": 2.9, "flow": 30.0, "mode": "low"}, 2.9, _l, T.TargetSettings()).kind != "warmup" or _o < 26.5
 
+# just after a start (a 5H on b23, 20 Dec 12:14): the frequency (or the plan's frequency) is missing for one cycle; the
+# flow steering then wrote 33 between two frequency holds of 30. Now the target stays until both are there.
+_fs = T.TargetSettings(control="frequency")
+_st = {"q_set": 5.3, "flow": 32.6, "mode": "normal"}
+for _kw in (dict(freq=None, hz_want=61.5), dict(freq=61.9, hz_want=None)):
+    _l = T.Live(outlet=30.5, running=True, min_freq=17.5, defrost=False, since=40.0, current=30.0, fresh=True, **_kw)
+    _d = T.decide(_st, 1.6, _l, _fs)
+    assert _d.value is None and "just started" in _d.reason, (_kw, _d)
+    _l.fresh = False                                                                     # later: as before
+    assert T.decide(_st, 1.6, _l, _fs).value is not None
+print("start wait ok")

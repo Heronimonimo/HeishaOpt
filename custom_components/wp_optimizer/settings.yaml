@@ -198,6 +198,8 @@ live:
   clock_settle_min: 5            # min: learn the check clock from steps this long after a start (a defrost's restart
                                  # included; the heat pump's own ramp is over within ~2-4 min)
   started_running_s: 120         # s: already running within this of the integration start counts as steady too
+  start_wait_s: 180              # s: this long after the integration start a missing frequency reading (or plan frequency)
+                                 # leaves the target alone instead of falling back to the flow steering for one write
   outlet_window_s: 60            # s: the outlet readings of this long count for choosing an aimed target ...
   outlet_known_s: 30             # s: ... once they cover at least this long ...
   outlet_known_n: 6              # ... with at least this many readings (after a restart: a margin is assumed)

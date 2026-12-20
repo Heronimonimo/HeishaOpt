@@ -41,6 +41,7 @@ _LOGGER = logging.getLogger(__name__.rsplit(".", 2)[0] + ".coordinator")
 _LIVE = CFG["live"]
 CLOCK_SETTLE_MIN = _LIVE["clock_settle_min"]  # learn the check clock from steps this long after a start (a defrost's restart included)
 STARTED_RUNNING_S = _LIVE["started_running_s"]  # already running within this of the integration start: steady too
+START_WAIT_S = _LIVE["start_wait_s"]           # after the integration start: a missing frequency leaves the target alone
 COP_WINDOW_S = _LIVE["cop_window_s"]        # measured COP over this long ...
 COP_MIN_SAMPLES = _LIVE["cop_min_samples"]  # ... from this many readings ...
 COP_MIN_SPAN_S = _LIVE["cop_min_span_s"]    # ... covering this long ...
@@ -239,7 +240,8 @@ class LiveControl(Part):
                     hz_want=hz_want, hz_cap=hz_cap, freq_rate=hz_rate, prev_kind=self.coord.steer.kind, move_level=self.coord.steer.level,
                     model=self.coord.steer.fmodel, est=self.coord.steer.fest, sent=self.coord.steer.target_now, kind_age=now - self.coord.steer.kind_t,
                     clock=self.coord.steer.clock, now=now, outlet_lo=o_lo, outlet_hi=o_hi,
-                    since=since, outlet_rate=o_rate, ramp_done=self.coord.steer.ramp_done)
+                    since=since, outlet_rate=o_rate, ramp_done=self.coord.steer.ramp_done,
+                    fresh=now - getattr(self.coord, "_started", 0.0) < START_WAIT_S)
         self.coord.steer.ramp(live, running)
         qmn = self.coord.planner._qmin_now(step)
         d = decide(as_sent(step, self.coord.water_off(now)), qmn, live, ts)
