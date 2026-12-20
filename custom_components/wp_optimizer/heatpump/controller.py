@@ -115,6 +115,7 @@ class Controller:
     _target_seen: tuple | None = None               # (value, since): the heat pump's target and when it last changed
     _nudge: tuple | None = None                     # (plan value, heartbeat value) while a heartbeat stands
     heartbeats: int = 0
+    _late_noted: dict = field(default_factory=dict)  # item -> (shown value, our command's ts) already noted as ours, late
 
     def _note(self, now: float, item: str, what: str, value=None, dry: bool = False) -> None:
         e = {"ts": now, "item": item, "action": what, "value": value, "dry_run": dry}
@@ -135,7 +136,9 @@ class Controller:
         if value == v or now - ts <= cs.echo_s or item in self.paused:
             return False
         if self._own_recent(now, item, value, cs):
-            self._note(now, item, f"shows {value}, an earlier value of ours (sent again, not paused)", value, dry)
+            if self._late_noted.get(item) != (value, ts):  # once per value and command: not at every check
+                self._late_noted[item] = (value, ts)       # (20 Dec 2026: 8 of the same lines in a minute)
+                self._note(now, item, f"shows {value}, an earlier value of ours (not someone else: not paused)", value, dry)
             return False                               # ours, landed late (or our last one lost): decide sends ours again
         if self._fallback_like(now, item, value, cs):
             self.sent[item] = (ts, value)              # the rules' value as the reference (our spacing still counts
