@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2026.12.0b26] - 2026-12-20
+
+Fixes: no more scroll jump in Safari and the Home Assistant app on iPhone (#35), the past hours back in the sun, wind and humidity graphs, the flow sensor's zero only from a real stop (#50), and no repeated "an earlier value of ours" lines in the steering log.
+
 ### Fixed
 
 - **The flow sensor's zero is only taken when the water has really stopped** ([#50](https://github.com/Heronimonimo/HeishaOpt/issues/50)): a zero was recorded whenever the pump speed and the compressor read 0, without looking at the flow itself. On one unit the pump speed read 0 while 20.8 l/min still flowed; that reading became the zero, and the corrected flow (and the heat from flow × ΔT) read 0 until the next pump stop. Now zero samples are taken only while the flow itself reads below 3 l/min (`flow_zero.max_lpm`), the minute's settle counts from the first such reading, and a zero of 3 l/min or more (live, from history or restored after a restart) is refused, keeping the last accepted one. Real sensor drift (the developer's crept to 1.56 l/min) is still corrected. Refused zeros are listed in the pump info and the diagnostics (`flow_sensor.rejected_zeros`).
