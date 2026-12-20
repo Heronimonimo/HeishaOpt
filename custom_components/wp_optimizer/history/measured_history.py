@@ -55,6 +55,7 @@ HOUSE_HEAT_POWER_ENTITY = "sensor.wpo_house_heat_power"   # the House heat power
 # shifts the whole range: corrected flow = (measured − (zero − ZERO_OK)) × gain, the zero measured at every pump stop.
 ZERO_OK = CFG["flow_zero"]["zero_ok_lpm"]   # l/min: the sensor's healthy reading with the pump off
 SETTLE_S = CFG["flow_zero"]["settle_s"]   # s after the pump stops before its zero counts
+MAX_LPM = CFG["flow_zero"]["max_lpm"]     # l/min: above this the water still flows: not a zero (#50)
 STALE_S = CFG["flow_zero"]["stale_s"]   # s: no zero measurement for this long → stale (the last one is held)
 ALERT_LPM = CFG["flow_zero"]["alert_lpm"]   # l/min of offset: worth checking the sensor's connector / the filter
 
@@ -69,11 +70,17 @@ class FlowZero:
         self.events: list[tuple[float, float]] = []    # (time, zero reading l/min)
         self._stop_ts: float | None = None
         self._samples: list[float] = []
+        self.rejected: list[tuple[float, float]] = []  # (time, reading) of zeros refused: above MAX_LPM (diagnostics)
 
     def sample(self, ts: float, flow: float | None, pump_rpm: float | None, compressor_hz: float | None) -> None:
-        """Feed a live reading. Pump off (0 rpm) and compressor off: a zero sample once settled."""
+        """Feed a live reading. Pump off (0 rpm), compressor off and the flow itself near 0: a zero sample once
+        settled. The pump speed alone is not trusted (#50: a zero of 20.77 l/min recorded while the water flowed):
+        while the flow reads MAX_LPM or more the water has not stopped, and the settle starts again."""
         off = pump_rpm is not None and pump_rpm < 1 and (compressor_hz or 0) < 1
         if off and flow is not None:
+            if flow >= MAX_LPM:
+                self._stop_ts, self._samples = None, []   # still flowing (or again): no samples; the settle
+                return                                    # counts from the first reading below MAX_LPM
             if self._stop_ts is None:
                 self._stop_ts = ts
             if ts - self._stop_ts >= SETTLE_S:
@@ -87,9 +94,15 @@ class FlowZero:
             self.add_event(self._stop_ts + SETTLE_S, v[len(v) // 2])
         self._stop_ts, self._samples = None, []
 
-    def add_event(self, ts: float, zero: float) -> None:
+    def add_event(self, ts: float, zero: float) -> bool:
+        """A zero measurement; one of MAX_LPM or more (live, from history or restored) is refused and the last
+        accepted one stays in force. Returns whether it was taken."""
+        if zero >= MAX_LPM:
+            self.rejected = (self.rejected + [(ts, zero)])[-10:]
+            return False
         self.events.append((ts, zero))
         self.events.sort()
+        return True
 
     def offset(self, ts: float) -> float:
         """The zero offset (l/min above the healthy zero) at a time: interpolated between pump stops, held after the
@@ -132,7 +145,8 @@ class FlowZero:
     def info(self, now: float) -> dict:
         off = self.offset(now)
         return {"zero_offset_lpm": rnd(off, "flow_lpm"), "last_zero": self.events[-1][0] if self.events else None,
-                "stale": self.stale(now), "check_sensor": off > ALERT_LPM, "gain": self.gain}
+                "stale": self.stale(now), "check_sensor": off > ALERT_LPM, "gain": self.gain,
+                "rejected_zeros": [[t, rnd(z, "flow_lpm")] for t, z in self.rejected[-5:]]}
 
 
 def zeros_from_hours(rows: list[dict]) -> list[tuple[float, float]]:
@@ -151,9 +165,9 @@ def seed_from_rows(fz: FlowZero, rows: list[dict], min_gap_s: float = 3600.0) ->
                                     "hz_max": r.get("fmax")} for r in rows if r.get("ts") is not None]):
         if any(abs(ts - t) < min_gap_s for t in have):
             continue
-        fz.add_event(ts, z)
-        have.append(ts)
-        added += 1
+        if fz.add_event(ts, z):
+            have.append(ts)
+            added += 1
     return added
 
 
