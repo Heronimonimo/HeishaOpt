@@ -414,7 +414,9 @@ class WpoCoordinator:
         if self.live._aim_timer:
             self.live._aim_timer()
             self.live._aim_timer = None
-        self.hass.data.setdefault(_HANDOFF, {})[self._entry_id] = self.steer.to_dict()
+        hd = getattr(self.hass, "data", None)
+        if isinstance(hd, dict):
+            hd.setdefault(_HANDOFF, {})[self._entry_id] = self.steer.to_dict()
         self.write_log.add(_time.time(), "stop", "HeishaOpt stopped (a reload, Reconfigure or Home Assistant stopping)")
         self.hass.async_create_task(self._wlog_store.async_save(self._write_log_stored()))
 
@@ -605,7 +607,8 @@ class WpoCoordinator:
                 self.live.drop = min(0.0, float(dv))
         except (TypeError, ValueError):
             pass
-        hand = self.hass.data.get(_HANDOFF, {}).pop(self._entry_id, None)
+        hd = getattr(self.hass, "data", None)
+        hand = hd.get(_HANDOFF, {}).pop(self._entry_id, None) if isinstance(hd, dict) else None
         if self.steer.load({**data, **hand} if isinstance(hand, dict) else data, _time.time()):
             _LOGGER.info("Check clock restored (confirmed %.0f min ago)", (_time.time() - self.steer.clock.confirmed) / 60)
         tm = data.get("t_mass")
