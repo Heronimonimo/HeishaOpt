@@ -947,7 +947,10 @@
       this.shadowRoot.addEventListener('keydown', (e) => { if (e.key === 'Escape' && this._tipAt) this.tipClose(); });
       const openTip = (e) => { const a = e.target.closest && e.target.closest('a.tip-open'); if (!a) return; e.preventDefault(); e.stopPropagation(); this.tipClose(); this.moreInfo(a.dataset.eid); };
       this.$tip.addEventListener('click', openTip); this.$tip.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') openTip(e); });
-      window.addEventListener('scroll', () => { if (this._tipAt) this.tipClose(); }, true);
+      window.addEventListener('scroll', (e) => { if (this._tipAt) this.tipClose(); this._jumpGuard(e); }, true);
+      // the time of the last touch, wheel or key: a scroll without one is not the user's (#35)
+      const input = () => { this._inputAt = performance.now(); };
+      for (const ev of ['touchstart', 'touchmove', 'wheel', 'keydown', 'pointerdown']) window.addEventListener(ev, input, { capture: true, passive: true });
       this.store = new DataStore(this);
       this.view = new View(this);
       try { await loadUPlot(base, ver); } catch (e) { this.$wrap.append(h('div', { class: 'banner error' }, T('The chart library could not be loaded: ') + e)); }
@@ -969,7 +972,29 @@
       this._startTimers();
     }
     _startTimers() {
-      this._timer = setInterval(async () => { await this.store.tail(); this.refreshCharts(); }, 60000);
+      this._timer = setInterval(async () => { this._updAt = performance.now(); await this.store.tail(); this.refreshCharts(); }, 60000);
+    }
+    // #35: Safari (iOS and Mac) keeps no scroll position when content changes, as Chrome does (scroll anchoring): the panel's
+    // updates every few seconds made the view jump back up, on Settings to Comfort. A jump up of more than 300 px in one
+    // scroll event, with no touch, wheel or key in the 0.4 s before and within 1.5 s of an update, is put back.
+    _jumpGuard(e) {
+      const sc = e.target === document || e.target === window ? (document.scrollingElement || document.documentElement) : e.target;
+      if (!(sc instanceof Element)) return;
+      let n = this; while (n && n !== sc) n = n.parentNode || n.host;       // only the scroller the panel is in (shadow roots)
+      if (!n) return;
+      const g = this._jump || (this._jump = { el: null, y: 0, want: null }), y = sc.scrollTop, t = performance.now();
+      const user = t - (this._inputAt || 0) <= 400;
+      if (g.want != null) { if (user) g.want = null; else return; }          // putting back: its own scroll events
+      if (g.el === sc && g.y - y > 300 && !user && t - (this._updAt || 0) < 1500) {
+        // the content may still be short (shrunk while redrawn): put back each frame until it is tall enough again
+        g.want = g.y; const until = t + 1500;
+        const back = () => { if (g.want == null) return;
+          if (sc.scrollHeight - sc.clientHeight >= g.want - 1) { sc.scrollTop = g.want; g.y = g.want; g.want = null; return; }
+          if (performance.now() > until) { g.want = null; g.y = sc.scrollTop; return; }
+          requestAnimationFrame(back); };
+        back(); return;
+      }
+      g.el = sc; g.y = y;
     }
     async fetchPanelData() {
       try { this.ws = Object.assign({ sources: {}, entities: {}, attributes: {}, notices: [] }, await this._hass.callWS({ type: 'wp_optimizer/panel_data' })); }
@@ -991,14 +1016,14 @@
       if (!this._built) return;
       this.applyTheme();                               // Home Assistant's scheme changed, or this browser's choice
       const t = Date.now(); if (!force && t - (this._lastUi || 0) < 2000) { clearTimeout(this._uiT); this._uiT = setTimeout(() => this._onHass(true), 2000); return; }
-      this._lastUi = t;
+      this._lastUi = t; this._updAt = performance.now();
       if (this.srcKind() !== SRC.kind) { setSrc(this.srcKind()); this.refreshCharts(); }
       const air = AIR.p, ck = this.waterCorr() + '|' + this.airOn(); this.setAir();   // corrected or raw: relabel the graphs
       if (air !== AIR.p || (this._corrKey !== undefined && ck !== this._corrKey)) this.refreshCharts(); this._corrKey = ck;
       this.renderStatus();
       for (const b of this.blocks) if (b.isConnected !== false) b.update();
       const pa = this.attr('plan_heat').generated_at, fa = this.attr('fit_status').fitted_at;
-      if (pa !== this._planAt || fa !== this._fitAt) { this._planAt = pa; this._fitAt = fa; this.fetchPanelData().then(() => { this.refreshCharts(); this.refreshXY(); }); }
+      if (pa !== this._planAt || fa !== this._fitAt) { this._planAt = pa; this._fitAt = fa; this.fetchPanelData().then(() => { this._updAt = performance.now(); this.refreshCharts(); this.refreshXY(); }); }
     }
     showTab(id) {
       this.tipClose();                                                   // a tooltip of the page left behind
