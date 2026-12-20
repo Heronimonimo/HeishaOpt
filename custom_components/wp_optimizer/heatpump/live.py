@@ -24,7 +24,7 @@ from .controller import ControlSettings, Controller, Now, Want, zone1_mode
 from .tank_control import START_WAIT_S as TANK_START_WAIT_S, TankNow, mode_has_dhw
 from ..models.defrost import OFFSET_MIN_H, heat_power_kw
 from .frequency_control import EARLY_MAX_S, MOVE_KINDS, early_lead_s, hz_for
-from .heater_control import BOOST_K as HEATER_BOOST_K, DEFAULT_KW as HEATER_DEFAULT_KW, OUTDOOR_FREE_C
+from .heater_control import BOOST_K as HEATER_BOOST_K, DEFAULT_KW as HEATER_DEFAULT_KW, OUTDOOR_FREE_C, OUTDOOR_FREE_TOL_K
 HEATER_ON_KW = 0.5   # kW: a heater meter (or the total, compressor still) below this: the heater is not running
 from ..history.measured_history import source_kind
 from ..models.house_model import NoUnit, drop_step, heat_at, local_air, unit_air, water_reading, water_step
@@ -436,10 +436,18 @@ class LiveControl(Part):
             self.heater_outdoor_want = None
             return
         if self.settings.get("control_heater") and self.coord.sources.get(SRC_HEATER_SET):
-            if self.heater_outdoor_user is None and abs(cur - OUTDOOR_FREE_C) > 0.01:
+            free = float(OUTDOOR_FREE_C)
+            st = self.hass.states.get(eid)
+            mx = (st.attributes or {}).get("max") if st is not None else None
+            if isinstance(mx, (int, float)) and not isinstance(mx, bool):
+                free = min(free, float(mx))                  # never above what the entity takes
+            if cur >= free - OUTDOOR_FREE_TOL_K:
+                self.heater_outdoor_want = None              # high enough: the outdoor rule never blocks (#48: no write)
+                return
+            if self.heater_outdoor_user is None:
                 self.heater_outdoor_user = cur
                 self.coord._store.async_delay_save(self.coord._stored, 1.0)
-            self.heater_outdoor_want = float(OUTDOOR_FREE_C)
+            self.heater_outdoor_want = free
         elif self.heater_outdoor_user is not None:
             if abs(cur - self.heater_outdoor_user) <= 0.01:
                 self.heater_outdoor_user, self.heater_outdoor_want = None, None   # put back

@@ -6,7 +6,7 @@ first and last seen.
 TOP44 is the heat pump's *last* error: it keeps the code after the error is gone. So a code counts as new when the
 reading changes to it while HeishaOpt watches (or differs from the last one stored before a restart); a code already
 there at the very first start is kept in the history as "present at the first start", without a banner. A new code
-shows for SHOW_H hours after it was first seen. HeishaOpt never acts on an error (no steering changes)."""
+shows for SHOW_H hours after it was first seen, or until HeishaMon reports "No error" again (cleared, #45). HeishaOpt never acts on an error (no steering changes)."""
 from __future__ import annotations
 
 import logging
@@ -76,18 +76,20 @@ class ErrorWatch:
         first = not self._watched
         self._watched = True
         prev, self.reading = self.reading, code
-        if code is None:
-            return False
         last = self.history[-1] if self.history else None
+        if code is None:
+            if last is not None and not last.get("cleared"):
+                last["cleared"] = now                            # HeishaMon reports no error again: the banner goes
+            return False
         if first:
-            if last is not None and last["code"] == code:
+            if last is not None and last["code"] == code and not last.get("cleared"):
                 last["last_seen"] = now                          # the same as before the restart
                 return False
             new = last is not None                               # a different code than stored: it came meanwhile
             self.history.append({"code": code, "first_seen": now, "last_seen": now, "new": new})
             self.history = self.history[-KEEP:]
             return new
-        if code == prev and last is not None and last["code"] == code:
+        if code == prev and last is not None and last["code"] == code and not last.get("cleared"):
             last["last_seen"] = now
             return False
         self.history.append({"code": code, "first_seen": now, "last_seen": now, "new": True})
@@ -100,10 +102,10 @@ class ErrorWatch:
             self.history[-1]["last_seen"] = now
 
     def showing(self, now: float) -> dict | None:
-        """The error to show (a new one first seen within SHOW_H hours), or None."""
-        for h in reversed(self.history):
-            if h.get("new") and now - float(h.get("first_seen", 0)) < SHOW_H * 3600:
-                return h
+        """The error to show (a new one first seen within SHOW_H hours and not cleared since), or None."""
+        h = self.history[-1] if self.history else None
+        if h and h.get("new") and not h.get("cleared") and now - float(h.get("first_seen", 0)) < SHOW_H * 3600:
+            return h
         return None
 
 
@@ -181,6 +183,7 @@ class HeatPumpErrors:
                        first_seen=iso_time(h["first_seen"]), last_seen=iso_time(h["last_seen"]))
         out["history"] = [{"code": e["code"], "meaning": meaning(e["code"])["meaning"],
                            "first_seen": iso_time(e["first_seen"]), "last_seen": iso_time(e["last_seen"]),
-                           "seen": "appeared" if e.get("new") else "present at the first start"}
+                           "seen": "appeared" if e.get("new") else "present at the first start",
+                           **({"cleared": iso_time(e["cleared"])} if e.get("cleared") else {})}
                           for e in reversed(self.watch.history)]
         return out
