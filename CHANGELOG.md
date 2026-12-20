@@ -10,6 +10,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 - **The panel no longer jumps up while scrolling in Safari** ([#35](https://github.com/Heronimonimo/HeishaOpt/issues/35)): on iOS (also in the Home Assistant app) the view kept jumping back, on Settings to *Comfort*, every few seconds. Safari keeps no scroll position when the content changes, as Chrome does, and the panel updates its values every few seconds. A jump up that no touch, wheel or key caused, just after such an update, is now put back.
 
+### Added
+
+- **Frequency logs:** an Aquarea EcoFleX owner's frequency report ([#49](https://github.com/Heronimonimo/HeishaOpt/issues/49)) in a log of its own (`frequency_log/EF.yaml`, round FR1): the EcoFleX shares one compressor between the hot-water unit and an air-to-air unit, so it is not a J. A unit without a Model yet can now have a log like this, with readings only.
+
 ## [2026.12.0b25] - 2026-12-20
 
 Fixes: no 65 Hz spike when the outlet temperature moves fast (#47), Heater on outdoor temp no longer resent all day (#48), the error banner goes when the error is gone (#45), and a clear notice for sensors without statistics (#43).

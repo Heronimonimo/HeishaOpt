@@ -47,4 +47,24 @@ try:
 finally:
     FL.DIR = old
     shutil.rmtree(tmp)
+# a unit without a Model file (owner, 20 Dec 2026, the EcoFleX of #49): its own log with a unit line, readings only
+ef = logs["EF"]
+assert ef["unit"] and ef["readings"] and not ef.get("proposals")
+assert all(x["model"] is None and "issues/49" in x["source"] for x in ef["readings"])
+assert min(x["hz"] for x in ef["readings"] if x["kind"] == "min") == 17.5
+tmp = tempfile.mkdtemp()
+try:
+    old = FL.DIR
+    FL.DIR = tmp
+    shutil.copy(os.path.join(old, "EF.yaml"), os.path.join(tmp, "EF.yaml"))
+    assert not [e for e in FL.validate() if "EF.yaml" in e]
+    assert FL.load("EF")["unit"] == ef["unit"]                                          # the unit line round-trips
+    FL.add("EF", [dict(r, model="UD09JE5")], "FRT", "2026-12-20", "test")              # a model on a reading: refused
+    assert any("EF.yaml: no Model file of Series EF" in e for e in FL.validate())
+    d = FL.load("EF"); d["unit"] = None; d["readings"] = [x for x in d["readings"] if x["model"] is None]
+    open(os.path.join(tmp, "EF.yaml"), "w", encoding="utf-8").write(FL.dump(d))        # no unit line: refused
+    assert any("EF.yaml: no Model file of Series EF" in e for e in FL.validate())
+finally:
+    FL.DIR = old
+    shutil.rmtree(tmp)
 print("frequency log ok")

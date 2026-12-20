@@ -6,6 +6,10 @@ is one fact from one source: an owner's HeishaMon / Service Cloud value, a manua
 all the evidence, also the weak and the contradicting, so a later round can weigh it again. Research rounds append
 (FR0, FR1, ...), they do not rewrite earlier readings.
 
+A unit HeishaOpt has no Model file for yet (owner, 20 Dec 2026: the Aquarea EcoFleX of #49 "as separate") gets its
+own log under a name of its own, with a `unit:` line naming it: readings only, every one without a model, and no
+Proposals, until a Series and Model file exist.
+
 A Proposal (proposals: at most one per Model) is the limits proposed for a Model and not verified yet: model, date,
 note, frequency_limits (rows on the Series grid) and frequency_max_steps, shaped and checked as the Model file's
 (hardware_config.check_frequency_limits / check_max_steps), every value with its source and confidence. The owner
@@ -73,8 +77,10 @@ def validate() -> list[str]:
         w = f'frequency_log/{s}.yaml'
         if doc.get('series') != s:
             errors.append(f'{w}: series {doc.get("series")!r} differs from the file name')
-        if s not in sm:
-            errors.append(f'{w}: no Model file of Series {s}')
+        if s not in sm and not (doc.get('unit') and not doc.get('proposals')
+                                and all(x.get('model') is None for x in doc.get('readings') or [])):
+            errors.append(f'{w}: no Model file of Series {s} (a unit without one: a unit line, readings without a '
+                          f'model, no Proposals)')
         ids = [r.get('id') for r in doc.get('rounds') or []]
         for r in doc.get('rounds') or []:
             if not r.get('id') or not r.get('date') or not r.get('note'):
@@ -153,7 +159,10 @@ HEADER = ('# The Frequency log of Series {s} (tools/modelbuild/frequency_log.py)
 
 
 def dump(doc: dict) -> str:
-    out = [HEADER.format(s=doc['series']), f'series: {_q(doc["series"])}', 'rounds:' if doc.get('rounds') else 'rounds: []']
+    out = [HEADER.format(s=doc['series']), f'series: {_q(doc["series"])}']
+    if doc.get('unit'):
+        out.append(f'unit: {_q(doc["unit"])}')
+    out.append('rounds:' if doc.get('rounds') else 'rounds: []')
     for r in doc.get('rounds') or []:
         out += [f'  - id: {_q(r["id"])}', f'    date: {_q(r["date"])}', f'    note: {_q(r["note"])}']
     if doc.get('proposals'):
