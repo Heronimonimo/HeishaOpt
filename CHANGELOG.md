@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Fixed
+
+- **Sensors without statistics are now clear** ([#43](https://github.com/Heronimonimo/HeishaOpt/issues/43)): when a chosen sensor has no long-term statistics in Home Assistant (no `state_class`), the fits cannot read its history: without the room temperature the House model found "0 usable hours" and the plan kept its old values. The note on it stood at the end of the fit's message, where the panel cut it off. It is now first in the message, the panel shows a warning with the sensors under *What it learned*, and a Repair lists them with their role and how to fix it (an error when the room, outdoor or heat sensor is one of them). It goes away at the first fit that reads them all.
+
 ## [2026.12.0b24] - 2026-12-20
 
 Weather in Energy flows (#32): clouds, rain, snow on the roof and the ground, fog and frost over the house, the moon at night, with a button to turn it off. And no double write just after a start or reload.

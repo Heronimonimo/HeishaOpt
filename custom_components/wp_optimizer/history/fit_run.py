@@ -15,7 +15,7 @@ from ..models import frequency_limits as FL
 from ..config import CFG
 from ..const import (SRC_HEX_OUT, FITTED_KEYS, NUM_BY_KEY, SRC_ALT, SRC_BOILER_ACTIVE, SRC_BOILER_HEAT, SRC_HEAT,
                     SRC_DHW_INSTALLED, SRC_TANK_TEMP,
-                    SRC_MODEL, SRC_OUT_HP)
+                    SRC_MODEL, SRC_OUT_HP, SRC_ROOM, SRC_OUTDOOR)
 from ..models.defrost import defrost_hours
 from ..models.fit import FitResult, drop_boiler_hours, fit_all, fit_off_drop, fit_water_loop, heat_scale, house_known, scale_heat
 from . import heat_meter
@@ -34,6 +34,8 @@ from ..part import Part
 # the parts of the coordinator log under its name, as before the split into modules
 _LOGGER = logging.getLogger(__name__.rsplit(".", 2)[0] + ".coordinator")
 _FIT, _LIVE = CFG["fit"], CFG["live"]
+STATS_ISSUE = "no_statistics"                 # the repair issue for chosen sensors without long-term statistics
+STATS_BLOCKING = {SRC_ROOM, SRC_OUTDOOR, SRC_HEAT}   # without these the House model cannot learn at all
 FIT_FETCH_DAYS = _FIT["fetch_days"]         # hourly statistics fetched for the fit (it uses the last fit_days heating days of them)
 MASS_INIT_H = CFG["house"]["mass_init_h"]   # a building-mass temperature older than this is taken again from the statistics
 RAMP_TRIM = (_LIVE["ramp_trim_heat"], _LIVE["ramp_trim_elec"])  # trailing ramp steps this close to steady are dropped
@@ -283,6 +285,27 @@ class LocalFit(Part):
         self.hass.async_create_task(self.coord.unit_map.async_update_unit())   # daily: the outdoor offset and the unit map (heatpump/unit_live.py)
         return fit
 
+    def _stats_issue(self, missing: list[str]) -> None:
+        """The repair issue "no statistics": chosen sensors without Recorder long-term statistics (no state_class),
+        so the fits cannot read their history. Raised at each fit with the sensors and their roles, gone when none."""
+        try:
+            from homeassistant.helpers import issue_registry as ir
+            from ..const import DOMAIN
+            if not missing:
+                ir.async_delete_issue(self.hass, DOMAIN, STATS_ISSUE)
+                return
+            roles = {}
+            for role, ent in dict(self.coord.sources).items():
+                if isinstance(ent, str) and ent in missing:
+                    roles.setdefault(ent, role)
+            lines = "\n".join(f"- `{e}` ({roles.get(e, '?').replace('_', ' ')})" for e in missing)
+            blocks = any(roles.get(e) in STATS_BLOCKING for e in missing)
+            ir.async_create_issue(self.hass, DOMAIN, STATS_ISSUE, is_fixable=False, is_persistent=False,
+                                  severity=ir.IssueSeverity.ERROR if blocks else ir.IssueSeverity.WARNING,
+                                  translation_key=STATS_ISSUE, translation_placeholders={"sensors": lines})
+        except Exception as err:  # noqa: BLE001 - a notice only: never break the fit
+            _LOGGER.debug("statistics issue: %s", err)
+
     async def _fit_off_drop(self, fit, rows5h, p_in: Params) -> None:
         """The drop after the heat stops, on the same 5-minute rows (the fitted House model)."""
         p_fit = Params(**{**p_in.as_dict(), **fit.params})
@@ -300,7 +323,9 @@ class LocalFit(Part):
     async def _fit_finish(self, fit, apply: bool | None) -> None:
         """Store the fit, apply it when good enough (and asked), then replan and set the heating curve."""
         if self.fit_missing:
-            fit.message += "; no statistics for: " + ", ".join(self.fit_missing)
+            # first in the message: at its end the panel cut it off (#43: a room sensor without statistics, 0 hours)
+            fit.message = "no statistics for: " + ", ".join(self.fit_missing) + "; " + fit.message
+        self._stats_issue(self.fit_missing)
         short = unreadable_note(getattr(self, "fit_unreadable", None))
         if short:
             fit.message += "; " + short

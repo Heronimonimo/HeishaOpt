@@ -2137,6 +2137,8 @@ function freqStatus(s) {
   function activityText(p) {
     const at = p.attr('activity'), a = at.fit || {}, c = at.pump_calibration || {};
     let s = a.state === 'running' ? T('**Learning…** since ') + tf(isoS(a.started), 'hm') + '; a second press is refused until it is done.' : a.finished ? T('Last learned ') + tf(isoS(a.finished), 'dmhm') + ' in ' + Math.round(a.duration_s || 0) + ' s: ' + String(a.result || '').slice(0, 120) : '';
+    const nostat = /no statistics for: ([^;]+)/.exec(String(a.result || '') + ' ' + String((p.attr('fit_status') || {}).message || ''));
+    if (nostat) s += T('\n**⚠ No history for: **') + nostat[1].trim() + T('. Home Assistant keeps no statistics for these sensors, so HeishaOpt cannot learn from them. See Settings → Repairs for the fix.');
     if (c.state === 'running') s += T('\n**Pump calibration running:** ') + c.message; else if (c.state === 'requested') s += T('\n**Pump calibration requested:** ') + c.message; else if (c.message) s += T('\nPump calibration: ') + c.message;
     return md(s);
   }

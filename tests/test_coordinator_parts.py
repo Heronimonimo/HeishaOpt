@@ -289,4 +289,19 @@ async def forecast_tests():
 
 
 asyncio.run(forecast_tests())
+# chosen sensors without long-term statistics (#43: the room sensor, 0 usable hours): a repair issue with the sensors
+# and their roles, an error when the House model cannot learn at all; deleted at a fit that reads them all
+_ir = sys.modules["homeassistant.helpers.issue_registry"]
+_hass, _c = coord()
+_room = _c.sources["room"]
+_n = len(_ir.ISSUES)
+_c.local_fit._stats_issue([_room])
+_dom, _iid, _kw = _ir.ISSUES[-1]
+assert len(_ir.ISSUES) == _n + 1 and _iid == "no_statistics" and _kw["severity"] == "error", _ir.ISSUES[_n:]
+assert _room in _kw["translation_placeholders"]["sensors"] and "(room)" in _kw["translation_placeholders"]["sensors"], _kw
+_c.local_fit._stats_issue(["sensor.other_thing"])
+assert _ir.ISSUES[-1][2]["severity"] == "warning", _ir.ISSUES[-1]          # not one the House model needs
+_c.local_fit._stats_issue([])
+assert _ir.DELETED[-1] == ("wp_optimizer", "no_statistics"), _ir.DELETED[-1:]
+print("statistics issue ok")
 print("coordinator parts ok")

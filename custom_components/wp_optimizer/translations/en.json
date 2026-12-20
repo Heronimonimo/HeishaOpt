@@ -277,6 +277,10 @@
         }
       }
     },
+    "no_statistics": {
+      "title": "HeishaOpt cannot read the history of some sensors",
+      "description": "Home Assistant keeps no long-term statistics for these sensors you chose, so HeishaOpt cannot learn from their history:\n\n{sensors}\n\nWithout the room temperature, the outdoor temperature or the heat, the House model finds no usable day (\"0 usable hours\") and the plan keeps its old values. A sensor gets statistics when it has a `state_class`: for a template sensor add `state_class: measurement` (with its unit and device class) to its definition; for another sensor add it under `homeassistant: customize:` in `configuration.yaml`. After a restart, check under Developer tools → Statistics that it shows without an issue. Statistics start from that moment, so the House model needs about 3 days before its first fit; a sensor that already has statistics, chosen under Reconfigure, works at the next fit. This notice goes away at the first fit that reads them all."
+    },
     "not_direct_mode": {
       "title": "HeishaOpt does not steer: zone 1 is not in direct mode",
       "description": "Mode is set to **on**, but the heat pump's zone 1 follows its own heating curve (weather compensation). In that mode the water temperature HeishaOpt sends is read as a shift of the curve, so HeishaOpt does not send it: the heat pump keeps following its curve.\n\nSet zone 1 to **direct** mode in the heat pump's own settings (its remote control; your installer can help). HeishaOpt starts steering by itself within a minute, and this notice goes away. If HeishaOpt stops later, HeishaOpt's rules for HeishaMon follow the heating curve in direct mode, so nothing needs switching back."
