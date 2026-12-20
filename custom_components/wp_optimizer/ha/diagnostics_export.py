@@ -13,6 +13,7 @@ import time as _time
 from datetime import datetime, timedelta, timezone
 
 from ..const import SRC_OUTDOOR
+from ..models.rounding import rnd
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -23,12 +24,13 @@ STEP_S = 300                      # the Recorder's 5-minute statistics
 _ENERGY_UNITS = ("wh", "kwh", "mwh")
 
 
-def _num(v, nd: int = 3):
+def _val(v) -> float | None:
+    """A number from the Recorder, at the precision of a fitted parameter (the columns hold many kinds); None if not one."""
     try:
         f = float(v)
     except (TypeError, ValueError):
         return None
-    return round(f, nd) if f == f else None
+    return rnd(f, "parameter") if f == f else None
 
 
 def columns(sources: dict, stats: dict, start: float, end: float, units: dict) -> dict:
@@ -50,11 +52,11 @@ def columns(sources: dict, stats: dict, start: float, end: float, units: dict) -
         got = False
         for r in rows:
             ts = r.get("start")
-            ts = ts.timestamp() if isinstance(ts, datetime) else _num(ts, 1)
+            ts = ts.timestamp() if isinstance(ts, datetime) else _val(ts)
             i = pos.get(int(ts // STEP_S * STEP_S)) if ts is not None else None
             if i is None:
                 continue
-            v = _num(r.get("change") if meter else r.get("mean"))
+            v = _val(r.get("change") if meter else r.get("mean"))
             if v is not None:
                 col[i], got = v, True
         if got:

@@ -54,7 +54,7 @@ stats = {"sensor.my_living_room_outlet": [{"start": t0 + 300, "mean": 30.123456}
          "sensor.meter_kwh": [{"start": t0 + 300, "mean": None, "change": 0.05}]}
 c = X.columns(src, stats, t0, t0 + 1200, {"sensor.meter_kwh": "kWh", "sensor.my_living_room_outlet": "°C"})
 assert c["ts"] == [t0, t0 + 300, t0 + 600, t0 + 900]
-assert c["outlet"] == [None, 30.123, None, 31.0] and c["elec_energy"] == [None, 0.05, None, None]
+assert c["outlet"] == [None, 30.12346, None, 31.0] and c["elec_energy"] == [None, 0.05, None, None]
 assert c["kind"] == {"outlet": "mean", "elec_energy": "change"} and "empty" not in c
 assert "sensor." not in repr(c)
 print("diagnostics columns ok")

@@ -5,6 +5,8 @@ the panel's own action list keeps only the last 30 in memory and a reload clears
 dated to the second afterwards (20 Dec 2026, a 5H: ten water targets in three minutes after two reloads)."""
 from __future__ import annotations
 
+from ..models.rounding import rnd
+
 KEEP_S = 7 * 86400          # s: entries older than this are dropped
 MAX_ENTRIES = 20000         # at most this many (a write every 30 s for a week stays under it)
 SAVE_S = 120.0              # s: the store is written at most this often (and when HeishaOpt stops)
@@ -21,7 +23,7 @@ class WriteLog:
         if value is not None and not isinstance(value, (int, float, str, bool)):
             value = str(value)
         r = None if not reason else str(reason)[:REASON_MAX]
-        self.entries.append([round(float(ts), 1), str(item), str(action), value, bool(dry), r])
+        self.entries.append([rnd(float(ts), "duration"), str(item), str(action), value, bool(dry), r])
         if len(self.entries) > MAX_ENTRIES + 500:      # trimmed in batches, not on every entry
             del self.entries[:len(self.entries) - MAX_ENTRIES]
 
