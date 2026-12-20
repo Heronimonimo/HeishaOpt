@@ -1,14 +1,17 @@
 """*Diagnostics for an issue* (the panel's Contribute tab): one file to attach to a GitHub issue, with what
 Download diagnostics has (diagnostics.py) plus the last 7 days: the Recorder's 5-minute statistics of the sources HeishaOpt
-reads, the write log (history/write_log.py) and the steering's state now. The panel packs it (.json.gz) and the user
+reads (a counter as its change per 5 minutes), the state history of the sources without statistics (defrost, the
+three-way valve, the water target sent, the switches), the prices HeishaOpt logged, the write log
+(history/write_log.py), the current plan and the steering's state now. The panel packs it (.json.gz) and the user
 attaches it to the issue by hand: GitHub takes no file through a new-issue link, and nothing is sent anywhere else.
 
-Privacy (the issues are public): no location, no HeishaMon address, no entity ids (the columns are named by their role,
-such as outlet or room); the panel says before the download that room temperature and energy use show when people are
+Privacy (the issues are public): no location, no HeishaMon address or device, no entity ids: every entity id is
+replaced by its role (such as <outlet> or <room>), any other by <entity>; the panel says before the download that room temperature and energy use show when people are
 home."""
 from __future__ import annotations
 
 import logging
+import re
 import time as _time
 from datetime import datetime, timedelta, timezone
 
@@ -20,8 +23,14 @@ _LOGGER = logging.getLogger(__name__)
 FORMAT = 1
 DAYS = 7
 STEP_S = 300                      # the Recorder's 5-minute statistics
-# what the columns hold: a meter (kWh, counted up) as the change per 5 minutes, all else as the 5-minute mean
-_ENERGY_UNITS = ("wh", "kwh", "mwh")
+# what the columns hold: a counter (a meter in kWh, operating hours; state_class total / total_increasing) as the change
+# per 5 minutes, all else as the 5-minute mean
+_COUNTER_UNITS = ("wh", "kwh", "mwh", "h", "m³", "m3")
+NOT_INSTALLED = -128          # HeishaMon's value for a sensor the unit does not have (a tank temperature without a tank)
+STATE_MAX = 4000              # state changes kept per source (the last ones)
+_EID = re.compile(r"\b(?:sensor|binary_sensor|number|switch|select|input_number|input_boolean|input_select|climate|"
+                  r"water_heater|weather|text|button)\.[a-z0-9_]+")
+REDACT_KEYS = {"heishamon_host", "heishamon_device"}
 
 
 def _val(v) -> float | None:
@@ -33,10 +42,15 @@ def _val(v) -> float | None:
     return rnd(f, "parameter") if f == f else None
 
 
-def columns(sources: dict, stats: dict, start: float, end: float, units: dict) -> dict:
+def is_counter(unit, state_class) -> bool:
+    return str(state_class or "") in ("total", "total_increasing") or str(unit or "").strip().lower() in _COUNTER_UNITS
+
+
+def columns(sources: dict, stats: dict, start: float, end: float, units: dict, counters: set | None = None) -> dict:
     """The 5-minute series as columns on one time grid (pure: the tests use it). sources: role -> entity id; stats: entity
-    id -> the Recorder's rows; units: entity id -> unit. {"ts": [...], "<role>": [...], "units": {role: unit},
-    "kind": {role: "mean" | "change"}}; a role without rows is left out."""
+    id -> the Recorder's rows; units: entity id -> unit; counters: the entity ids read as their change. {"ts": [...],
+    "<role>": [...], "units": {role: unit}, "kind": {role: "mean" | "change"}}; a role without rows, or with only
+    HeishaMon's not-installed value (-128), is left out."""
     t0 = int(start // STEP_S * STEP_S)
     n = max(0, int((end - t0) // STEP_S))
     grid = [t0 + i * STEP_S for i in range(n)]
@@ -47,7 +61,7 @@ def columns(sources: dict, stats: dict, start: float, end: float, units: dict) -
         if not rows:
             continue
         unit = units.get(eid)
-        meter = str(unit or "").strip().lower() in _ENERGY_UNITS
+        meter = eid in counters if counters is not None else is_counter(unit, None)
         col = [None] * n
         got = False
         for r in rows:
@@ -59,11 +73,50 @@ def columns(sources: dict, stats: dict, start: float, end: float, units: dict) -
             v = _val(r.get("change") if meter else r.get("mean"))
             if v is not None:
                 col[i], got = v, True
-        if got:
+        if got and any(v is not None and v != NOT_INSTALLED for v in col):
             out[role] = col
             out["units"][role] = unit
             out["kind"][role] = "change" if meter else "mean"
     return out
+
+
+def redact(obj, roles: dict):
+    """Every entity id in obj (keys and strings, nested) replaced by <its role>, any other by <entity>; the HeishaMon
+    address and device left out (pure: the tests use it). roles: entity id -> role."""
+    order = sorted(roles, key=len, reverse=True)
+
+    def s(x: str) -> str:
+        for eid in order:
+            if eid in x:
+                x = x.replace(eid, f"<{roles[eid]}>")
+        return _EID.sub("<entity>", x)
+
+    def w(o):
+        if isinstance(o, dict):
+            return {s(str(k)): ("**redacted**" if k in REDACT_KEYS else w(v)) for k, v in o.items()}
+        if isinstance(o, list):
+            return [w(v) for v in o]
+        return s(o) if isinstance(o, str) else o
+    return w(obj)
+
+
+def states_compact(rows: list, start: float) -> list:
+    """[(ts, state), ...] as [[seconds from start, state], ...], a number as a number, the last STATE_MAX (pure)."""
+    out = []
+    for ts, st in rows[-STATE_MAX:]:
+        v = _val(st)
+        out.append([rnd(max(0.0, ts - start), "duration"), v if v is not None else st])
+    return out
+
+
+def plan_columns(steps: list) -> dict | None:
+    """The plan's 15-minute steps as columns (the union of their fields; numbers at a parameter's precision; pure)."""
+    if not steps:
+        return None
+    keys = sorted({k for st in steps if isinstance(st, dict) for k, v in st.items()
+                   if isinstance(v, (int, float, str, bool)) or v is None})
+    return {k: [(_val(st.get(k)) if isinstance(st.get(k), (int, float)) and not isinstance(st.get(k), bool) else st.get(k))
+                for st in steps] for k in keys}
 
 
 def _sensor_sources(coord) -> dict:
@@ -80,23 +133,40 @@ async def async_build(hass, entry) -> dict:
     start = now - DAYS * 86400
     out: dict = {"format": FORMAT, "made": datetime.fromtimestamp(now, timezone.utc).isoformat(timespec="seconds"),
                  "days": DAYS, "diagnostics": diagnostics(coord, entry)}
-    # no entity ids in a public issue: the roles in use only
+    # no entity ids in a public issue: the roles in use (and every entity id replaced by its role, at the end)
     out["diagnostics"]["sources"] = sorted((coord.sources or {}).keys()) if coord is not None else []
+    roles = {v: k for k, v in (getattr(entry, "options", None) or {}).items() if isinstance(v, str) and _EID.fullmatch(v)}
     if coord is None:
-        return out
+        return redact(out, roles)
+    roles.update({v: k for k, v in (coord.sources or {}).items() if isinstance(v, str) and _EID.fullmatch(v)})
     out["write_log"] = coord.write_log.since(start)
     out["steering_now"] = _clean(getattr(coord.live, "target_info", None) or {})
     out["steering_reason"] = getattr(coord.steer, "target_reason", None)
     out["controller_log"] = _clean(list(coord.live.controller.log)) if getattr(coord.live, "controller", None) else []
+    try:                                       # the current plan, as columns
+        out["plan"] = plan_columns(coord.planner.plan.steps if coord.planner.plan else [])
+    except Exception as err:  # noqa: BLE001
+        out["plan"], out["plan_error"] = None, str(err)
+    try:                                       # the all-in prices HeishaOpt logged (history/saving.py), the last 7 days
+        tr = (hass.data.get("wp_optimizer_saving") or {}).get(entry.entry_id)
+        out["prices"] = sorted([[float(k), v[0], v[1]] for k, v in (getattr(tr, "prices", None) or {}).items()
+                                if float(k) >= start]) or None
+    except Exception as err:  # noqa: BLE001
+        out["prices"], out["prices_error"] = None, str(err)
     src = _sensor_sources(coord)
-    units = {eid: (hass.states.get(eid).attributes.get("unit_of_measurement") if hass.states.get(eid) else None)
-             for eid in src.values()}
+    units, counters = {}, set()
+    for eid in src.values():
+        st = hass.states.get(eid)
+        a = st.attributes if st is not None else {}
+        units[eid] = a.get("unit_of_measurement")
+        if is_counter(a.get("unit_of_measurement"), a.get("state_class")):
+            counters.add(eid)
     try:
         a = datetime.fromtimestamp(start, timezone.utc)
         b = datetime.fromtimestamp(now, timezone.utc) + timedelta(minutes=5)
         report: list = []
         stats = await _read_stats(hass, a, b, set(src.values()), "5minute", report)
-        out["series"] = columns(src, stats, start, now, units)
+        out["series"] = columns(src, stats, start, now, units, counters)
         if report:
             out["series_note"] = [{"role": next((k for k, v in src.items() if v == r["entity"]), "?"),
                                    "readable_from": str(r["readable_from"])} for r in report]
@@ -104,4 +174,21 @@ async def async_build(hass, entry) -> dict:
         _LOGGER.warning("Diagnostics for an issue: the 5-minute statistics could not be read: %s", err)
         out["series"] = None
         out["series_error"] = str(err)
-    return out
+    # the state history of the sources without 5-minute statistics: defrost, the three-way valve, the water target sent,
+    # the switches and selects (as [seconds from the start, state] changes)
+    from ..history.measured_history import fetch_states
+    have = set((out.get("series") or {}).keys())
+    a = datetime.fromtimestamp(start, timezone.utc)
+    b = datetime.fromtimestamp(now, timezone.utc)
+    states: dict = {}
+    for role, eid in sorted((coord.sources or {}).items()):
+        if role in have or role in _NO_STATES or not isinstance(eid, str) or "." not in eid:
+            continue
+        rows = await fetch_states(hass, eid, a, b)
+        if rows:
+            states[role] = states_compact(rows, start)
+    out["states"] = {"start": start, "changes": states}
+    return redact(out, roles)
+
+
+_NO_STATES = {"model", "price", SRC_OUTDOOR}      # the model (in the diagnostics), the price (logged), a duplicate
