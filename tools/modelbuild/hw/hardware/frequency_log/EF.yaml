@@ -1,0 +1,395 @@
+# The Frequency log of Series EF (tools/modelbuild/frequency_log.py): every compressor-frequency reading
+# behind its frequency limits, also the weak and the contradicting, and the Proposals made from them (not
+# verified yet; a Verified limit lives in the Model file). Research rounds append.
+
+series: "EF"
+unit: "Aquarea EcoFleX (owner, #49): a J-style hot-water unit with tank and an air-to-air indoor unit (owner: PACi NX) on one air-conditioner outdoor unit; the kit Panasonic lists is WH-ADF0309J3E5CM + S-71WF3E + CU-2WZ71YBE5 (8 kW, R32); the owner's codes are not known yet; model bytes E2 D4 0D 53 88 02 D5 0C 59 88 (no Model)"
+rounds:
+  - id: "FR1"
+    date: "2026-12-20"
+    note: "user frequency report (#49, tbrasser): an Aquarea EcoFleX (HeishaOpt 2026.12.0b24, model status not_recognised, no unit codes), 262 running hours, 86 hot-water hours left out; bins under 5 hours left out, among them the 93-96 Hz hourly means at 0..2 °C (1-4 hours); one compressor heats air and water at once (bi-heating), so the highs may include the air unit's load"
+readings:
+  - model: null
+    size_kw: null
+    kind: "min"
+    hz: 62.5
+    outdoor_c: -3
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/49"
+    who: "tbrasser"
+    date: "2026-12-20"
+    status: "verified"
+    round: "FR1"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2026-08-03..2026-12-19): lowest hourly mean 62.5 Hz over 5 whole running heating hours at -3 °C (2 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: null
+    size_kw: null
+    kind: "run"
+    hz: 70.5
+    outdoor_c: -3
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/49"
+    who: "tbrasser"
+    date: "2026-12-20"
+    status: "verified"
+    round: "FR1"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2026-08-03..2026-12-19): highest hourly mean 70.5 Hz over 5 whole running heating hours at -3 °C (1 h near it); the compressor also serves the air-to-air unit (bi-heating), so this need not be the water side alone"
+  - model: null
+    size_kw: null
+    kind: "min"
+    hz: 55.7
+    outdoor_c: -2
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/49"
+    who: "tbrasser"
+    date: "2026-12-20"
+    status: "verified"
+    round: "FR1"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2026-08-03..2026-12-19): lowest hourly mean 55.7 Hz over 6 whole running heating hours at -2 °C (1 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: null
+    size_kw: null
+    kind: "run"
+    hz: 68.7
+    outdoor_c: -2
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/49"
+    who: "tbrasser"
+    date: "2026-12-20"
+    status: "verified"
+    round: "FR1"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2026-08-03..2026-12-19): highest hourly mean 68.7 Hz over 6 whole running heating hours at -2 °C (1 h near it); the compressor also serves the air-to-air unit (bi-heating), so this need not be the water side alone"
+  - model: null
+    size_kw: null
+    kind: "min"
+    hz: 23.5
+    outdoor_c: 3
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/49"
+    who: "tbrasser"
+    date: "2026-12-20"
+    status: "verified"
+    round: "FR1"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2026-08-03..2026-12-19): lowest hourly mean 23.5 Hz over 6 whole running heating hours at 3 °C (1 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: null
+    size_kw: null
+    kind: "run"
+    hz: 88
+    outdoor_c: 3
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/49"
+    who: "tbrasser"
+    date: "2026-12-20"
+    status: "verified"
+    round: "FR1"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2026-08-03..2026-12-19): highest hourly mean 88 Hz over 6 whole running heating hours at 3 °C (1 h near it); the compressor also serves the air-to-air unit (bi-heating), so this need not be the water side alone"
+  - model: null
+    size_kw: null
+    kind: "min"
+    hz: 23.5
+    outdoor_c: 4
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/49"
+    who: "tbrasser"
+    date: "2026-12-20"
+    status: "verified"
+    round: "FR1"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2026-08-03..2026-12-19): lowest hourly mean 23.5 Hz over 20 whole running heating hours at 4 °C (2 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: null
+    size_kw: null
+    kind: "run"
+    hz: 83.5
+    outdoor_c: 4
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/49"
+    who: "tbrasser"
+    date: "2026-12-20"
+    status: "verified"
+    round: "FR1"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2026-08-03..2026-12-19): highest hourly mean 83.5 Hz over 20 whole running heating hours at 4 °C (1 h near it); the compressor also serves the air-to-air unit (bi-heating), so this need not be the water side alone"
+  - model: null
+    size_kw: null
+    kind: "min"
+    hz: 20.2
+    outdoor_c: 5
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/49"
+    who: "tbrasser"
+    date: "2026-12-20"
+    status: "verified"
+    round: "FR1"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2026-08-03..2026-12-19): lowest hourly mean 20.2 Hz over 21 whole running heating hours at 5 °C (1 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: null
+    size_kw: null
+    kind: "run"
+    hz: 63.5
+    outdoor_c: 5
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/49"
+    who: "tbrasser"
+    date: "2026-12-20"
+    status: "verified"
+    round: "FR1"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2026-08-03..2026-12-19): highest hourly mean 63.5 Hz over 21 whole running heating hours at 5 °C (5 h near it); the compressor also serves the air-to-air unit (bi-heating), so this need not be the water side alone"
+  - model: null
+    size_kw: null
+    kind: "min"
+    hz: 19.5
+    outdoor_c: 6
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/49"
+    who: "tbrasser"
+    date: "2026-12-20"
+    status: "verified"
+    round: "FR1"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2026-08-03..2026-12-19): lowest hourly mean 19.5 Hz over 32 whole running heating hours at 6 °C (1 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: null
+    size_kw: null
+    kind: "run"
+    hz: 78.3
+    outdoor_c: 6
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/49"
+    who: "tbrasser"
+    date: "2026-12-20"
+    status: "verified"
+    round: "FR1"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2026-08-03..2026-12-19): highest hourly mean 78.3 Hz over 32 whole running heating hours at 6 °C (1 h near it); the compressor also serves the air-to-air unit (bi-heating), so this need not be the water side alone"
+  - model: null
+    size_kw: null
+    kind: "min"
+    hz: 23.5
+    outdoor_c: 7
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/49"
+    who: "tbrasser"
+    date: "2026-12-20"
+    status: "verified"
+    round: "FR1"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2026-08-03..2026-12-19): lowest hourly mean 23.5 Hz over 24 whole running heating hours at 7 °C (7 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: null
+    size_kw: null
+    kind: "run"
+    hz: 60.7
+    outdoor_c: 7
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/49"
+    who: "tbrasser"
+    date: "2026-12-20"
+    status: "verified"
+    round: "FR1"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2026-08-03..2026-12-19): highest hourly mean 60.7 Hz over 24 whole running heating hours at 7 °C (1 h near it); the compressor also serves the air-to-air unit (bi-heating), so this need not be the water side alone"
+  - model: null
+    size_kw: null
+    kind: "min"
+    hz: 23.5
+    outdoor_c: 8
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/49"
+    who: "tbrasser"
+    date: "2026-12-20"
+    status: "verified"
+    round: "FR1"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2026-08-03..2026-12-19): lowest hourly mean 23.5 Hz over 19 whole running heating hours at 8 °C (6 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: null
+    size_kw: null
+    kind: "run"
+    hz: 63.5
+    outdoor_c: 8
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/49"
+    who: "tbrasser"
+    date: "2026-12-20"
+    status: "verified"
+    round: "FR1"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2026-08-03..2026-12-19): highest hourly mean 63.5 Hz over 19 whole running heating hours at 8 °C (2 h near it); the compressor also serves the air-to-air unit (bi-heating), so this need not be the water side alone"
+  - model: null
+    size_kw: null
+    kind: "min"
+    hz: 23.5
+    outdoor_c: 9
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/49"
+    who: "tbrasser"
+    date: "2026-12-20"
+    status: "verified"
+    round: "FR1"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2026-08-03..2026-12-19): lowest hourly mean 23.5 Hz over 22 whole running heating hours at 9 °C (6 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: null
+    size_kw: null
+    kind: "run"
+    hz: 70
+    outdoor_c: 9
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/49"
+    who: "tbrasser"
+    date: "2026-12-20"
+    status: "verified"
+    round: "FR1"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2026-08-03..2026-12-19): highest hourly mean 70 Hz over 22 whole running heating hours at 9 °C (1 h near it); the compressor also serves the air-to-air unit (bi-heating), so this need not be the water side alone"
+  - model: null
+    size_kw: null
+    kind: "min"
+    hz: 19.5
+    outdoor_c: 10
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/49"
+    who: "tbrasser"
+    date: "2026-12-20"
+    status: "verified"
+    round: "FR1"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2026-08-03..2026-12-19): lowest hourly mean 19.5 Hz over 27 whole running heating hours at 10 °C (1 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: null
+    size_kw: null
+    kind: "run"
+    hz: 66.2
+    outdoor_c: 10
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/49"
+    who: "tbrasser"
+    date: "2026-12-20"
+    status: "verified"
+    round: "FR1"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2026-08-03..2026-12-19): highest hourly mean 66.2 Hz over 27 whole running heating hours at 10 °C (1 h near it); the compressor also serves the air-to-air unit (bi-heating), so this need not be the water side alone"
+  - model: null
+    size_kw: null
+    kind: "min"
+    hz: 19.5
+    outdoor_c: 11
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/49"
+    who: "tbrasser"
+    date: "2026-12-20"
+    status: "verified"
+    round: "FR1"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2026-08-03..2026-12-19): lowest hourly mean 19.5 Hz over 22 whole running heating hours at 11 °C (1 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: null
+    size_kw: null
+    kind: "run"
+    hz: 63.5
+    outdoor_c: 11
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/49"
+    who: "tbrasser"
+    date: "2026-12-20"
+    status: "verified"
+    round: "FR1"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2026-08-03..2026-12-19): highest hourly mean 63.5 Hz over 22 whole running heating hours at 11 °C (1 h near it); the compressor also serves the air-to-air unit (bi-heating), so this need not be the water side alone"
+  - model: null
+    size_kw: null
+    kind: "min"
+    hz: 19.5
+    outdoor_c: 12
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/49"
+    who: "tbrasser"
+    date: "2026-12-20"
+    status: "verified"
+    round: "FR1"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2026-08-03..2026-12-19): lowest hourly mean 19.5 Hz over 6 whole running heating hours at 12 °C (1 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: null
+    size_kw: null
+    kind: "run"
+    hz: 39.2
+    outdoor_c: 12
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/49"
+    who: "tbrasser"
+    date: "2026-12-20"
+    status: "verified"
+    round: "FR1"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2026-08-03..2026-12-19): highest hourly mean 39.2 Hz over 6 whole running heating hours at 12 °C (1 h near it); the compressor also serves the air-to-air unit (bi-heating), so this need not be the water side alone"
+  - model: null
+    size_kw: null
+    kind: "min"
+    hz: 17.5
+    outdoor_c: 17
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/49"
+    who: "tbrasser"
+    date: "2026-12-20"
+    status: "verified"
+    round: "FR1"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2026-08-03..2026-12-19): lowest hourly mean 17.5 Hz over 10 whole running heating hours at 17 °C (7 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: null
+    size_kw: null
+    kind: "run"
+    hz: 31.2
+    outdoor_c: 17
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/49"
+    who: "tbrasser"
+    date: "2026-12-20"
+    status: "verified"
+    round: "FR1"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2026-08-03..2026-12-19): highest hourly mean 31.2 Hz over 10 whole running heating hours at 17 °C (1 h near it); the compressor also serves the air-to-air unit (bi-heating), so this need not be the water side alone"
+  - model: null
+    size_kw: null
+    kind: "min"
+    hz: 17.5
+    outdoor_c: 18
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/49"
+    who: "tbrasser"
+    date: "2026-12-20"
+    status: "verified"
+    round: "FR1"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2026-08-03..2026-12-19): lowest hourly mean 17.5 Hz over 12 whole running heating hours at 18 °C (10 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: null
+    size_kw: null
+    kind: "run"
+    hz: 26.3
+    outdoor_c: 18
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/49"
+    who: "tbrasser"
+    date: "2026-12-20"
+    status: "verified"
+    round: "FR1"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2026-08-03..2026-12-19): highest hourly mean 26.3 Hz over 12 whole running heating hours at 18 °C (1 h near it); the compressor also serves the air-to-air unit (bi-heating), so this need not be the water side alone"
+  - model: null
+    size_kw: null
+    kind: "min"
+    hz: 17.5
+    outdoor_c: 19
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/49"
+    who: "tbrasser"
+    date: "2026-12-20"
+    status: "verified"
+    round: "FR1"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2026-08-03..2026-12-19): lowest hourly mean 17.5 Hz over 13 whole running heating hours at 19 °C (10 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: null
+    size_kw: null
+    kind: "run"
+    hz: 26.5
+    outdoor_c: 19
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/49"
+    who: "tbrasser"
+    date: "2026-12-20"
+    status: "verified"
+    round: "FR1"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2026-08-03..2026-12-19): highest hourly mean 26.5 Hz over 13 whole running heating hours at 19 °C (1 h near it); the compressor also serves the air-to-air unit (bi-heating), so this need not be the water side alone"
+  - model: null
+    size_kw: null
+    kind: "min"
+    hz: 17.5
+    outdoor_c: 20
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/49"
+    who: "tbrasser"
+    date: "2026-12-20"
+    status: "verified"
+    round: "FR1"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2026-08-03..2026-12-19): lowest hourly mean 17.5 Hz over 6 whole running heating hours at 20 °C (5 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: null
+    size_kw: null
+    kind: "run"
+    hz: 37.4
+    outdoor_c: 20
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/49"
+    who: "tbrasser"
+    date: "2026-12-20"
+    status: "verified"
+    round: "FR1"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2026-08-03..2026-12-19): highest hourly mean 37.4 Hz over 6 whole running heating hours at 20 °C (1 h near it); the compressor also serves the air-to-air unit (bi-heating), so this need not be the water side alone"
