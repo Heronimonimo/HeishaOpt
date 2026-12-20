@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2026.12.0b24] - 2026-12-20
+
+Weather in Energy flows (#32): clouds, rain, snow on the roof and the ground, fog and frost over the house, the moon at night, with a button to turn it off. And no double write just after a start or reload.
+
 ### Added
 
 - **Weather in Energy flows** ([#32](https://github.com/Heronimonimo/HeishaOpt/issues/32)): each hour shows Open-Meteo's weather over the house: clouds, rain or snow slanted by the wind, the snow lying on the roof and the ground (by Open-Meteo's snow depth, so it stays after the snowfall until it melts), fog, a flash in a thunderstorm, and frost on the outdoor unit when the air is near 0 °C and wet (the weather of defrosts). Below the horizon the sun is gone and the moon shows. It moves with *Animate*, and stands still with reduced motion; the *Weather* button next to it turns it off (kept per browser). Open-Meteo is asked for six more hourly values in the same request (the weather code, rain, snowfall, cloud cover, visibility and snow depth); they are kept for 30 hours and used only for the drawing, not by the plan.
