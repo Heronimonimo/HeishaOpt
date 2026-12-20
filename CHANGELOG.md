@@ -12,7 +12,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Added
 
-- **Frequency logs:** a J 9 kW owner's frequency report ([#53](https://github.com/Heronimonimo/HeishaOpt/issues/53)) as round FR6 of the J log: about 76.5 Hz held at outdoor readings of −4 to +3 °C, under the 78.5 Hz the limits assume there. The limits are not changed.
+- **Frequency logs:** a J 9 kW owner's frequency report ([#53](https://github.com/Heronimonimo/HeishaOpt/issues/53)) as round FR6 of the J log: about 76.5 Hz held at outdoor readings of −4 to +3 °C, the basis for the 76.5 Hz maximum under Changed.
 
 ## [2026.12.0b26] - 2026-12-20
 
