@@ -130,6 +130,10 @@ def _register_ws(hass) -> None:
         websocket_api.async_register_command(hass, _make_diag_ws())
     except ImportError:
         pass
+    try:                                       # the past weather of the sun, wind and humidity graphs
+        websocket_api.async_register_command(hass, _make_weather_ws())
+    except ImportError:
+        pass
     data["ws"] = True
 
 
@@ -479,6 +483,45 @@ async def ws_diag(hass, connection, msg) -> None:
     except Exception as err:  # noqa: BLE001 - said in the panel
         _LOGGER.warning("Diagnostics for an issue failed: %s", err)
         connection.send_error(msg["id"], "failed", str(err))
+
+
+# The past weather for the sun, wind and humidity graphs (owner, 20 Dec 2026: their measured series had been empty since
+# the inputs became Open-Meteo only): the local Open-Meteo history (history/weather_history.py), the hours in [t0, t1]
+WS_WEATHER_PAST = f"{DOMAIN}/weather_past"
+WEATHER_PAST_MAX_S = 400 * 86400              # at most this span per call (the history keeps 400 days)
+
+
+def weather_past(coord, t0: float, t1: float) -> list:
+    """[[hour ts, wind km/h, sun W/m², humidity %], ...] of the stored Open-Meteo hours from t0 to t1, oldest first."""
+    rows = getattr(getattr(coord, "wx_hist", None), "rows", None) or {}
+    t0 = max(float(t0), float(t1) - WEATHER_PAST_MAX_S)
+    out = []
+    for ts, r in sorted(rows.items()):
+        r = (list(r) + [None] * 4)[:4]             # [temp, wind, irr, rh]; an older store may lack the last ones
+        if t0 <= ts <= t1 and any(v is not None for v in r[1:4]):
+            out.append([ts, r[1], r[2], r[3]])
+    return out
+
+
+async def ws_weather_past(hass, connection, msg) -> None:
+    entry = _entry(hass)
+    coord = getattr(entry, "runtime_data", None) if entry is not None else None
+    if coord is None:
+        connection.send_error(msg["id"], "not_loaded", f"{NAME} is not loaded")
+        return
+    connection.send_result(msg["id"], {"rows": weather_past(coord, msg["start"], msg["end"])})
+
+
+def _make_weather_ws():
+    import voluptuous as vol
+    from homeassistant.components import websocket_api
+
+    @websocket_api.websocket_command({vol.Required("type"): WS_WEATHER_PAST, vol.Required("start"): vol.Coerce(float),
+                                      vol.Required("end"): vol.Coerce(float)})
+    @websocket_api.async_response
+    async def handler(hass, connection, msg):
+        await ws_weather_past(hass, connection, msg)
+    return handler
 
 
 def _make_diag_ws():

@@ -245,4 +245,19 @@ sys.modules["homeassistant.util.dt"].get_default_time_zone = lambda: _tzu.utc
 st = {"tariff": "fixed", "tariff_price": 0.3, "price_incl": False, "markup": 0.0, "energy_tax": 0.1, "vat": 10}
 pn = P.price_now_info(NS(settings=st, planner=NS(), sources={}, hass=None))
 assert pn["base_from"] == "from the fixed tariff setting" and abs(pn["all_in"] - 0.44) < 1e-12, pn
+# the past weather of the sun, wind and humidity graphs (wp_optimizer/weather_past): the stored Open-Meteo hours in the
+# window, [ts, wind, sun, humidity]; an hour with none of the three left out; a short stored row padded
+from wpo.history.weather_history import WeatherHistory  # noqa: E402
+_wh = WeatherHistory()
+_wh.load([[3600, 5.0, 12.0, 0.0, 90.0], [7200, 4.0, None, None, None], [10800, 3.0, 8.0], [14400, 2.0, 9.0, 150.0, 70.0]])
+_c = Coord(); _c.wx_hist = _wh
+assert P.weather_past(_c, 0, 20000) == [[3600, 12.0, 0.0, 90.0], [10800, 8.0, None, None], [14400, 9.0, 150.0, 70.0]], P.weather_past(_c, 0, 20000)
+assert P.weather_past(_c, 4000, 12000) == [[10800, 8.0, None, None]]
+assert P.weather_past(Coord(), 0, 1e9) == []                     # no history yet
+_e = Entry(); _e.runtime_data = _c
+hass.config_entries = ConfigEntries([_e])
+conn = Conn()
+asyncio.run(P.ws_weather_past(hass, conn, {"id": 11, "type": P.WS_WEATHER_PAST, "start": 0, "end": 20000}))
+assert conn.error is None and conn.result[0] == 11 and len(conn.result[1]["rows"]) == 3, conn.result
+json.dumps(conn.result[1])
 print("panel ok")

@@ -691,7 +691,7 @@
  "The evaporator (outdoor coil): the refrigerant takes heat from the outdoor air.": "De verdamper (buitenspiraal): het koudemiddel neemt warmte op uit de buitenlucht.",
  "The extra loss in wind: the fitted wind term × wind speed × (room − outdoor).": "Het extra verlies bij wind: de gefitte windterm × windsnelheid × (ruimte − buiten).",
  "The flow the pump steering is expected to set.": "Het debiet dat de pompsturing naar verwachting instelt.",
- "The forecast the plan uses, from": "De verwachting die het plan gebruikt, van",
+ "Grey: the past hours, blue: the forecast the plan uses, both from": "Grijs: de afgelopen uren, blauw: de verwachting die het plan gebruikt, beide van",
  "The fuel price the plan weighs against electricity.": "De brandstofprijs die het plan afweegt tegen elektriciteit.",
  "The heat (kW) the plan adds to the House model now, so that it follows the room (0: the model is right).": "De warmte (kW) die het plan nu aan het huismodel toevoegt, zodat het de ruimte volgt (0: het model klopt).",
  "The heat in the house compared with the house at the comfort target throughout.": "De warmte in het huis vergeleken met het huis dat steeds op het comfortdoel staat.",

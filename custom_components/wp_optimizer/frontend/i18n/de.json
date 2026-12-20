@@ -691,7 +691,7 @@
  "The evaporator (outdoor coil): the refrigerant takes heat from the outdoor air.": "Der Verdampfer (Außenregister): das Kältemittel nimmt Wärme aus der Außenluft auf.",
  "The extra loss in wind: the fitted wind term × wind speed × (room − outdoor).": "Der zusätzliche Verlust bei Wind: der angepasste Windterm × Windgeschwindigkeit × (Raum − außen).",
  "The flow the pump steering is expected to set.": "Der Durchfluss, den die Pumpensteuerung voraussichtlich einstellt.",
- "The forecast the plan uses, from": "Die Prognose, die der Plan nutzt, von",
+ "Grey: the past hours, blue: the forecast the plan uses, both from": "Grau: die vergangenen Stunden, blau: die Prognose, die der Plan verwendet, beide von",
  "The fuel price the plan weighs against electricity.": "Der Brennstoffpreis, den der Plan gegen Strom abwägt.",
  "The heat (kW) the plan adds to the House model now, so that it follows the room (0: the model is right).": "Die Wärme (kW), die der Plan dem Hausmodell jetzt hinzufügt, damit es dem Raum folgt (0: das Modell stimmt).",
  "The heat in the house compared with the house at the comfort target throughout.": "Die Wärme im Haus verglichen mit dem Haus durchgehend auf dem Komfortziel.",
