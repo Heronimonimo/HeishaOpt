@@ -48,21 +48,21 @@ frequency_limits:
     max_hz_confidence: "low"
   - outdoor_c: -2
     min_hz: 19.5
-    max_hz: 78.5
+    max_hz: 76.5
     min_stable_hz: null
-    verified: "2026-12-16"
-    source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes; maximum: single unconfirmed report (haustechnikdialog.de 262750 / 257328, search snippets only): 77 Hz, rising to 89 Hz at -10 C and colder; read as the J family's 10 Hz pattern of maximum steps (5J 68.5/58.5, 7J 78.5/68.5, 9J 88.5/78.5); fits of the Panasonic full-load table under the nominal cap (rounds SVA2-SVA4) gave 76 Hz (7J) and 86-93 Hz (9J) in the cold; the steps are taken as x8.5 Hz: HeishaMon reports whole Hz and the reading alternates between x8 and x9 at the limit (one 5J unit: hourly mean 58.6 Hz held at the top step); SVK1 (13 Dec 2026, KEYMARK-only fit, hzs 1, no maximum): at -7 °C the Panasonic full-load cells solve to 89.7/92.3/88.5/81.3 Hz (W25/35/45/55) and the KEYMARK at-capacity point A-7/W52 to 89.2 Hz, against 78.5 in the file; the step is warmer than -10 °C (moved to -4 °C as the 7J, owner 13 Dec 2026)"
+    verified: "2026-12-20"
+    source: "maximum: https://github.com/Heronimonimo/HeishaOpt/issues/53 (Frequency log J, round FR6: one owner's WH-MDC09J3E5, 991 running hours, hourly means per 1 C): the highest hourly mean 76.3-76.6 Hz at every reading from -4 to +3 C, nearly every hour of the 1-3 hour bins at -4 to -1 C near it, 76.5 / 76.6 / 76.5 Hz at 0 / +1 / +3 C over 7, 25 and 59 h: a hold at 76.5 Hz (owner, 20 Dec 2026: the step from 78.5 to 76.5 Hz); matches the old forum report's 77 Hz above -10 C (haustechnikdialog.de 262750 / 257328); earlier, minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes; maximum: single unconfirmed report (haustechnikdialog.de 262750 / 257328, search snippets only): 77 Hz, rising to 89 Hz at -10 C and colder; read as the J family's 10 Hz pattern of maximum steps (5J 68.5/58.5, 7J 78.5/68.5, 9J 88.5/78.5); fits of the Panasonic full-load table under the nominal cap (rounds SVA2-SVA4) gave 76 Hz (7J) and 86-93 Hz (9J) in the cold; the steps are taken as x8.5 Hz: HeishaMon reports whole Hz and the reading alternates between x8 and x9 at the limit (one 5J unit: hourly mean 58.6 Hz held at the top step); SVK1 (13 Dec 2026, KEYMARK-only fit, hzs 1, no maximum): at -7 °C the Panasonic full-load cells solve to 89.7/92.3/88.5/81.3 Hz (W25/35/45/55) and the KEYMARK at-capacity point A-7/W52 to 89.2 Hz, against 78.5 in the file; the step is warmer than -10 °C (moved to -4 °C as the 7J, owner 13 Dec 2026)"
     min_hz_confidence: "high"
-    max_hz_confidence: "low"
+    max_hz_confidence: "medium"
   - outdoor_c: 2
     min_hz: 19.5
-    max_hz: 78.5
+    max_hz: 76.5
     min_stable_hz: null
-    verified: "2026-12-16"
-    source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes; read as the J family's 10 Hz pattern of maximum steps (5J 68.5/58.5, 7J 78.5/68.5, 9J 88.5/78.5); fits of the Panasonic full-load table under the nominal cap (rounds SVA2-SVA4) gave 76 Hz (7J) and 86-93 Hz (9J) in the cold"
+    verified: "2026-12-20"
+    source: "maximum: https://github.com/Heronimonimo/HeishaOpt/issues/53 (Frequency log J, round FR6: one owner's WH-MDC09J3E5, 991 running hours, hourly means per 1 C): the highest hourly mean 76.3-76.6 Hz at every reading from -4 to +3 C, nearly every hour of the 1-3 hour bins at -4 to -1 C near it, 76.5 / 76.6 / 76.5 Hz at 0 / +1 / +3 C over 7, 25 and 59 h: a hold at 76.5 Hz (owner, 20 Dec 2026: the step from 78.5 to 76.5 Hz); matches the old forum report's 77 Hz above -10 C (haustechnikdialog.de 262750 / 257328); earlier, minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes; read as the J family's 10 Hz pattern of maximum steps (5J 68.5/58.5, 7J 78.5/68.5, 9J 88.5/78.5); fits of the Panasonic full-load table under the nominal cap (rounds SVA2-SVA4) gave 76 Hz (7J) and 86-93 Hz (9J) in the cold"
     min_hz_confidence: "high"
-    max_hz_confidence: "low"
-    note: "maximum: frequency_max_steps (owner reports and the owner's estimate above -2 C, 15 Dec 2026)"
+    max_hz_confidence: "medium"
+    note: "maximum: frequency_max_steps (76.5 Hz from -3 to +4 C: a frequency report, #53, 20 Dec 2026)"
   - outdoor_c: 7
     min_hz: 19.5
     max_hz: 68.5
@@ -114,10 +114,10 @@ frequency_max_steps:
     verified: "2026-12-16"
     source: "single unconfirmed report (haustechnikdialog.de 262750 / 257328, search snippets only): 89 Hz at -10 C and colder, 77 Hz warmer; read as the J family's 10 Hz pattern of maximum steps (5J 68.5/58.5, 7J 78.5/68.5, 9J 88.5/78.5); fits of the Panasonic full-load table under the nominal cap (rounds SVA2-SVA4) gave 76 Hz (7J) and 86-93 Hz (9J) in the cold; the steps are taken as x8.5 Hz: HeishaMon reports whole Hz and the reading alternates between x8 and x9 at the limit (one 5J unit: hourly mean 58.6 Hz held at the top step); SVK1 (13 Dec 2026, KEYMARK-only fit, hzs 1, no maximum): at -7 °C the Panasonic full-load cells solve to 89.7/92.3/88.5/81.3 Hz (W25/35/45/55) and the KEYMARK at-capacity point A-7/W52 to 89.2 Hz, against 78.5 in the file; the step is warmer than -10 °C (moved to -4 °C as the 7J, owner 13 Dec 2026)"
   - up_to_c: 4
-    max_hz: 78.5
-    confidence: "low"
-    verified: "2026-12-16"
-    source: "readings up to -2 C: single unconfirmed report (haustechnikdialog.de 262750 / 257328, search snippets only): 89 Hz at -10 C and colder, 77 Hz warmer; read as the J family's 10 Hz pattern of maximum steps (5J 68.5/58.5, 7J 78.5/68.5, 9J 88.5/78.5); fits of the Panasonic full-load table under the nominal cap (rounds SVA2-SVA4) gave 76 Hz (7J) and 86-93 Hz (9J) in the cold; the steps are taken as x8.5 Hz: HeishaMon reports whole Hz and the reading alternates between x8 and x9 at the limit (one 5J unit: hourly mean 58.6 Hz held at the top step); SVK1 (13 Dec 2026, KEYMARK-only fit, hzs 1, no maximum): at -7 °C the Panasonic full-load cells solve to 89.7/92.3/88.5/81.3 Hz (W25/35/45/55) and the KEYMARK at-capacity point A-7/W52 to 89.2 Hz, against 78.5 in the file; the step is warmer than -10 °C (moved to -4 °C as the 7J, owner 13 Dec 2026); above -2 C: (owner, 15 Dec 2026): the step reported up to -2 C carried to a reading of 4 C, where the 5J drops to 33.5 Hz (J family 10 Hz pattern); consistent with the Panasonic table under the KEYMARK fit aux1_j_b: at +2 C full output needs 60-63 Hz, at +7 C the nominal heat about 68.5 Hz"
+    max_hz: 76.5
+    confidence: "medium"
+    verified: "2026-12-20"
+    source: "maximum: https://github.com/Heronimonimo/HeishaOpt/issues/53 (Frequency log J, round FR6: one owner's WH-MDC09J3E5, 991 running hours, hourly means per 1 C): the highest hourly mean 76.3-76.6 Hz at every reading from -4 to +3 C, nearly every hour of the 1-3 hour bins at -4 to -1 C near it, 76.5 / 76.6 / 76.5 Hz at 0 / +1 / +3 C over 7, 25 and 59 h: a hold at 76.5 Hz (owner, 20 Dec 2026: the step from 78.5 to 76.5 Hz); matches the old forum report's 77 Hz above -10 C (haustechnikdialog.de 262750 / 257328); before: readings up to -2 C: single unconfirmed report (haustechnikdialog.de 262750 / 257328, search snippets only): 89 Hz at -10 C and colder, 77 Hz warmer; read as the J family's 10 Hz pattern of maximum steps (5J 68.5/58.5, 7J 78.5/68.5, 9J 88.5/78.5); fits of the Panasonic full-load table under the nominal cap (rounds SVA2-SVA4) gave 76 Hz (7J) and 86-93 Hz (9J) in the cold; the steps are taken as x8.5 Hz: HeishaMon reports whole Hz and the reading alternates between x8 and x9 at the limit (one 5J unit: hourly mean 58.6 Hz held at the top step); SVK1 (13 Dec 2026, KEYMARK-only fit, hzs 1, no maximum): at -7 °C the Panasonic full-load cells solve to 89.7/92.3/88.5/81.3 Hz (W25/35/45/55) and the KEYMARK at-capacity point A-7/W52 to 89.2 Hz, against 78.5 in the file; the step is warmer than -10 °C (moved to -4 °C as the 7J, owner 13 Dec 2026); above -2 C: (owner, 15 Dec 2026): the step reported up to -2 C carried to a reading of 4 C, where the 5J drops to 33.5 Hz (J family 10 Hz pattern); consistent with the Panasonic table under the KEYMARK fit aux1_j_b: at +2 C full output needs 60-63 Hz, at +7 C the nominal heat about 68.5 Hz"
   - up_to_c: 9
     max_hz: 68.5
     confidence: "low"
