@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2026.12.0b25] - 2026-12-20
+
+Fixes: no 65 Hz spike when the outlet temperature moves fast (#47), Heater on outdoor temp no longer resent all day (#48), the error banner goes when the error is gone (#45), and a clear notice for sensors without statistics (#43).
+
 ### Fixed
 
 - **No more 65 Hz spike when the outlet temperature moves fast** ([#47](https://github.com/Heronimonimo/HeishaOpt/issues/47)): a target aimed at the heat pump's once-a-minute check was chosen at one outlet temperature and kept until after the check. On an L 9 kW the outlet fell 0.75 K in 23 seconds, so +3.0 K became +3.75 K at the check: the heat pump took its fast route (a short jump to 65 Hz), HeishaOpt lost the timing of the checks and searched for it again with a write every 20-30 seconds, and the next push down ended 4 K below the outlet, which stopped the compressor. A target is now pulled back as soon as the outlet runs away from it: never 3.5 K or more above the lowest outlet of the last minute, and never more than 3.5 K below the highest.
