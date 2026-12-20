@@ -220,7 +220,8 @@ the [live demo](https://heronimonimo.github.io/HeishaOpt/demo/).
 - **Weather:** Open-Meteo's weather of the hour over the house: clouds, rain or snow (slanted by the wind), the snow
   lying on the roof and the ground (thicker with Open-Meteo's snow depth, so it stays after it stops snowing), fog, a flash in a thunderstorm, and frost on the outdoor unit when the air is near 0 °C and wet, the
   weather that brings defrosts. The sun follows its direction across the sky; below the horizon it is gone and the
-  moon shows. The weather is only drawn: the plan uses the temperature, wind, sun and humidity.
+  moon shows. The weather is only drawn: the plan uses the temperature, wind, sun and humidity. The *Weather* button
+  next to *Animate* turns it off or on (kept in this browser).
 
 All arrows are on one kW scale. Solid outlines are measured values; **dashed outlines are estimates from the House
 model** (before the first applied fit only the heat pump and the water loop are drawn). The time strip above it picks

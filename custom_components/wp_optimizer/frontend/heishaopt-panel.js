@@ -109,6 +109,12 @@
     get() { const v = LS.get('ef_animate', null); return v === true || v === false ? v : !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); },
     set(v) { LS.set('ef_animate', !!v); },
   };
+  // the Energy flows' weather (clouds, rain, snow, fog, frost): on unless this browser turned it off with the card's
+  // *Weather* button ('heishaopt.ef_weather')
+  const EF_WX = {
+    get() { return LS.get('ef_weather', true) !== false; },
+    set(v) { LS.set('ef_weather', !!v); },
+  };
   // light / dark: Home Assistant's own (hass.themes.darkMode), unless this browser chose the other with the bar's button
   // ('heishaopt.theme': 'dark' | 'light'; none: follow Home Assistant; nothing is stored until the button is clicked)
   // The choice lives in memory for this page; localStorage only carries it over (blocked storage: the button still works)
@@ -821,7 +827,7 @@
     .ef-halo { fill: none; stroke: var(--card-background-color, #fff); stroke-width: 13; stroke-linejoin: round; }
     .ef-flow { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 0.1 11.9; animation: none; }
     .ef-anim .ef-flow { animation: ef-dash 1s linear infinite; } .ef-flow.ef-rf { stroke-width: 2.5; } .ef-anim .ef-flow.still { animation: none; }
-    .ef-ctl .ef-animbtn { margin-left: auto; }
+    .ef-ctl .ef-wxbtn { margin-left: auto; } .ef-nowx .ef-wx { display: none; }
     @keyframes ef-dash { to { stroke-dashoffset: -24; } }
     .ef-spin, .ef-flame, .ef-glow, .ef-gust { animation: none; } .ef-flame { transform-box: fill-box; transform-origin: 50% 100%; }
     .ef-anim .ef-spin { animation: ef-spin 1s linear infinite; } .ef-anim .ef-flame { animation: ef-flicker .8s ease-in-out infinite alternate; }
@@ -2573,12 +2579,14 @@ function freqStatus(s) {
       }
       if (!nowDone) strip.append(h('span', { class: 'ef-now' + (this.selTs == null ? ' on' : ''), title: T('Now'), onclick: () => this.select(null) }));
       const focus = this.p.shadowRoot && this.p.shadowRoot.activeElement && this.$time.contains(this.p.shadowRoot.activeElement);
-      this.el.classList.toggle('ef-anim', EF_ANIM.get());
+      this.el.classList.toggle('ef-anim', EF_ANIM.get()); this.el.classList.toggle('ef-nowx', !EF_WX.get());
       this.$time.replaceChildren(h('div', { class: 'ef-ctl' },
         h('button', { class: 'chipbtn' + (this.selTs == null ? ' on' : ''), onclick: () => this.select(null) }, 'Now'),
         h('button', { class: 'chipbtn', title: 'An hour back', 'aria-label': 'An hour back', onclick: () => this.step(-1), disabled: !fr.length }, '◀'),
         h('button', { class: 'chipbtn', title: 'An hour on', 'aria-label': 'An hour on', onclick: () => this.step(1), disabled: !fr.length }, '▶'),
         h('span', { class: 'ef-when' + (f.kind === 'plan' ? ' plan' : '') }, lab),
+        h('button', { class: 'chipbtn ef-wxbtn' + (EF_WX.get() ? ' on' : ''), 'aria-pressed': String(EF_WX.get()), title: T('Clouds, rain, snow, fog and frost of the hour over the house (Open-Meteo)'),
+          onclick: () => { EF_WX.set(!EF_WX.get()); this.key = null; this.update(); } }, 'Weather'),
         h('button', { class: 'chipbtn ef-animbtn' + (EF_ANIM.get() ? ' on' : ''), 'aria-pressed': String(EF_ANIM.get()), title: T('Moving dots along the flows, the fan and pump turning, flames and heaters glowing (starts from your system\'s animation setting)'),
           onclick: () => { EF_ANIM.set(!EF_ANIM.get()); this.key = null; this.update(); } }, 'Animate')), fr.length ? strip : null,
         fr.length ? h('div', { class: 'ef-axis' }, h('span', {}, 'last 24 h, measured'), h('span', {}, 'the plan')) : null);
@@ -2933,7 +2941,7 @@ function freqStatus(s) {
         sunG.style.display = night ? 'none' : ''; moon.style.display = night ? '' : 'none'; moon.setAttribute('fill', th.meas);
         moon.setAttribute('opacity', (cl == null ? 0.8 : 0.3 + 0.55 * (1 - clamp(cl, 0, 100) / 100)).toFixed(2)); });
       ups.push((f) => { const ir = num(f.irr) || 0, c = ir > 5 ? C.sun : th.meas; sunG.style.opacity = sunAt(f).el < 0 ? '0.3' : ir > 5 ? (0.55 + 0.45 * clamp(ir / 300, 0, 1)).toFixed(2) : '0.45';
-        const rays = ir > 60 && sunAt(f).el > 0 && !(f.sky && num(f.sky.cloud) >= 85);   // rays that shine: the sun out, not behind a closed cloud deck
+        const rays = ir > 60 && sunAt(f).el > 0 && !(EF_WX.get() && f.sky && num(f.sky.cloud) >= 85);   // rays that shine: the sun out, not behind a closed cloud deck
         for (const e of sunG.children) { if (e.tagName === 'circle') e.setAttribute('fill', c); else { e.setAttribute('stroke', c); e.classList.toggle('ef-ray', rays); } } });
       // the wind, outside the house as the sun: three gusts, in the wind loss's colour, grey when calm, stronger with more wind
       const windC = U(420, 36);
