@@ -2970,7 +2970,7 @@ function freqStatus(s) {
         : c === 95 ? T('Thunderstorm') : c >= 96 ? T('Thunderstorm with hail') : null;
       const wxDraw = (f) => {
         const w = wxOf(f), sa = sunAt(f), wind = num(f.wind) || 0;
-        const key = w ? [w.code, Math.round(w.cloud / 15), Math.round(w.amount * 4), w.snowy, w.fog, w.storm, w.frost, w.depth == null ? -1 : Math.round(w.depth), sa.el > 0, Math.round(wind / 10), Math.round(sa.x / 20)].join() : '';
+        const key = w ? [w.code, Math.round(w.cloud / 15), Math.round(w.amount * 4), w.snowy, w.fog, w.storm, w.frost, w.depth == null ? -1 : Math.round(w.depth), (num(f.t_air != null ? f.t_air : f.t_out) ?? 9) <= 0, sa.el > 0, Math.round(wind / 10), Math.round(sa.x / 20)].join() : '';
         if (key === wxKey) return;
         wxKey = key; wxBack.replaceChildren(); wxFront.replaceChildren(); frostG.replaceChildren();
         if (!w) return;
@@ -3001,12 +3001,40 @@ function freqStatus(s) {
           }
         }
         // snow lying: on the roof and on the ground, thicker with the depth (Open-Meteo's snow depth); while it snows
-        // without a depth known, a thin layer on the roof
+        // without a depth known, a thin layer on the roof. Drawn as snow: a soft, uneven top over the roof line, a
+        // rounded overhang at the eaves, drifts piled against the house on the ground, a blue-grey shade under it and a
+        // few icicles at the eaves when it freezes
         if (w.depth != null || (w.snowy && w.amount > 0.05)) {
-          const th2 = w.depth != null ? clamp(2 + w.depth * 0.5, 2, 12) : 2.5;
-          wxFront.append(sv('path', { d: 'M' + [U(4, 87), U(220, 11), U(436, 87), U(436, 87 - th2 * 0.6), U(220, 11 - th2), U(4, 87 - th2 * 0.6)].map((q) => q.join(' ')).join(' L') + ' Z', fill: WX_SNOW, opacity: 0.9 }));
-          if (w.depth != null) { const gh = clamp(2 + w.depth * 0.5, 2, 14), [gx, gy] = U(-12, 332);
-            wxFront.append(sv('rect', { x: gx, y: gy - gh, width: 464, height: gh, rx: Math.min(4, gh / 2), fill: WX_SNOW, opacity: 0.9 })); }
+          const th2 = w.depth != null ? clamp(3 + w.depth * 0.6, 3, 14) : 3, sRnd = (() => { let q = 11; return () => { q = (q * 16807) % 2147483647; return (q - 1) / 2147483646; }; })();
+          const shade = alpha(PAL.plan2, th.dark ? 0.55 : 0.85), snowFill = th.dark ? '#e3eaf0' : '#dde8f2';   // light mode: a blue-white that shows on the white card
+          // a smooth closed shape: the base line (drawing points) and the snow's top above it, the top through midpoints
+          const drift = (base, top) => { const pts = top.map((q) => q.map((v) => +v.toFixed(1)));
+            let d = 'M' + base[0].join(' ') + ' L' + pts[0].join(' ');
+            for (let i = 1; i < pts.length; i++) { const m = [(pts[i - 1][0] + pts[i][0]) / 2, (pts[i - 1][1] + pts[i][1]) / 2]; d += ' Q' + pts[i - 1].join(' ') + ' ' + m.map((v) => v.toFixed(1)).join(' '); }
+            d += ' L' + pts[pts.length - 1].join(' ') + ' L' + base[base.length - 1].join(' ');
+            for (let i = base.length - 2; i >= 0; i--) d += ' L' + base[i].join(' ');
+            return sv('path', { d: d + ' Z', fill: snowFill, stroke: shade, 'stroke-width': 1.2, 'stroke-linejoin': 'round' }); };
+          // the roof: points along both slopes, lifted by the thickness (thinner near the ridge, where it slides), lumpy;
+          // past each eave a rounded overhang that droops
+          const along = (x) => U(x, roofY(x)), top = [];
+          const ov = Math.min(10, 2 + th2), [ex0, ey0] = along(6), [ex1, ey1] = along(434);
+          top.push([ex0 - ov, ey0 + ov * 0.5], [ex0 - ov * 0.6, ey0 - th2 * 0.5]);
+          for (let x = 14; x <= 426; x += 16) { const [px, py] = along(x), ridge = 1 - 0.45 * Math.max(0, 1 - Math.abs(x - 220) / 40);
+            top.push([px, py - th2 * ridge * (0.6 + 0.7 * sRnd())]); }
+          top.push([ex1 + ov * 0.6, ey1 - th2 * 0.5], [ex1 + ov, ey1 + ov * 0.5]);
+          wxFront.append(drift([[ex0 - ov, ey0 + ov * 0.5], along(6), along(220), along(434), [ex1 + ov, ey1 + ov * 0.5]], top));
+          // icicles under the eaves when it freezes
+          const tA = num(f.t_air != null ? f.t_air : f.t_out);
+          if (tA != null && tA <= 0) for (const [x0, y0, dir] of [[ex0, ey0, 1], [ex1, ey1, -1]]) for (let i = 0; i < 4; i++) {
+            const x = x0 + dir * (6 + i * 9), y = y0 + 2 + i * 9 * 74 / 214, l = 4 + sRnd() * 7;
+            wxFront.append(sv('path', { d: 'M' + (x - 1.6).toFixed(1) + ' ' + y.toFixed(1) + ' L' + x.toFixed(1) + ' ' + (y + l).toFixed(1) + ' L' + (x + 1.6).toFixed(1) + ' ' + y.toFixed(1) + ' Z', fill: snowFill, stroke: shade, 'stroke-width': 0.8 })); }
+          // the ground: a snow cover with gentle bumps, piled up against both walls
+          if (w.depth != null) {
+            const gh = clamp(3 + w.depth * 0.5, 3, 15), gtop = [];
+            for (let x = -12; x <= 452; x += 18) { const wall = Math.max(0, 1 - Math.min(Math.abs(x - 24), Math.abs(x - 416)) / 28);
+              gtop.push(U(x, 332 - gh * (0.55 + 0.6 * sRnd() + 0.9 * wall))); }
+            wxBack.append(drift([U(-12, 333), U(452, 333)], gtop));   // behind the drawing: the values stay readable
+          }
         }
         // fog: three bands across the house, behind it
         if (w.fog) for (let i = 0; i < 3; i++) { const [x, y] = U(-20 + rnd() * 30, 120 + i * 70), b = sv('rect', { x, y, width: 480, height: 22, rx: 11, fill: th.meas, opacity: 0.16, class: 'ef-fog' });
