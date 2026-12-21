@@ -4094,7 +4094,7 @@
     "model_rows": [
      {
       "outdoor_c": -20,
-      "min_hz": 15.0,
+      "min_hz": 13.5,
       "max_hz": 80.0,
       "min_stable_hz": null,
       "min_hz_confidence": "medium",
@@ -4102,7 +4102,7 @@
       "origin": {
        "min_hz": {
         "origin": "proposal",
-        "date": "2026-12-15",
+        "date": "2026-12-21",
         "source": "frequency_log/JS5.yaml"
        },
        "max_hz": {
@@ -4114,7 +4114,7 @@
      },
      {
       "outdoor_c": -15,
-      "min_hz": 15.0,
+      "min_hz": 13.5,
       "max_hz": 80.0,
       "min_stable_hz": null,
       "min_hz_confidence": "medium",
@@ -4122,7 +4122,7 @@
       "origin": {
        "min_hz": {
         "origin": "proposal",
-        "date": "2026-12-15",
+        "date": "2026-12-21",
         "source": "frequency_log/JS5.yaml"
        },
        "max_hz": {
@@ -4134,7 +4134,7 @@
      },
      {
       "outdoor_c": -10,
-      "min_hz": 15.0,
+      "min_hz": 13.5,
       "max_hz": 80.0,
       "min_stable_hz": null,
       "min_hz_confidence": "medium",
@@ -4142,7 +4142,7 @@
       "origin": {
        "min_hz": {
         "origin": "proposal",
-        "date": "2026-12-15",
+        "date": "2026-12-21",
         "source": "frequency_log/JS5.yaml"
        },
        "max_hz": {
@@ -4154,7 +4154,7 @@
      },
      {
       "outdoor_c": -7,
-      "min_hz": 15.0,
+      "min_hz": 13.5,
       "max_hz": 80.0,
       "min_stable_hz": null,
       "min_hz_confidence": "medium",
@@ -4162,7 +4162,7 @@
       "origin": {
        "min_hz": {
         "origin": "proposal",
-        "date": "2026-12-15",
+        "date": "2026-12-21",
         "source": "frequency_log/JS5.yaml"
        },
        "max_hz": {
@@ -4174,7 +4174,7 @@
      },
      {
       "outdoor_c": -2,
-      "min_hz": 15.0,
+      "min_hz": 13.5,
       "max_hz": 74.0,
       "min_stable_hz": null,
       "min_hz_confidence": "medium",
@@ -4182,7 +4182,7 @@
       "origin": {
        "min_hz": {
         "origin": "proposal",
-        "date": "2026-12-15",
+        "date": "2026-12-21",
         "source": "frequency_log/JS5.yaml"
        },
        "max_hz": {
@@ -4194,7 +4194,7 @@
      },
      {
       "outdoor_c": 2,
-      "min_hz": 15.0,
+      "min_hz": 13.5,
       "max_hz": 74.0,
       "min_stable_hz": null,
       "min_hz_confidence": "medium",
@@ -4202,7 +4202,7 @@
       "origin": {
        "min_hz": {
         "origin": "proposal",
-        "date": "2026-12-15",
+        "date": "2026-12-21",
         "source": "frequency_log/JS5.yaml"
        },
        "max_hz": {
@@ -4214,7 +4214,7 @@
      },
      {
       "outdoor_c": 7,
-      "min_hz": 15.0,
+      "min_hz": 13.5,
       "max_hz": 61.5,
       "min_stable_hz": null,
       "min_hz_confidence": "medium",
@@ -4222,7 +4222,7 @@
       "origin": {
        "min_hz": {
         "origin": "proposal",
-        "date": "2026-12-15",
+        "date": "2026-12-21",
         "source": "frequency_log/JS5.yaml"
        },
        "max_hz": {
@@ -4234,7 +4234,7 @@
      },
      {
       "outdoor_c": 12,
-      "min_hz": 15.0,
+      "min_hz": 13.5,
       "max_hz": 57.5,
       "min_stable_hz": null,
       "min_hz_confidence": "medium",
@@ -4242,7 +4242,7 @@
       "origin": {
        "min_hz": {
         "origin": "proposal",
-        "date": "2026-12-15",
+        "date": "2026-12-21",
         "source": "frequency_log/JS5.yaml"
        },
        "max_hz": {
@@ -4254,7 +4254,7 @@
      },
      {
       "outdoor_c": 15,
-      "min_hz": 15.0,
+      "min_hz": 13.5,
       "max_hz": 57.5,
       "min_stable_hz": null,
       "min_hz_confidence": "medium",
@@ -4262,7 +4262,7 @@
       "origin": {
        "min_hz": {
         "origin": "proposal",
-        "date": "2026-12-15",
+        "date": "2026-12-21",
         "source": "frequency_log/JS5.yaml"
        },
        "max_hz": {
@@ -4274,7 +4274,7 @@
      },
      {
       "outdoor_c": 20,
-      "min_hz": 15.0,
+      "min_hz": 13.5,
       "max_hz": 57.5,
       "min_stable_hz": null,
       "min_hz_confidence": "medium",
@@ -4282,7 +4282,7 @@
       "origin": {
        "min_hz": {
         "origin": "proposal",
-        "date": "2026-12-15",
+        "date": "2026-12-21",
         "source": "frequency_log/JS5.yaml"
        },
        "max_hz": {
