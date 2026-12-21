@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2026.12.0b28] - 2026-12-21
+
+A small fix to Energy flows' seasonal touches, spotted on Tweakers.
+
 ### Fixed
 
 - **Energy flows' seasonal touches:** a drawing detail put the right way round (thanks for spotting it on Tweakers).
