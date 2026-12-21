@@ -34,3 +34,12 @@ reports:
     map_version: "2026.12.16-1"
     electricity_mae_pct: 39.64
     electricity_bias_pct: 39.64
+  - model: "WDG07LE5"
+    issue: 67
+    source: "GitHub issue #67"
+    date: "2026-12-21"
+    accepted: false
+    heishaopt_version: "2026.12.0b24"
+    map_version: "2026.12.16-1"
+    electricity_mae_pct: 22.26
+    electricity_bias_pct: -22.26
