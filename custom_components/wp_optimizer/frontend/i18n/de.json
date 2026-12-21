@@ -389,6 +389,7 @@
  "Learning": "Lernt",
  "Let HeishaOpt switch the alternative sensor on and off in mode on; needs the defrost guard on HeishaMon.": "Lass HeishaOpt den alternativen Sensor im Modus on ein- und ausschalten; braucht den Abtauschutz auf HeishaMon.",
  "Light / dark, in this browser (click back to follow Home Assistant)": "Hell / dunkel, in diesem Browser (erneut klicken, um Home Assistant zu folgen)",
+ "HeishaOpt version": "HeishaOpt-Version",
  "Limit": "Limit",
  "Line: the emitter law Q = U·ΔT^n of the Water loop model, ΔT = the water's mean temperature − the room. Points: measured hourly House heat power (corrected flow × corrected ΔT) while heating steadily (last 30 days, corrected water temperatures), coloured by the air at the outdoor unit (corrected; dark: cold, yellow: mild).": "Linie: das Heizflächengesetz Q = U·ΔT^n des Wasserkreismodells, ΔT = die mittlere Wassertemperatur − der Raum. Punkte: gemessene stündliche Heizleistung fürs Haus (korrigierter Durchfluss × korrigiertes ΔT) bei gleichmäßigem Heizen (letzte 30 Tage, korrigierte Wassertemperaturen), eingefärbt nach der Luft an der Außeneinheit (korrigiert; dunkel: kalt, gelb: mild).",
  "Liquid": "Flüssig",

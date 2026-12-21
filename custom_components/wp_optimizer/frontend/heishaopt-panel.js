@@ -765,7 +765,8 @@
     .top { position: sticky; top: 0; z-index: 4; background: var(--app-header-background-color, var(--primary-background-color));
       color: var(--app-header-text-color, var(--primary-text-color)); border-bottom: 1px solid var(--divider-color); }
     .bar { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 4px 12px; flex-wrap: wrap; }
-    .bar .title { font-size: 20px; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bar .title { font-size: 20px; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: flex-end; gap: 6px; }
+    .bar .title .ver { font-size: 11px; line-height: 1; padding-bottom: 3px; opacity: .65; overflow: hidden; text-overflow: ellipsis; }   /* the version next to the logo (Tweakers, 21 Dec 2026) */
     .themebtn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%;
       background: none; color: inherit; cursor: pointer; } .themebtn:hover { background: var(--secondary-background-color, rgba(127,127,127,.15)); }
     .themebtn:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 1px; } .themebtn ha-icon { --mdc-icon-size: 20px; }
@@ -994,7 +995,7 @@
       this.$zoom = this.zoomBar();
       this.$status = h('div', { class: 'hstatus' });       // the status chips: right below the title, above the tabs
       this.$reload = h('div', { class: 'reloading hide', role: 'status', 'aria-live': 'polite' });   // after an options change
-      this.shadowRoot.append(h('div', { class: 'top' }, h('div', { class: 'bar' }, this._menu, h('div', { class: 'title' }, h('span', { class: 'logo', role: 'img', 'aria-label': 'HeishaOpt', title: 'HeishaOpt', style: `--logo:url("${base}/heishaopt-logo.svg?v=${ver}")` })), this.$badges, this.$themeBtn), this.$status, this.$reload, this.$tabs, this.$zoom));
+      this.shadowRoot.append(h('div', { class: 'top' }, h('div', { class: 'bar' }, this._menu, h('div', { class: 'title' }, h('span', { class: 'logo', role: 'img', 'aria-label': 'HeishaOpt', title: 'HeishaOpt', style: `--logo:url("${base}/heishaopt-logo.svg?v=${ver}")` }), cfg.version ? h('span', { class: 'ver', title: 'HeishaOpt version' }, cfg.version) : null), this.$badges, this.$themeBtn), this.$status, this.$reload, this.$tabs, this.$zoom));
       this.$wrap = h('div', { class: 'wrap' });
       this.$tip = h('div', { class: 'tipbox', role: 'tooltip', id: 'wpo-tip' });
       this.shadowRoot.append(this.$wrap, this.$tip);
