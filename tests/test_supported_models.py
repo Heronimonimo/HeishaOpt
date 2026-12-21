@@ -24,7 +24,32 @@ for r in rows:                                           # a Model HeishaOpt sup
 steer = {e['code'] for e in man['maps'] if e.get('state') == 'steerable'}
 assert steer == {'MDC05J3E5', 'MDC07J3E5', 'MDC09J3E5', 'WDG05LE5', 'WDG07LE5', 'WDG09LE5', 'MDC05H3E5', 'UDZ05KE5'}, steer
 assert [r['code'] for r in rows if r['marks'][1]] == [r['code'] for r in rows[:len(steer)]]
-from tools.modelbuild import limits as LIM                # the manifest's state is what the limits give
-for e in man['maps']:
-    assert e['state'] == LIM.state(LIM.resolve(e['code']), has_map=True), e['code']
+# the manifest is fresh: every entry but its map equals a fresh build from the hardware files (a Model file edit
+# reaches the runtime only through the manifest; 20 Dec 2026: the J 9 kW step hand-patched into it)
+import shutil, tempfile                                  # noqa: E402
+from tools.modelbuild import map_manifest as MM          # noqa: E402
+st = MM.stale()
+assert not st, ('manifest.json is stale (' + '; '.join(f'{c}: {", ".join(d)}' for c, d in st.items())
+                + '): python -m tools.modelbuild.map_manifest --refresh')
+# --refresh keeps the maps and the source line, rewrites only what changed, refuses a Model not listed
+tmp = tempfile.mkdtemp()
+try:
+    p = os.path.join(tmp, 'manifest.json'); shutil.copy(ST.MANIFEST, p)
+    doc = json.load(open(p, encoding='utf-8'))
+    doc['source'] = 'branch maps @ test'
+    doc['maps'][0]['map']['size'] = 7; doc['maps'][0]['state'] = 'old'; doc['maps'][0]['pump'] = {'duty_floor': -1}
+    MM._write(doc, p)
+    assert MM.refresh(None, p) == {doc['maps'][0]['code']: ['state', 'pump']}
+    new = json.load(open(p, encoding='utf-8'))
+    assert new['source'] == 'branch maps @ test' and new['maps'][0]['map']['size'] == 7
+    assert new['maps'][0]['state'] == man['maps'][0]['state'] and new['maps'][1:] == man['maps'][1:]
+    assert open(p, encoding='utf-8').read() == open(ST.MANIFEST, encoding='utf-8').read().replace(
+        man['source'], 'branch maps @ test').replace(f'"size": {man["maps"][0]["map"]["size"]},', '"size": 7,', 1)
+    assert MM.refresh(None, p) == {}                     # up to date: nothing written
+    try:
+        MM.refresh(['NOPE1'], p); raise AssertionError('an unlisted code refreshed')
+    except SystemExit as e:
+        assert 'not in the manifest' in str(e)
+finally:
+    shutil.rmtree(tmp)
 print("supported models table ok")

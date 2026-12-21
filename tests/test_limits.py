@@ -61,11 +61,10 @@ assert LIM.round_of_header(h) == CUR.current_spec() and LIM.round_of_header(LIM.
 assert set(h["frequency_max_steps"][0]) == {"up_to_c", "max_hz", "origin"}
 
 # the manifest entry: its state and the rows as a Unit uses them
-HC = core.load_module("hardware_config")
-models, series = HC.load_models(), HC.load_series()
 mp = {"map_version": "v", "path": "L/x.map.gz", "size": 1, "sha256": "0"}
 for code, want in (("MDC07J3E5", "steerable"), ("WDG05LE5", "steerable"), ("MXC09J3E8", "supported")):
-    e = MM.entry(code, models[code], series[models[code]["series"]], [], mp, "sha", {})
+    e = MM.entry(code, mp, "sha")
+    assert list(e)[list(e).index("aliases") + 1] == "map" and e["map"]["url"].endswith("/sha/L/x.map.gz")
     assert e["state"] == want, (code, e["state"])
     assert e["frequency"]["model_rows"][0]["origin"]["max_hz"]["origin"] == ("verified" if want == "steerable" else "proposal")
 assert MM.has_frequency_limits("WDG05LE5") and not MM.has_frequency_limits("UD09HE8")

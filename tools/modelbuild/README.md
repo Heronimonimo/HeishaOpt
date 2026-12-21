@@ -54,6 +54,11 @@ By hand instead of step 4: download the artifacts, `python -m tools.modelbuild.p
 <maps checkout>`, commit and push the maps branch, then `python -m tools.modelbuild.map_manifest --maps <maps checkout>
 --commit <its sha>` and `python -m tools.modelbuild.support_table --write` on `dev`.
 
+A change to a Model file that needs no new map (its frequency limits, pump floor, HeishaMon names, operating range,
+...) reaches the integration with `python -m tools.modelbuild.map_manifest --refresh [CODE ...]`: it rewrites every
+field but `map` for the Models already in the manifest and then `docs/supported-models.md`. `tests/test_supported_models.py`
+fails while the manifest differs from the hardware files, and names that command.
+
 ## How to add a Model
 
 1. **Model file**: `hw/hardware/models/<code>.yaml` (copy a Model of the same Series; every value with its source) and

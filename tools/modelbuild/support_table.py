@@ -117,7 +117,7 @@ def main(argv=None) -> int:
             return 1
         return 0
     if a.write:
-        with open(DOC, 'w', encoding='utf-8') as f:
+        with open(DOC, 'w', encoding='utf-8', newline='') as f:   # LF on Windows too (the file in git)
             f.write(text)
         print('wrote', os.path.relpath(DOC))
     else:
