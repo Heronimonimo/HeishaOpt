@@ -1106,7 +1106,7 @@ settings_numbers:
     max: 0.5
     step: 0.0001
     unit: "€/kWh"
-    default: 0.1016
+    default: 0.0916
     icon: "mdi:bank"
   vat:
     place: "setup"

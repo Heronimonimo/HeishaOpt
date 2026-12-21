@@ -74,7 +74,7 @@ Count (approved list): 1. Setup flow 19, 3. Entities 17, 2. Options flow 40 (of 
 | `hybrid_min_on` | Hybrid: second heat source minimum on time (0: as the heat pump) | 0 min |  | Second heat source | Setup (Reconfigure); shown read-only |
 | `hybrid_min_off` | Hybrid: second heat source minimum off time (0: as the heat pump) | 0 min |  | Second heat source | Setup (Reconfigure); shown read-only |
 | `markup` | Supplier markup | 0.02 €/kWh |  | Prices | Setup (Reconfigure); shown read-only |
-| `energy_tax` | Energy tax | 0.1016 €/kWh |  | Prices | Setup (Reconfigure); shown read-only |
+| `energy_tax` | Energy tax | 0.0916 €/kWh |  | Prices | Setup (Reconfigure); shown read-only |
 | `vat` | VAT | 21 % |  | Prices | Setup (Reconfigure); shown read-only |
 | `hp_model` | Heat pump model | auto | yes | Heat pump (Model from HeishaMon, confirm) | Setup (Reconfigure); shown read-only |
 | `hybrid_source` | Hybrid: the second heat source | gas_boiler |  | Second heat source | Setup (Reconfigure); shown read-only |
