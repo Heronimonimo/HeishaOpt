@@ -4106,8 +4106,8 @@
         "source": "frequency_log/JS5.yaml"
        },
        "max_hz": {
-        "origin": "fitted",
-        "round": "R1/B2"
+        "origin": "verified",
+        "date": "2026-12-21"
        },
        "min_stable_hz": null
       }
@@ -4126,8 +4126,8 @@
         "source": "frequency_log/JS5.yaml"
        },
        "max_hz": {
-        "origin": "fitted",
-        "round": "R1/B2"
+        "origin": "verified",
+        "date": "2026-12-21"
        },
        "min_stable_hz": null
       }
@@ -4146,8 +4146,8 @@
         "source": "frequency_log/JS5.yaml"
        },
        "max_hz": {
-        "origin": "fitted",
-        "round": "R1/B2"
+        "origin": "verified",
+        "date": "2026-12-21"
        },
        "min_stable_hz": null
       }
@@ -4166,8 +4166,8 @@
         "source": "frequency_log/JS5.yaml"
        },
        "max_hz": {
-        "origin": "fitted",
-        "round": "R1/B2"
+        "origin": "verified",
+        "date": "2026-12-21"
        },
        "min_stable_hz": null
       }
@@ -4186,8 +4186,8 @@
         "source": "frequency_log/JS5.yaml"
        },
        "max_hz": {
-        "origin": "fitted",
-        "round": "R1/B2"
+        "origin": "verified",
+        "date": "2026-12-21"
        },
        "min_stable_hz": null
       }
@@ -4206,8 +4206,8 @@
         "source": "frequency_log/JS5.yaml"
        },
        "max_hz": {
-        "origin": "fitted",
-        "round": "R1/B2"
+        "origin": "verified",
+        "date": "2026-12-21"
        },
        "min_stable_hz": null
       }
@@ -4215,7 +4215,7 @@
      {
       "outdoor_c": 7,
       "min_hz": 15.0,
-      "max_hz": 55.0,
+      "max_hz": 62.5,
       "min_stable_hz": null,
       "min_hz_confidence": "medium",
       "max_hz_confidence": "low",
@@ -4226,8 +4226,8 @@
         "source": "frequency_log/JS5.yaml"
        },
        "max_hz": {
-        "origin": "fitted",
-        "round": "R1/B2"
+        "origin": "verified",
+        "date": "2026-12-21"
        },
        "min_stable_hz": null
       }
@@ -4235,7 +4235,7 @@
      {
       "outdoor_c": 12,
       "min_hz": 15.0,
-      "max_hz": 55.0,
+      "max_hz": 58.5,
       "min_stable_hz": null,
       "min_hz_confidence": "medium",
       "max_hz_confidence": "low",
@@ -4246,8 +4246,8 @@
         "source": "frequency_log/JS5.yaml"
        },
        "max_hz": {
-        "origin": "fitted",
-        "round": "R1/B2"
+        "origin": "verified",
+        "date": "2026-12-21"
        },
        "min_stable_hz": null
       }
@@ -4255,7 +4255,7 @@
      {
       "outdoor_c": 15,
       "min_hz": 15.0,
-      "max_hz": 55.0,
+      "max_hz": 58.5,
       "min_stable_hz": null,
       "min_hz_confidence": "medium",
       "max_hz_confidence": "low",
@@ -4266,8 +4266,8 @@
         "source": "frequency_log/JS5.yaml"
        },
        "max_hz": {
-        "origin": "fitted",
-        "round": "R1/B2"
+        "origin": "verified",
+        "date": "2026-12-21"
        },
        "min_stable_hz": null
       }
@@ -4275,7 +4275,7 @@
      {
       "outdoor_c": 20,
       "min_hz": 15.0,
-      "max_hz": 55.0,
+      "max_hz": 58.5,
       "min_stable_hz": null,
       "min_hz_confidence": "medium",
       "max_hz_confidence": "low",
@@ -4286,8 +4286,8 @@
         "source": "frequency_log/JS5.yaml"
        },
        "max_hz": {
-        "origin": "fitted",
-        "round": "R1/B2"
+        "origin": "verified",
+        "date": "2026-12-21"
        },
        "min_stable_hz": null
       }
@@ -4300,9 +4300,8 @@
       "max_hz": 80.0,
       "confidence": "low",
       "origin": {
-       "origin": "fitted",
-       "round": "R1/B2",
-       "placed": "panasonic step pattern"
+       "origin": "verified",
+       "date": "2026-12-21"
       }
      },
      {
@@ -4310,19 +4309,26 @@
       "max_hz": 74.0,
       "confidence": "low",
       "origin": {
-       "origin": "fitted",
-       "round": "R1/B2",
-       "placed": "panasonic step pattern"
+       "origin": "verified",
+       "date": "2026-12-21"
+      }
+     },
+     {
+      "up_to_c": 9,
+      "max_hz": 62.5,
+      "confidence": "low",
+      "origin": {
+       "origin": "verified",
+       "date": "2026-12-21"
       }
      },
      {
       "up_to_c": null,
-      "max_hz": 55.0,
+      "max_hz": 58.5,
       "confidence": "low",
       "origin": {
-       "origin": "fitted",
-       "round": "R1/B2",
-       "placed": "panasonic step pattern"
+       "origin": "verified",
+       "date": "2026-12-21"
       }
      }
     ],
