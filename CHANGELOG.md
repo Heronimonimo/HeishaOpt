@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2026.12.0b27] - 2026-12-21
+
+Resume steering after a pause, with the pause length as a setting (#60); the water loop in Energy flows as Panasonic pipes it, with the tank in the house; a hot-water tank only when HeishaMon says Installed (#39); new frequency limits for the J 9 kW (#53) and the split J 5 kW (#58, #62); fixes for #54 and #55; and a few seasonal touches.
+
 ### Changed
 
 - **Split J 5 kW (WH-UD05JE5): a higher maximum in mild weather**, from a frequency report ([#58](https://github.com/Heronimonimo/HeishaOpt/issues/58), hot-water hours left out): 61.5 Hz from +5 to +9 °C and 57.5 Hz warmer (was 55 Hz above +4 °C). The colder maxima stay as the fit gives them until a report reaches them.
