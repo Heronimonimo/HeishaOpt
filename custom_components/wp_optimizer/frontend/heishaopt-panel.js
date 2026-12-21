@@ -2732,12 +2732,12 @@ function freqStatus(s) {
         (opts.layer || lay.bands).append(g); return g;
       };
       // a water pipe: a surface halo under it (bridges at a crossing), coloured by its temperature, dashes moving with the flow
-      const pipe = (pts, getT, getLpm) => {
+      const pipe = (pts, getT, getLpm, getOn) => {   // getOn(f): false while this branch carries no water (grey, still)
         const d = 'M' + pts.map((q) => q.join(' ')).join(' L');
         const halo = sv('path', { d, class: 'ef-halo' }), line = sv('path', { d, class: 'ef-pipe' }), dots = sv('path', { d, class: 'ef-flow' });
         lay.pipes.append(halo, line, dots);
-        ups.push((f) => { const t = getT(f), col = t == null ? th.meas : ramp(t, 18, 34, [PAL.plan2, th.meas, PAL.low]); line.setAttribute('stroke', col); dots.setAttribute('stroke', col);
-          const q = num(getLpm(f)); dots.style.animationDuration = q > 0.5 ? (24 / (q * 4)).toFixed(2) + 's' : '0s'; dots.classList.toggle('still', !(q > 0.5)); });
+        ups.push((f) => { const on = !getOn || getOn(f), t = getT(f), col = t == null || !on ? th.meas : ramp(t, 18, 34, [PAL.plan2, th.meas, PAL.low]); line.setAttribute('stroke', col); dots.setAttribute('stroke', col);
+          const q = on ? num(getLpm(f)) : 0; dots.style.animationDuration = q > 0.5 ? (24 / (q * 4)).toFixed(2) + 's' : '0s'; dots.classList.toggle('still', !(q > 0.5)); });
       };
       const O = (x, y) => [G.hx + x, G.hy + y], U = (x, y) => [G.ux + x, G.uy + y];
       // a heat source's glyph at (x, y): fuel (a stove or boiler, its flame flickers), electric (an element that glows), airco;
@@ -2883,18 +2883,29 @@ function freqStatus(s) {
       // -------- the water loop: flow to the house, return to the heat pump, the pump; the hot-water tank
       const flowT = (f) => f.flow, retT = (f) => f.ret, lpm = (f) => f.lpm;
       const mx = (G.hx + 380 + G.ux) / 2, R0y = U(0, 158)[1];
-      let flowPts, retPts, bxFlow, bxRet, bxLpm, pumpAt, dhwAt;
+      // the water as Panasonic pipes it: return -> pump -> condenser -> flow, measured (inlet, outlet, flow rate) in the unit;
+      // after it the three-way valve sends the flow to the house or to the tank, and both returns meet again before the pump
+      const tankOn = (f) => !!f.tank || (num(f.dhw_kw) || 0) > 0.3, houseOn = (f) => !(dhwShown && tankOn(f));
+      let shFlow, shRet, hFlow, hRet, tFlow, tRet, bxFlow, bxRet, bxLpm, pumpAt, vt, dhwAt, tLabAt, onLabAt;
       if (!nar) {
-        flowPts = [O(380, 190), [mx - 30, G.hy + 190], [mx - 30, G.uy + 214], U(52, 214)];
-        retPts = [U(52, 300), [mx + 30, G.uy + 300], [mx + 30, G.hy + 270], O(380, 270)];
-        bxFlow = [mx - 20, G.hy + 128]; bxRet = [mx - 52 + 20, G.uy + 312]; bxLpm = [mx - 52, G.hy + 216]; pumpAt = [G.ux - 20, G.uy + 300]; dhwAt = O(437, 52);
+        vt = [mx + 55, G.hy + 190]; const tee = [vt[0], G.uy + 300];
+        shFlow = [O(380, 190), vt]; hFlow = [vt, [G.ux - 20, vt[1]], [G.ux - 20, G.uy + 214], U(52, 214)];
+        hRet = [U(52, 300), tee]; shRet = [tee, [G.hx + 410, tee[1]], O(410, 270), O(380, 270)];
+        dhwAt = [vt[0] - 13, vt[1] + 62]; tFlow = [vt, [vt[0], dhwAt[1] - 34]]; tRet = [[vt[0], dhwAt[1] + 6], tee];
+        bxFlow = [G.hx + 460, G.hy + 126]; bxLpm = [G.hx + 422, G.hy + 208]; bxRet = [G.hx + 430, G.uy + 310]; pumpAt = O(410, 285);
+        tLabAt = [dhwAt[0] + 13, dhwAt[1] + 20, 'middle']; onLabAt = [dhwAt[0] + 32, dhwAt[1] - 10];
       } else {
-        flowPts = [O(380, 190), O(460, 190), O(460, 370), O(64, 370), U(64, 206)];
-        retPts = [U(84, 206), O(84, 446), O(448, 446), O(448, 270), O(380, 270)];
-        bxFlow = O(0, 378); bxRet = O(112, 378); bxLpm = O(224, 378); pumpAt = O(180, 446); dhwAt = O(437, 52);
+        vt = O(385, 370); const tee = O(385, 446);
+        shFlow = [O(380, 190), O(460, 190), O(460, 370), vt]; hFlow = [vt, O(64, 370), U(64, 206)];
+        hRet = [U(84, 206), O(84, 446), tee]; shRet = [tee, O(448, 446), O(448, 270), O(380, 270)];
+        dhwAt = [vt[0] - 13, vt[1] + 48]; tFlow = [vt, [vt[0], dhwAt[1] - 34]]; tRet = [[vt[0], dhwAt[1] + 6], tee];
+        bxFlow = O(0, 378); bxRet = O(112, 378); bxLpm = O(224, 378); pumpAt = O(448, 350);
+        tLabAt = [dhwAt[0] + 32, dhwAt[1] - 4, 'start']; onLabAt = [dhwAt[0] + 32, dhwAt[1] - 18];
       }
-      pipe(retPts, retT, lpm); pipe(flowPts, flowT, lpm);
-      for (const e of lay.pipes.querySelectorAll('.ef-flow')) e.classList.add('ef-house-pipe');
+      const hLpm = (f) => houseOn(f) ? f.lpm : 0, tLpm = (f) => tankOn(f) ? f.lpm : 0;
+      if (dhwShown) { pipe(tRet, retT, tLpm, tankOn); pipe(tFlow, flowT, tLpm, tankOn); }
+      else { hFlow = [shFlow[shFlow.length - 2], ...hFlow]; shFlow = shFlow.slice(0, -1); }
+      pipe(shRet, retT, lpm); pipe(hRet, retT, hLpm, houseOn); pipe(hFlow, flowT, hLpm, houseOn); pipe(shFlow, flowT, lpm);
       const imp = sv('g', { class: 'ef-spin' },
         ...[0, 120, 240].map((a) => sv('path', { d: 'M' + pumpAt[0] + ' ' + pumpAt[1] + ' l0 -8 q4 1 5 4', class: 'ln', transform: 'rotate(' + a + ' ' + pumpAt.join(' ') + ')' })));
       spinAt(imp, pumpAt);
@@ -2906,20 +2917,17 @@ function freqStatus(s) {
         tip: (f) => ({ v: fmtUD(f.flow, '°C'), src: wsrc(f, 'flow temperature') + (f.flow != null && f.ret != null ? T(' Spread (flow − return): ') + fxD(f.flow - f.ret, 1) + ' K.' : '') }) });
       box(...bxRet, W() ? T('Return (meter)') : T('Return'), 'ret', (f) => fmtUD(f.ret, '°C'), { swatch: C.air, tip: (f) => ({ v: fmtUD(f.ret, '°C'), src: wsrc(f, 'return temperature') }) });
       box(...bxLpm, W() ? T('Flow rate (meter)') : T('Pump flow'), 'lpm', (f) => fmtUD(f.lpm, 'l/min'), { tip: (f) => ({ v: fmtUD(f.lpm, 'l/min'), src: f.kind === 'plan' ? T('The flow the pump steering is expected to set.') : wsrc(f, 'flow rate') }) });
-      // the hot-water tank on the three-way valve right after the condenser: lit, and the water going there, while it heats it
-      const tankOn = (f) => !!f.tank || (num(f.dhw_kw) || 0) > 0.3;
       if (dhwShown) {
-      const vt = O(450, 190), branch = sv('path', { d: 'M' + vt[0] + ' ' + vt[1] + ' V' + (dhwAt[1] + 6), class: 'ef-pipe ef-branch' }), bdots = sv('path', { d: 'M' + vt[0] + ' ' + vt[1] + ' V' + (dhwAt[1] + 6), class: 'ef-flow' });
-      const valve = sv('g', { class: 'ef-part' }, sv('polygon', { points: [[vt[0] - 9, vt[1] - 6], [vt[0] + 9, vt[1] - 6], [vt[0], vt[1] + 1]].map((q) => q.join(',')).join(' ') }), sv('polygon', { points: [[vt[0] - 6, vt[1] - 15], [vt[0] - 6, vt[1] + 3], [vt[0] + 1, vt[1] - 6]].map((q) => q.join(',')).join(' ') }));
-      lay.pipes.append(branch, bdots); P.append(tipOn(valve, 'dhw', (f) => ({ v: tankOn(f) ? T('to the tank') : T('to the house'), src: T('The three-way valve sends the heated water to the house or to the hot-water tank.') })));
-      ups.push((f) => { const on = tankOn(f), q = num(f.lpm); branch.setAttribute('stroke', on ? C.dhw : th.meas); bdots.setAttribute('stroke', C.dhw); bdots.style.display = on ? '' : 'none';
-        bdots.style.animationDuration = q > 0.5 ? (24 / (q * 4)).toFixed(2) + 's' : '0s'; bdots.classList.toggle('still', !(on && q > 0.5)); });
+      // the three-way valve after the unit: the water goes to the house or to the tank (not both); the tank's pipes carry
+      // the same water the unit measures (its outlet there, its return the unit's inlet)
+      const valve = sv('g', { class: 'ef-part' }, sv('polygon', { points: [[vt[0] - 9, vt[1] - 6], [vt[0] - 9, vt[1] + 6], [vt[0], vt[1]]].map((q) => q.join(',')).join(' ') }), sv('polygon', { points: [[vt[0] - 6, vt[1] + 15], [vt[0] + 6, vt[1] + 15], [vt[0], vt[1]]].map((q) => q.join(',')).join(' ') }), sv('polygon', { points: [[vt[0] + 9, vt[1] - 6], [vt[0] + 9, vt[1] + 6], [vt[0], vt[1]]].map((q) => q.join(',')).join(' ') }));
+      P.append(tipOn(valve, 'dhw', (f) => ({ v: tankOn(f) ? T('to the tank') : T('to the house'), src: T('The three-way valve sends the heated water to the house or to the hot-water tank.') })));
       const tank = sv('g', { class: 'ef-part ef-tank' }, sv('rect', { x: dhwAt[0], y: dhwAt[1] - 34, width: 26, height: 40, rx: 8 }));
-      const tankLab = sv('text', { x: dhwAt[0] + 13, y: dhwAt[1] + 20, class: 'ef-sub', 'text-anchor': 'middle', text: 'DHW' });
+      const tankLab = sv('text', { x: tLabAt[0], y: tLabAt[1], class: 'ef-sub', 'text-anchor': tLabAt[2], text: 'DHW' });
       // the tank temperature in the tank (HeishaMon TOP10, ADR-0012): live only, empty without the source
-      const tankT = sv('text', { x: dhwAt[0] + 13, y: dhwAt[1] - 10, class: 'ef-sub ef-tank-t', 'text-anchor': 'middle', text: '' });
+      const tankT = sv('text', { x: onLabAt[0], y: onLabAt[1], class: 'ef-pl ef-tank-t', text: '' });   // the tank temperature, next to it
       // the run mode that is set (read only, ADR-0012 decision 10: DHW capacity mode / Smart DHW), under the tank
-      const tankM = sv('text', { x: dhwAt[0] + 13, y: dhwAt[1] + 32, class: 'ef-sub ef-tank-m', 'text-anchor': 'middle', text: '' });
+      const tankM = sv('text', { x: tLabAt[0], y: tLabAt[1] + 12, class: 'ef-sub ef-tank-m', 'text-anchor': tLabAt[2], text: '' });
       const modeNow = (f) => !f.tank_mode ? '' : T(' Run mode: ') + f.tank_mode + '.' + (/variable/i.test(f.tank_mode) ? T(' Variable: a run at low power that fits under a power limit, but the house waits about twice as long.')
         : /standard/i.test(f.tank_mode) ? T(' Standard: a short run at high power, for a short cheap window.') : '');
       const tankNow = (f) => (num(f.tank_temp) == null ? '' : T(' The tank: ') + fxD(f.tank_temp, 0) + ' °C' + (num(f.tank_target) != null ? T(', its target ') + fxD(f.tank_target, 0) + ' °C' : '') + '.') + modeNow(f);
@@ -2928,15 +2936,14 @@ function freqStatus(s) {
       const tankHeat = (f) => f.kind === 'now' && (f.ext_heat || (f.heater && tankOn(f)));
       const tHg = sv('g', { class: 'ef-b ef-k-tankheat' }, tH); lay.labels.append(tipOn(tHg, 'tankheat', (f) => ({ v: tankHeat(f) ? L('on') : L('off'), src: f.ext_heat ? T('HeishaMon: the external heater is on.') : T('HeishaMon: the backup heater is on, with the three-way valve on the tank.') })));
       ups.push((f) => { tHg.style.display = tankHeat(f) ? '' : 'none'; });
-      if (p.st(p.S('sterilization'))) { const st = sv('text', { x: dhwAt[0] + 26, y: dhwAt[1] - 42, class: 'ef-sub', 'text-anchor': 'end' }), sg = sv('g', { class: 'ef-b ef-k-steril' }, st);
+      if (p.st(p.S('sterilization'))) { const st = sv('text', nar ? { x: tLabAt[0], y: tLabAt[1] + 24, class: 'ef-sub', 'text-anchor': tLabAt[2] } : { x: onLabAt[0], y: onLabAt[1] - 16, class: 'ef-sub' }), sg = sv('g', { class: 'ef-b ef-k-steril' }, st);
         lay.labels.append(tipOn(sg, 'steril', (f) => ({ v: L('now'), src: T('HeishaMon (Sterilization state).') + tankNow(f) })));
         ups.push((f) => { sg.style.display = f.kind === 'now' && f.steril ? '' : 'none'; st.textContent = L('Sterilising'); }); }
       tank.append(tankLab, tankT, tankM); P.append(tipOn(tank, 'dhw', (f) => ({ v: f.dhw_kw > 0.05 ? EF_KW(f.dhw_kw) : T('not now'), src: (f.kind === 'plan' ? (num(f.dhw_kw) > 0.05 ? (((p.ws.tank || {}).steer || {}).on ? T('A planned Tank run (Plan hot water starts it).') : T('A planned Tank run (shown only: Plan hot water does not start it).')) : f.tank_temp != null ? T('No Tank run planned in this hour.') : T('The plan does not plan the hot water.')) : T('The hot water heat power (corrected).')) + tankNow(f) })));
-      ups.push((f) => { const on = tankOn(f); tank.firstChild.setAttribute('fill', on ? alpha(C.dhw, 0.55) : 'none'); tank.firstChild.setAttribute('stroke', on ? C.dhw : th.meas);
-        tankT.textContent = num(f.tank_temp) == null ? '' : Math.round(f.tank_temp) + '°'; tankM.textContent = f.tank_mode || ''; });
+      ups.push((f) => { const on = tankOn(f); tank.firstChild.style.fill = on ? alpha(C.dhw, 0.55) : '';   // a style: the part's CSS fill wins over an attribute
+        tank.firstChild.setAttribute('stroke', on ? C.dhw : th.meas);
+        tankT.textContent = num(f.tank_temp) == null ? '' : fxD(f.tank_temp, 1) + ' °C'; tankM.textContent = f.tank_mode || ''; });
       }
-      // while the tank is heated the house's pipes stand still
-      ups.push((f) => { for (const e of lay.pipes.querySelectorAll('.ef-house-pipe')) e.classList.toggle('still', tankOn(f) || !(num(f.lpm) > 0.5)); });
       const hk = p.srcKind(), roomSrc = hk === 'pellet_stove' || hk === 'airco', hGlyph = { electric_element: 'electric', airco: 'airco' }[hk] || 'fuel';
       const bkw = (f) => f.boiler_kw != null ? f.boiler_kw : (f.house || {}).boiler_kw;
       const hybOn = (f) => f.kind === 'now' && f.boiler_on != null ? f.boiler_on : (num(bkw(f)) || 0) > 0.05;
