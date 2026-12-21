@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Changed
+
+- **Frequency logs:** a split K 7 kW owner's second frequency report (#22), now with the hot-water hours left out, as round FR7 of the K log. Readings only: the K limits are not changed.
+
 ## [2026.12.0b29] - 2026-12-21
 
 Underfloor heating that the Water loop model now accepts, Energy flows that no longer overstates the heat into the house before the emitters are learned, and the time at the cursor in the graphs.
