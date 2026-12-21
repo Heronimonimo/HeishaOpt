@@ -3075,12 +3075,12 @@ function freqStatus(s) {
             sv('circle', { cx: cx + 21 * Math.cos(a), cy: cy + 21 * Math.sin(a), r: 1.6, fill: c })); }
         fw.append(b); });
       wxBack.after(fw, santa);
-      // Easter Sunday and Monday: coloured eggs in the grass in front of the house, a bunny hopping past with Animate on
+      // Easter Saturday to Monday: coloured eggs in the grass in front of the house, a bunny hopping past with Animate on
       const easter = (y) => { const a = y % 19, b = Math.floor(y / 100), c = y % 100, h = (19 * a + b - Math.floor(b / 4) - Math.floor((8 * b + 13) / 25) + 15) % 30,
         l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - c % 4) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), n = h + l - 7 * m + 114;
         return new Date(y, Math.floor(n / 31) - 1, n % 31 + 1); };   // the Gregorian computus
       const isEaster = (f) => { const t = f.kind === 'now' || isoS(f.ts) == null ? Date.now() : isoS(f.ts) * 1000, d = new Date(globalThis.HEISHAOPT_DATE || t),
-        e = easter(d.getFullYear()), k = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - e) / 864e5); return k === 0 || k === 1; };
+        e = easter(d.getFullYear()), k = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - e) / 864e5); return k >= -1 && k <= 1; };
       const eggs = sv('g', { class: 'ef-easter' }), gy = U(0, 344)[1], EGG = [['#f48fb1', '#fff59d'], ['#81d4fa', '#ffffff'], ['#fff176', '#ef9a9a'], ['#a5d6a7', '#ce93d8'], ['#ce93d8', '#fff59d'], ['#ffcc80', '#81d4fa']];
       [[40, 0], [118, 2], [196, -1], [300, 1], [352, -1], [404, 2]].forEach(([x, dy], i) => { const [ex] = U(x, 0), [c1, c2] = EGG[i];
         eggs.append(sv('ellipse', { cx: ex, cy: gy + dy, rx: 5.5, ry: 7.5, fill: c1, transform: `rotate(${(i % 2 ? 12 : -10)} ${ex} ${gy + dy})` }),
