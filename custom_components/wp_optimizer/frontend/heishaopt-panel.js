@@ -866,7 +866,7 @@
     .ef-heart { stroke: #ec407a; stroke-width: 2; } .ef-anim .ef-heart { animation: ef-beat 1.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
     @keyframes ef-beat { 0%, 40%, 100% { transform: scale(1); } 15% { transform: scale(1.04); } 25% { transform: scale(.99); } }
     .ef-anim .ef-bulb { animation: ef-twinkle 1.6s ease-in-out infinite alternate; } @keyframes ef-twinkle { from { opacity: .35; } to { opacity: 1; } }
-    .ef-burst { opacity: .85; } .ef-anim .ef-burst { animation: ef-burst 4.4s ease-out infinite; opacity: 0; }
+    .ef-burst { opacity: .85; transform-box: fill-box; transform-origin: center; } .ef-anim .ef-burst { animation: ef-burst 4.4s ease-out infinite; opacity: 0; }
     @keyframes ef-burst { 0% { transform: scale(.2); opacity: 0; } 6% { opacity: 1; } 30% { transform: scale(1); opacity: .9; } 45%, 100% { transform: scale(1.15); opacity: 0; } }
     .ef-part .ef-own { fill: none; stroke: var(--secondary-text-color); stroke-width: 1.2; stroke-dasharray: 3 2; } .ef-gl { stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
     .ef-track { fill: var(--divider-color); } .ef-mark { fill: var(--primary-text-color); } .ef-bolt { fill: var(--secondary-text-color); }
@@ -3069,7 +3069,7 @@ function freqStatus(s) {
       santa.style.setProperty('--x0', (G.W + 60) + 'px'); santa.style.setProperty('--x1', (U(0, 0)[0] - 80) + 'px');
       const fw = sv('g', { class: 'ef-fw' }), FWC = ['#ffd54f', '#ef5350', '#42a5f5', '#ec407a', '#66bb6a'];
       [[U(40, -26), 0], [U(170, -42), 1.3], [U(395, -18), 2.4], [U(285, -48), 3.3]].forEach(([[cx, cy], dl], k) => {
-        const b = sv('g', { class: 'ef-burst', style: 'animation-delay: ' + dl + 's; transform-origin: ' + cx + 'px ' + cy + 'px; transform-box: view-box' });
+        const b = sv('g', { class: 'ef-burst' }); b.style.animationDelay = dl + 's';
         for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, c = FWC[(k + i) % FWC.length];
           b.append(sv('line', { x1: cx + 5 * Math.cos(a), y1: cy + 5 * Math.sin(a), x2: cx + 17 * Math.cos(a), y2: cy + 17 * Math.sin(a), stroke: c, 'stroke-width': 2, 'stroke-linecap': 'round' }),
             sv('circle', { cx: cx + 21 * Math.cos(a), cy: cy + 21 * Math.sin(a), r: 1.6, fill: c })); }
