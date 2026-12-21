@@ -12,6 +12,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Changed
 
+- **Frequency logs:** a T-CAP K 9 kW owner's frequency report (#84, WH-UXZ09KE8) as round FR2 of the T-CAP K log, the first readings of this Series. The minimum is 19.5 Hz from +5 to +9 °C and about 34.5 Hz from 0 to +2 °C. Readings only: the limits are not changed.
 - **Frequency logs:** a T-CAP H 9 kW owner's frequency data (Tweakers, WH-UX09HE5) as round FR4 of the T-CAP H split log. The stable minimum is 22 Hz from 6 to 13 °C. Readings only: the limits are not changed.
 
 ## [2026.12.0b32] - 2026-12-21
