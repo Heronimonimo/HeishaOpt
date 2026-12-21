@@ -139,6 +139,9 @@ class Controller:
             if self._late_noted.get(item) != (value, ts):  # once per value and command: not at every check
                 self._late_noted[item] = (value, ts)       # (20 Dec 2026: 8 of the same lines in a minute)
                 self._note(now, item, f"shows {value}, an earlier value of ours (not someone else: not paused)", value, dry)
+            self.sent[item] = (ts, value)              # ours: the reference from now on, not only for own_recent_s (#54: 26
+                                                       # shown, 25 sent last → paused as someone else's 15 min later); our
+                                                       # spacing still counts from our command
             return False                               # ours, landed late (or our last one lost): decide sends ours again
         if self._fallback_like(now, item, value, cs):
             self.sent[item] = (ts, value)              # the rules' value as the reference (our spacing still counts

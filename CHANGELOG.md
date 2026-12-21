@@ -10,6 +10,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 - **J 9 kW: the maximum frequency from −3 to +4 °C is 76.5 Hz** (was 78.5 Hz): a frequency report ([#53](https://github.com/Heronimonimo/HeishaOpt/issues/53)) shows the unit holding 76.5 Hz at every outdoor reading from −4 to +3 °C, matching an older forum report of 77 Hz. The plan no longer counts on 2 Hz the unit does not give there; the steps colder (88.5 Hz from −4 °C, 98.5 Hz from −11 °C) and warmer are unchanged.
 
+### Fixed
+
+- **No more "changed by someone else" pause for our own water target** ([#54](https://github.com/Heronimonimo/HeishaOpt/issues/54)): when the heat pump showed an earlier target of ours (two writes seconds apart, the first landing late), HeishaOpt noted it as its own, but 15 minutes later compared it with the last value it had sent and paused steering for 2 hours. A target recognised as ours now stays ours.
+
 ### Added
 
 - **Frequency logs:** a J 9 kW owner's frequency report ([#53](https://github.com/Heronimonimo/HeishaOpt/issues/53)) as round FR6 of the J log: about 76.5 Hz held at outdoor readings of −4 to +3 °C, the basis for the 76.5 Hz maximum under Changed.

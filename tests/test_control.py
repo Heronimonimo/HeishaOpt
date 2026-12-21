@@ -52,6 +52,17 @@ for k in range(8):
     assert c.decide(500 + 8 * k, C.Want(target=33.0), C.Now(target=33.0), CS, dry=False) == []   # 33 wanted and shown
 assert sum("an earlier value of ours" in e["action"] for e in c.log) == 1, [e["action"] for e in c.log]
 assert not c.is_paused(560, "target")
+# ... and it stays ours after own_recent_s: once recognised, it is the reference (#54, 20 Dec 2026, an L 9 kW: 26 sent,
+# 25 five seconds later, the heat pump showing 26 again; noted as ours at 22:54, then "changed by someone else to 26.0:
+# paused for 2 h" at 23:04, exactly own_recent_s after our 26)
+c = C.Controller()
+assert c.decide(0, C.Want(target=26.0), C.Now(target=27.0), CS, dry=False) == [("target", 26.0)]
+assert c.decide(5, C.Want(target=25.0), C.Now(target=27.0), CS, dry=False) == [("target", 25.0)]
+for t in (310, 600, 905, 1200, 2000, 4000):
+    assert c.decide(t, C.Want(target=26.0), C.Now(target=26.0), CS, dry=False) == [], t   # 26 wanted and shown
+    assert not c.is_paused(t, "target"), (t, [e["action"] for e in c.log])
+assert not any("changed by someone else" in e["action"] for e in c.log), [e["action"] for e in c.log]
+assert c.decide(4100, C.Want(target=25.0), C.Now(target=26.0), CS, dry=False) == [("target", 25.0)]   # steering goes on
 # ... but a value of ours older than own_recent_s is someone else's again
 c = C.Controller()
 c.decide(0, C.Want(target=30.0), C.Now(target=32.0), CS, dry=False)                    # sent 30
