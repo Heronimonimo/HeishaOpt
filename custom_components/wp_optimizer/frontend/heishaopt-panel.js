@@ -126,10 +126,31 @@
     },
     set(v) { this.mem = v || null; try { if (v) localStorage.setItem('heishaopt.theme', v); else localStorage.removeItem('heishaopt.theme'); } catch (e) { /* private mode */ } },
   };
-  // a graph rebuilt in place keeps its height until the new one is drawn: emptied, the page got shorter for a moment
-  // and the browser pulled the scroll position up with it (19 Dec 2026: the panel jumped to the top on a new plan)
-  const holdHeight = (el) => { const hgt = el.offsetHeight; if (hgt) el.style.minHeight = hgt + 'px';
-    return () => { if (hgt) requestAnimationFrame(() => { el.style.minHeight = ''; }); }; };
+  // a graph's own floor: once drawn, its box never gets lower than the plot, so emptied or redrawn it never makes the
+  // page shorter (Safari, without scroll anchoring, pulled the scroll position up with it: #35)
+  const keepMin = (el, px) => { el.style.minHeight = px + 'px'; };
+  // #35: the panel redraws its blocks every few seconds, mostly with the same content. Swapped in anyway, Safari (no
+  // scroll anchoring) lost the scroll position; swap() puts new content in only when it differs from what is shown:
+  // the markup as put in, and the live state of the controls and tooltips (a value typed or a box ticked counts)
+  const ctlState = (nodes) => {
+    let s = '';
+    for (const n of nodes) {
+      if (n.nodeType !== 1) continue;
+      for (const e of [n, ...n.querySelectorAll('input,select,textarea,option,.tip')]) {
+        if (e.classList.contains('tip')) s += '\u0002' + (typeof e._tip === 'string' ? e._tip : '');
+        else if (e.matches('input,select,textarea,option')) s += '\u0002' + (e.checked ? 1 : 0) + (e.selected ? 1 : 0) + e.value;
+      }
+    }
+    return s;
+  };
+  function swap(el, ...kids) {
+    const nodes = kids.flat().filter((c) => c != null && c !== false).map((c) => c.nodeType ? c : document.createTextNode(String(c)));
+    const cur = el.childNodes;
+    if (nodes.length === cur.length && nodes.every((n, i) => n === cur[i])) return false;            // the same nodes
+    const html = nodes.map((n) => n.nodeType === 1 ? n.outerHTML : n.textContent).join('\u0001');
+    if (el._swapHtml === html && nodes.length === cur.length && ctlState(nodes) === ctlState(cur)) return false;
+    el._swapHtml = html; el.replaceChildren(...nodes); return true;
+  }
   function h(tag, props, ...kids) {
     const e = document.createElement(tag);
     for (const [k, v] of Object.entries(props || {})) {
@@ -537,10 +558,9 @@
           setData: [(u) => legendIdle(u)],
         },
       };
-      const release = holdHeight(this.el);
       this.el.innerHTML = '';
-      this.u = new uPlot(opts, data, this.el); this.u.root.classList.add('notime');
-      this.el.append(this.info); release();
+      this.u = new uPlot(opts, data, this.el); this.u.root.classList.add('notime'); keepMin(this.el, opts.height);
+      this.el.append(this.info);
     }
     // the time under the cursor, at the cursor's line along the bottom of the graph (every synced graph shows it)
     curTime(u, t) {
@@ -552,7 +572,7 @@
       el.style.left = Math.max(0, Math.min(W - w, u.cursor.left - w / 2)) + 'px';
     }
     height() { return Math.round(this.spec.h * (this.p.narrowScreen ? 0.85 : 1)); }
-    resize() { if (this.u && this.el.clientWidth) this.u.setSize({ width: this.el.clientWidth, height: this.height() }); }
+    resize() { if (this.u && this.el.clientWidth) { this.u.setSize({ width: this.el.clientWidth, height: this.height() }); keepMin(this.el, this.height()); } }
     destroy() { if (this.u) this.u.destroy(); this.u = null; }
     // shading under the series: when it ran (grey), when the plan runs it (blue), minimum load (orange), cheap / dear hours
     drawUnder(u) {
@@ -656,8 +676,7 @@
     constructor(panel, spec) { this.p = panel; this.spec = spec; this.el = h('div', { class: 'chart' }); this.u = null; }
     async build() {
       const r = await this.spec.data(this.p);
-      const release = holdHeight(this.el);
-      if (!r) { this.destroy(); release(); this.el.innerHTML = '<div class="empty">' + esc(L(this.spec.empty || T('No data yet.'))) + '</div>'; return; }
+      if (!r) { this.destroy(); this.el.innerHTML = '<div class="empty">' + esc(L(this.spec.empty || T('No data yet.'))) + '</div>'; return; }
       const uPlot = window.uPlot, th = this.p.theme, self = this;
       this.r = r; this.destroy(); this.el.innerHTML = '';
       const units = r.units || [...new Set(r.series.map((s) => s.unit))];
@@ -679,7 +698,7 @@
         tzDate: r.time ? (ts) => TZ ? uPlot.tzDate(new Date(ts * 1e3), TZ) : new Date(ts * 1e3) : undefined,
         legend: { live: true }, cursor: { points: { size: 6 }, drag: { x: !!r.time, y: false } },
         hooks: { drawClear: [(u) => r.under && r.under(u, th)], draw: [(u) => self.drawPoints(u)], setCursor: [legendIdle], ready: [legendIdle], setData: [legendIdle] } };
-      this.u = new uPlot(opts, [r.x].concat(r.series.map((s) => s.values)), this.el); if (r.time) this.u.root.classList.add('notime'); release();
+      this.u = new uPlot(opts, [r.x].concat(r.series.map((s) => s.values)), this.el); if (r.time) this.u.root.classList.add('notime'); keepMin(this.el, opts.height);
       if (r.note) this.el.append(h('div', { class: 'derived', html: md(r.note) }));
     }
     drawPoints(u) {                                  // point series: each point its own colour (e.g. by Hz)
@@ -983,10 +1002,7 @@
       this.shadowRoot.addEventListener('keydown', (e) => { if (e.key === 'Escape' && this._tipAt) this.tipClose(); });
       const openTip = (e) => { const a = e.target.closest && e.target.closest('a.tip-open'); if (!a) return; e.preventDefault(); e.stopPropagation(); this.tipClose(); this.moreInfo(a.dataset.eid); };
       this.$tip.addEventListener('click', openTip); this.$tip.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') openTip(e); });
-      window.addEventListener('scroll', (e) => { if (this._tipAt) this.tipClose(); this._jumpGuard(e); }, true);
-      // the time of the last touch, wheel or key: a scroll without one is not the user's (#35)
-      const input = () => { this._inputAt = performance.now(); };
-      for (const ev of ['touchstart', 'touchmove', 'wheel', 'keydown', 'pointerdown']) window.addEventListener(ev, input, { capture: true, passive: true });
+      window.addEventListener('scroll', () => { if (this._tipAt) this.tipClose(); }, true);
       this.store = new DataStore(this);
       this.view = new View(this);
       try { await loadUPlot(base, ver); } catch (e) { this.$wrap.append(h('div', { class: 'banner error' }, T('The chart library could not be loaded: ') + e)); }
@@ -1008,29 +1024,7 @@
       this._startTimers();
     }
     _startTimers() {
-      this._timer = setInterval(async () => { this._updAt = performance.now(); await this.store.tail(); this.refreshCharts(); }, 60000);
-    }
-    // #35: Safari (iOS and Mac) keeps no scroll position when content changes, as Chrome does (scroll anchoring): the panel's
-    // updates every few seconds made the view jump back up, on Settings to Comfort. A jump up of more than 300 px in one
-    // scroll event, with no touch, wheel or key in the 0.4 s before and within 1.5 s of an update, is put back.
-    _jumpGuard(e) {
-      const sc = e.target === document || e.target === window ? (document.scrollingElement || document.documentElement) : e.target;
-      if (!(sc instanceof Element)) return;
-      let n = this; while (n && n !== sc) n = n.parentNode || n.host;       // only the scroller the panel is in (shadow roots)
-      if (!n) return;
-      const g = this._jump || (this._jump = { el: null, y: 0, want: null }), y = sc.scrollTop, t = performance.now();
-      const user = t - (this._inputAt || 0) <= 400;
-      if (g.want != null) { if (user) g.want = null; else return; }          // putting back: its own scroll events
-      if (g.el === sc && g.y - y > 300 && !user && t - (this._updAt || 0) < 1500) {
-        // the content may still be short (shrunk while redrawn): put back each frame until it is tall enough again
-        g.want = g.y; const until = t + 1500;
-        const back = () => { if (g.want == null) return;
-          if (sc.scrollHeight - sc.clientHeight >= g.want - 1) { sc.scrollTop = g.want; g.y = g.want; g.want = null; return; }
-          if (performance.now() > until) { g.want = null; g.y = sc.scrollTop; return; }
-          requestAnimationFrame(back); };
-        back(); return;
-      }
-      g.el = sc; g.y = y;
+      this._timer = setInterval(async () => { await this.store.tail(); this.refreshCharts(); }, 60000);
     }
     async fetchPanelData() {
       try { this.ws = Object.assign({ sources: {}, entities: {}, attributes: {}, notices: [] }, await this._hass.callWS({ type: 'wp_optimizer/panel_data' })); }
@@ -1052,14 +1046,14 @@
       if (!this._built) return;
       this.applyTheme();                               // Home Assistant's scheme changed, or this browser's choice
       const t = Date.now(); if (!force && t - (this._lastUi || 0) < 2000) { clearTimeout(this._uiT); this._uiT = setTimeout(() => this._onHass(true), 2000); return; }
-      this._lastUi = t; this._updAt = performance.now();
+      this._lastUi = t;
       if (this.srcKind() !== SRC.kind) { setSrc(this.srcKind()); this.refreshCharts(); }
       const air = AIR.p, ck = this.waterCorr() + '|' + this.airOn(); this.setAir();   // corrected or raw: relabel the graphs
       if (air !== AIR.p || (this._corrKey !== undefined && ck !== this._corrKey)) this.refreshCharts(); this._corrKey = ck;
       this.renderStatus();
       for (const b of this.blocks) if (b.isConnected !== false) b.update();
       const pa = this.attr('plan_heat').generated_at, fa = this.attr('fit_status').fitted_at;
-      if (pa !== this._planAt || fa !== this._fitAt) { this._planAt = pa; this._fitAt = fa; this.fetchPanelData().then(() => { this._updAt = performance.now(); this.refreshCharts(); this.refreshXY(); }); }
+      if (pa !== this._planAt || fa !== this._fitAt) { this._planAt = pa; this._fitAt = fa; this.fetchPanelData().then(() => { this.refreshCharts(); this.refreshXY(); }); }
     }
     showTab(id) {
       this.tipClose();                                                   // a tooltip of the page left behind
@@ -1096,7 +1090,7 @@
     async refreshCharts(rebuild) {
       if (!window.uPlot || !this._built) return;
       const charts = this.visibleCharts(); if (!charts.length) return;
-      if (rebuild) for (const c of this.charts.values()) c.destroy();
+      if (rebuild) for (const c of this.charts.values()) c.key = null;   // build() recreates it once the data is in (#35)
       const { x0, x1 } = this.view, span = x1 - x0, step = bucketFor(span), n = nowS();
       const g0 = Math.floor((x0 - span * 0.25) / step) * step, g1 = Math.ceil((x1 + span * 0.25) / step) * step;
       // raw history when zoomed in; the recorder's 5-minute statistics (kept ~10 days) for 15-minute buckets; hourly
@@ -1280,7 +1274,7 @@
           onclick: () => this._hass.callService('button', 'press', { entity_id: this.Ed('resume_steering', 'button') }).catch((err) => this.toast(err && err.message || String(err))) },
           h('ha-icon', { icon: 'mdi:play-circle-outline' }), T('Resume steering')));
       }
-      this.$status.replaceChildren(h('div', { class: 'chips' }, lead, chips));
+      swap(this.$status, h('div', { class: 'chips' }, lead, chips));
       const ms = this.st(this.Ed('mode', 'select'));
       if (ms && !this.$mode) {
         this.$modeSel = h('select', { class: 'mode', title: 'Mode: off, shadow (advice only) or on (steers the heat pump)',
@@ -1291,10 +1285,10 @@
         this.$mode = h('span', { class: 'chip modechip', title: 'Mode' }, h('ha-icon', { icon: 'mdi:heat-pump' }), this.$modeSel);
       }
       if (ms && this.shadowRoot.activeElement !== this.$modeSel) {
-        this.$modeSel.replaceChildren(...(ms.attributes.options || []).map((o) => h('option', { value: o, selected: o === ms.state }, o)));
+        swap(this.$modeSel, (ms.attributes.options || []).map((o) => h('option', { value: o, selected: o === ms.state }, o)));
         this.$mode.className = 'chip modechip ' + (ms.state === 'on' ? 'on' : ms.state === 'off' ? 'warn' : '');
       }
-      this.$badges.replaceChildren(...[ms ? this.$mode : null].filter(Boolean));
+      swap(this.$badges, ms ? this.$mode : null);
       this.renderBanners();
     }
     // Mode on for a Steerable Model not yet tried on a user's own unit (support.untested, heatpump/frequency_report.py):
@@ -1336,7 +1330,7 @@
       const boxes = out.map(([lvl, t, icon, id]) => h('div', { class: 'banner ' + lvl + (id ? ' notice-' + id : '') }, h('ha-icon', { icon: icon || (lvl === 'error' ? 'mdi:alert-circle' : 'mdi:alert') }), h('span', { html: md(t) }),
         id ? h('button', { class: 'chipbtn', style: 'margin-left:auto', title: 'Hide this notice in this browser for 3 days', onclick: () => hideNotice(id) }, 'Hide') : null));
       const sup = this.supportBox();
-      this.$banner.replaceChildren(...(sup ? [sup] : []), ...boxes);
+      swap(this.$banner, sup, boxes);
     }
     // A Model without a unit map (not in the manifest) is not supported: no plan, no steering; a Supported Model whose
     // frequency limits are not verified runs in shadow mode (ADR-0011). The panel asks for the unit's frequency data
@@ -1424,11 +1418,11 @@
         try { await c.build(); } catch (e) { console.error('HeishaOpt graph', c.spec.title, e); }
       }
     }
-    text(fn, cls = 'text') { const el = h('div', { class: cls }); const b = { el, update: () => { try { el.innerHTML = fn() || ''; } catch (e) { el.textContent = ''; } } }; this.blocks.push(b); b.update(); return el; }
+    text(fn, cls = 'text') { const el = h('div', { class: cls }); const b = { el, html: null, update: () => { let v; try { v = fn() || ''; } catch (e) { v = ''; } if (v !== b.html) { b.html = v; el.innerHTML = v; } } };   /* only a change (#35, as swap) */ this.blocks.push(b); b.update(); return el; }
     tiles(list) {
       const el = h('div', { class: 'tiles' });
       const b = { update: () => { if (this._tipAt && el.contains(this._tipAt)) return;
-        el.replaceChildren(...list.filter((t) => !t.when || t.when()).map((t) => { const v = t.value(); return h('div', { class: 'tile', onclick: () => this.moreInfo(t.eid && t.eid()) }, h('ha-icon', { icon: t.icon || 'mdi:information-outline' }), h('div', { style: 'min-width:0' }, h('div', { class: 'v' }, v), h('div', { class: 'l' }, typeof t.label === 'function' ? t.label() : t.label, t.tip ? this.tip(t.tip) : null))); })); } };
+        swap(el, list.filter((t) => !t.when || t.when()).map((t) => { const v = t.value(); return h('div', { class: 'tile', onclick: () => this.moreInfo(t.eid && t.eid()) }, h('ha-icon', { icon: t.icon || 'mdi:information-outline' }), h('div', { style: 'min-width:0' }, h('div', { class: 'v' }, v), h('div', { class: 'l' }, typeof t.label === 'function' ? t.label() : t.label, t.tip ? this.tip(t.tip) : null))); })); } };
       this.blocks.push(b); b.update(); return el;
     }
     // settings rows: inline controls (number, switch, select, time, button); the name opens the entity's own dialog
@@ -1438,7 +1432,7 @@
       const b = { update() {
         if (head) head.textContent = L(title);
         if (el.contains(self.shadowRoot.activeElement) || (self._tipAt && el.contains(self._tipAt))) return;      // do not disturb typing or an open tooltip
-        el.replaceChildren(...rows.map((r) => {
+        swap(el, rows.map((r) => {
           if (r.section) return h('div', { class: 'ssec' }, L(r.section));
           if (r.when && !r.when(self)) return null;
           const eid = self.Ed(r.key, r.dom), s = self.liveSt(r.key, r.dom);
@@ -1529,7 +1523,7 @@
       const row = (name, txt, title) => h('div', { class: 'srow' }, h('span', { class: 'sname', title: title || '' }, name), h('span', { class: 'ro' }, txt), h('span', { class: 'unit' }, ''));
       const b = { update() {
         const o = self.ws.options || {}, own = o.sources || {}, used = self.ws.sources || {}, dv = (self._hass.devices || {})[o.device];
-        el.replaceChildren(row(o.device_label || T('HeishaMon device'), o.device ? (dv && (dv.name_by_user || dv.name)) || o.device : 'auto'),
+        swap(el, row(o.device_label || T('HeishaMon device'), o.device ? (dv && (dv.name_by_user || dv.name)) || o.device : 'auto'),
           row('HeishaMon address', o.host || T('from the HeishaMon device')),
           ...(o.source_info || []).map((si) => row(si.label.replace(/ \(.*$/, '') + (si.required ? ' *' : ''), own[si.key] || (used[si.key] ? 'auto: ' + used[si.key] : 'none'), si.label)));
       } };
@@ -1590,9 +1584,12 @@
             h('button', { class: 'chipbtn', onclick: () => { rows.push(sched ? { entity_id: '', kw: 2 } : { name: '', on_entity: '', kind: 'electric', power_entity: null, threshold: null }); draw(); } }, 'Add'),
             h('button', { class: 'chipbtn', onclick: save }, 'Save')));
       };
+      let shown = null;                              // the saved list drawn; the rows being edited stay until it changes (#35)
       const b = { update() {
         if (el.contains(self.shadowRoot.activeElement)) return;
-        rows = JSON.parse(JSON.stringify(((self.ws.options || {})[sched ? 'schedules' : 'heat_sources']) || [])); draw();
+        const now = JSON.stringify(((self.ws.options || {})[sched ? 'schedules' : 'heat_sources']) || []);
+        if (now === shown) return;
+        shown = now; rows = JSON.parse(now); draw();
       } };
       this.blocks.push(b); b.update();
       return el;
@@ -2655,7 +2652,7 @@ function freqStatus(s) {
       if (!nowDone) strip.append(h('span', { class: 'ef-now' + (this.selTs == null ? ' on' : ''), title: T('Now'), onclick: () => this.select(null) }));
       const focus = this.p.shadowRoot && this.p.shadowRoot.activeElement && this.$time.contains(this.p.shadowRoot.activeElement);
       this.el.classList.toggle('ef-anim', EF_ANIM.get()); this.el.classList.toggle('ef-nowx', !EF_WX.get());
-      this.$time.replaceChildren(h('div', { class: 'ef-ctl' },
+      swap(this.$time, h('div', { class: 'ef-ctl' },
         h('button', { class: 'chipbtn' + (this.selTs == null ? ' on' : ''), onclick: () => this.select(null) }, 'Now'),
         h('button', { class: 'chipbtn', title: 'An hour back', 'aria-label': 'An hour back', onclick: () => this.step(-1), disabled: !fr.length }, '◀'),
         h('button', { class: 'chipbtn', title: 'An hour on', 'aria-label': 'An hour on', onclick: () => this.step(1), disabled: !fr.length }, '▶'),
