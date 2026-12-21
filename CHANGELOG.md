@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Added
+
+- **Pump: maximum flow while heating** (Settings → Advanced → Pump, 0 by default: no limit). With *Steer the pump duty* on, the pump steering never sets a duty above this flow while heating, for example when a high flow makes radiators noisy (#66). The minimum flow wins if the two clash; hot water and defrost keep your own duty.
+
 ### Changed
 
 - **Frequency logs:** a split K 7 kW owner's second frequency report (#22), now with the hot-water hours left out, as round FR7 of the K log. Readings only: the K limits are not changed.

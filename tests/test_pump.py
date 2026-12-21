@@ -188,6 +188,19 @@ async def main():
     lo = co2.pump.plan_pump({"q": 0.0, "flow": None})[0]                       # off, steering: the lowest duty
     assert lo is not None and lo >= float(co2.settings["pump_min_flow"]) - 0.05, lo
     assert co2.pump.plan_pump(st)[0] is not None and co2.pump.plan_pump(st)[0] >= lo, co2.pump.plan_pump(st)
+    # Pump: maximum flow while heating (#66, noise): the plan's flows and the duty for a step stay at or below it;
+    # 0 is no limit; the minimum flow wins where the two leave nothing
+    top = c.flow(c.duty_max)
+    assert max(f for f, _ in co2.pump.pump_flows()) > 14.0 + 0.05 or top <= 14.0, (co2.pump.pump_flows(), top)
+    co2.settings["pump_max_flow"] = 14.0
+    assert co2.pump.pump_flows() and max(f for f, _ in co2.pump.pump_flows()) <= 14.0 + 0.05, co2.pump.pump_flows()
+    d, _why = co2.pump._duty_for_plan(c, {"pump_lpm_plan": 30.0}, 96)
+    assert c.flow(d) <= 14.0 + 0.05 and c.flow(d) >= float(co2.settings["pump_min_flow"]) - 0.05, (d, c.flow(d))
+    co2.settings["pump_max_flow"] = 5.0                                       # below the minimum flow: the minimum wins
+    d, _why = co2.pump._duty_for_plan(c, {"pump_lpm_plan": 30.0}, 96)
+    assert c.flow(d) >= float(co2.settings["pump_min_flow"]) - 0.05, (d, c.flow(d))
+    co2.settings["pump_max_flow"] = 0.0                                       # no limit: the highest duty again
+    assert co2.pump._duty_for_plan(c, {"pump_lpm_plan": 99.0}, 96)[0] == c.duty_max
     co2.pump.pump_curve = None                                                 # no curve: the measured pump flow
     hass2.states.set(co2.sources.get("pump_flow") or "sensor.pump_flow", 12.0)
     co2.sources["pump_flow"] = co2.sources.get("pump_flow") or "sensor.pump_flow"
