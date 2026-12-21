@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Changed
+
+- **Frequency logs:** an M 9 kW owner's frequency report (#78, WH-WXG09ME8) as round FR1 of the M log. The minimum is about 16.5 Hz in mild weather. Readings only: the M Series is not supported yet.
+
 ## [2026.12.0b31] - 2026-12-21
 
 No more Home Assistant freezes every 30 seconds on small hardware, and the heat pump's heating curve the right way round.
