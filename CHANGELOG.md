@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2026.12.0b30] - 2026-12-21
+
+A pump calibration that starts at once and takes about 15 minutes, HeishaMon's pump flow rate mode, an honest unit map comparison at the lowest frequency, a water sensor recalibration seen the same day, and smooth scrolling in Safari.
+
 ### Fixed
 
 - **Panel in Safari (Mac, iPhone, iPad):** the page no longer jumps or bounces while scrolling: native scrolling, and the panel no longer rebuilds parts of the page on every update (#35; PR #68 by PimButton).
