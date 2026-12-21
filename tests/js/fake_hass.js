@@ -217,7 +217,7 @@
     }
     set('sensor.wpo_activity', 'idle', { fit: { state: 'done', finished: fittedAt, duration_s: 41, result: 'ok' }, pump_calibration: {} });
     Object.assign(S['sensor.wpo_corrected_flow_rate'].attributes, { flow_sensor: { zero_offset_lpm: 0.72 } });
-    set('sensor.wpo_unit_map', 'in use', { status: 'fitted model J (round R0), in use', unit_map: { source: 'unit map', map_version: '2026.12.11-2' }, now: running(now) && !dhw(now) ? { power_kw: +elec(now).toFixed(2), hz: hz(now), heat_kw: +heat(now).toFixed(2), power_measured_kw: +(elec(now) * 1.03).toFixed(2), hz_measured: hz(now) } : null, last_day: { minutes: 1190, power_model_kwh: 21.4, power_measured_kwh: 22.0, bias_pct: -3 } });
+    set('sensor.wpo_unit_map', 'in use', { status: 'fitted model J (round R0), in use', unit_map: { source: 'unit map', map_version: '2026.12.11-2' }, now: running(now) && !dhw(now) ? { power_kw: +elec(now).toFixed(2), hz: hz(now), heat_kw: +heat(now).toFixed(2), power_measured_kw: +(elec(now) * 1.03).toFixed(2), hz_measured: hz(now), heat_map_kw: +(heat(now) * 1.02).toFixed(2) } : null, last_day: { minutes: 1190, power_model_kwh: 21.4, power_measured_kwh: 22.0, bias_pct: -3, heat_bias_pct: 2 } });
     set('sensor.wpo_alt_sensor', altOn(now) ? 'on' : 'off', { reason: altOn(now) ? 'on: the plan needs more than 72.5 Hz gives' : 'not needed: the plan stays under the limit without it',
       defrost_guard: { status: 'ok', reason: 'the defrost guard matches', checked_at: iso(now - 3 * 3600), failed_checks: 0, heishamon: 'http://192.0.2.10', rules_version: 'heishaopt_r1_0123abcd', rules_found: 'heishaopt_r1_0123abcd', refused: null, boost_switched_off: null } });
     set('sensor.wpo_sources', 37, {}); set('sensor.wpo_second_heat_source', 'off', {});

@@ -45,7 +45,8 @@ HERE = os.path.dirname(__file__)
 OUT = os.path.join(HERE, 'config', 'user_reports.yaml')
 BASE = os.path.join(HERE, 'config', 'base.yaml')
 FIELDS_NUM = ('heating_days', 'electricity_mae_pct', 'electricity_bias_pct', 'heat_mae_pct', 'heat_bias_pct')
-# heating_days, heat_mae_pct, heat_bias_pct: older reports only (the integration no longer sends them)
+# heating_days: older reports only; heat_mae_pct, heat_bias_pct: the map's heat at the measured frequency (since
+# 2026.12.0b30; older reports: the removed unit heat factor's comparison)
 FIELDS_STR = ('model', 'heishaopt_version', 'map_version', 'note')
 
 

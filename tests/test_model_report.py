@@ -13,7 +13,9 @@ pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
 R = importlib.import_module("wpo.ha.model_report")
 
 rep = R.report("MDC05J3E5", "0.29.0", "Y", {"abs_err_pct": 2.345, "bias_pct": -0.5})
-assert rep["electricity_mae_pct"] == 2.35 and "unit_heat_factor" not in rep and "heat_mae_pct" not in rep
+assert rep["electricity_mae_pct"] == 2.35 and "unit_heat_factor" not in rep and rep["heat_mae_pct"] is None
+rep2 = R.report("WDG07LE5", "x", "Y", {"abs_err_pct": 5.0, "bias_pct": -5.0, "heat_abs_err_pct": 16.94, "heat_bias_pct": 16.94})
+assert rep2["heat_mae_pct"] == 16.94 and rep2["heat_bias_pct"] == 16.94, rep2              # #67: the map's heat at the measured Hz
 assert "frequency_limits" not in rep
 y = R.to_yaml(rep)
 doc = open(os.path.join(HERE, "..", "docs", "model-reports.md"), encoding="utf-8").read()

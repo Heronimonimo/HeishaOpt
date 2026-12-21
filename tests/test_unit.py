@@ -11,6 +11,9 @@ SL = importlib.import_module("wpo.heatpump.unit_live")
 u = DefaultUnit()
 lo, hi = SL.power_for_heat(u, 2.5, 33.0, 15.0, 8.0, 85.0), SL.power_for_heat(u, 5.0, 33.0, 15.0, 8.0, 85.0)
 assert lo and hi and hi[0] > lo[0] > 0.3 and hi[1] > lo[1] > 10, (lo, hi)
+# #67: the map's heat at the measured frequency next to the electricity for the measured heat
+m = SL.map_at_measured(u, 2.5, 33.0, 15.0, 8.0, 85.0, 30.0)
+assert m and m[0] == lo[0] and m[1] == lo[1] and abs(m[2] - u.heat(30.0, 8.0, 33.0, 85.0)) < 1e-9, (m, lo)
 print("power for heat ok")
 
 for gone in ("steady_own", "steady_recorder", "heat_daily", "defrost_daily", "heat_factor", "defrost_factor",
