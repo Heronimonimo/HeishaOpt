@@ -121,7 +121,9 @@ u = D.frequency_view("UD05JE5", "R0")                                        # f
 assert u["state"] == "supported" and u["manifest_state"] == "supported" and u["proposal"]
 n = D.frequency_view("UD16HE8", "R0")                                        # no map (no HeishaMon name)
 assert n["state"] == "unsupported" and n["manifest_state"] is None
-assert any(r["max_hz_kind"] == "fitted" and r["max_hz_origin"] == "fitted (R0)" for r in u["rows"])
+assert all(r["max_hz_kind"] == "verified" for r in u["rows"]) and u["steps"]     # 21 Dec 2026: its own maximum steps (#58)
+u3 = D.frequency_view("UD03JE5", "R0")                                       # a fitted maximum, no steps
+assert any(r["max_hz_kind"] == "fitted" and r["max_hz_origin"] == "fitted (R0)" for r in u3["rows"])
 k = D.frequency_view(CODE, "R0")                                             # a proposal, readings in the K3 log
 assert {r["min_hz_kind"] for r in k["rows"]} == {"proposal"} and k["readings"] and k["rounds"]
 
