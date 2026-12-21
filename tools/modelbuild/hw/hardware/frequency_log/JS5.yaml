@@ -10,6 +10,9 @@ rounds:
   - id: "FR2"
     date: "2026-12-21"
     note: "user frequency report (#58, ARNO1999), the same split J 5 kW (UD05JE5) and period as FR1, made again with b26: 125 running hours, the unit heats a tank (answered on #58) and 6 hot-water hours are left out by heat power and tank temperature. The bins match FR1 but for one hour at +5 C, so FR1's highs were heating hours: highest hourly means 61.6 Hz at +7 C, 57.6 at +8, 57.5 at +10 (one hour near each), above the 55 Hz the round's fit (R1/B2) and the Proposal's 54.5 Hz give warmer than +4 C. Lowest 15.5 Hz at +9 and +11 C: consistent with the 15 Hz minimum. Bins under 5 hours left out"
+  - id: "FR3"
+    date: "2026-12-21"
+    note: "user frequency report (#62, newz1111), J 5 kW (UD05JE5, indoor unit WH-ADC0309J3E5C, all-in-one with tank), made with b26 over 2024-01-22..2026-12-20: 1950 running hours, 766 hot-water hours left out by heat power and tank temperature. Highest hourly means 65.6 Hz at +5 C (one hour near it), 61.6 at +7 and +8 C (matching FR2), 54.6 at +10..+12 C; at +5 C this is above the 61.5 Hz the steps give from +5 to +9 C. Lowest hourly means 13.4-13.5 Hz from +8 to +20 C with many hours near them (up to 153 h): the minimum is at most 13.5 Hz, below the 15 Hz used so far. Bins under 5 hours left out"
 proposals:
   - model: "UD03JE5"
     date: "2026-12-15"
@@ -86,77 +89,77 @@ proposals:
         min_hz_confidence: "medium"
         max_hz_confidence: "low"
   - model: "UD05JE5"
-    date: "2026-12-15"
-    note: "the limits of models/UD05JE5.yaml before ADR-0011 (moved unchanged on 2026-12-16; date: the last change of those rows)"
+    date: "2026-12-21"
+    note: "the limits of models/UD05JE5.yaml before ADR-0011 (moved unchanged on 2026-12-16); the minimum lowered to 13.5 Hz on 2026-12-21 from round FR3 (#62)"
     frequency_limits:
       - outdoor_c: -20
-        min_hz: 15.0
+        min_hz: 13.5
         max_hz: 77.5
         min_stable_hz: null
-        source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.179, p.298, p.301): 15 Hz at about 230-260 W; maximum: estimated from the fit (round NH1, set nh1_js5: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 77.7 / 73.5 / 54.5 Hz, lowered in the cold at high water by kw 0.062, t0 6.5 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
+        source: "minimum: owner report, round FR3 (https://github.com/Heronimonimo/HeishaOpt/issues/62: lowest hourly means 13.4-13.5 Hz from +8 to +20 C over 1950 running hours, up to 153 h near it; earlier owner reports gave 15 Hz); maximum: estimated from the fit (round NH1, set nh1_js5: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 77.7 / 73.5 / 54.5 Hz, lowered in the cold at high water by kw 0.062, t0 6.5 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
         min_hz_confidence: "medium"
         max_hz_confidence: "low"
       - outdoor_c: -15
-        min_hz: 15.0
+        min_hz: 13.5
         max_hz: 77.5
         min_stable_hz: null
-        source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.179, p.298, p.301): 15 Hz at about 230-260 W; maximum: estimated from the fit (round NH1, set nh1_js5: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 77.7 / 73.5 / 54.5 Hz, lowered in the cold at high water by kw 0.062, t0 6.5 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
+        source: "minimum: owner report, round FR3 (https://github.com/Heronimonimo/HeishaOpt/issues/62: lowest hourly means 13.4-13.5 Hz from +8 to +20 C over 1950 running hours, up to 153 h near it; earlier owner reports gave 15 Hz); maximum: estimated from the fit (round NH1, set nh1_js5: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 77.7 / 73.5 / 54.5 Hz, lowered in the cold at high water by kw 0.062, t0 6.5 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
         min_hz_confidence: "medium"
         max_hz_confidence: "low"
       - outdoor_c: -10
-        min_hz: 15.0
+        min_hz: 13.5
         max_hz: 77.5
         min_stable_hz: null
-        source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.179, p.298, p.301): 15 Hz at about 230-260 W; maximum: estimated from the fit (round NH1, set nh1_js5: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 77.7 / 73.5 / 54.5 Hz, lowered in the cold at high water by kw 0.062, t0 6.5 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
+        source: "minimum: owner report, round FR3 (https://github.com/Heronimonimo/HeishaOpt/issues/62: lowest hourly means 13.4-13.5 Hz from +8 to +20 C over 1950 running hours, up to 153 h near it; earlier owner reports gave 15 Hz); maximum: estimated from the fit (round NH1, set nh1_js5: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 77.7 / 73.5 / 54.5 Hz, lowered in the cold at high water by kw 0.062, t0 6.5 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
         min_hz_confidence: "medium"
         max_hz_confidence: "low"
       - outdoor_c: -7
-        min_hz: 15.0
+        min_hz: 13.5
         max_hz: 77.5
         min_stable_hz: null
-        source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.179, p.298, p.301): 15 Hz at about 230-260 W; maximum: estimated from the fit (round NH1, set nh1_js5: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 77.7 / 73.5 / 54.5 Hz, lowered in the cold at high water by kw 0.062, t0 6.5 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
+        source: "minimum: owner report, round FR3 (https://github.com/Heronimonimo/HeishaOpt/issues/62: lowest hourly means 13.4-13.5 Hz from +8 to +20 C over 1950 running hours, up to 153 h near it; earlier owner reports gave 15 Hz); maximum: estimated from the fit (round NH1, set nh1_js5: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 77.7 / 73.5 / 54.5 Hz, lowered in the cold at high water by kw 0.062, t0 6.5 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
         min_hz_confidence: "medium"
         max_hz_confidence: "low"
       - outdoor_c: -2
-        min_hz: 15.0
+        min_hz: 13.5
         max_hz: 73.5
         min_stable_hz: null
-        source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.179, p.298, p.301): 15 Hz at about 230-260 W; maximum: estimated from the fit (round NH1, set nh1_js5: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 77.7 / 73.5 / 54.5 Hz, lowered in the cold at high water by kw 0.062, t0 6.5 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
+        source: "minimum: owner report, round FR3 (https://github.com/Heronimonimo/HeishaOpt/issues/62: lowest hourly means 13.4-13.5 Hz from +8 to +20 C over 1950 running hours, up to 153 h near it; earlier owner reports gave 15 Hz); maximum: estimated from the fit (round NH1, set nh1_js5: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 77.7 / 73.5 / 54.5 Hz, lowered in the cold at high water by kw 0.062, t0 6.5 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
         min_hz_confidence: "medium"
         max_hz_confidence: "low"
       - outdoor_c: 2
-        min_hz: 15.0
+        min_hz: 13.5
         max_hz: 73.5
         min_stable_hz: null
-        source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.179, p.298, p.301): 15 Hz at about 230-260 W; maximum: estimated from the fit (round NH1, set nh1_js5: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 77.7 / 73.5 / 54.5 Hz, lowered in the cold at high water by kw 0.062, t0 6.5 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
+        source: "minimum: owner report, round FR3 (https://github.com/Heronimonimo/HeishaOpt/issues/62: lowest hourly means 13.4-13.5 Hz from +8 to +20 C over 1950 running hours, up to 153 h near it; earlier owner reports gave 15 Hz); maximum: estimated from the fit (round NH1, set nh1_js5: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 77.7 / 73.5 / 54.5 Hz, lowered in the cold at high water by kw 0.062, t0 6.5 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
         min_hz_confidence: "medium"
         max_hz_confidence: "low"
       - outdoor_c: 7
-        min_hz: 15.0
+        min_hz: 13.5
         max_hz: 54.5
         min_stable_hz: null
-        source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.179, p.298, p.301): 15 Hz at about 230-260 W; maximum: estimated from the fit (round NH1, set nh1_js5: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 77.7 / 73.5 / 54.5 Hz, lowered in the cold at high water by kw 0.062, t0 6.5 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
+        source: "minimum: owner report, round FR3 (https://github.com/Heronimonimo/HeishaOpt/issues/62: lowest hourly means 13.4-13.5 Hz from +8 to +20 C over 1950 running hours, up to 153 h near it; earlier owner reports gave 15 Hz); maximum: estimated from the fit (round NH1, set nh1_js5: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 77.7 / 73.5 / 54.5 Hz, lowered in the cold at high water by kw 0.062, t0 6.5 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
         min_hz_confidence: "medium"
         max_hz_confidence: "low"
       - outdoor_c: 12
-        min_hz: 15.0
+        min_hz: 13.5
         max_hz: 54.5
         min_stable_hz: null
-        source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.179, p.298, p.301): 15 Hz at about 230-260 W; maximum: estimated from the fit (round NH1, set nh1_js5: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 77.7 / 73.5 / 54.5 Hz, lowered in the cold at high water by kw 0.062, t0 6.5 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
+        source: "minimum: owner report, round FR3 (https://github.com/Heronimonimo/HeishaOpt/issues/62: lowest hourly means 13.4-13.5 Hz from +8 to +20 C over 1950 running hours, up to 153 h near it; earlier owner reports gave 15 Hz); maximum: estimated from the fit (round NH1, set nh1_js5: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 77.7 / 73.5 / 54.5 Hz, lowered in the cold at high water by kw 0.062, t0 6.5 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
         min_hz_confidence: "medium"
         max_hz_confidence: "low"
       - outdoor_c: 15
-        min_hz: 15.0
+        min_hz: 13.5
         max_hz: 54.5
         min_stable_hz: null
-        source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.179, p.298, p.301): 15 Hz at about 230-260 W; maximum: estimated from the fit (round NH1, set nh1_js5: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 77.7 / 73.5 / 54.5 Hz, lowered in the cold at high water by kw 0.062, t0 6.5 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
+        source: "minimum: owner report, round FR3 (https://github.com/Heronimonimo/HeishaOpt/issues/62: lowest hourly means 13.4-13.5 Hz from +8 to +20 C over 1950 running hours, up to 153 h near it; earlier owner reports gave 15 Hz); maximum: estimated from the fit (round NH1, set nh1_js5: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 77.7 / 73.5 / 54.5 Hz, lowered in the cold at high water by kw 0.062, t0 6.5 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
         min_hz_confidence: "medium"
         max_hz_confidence: "low"
       - outdoor_c: 20
-        min_hz: 15.0
+        min_hz: 13.5
         max_hz: 54.5
         min_stable_hz: null
-        source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.179, p.298, p.301): 15 Hz at about 230-260 W; maximum: estimated from the fit (round NH1, set nh1_js5: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 77.7 / 73.5 / 54.5 Hz, lowered in the cold at high water by kw 0.062, t0 6.5 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
+        source: "minimum: owner report, round FR3 (https://github.com/Heronimonimo/HeishaOpt/issues/62: lowest hourly means 13.4-13.5 Hz from +8 to +20 C over 1950 running hours, up to 153 h near it; earlier owner reports gave 15 Hz); maximum: estimated from the fit (round NH1, set nh1_js5: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 77.7 / 73.5 / 54.5 Hz, lowered in the cold at high water by kw 0.062, t0 6.5 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
         min_hz_confidence: "medium"
         max_hz_confidence: "low"
 readings:
@@ -496,3 +499,411 @@ readings:
     status: "verified"
     round: "FR2"
     summary: "HeishaOpt frequency report (b26, hot-water hours left out, 2026-11-13..2026-12-21): highest hourly mean 54.6 Hz over 20 whole running hours at 11 °C (1 h near it); the maximum is at least this"
+  - model: "UD05JE5"
+    size_kw: 5
+    kind: "min"
+    hz: 24.4
+    outdoor_c: 4
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/62"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (b26, hot-water hours left out, 2024-01-22..2026-12-20): lowest hourly mean 24.4 Hz over 17 whole running hours at 4 °C (7 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: "UD05JE5"
+    size_kw: 5
+    kind: "run"
+    hz: 51.6
+    outdoor_c: 4
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/62"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (b26, hot-water hours left out, 2024-01-22..2026-12-20): highest hourly mean 51.6 Hz over 17 whole running hours at 4 °C (2 h near it); the maximum is at least this"
+  - model: "UD05JE5"
+    size_kw: 5
+    kind: "min"
+    hz: 19.6
+    outdoor_c: 5
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/62"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (b26, hot-water hours left out, 2024-01-22..2026-12-20): lowest hourly mean 19.6 Hz over 17 whole running hours at 5 °C (1 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: "UD05JE5"
+    size_kw: 5
+    kind: "run"
+    hz: 65.6
+    outdoor_c: 5
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/62"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (b26, hot-water hours left out, 2024-01-22..2026-12-20): highest hourly mean 65.6 Hz over 17 whole running hours at 5 °C (1 h near it); the maximum is at least this"
+  - model: "UD05JE5"
+    size_kw: 5
+    kind: "min"
+    hz: 15.5
+    outdoor_c: 6
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/62"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (b26, hot-water hours left out, 2024-01-22..2026-12-20): lowest hourly mean 15.5 Hz over 14 whole running hours at 6 °C (2 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: "UD05JE5"
+    size_kw: 5
+    kind: "run"
+    hz: 42.6
+    outdoor_c: 6
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/62"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (b26, hot-water hours left out, 2024-01-22..2026-12-20): highest hourly mean 42.6 Hz over 14 whole running hours at 6 °C (6 h near it); the maximum is at least this"
+  - model: "UD05JE5"
+    size_kw: 5
+    kind: "min"
+    hz: 15.5
+    outdoor_c: 7
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/62"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (b26, hot-water hours left out, 2024-01-22..2026-12-20): lowest hourly mean 15.5 Hz over 43 whole running hours at 7 °C (10 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: "UD05JE5"
+    size_kw: 5
+    kind: "run"
+    hz: 61.6
+    outdoor_c: 7
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/62"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (b26, hot-water hours left out, 2024-01-22..2026-12-20): highest hourly mean 61.6 Hz over 43 whole running hours at 7 °C (1 h near it); the maximum is at least this"
+  - model: "UD05JE5"
+    size_kw: 5
+    kind: "min"
+    hz: 13.5
+    outdoor_c: 8
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/62"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (b26, hot-water hours left out, 2024-01-22..2026-12-20): lowest hourly mean 13.5 Hz over 110 whole running hours at 8 °C (1 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: "UD05JE5"
+    size_kw: 5
+    kind: "run"
+    hz: 61.6
+    outdoor_c: 8
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/62"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (b26, hot-water hours left out, 2024-01-22..2026-12-20): highest hourly mean 61.6 Hz over 110 whole running hours at 8 °C (3 h near it); the maximum is at least this"
+  - model: "UD05JE5"
+    size_kw: 5
+    kind: "min"
+    hz: 13.5
+    outdoor_c: 9
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/62"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (b26, hot-water hours left out, 2024-01-22..2026-12-20): lowest hourly mean 13.5 Hz over 142 whole running hours at 9 °C (2 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: "UD05JE5"
+    size_kw: 5
+    kind: "run"
+    hz: 48.6
+    outdoor_c: 9
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/62"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (b26, hot-water hours left out, 2024-01-22..2026-12-20): highest hourly mean 48.6 Hz over 142 whole running hours at 9 °C (6 h near it); the maximum is at least this"
+  - model: "UD05JE5"
+    size_kw: 5
+    kind: "min"
+    hz: 13.5
+    outdoor_c: 10
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/62"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (b26, hot-water hours left out, 2024-01-22..2026-12-20): lowest hourly mean 13.5 Hz over 86 whole running hours at 10 °C (3 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: "UD05JE5"
+    size_kw: 5
+    kind: "run"
+    hz: 54.6
+    outdoor_c: 10
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/62"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (b26, hot-water hours left out, 2024-01-22..2026-12-20): highest hourly mean 54.6 Hz over 86 whole running hours at 10 °C (2 h near it); the maximum is at least this"
+  - model: "UD05JE5"
+    size_kw: 5
+    kind: "min"
+    hz: 13.5
+    outdoor_c: 11
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/62"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (b26, hot-water hours left out, 2024-01-22..2026-12-20): lowest hourly mean 13.5 Hz over 106 whole running hours at 11 °C (8 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: "UD05JE5"
+    size_kw: 5
+    kind: "run"
+    hz: 54.6
+    outdoor_c: 11
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/62"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (b26, hot-water hours left out, 2024-01-22..2026-12-20): highest hourly mean 54.6 Hz over 106 whole running hours at 11 °C (2 h near it); the maximum is at least this"
+  - model: "UD05JE5"
+    size_kw: 5
+    kind: "min"
+    hz: 13.5
+    outdoor_c: 12
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/62"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (b26, hot-water hours left out, 2024-01-22..2026-12-20): lowest hourly mean 13.5 Hz over 107 whole running hours at 12 °C (9 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: "UD05JE5"
+    size_kw: 5
+    kind: "run"
+    hz: 54.6
+    outdoor_c: 12
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/62"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (b26, hot-water hours left out, 2024-01-22..2026-12-20): highest hourly mean 54.6 Hz over 107 whole running hours at 12 °C (1 h near it); the maximum is at least this"
+  - model: "UD05JE5"
+    size_kw: 5
+    kind: "min"
+    hz: 13.5
+    outdoor_c: 13
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/62"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (b26, hot-water hours left out, 2024-01-22..2026-12-20): lowest hourly mean 13.5 Hz over 61 whole running hours at 13 °C (16 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: "UD05JE5"
+    size_kw: 5
+    kind: "run"
+    hz: 47
+    outdoor_c: 13
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/62"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (b26, hot-water hours left out, 2024-01-22..2026-12-20): highest hourly mean 47 Hz over 61 whole running hours at 13 °C (3 h near it); the maximum is at least this"
+  - model: "UD05JE5"
+    size_kw: 5
+    kind: "min"
+    hz: 13.5
+    outdoor_c: 14
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/62"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (b26, hot-water hours left out, 2024-01-22..2026-12-20): lowest hourly mean 13.5 Hz over 69 whole running hours at 14 °C (30 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: "UD05JE5"
+    size_kw: 5
+    kind: "run"
+    hz: 50.6
+    outdoor_c: 14
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/62"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (b26, hot-water hours left out, 2024-01-22..2026-12-20): highest hourly mean 50.6 Hz over 69 whole running hours at 14 °C (2 h near it); the maximum is at least this"
+  - model: "UD05JE5"
+    size_kw: 5
+    kind: "min"
+    hz: 13.5
+    outdoor_c: 15
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/62"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (b26, hot-water hours left out, 2024-01-22..2026-12-20): lowest hourly mean 13.5 Hz over 112 whole running hours at 15 °C (63 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: "UD05JE5"
+    size_kw: 5
+    kind: "run"
+    hz: 50.6
+    outdoor_c: 15
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/62"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (b26, hot-water hours left out, 2024-01-22..2026-12-20): highest hourly mean 50.6 Hz over 112 whole running hours at 15 °C (9 h near it); the maximum is at least this"
+  - model: "UD05JE5"
+    size_kw: 5
+    kind: "min"
+    hz: 13.5
+    outdoor_c: 16
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/62"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (b26, hot-water hours left out, 2024-01-22..2026-12-20): lowest hourly mean 13.5 Hz over 123 whole running hours at 16 °C (61 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: "UD05JE5"
+    size_kw: 5
+    kind: "run"
+    hz: 50.6
+    outdoor_c: 16
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/62"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (b26, hot-water hours left out, 2024-01-22..2026-12-20): highest hourly mean 50.6 Hz over 123 whole running hours at 16 °C (8 h near it); the maximum is at least this"
+  - model: "UD05JE5"
+    size_kw: 5
+    kind: "min"
+    hz: 13.5
+    outdoor_c: 17
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/62"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (b26, hot-water hours left out, 2024-01-22..2026-12-20): lowest hourly mean 13.5 Hz over 228 whole running hours at 17 °C (120 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: "UD05JE5"
+    size_kw: 5
+    kind: "run"
+    hz: 50.6
+    outdoor_c: 17
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/62"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (b26, hot-water hours left out, 2024-01-22..2026-12-20): highest hourly mean 50.6 Hz over 228 whole running hours at 17 °C (19 h near it); the maximum is at least this"
+  - model: "UD05JE5"
+    size_kw: 5
+    kind: "min"
+    hz: 13.4
+    outdoor_c: 18
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/62"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (b26, hot-water hours left out, 2024-01-22..2026-12-20): lowest hourly mean 13.4 Hz over 266 whole running hours at 18 °C (148 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: "UD05JE5"
+    size_kw: 5
+    kind: "run"
+    hz: 51.9
+    outdoor_c: 18
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/62"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (b26, hot-water hours left out, 2024-01-22..2026-12-20): highest hourly mean 51.9 Hz over 266 whole running hours at 18 °C (34 h near it); the maximum is at least this"
+  - model: "UD05JE5"
+    size_kw: 5
+    kind: "min"
+    hz: 13.5
+    outdoor_c: 19
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/62"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (b26, hot-water hours left out, 2024-01-22..2026-12-20): lowest hourly mean 13.5 Hz over 295 whole running hours at 19 °C (153 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: "UD05JE5"
+    size_kw: 5
+    kind: "run"
+    hz: 53.6
+    outdoor_c: 19
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/62"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (b26, hot-water hours left out, 2024-01-22..2026-12-20): highest hourly mean 53.6 Hz over 295 whole running hours at 19 °C (8 h near it); the maximum is at least this"
+  - model: "UD05JE5"
+    size_kw: 5
+    kind: "min"
+    hz: 13.5
+    outdoor_c: 20
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/62"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (b26, hot-water hours left out, 2024-01-22..2026-12-20): lowest hourly mean 13.5 Hz over 147 whole running hours at 20 °C (67 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: "UD05JE5"
+    size_kw: 5
+    kind: "run"
+    hz: 53.6
+    outdoor_c: 20
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/62"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (b26, hot-water hours left out, 2024-01-22..2026-12-20): highest hourly mean 53.6 Hz over 147 whole running hours at 20 °C (5 h near it); the maximum is at least this"
