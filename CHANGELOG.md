@@ -10,6 +10,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 - **Frequency logs:** a split K 7 kW owner's second frequency report (#22), now with the hot-water hours left out, as round FR7 of the K log. Readings only: the K limits are not changed.
 - **Frequency logs:** a T-CAP H 9 kW split owner's frequency report (#65, WH-UX09HE8) as round FR3 of the TCHS log. The maximum is flat at 47.5 Hz from −4 to +4 °C, likely a capacity limit set on the unit (asked). Readings only: the limits are not changed.
+- **Frequency logs:** an L 7 kW monoblock owner's frequency report (#69, WH-WDG07LE5) as round FR2 of the L log. The minimum is flat at 19.5 Hz from −2 to +11 °C. Readings only: the limits are not changed.
 
 ## [2026.12.0b29] - 2026-12-21
 
