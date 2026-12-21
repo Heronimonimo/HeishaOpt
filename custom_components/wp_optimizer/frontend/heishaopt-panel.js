@@ -531,7 +531,8 @@
           setScale: [(u, k) => { if (k === 'x' && !p.syncing) p.view.set(u.scales.x.min, u.scales.x.max, self); }],
           drawClear: [(u) => self.drawUnder(u)],
           draw: [(u) => self.drawOver(u)],
-          setCursor: [(u) => { legendIdle(u); self.showDerived(u); p.hoverTime(u.cursor.idx == null || u.cursor.left == null || u.cursor.left < 0 ? null : u.posToVal(u.cursor.left, 'x')); }],
+          setCursor: [(u) => { legendIdle(u); self.showDerived(u); const t = u.cursor.idx == null || u.cursor.left == null || u.cursor.left < 0 ? null : u.posToVal(u.cursor.left, 'x');
+            p.hoverTime(t); self.curTime(u, t); }],
           ready: [(u) => { self.bindGestures(u); legendIdle(u); }],
           setData: [(u) => legendIdle(u)],
         },
@@ -540,6 +541,15 @@
       this.el.innerHTML = '';
       this.u = new uPlot(opts, data, this.el); this.u.root.classList.add('notime');
       this.el.append(this.info); release();
+    }
+    // the time under the cursor, at the cursor's line along the bottom of the graph (every synced graph shows it)
+    curTime(u, t) {
+      let el = u.over.querySelector('.curtime');
+      if (!el) { el = h('div', { class: 'curtime' }); u.over.append(el); }
+      if (t == null || !isFinite(t)) { el.classList.add('hide'); return; }
+      el.textContent = tf(t, 'dhm'); el.classList.remove('hide');
+      const w = el.offsetWidth, W = u.over.clientWidth;
+      el.style.left = Math.max(0, Math.min(W - w, u.cursor.left - w / 2)) + 'px';
     }
     height() { return Math.round(this.spec.h * (this.p.narrowScreen ? 0.85 : 1)); }
     resize() { if (this.u && this.el.clientWidth) this.u.setSize({ width: this.el.clientWidth, height: this.height() }); }
@@ -813,6 +823,8 @@
     .wheelhint.out { opacity: 0; }
     .uplot { font-family: inherit; width: 100% !important; }
     .u-legend { font-size: 12px; text-align: left; color: var(--secondary-text-color); margin: 2px 0 0; }
+    .curtime { position: absolute; bottom: 2px; pointer-events: none; white-space: nowrap; font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums;
+      padding: 1px 5px; border-radius: 4px; background: var(--card-background-color); color: var(--primary-text-color); border: 1px solid var(--divider-color); }
     .notime .u-legend .u-series:first-child { display: none; }   /* no "Time" row: the range line and the x axis show it */
     .u-legend .u-series > * { padding: 1px 4px; } .u-legend tr { margin-right: 6px; } .u-legend .u-marker { width: .9em; height: .9em; }
     .u-select { background: rgba(127,127,127,.15); }
