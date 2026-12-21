@@ -3060,10 +3060,16 @@ function freqStatus(s) {
       const sx = 0;
       santa.append(deer(sx - 40), deer(sx - 16),
         sv('circle', { cx: sx - 55, cy: sy - 7, r: 2, fill: '#ef5350' }),   // the leading reindeer's red nose
-        sv('path', { d: `M${sx - 31} ${sy - 1} L${sx + 18} ${sy + 2}`, stroke: '#bcaaa4', 'stroke-width': 1, fill: 'none' }),
-        sv('path', { d: `M${sx + 16} ${sy - 4} h22 q6 0 6 6 v4 h-30 q-4 0 -2 -4 Z`, fill: '#c62828' }), sv('path', { d: `M${sx + 12} ${sy + 9} h34 q4 0 5 -3`, stroke: '#ffd54f', 'stroke-width': 1.6, fill: 'none' }),
-        sv('circle', { cx: sx + 32, cy: sy - 8, r: 5, fill: '#c62828' }), sv('circle', { cx: sx + 32, cy: sy - 14, r: 3.2, fill: '#ffe0b2' }), sv('path', { d: `M${sx + 29} ${sy - 17} l3 -5 l3 5 Z`, fill: '#c62828' }),
-        sv('circle', { cx: sx + 32, cy: sy - 11.5, r: 1.8, fill: '#fafafa' }));
+        // the sleigh, flying left: the runners curl up at the front, the high back behind Santa
+        sv('path', { d: `M${sx - 31} ${sy - 1} Q${sx - 2} ${sy + 3} ${sx + 28} ${sy - 7}`, stroke: '#bcaaa4', 'stroke-width': 1, fill: 'none' }),   // the reins to Santa's hands
+        sv('path', { d: `M${sx + 20} ${sy + 6} v4 M${sx + 38} ${sy + 6} v4 M${sx + 50} ${sy + 10} H${sx + 14} q-8 0 -7 -6 q1 -4 4 -2`, stroke: '#ffd54f', 'stroke-width': 1.6, fill: 'none', 'stroke-linecap': 'round' }),
+        sv('path', { d: `M${sx + 12} ${sy - 2} L${sx + 38} ${sy - 2} L${sx + 40} ${sy - 14} Q${sx + 41} ${sy - 18} ${sx + 45} ${sy - 17} L${sx + 48} ${sy - 16} L${sx + 47} ${sy - 6} Q${sx + 46} ${sy + 6} ${sx + 34} ${sy + 6} L${sx + 18} ${sy + 6} Q${sx + 12} ${sy + 6} ${sx + 12} ${sy - 2} Z`, fill: '#c62828' }),
+        sv('path', { d: `M${sx + 14} ${sy + 1} H${sx + 45}`, stroke: '#ffd54f', 'stroke-width': 1.2 }),
+        sv('circle', { cx: sx + 32, cy: sy - 6, r: 6, fill: '#d32f2f' }), sv('rect', { x: sx + 26.5, y: sy - 5, width: 11, height: 2, fill: '#fafafa' }),   // Santa, with his white trim
+        sv('path', { d: `M${sx + 30} ${sy - 6} L${sx + 26} ${sy - 7}`, stroke: '#d32f2f', 'stroke-width': 2.4, 'stroke-linecap': 'round' }),   // his arm to the reins
+        sv('circle', { cx: sx + 32, cy: sy - 15, r: 3.6, fill: '#ffe0b2' }), sv('ellipse', { cx: sx + 31.4, cy: sy - 12.4, rx: 3.4, ry: 3, fill: '#fafafa' }),
+        sv('path', { d: `M${sx + 28.4} ${sy - 17.5} Q${sx + 33} ${sy - 25} ${sx + 39} ${sy - 21} L${sx + 35.6} ${sy - 17.5} Z`, fill: '#d32f2f' }),
+        sv('rect', { x: sx + 28, y: sy - 18.6, width: 8, height: 2, rx: 1, fill: '#fafafa' }), sv('circle', { cx: sx + 39, cy: sy - 21, r: 1.5, fill: '#fafafa' }));
       const sk = nar ? 1.4 : 1.9, big = sv('g', { transform: `translate(0 ${sy}) scale(${sk}) translate(0 ${-sy})` });   // larger than drawn above
       big.append(...santa.childNodes); santa.append(big);
       santa.style.setProperty('--x0', (G.W + 60) + 'px'); santa.style.setProperty('--x1', (U(0, 0)[0] - 80) + 'px');

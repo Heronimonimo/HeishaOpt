@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Fixed
+
+- **Energy flows' seasonal touches:** a drawing detail put the right way round (thanks for spotting it on Tweakers).
+
 ## [2026.12.0b27] - 2026-12-21
 
 Resume steering after a pause, with the pause length as a setting (#60); the water loop in Energy flows as Panasonic pipes it, with the tank in the house; a hot-water tank only when HeishaMon says Installed (#39); new frequency limits for the J 9 kW (#53) and the split J 5 kW (#58, #62); fixes for #54 and #55; and a few seasonal touches.
