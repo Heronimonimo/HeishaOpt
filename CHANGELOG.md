@@ -12,6 +12,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Fixed
 
+- **A hot-water tank only when HeishaMon says Installed** ([#39](https://github.com/Heronimonimo/HeishaOpt/issues/39)): HeishaOpt now sees a tank only when HeishaMon's *DHW installed* (TOP100) says *Installed*. Before, an unknown, disabled or missing TOP100 counted as "maybe a tank": the panel drew one and the setup kept filling in the tank sensors after they were cleared. Now those cases mean no tank, and the setup says why. **With a tank on the heat pump, enable the *DHW installed* entity in Home Assistant**, or the tank and Plan hot water stay hidden.
 - **No deprecation warning in Home Assistant 2026.12+** ([#55](https://github.com/Heronimonimo/HeishaOpt/issues/55)): the HeishaMon device's entry is read the new way (a device has one entry); the old way, which stops working in Home Assistant 2027.10, only on older versions.
 - **No more "changed by someone else" pause for our own water target** ([#54](https://github.com/Heronimonimo/HeishaOpt/issues/54)): when the heat pump showed an earlier target of ours (two writes seconds apart, the first landing late), HeishaOpt noted it as its own, but 15 minutes later compared it with the last value it had sent and paused steering for 2 hours. A target recognised as ours now stays ours.
 

@@ -172,9 +172,11 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
     const tm = efc.querySelector('.ef-tank-m'), hasM = !!p.st(p.S('tank_run_mode')) && ef.selTs == null;   // the run mode set, read only
     check(!!tm && (hasM || tm.textContent === '') && !/undefined|null/.test(tm.textContent), 'energy flows: the run mode under the tank only with its source (' + (tm ? tm.textContent || 'none' : '') + ')'); }
   const dI = 'binary_sensor.hp_dhw_installed', hs0 = p.hass;
-  p.hass = Object.assign({}, hs0, { states: Object.assign({}, hs0.states, { [dI]: Object.assign({}, hs0.states[dI], { state: 'off' }) }) }); ef.update(); await sleep(50);
+  p.hass = Object.assign({}, hs0, { states: Object.assign({}, hs0.states, { [dI]: Object.assign({}, hs0.states[dI], { state: 'off' }) }) }); p.ws.hot_water = false; ef.update(); await sleep(50);
   check(!p.$pages.now.querySelector('.ef-card .ef-tank') && !p.$pages.now.querySelector('.ef-card .ef-branch'), 'energy flows: no hot-water tank when DHW is not installed');
-  p.hass = hs0; ef.update(); await sleep(50);
+  p.ws.hot_water = null; ef.update(); await sleep(50);           // TOP100 unknown, disabled or missing: no tank either (#39)
+  check(!p.$pages.now.querySelector('.ef-card .ef-tank'), 'energy flows: no hot-water tank when DHW installed is not known');
+  p.hass = hs0; p.ws.hot_water = true; ef.update(); await sleep(50);
   const dark0 = p.theme.dark;
   tb.click(); await sleep(50);
   const efc1 = p.$pages.now.querySelector('.ef-card');
@@ -537,7 +539,8 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   // no hot water on this heat pump (HeishaMon's DHW installed off, panel_data hot_water false): its series are hidden
   const hwS = w.HeishaOptPanel.SERIES.hw_m;
   p.ws.hot_water = false; check(!p.seriesAvailable(hwS), 'DHW installed off: no hot water series');
-  p.ws.hot_water = null; check(hwS.when(p) === true, 'DHW installed unknown: hot water stays');
+  p.ws.hot_water = null; check(hwS.when(p) === false, 'DHW installed unknown, disabled or missing: no hot water either (#39)');
+  p.ws.hot_water = true; check(hwS.when(p) === true, 'DHW installed: hot water shown');
   // mode on for a Steerable Model not yet tried on a user's unit (support.untested): asked first; refused, nothing selected
   let asked = 0; w.confirm = () => { asked++; return false; };
   p.ws.support = { state: 'steerable', model: 'WDG07LE5', untested: true };

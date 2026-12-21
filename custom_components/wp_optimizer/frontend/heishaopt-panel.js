@@ -331,8 +331,9 @@
   // heat & power
   // own corrected values only (the raw HeishaMon reading only as a fallback where no corrected one exists); the legend
   // names carry no (measured) / (plan) / (corrected): the now marker splits history and plan, colour and style the series
-  // hot water on this heat pump: hidden everywhere when HeishaMon's DHW installed (TOP100) says no (panel_data hot_water)
-  const HW = (p) => p.ws.hot_water !== false;
+  // hot water on this heat pump: only when HeishaMon's DHW installed (TOP100) says Installed (panel_data hot_water;
+  // owner, 21 Dec 2026, #39): not installed, unknown, disabled or missing hides it everywhere
+  const HW = (p) => p.ws.hot_water === true;
   S('heat_m', { label: (p) => p.st(p.E('house_heat_power')) ? T('House heat') : T('Heat (raw HeishaMon, house + hot water)'), unit: 'kW', q: 'heat', area: 0.35, src: { hist: 'E:house_heat_power', alt: 'S:heat_power' } });
   S('heat_p', { label: 'House heat', unit: 'kW', q: 'heat', kind: 'p', area: 0.25, src: { plan: (r) => r.q_set } });
   S('heat_run_p', { label: 'Heating', unit: 'kW', q: 'heat', kind: 'p', area: 0.55, width: 0, src: { plan: (r) => notLow(r) ? r.q_set : 0 } });
@@ -2591,10 +2592,8 @@ function freqStatus(s) {
       const fitted = !!d.fitted, hyb = !!d.hybrid && this.p.setting('hybrid', 'switch') === true;
       const p = this.p, extras = ['fan_speed', 'discharge_temp', 'eva_outlet', 'outdoor_pipe', 'inside_pipe', 'high_pressure', 'heater_on', 'hex_outlet', 'ext_heater_on', 'sterilization', 'quiet_mode', 'powerful_mode'].filter((k) => p.st(p.S(k))).join(',');
       const osig = (p.attr('other_heat').sources || []).map((x) => x.id + ':' + x.kind + ':' + (x.own_room ? 1 : 0)).join(';');
-      // the hot-water tank only when DHW is enabled: HeishaMon's DHW installed (TOP100) when it is known, else hot water seen
-      const dI = p.st(p.S('dhw_installed'));
-      const dhw = dI && !/^(unknown|unavailable)$/i.test(dI.state) ? /^(on|1|true|yes|installed)$/i.test(dI.state)
-        : !!p.st(p.S('three_way_valve')) || this.frames().some((x) => (num(x.dhw_kw) || 0) > 0.3);
+      // the hot-water tank only when HeishaMon's DHW installed (TOP100) says Installed (HW)
+      const dhw = HW(p);
       const key = [nar, fitted, hyb, dhw, extras, osig, p.srcKind(), p.themeKey, SRC.name].join('|');
       if (key !== this.key) { this.key = key; this.build(nar, fitted, hyb, dhw); }
       this.px = this.scale(f);

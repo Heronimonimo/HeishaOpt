@@ -210,6 +210,34 @@ def device_entries(hass, device_id: str | None) -> set[str]:
     return set(getattr(dev, "config_entries", None) or ())   # older HA
 
 
+TANK_SOURCES = ("tank_temp", "tank_target", "tank_delta", "tank_elec", "tank_run_mode", "force_dhw")
+NO_TANK = ("not used: no hot-water tank. HeishaOpt sees a tank only when HeishaMon's DHW installed (TOP100) says "
+           "Installed{why}; with a tank on the heat pump, enable that entity in Home Assistant")
+
+
+def installed(state) -> bool:
+    """HeishaMon's DHW installed (TOP100) says Installed: the one rule for a hot-water tank on the heat pump (owner,
+    21 Dec 2026, #39). Not installed, unknown, a disabled entity or none at all: no tank."""
+    return state is not None and str(getattr(state, "state", state)).strip().lower() in ("on", "true", "1", "yes", "installed")
+
+
+def tank_check(hass, src: dict, notes: dict, chosen: set) -> bool:
+    """Whether there is a tank (installed); without one the tank sources discovery found are dropped, so they are not
+    filled in again in the setup (#39); the ones the user set stay (and stay unused)."""
+    eid = src.get("dhw_installed")
+    st = hass.states.get(eid) if eid and hass is not None else None
+    if installed(st):
+        return True
+    why = (": it says " + str(st.state) if st is not None and str(st.state).lower() not in ("unknown", "unavailable")
+           else ": it is not available yet" if eid else ": it is not found or disabled in HA")
+    for k in TANK_SOURCES:
+        if k in src and k not in chosen:
+            del src[k]
+        if k not in chosen:
+            notes[k] = NO_TANK.format(why=why)
+    return False
+
+
 def resolve(hass, options: dict) -> tuple[dict[str, str], dict[str, str]]:
     """Configured sources win; empty ones are filled by discovery (HeishaMon's from the device picked in the setup,
     options["heishamon_device"]). Returns (sources, notes)."""
@@ -224,6 +252,7 @@ def resolve(hass, options: dict) -> tuple[dict[str, str], dict[str, str]]:
             notes[k] = f"set by you: {v}"
     if merged.get(SRC_OUT_HP):                       # internal: the outdoor history is always the heat pump's own sensor
         merged[SRC_OUTDOOR] = merged[SRC_OUT_HP]
+    tank_check(hass, merged, notes, {k for k, v in (options or {}).items() if v and k in known})
     return merged, notes
 
 

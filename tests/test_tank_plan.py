@@ -299,14 +299,16 @@ same_as_reference("preloading, a unit-map run, a tank above the target", p, s, s
                   TP.tank_input(tank_model(bands=(20.0,)), short, p, t0=50.5, top=TOP, **args))
 
 # the replan: the optimiser gets a tank only with a tank source, a usable model and not in mode on
-async def replan(tank_source=True, model=True, mode=None):
+async def replan(tank_source=True, model=True, mode=None, top100="Installed"):
     src = S.src                                        # the coordinator keeps the dict: a new one per setup
-    S.src = {**src, "tank_temp": "sensor.tank"} if tank_source else dict(src)
+    S.src = {**src, "tank_temp": "sensor.tank", "dhw_installed": "sensor.dhw_installed"} if tank_source else dict(src)
     try:
         hass, c = S.setup(S.fc)
     finally:
         S.src = src
     hass.states.set("sensor.tank", 44.0)
+    if top100 is not None:                             # a tank only when HeishaMon's DHW installed (TOP100) says so (#39)
+        hass.states.set("sensor.dhw_installed", top100)
     if model:
         c.local_fit.tank = tank_model()
     if mode:
@@ -331,7 +333,8 @@ async def replan(tank_source=True, model=True, mode=None):
 
 async def main():
     base, tk0, _ = await replan(tank_source=False)
-    for kw in (dict(model=False), dict(mode="on"), dict(tank_source=False, model=True)):
+    for kw in (dict(model=False), dict(mode="on"), dict(tank_source=False, model=True), dict(top100="Not installed"),
+               dict(top100="unknown"), dict(top100=None)):
         pl, tkx, _ = await replan(**kw)
         assert tkx is None and pl.steps == base.steps and pl.cost == base.cost, kw
     assert tk0 is None and all("tank" not in r for r in base.steps)

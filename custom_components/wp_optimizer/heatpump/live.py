@@ -616,10 +616,10 @@ class LiveControl(Part):
         """(Plan hot water can steer, why not): a tank (DHW installed on), the Tank target as a writable number (SET11),
         Force DHW (SET10) and an operating mode (TOP4) that includes hot water; HeishaOpt never changes that mode."""
         lf, src = self.coord.local_fit, self.coord.sources
-        if not lf.tank_present():
-            return False, "no hot-water tank (the tank temperature source, TOP10)"
         if not self.coord.pump.tank_installed():
-            return False, "HeishaMon's DHW installed (TOP100) is not on"
+            return False, "no hot-water tank: HeishaMon's DHW installed (TOP100) does not say Installed (enable it in HA)"
+        if not lf.tank_present():
+            return False, "no tank temperature source (TOP10)"
         miss = [n for k, n in ((SRC_TANK_TARGET, "the Tank target (SET11)"), (SRC_FORCE_DHW, "Force DHW (SET10)"),
                                (SRC_OPERATING_MODE, "the operating mode (TOP4)")) if not src.get(k)]
         if miss:

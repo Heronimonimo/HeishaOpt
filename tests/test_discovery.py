@@ -98,4 +98,27 @@ for dev, want in ((_NewDev(), {"e1"}), (_OldDev(), {"e1", "e2"}), (None, set()))
             if v is None: sys.modules.pop(k, None)
             else: sys.modules[k] = v
 assert D.device_entries(object(), None) == set()
+
+# a tank only when HeishaMon's DHW installed (TOP100) says Installed (owner, 21 Dec 2026, #39): otherwise the tank
+# sources discovery found are dropped (not filled in again in the setup), the ones the user set stay
+class _St:
+    def __init__(self, s): self.state = s
+class _Hass:
+    def __init__(self, states): self.states = types.SimpleNamespace(get=lambda e: states.get(e))
+found = {"dhw_installed": "sensor.hm_dhw_installed", "tank_temp": "sensor.hm_dhw_temp", "tank_run_mode": "sensor.hm_smart",
+         "three_way_valve": "sensor.hm_valve", "operating_mode": "select.hm_mode"}
+for state, tank in (("Installed", True), ("on", True), ("Not installed", False), ("off", False), ("unknown", False),
+                    (None, False)):
+    src, notes = dict(found), {}
+    hass = _Hass({} if state is None else {"sensor.hm_dhw_installed": _St(state)})
+    assert D.tank_check(hass, src, notes, set()) is tank, state
+    assert ("tank_temp" in src) is tank and ("tank_run_mode" in src) is tank, (state, src)
+    assert src["three_way_valve"] and src["operating_mode"], src            # hot-water runs stay visible to the fit
+    if not tank:
+        assert "enable that entity in Home Assistant" in notes["tank_temp"], notes
+src, notes = {k: v for k, v in found.items() if k != "dhw_installed"}, {}                    # TOP100 disabled / missing
+assert not D.tank_check(_Hass({}), src, notes, set()) and "not found or disabled" in notes["tank_run_mode"]
+src, notes = dict(found), {}                                                                   # set by the user: kept
+assert not D.tank_check(_Hass({}), src, notes, {"tank_temp"}) and src["tank_temp"] and "tank_temp" not in notes
+assert D.installed(_St("Installed")) and not D.installed(_St("Not installed")) and not D.installed(None)
 print("discovery tests ok")
