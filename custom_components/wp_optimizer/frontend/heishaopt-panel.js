@@ -859,6 +859,8 @@
     @keyframes ef-flake { from { transform: translate(var(--x0), var(--y0)); opacity: 0; } 12% { opacity: 1; } 50% { transform: translate(calc((var(--x0) + var(--x1)) * .5 + 5px), calc((var(--y0) + var(--y1)) * .5)); } to { transform: translate(var(--x1), var(--y1)); opacity: .9; } }
     @keyframes ef-fog { from { transform: translateX(-20px); } to { transform: translateX(20px); } }
     @keyframes ef-flash { 0%, 92%, 95%, 100% { opacity: 0; } 93%, 94.5% { opacity: .9; } }
+    .ef-bunny { visibility: hidden; } .ef-anim .ef-bunny { visibility: visible; animation: ef-bunrun 22s linear infinite; } .ef-anim .ef-hop { animation: ef-hop .55s ease-out infinite; }
+    @keyframes ef-bunrun { 0% { transform: translate(var(--x1), 0) scale(1); } 40%, 100% { transform: translate(var(--x0), 0); } } @keyframes ef-hop { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(-9px); } }
     .ef-santa { visibility: hidden; } .ef-anim .ef-santa { visibility: visible; animation: ef-sleigh 18s linear infinite; }
     @keyframes ef-sleigh { 0% { transform: translate(var(--x0), 0); } 15% { transform: translate(calc(var(--x0) * .78 + var(--x1) * .22), -6px); } 30% { transform: translate(calc(var(--x0) * .56 + var(--x1) * .44), 4px); } 45% { transform: translate(calc(var(--x0) * .34 + var(--x1) * .66), -5px); } 60%, 100% { transform: translate(var(--x1), 0); } }
     .ef-heart { stroke: #ec407a; stroke-width: 2; } .ef-anim .ef-heart { animation: ef-beat 1.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
@@ -3073,6 +3075,24 @@ function freqStatus(s) {
             sv('circle', { cx: cx + 21 * Math.cos(a), cy: cy + 21 * Math.sin(a), r: 1.6, fill: c })); }
         fw.append(b); });
       wxBack.after(fw, santa);
+      // Easter Sunday and Monday: coloured eggs in the grass in front of the house, a bunny hopping past with Animate on
+      const easter = (y) => { const a = y % 19, b = Math.floor(y / 100), c = y % 100, h = (19 * a + b - Math.floor(b / 4) - Math.floor((8 * b + 13) / 25) + 15) % 30,
+        l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - c % 4) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), n = h + l - 7 * m + 114;
+        return new Date(y, Math.floor(n / 31) - 1, n % 31 + 1); };   // the Gregorian computus
+      const isEaster = (f) => { const t = f.kind === 'now' || isoS(f.ts) == null ? Date.now() : isoS(f.ts) * 1000, d = new Date(globalThis.HEISHAOPT_DATE || t),
+        e = easter(d.getFullYear()), k = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - e) / 864e5); return k === 0 || k === 1; };
+      const eggs = sv('g', { class: 'ef-easter' }), gy = U(0, 344)[1], EGG = [['#f48fb1', '#fff59d'], ['#81d4fa', '#ffffff'], ['#fff176', '#ef9a9a'], ['#a5d6a7', '#ce93d8'], ['#ce93d8', '#fff59d'], ['#ffcc80', '#81d4fa']];
+      [[40, 0], [118, 2], [196, -1], [300, 1], [352, -1], [404, 2]].forEach(([x, dy], i) => { const [ex] = U(x, 0), [c1, c2] = EGG[i];
+        eggs.append(sv('ellipse', { cx: ex, cy: gy + dy, rx: 5.5, ry: 7.5, fill: c1, transform: `rotate(${(i % 2 ? 12 : -10)} ${ex} ${gy + dy})` }),
+          sv('path', { d: `M${ex - 5} ${gy + dy - 1} q2.5 -2.5 5 0 t5 0`, stroke: c2, 'stroke-width': 1.6, fill: 'none', transform: `rotate(${(i % 2 ? 12 : -10)} ${ex} ${gy + dy})` })); });
+      const bun = sv('g', { class: 'ef-bunny' }), bx = 0, by = gy + 2, bunIn = sv('g', { class: 'ef-hop' });
+      bunIn.append(sv('ellipse', { cx: bx, cy: by - 8, rx: 10, ry: 7, fill: '#eceff1' }), sv('circle', { cx: bx - 9, cy: by - 15, r: 5, fill: '#eceff1' }),
+        sv('ellipse', { cx: bx - 10, cy: by - 26, rx: 1.8, ry: 7, fill: '#eceff1', transform: `rotate(-12 ${bx - 10} ${by - 26})` }), sv('ellipse', { cx: bx - 6, cy: by - 26, rx: 1.8, ry: 7, fill: '#eceff1', transform: `rotate(10 ${bx - 6} ${by - 26})` }),
+        sv('ellipse', { cx: bx - 6, cy: by - 26, rx: .8, ry: 5, fill: '#f8bbd0', transform: `rotate(10 ${bx - 6} ${by - 26})` }),
+        sv('circle', { cx: bx - 11, cy: by - 16, r: 1, fill: '#37474f' }), sv('circle', { cx: bx + 10, cy: by - 10, r: 3, fill: '#ffffff' }));
+      bun.append(bunIn); bun.style.setProperty('--x0', (U(0, 0)[0] - 40) + 'px'); bun.style.setProperty('--x1', (G.W + 40) + 'px');
+      lay.labels.append(eggs, bun);
+      ups.push((f) => { eggs.style.display = bun.style.display = isEaster(f) ? '' : 'none'; });
       ups.push((f) => { const [m, d] = dayOf(f); tree.style.display = santa.style.display = m === 12 && d <= 26 ? '' : 'none'; fw.style.display = (m === 12 && d === 31) || (m === 1 && d === 1) ? '' : 'none'; });
       let wxKey = null;
       const WX_SNOW = '#b9cddd', WX_RAIN = PAL.plan2, WX_ICE = PAL.plan2;
