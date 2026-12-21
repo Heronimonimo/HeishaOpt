@@ -28,7 +28,7 @@
   const PRICE_H = [0.086, 0.081, 0.078, 0.076, 0.077, 0.083, 0.099, 0.128, 0.142, 0.126, 0.108, 0.096, 0.088, 0.086, 0.094, 0.110, 0.136, 0.168, 0.172, 0.151, 0.126, 0.111, 0.101, 0.093];
   const rawPrice = (t) => { const hs = Math.floor((t + H) / H) * H - H, h = Math.floor(hod(hs));
     return +(PRICE_H[h] * (0.85 + 0.3 * hsh(Math.floor((hs + H) / D) + 7)) - 0.004 * (wind(hs) - 14) - 0.00011 * irrClear(hs + 1800) * (1 - cloud(hs))).toFixed(4); };
-  const allIn = (v) => (v + 0.02 + 0.1016) * 1.21;
+  const allIn = (v) => (v + 0.02 + 0.0916) * 1.21;
   const AIR = { offset: 0.39, sun: 0.15, wind: -0.58, wind_ref: 15 };          // the local air shift (model.local_air)
   const air = (t) => out(t) + AIR.offset + AIR.sun * irr(t) / 100 + AIR.wind * (wind(t) - AIR.wind_ref) / 10;
   const ALT = { offset_k: -6, slope: -0.16 };                                  // the alternative sensor: the reading = T + a + b·T
@@ -224,7 +224,7 @@
     set('sensor.wpo_heat_pump_error', opts.hpError ? 'H62' : 'ok', opts.hpError ? { code: 'H62', meaning: 'Water flow switch abnormality', reported: 'H62', first_seen: iso(now - 2 * H), last_seen: iso(now - 60), source: 'Panasonic service manual PAPAMY2003034CE, 19.4 Error Codes Table, p.164-165' } : { reported: 'no error', history: [] });
     for (const [k, v, mn, mx, st, u] of [['target_temp', TARGET, 15, 25, 0.25, '°C'], ['soft_band', SOFT, 0, 2, 0.05, 'K'], ['hard_band', HARD, 0, 3, 0.05, 'K'], ['night_reduction', NRED, 0, 5, 0.1, 'K'],
       ['night_transition_min', TRANS * 60, 0, 480, 15, 'min'], ['power_limit', 0, 0, 10000, 50, 'W'], ['power_limit_plan', 0, 0, 10000, 50, 'W'], ['hybrid_gas_price', 1.4, 0, 5, 0.01, '€'],
-      ['markup', 0.02, 0, 1, 0.001, '€/kWh'], ['energy_tax', 0.1016, 0, 1, 0.0001, '€/kWh'], ['vat', 21, 0, 50, 1, '%'], ['flow_min', 20, 15, 40, 1, '°C'], ['flow_max', 45, 25, 60, 1, '°C'],
+      ['markup', 0.02, 0, 1, 0.001, '€/kWh'], ['energy_tax', 0.0916, 0, 1, 0.0001, '€/kWh'], ['vat', 21, 0, 50, 1, '%'], ['flow_min', 20, 15, 40, 1, '°C'], ['flow_max', 45, 25, 60, 1, '°C'],
       ['target_low', 20, 15, 40, 1, '°C'], ['fallback_target', 35, 20, 60, 1, '°C'], ['min_on', 15, 0, 120, 5, 'min'], ['min_off', 15, 0, 120, 5, 'min'], ['pump_min_flow', 10, 5, 30, 0.5, 'L/min'], ['pump_max_flow', 0, 0, 60, 0.5, 'L/min'],
       ['tank_floor', 40, 40, 55, 1, '°C'], ['tank_target_normal', 48, 40, 60, 1, '°C'], ['tank_target_max', 53, 40, 55, 1, '°C'], ['tank_min_run', 30, 15, 120, 15, 'min'],
       ['pump_dt_k', 3.2, 1, 10, 0.1, 'K'], ['heater_kw', 0, 0, 9, 1, 'kW'], ['alt_offset_k', -6, -15, 5, 0.1, 'K'], ['alt_slope', -0.16, -1, 1, 0.01, 'K/K'], ['fit_days', 40, 7, 120, 1, 'd'],

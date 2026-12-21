@@ -38,7 +38,7 @@
         },
         "data_description": {
           "markup": "Dutch default (2026): 0.02 per kWh. Change it for your supplier.",
-          "energy_tax": "Dutch default (2026): 0.1016 per kWh, without VAT. Change it for your country (0 if there is none).",
+          "energy_tax": "Dutch default (2026): 0.0916 per kWh, without VAT. Change it for your country (0 if there is none).",
           "vat": "Dutch default (2026): 21 %. Change it for your country."
         }
       },

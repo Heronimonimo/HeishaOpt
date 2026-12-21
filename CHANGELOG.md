@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Fixed
+
+- **Energy tax default** (reported by Dylantje2 on Tweakers): the default was the Dutch energy tax of 2025, 0.1016 per kWh, labelled 2026; it is now 2026's 0.0916 per kWh (without VAT). Only new installs take the default: an existing install keeps its own value, so check *Energy tax* under *Settings → Devices & services → HeishaOpt → Reconfigure*. With a price that already includes tax and VAT it only counts in the hours after the known prices, with the Dutch price forecast.
+
 ### Changed
 
 - **Frequency logs:** a T-CAP H 9 kW owner's frequency data (Tweakers, WH-UX09HE5) as round FR4 of the T-CAP H split log. The stable minimum is 22 Hz from 6 to 13 °C. Readings only: the limits are not changed.
