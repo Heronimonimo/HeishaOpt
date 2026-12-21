@@ -44,6 +44,21 @@ def power_for_heat(u, q: float, flow_t: float, lpm: float, air: float, rh: float
     return (e, hz) if e else None
 
 
+def map_at_measured(u, q: float, flow_t: float, lpm: float, air: float, rh: float | None, hz: float
+                    ) -> tuple[float, float, float | None] | None:
+    """power_for_heat and the map's heat (kW) at the measured frequency hz: (kW electricity, Hz, kW heat or None).
+    The two sides of one comparison: the electricity for the measured heat, and the heat for the measured Hz (#67: a
+    unit at its floor that gives less heat than the map shows it here, not as an electricity error)."""
+    m = power_for_heat(u, q, flow_t, lpm, air, rh)
+    if not m:
+        return None
+    try:
+        qh = u.heat(hz, air, flow_t, rh, lpm=lpm)
+    except TypeError:                                   # a unit view without a flow argument
+        qh = u.heat(hz, air, flow_t, rh)
+    return m[0], m[1], (qh if qh and qh > 0 else None)
+
+
 def _read_version() -> str:
     import json
     import os
@@ -254,14 +269,15 @@ class UnitMapLive(Part):
     async def _fitted_eval(self, now: float, args: tuple, elec_kw: float, hz: float) -> None:
         from homeassistant.util import dt as dt_util
         try:
-            m = await self.hass.async_add_executor_job(power_for_heat, *args)
+            m = await self.hass.async_add_executor_job(map_at_measured, *args, hz)
             if m:
                 self._track_last = {"at": dt_util.utc_from_timestamp(now).isoformat(), "power_kw": rnd(m[0], "power_kw"),
                                     "power_measured_kw": rnd(elec_kw, "power_kw"), "hz": rnd(m[1], "power_kw"),
-                                    "hz_measured": rnd(hz, "frequency_hz"), "heat_kw": rnd(args[1], "power_kw"), "flow": rnd(args[2], "temperature"),
+                                    "hz_measured": rnd(hz, "frequency_hz"), "heat_kw": rnd(args[1], "power_kw"),
+                                    "heat_map_kw": rnd(m[2], "power_kw") if m[2] is not None else None, "flow": rnd(args[2], "temperature"),
                                     "lpm": rnd(args[3], "flow_lpm"), "outdoor": rnd(args[4], "temperature"),
                                     "hot_water": bool(getattr(self.coord.live, "dhw_now", False))}
-                self._track.append((now, m[0], elec_kw, m[1], hz))
+                self._track.append((now, m[0], elec_kw, m[1], hz, m[2], args[1]))
         except Exception as err:  # noqa: BLE001 - shadow comparison: never break the integration
             _LOGGER.debug("Unit map evaluation failed: %s", err)
         finally:
@@ -273,11 +289,14 @@ class UnitMapLive(Part):
             return None
         e = [100 * (t[1] - t[2]) / t[2] for t in tr if t[2] > 0.05]
         dh = [t[3] - t[4] for t in tr]
+        eq = [100 * (t[5] - t[6]) / t[6] for t in tr if len(t) > 6 and t[5] is not None and t[6] > 0.05]   # map heat at the measured Hz
         return {"minutes": len(tr), "power_model_kwh": rnd(sum(t[1] for t in tr) / 60, "energy_kwh"),
                 "power_measured_kwh": rnd(sum(t[2] for t in tr) / 60, "energy_kwh"),
                 "abs_err_pct": rnd(S.median(abs(x) for x in e), "percent") if e else None,
                 "bias_pct": rnd(S.median(e), "percent") if e else None,
-                "hz_bias": rnd(S.median(dh), "frequency_hz"), "hz_abs": rnd(S.median(abs(x) for x in dh), "frequency_hz")}
+                "hz_bias": rnd(S.median(dh), "frequency_hz"), "hz_abs": rnd(S.median(abs(x) for x in dh), "frequency_hz"),
+                "heat_abs_err_pct": rnd(S.median(abs(x) for x in eq), "percent") if eq else None,
+                "heat_bias_pct": rnd(S.median(eq), "percent") if eq else None}
 
     def _aux_info(self) -> dict:
         """What the plan counts besides the Map electricity now: the Electronics, the Unit heaters at the outdoor

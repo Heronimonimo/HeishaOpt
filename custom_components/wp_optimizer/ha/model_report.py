@@ -35,7 +35,9 @@ def report(model: str | None, version: str | None, map_version: str | None, elec
     return {"heishaopt_model_report": FORMAT, "model": model or "unknown", "heishaopt_version": version or "unknown",
             "map_version": map_version,
             "electricity_mae_pct": _num((elec or {}).get("abs_err_pct"), "percent"),
-            "electricity_bias_pct": _num((elec or {}).get("bias_pct"), "percent")}
+            "electricity_bias_pct": _num((elec or {}).get("bias_pct"), "percent"),
+            "heat_mae_pct": _num((elec or {}).get("heat_abs_err_pct"), "percent"),
+            "heat_bias_pct": _num((elec or {}).get("heat_bias_pct"), "percent")}
 
 
 def to_yaml(rep: dict) -> str:

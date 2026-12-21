@@ -8,6 +8,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Fixed
 
+- **Unit map vs measured:** below the map's lowest frequency the comparison no longer extrapolates: a unit at its floor that gives less heat than the map is compared at that floor (#67: the panel showed 15.8 Hz on a 19.5 Hz map, and the model report −22 % electricity). The panel and the Model report now also give the map's heat at the measured frequency against the measured heat (`heat_mae_pct`, `heat_bias_pct`).
 - **Water sensor correction:** after the water sensors were recalibrated on the heat pump, HeishaOpt kept correcting the old offset for days (#71). A change is now seen when a day's estimate is more than 0.4 K (was 0.7 K) from the median of the days before it, not only from the day before, so a recalibration late in a day is picked up the next day.
 
 ### Added

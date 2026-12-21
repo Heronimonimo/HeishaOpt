@@ -2120,8 +2120,8 @@ function freqStatus(s) {
     s += T('\n\n**Water loop model:** ') + (h2.status || T('not loaded')) + (cn ? T(' · circuit ') + cn.lpm_per_krpm + T(' l/min per 1000 rpm (') + Math.round(cn.shift * 100) + T(' % vs the fit)') + (cn.changed ? T(' ⚠️ *the circuit changed (a valve, fancoil or bypass?)*') : '') : '') + (h2.inside_envelope === false ? T(' · outside the range it was fitted on') : '');
     const a = p.attr('unit_map');
     s += T('\n\n**Unit map vs measured:** ') + (a.status || T('not loaded')) + supportBadge(p);
-    if (a.now) s += T('\n**Now:** the map expects **') + Math.round(a.now.power_kw * 1000) + ' W** at ' + a.now.hz + T(' Hz for **') + a.now.heat_kw + T(' kW** of heat, measured ') + Math.round(a.now.power_measured_kw * 1000) + ' W at ' + a.now.hz_measured + ' Hz';
-    if (a.last_day) s += T('\n**Last day** (') + a.last_day.minutes + T(' min): electricity map ') + a.last_day.power_model_kwh + T(' vs measured ') + a.last_day.power_measured_kwh + T(' kWh · bias ') + a.last_day.bias_pct + ' %';
+    if (a.now) s += T('\n**Now:** the map expects **') + Math.round(a.now.power_kw * 1000) + ' W** at ' + a.now.hz + T(' Hz for **') + a.now.heat_kw + T(' kW** of heat, measured ') + Math.round(a.now.power_measured_kw * 1000) + ' W at ' + a.now.hz_measured + ' Hz' + (a.now.heat_map_kw != null ? '. ' + T('At the measured frequency the map gives **') + a.now.heat_map_kw + ' ' + T('kW** of heat') : '');
+    if (a.last_day) s += T('\n**Last day** (') + a.last_day.minutes + T(' min): electricity map ') + a.last_day.power_model_kwh + T(' vs measured ') + a.last_day.power_measured_kwh + T(' kWh · bias ') + a.last_day.bias_pct + ' %' + (a.last_day.heat_bias_pct != null ? ' · ' + T('heat at the measured frequency: bias') + ' ' + a.last_day.heat_bias_pct + ' %' : '');
     return md(s);
   }
   // the Model: supported when the manifest lists it (sensor.wpo_model); the validation labels gate nothing

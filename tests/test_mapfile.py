@@ -98,6 +98,10 @@ for bad, why in (({k: v for k, v in head.items() if k != "aux_loads"}, "aux_load
 assert u.cop(4.0, 0.0, 35.0) > 2.5
 assert u.heat(60, 10, 45, 50) > 0                                      # a corner column with its end: still a value
 assert u.info()["map_version"] == "t1" and u.top_hz() == 60
+# #67: less heat than the floor gives is not extrapolated below the map's lowest frequency: the floor's Hz and electricity
+b = u.bottom_hz(); q_floor = u.heat(b, 0.0, 35.0, 75)
+hz0, e0 = u.by_heat(0.6 * q_floor, 0.0, 35.0, 75); hzf, ef = u.by_heat(q_floor, 0.0, 35.0, 75)
+assert abs(hz0 - b) < 1e-9 and hzf >= b - 0.05 and e0 is not None and ef is not None and e0 >= 0.9 * ef, (b, hz0, e0, hzf, ef)
 print("mapfile ok")
 
 # the unit view (architecture #3, 12 Dec 2026): bound() never changes the loaded map; max_hz follows the steps

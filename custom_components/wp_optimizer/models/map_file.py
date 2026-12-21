@@ -221,9 +221,10 @@ class MapUnit(_Unit):
             hz -= step
             if abs(step) < 0.01:
                 break
-        cap = self._crossing(cs)
+        hz = max(self.bottom_hz(), hz)          # never below the map's floor: less heat than the floor gives is the
+        cap = self._crossing(cs)                # floor's electricity, not an extrapolation (#67: 15.8 Hz on a 19.5 Hz map)
         if cap is not None:                                        # every corner flat above its crossing
-            hz = min(cap, max(self.bottom_hz(), hz))
+            hz = min(cap, hz)
         e = sum(w * self._at(b, n, hz, 1)[0] for b, n, w in cs)
         return hz, (e + self.pump_kw(lp) + self.el_kw if e > 0 else None)
 

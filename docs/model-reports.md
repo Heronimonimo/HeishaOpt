@@ -22,6 +22,8 @@ heishaopt_version: "2026.12.0b1"
 map_version: "2026.12.11-2"        # the unit map's version (Diagnostics)
 electricity_mae_pct: 3.0           # the model's electricity at your measured heat: mean abs error, %
 electricity_bias_pct: 0.0          # ... and mean error, %
+heat_mae_pct: 2.0                  # the model's heat at your measured frequency: mean abs error, % (#67)
+heat_bias_pct: 0.0                 # ... and mean error, % (positive: the map expects more heat than you measure)
 deice_rule_contradicted: false     # optional
 note: "short, no personal data"    # optional
 ```
