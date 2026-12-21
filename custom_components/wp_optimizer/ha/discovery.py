@@ -51,6 +51,8 @@ HP_RULES: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "fan_speed": (("TOP62",), (r"fan1_motor_speed",)),
     "dhw_installed": (("TOP100",), (r"dhw_installed",)),
     "liquid_type": (("TOP107",), (r"liquid_type",)),
+    # the pump flow rate mode: the select SET42 (writable: the owner's switch to max duty) before the sensor TOP106
+    "pump_mode": (("SET42", "TOP106"), (r"pump_flowrate_mode",)),
     # shown in the panel's Energy flows only: the external heater, the tank's sterilisation, quiet and powerful mode
     "ext_heater_on": (("TOP61",), (r"external_heater_state",)),
     "sterilization": (("TOP69",), (r"sterilization_state", r"sterilisation_state")),
@@ -89,8 +91,8 @@ HP_DOMAINS = {"defrost": ("switch", "sensor", "binary_sensor"), "alt_sensor": ("
               "heater_outdoor_set": ("number",), "anti_freeze": ("binary_sensor", "sensor", "switch", "select"),
               "pad_heater": ("sensor", "select"), "tank_target": ("number", "sensor"), "tank_delta": ("sensor", "number"),
               "tank_run_mode": ("sensor", "select", "binary_sensor", "switch"), "force_dhw": ("switch", "select"),
-              "operating_mode": ("select", "sensor")}
-DOMAIN_FIRST = {"tank_target"}   # the writable number before a read-only sensor of the same value
+              "operating_mode": ("select", "sensor"), "pump_mode": ("select", "sensor")}
+DOMAIN_FIRST = {"tank_target", "pump_mode"}   # the writable number before a read-only sensor of the same value
 
 
 @dataclass
@@ -264,7 +266,7 @@ def discover(ents: list[Ent], entries: set[str] | None = None) -> tuple[dict[str
     hp = find_heat_pump(ents, entries)
     for key in ("outlet", "inlet", "pump_flow", "heat_power", "elec_power", "dhw_power", "compressor_freq",
                 "model", "defrost", "three_way_valve", "heater_hours", "outdoor_pipe", "outdoor_hp", "alt_sensor", "water_target_set",
-                "pump_duty_set", "pump_speed", "heatpump_switch", "dhw_installed", "liquid_type", "ext_heater_on", "sterilization", "quiet_mode", "powerful_mode", "room_heater_set", "heater_on",
+                "pump_duty_set", "pump_speed", "pump_mode", "heatpump_switch", "dhw_installed", "liquid_type", "ext_heater_on", "sterilization", "quiet_mode", "powerful_mode", "room_heater_set", "heater_on",
                 "heater_capacity", "heater_outdoor_set", "high_pressure", "hex_outlet", "discharge_temp", "inside_pipe",
                 "eva_outlet", "expansion_valve", "ipm_temp", "fan_speed", "anti_freeze", "pad_heater", "error",
                 "tank_temp", "tank_target", "tank_delta", "tank_elec", "tank_run_mode", "force_dhw",

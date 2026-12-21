@@ -400,9 +400,14 @@ pump:
   cal_above: 16                  # ... to this far above it (10 points around 96: 76..112)
   cal_wide_above: 56             # in test mode: to this far above, in steps of 2 × cal_step (around 96: 76..152)
   cal_gap_s: 90                  # s: a pump reading missing longer than this stops the calibration (shorter: skipped)
-  cal_settle_s: 100              # s per duty: wait this long (the pump ramps in seconds, an S0 meter lags 1-2 min) ...
-  cal_measure_s: 120             # s: ... then average this long (about 37 minutes in all)
-  cal_margin_s: 300              # s: the plan must stay off this much longer than the calibration takes
+  cal_settle_s: 24               # s per duty: wait this long (the pump ramps in seconds) ...
+  cal_measure_s: 42              # s: ... then average this long (10 duties: 11 minutes; too short for an S0 meter to
+                                 # see the pump's watts: the power curve stays the earlier calibration's, else the
+                                 # history fit's; 21 Dec 2026, #72)
+  cal_stop_wait_s: 240           # s: the calibration holds the compressor off; it must have stopped within this after
+                                 # the press (else not started), so all of it fits in about 15 minutes
+  cal_stuck_points: 4            # points: the speed has not moved more than floor_rpm over this many duties: the pump
+                                 # does not follow the max pump duty (#72: 1550 rpm at duty 118-130); stop
   floor_rpm: 40                  # rpm: calibration points within this of the lowest speed are at the floor
   power_min_span_w: 5            # W: the power curve is used when the pump's watts span at least this ...
   power_max_rms_w: 2.5           # W: ... and the cubic fits within this (a meter in 200 W steps fails: a fixed ΔT then)

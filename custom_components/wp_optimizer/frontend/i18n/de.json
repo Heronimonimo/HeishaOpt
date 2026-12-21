@@ -1,4 +1,13 @@
 {
+ "Calibrate the pump (turns the compressor off for about 15 minutes)": "Pumpe kalibrieren (schaltet den Verdichter etwa 15 Minuten aus)",
+ "The pump calibration turns the compressor off for about 15 minutes. Start it now?": "Die Pumpenkalibrierung schaltet den Verdichter etwa 15 Minuten aus. Jetzt starten?",
+ "Starts at once (mode on): HeishaOpt turns the compressor off, then steps the max pump duty through about ten values, about a minute each, and measures the speed and the flow, so *Steer the pump duty* can aim for a flow. The chip at the top shows its progress.": "Startet sofort (Modus on): HeishaOpt schaltet den Verdichter aus, stellt dann die maximale Pumpenleistung auf etwa zehn Werte, je etwa eine Minute, und misst Drehzahl und Durchfluss, damit *Pumpenleistung steuern* auf einen Durchfluss zielen kann. Der Chip oben zeigt den Fortschritt.",
+ "Switch the pump to maximum duty mode": "Pumpe auf Modus maximale Leistung stellen",
+ "Switch HeishaMon's pump flow rate mode from ΔT to maximum duty? The pump then always runs at the max pump duty, also when HeishaOpt is off or paused; set it back on the heat pump or in HeishaMon (SetPumpFlowrateMode).": "Den Pumpen-Durchflussmodus von HeishaMon von ΔT auf maximale Leistung stellen? Die Pumpe läuft dann immer mit der maximalen Pumpenleistung, auch wenn HeishaOpt aus oder pausiert ist; zurückstellen an der Wärmepumpe oder in HeishaMon (SetPumpFlowrateMode).",
+ "HeishaMon reports the pump flow rate mode (TOP106) as ΔT: the unit then runs the pump itself and the max pump duty only caps it, so the calibration and *Steer the pump duty* cannot set the flow.": "HeishaMon meldet den Pumpen-Durchflussmodus (TOP106) als ΔT: Das Gerät regelt die Pumpe dann selbst und die maximale Pumpenleistung begrenzt sie nur, sodass die Kalibrierung und *Pumpenleistung steuern* den Durchfluss nicht einstellen können.",
+ "Pump calibration: stopping the compressor": "Pumpenkalibrierung: Verdichter stoppen",
+ "Pump calibration": "Pumpenkalibrierung",
+ "The compressor stays off until the pump calibration is done": "Der Verdichter bleibt aus, bis die Pumpenkalibrierung fertig ist",
  "% of the most open it was in the last 30 days (": "% der stärksten Öffnung der letzten 30 Tage (",
  "% vs the fit)": "% gegenüber der Anpassung)",
  "(**on now**)": "(**jetzt an**)",
@@ -156,7 +165,6 @@
  "COP at −7 °C (element 1)": "COP bei −7 °C (Heizstab 1)",
  "COP now (measured, 15 min: corrected heat ÷ electricity)": "COP jetzt (gemessen, 15 Min.: korrigierte Wärme ÷ Strom)",
  "COP per outdoor temperature": "COP pro Außentemperatur",
- "Calibrate the pump (at the next off block, mode on)": "Pumpe kalibrieren (im nächsten Aus-Block, Modus on)",
  "Calibrated curve": "Kalibrierte Kurve",
  "Calibration (by duty)": "Kalibrierung (nach Tastgrad)",
  "Calm sunny day": "Ruhiger sonniger Tag",
@@ -430,7 +438,6 @@
  "Measured values are HeishaOpt's corrected ones (with a heat meter: its values); the house's flows are estimates from the fitted House model. **Now** shows the live values; ◀ ▶ or the strip go through the last 24 hours (hourly means) and the plan. Hover or tap any part for its value and where it comes from.": "Gemessene Werte sind die korrigierten von HeishaOpt (mit einem Wärmemengenzähler: dessen Werte); die Flüsse des Hauses sind Schätzungen aus dem angepassten Hausmodell. **Jetzt** zeigt die Live-Werte; ◀ ▶ oder der Streifen gehen durch die letzten 24 Stunden (Stundenmittel) und den Plan. Fahr mit der Maus über einen Teil oder tippe darauf für seinen Wert und seine Herkunft.",
  "Measured − error": "Gemessen − Fehler",
  "Measured: the hourly mean of": "Gemessen: das Stundenmittel von",
- "Measures the pump curve during the next long enough off block (mode on), so *Steer the pump duty* can aim for a flow.": "Misst die Pumpenkurve im nächsten ausreichend langen Aus-Block (Modus on), damit *Pumpen-Tastgrad steuern* einen Durchfluss anpeilen kann.",
  "Minimum": "Minimum",
  "Minimum flow while running": "Mindestdurchfluss im Betrieb",
  "Maximum flow while heating": "Maximaler Durchfluss beim Heizen",
@@ -751,7 +758,6 @@
  "The planned heat into the water, about what the emitters give over the hour.": "Die geplante Wärme ins Wasser, etwa was die Heizflächen über die Stunde abgeben.",
  "The planned heat of that hour (the integration's own record).": "Die geplante Wärme dieser Stunde (die eigene Aufzeichnung der Integration).",
  "The power limit in force now (setting and schedules)": "Die jetzt geltende Leistungsbegrenzung (Einstellung und Zeitpläne)",
- "The pump calibration (*Calibrate the pump*, mode on) steps the pump's maximum duty through about ten values while the compressor is off and measures the flow and the electricity at each. Points: those measurements, coloured by the duty (dark: low, yellow: high); line: the curve fitted to them (power rises with the speed cubed). HeishaOpt uses it to choose the duty for the flow the plan wants (*Steer the pump duty*) and to count the pump's share of the electricity. Grey: hours in the last 30 days with the pump running and the compressor off. The power is the whole unit's with the compressor off, as the calibration measured it.": "Die Pumpenkalibrierung (*Pumpe kalibrieren*, Modus on) geht mit dem maximalen Tastgrad der Pumpe durch etwa zehn Werte, während der Verdichter aus ist, und misst bei jedem den Durchfluss und den Strom. Punkte: diese Messungen, eingefärbt nach dem Tastgrad (dunkel: niedrig, gelb: hoch); Linie: die daran angepasste Kurve (die Leistung steigt mit der dritten Potenz der Drehzahl). HeishaOpt nutzt sie, um den Tastgrad für den Durchfluss zu wählen, den der Plan will (*Die Pumpenleistung steuern*), und um den Anteil der Pumpe am Strom zu zählen. Grau: Stunden in den letzten 30 Tagen mit laufender Pumpe und Verdichter aus. Die Leistung ist die des ganzen Geräts mit Verdichter aus, so wie die Kalibrierung sie gemessen hat.",
  "The pump steering never sets less while the heat pump runs.": "Die Pumpensteuerung stellt nie weniger ein, solange die Wärmepumpe läuft.",
  "0: no limit. The pump steering never sets more while heating, for example against flow noise in radiators. The minimum flow wins if the two clash. Hot water and defrost keep your own duty.": "0: keine Grenze. Die Pumpensteuerung stellt beim Heizen nie mehr ein, zum Beispiel gegen Strömungsgeräusche in Heizkörpern. Bei einem Konflikt hat der Mindestdurchfluss Vorrang. Warmwasser und Abtauen behalten deine eigene Pumpenstufe.",
  "The pump's share of the electricity now comes from:": "Der Stromanteil der Pumpe kommt jetzt aus:",
@@ -1229,5 +1235,6 @@
  "Pause after a change by someone else": "Pause nach einer fremden Änderung",
  "Mode on: when someone else changes a value HeishaOpt steers (another automation, a HeishaMon rule, the heat pump's own controls), HeishaOpt leaves that value alone this long. Resume steering ends the pause at once.": "Modus an: Ändert jemand anderes einen Wert, den HeishaOpt steuert (eine andere Automatisierung, eine HeishaMon-Regel, die Bedienung der Wärmepumpe selbst), lässt HeishaOpt diesen Wert so lange in Ruhe. Steuerung fortsetzen beendet die Pause sofort.",
  "Ends every pause after a change by someone else at once: HeishaOpt steers with the plan again.": "Beendet sofort jede Pause nach einer fremden Änderung: HeishaOpt steuert wieder nach dem Plan.",
- "@1 min": "@1 Min."
+ "@1 min": "@1 Min.",
+ "The pump calibration (*Calibrate the pump*, mode on) steps the pump's maximum duty through about ten values while the compressor is off and measures the speed and the flow at each (about a minute each: too short for an electricity meter, so the power curve stays the one an earlier calibration measured, else the history fit gives the pump's electricity). Points: those measurements, coloured by the duty (dark: low, yellow: high); line: the curve fitted to them (power rises with the speed cubed). HeishaOpt uses it to choose the duty for the flow the plan wants (*Steer the pump duty*) and to count the pump's share of the electricity. Grey: hours in the last 30 days with the pump running and the compressor off. The power is the whole unit's with the compressor off, as the calibration measured it.": "Die Pumpenkalibrierung (*Pumpe kalibrieren*, Modus on) geht mit dem maximalen Tastgrad der Pumpe durch etwa zehn Werte, während der Verdichter aus ist, und misst bei jedem die Drehzahl und den Durchfluss (je etwa eine Minute: zu kurz für einen Stromzähler, daher bleibt die Leistungskurve die einer früheren Kalibrierung, sonst liefert die Verlaufsanpassung den Verbrauch der Pumpe). Punkte: diese Messungen, eingefärbt nach dem Tastgrad (dunkel: niedrig, gelb: hoch); Linie: die daran angepasste Kurve (die Leistung steigt mit der dritten Potenz der Drehzahl). HeishaOpt nutzt sie, um den Tastgrad für den Durchfluss zu wählen, den der Plan will (*Die Pumpenleistung steuern*), und um den Anteil der Pumpe am Strom zu zählen. Grau: Stunden in den letzten 30 Tagen mit laufender Pumpe und Verdichter aus. Die Leistung ist die des ganzen Geräts mit Verdichter aus, so wie die Kalibrierung sie gemessen hat."
 }

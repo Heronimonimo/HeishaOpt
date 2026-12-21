@@ -70,12 +70,21 @@ hist, t = [(0.0, cal.duty_now())], 0.0
 while not cal.done:
     t += 5.0
     r, f, w = sim(hist, t)
-    d = cal.update(t, r, f, w)
+    d = cal.update(t, r, f, None)                      # about a minute per duty: no watts (#72)
     if d != hist[-1][1]:
         hist.append((t, d))
-assert cal.duty_now() == 96 and len(cal.points) == 10 and abs(t - P.Calibration.duration_s(10)) < 10, (t, cal.points)
+assert cal.duty_now() == 96 and len(cal.points) == 10 and abs(t - P.Calibration.duration_s(10)) <= 5 * 10, (t, cal.points)
+assert P.Calibration.duration_s(10) <= 12 * 60                    # with the compressor's stop: about 15 minutes in all
 cf = P.PumpCurve.fit(cal.points)
-assert cf.floor_duty == 80 and abs(cf.flow(96) - c.flow(96)) < 0.1 and abs(cf.watts(100) - c.watts(100)) < 1.0, cf.summary()
+assert cf.floor_duty == 80 and abs(cf.flow(96) - c.flow(96)) < 0.1 and cf.p0 is None, cf.summary()
+cf.keep_power(c)                                                   # watts per speed: the earlier calibration's
+assert cf.p0 == c.p0 and cf.p3 == c.p3 and abs(cf.watts(100) - c.watts(100)) < 1.0, cf.summary()
+assert P.PumpCurve.fit(cal.points).keep_power(None).p0 is None
+# #72: the pump runs its own speed whatever the duty (ΔT mode, compressor off): stopped after a few duties
+cal = P.Calibration.start(0.0, 138, 64, 254); t = 0.0
+while not cal.done:
+    t += 5.0; cal.update(t, 1550.0, 9.5, None)
+assert cal.why == P.STUCK_WHY and len(cal.points) == P.CAL_STUCK_POINTS and cal.duty_now() == 138, (cal.why, cal.points)
 cal = P.Calibration.start(0.0, 96, 64, 254); cal.update(10, 1400, 11, 17); cal.abort("the compressor started")
 assert cal.done and cal.duty_now() == 96 and cal.why
 # discovery: HeishaMon's max pump duty (SET15) and pump speed (TOP65), by topic id or by name
@@ -87,6 +96,10 @@ hp = Dsc.find_heat_pump(E)
 assert hp["pump_duty_set"][0] == "number.panasonic_heat_pump_main_max_pump_duty" and hp["pump_speed"][0].endswith("pump_speed"), hp
 hp = Dsc.find_heat_pump([Dsc.Ent("number.aquarea_max_pump_duty", "aquarea", "x"), Dsc.Ent("sensor.aquarea_pump_speed", "aquarea", "y")])
 assert hp["pump_duty_set"][0] == "number.aquarea_max_pump_duty" and hp["pump_speed"][0] == "sensor.aquarea_pump_speed", hp
+# HeishaMon's pump flow rate mode (#72): the select SET42 before the sensor TOP106
+hp = Dsc.find_heat_pump([Dsc.Ent("sensor.panasonic_heat_pump_main_pump_flowrate_mode", "aquarea", "abc-TOP106"),
+                         Dsc.Ent("select.panasonic_heat_pump_main_pump_flowrate_mode", "aquarea", "abc-SET42")])
+assert hp["pump_mode"][0] == "select.panasonic_heat_pump_main_pump_flowrate_mode", hp
 print("pump curve and calibration tests ok")
 
 
@@ -140,12 +153,20 @@ async def main():
     n = len(calls())
     await tick()
     assert len(calls()) == n
-    # calibration: asked, it starts only with the compressor off and the plan off long enough
+    # calibration (#72): asked, it starts right away: the steering holds the compressor off until it has stopped,
+    # whatever the plan; not in another mode
+    co.settings["mode"] = "shadow"
+    co.pump.request_pump_calibration()
+    assert not co.pump.pump_cal_asked and "mode on" in co.pump.pump_cal_msg
+    co.settings["mode"] = "on"
     co.pump.request_pump_calibration()
     await tick()
-    assert co.pump.pump_cal is None and co.pump.pump_cal_asked                       # the compressor runs
+    assert co.pump.pump_cal is None and co.pump.pump_cal_asked and co.pump.cal_hold()     # the compressor runs
+    assert "compressor still runs" in co.pump.pump_cal_msg and co.pump.cal_progress(time.time())["phase"] == "stopping"
+    assert (co.planner.plan.steps[0].get("q_set") or 0) > 0                         # the plan still heats ...
+    zc = [x for x in hass.services.calls if x[2].get("entity_id") == "number.z1"]   # ... but the target is the lowest
+    assert zc and zc[-1][2]["value"] == co.planner.target_settings().t_low, (zc[-3:], co.planner.target_settings().t_low)
     st.set("sensor.freq", 0)
-    for s in co.planner.plan.steps: s["q_set"], s["mode"] = 0.0, "off"
     await tick()
     assert co.pump.pump_cal is not None and calls()[-1][2]["value"] == co.pump.pump_cal.grid[0] == 76, (calls(), co.pump.pump_cal_msg)
     assert co.pump._pump_stored()["restore"] == 96                             # a restart would put 96 back
@@ -153,6 +174,27 @@ async def main():
     st.set("sensor.freq", 30)                                             # the compressor starts: stop, back to 96
     await tick()
     assert co.pump.pump_cal is None and calls()[-1][2]["value"] == 96 and "stopped" in co.pump.pump_cal_msg, (calls(), co.pump.pump_cal_msg)
+    assert not co.pump.cal_hold() and any(w["item"] == "pump" for w in co.write_log.since(0))   # duty writes logged
+    # the pump flow rate mode (TOP106 / SET42): ΔT → the owner's press switches it to maximum flow, logged
+    st.set("select.pump_mode", "DeltaT", {"options": ["DeltaT", "Maximum flow"]}); co._sources["pump_mode"] = "select.pump_mode"
+    assert co.pump.pump_mode_delta_t()
+    await co.pump.async_pump_max_duty_mode()
+    sc = [x for x in hass.services.calls if x[2].get("entity_id") == "select.pump_mode"]
+    assert sc and sc[-1][2]["option"] == "Maximum flow" and any(w["item"] == "pump_mode" for w in co.write_log.since(0)), sc
+    st.set("select.pump_mode", "Maximum flow", {"options": ["DeltaT", "Maximum flow"]})
+    try:
+        await co.pump.async_pump_max_duty_mode(); raise AssertionError("switched twice")
+    except ValueError as e:
+        assert "already" in str(e)
+    co._sources["pump_mode"] = "sensor.pump_mode"; st.set("sensor.pump_mode", "DeltaT")
+    try:
+        await co.pump.async_pump_max_duty_mode(); raise AssertionError("a sensor written")
+    except ValueError as e:
+        assert "read-only" in str(e)
+    # the compressor does not stop within the wait: not started, the hold ends
+    co.pump.request_pump_calibration(); co.pump._cal_asked_at = time.time() - P.CAL_STOP_WAIT_S - 1
+    await tick()
+    assert not co.pump.pump_cal_asked and not co.pump.cal_hold() and "not started" in co.pump.pump_cal_msg, co.pump.pump_cal_msg
     assert co.pump.pump_curve is c                                             # unchanged
     a = co.pump.pump_attrs()
     assert a["curve"]["floor_duty"] == 80 and a["user_duty"] == 96, a

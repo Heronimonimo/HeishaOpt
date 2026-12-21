@@ -8,11 +8,13 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Fixed
 
+- **Pump calibration** (#72): it starts at once and takes about 15 minutes: HeishaOpt turns the compressor off itself (the panel asks first) instead of waiting for a long planned off block, and holds each duty about a minute instead of almost four. A chip shows its progress. It stops after 4 duties when the pump does not follow the duty, and says why. The power curve stays the one an earlier calibration measured, else the pump's electricity comes from the history fit. Every duty it sends is in the write log.
 - **Unit map vs measured:** below the map's lowest frequency the comparison no longer extrapolates: a unit at its floor that gives less heat than the map is compared at that floor (#67: the panel showed 15.8 Hz on a 19.5 Hz map, and the model report −22 % electricity). The panel and the Model report now also give the map's heat at the measured frequency against the measured heat (`heat_mae_pct`, `heat_bias_pct`).
 - **Water sensor correction:** after the water sensors were recalibrated on the heat pump, HeishaOpt kept correcting the old offset for days (#71). A change is now seen when a day's estimate is more than 0.4 K (was 0.7 K) from the median of the days before it, not only from the day before, so a recalibration late in a day is picked up the next day.
 
 ### Added
 
+- **Pump flow rate mode** (#72): HeishaMon's TOP106 / SET42 (J series) is read. In *DeltaT* the unit runs the pump itself and the max pump duty only caps it; the panel then offers *Switch the pump to maximum duty mode* (one press after a confirmation, written to the write log).
 - **Panel:** the HeishaOpt version next to the logo in the header, so you see at a glance which version runs.
 - **Pump: maximum flow while heating** (Settings → Advanced → Pump, 0 by default: no limit). With *Steer the pump duty* on, the pump steering never sets a duty above this flow while heating, for example when a high flow makes radiators noisy (#66). The minimum flow wins if the two clash; hot water and defrost keep your own duty.
 

@@ -215,7 +215,7 @@
         curve: { rpm: 'max(1400, -1600 + 37.5·duty)', flow_l_min: '0.00680·rpm -1.50', pump_w: '20.0 + 14.0·(rpm/2000)³', floor_duty: 80, max_duty: 116 }, electricity: { basis: 'calibration' },
         calibration: '09-12 03:10: done, 11 points' });
     }
-    set('sensor.wpo_activity', 'idle', { fit: { state: 'done', finished: fittedAt, duration_s: 41, result: 'ok' }, pump_calibration: {} });
+    set('sensor.wpo_activity', 'idle', { fit: { state: 'done', finished: fittedAt, duration_s: 41, result: 'ok' }, pump_calibration: { state: 'running', message: 'running since 14:02: duties 80..116', progress: { phase: 'measuring', point: 4, of: 10, minutes_left: 6.6 }, pump_mode: 'DeltaT' } });
     Object.assign(S['sensor.wpo_corrected_flow_rate'].attributes, { flow_sensor: { zero_offset_lpm: 0.72 } });
     set('sensor.wpo_unit_map', 'in use', { status: 'fitted model J (round R0), in use', unit_map: { source: 'unit map', map_version: '2026.12.11-2' }, now: running(now) && !dhw(now) ? { power_kw: +elec(now).toFixed(2), hz: hz(now), heat_kw: +heat(now).toFixed(2), power_measured_kw: +(elec(now) * 1.03).toFixed(2), hz_measured: hz(now), heat_map_kw: +(heat(now) * 1.02).toFixed(2) } : null, last_day: { minutes: 1190, power_model_kwh: 21.4, power_measured_kwh: 22.0, bias_pct: -3, heat_bias_pct: 2 } });
     set('sensor.wpo_alt_sensor', altOn(now) ? 'on' : 'off', { reason: altOn(now) ? 'on: the plan needs more than 72.5 Hz gives' : 'not needed: the plan stays under the limit without it',
@@ -240,7 +240,8 @@
     // step 8: the Model and the hybrid source are setup settings (Reconfigure), no entities
     set('select.wpo_mode', 'shadow', { options: ['off', 'shadow', 'on'] }); WS_SETTINGS.hp_model = 'auto'; WS_SETTINGS.hybrid_source = opts.hybridSource || 'gas_boiler';
     set('time.wpo_day_start', '0' + DAY0 + ':00:00'); set('time.wpo_night_start', NIGHT0 + ':00:00');
-    for (const k of ['fit_now', 'apply_fit', 'replan_now', 'calibrate_pump']) set('button.wpo_' + k, iso(now - D));
+    for (const k of ['fit_now', 'apply_fit', 'replan_now', 'calibrate_pump', 'pump_max_duty_mode']) set('button.wpo_' + k, iso(now - D));
+    set('select.hp_pump_flowrate_mode', 'DeltaT', { options: ['DeltaT', 'Maximum flow'] });   // #72: the panel offers the switch
     return S;
   }
   // step 8 (docs/settings-placement.md): only the daily-use settings are entities; the setup and Configure settings
@@ -261,7 +262,8 @@
     pump_flow: 'sensor.hp_pump_flow', compressor_freq: 'sensor.hp_compressor_freq', three_way_valve: 'sensor.hp_three_way_valve', defrost: 'switch.hp_defrost',
     outdoor_hp: 'sensor.hp_outside_temp', fan_speed: 'sensor.hp_fan1_motor_speed', discharge_temp: 'sensor.hp_discharge_temp', expansion_valve: 'sensor.hp_expansion_valve', eva_outlet: 'sensor.hp_eva_outlet_temp',
     dhw_installed: 'binary_sensor.hp_dhw_installed', outdoor_pipe: 'sensor.hp_outside_pipe_temp',
-    heater_on: 'binary_sensor.hp_heater_on', inside_pipe: 'sensor.hp_inside_pipe_temp', high_pressure: 'sensor.hp_high_pressure', hex_outlet: 'sensor.hp_main_hex_outlet_temp' };
+    heater_on: 'binary_sensor.hp_heater_on', inside_pipe: 'sensor.hp_inside_pipe_temp', high_pressure: 'sensor.hp_high_pressure', hex_outlet: 'sensor.hp_main_hex_outlet_temp',
+    pump_mode: 'select.hp_pump_flowrate_mode' };
 
   // the measured saving per day (history/saving.py) for the last 60 days: a few days not compared
   function savingDays(now) {

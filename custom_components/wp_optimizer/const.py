@@ -61,6 +61,7 @@ SRC_EXT_HEATER = "ext_heater_on"   # optional: External_Heater_State (TOP61): th
 SRC_STERILIZE = "sterilization"   # optional: Sterilization_State (TOP69): the tank's sterilisation run (diagram only)
 SRC_QUIET = "quiet_mode"          # optional: Quiet_Mode_Level (TOP18, 0 off .. 3; diagram only)
 SRC_POWERFUL = "powerful_mode"    # optional: Powerful_Mode_Time (TOP17, 0 off, 1-3 × 30 min; diagram only)
+SRC_PUMP_MODE = "pump_mode"         # optional: Pump_Flowrate_Mode (TOP106; SET42 the select): DeltaT or Maximum flow (J)
 SRC_LIQUID = "liquid_type"          # optional: Liquid_Type (TOP107): Water or Glycol in the heating loop (models/physics.cw)
 # optional: the hot-water tank (ADR-0012; models/tank_model.py): its temperature, the target the heat pump heats it to
 # (the writable SetDHWTemp, SET11, whose state is TOP9) and the reheat delta (a run starts that far below the target)
@@ -90,7 +91,7 @@ def migrate_options(options: dict, version: int) -> dict:
     return out
 OPTIONAL_SOURCES = [SRC_DHW, SRC_MODEL, SRC_FREQ, SRC_DEFROST, SRC_INLET, SRC_PUMP,
                     SRC_VALVE, SRC_HEATER_H, SRC_PIPE, SRC_ALT, SRC_TARGET_SET,
-                    SRC_PUMP_DUTY, SRC_PUMP_SPEED, SRC_HP_SWITCH, SRC_DHW_INSTALLED, SRC_BOILER_ACTIVE,
+                    SRC_PUMP_DUTY, SRC_PUMP_SPEED, SRC_PUMP_MODE, SRC_HP_SWITCH, SRC_DHW_INSTALLED, SRC_BOILER_ACTIVE,
                     SRC_HEATER_SET, SRC_HEATER_ON, SRC_HEATER_POWER, SRC_HEATER_CAP, SRC_HEATER_OUTDOOR, SRC_HP_PRESSURE,
                     *REFRIGERANT_SOURCES, SRC_ANTI_FREEZE, SRC_PAD_HEATER, SRC_ERROR, SRC_LIQUID, SRC_EXT_HEATER, SRC_STERILIZE, SRC_QUIET,
                     SRC_POWERFUL, *TANK_SOURCES]
@@ -241,7 +242,7 @@ SWITCHES = {k: (e["name"], e["default"], e["icon"]) for k, e in CFG["settings_sw
 # the sources in the setup's order (config flow, the panel's Settings tab) and the entity domains each takes
 ORDER = ["room", "price", "heat_power", "elec_power", "heater_power", "dhw_power",
          "outlet", "inlet", "pump_flow", "compressor_freq", "model", "defrost", "three_way_valve", "heater_hours",
-         "outdoor_pipe", "outdoor_hp", "alt_sensor", "water_target_set", "pump_duty_set", "pump_speed",
+         "outdoor_pipe", "outdoor_hp", "alt_sensor", "water_target_set", "pump_duty_set", "pump_speed", "pump_mode",
          "heatpump_switch", "dhw_installed", "liquid_type", "ext_heater_on", "sterilization", "quiet_mode", "powerful_mode", "tank_temp", "tank_target", "tank_delta", "tank_elec",
          "tank_run_mode", "force_dhw", "operating_mode", "room_heater_set", "heater_on", "heater_capacity", "heater_outdoor_set",
          "high_pressure", "boiler_active", "hex_outlet", "discharge_temp", "inside_pipe", "eva_outlet", "expansion_valve", "ipm_temp",
@@ -257,6 +258,7 @@ def source_domain(key: str):
             "anti_freeze": ["binary_sensor", "sensor", "switch", "select"], "pad_heater": ["sensor", "select"],
             "room_heater_set": ["select", "input_select"], "alt_sensor": ["switch", "binary_sensor", "input_boolean"],
             "water_target_set": ["number", "input_number"], "pump_duty_set": ["number", "input_number"],
+            "pump_mode": ["select", "sensor"],
             "heater_outdoor_set": ["number", "input_number"], "tank_target": ["number", "sensor", "input_number"],
             "tank_delta": ["sensor", "number"], "tank_run_mode": ["sensor", "select", "binary_sensor", "switch"],
             "force_dhw": ["switch", "select", "input_boolean"],

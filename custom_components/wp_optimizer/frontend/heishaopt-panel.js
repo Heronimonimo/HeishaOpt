@@ -1256,6 +1256,12 @@
       if (bo && bo.state === 'on' && this.setting('hybrid', 'switch') === true) { const ba = bo.attributes || {}; chips.push(mk(SRC.icon, SRC.name + (ba.heat_kw != null ? ' ' + fx(ba.heat_kw, 1) + ' kW' : ''), this.E('second_heat_source'), 'on', SRC.name + T(': heat planned for this interval'))); }
       const hs = this.st(this.S('room_heater_set'));
       if (hs && hs.state === 'free') { const on = (this.st(this.S('heater_on')) || {}).state === 'on'; chips.push(mk('mdi:heating-coil', T('Heater ') + (on ? 'on' : 'free'), this.S('heater_on'), on ? 'bad' : 'warn', T('Backup heater: ') + (on ? T('on now') : T('free to switch on')))); }
+      const pc = ((this.attr('activity') || {}).pump_calibration || {}).progress;
+      if (pc) {   // the pump calibration holds the compressor off: its progress and the minutes left
+        const left = T('@1 min').split('@1').join(String(Math.max(1, Math.ceil(pc.minutes_left || 0))));
+        chips.push(mk('mdi:pump', (pc.phase === 'stopping' ? T('Pump calibration: stopping the compressor') : T('Pump calibration') + ' ' + pc.point + '/' + pc.of) + ' · ' + left,
+          this.E('activity'), 'on', T('The compressor stays off until the pump calibration is done')));
+      }
       const fa = isoS(this.attr('fit_status').fitted_at), pa = isoS(this.attr('plan_heat').generated_at), when = (t) => tf(t, 'ymd') === tf(n, 'ymd') ? tf(t, 'hm') : tf(t, 'dhm');
       const fitOld = !(fa && n - fa < 8 * D), planOld = !(pa && n - pa < 1800);
       chips.push(mk('mdi:chart-bell-curve', T('Fit ') + (fa ? when(fa) : '–'), this.E('fit_status'), fitOld ? 'bad' : '', T('Last House model fit') + (fitOld ? T(': more than 8 days ago (red)') : '')));
@@ -1464,7 +1470,9 @@
           } else if (r.dom === 'time') {
             ctl = h('input', { type: 'time', value: String(s.state).slice(0, 5), onchange: (e) => call('time', 'set_value', { time: e.target.value + ':00' }) });
           } else if (r.dom === 'button') {
-            ctl = h('button', { class: 'chipbtn', onclick: () => call('button', 'press', {}) }, 'Press');
+            // a press that changes the heat pump asks first (r.confirm); a refused press: HA's message in a toast
+            ctl = h('button', { class: 'chipbtn', onclick: () => { if (r.confirm && !window.confirm(T(r.confirm))) return;
+              call('button', 'press', {}).catch((err) => self.toast(err && err.message || String(err))); } }, 'Press');
           } else ctl = h('span', {}, s.state);
           return h('div', { class: 'srow' }, h('span', { class: 'sname', onclick: () => self.moreInfo(eid) }, L(r.name), r.tip ? self.tip(r.tip) : null), ctl, h('span', { class: 'unit' }, a.unit_of_measurement || ''));
         }).filter(Boolean));
@@ -1759,7 +1767,8 @@
   // with its explanation (tip) behind an (i); the setup and advanced ones are saved through ha/panel_settings.py
   // the day and night times only matter with a night reduction: at 0 (heating 24/7 alike) they are hidden (Dylantje2,
   // Tweakers 18 Dec 2026); unknown (no entity yet): shown
-  const altOn = (p) => p.setting('use_alt', 'switch') === true;   // the alternative outdoor sensor's rows only with it on
+  const altOn = (p) => p.setting('use_alt', 'switch') === true;
+  const pumpDeltaT = (p) => /^delta/i.test(String((p.st(p.S('pump_mode')) || {}).state || ''));   // TOP106 ΔT: offer max duty (#72)   // the alternative outdoor sensor's rows only with it on
   const nightOn = (p) => { const v = p.setting('night_reduction', 'number'); return v === null || v === undefined || Number(v) !== 0; };
   const COMFORT_ROWS = [{ key: 'target_temp', dom: 'number', name: 'Comfort target', tip: 'The room temperature the plan aims for, the middle of the comfort band.' }, { key: 'soft_band', dom: 'number', name: 'Free band around the target (±)', tip: 'Inside the target ± this the plan is free: it heats more when electricity is cheap and lets the room drift when it is dear.' },
     { key: 'hard_band', dom: 'number', name: 'Hard limits around the target (±)', tip: 'Between the free band and the target ± this the room may go, at a cost that grows smoothly; beyond it the cost is steep.' }, { key: 'night_reduction', dom: 'number', name: 'Night reduction (lower side)', tip: 'At night only the lower side of the band drops by this much, so cheap night hours can still pre-heat.' },
@@ -1785,7 +1794,8 @@
     { key: 'override_pause_min', dom: 'number', name: 'Pause after a change by someone else', tip: 'Mode on: when someone else changes a value HeishaOpt steers (another automation, a HeishaMon rule, the heat pump\'s own controls), HeishaOpt leaves that value alone this long. Resume steering ends the pause at once.' },
     { key: 'resume_steering', dom: 'button', name: 'Resume steering', tip: 'Ends every pause after a change by someone else at once: HeishaOpt steers with the plan again.' },
     { section: 'Pump' }, { key: 'pump_min_flow', dom: 'number', name: 'Minimum flow while running', tip: 'The pump steering never sets less while the heat pump runs.' }, { key: 'pump_max_flow', dom: 'number', name: 'Maximum flow while heating', tip: '0: no limit. The pump steering never sets more while heating, for example against flow noise in radiators. The minimum flow wins if the two clash. Hot water and defrost keep your own duty.' }, { key: 'pump_dt_k', dom: 'number', name: 'ΔT to aim for without a pump curve', tip: 'Without a pump calibration the pump steering aims for this difference between flow and return.' },
-    { key: 'calibrate_pump', dom: 'button', name: 'Calibrate the pump (at the next off block, mode on)', tip: 'Measures the pump curve during the next long enough off block (mode on), so *Steer the pump duty* can aim for a flow.' },
+    { key: 'calibrate_pump', dom: 'button', name: 'Calibrate the pump (turns the compressor off for about 15 minutes)', confirm: 'The pump calibration turns the compressor off for about 15 minutes. Start it now?', tip: 'Starts at once (mode on): HeishaOpt turns the compressor off, then steps the max pump duty through about ten values, about a minute each, and measures the speed and the flow, so *Steer the pump duty* can aim for a flow. The chip at the top shows its progress.' },
+    { key: 'pump_max_duty_mode', when: pumpDeltaT, dom: 'button', name: 'Switch the pump to maximum duty mode', confirm: 'Switch HeishaMon\'s pump flow rate mode from ΔT to maximum duty? The pump then always runs at the max pump duty, also when HeishaOpt is off or paused; set it back on the heat pump or in HeishaMon (SetPumpFlowrateMode).', tip: 'HeishaMon reports the pump flow rate mode (TOP106) as ΔT: the unit then runs the pump itself and the max pump duty only caps it, so the calibration and *Steer the pump duty* cannot set the flow.' },
     { section: 'Backup heater' }, { key: 'heater_kw', dom: 'number', name: 'Backup heater power (0: from HeishaMon or the model code)', tip: '0: the capacity set on the heat pump (HeishaMon TOP147), else the Model\'s.' },
     { section: 'Alternative outdoor sensor' }, { key: 'use_alt', dom: 'switch', name: 'Use the alternative outdoor sensor (see README)', tip: 'An NTC on the heat pump\'s alternative outdoor input reads about 4–5 K low, which unlocks higher frequency steps at a lower COP. At your own risk (README).' }, { key: 'control_alt', when: altOn, dom: 'switch', name: 'Steer the alternative outdoor sensor', tip: 'Let HeishaOpt switch the alternative sensor on and off in mode on; needs the defrost guard on HeishaMon.' },
     { key: 'alt_offset_k', when: altOn, dom: 'number', name: 'Reading offset at 0 °C', tip: 'Learned: how far the alternative sensor reads from the real outdoor temperature at 0 °C (its reading = T + offset + slope × T). Used only with the alternative sensor on.' }, { key: 'alt_slope', when: altOn, dom: 'number', name: 'Offset slope per K outdoor', tip: 'Learned: how the offset changes per degree outdoor (its reading = T + offset + slope × T). Used only with the alternative sensor on.' }];
@@ -2322,7 +2332,7 @@ function freqStatus(s) {
       (basis ? T(' The pump\'s share of the electricity now comes from: ') + (basis === 'calibration' ? T('this curve') : basis === 'history' ? T('the hours the pump ran alone') : T('nothing yet')) + '.' : ''));
   }
   const PUMP_CURVE = { title: 'Pump: flow against power', h: 240, empty: 'No pump measurements yet.',
-    note: 'The pump calibration (*Calibrate the pump*, mode on) steps the pump\'s maximum duty through about ten values while the compressor is off and measures the flow and the electricity at each. Points: those measurements, coloured by the duty (dark: low, yellow: high); line: the curve fitted to them (power rises with the speed cubed). HeishaOpt uses it to choose the duty for the flow the plan wants (*Steer the pump duty*) and to count the pump\'s share of the electricity. Grey: hours in the last 30 days with the pump running and the compressor off. The power is the whole unit\'s with the compressor off, as the calibration measured it.',
+    note: 'The pump calibration (*Calibrate the pump*, mode on) steps the pump\'s maximum duty through about ten values while the compressor is off and measures the speed and the flow at each (about a minute each: too short for an electricity meter, so the power curve stays the one an earlier calibration measured, else the history fit gives the pump\'s electricity). Points: those measurements, coloured by the duty (dark: low, yellow: high); line: the curve fitted to them (power rises with the speed cubed). HeishaOpt uses it to choose the duty for the flow the plan wants (*Steer the pump duty*) and to count the pump\'s share of the electricity. Grey: hours in the last 30 days with the pump running and the compressor off. The power is the whole unit\'s with the compressor off, as the calibration measured it.',
     tipExtra: (p) => { const t = pumpCalText(p); return t ? '<hr>' + t : ''; },
     data: async (p) => {
       const a = p.attr('pump'), pts = (a.points || []).filter((q) => num(q[2]) != null && num(q[3]) != null), line = (a.curve_line || []).filter((q) => num(q[0]) != null && num(q[1]) != null);

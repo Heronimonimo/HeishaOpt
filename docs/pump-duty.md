@@ -65,18 +65,27 @@ pump curve was measured with the compressor off; the pipes and water are the sam
 ## Doing it on your heat pump
 
 1. **Check the sources** (the panel's Settings → Sources and sensors; changed under *Reconfigure*): *Max pump duty* and *Pump speed* are found automatically in HeishaMon
-   (topics SET15 and TOP65), and *Pump flow* (TOP1) is already used. For the power curve you need an electricity
-   meter with watt resolution, such as an S0 kWh meter on the heat pump. HeishaMon's own consumption in 200 W
-   steps is too coarse; without a usable power curve the duty is chosen for a fixed ΔT instead (*Pump: ΔT to aim
-   for*, default 3.2 K).
-2. **Press *Calibrate the pump*** (the panel's Settings → Advanced → Pump; mode `on`). The calibration waits for a moment when the compressor is off and the
-   plan keeps it off for the whole calibration plus 5 minutes. It then steps the max pump duty through 10 values
-   around your own (from 20 below to 16 above, in steps of 4). Where the Model's duty floor is known (J and L: 80; a lower
-   duty runs as 80: the J measured above, the L from the owners' Leisha User Sheet) the 10 values start at the floor
-   instead (around 96: 80..116). Each value is held 100 s to settle and 120 s to
-   measure, about 37 minutes in all, and then your own duty is set back.
+   (topics SET15 and TOP65), and *Pump flow* (TOP1) is already used. *Pump flow rate mode* (J series: the select
+   SET42, its state TOP106) is found too: it must be *Maximum flow*, because in *DeltaT* the unit runs the pump
+   itself and the max pump duty only caps it (#72: with the compressor off the pump stayed at 1550 rpm at every
+   duty). In *DeltaT* the panel offers **Switch the pump to maximum duty mode** (Settings → Advanced → Pump): one
+   press, after a confirmation, sends SET42 once and writes it to the write log. The pump then always runs at the
+   max pump duty, also when HeishaOpt is off or paused; set it back on the heat pump or with HeishaMon's
+   *SetPumpFlowrateMode*.
+2. **Press *Calibrate the pump*** (the panel's Settings → Advanced → Pump; mode `on`; the panel asks first). It
+   starts at once: the steering holds the compressor off, whatever the plan, and the calibration begins as soon as
+   it has stopped (at most 4 minutes; else it is not started, for example during a defrost or hot water). It then
+   steps the max pump duty through 10 values around your own (from 20 below to 16 above, in steps of 4). Where the
+   Model's duty floor is known (J and L: 80; a lower duty runs as 80: the J measured above, the L from the owners'
+   Leisha User Sheet) the 10 values start at the floor instead (around 96: 80..116). Each value is held 24 s to
+   settle and 42 s to measure, 11 minutes, so all of it takes about 15 minutes; then your own duty is set back and
+   the plan steers again. A chip at the top of the panel shows the progress and the minutes left.
+   - A minute per value is too short for an electricity meter to show the pump's few watts. The power curve (watts
+     per speed, the pump's own) therefore stays the one an earlier calibration measured; without one the pump's
+     electricity comes from the history fit (hours with the pump running alone, *What it learned*).
    - The calibration stops and sets your duty back when the compressor starts, hot water or a defrost begins, a
-     pump reading goes missing, or the mode leaves `on`.
+     pump reading goes missing, the mode leaves `on`, or the speed does not change over the first 4 values (the
+     pump does not follow the duty: then check the pump flow rate mode above).
    - Your duty is stored first, so a restart of Home Assistant in between sets it back too.
    - The result is in `sensor.wpo_pump`: the fitted curve (also as `curve_line`, flow and power pairs), the measured
      points (`points`: duty, speed, flow, power) and the calibration status. The panel draws it on *What it learned* →
@@ -94,7 +103,7 @@ pump curve was measured with the compressor off; the pipes and water are the sam
    and steering of the pump pauses for 2 hours, like the other steered items.
 
 4. **Shadow mode** shows what would be sent in the steering log without sending anything. The calibration only
-   runs in mode `on`, because it does send commands.
+   runs in mode `on`, because it does send commands (each duty is in the write log).
 
 **Measured by hand, into HeishaOpt:** the service `wp_optimizer.set_pump_curve` takes your points
 (`points: [[duty, rpm, l/min, W or null], ...]`, at least 4, compressor off) and fits and stores the curve as a

@@ -80,7 +80,7 @@ Reading and steering the heat pump through HeishaMon: the live tick, the steerin
 - `heatpump/model_bytes.py`: HeishaMon's model bytes (TOP92) straight from MQTT, for a Model the HeishaMon integration does not know yet.
 - `heatpump/power_limit.py`: Load balancing: a live cap on the heat pump's electricity (*Power limit now*, W; 0: none), e.g.
 - `heatpump/power_limit_schedule.py`: Power limit schedules: Home Assistant `schedule` helpers, each with a kW limit, that lower the power limit while they are on (e.g.
-- `heatpump/pump_live.py`: The circulation pump, live: the calibration (button "Calibrate the pump") and the duty wanted per plan step (switch "Steer the pump duty").
+- `heatpump/pump_live.py`: The circulation pump, live: the calibration (button "Calibrate the pump": it holds the compressor off, `cal_hold`, about 15 minutes), HeishaMon's pump flow rate mode (TOP106 / SET42, button "Switch the pump to maximum duty mode") and the duty wanted per plan step (switch "Steer the pump duty").
 - `heatpump/rules_delivery.py`: HeishaOpt's rules on HeishaMon: delivery and a read-only conflict check (refactor step 8).
 - `heatpump/steering.py`: The water-target steering's own state (architecture #1): the frequency estimate and the identified frequency controller, the heat pump's check clock, the moves and pulses, the decision in progress, the outlet window and the target sent.
 - `heatpump/tank_control.py`: Steering the planned Tank runs (ADR-0012 stage 4, the switch *Plan hot water*).

@@ -151,9 +151,10 @@ heating from 20:00 to 05:00: turn it off, or planned runs at night will not star
   heat pump off (HeishaMon SET1) in a planned off step once the compressor has stopped, and on again 3 minutes before
   the next heating step. It only switches on what it switched off itself, and never stops a heat pump with a
   hot-water tank. That saves the pump's 10–22 W and the heat the circulating water loses outside.
-- **Pump duty:** press *Calibrate the pump* once (Settings → Advanced → Pump; mode `on`): during the next long off
-  block HeishaOpt measures what HeishaMon's *Max pump duty* does on your heat pump (about 37 minutes) and sets your duty
-  back. Then *Steer the pump duty* can be switched on. See [Pump duty](pump-duty.md).
+- **Pump duty:** press *Calibrate the pump* once (Settings → Advanced → Pump; mode `on`): HeishaOpt turns the
+  compressor off and measures what HeishaMon's *Max pump duty* does on your heat pump (about 15 minutes; a chip at the
+  top shows the progress), then sets your duty back. On a J, HeishaMon's pump flow rate mode must be *Maximum flow*;
+  in *DeltaT* the panel offers to switch it. Then *Steer the pump duty* can be switched on. See [Pump duty](pump-duty.md).
 - **Flow sensor zero:** HeishaMon's flow sensor can drift and read flow with the pump off, which makes flow and heat
   read high. HeishaOpt measures the zero at every pump stop (pump and compressor off, and the flow itself below
   3 l/min) and corrects the flow. An offset above 0.4 l/min is reported (check the sensor's plug and the filter); a

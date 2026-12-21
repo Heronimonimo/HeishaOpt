@@ -1,4 +1,4 @@
-"""Buttons: fit now, apply fit, replan now, calibrate the pump, report model accuracy, resume steering."""
+"""Buttons: fit now, apply fit, replan now, calibrate the pump, the pump's max duty mode, report model accuracy, resume steering."""
 from __future__ import annotations
 
 from homeassistant.components.button import ButtonEntity
@@ -13,7 +13,8 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
         WpoButton(c, "fit_now", "Fit now", "mdi:chart-line", _fit),
         WpoButton(c, "apply_fit", "Apply fitted parameters", "mdi:check-all", _apply),
         WpoButton(c, "replan_now", "Replan now", "mdi:refresh", _replan),
-        WpoButton(c, "calibrate_pump", "Calibrate the pump (at the next off block, mode on)", "mdi:pump", _calibrate),
+        WpoButton(c, "calibrate_pump", "Calibrate the pump (turns the compressor off for about 15 minutes; mode on)", "mdi:pump", _calibrate),
+        WpoButton(c, "pump_max_duty_mode", "Switch the pump to max duty mode (HeishaMon SET42)", "mdi:pump", _pump_mode),
         WpoButton(c, "report_model_accuracy", "Report model accuracy", "mdi:clipboard-check-outline", _report),
         WpoButton(c, "resume_steering", "Resume steering", "mdi:play-circle-outline", _resume),
     ])
@@ -50,6 +51,14 @@ async def _calibrate(c) -> None:
     c.pump.request_pump_calibration()
     if not c.pump.pump_cal_asked:                           # refused (sources missing): say why
         raise HomeAssistantError(f"Pump calibration not started: {c.pump.pump_cal_msg}")
+
+
+async def _pump_mode(c) -> None:
+    """Switch HeishaMon's pump flow rate mode from ΔT to maximum duty (SET42), once, at the owner's press (#72)."""
+    try:
+        await c.pump.async_pump_max_duty_mode()
+    except ValueError as err:
+        raise HomeAssistantError(f"Pump mode not switched: {err}") from err
 
 
 async def _report(c) -> None:

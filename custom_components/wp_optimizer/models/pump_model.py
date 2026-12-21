@@ -9,9 +9,11 @@ and the electricity follows the speed cubed (the affinity laws), plus a few watt
     flow  = c·rpm + f0                       (l/min)
     pump  = p0 + p3·(rpm / 2000)³            (W)
 
-The calibration measures these on each heat pump during a planned off block (the compressor off, so the
-electricity meter shows the pump alone): a series of duties around the user's own, a few minutes each, then the
-user's duty again.
+The calibration measures the speed and the flow on each heat pump with the compressor off (it holds the compressor
+off itself, about 15 minutes): a series of duties around the user's own, about a minute each, then the user's duty
+again. A minute is too short for an S0 meter to show the pump's watts, so the power curve (watts per speed: the
+pump's own) stays the earlier calibration's, else the pump's electricity comes from the history fit
+(models/aux_loads.PassivePump; 21 Dec 2026, #72).
 
 The cost of a lower flow is a warmer outlet: for the same heat q the radiators need the same mean water
 temperature, so the outlet rises by half the extra ΔT (ΔT = q / (flow·c_water)), and the compressor uses
@@ -35,9 +37,11 @@ CAL_BELOW = _P["cal_below"]            # from this far below the user's duty ...
 CAL_ABOVE = _P["cal_above"]            # ... to this far above it
 CAL_WIDE_ABOVE = _P["cal_wide_above"]  # in test mode: to this far above it, in steps twice as large
 CAL_GAP_S = _P["cal_gap_s"]            # a missing reading for longer than this stops the calibration
-CAL_SETTLE_S = _P["cal_settle_s"]      # per duty: wait this long (the pump ramps; an S0 meter lags 1-2 min) ...
+CAL_SETTLE_S = _P["cal_settle_s"]      # per duty: wait this long (the pump ramps in seconds) ...
 CAL_MEASURE_S = _P["cal_measure_s"]    # ... then average this long
-CAL_MARGIN_S = _P["cal_margin_s"]      # the plan must stay off this much longer than the calibration takes
+CAL_STOP_WAIT_S = _P["cal_stop_wait_s"]  # the compressor must have stopped within this after the press
+CAL_STUCK_POINTS = _P["cal_stuck_points"]  # the speed flat over this many duties: the pump does not follow the duty
+STUCK_WHY = "the pump does not follow the max pump duty while the compressor is off"
 FLOOR_RPM = _P["floor_rpm"]            # rpm: points within this of the lowest speed are at the floor
 POWER_MIN_SPAN_W = _P["power_min_span_w"]  # the power curve is used when the pump's watts span at least this ...
 POWER_MAX_RMS_W = _P["power_max_rms_w"]    # ... and the cubic fits within this (else: a fixed ΔT instead)
@@ -149,6 +153,13 @@ class PumpCurve:
                 if max(y) - min(y) >= POWER_MIN_SPAN_W and rms <= POWER_MAX_RMS_W:
                     cur.p0, cur.p3 = p0, p3
         return cur
+
+    def keep_power(self, old: "PumpCurve | None") -> "PumpCurve":
+        """A calibration without watts (short holds) keeps the earlier curve's power curve: watts per speed belong to
+        the pump (the affinity law), the speed and the flow per duty are measured again."""
+        if self.p0 is None and old is not None and old.p0 is not None:
+            self.p0, self.p3, self.rms_w, self.aux_w = old.p0, old.p3, old.rms_w, old.aux_w
+        return self
 
     def to_dict(self) -> dict:
         return {k: getattr(self, k) for k in ("floor_duty", "floor_rpm", "rpm_a", "rpm_b", "flow_c", "flow_f0", "duty_max",
@@ -326,12 +337,20 @@ class Calibration:
             self.acc, self.tacc, self.since = [], [], now
             if self.k >= len(self.grid):
                 self.done = True
+            elif self.stuck():
+                self.abort(STUCK_WHY)
         return self.duty_now()
+
+    def stuck(self) -> bool:
+        """The speed has not moved more than FLOOR_RPM over the first CAL_STUCK_POINTS duties (#72: the pump ran its
+        own 1550 rpm at duty 118-130 with the compressor off): it does not follow the duty."""
+        r = [p[1] for p in self.points]
+        return len(r) >= CAL_STUCK_POINTS and max(r) - min(r) <= FLOOR_RPM
 
     def abort(self, why: str) -> None:
         self.done, self.why = True, why
 
     def progress(self, now: float) -> dict:
-        return {"duty": self.duty_now(), "point": min(self.k + 1, len(self.grid)), "of": len(self.grid),
+        return {"phase": "measuring", "duty": self.duty_now(), "point": min(self.k + 1, len(self.grid)), "of": len(self.grid),
                 "minutes_left": rnd(max(0.0, self.duration_s(len(self.grid) - self.k) - (now - self.since)) / 60, "duration"),
                 "aborted": self.why}
