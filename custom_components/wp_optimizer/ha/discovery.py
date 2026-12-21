@@ -202,7 +202,12 @@ def device_entries(hass, device_id: str | None) -> set[str]:
         dev = dr.async_get(hass).async_get(device_id)
     except Exception:  # noqa: BLE001 - no device registry (tests)
         return set()
-    return set(getattr(dev, "config_entries", None) or ()) if dev else set()
+    if not dev:
+        return set()
+    one = getattr(dev, "config_entry_id", None)      # HA 2026.12+: a device belongs to one entry; reading config_entries
+    if one:                                          # is deprecated there and stops working in 2027.10 (#55)
+        return {one}
+    return set(getattr(dev, "config_entries", None) or ())   # older HA
 
 
 def resolve(hass, options: dict) -> tuple[dict[str, str], dict[str, str]]:
