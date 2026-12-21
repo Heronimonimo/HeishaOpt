@@ -3,7 +3,9 @@ build, the manifest, check_model and the unit pages.
 
 Where the limits live:
   Verified limits   the Model file (hw/hardware/models/<code>.yaml): frequency_limits rows on the Series grid and
-                    frequency_max_steps, every row with `verified: <date>` (hardware_config.validate refuses one without)
+                    frequency_max_steps, every row and step with `verified: <date>` (hardware_config.validate refuses
+                    one without). With steps, the maximum lives only there: the rows hold the minimum (owner, 21 Dec
+                    2026; a row max_hz next to steps is refused) and each row's max_hz is its step's, with its origin
   Proposals         the Series' Frequency log (hw/hardware/frequency_log/<SERIES>.yaml, `proposals`): per Model at most
                     one Proposal with its date, the same rows and steps with their sources and confidences
   Fitted maxima     the Fit round (rounds/<ROUND>/round.yaml fitted_max: per Model the cold / mid / warm band,
@@ -15,7 +17,8 @@ Which value a Unit uses, per grid point of the Series (decision 11):
             (known_cold_steps: the split J's step below -10 C), as the fit does
   minimum   verified; else the Proposal; else fitted (no round fits a minimum yet)
   min_stable_hz as the minimum
-The steps (frequency_max_steps) follow the same rule per step (a step's band: its up_to_c, the warmest step 'w').
+The steps (frequency_max_steps) follow the same rule per step (a step's band: its up_to_c, the warmest step 'w');
+where the Model file or the Proposal has steps, each grid point's maximum is the step that covers it (step_at).
 A Model without steps of its own takes Panasonic's step pattern (pattern_steps, owner 18 Dec 2026): the maximum
 steps at a reading of -4 and +4 C (as every J, L and K with known steps), at -11 C when the grid is higher at -15 C
 than at -7 C, at +9 C (the L) when lower at +12 C than at +7 C, each step the value of the grid point it covers;
@@ -92,6 +95,12 @@ def proposal(code: str, hardware: str = HARDWARE, series: str | None = None) -> 
                  if isinstance(p, dict) and p.get('model') == code), None)
 
 
+def step_at(steps, t):
+    """The step covering an outdoor reading t (a reading up to and including up_to_c takes its max_hz; the last step,
+    up_to_c None, everything warmer); None without steps."""
+    return next((s for s in steps or [] if s.get('up_to_c') is None or t <= s['up_to_c']), None)
+
+
 def _by_point(rows) -> dict:
     return {r.get('outdoor_c'): r for r in rows or [] if isinstance(r, dict)}
 
@@ -113,6 +122,13 @@ def inputs(code: str, hardware: str = HARDWARE) -> dict:
         r.update({k: x for k, x in v.items() if x is not None})
         rows.append(r)
     steps = mf.get('frequency_max_steps') or pr.get('frequency_max_steps') or None
+    if steps:                                          # the maximum lives in the steps: each row's is its step's
+        for r in rows:
+            st = step_at(steps, r.get('outdoor_c'))
+            r['max_hz'] = st.get('max_hz') if st else None
+            r.pop('max_hz_confidence', None)
+            if st and st.get('max_hz') is not None and st.get('confidence'):
+                r['max_hz_confidence'] = st['confidence']
     return {'frequency_limits': rows, 'frequency_max_steps': [dict(s) for s in steps] if steps else None}
 
 
@@ -185,12 +201,34 @@ def resolve(code: str, round_name: str | None = None, hardware: str = HARDWARE, 
     def under_known(t) -> bool:
         return any(t is not None and t <= th for th, _hz in cold or ())
 
+    steps = None
+    vsteps, psteps = mf.get('frequency_max_steps'), pr.get('frequency_max_steps')
+    if vsteps:
+        steps = [{'up_to_c': s.get('up_to_c'), 'max_hz': s.get('max_hz'), 'confidence': s.get('confidence'),
+                  'origin': _origin(VERIFIED, s) if s.get('max_hz') is not None else None} for s in vsteps]
+    elif psteps:
+        steps = []
+        for s in psteps:
+            t = s.get('up_to_c')
+            if fit and not (t is not None and under_known(t)):
+                steps.append({'up_to_c': t, 'max_hz': fit[step_band(t)], 'confidence': 'low',
+                              'origin': _origin(FITTED, round_name=rname)})
+            else:
+                steps.append({'up_to_c': t, 'max_hz': s.get('max_hz'), 'confidence': s.get('confidence'),
+                              'origin': _origin(PROPOSAL, s, pr, series) if s.get('max_hz') is not None else None})
     rows = []
     for t in sorted(set(grid) | set(ver) | set(pro)):
         v, p = ver.get(t), pro.get(t)
         out, origin, srcs = {'outdoor_c': t}, {}, {}
         for k in VALUES:
             val, kind, src = None, None, None
+            if k == 'max_hz' and steps:                # the maximum lives in the steps (verified or the Proposal's)
+                st = step_at(steps, t)
+                out[k] = st.get('max_hz') if st else None
+                origin[k] = dict(st['origin']) if st and out[k] is not None and st.get('origin') else None
+                if out[k] is not None:
+                    srcs[k] = {'confidence': st.get('confidence') or 'low'}
+                continue
             if v is not None and v.get(k) is not None:
                 val, kind, src = v[k], VERIFIED, v
             elif k == 'max_hz' and fit and not under_known(t):
@@ -214,21 +252,6 @@ def resolve(code: str, round_name: str | None = None, hardware: str = HARDWARE, 
         out['origin'] = origin
         rows.append(out)
 
-    steps = None
-    vsteps, psteps = mf.get('frequency_max_steps'), pr.get('frequency_max_steps')
-    if vsteps:
-        steps = [{'up_to_c': s.get('up_to_c'), 'max_hz': s.get('max_hz'), 'confidence': s.get('confidence'),
-                  'origin': _origin(VERIFIED, s) if s.get('max_hz') is not None else None} for s in vsteps]
-    elif psteps:
-        steps = []
-        for s in psteps:
-            t = s.get('up_to_c')
-            if fit and not (t is not None and under_known(t)):
-                steps.append({'up_to_c': t, 'max_hz': fit[step_band(t)], 'confidence': 'low',
-                              'origin': _origin(FITTED, round_name=rname)})
-            else:
-                steps.append({'up_to_c': t, 'max_hz': s.get('max_hz'), 'confidence': s.get('confidence'),
-                              'origin': _origin(PROPOSAL, s, pr, series) if s.get('max_hz') is not None else None})
     if not steps:
         steps = pattern_steps(rows, grid)
     for s in steps or []:

@@ -17,83 +17,63 @@ proposals:
     frequency_limits:
       - outdoor_c: -20
         min_hz: 35.0
-        max_hz: 69.0
         min_stable_hz: null
-        source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); the 1-phase E5 taken as the E8 (no E5 report); maximum: frequency_max_steps"
+        source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); the 1-phase E5 taken as the E8 (no E5 report)"
         min_hz_confidence: "medium"
-        max_hz_confidence: "low"
         note: "the 34-35 Hz floor follows the unit's own outdoor sensor: an installer offset on that sensor (up to +2 K) or a resistor moves the step"
       - outdoor_c: -15
         min_hz: 35.0
-        max_hz: 69.0
         min_stable_hz: null
-        source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); the 1-phase E5 taken as the E8 (no E5 report); maximum: frequency_max_steps"
+        source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); the 1-phase E5 taken as the E8 (no E5 report)"
         min_hz_confidence: "medium"
-        max_hz_confidence: "low"
         note: "the 34-35 Hz floor follows the unit's own outdoor sensor: an installer offset on that sensor (up to +2 K) or a resistor moves the step"
       - outdoor_c: -10
         min_hz: 35.0
-        max_hz: 60.0
         min_stable_hz: null
-        source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); the 1-phase E5 taken as the E8 (no E5 report); maximum: frequency_max_steps"
+        source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); the 1-phase E5 taken as the E8 (no E5 report)"
         min_hz_confidence: "medium"
-        max_hz_confidence: "low"
         note: "the 34-35 Hz floor follows the unit's own outdoor sensor: an installer offset on that sensor (up to +2 K) or a resistor moves the step"
       - outdoor_c: -7
         min_hz: 35.0
-        max_hz: 60.0
         min_stable_hz: null
-        source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); the 1-phase E5 taken as the E8 (no E5 report); maximum: frequency_max_steps"
+        source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); the 1-phase E5 taken as the E8 (no E5 report)"
         min_hz_confidence: "medium"
-        max_hz_confidence: "low"
         note: "the 34-35 Hz floor follows the unit's own outdoor sensor: an installer offset on that sensor (up to +2 K) or a resistor moves the step"
       - outdoor_c: -2
         min_hz: 35.0
-        max_hz: 49.0
         min_stable_hz: null
-        source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); the 1-phase E5 taken as the E8 (no E5 report); maximum: frequency_max_steps"
+        source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); the 1-phase E5 taken as the E8 (no E5 report)"
         min_hz_confidence: "medium"
-        max_hz_confidence: "low"
         note: "the 34-35 Hz floor follows the unit's own outdoor sensor: an installer offset on that sensor (up to +2 K) or a resistor moves the step"
       - outdoor_c: 2
         min_hz: 35.0
-        max_hz: 49.0
         min_stable_hz: null
-        source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); the 1-phase E5 taken as the E8 (no E5 report); maximum: frequency_max_steps"
+        source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); the 1-phase E5 taken as the E8 (no E5 report)"
         min_hz_confidence: "medium"
-        max_hz_confidence: "low"
         note: "the 34-35 Hz floor follows the unit's own outdoor sensor: an installer offset on that sensor (up to +2 K) or a resistor moves the step"
       - outdoor_c: 7
         min_hz: 19.0
-        max_hz: 36.0
         min_stable_hz: null
-        source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); the 1-phase E5 taken as the E8 (no E5 report); maximum: frequency_max_steps"
+        source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); the 1-phase E5 taken as the E8 (no E5 report)"
         min_hz_confidence: "medium"
-        max_hz_confidence: "low"
         note: "the 34-35 Hz floor follows the unit's own outdoor sensor: an installer offset on that sensor (up to +2 K) or a resistor moves the step"
       - outdoor_c: 12
         min_hz: 19.0
-        max_hz: 36.0
         min_stable_hz: null
-        source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); the 1-phase E5 taken as the E8 (no E5 report); maximum: frequency_max_steps"
+        source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); the 1-phase E5 taken as the E8 (no E5 report)"
         min_hz_confidence: "medium"
-        max_hz_confidence: "low"
         note: "the 34-35 Hz floor follows the unit's own outdoor sensor: an installer offset on that sensor (up to +2 K) or a resistor moves the step"
       - outdoor_c: 15
         min_hz: 19.0
-        max_hz: 36.0
         min_stable_hz: null
-        source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); the 1-phase E5 taken as the E8 (no E5 report); maximum: frequency_max_steps"
+        source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); the 1-phase E5 taken as the E8 (no E5 report)"
         min_hz_confidence: "medium"
-        max_hz_confidence: "low"
         note: "the 34-35 Hz floor follows the unit's own outdoor sensor: an installer offset on that sensor (up to +2 K) or a resistor moves the step"
       - outdoor_c: 20
         min_hz: 19.0
-        max_hz: 36.0
         min_stable_hz: null
-        source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); the 1-phase E5 taken as the E8 (no E5 report); maximum: frequency_max_steps"
+        source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); the 1-phase E5 taken as the E8 (no E5 report)"
         min_hz_confidence: "medium"
-        max_hz_confidence: "low"
         note: "the 34-35 Hz floor follows the unit's own outdoor sensor: an installer offset on that sensor (up to +2 K) or a resistor moves the step"
     frequency_max_steps:
       - up_to_c: -11
@@ -118,83 +98,63 @@ proposals:
     frequency_limits:
       - outdoor_c: -20
         min_hz: 35.0
-        max_hz: 69.0
         min_stable_hz: null
-        source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); maximum: frequency_max_steps"
+        source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading)"
         min_hz_confidence: "high"
-        max_hz_confidence: "low"
         note: "the 34-35 Hz floor follows the unit's own outdoor sensor: an installer offset on that sensor (up to +2 K) or a resistor moves the step"
       - outdoor_c: -15
         min_hz: 35.0
-        max_hz: 69.0
         min_stable_hz: null
-        source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); maximum: frequency_max_steps"
+        source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading)"
         min_hz_confidence: "high"
-        max_hz_confidence: "low"
         note: "the 34-35 Hz floor follows the unit's own outdoor sensor: an installer offset on that sensor (up to +2 K) or a resistor moves the step"
       - outdoor_c: -10
         min_hz: 35.0
-        max_hz: 60.0
         min_stable_hz: null
-        source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); maximum: frequency_max_steps"
+        source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading)"
         min_hz_confidence: "high"
-        max_hz_confidence: "low"
         note: "the 34-35 Hz floor follows the unit's own outdoor sensor: an installer offset on that sensor (up to +2 K) or a resistor moves the step"
       - outdoor_c: -7
         min_hz: 35.0
-        max_hz: 60.0
         min_stable_hz: null
-        source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); maximum: frequency_max_steps"
+        source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading)"
         min_hz_confidence: "high"
-        max_hz_confidence: "low"
         note: "the 34-35 Hz floor follows the unit's own outdoor sensor: an installer offset on that sensor (up to +2 K) or a resistor moves the step"
       - outdoor_c: -2
         min_hz: 35.0
-        max_hz: 49.0
         min_stable_hz: null
-        source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); maximum: frequency_max_steps"
+        source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading)"
         min_hz_confidence: "high"
-        max_hz_confidence: "low"
         note: "the 34-35 Hz floor follows the unit's own outdoor sensor: an installer offset on that sensor (up to +2 K) or a resistor moves the step"
       - outdoor_c: 2
         min_hz: 35.0
-        max_hz: 49.0
         min_stable_hz: null
-        source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); maximum: frequency_max_steps"
+        source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading)"
         min_hz_confidence: "high"
-        max_hz_confidence: "low"
         note: "the 34-35 Hz floor follows the unit's own outdoor sensor: an installer offset on that sensor (up to +2 K) or a resistor moves the step"
       - outdoor_c: 7
         min_hz: 19.0
-        max_hz: 36.0
         min_stable_hz: null
-        source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); maximum: frequency_max_steps"
+        source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading)"
         min_hz_confidence: "high"
-        max_hz_confidence: "low"
         note: "the 34-35 Hz floor follows the unit's own outdoor sensor: an installer offset on that sensor (up to +2 K) or a resistor moves the step"
       - outdoor_c: 12
         min_hz: 19.0
-        max_hz: 36.0
         min_stable_hz: null
-        source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); maximum: frequency_max_steps"
+        source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading)"
         min_hz_confidence: "high"
-        max_hz_confidence: "low"
         note: "the 34-35 Hz floor follows the unit's own outdoor sensor: an installer offset on that sensor (up to +2 K) or a resistor moves the step"
       - outdoor_c: 15
         min_hz: 19.0
-        max_hz: 36.0
         min_stable_hz: null
-        source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); maximum: frequency_max_steps"
+        source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading)"
         min_hz_confidence: "high"
-        max_hz_confidence: "low"
         note: "the 34-35 Hz floor follows the unit's own outdoor sensor: an installer offset on that sensor (up to +2 K) or a resistor moves the step"
       - outdoor_c: 20
         min_hz: 19.0
-        max_hz: 36.0
         min_stable_hz: null
-        source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading); maximum: frequency_max_steps"
+        source: "minimum: owner reports, 6+ independent on 9 and 12 kW (photovoltaikforum.com threads 254523, 164577 p.316, 189605 #32.672-674 and #33.167; akkudoktor.net 35024 #51; github.com/heishamon/HeishaMon issue 465): 19 Hz above about +4 C, 34-35 Hz at and below about +4 C (the unit's own outdoor reading)"
         min_hz_confidence: "high"
-        max_hz_confidence: "low"
         note: "the 34-35 Hz floor follows the unit's own outdoor sensor: an installer offset on that sensor (up to +2 K) or a resistor moves the step"
     frequency_max_steps:
       - up_to_c: -11

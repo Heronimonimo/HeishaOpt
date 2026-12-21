@@ -138,7 +138,8 @@ def check_proposals(series: str, proposals, codes: list) -> list[str]:
         if not p.get('date'):
             errors.append(f'{at}: a date')
         mono = HC.max_monotonic(HC.value(s.get('refrigerant')))
-        HC.check_frequency_limits(p.get('frequency_limits'), s.get('frequency_grid_outdoor_c') or [], at, errors, mono)
+        HC.check_frequency_limits(p.get('frequency_limits'), s.get('frequency_grid_outdoor_c') or [], at, errors, mono,
+                                  bool(p.get('frequency_max_steps')))
         HC.check_max_steps(p.get('frequency_max_steps'), p.get('frequency_limits'), at, errors, mono)
     return errors
 

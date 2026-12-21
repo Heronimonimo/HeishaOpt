@@ -119,10 +119,11 @@ def all_series(doc: dict | None = None) -> list[str]:
 
 
 def verified_max(code: str) -> bool:
-    """Whether the Model file's maximum is verified at every point of the Series grid (each frequency_limits row has a
-    max_hz). A maximum verified in part (the K 5 kW, 18 Dec 2026) keeps its fitted maximum: limits.resolve uses the
+    """Whether the Model file's maximum is verified at every point of the Series grid (every frequency_max_steps step has
+    a max_hz; without steps, every frequency_limits row). A maximum verified in part (the K 5 kW, 18 Dec 2026) keeps its fitted maximum: limits.resolve uses the
     verified value where there is one, the fitted one elsewhere."""
-    rows = ((core.load_module('hardware_config').load_models().get(code)) or {}).get('frequency_limits') or []
+    mf = (core.load_module('hardware_config').load_models().get(code)) or {}
+    rows = mf.get('frequency_max_steps') or mf.get('frequency_limits') or []
     return bool(rows) and all(r.get('max_hz') is not None for r in rows)
 
 

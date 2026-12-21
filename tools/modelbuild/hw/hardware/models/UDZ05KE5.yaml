@@ -23,87 +23,67 @@ keymark_certificates:
 frequency_limits:
   # The K 5 kW made Steerable on 18 Dec 2026 (owner decision): the minimum and the -2/+2 °C maximum measured
   # (#21, Frequency log K FR4), the rest at Panasonic's step points (-11, -4, +4 °C as on the J and L), each row
-  # says what it rests on; frequency_max_steps below is the step function the grid follows from.
+  # says what it rests on; the maximum lives in frequency_max_steps below (each row's: its step's).
   - outdoor_c: -20
     min_hz: 19.5
-    max_hz: 69.5
     min_stable_hz: null
     verified: "2026-12-18"
-    source: "min: 19.5 Hz as measured from +2 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/21 (Frequency log K, round FR4: one owner's WH-ADC0309K3E5 + WH-UDZ05KE5, 3703 running hours, hourly means per 1 °C)); taken as the same below: Panasonic keeps the minimum the same over the range (J, L, 5H); the higher lowest means in the cold (26-41 Hz at -4..-1 °C) are the house's demand, not a limit; owner decision 18 Dec 2026; max: the step up to -11 °C, at Panasonic's step points (J, L: -11, -4, +4 °C); 69.5 Hz from the fit (70 Hz, round R1) and the earlier proposal; not measured this cold yet; owner decision 18 Dec 2026, a report after a cold spell replaces it"
+    source: "min: 19.5 Hz as measured from +2 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/21 (Frequency log K, round FR4: one owner's WH-ADC0309K3E5 + WH-UDZ05KE5, 3703 running hours, hourly means per 1 °C)); taken as the same below: Panasonic keeps the minimum the same over the range (J, L, 5H); the higher lowest means in the cold (26-41 Hz at -4..-1 °C) are the house's demand, not a limit; owner decision 18 Dec 2026"
     min_hz_confidence: "medium"
-    max_hz_confidence: "low"
   - outdoor_c: -15
     min_hz: 19.5
-    max_hz: 69.5
     min_stable_hz: null
     verified: "2026-12-18"
-    source: "min: 19.5 Hz as measured from +2 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/21 (Frequency log K, round FR4: one owner's WH-ADC0309K3E5 + WH-UDZ05KE5, 3703 running hours, hourly means per 1 °C)); taken as the same below: Panasonic keeps the minimum the same over the range (J, L, 5H); the higher lowest means in the cold (26-41 Hz at -4..-1 °C) are the house's demand, not a limit; owner decision 18 Dec 2026; max: the step up to -11 °C, at Panasonic's step points (J, L: -11, -4, +4 °C); 69.5 Hz from the fit (70 Hz, round R1) and the earlier proposal; not measured this cold yet; owner decision 18 Dec 2026, a report after a cold spell replaces it"
+    source: "min: 19.5 Hz as measured from +2 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/21 (Frequency log K, round FR4: one owner's WH-ADC0309K3E5 + WH-UDZ05KE5, 3703 running hours, hourly means per 1 °C)); taken as the same below: Panasonic keeps the minimum the same over the range (J, L, 5H); the higher lowest means in the cold (26-41 Hz at -4..-1 °C) are the house's demand, not a limit; owner decision 18 Dec 2026"
     min_hz_confidence: "medium"
-    max_hz_confidence: "low"
   - outdoor_c: -10
     min_hz: 19.5
-    max_hz: 63.5
     min_stable_hz: null
     verified: "2026-12-18"
-    source: "min: 19.5 Hz as measured from +2 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/21 (Frequency log K, round FR4: one owner's WH-ADC0309K3E5 + WH-UDZ05KE5, 3703 running hours, hourly means per 1 °C)); taken as the same below: Panasonic keeps the minimum the same over the range (J, L, 5H); the higher lowest means in the cold (26-41 Hz at -4..-1 °C) are the house's demand, not a limit; owner decision 18 Dec 2026; max: the step up to -4 °C: 63.5 Hz measured at -4 °C (https://github.com/Heronimonimo/HeishaOpt/issues/21 (Frequency log K, round FR4: one owner's WH-ADC0309K3E5 + WH-UDZ05KE5, 3703 running hours, hourly means per 1 °C), 3 of 7 h near it; the only reading in this range, a lower bound), above the 53.5 Hz plateau from -3 °C, so the step is at Panasonic's -4 °C as on the J and L; owner decision 18 Dec 2026"
+    source: "min: 19.5 Hz as measured from +2 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/21 (Frequency log K, round FR4: one owner's WH-ADC0309K3E5 + WH-UDZ05KE5, 3703 running hours, hourly means per 1 °C)); taken as the same below: Panasonic keeps the minimum the same over the range (J, L, 5H); the higher lowest means in the cold (26-41 Hz at -4..-1 °C) are the house's demand, not a limit; owner decision 18 Dec 2026"
     min_hz_confidence: "medium"
-    max_hz_confidence: "low"
   - outdoor_c: -7
     min_hz: 19.5
-    max_hz: 63.5
     min_stable_hz: null
     verified: "2026-12-18"
-    source: "min: 19.5 Hz as measured from +2 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/21 (Frequency log K, round FR4: one owner's WH-ADC0309K3E5 + WH-UDZ05KE5, 3703 running hours, hourly means per 1 °C)); taken as the same below: Panasonic keeps the minimum the same over the range (J, L, 5H); the higher lowest means in the cold (26-41 Hz at -4..-1 °C) are the house's demand, not a limit; owner decision 18 Dec 2026; max: the step up to -4 °C: 63.5 Hz measured at -4 °C (https://github.com/Heronimonimo/HeishaOpt/issues/21 (Frequency log K, round FR4: one owner's WH-ADC0309K3E5 + WH-UDZ05KE5, 3703 running hours, hourly means per 1 °C), 3 of 7 h near it; the only reading in this range, a lower bound), above the 53.5 Hz plateau from -3 °C, so the step is at Panasonic's -4 °C as on the J and L; owner decision 18 Dec 2026"
+    source: "min: 19.5 Hz as measured from +2 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/21 (Frequency log K, round FR4: one owner's WH-ADC0309K3E5 + WH-UDZ05KE5, 3703 running hours, hourly means per 1 °C)); taken as the same below: Panasonic keeps the minimum the same over the range (J, L, 5H); the higher lowest means in the cold (26-41 Hz at -4..-1 °C) are the house's demand, not a limit; owner decision 18 Dec 2026"
     min_hz_confidence: "medium"
-    max_hz_confidence: "low"
   - outdoor_c: -2
     min_hz: 19.5
-    max_hz: 53.5
     min_stable_hz: null
     verified: "2026-12-18"
-    source: "min: 19.5 Hz as measured from +2 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/21 (Frequency log K, round FR4: one owner's WH-ADC0309K3E5 + WH-UDZ05KE5, 3703 running hours, hourly means per 1 °C)); taken as the same below: Panasonic keeps the minimum the same over the range (J, L, 5H); the higher lowest means in the cold (26-41 Hz at -4..-1 °C) are the house's demand, not a limit; owner decision 18 Dec 2026; max: the step up to +4 °C: the frequency stops at 53.5-53.6 Hz from -3 to +2 °C (https://github.com/Heronimonimo/HeishaOpt/issues/21 (Frequency log K, round FR4: one owner's WH-ADC0309K3E5 + WH-UDZ05KE5, 3703 running hours, hourly means per 1 °C); 19 h near it at -2 °C), as the fit (54 Hz); one hour of 55.5 Hz at +1 °C is the only reading above it"
+    source: "min: 19.5 Hz as measured from +2 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/21 (Frequency log K, round FR4: one owner's WH-ADC0309K3E5 + WH-UDZ05KE5, 3703 running hours, hourly means per 1 °C)); taken as the same below: Panasonic keeps the minimum the same over the range (J, L, 5H); the higher lowest means in the cold (26-41 Hz at -4..-1 °C) are the house's demand, not a limit; owner decision 18 Dec 2026"
     min_hz_confidence: "medium"
-    max_hz_confidence: "high"
   - outdoor_c: 2
     min_hz: 19.5
-    max_hz: 53.5
     min_stable_hz: null
     verified: "2026-12-18"
-    source: "min: https://github.com/Heronimonimo/HeishaOpt/issues/21 (Frequency log K, round FR4: one owner's WH-ADC0309K3E5 + WH-UDZ05KE5, 3703 running hours, hourly means per 1 °C): 19.5 Hz as measured from +2 °C up, hundreds of hours near it (19.4-19.6, the 19.5 step); the forum's 19-20 Hz (3 owners); max: the step up to +4 °C: the frequency stops at 53.5-53.6 Hz from -3 to +2 °C (https://github.com/Heronimonimo/HeishaOpt/issues/21 (Frequency log K, round FR4: one owner's WH-ADC0309K3E5 + WH-UDZ05KE5, 3703 running hours, hourly means per 1 °C); 19 h near it at -2 °C), as the fit (54 Hz); one hour of 55.5 Hz at +1 °C is the only reading above it"
+    source: "min: https://github.com/Heronimonimo/HeishaOpt/issues/21 (Frequency log K, round FR4: one owner's WH-ADC0309K3E5 + WH-UDZ05KE5, 3703 running hours, hourly means per 1 °C): 19.5 Hz as measured from +2 °C up, hundreds of hours near it (19.4-19.6, the 19.5 step); the forum's 19-20 Hz (3 owners)"
     min_hz_confidence: "high"
-    max_hz_confidence: "high"
   - outdoor_c: 7
     min_hz: 19.5
-    max_hz: 44.5
     min_stable_hz: null
     verified: "2026-12-18"
-    source: "min: https://github.com/Heronimonimo/HeishaOpt/issues/21 (Frequency log K, round FR4: one owner's WH-ADC0309K3E5 + WH-UDZ05KE5, 3703 running hours, hourly means per 1 °C): 19.5 Hz as measured from +2 °C up, hundreds of hours near it (19.4-19.6, the 19.5 step); the forum's 19-20 Hz (3 owners); max: the step above +4 °C: at least 44 Hz at +8 °C (holzmannk's HeishaMon snapshot, outlet 57.5 °C, Frequency log K), so with .5 steps at least 44.5; rvdgaag's lower maxima above +4 °C are the house's demand; the fit's 41.5 Hz is below the measured 44; owner decision 18 Dec 2026"
+    source: "min: https://github.com/Heronimonimo/HeishaOpt/issues/21 (Frequency log K, round FR4: one owner's WH-ADC0309K3E5 + WH-UDZ05KE5, 3703 running hours, hourly means per 1 °C): 19.5 Hz as measured from +2 °C up, hundreds of hours near it (19.4-19.6, the 19.5 step); the forum's 19-20 Hz (3 owners)"
     min_hz_confidence: "high"
-    max_hz_confidence: "low"
   - outdoor_c: 12
     min_hz: 19.5
-    max_hz: 44.5
     min_stable_hz: null
     verified: "2026-12-18"
-    source: "min: https://github.com/Heronimonimo/HeishaOpt/issues/21 (Frequency log K, round FR4: one owner's WH-ADC0309K3E5 + WH-UDZ05KE5, 3703 running hours, hourly means per 1 °C): 19.5 Hz as measured from +2 °C up, hundreds of hours near it (19.4-19.6, the 19.5 step); the forum's 19-20 Hz (3 owners); max: the step above +4 °C: at least 44 Hz at +8 °C (holzmannk's HeishaMon snapshot, outlet 57.5 °C, Frequency log K), so with .5 steps at least 44.5; rvdgaag's lower maxima above +4 °C are the house's demand; the fit's 41.5 Hz is below the measured 44; owner decision 18 Dec 2026"
+    source: "min: https://github.com/Heronimonimo/HeishaOpt/issues/21 (Frequency log K, round FR4: one owner's WH-ADC0309K3E5 + WH-UDZ05KE5, 3703 running hours, hourly means per 1 °C): 19.5 Hz as measured from +2 °C up, hundreds of hours near it (19.4-19.6, the 19.5 step); the forum's 19-20 Hz (3 owners)"
     min_hz_confidence: "high"
-    max_hz_confidence: "low"
   - outdoor_c: 15
     min_hz: 19.5
-    max_hz: 44.5
     min_stable_hz: null
     verified: "2026-12-18"
-    source: "min: https://github.com/Heronimonimo/HeishaOpt/issues/21 (Frequency log K, round FR4: one owner's WH-ADC0309K3E5 + WH-UDZ05KE5, 3703 running hours, hourly means per 1 °C): 19.5 Hz as measured from +2 °C up, hundreds of hours near it (19.4-19.6, the 19.5 step); the forum's 19-20 Hz (3 owners); max: the step above +4 °C: at least 44 Hz at +8 °C (holzmannk's HeishaMon snapshot, outlet 57.5 °C, Frequency log K), so with .5 steps at least 44.5; rvdgaag's lower maxima above +4 °C are the house's demand; the fit's 41.5 Hz is below the measured 44; owner decision 18 Dec 2026"
+    source: "min: https://github.com/Heronimonimo/HeishaOpt/issues/21 (Frequency log K, round FR4: one owner's WH-ADC0309K3E5 + WH-UDZ05KE5, 3703 running hours, hourly means per 1 °C): 19.5 Hz as measured from +2 °C up, hundreds of hours near it (19.4-19.6, the 19.5 step); the forum's 19-20 Hz (3 owners)"
     min_hz_confidence: "high"
-    max_hz_confidence: "low"
   - outdoor_c: 20
     min_hz: 19.5
-    max_hz: 44.5
     min_stable_hz: null
     verified: "2026-12-18"
-    source: "min: https://github.com/Heronimonimo/HeishaOpt/issues/21 (Frequency log K, round FR4: one owner's WH-ADC0309K3E5 + WH-UDZ05KE5, 3703 running hours, hourly means per 1 °C): 19.5 Hz as measured from +2 °C up, hundreds of hours near it (19.4-19.6, the 19.5 step); the forum's 19-20 Hz (3 owners); max: the step above +4 °C: at least 44 Hz at +8 °C (holzmannk's HeishaMon snapshot, outlet 57.5 °C, Frequency log K), so with .5 steps at least 44.5; rvdgaag's lower maxima above +4 °C are the house's demand; the fit's 41.5 Hz is below the measured 44; owner decision 18 Dec 2026"
+    source: "min: https://github.com/Heronimonimo/HeishaOpt/issues/21 (Frequency log K, round FR4: one owner's WH-ADC0309K3E5 + WH-UDZ05KE5, 3703 running hours, hourly means per 1 °C): 19.5 Hz as measured from +2 °C up, hundreds of hours near it (19.4-19.6, the 19.5 step); the forum's 19-20 Hz (3 owners)"
     min_hz_confidence: "high"
-    max_hz_confidence: "low"
 frequency_max_steps:
   # The maximum as a step function of the unit's own outdoor reading: a reading up to and including up_to_c takes
   # max_hz (flat between the steps); the grid rows above follow from it. Heating only.

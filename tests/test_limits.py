@@ -21,7 +21,19 @@ assert at(j5, 7)["min_hz"] == 19.5 and at(j5, 7)["origin"]["min_hz"] == V("2026-
 assert at(j5, 7)["min_stable_hz"] is None and at(j5, 7)["origin"]["min_stable_hz"] is None
 assert [s["max_hz"] for s in j5["max_steps"]] == [68.5, 58.5, 46.5, 33.5]
 assert all(s["origin"] == V("2026-12-16") for s in j5["max_steps"])
-assert at(j5, -2)["confidence"] == "high"                        # the source row's confidences as written
+assert at(j5, -2)["min_hz_confidence"] == "high" and at(j5, -2)["max_hz_confidence"] == "high"   # the row's and the step's
+# the maximum lives only in the steps (owner, 21 Dec 2026): each row's is its step's, with the step's origin and confidence
+h5 = LIM.resolve("MDC05H3E5")
+assert at(h5, -7)["max_hz"] == 94.0 and at(h5, -7)["max_hz_confidence"] == "low"        # the step up to -4 °C
+assert at(h5, -2)["max_hz"] == 84.5 and at(h5, 7)["max_hz"] == 63.5
+assert all(at(h5, t)["origin"]["max_hz"] == V("2026-12-18") for t in (-20, -2, 2, 7, 20))
+j9 = LIM.resolve("MDC09J3E5")
+assert at(j9, -2)["max_hz"] == 76.5 and at(j9, -2)["origin"]["max_hz"] == V("2026-12-20")   # the 76.5 Hz step (#53)
+assert at(j9, -2)["origin"]["min_hz"] == V("2026-12-16")                                   # the minimum's own date
+for code in ("MDC05H3E5", "UD07JE5", "MXC09J3E5"):     # what the fit reads: each row's maximum from the steps too
+    rows = LIM.inputs(code)["frequency_limits"]
+    steps = LIM.inputs(code)["frequency_max_steps"]
+    assert all(r["max_hz"] == LIM.step_at(steps, r["outdoor_c"])["max_hz"] for r in rows), code
 
 l7 = LIM.resolve("WDG07LE5")                                   # the L: verified 16 Dec 2026 too (owner)
 assert l7["steerable"] and LIM.state(l7, has_map=True) == LIM.STEERABLE
