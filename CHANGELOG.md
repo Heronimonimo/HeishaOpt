@@ -8,6 +8,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Changed
 
+- **Energy flows: the water loop as Panasonic pipes it.** The pump sits on the return before the condenser, and the Flow, Return and Pump flow values are on the shared pipe where HeishaMon measures them. Only after that does the three-way valve split the water to the house or to the tank. The tank has its own flow and return pipes: they flow, and the house pipes stand still, while the valve is on the tank. The tank sits in the house with a coil through it, and the three-way valve is an arrow pointing to the house or to the tank. The tank temperature is always shown next to the tank, and the tank fills pink while it is heated (it stayed empty before).
 - **J 9 kW: the maximum frequency from −3 to +4 °C is 76.5 Hz** (was 78.5 Hz): a frequency report ([#53](https://github.com/Heronimonimo/HeishaOpt/issues/53)) shows the unit holding 76.5 Hz at every outdoor reading from −4 to +3 °C, matching an older forum report of 77 Hz. The plan no longer counts on 2 Hz the unit does not give there; the steps colder (88.5 Hz from −4 °C, 98.5 Hz from −11 °C) and warmer are unchanged.
 
 ### Fixed
