@@ -838,7 +838,7 @@
     .ef-part.ef-tank rect { stroke-width: 1.5; } .ef-gauge .ef-zone { stroke: none; } .ef-gauge .ef-mark { fill: var(--primary-text-color); stroke: none; } .ef-gauge .ef-zl { stroke-width: 1.5; } .ef-gauge rect.model { fill: none; stroke: var(--secondary-text-color); stroke-dasharray: 4 3; } .ef-mid { stroke: var(--secondary-text-color); stroke-width: 1; }
     .ef-house { pointer-events: none; } .ef-gauge rect.model { pointer-events: all; }   /* the whole bar answers, not only its coloured zones */   /* the outline only: the arrows, pills and boxes under it keep their hover and click */
     .ef-house .roof { fill: none; stroke: var(--divider-color); stroke-width: 2; stroke-linejoin: round; } .ef-house .walls { fill: var(--secondary-background-color, rgba(127,127,127,.08)); fill-opacity: .35; stroke: var(--divider-color); stroke-width: 2; }
-    .ef-ref { fill: none; stroke-width: 3; opacity: .55; } .ef-chev { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; } .ef-pipe { fill: none; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; opacity: .35; }
+    .ef-ref { fill: none; stroke-width: 3; opacity: .55; } .ef-chev { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; } .ef-pipe { fill: none; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; opacity: .35; } .ef-tank .ef-coil { stroke-width: 3; opacity: .9; } .ef-tank .ef-flow { stroke-width: 2; stroke-dasharray: 0.1 7.9; }
     .ef-halo { fill: none; stroke: var(--card-background-color, #fff); stroke-width: 13; stroke-linejoin: round; }
     .ef-flow { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 0.1 11.9; animation: none; }
     .ef-anim .ef-flow { animation: ef-dash 1s linear infinite; } .ef-flow.ef-rf { stroke-width: 2.5; } .ef-anim .ef-flow.still { animation: none; }
@@ -2888,16 +2888,16 @@ function freqStatus(s) {
       const tankOn = (f) => !!f.tank || (num(f.dhw_kw) || 0) > 0.3, houseOn = (f) => !(dhwShown && tankOn(f));
       let shFlow, shRet, hFlow, hRet, tFlow, tRet, bxFlow, bxRet, bxLpm, pumpAt, vt, dhwAt, tLabAt, onLabAt;
       if (!nar) {
-        vt = [mx + 55, G.hy + 190]; const tee = [vt[0], G.uy + 300];
-        shFlow = [O(380, 190), vt]; hFlow = [vt, [G.ux - 20, vt[1]], [G.ux - 20, G.uy + 214], U(52, 214)];
-        hRet = [U(52, 300), tee]; shRet = [tee, [G.hx + 410, tee[1]], O(410, 270), O(380, 270)];
-        dhwAt = [vt[0] - 13, vt[1] + 62]; tFlow = [vt, [vt[0], dhwAt[1] - 34]]; tRet = [[vt[0], dhwAt[1] + 6], tee];
-        bxFlow = [G.hx + 460, G.hy + 126]; bxLpm = [G.hx + 422, G.hy + 208]; bxRet = [G.hx + 430, G.uy + 310]; pumpAt = O(410, 285);
-        tLabAt = [dhwAt[0] + 13, dhwAt[1] + 20, 'middle']; onLabAt = [dhwAt[0] + 32, dhwAt[1] - 10];
+        vt = U(47, 214); const tee = U(47, 300);
+        shFlow = [O(380, 190), [G.ux - 20, G.hy + 190], [G.ux - 20, vt[1]], vt]; hFlow = [vt, U(76, 214)];
+        hRet = [U(76, 300), tee]; shRet = [tee, [G.hx + 410, tee[1]], O(410, 270), O(380, 270)];
+        dhwAt = [vt[0] - 13, vt[1] + 54]; tFlow = [vt, [vt[0], dhwAt[1] - 34]]; tRet = [[vt[0], dhwAt[1] + 6], tee];
+        bxFlow = [G.hx + 460, G.hy + 126]; bxLpm = [G.hx + 440, G.hy + 208]; bxRet = [G.hx + 430, G.uy + 310]; pumpAt = O(410, 285);
+        tLabAt = U(28, 192).concat('start'); onLabAt = U(28, 178);
       } else {
         vt = O(385, 370); const tee = O(385, 446);
-        shFlow = [O(380, 190), O(460, 190), O(460, 370), vt]; hFlow = [vt, O(64, 370), U(64, 206)];
-        hRet = [U(84, 206), O(84, 446), tee]; shRet = [tee, O(448, 446), O(448, 270), O(380, 270)];
+        shFlow = [O(380, 190), O(460, 190), O(460, 370), vt]; hFlow = [vt, O(82, 370), U(82, 206)];
+        hRet = [U(98, 206), O(98, 446), tee]; shRet = [tee, O(448, 446), O(448, 270), O(380, 270)];
         dhwAt = [vt[0] - 13, vt[1] + 48]; tFlow = [vt, [vt[0], dhwAt[1] - 34]]; tRet = [[vt[0], dhwAt[1] + 6], tee];
         bxFlow = O(0, 378); bxRet = O(112, 378); bxLpm = O(224, 378); pumpAt = O(448, 350);
         tLabAt = [dhwAt[0] + 32, dhwAt[1] - 4, 'start']; onLabAt = [dhwAt[0] + 32, dhwAt[1] - 18];
@@ -2920,8 +2920,13 @@ function freqStatus(s) {
       if (dhwShown) {
       // the three-way valve after the unit: the water goes to the house or to the tank (not both); the tank's pipes carry
       // the same water the unit measures (its outlet there, its return the unit's inlet)
-      const valve = sv('g', { class: 'ef-part' }, sv('polygon', { points: [[vt[0] - 9, vt[1] - 6], [vt[0] - 9, vt[1] + 6], [vt[0], vt[1]]].map((q) => q.join(',')).join(' ') }), sv('polygon', { points: [[vt[0] - 6, vt[1] + 15], [vt[0] + 6, vt[1] + 15], [vt[0], vt[1]]].map((q) => q.join(',')).join(' ') }), sv('polygon', { points: [[vt[0] + 9, vt[1] - 6], [vt[0] + 9, vt[1] + 6], [vt[0], vt[1]]].map((q) => q.join(',')).join(' ') }));
+      // drawn as a disc with an arrow that points where the water goes: along the house pipe, or down to the tank
+      const dirTo = (q) => Math.atan2(q[1] - vt[1], q[0] - vt[0]) * 180 / Math.PI, angH = dirTo(hFlow[1]), angT = dirTo(tFlow[1]);
+      const vArrow = sv('path', { d: 'M' + (vt[0] - 5) + ' ' + vt[1] + ' H' + (vt[0] + 3) + ' M' + (vt[0] + 7) + ' ' + vt[1] + ' l-6 -4.5 v9 Z', class: 'ef-varrow', 'stroke-width': 2, 'stroke-linejoin': 'round' });
+      const valve = sv('g', { class: 'ef-part ef-valve' }, sv('circle', { cx: vt[0], cy: vt[1], r: 10 }), vArrow);
       P.append(tipOn(valve, 'dhw', (f) => ({ v: tankOn(f) ? T('to the tank') : T('to the house'), src: T('The three-way valve sends the heated water to the house or to the hot-water tank.') })));
+      ups.push((f) => { const on = tankOn(f), col = on ? C.dhw : C.heat; vArrow.setAttribute('transform', 'rotate(' + (on ? angT : angH) + ' ' + vt.join(' ') + ')');
+        vArrow.setAttribute('stroke', col); vArrow.setAttribute('fill', col); });
       const tank = sv('g', { class: 'ef-part ef-tank' }, sv('rect', { x: dhwAt[0], y: dhwAt[1] - 34, width: 26, height: 40, rx: 8 }));
       const tankLab = sv('text', { x: tLabAt[0], y: tLabAt[1], class: 'ef-sub', 'text-anchor': tLabAt[2], text: 'DHW' });
       // the tank temperature in the tank (HeishaMon TOP10, ADR-0012): live only, empty without the source
@@ -2939,7 +2944,12 @@ function freqStatus(s) {
       if (p.st(p.S('sterilization'))) { const st = sv('text', nar ? { x: tLabAt[0], y: tLabAt[1] + 24, class: 'ef-sub', 'text-anchor': tLabAt[2] } : { x: onLabAt[0], y: onLabAt[1] - 16, class: 'ef-sub' }), sg = sv('g', { class: 'ef-b ef-k-steril' }, st);
         lay.labels.append(tipOn(sg, 'steril', (f) => ({ v: L('now'), src: T('HeishaMon (Sterilization state).') + tankNow(f) })));
         ups.push((f) => { sg.style.display = f.kind === 'now' && f.steril ? '' : 'none'; st.textContent = L('Sterilising'); }); }
-      tank.append(tankLab, tankT, tankM); P.append(tipOn(tank, 'dhw', (f) => ({ v: f.dhw_kw > 0.05 ? EF_KW(f.dhw_kw) : T('not now'), src: (f.kind === 'plan' ? (num(f.dhw_kw) > 0.05 ? (((p.ws.tank || {}).steer || {}).on ? T('A planned Tank run (Plan hot water starts it).') : T('A planned Tank run (shown only: Plan hot water does not start it).')) : f.tank_temp != null ? T('No Tank run planned in this hour.') : T('The plan does not plan the hot water.')) : T('The hot water heat power (corrected).')) + tankNow(f) })));
+      const cx = dhwAt[0] + 13, ct = dhwAt[1] - 34, coilD = 'M' + cx + ' ' + ct + ' L' + [[cx - 8, ct + 6], [cx + 8, ct + 12], [cx - 8, ct + 18], [cx + 8, ct + 24], [cx - 8, ct + 30], [cx, ct + 34], [cx, ct + 40]].map((q) => q.join(' ')).join(' L');
+      const coil = sv('path', { d: coilD, class: 'ef-pipe ef-coil', fill: 'none' }), coilDots = sv('path', { d: coilD, class: 'ef-flow', fill: 'none' });
+      ups.push((f) => { const on = tankOn(f), t = num(f.flow), col = !on || t == null ? th.meas : ramp(t, 18, 34, [PAL.plan2, th.meas, PAL.low]), q = on ? num(f.lpm) : 0;
+        coil.setAttribute('stroke', col); coilDots.setAttribute('stroke', col); coilDots.style.display = on ? '' : 'none';
+        coilDots.style.animationDuration = q > 0.5 ? (24 / (q * 4)).toFixed(2) + 's' : '0s'; coilDots.classList.toggle('still', !(q > 0.5)); });
+      tank.append(coil, coilDots, tankLab, tankT, tankM); P.append(tipOn(tank, 'dhw', (f) => ({ v: f.dhw_kw > 0.05 ? EF_KW(f.dhw_kw) : T('not now'), src: (f.kind === 'plan' ? (num(f.dhw_kw) > 0.05 ? (((p.ws.tank || {}).steer || {}).on ? T('A planned Tank run (Plan hot water starts it).') : T('A planned Tank run (shown only: Plan hot water does not start it).')) : f.tank_temp != null ? T('No Tank run planned in this hour.') : T('The plan does not plan the hot water.')) : T('The hot water heat power (corrected).')) + tankNow(f) })));
       ups.push((f) => { const on = tankOn(f); tank.firstChild.style.fill = on ? alpha(C.dhw, 0.55) : '';   // a style: the part's CSS fill wins over an attribute
         tank.firstChild.setAttribute('stroke', on ? C.dhw : th.meas);
         tankT.textContent = num(f.tank_temp) == null ? '' : fxD(f.tank_temp, 1) + ' °C'; tankM.textContent = f.tank_mode || ''; });
@@ -2978,8 +2988,8 @@ function freqStatus(s) {
         sv('polygon', { points: [U(6, 86), U(220, 12), U(434, 86)].map((q) => q.join(',')).join(' '), class: 'roof' }),
         sv('rect', { x: U(24, 86)[0], y: U(0, 86)[1], width: 392, height: 246, rx: 4, class: 'walls' }));
       P.append(hs);
-      const rad = sv('g', { class: 'ef-part' }, sv('rect', { x: U(52, 206)[0], y: U(0, 206)[1], width: 44, height: 104, rx: 5 }),
-        ...[0, 1, 2, 3, 4].map((i) => sv('line', { x1: U(58 + i * 8, 212)[0], y1: U(0, 212)[1], x2: U(58 + i * 8, 304)[0], y2: U(0, 304)[1], class: 'fin' })));
+      const rad = sv('g', { class: 'ef-part' }, sv('rect', { x: U(76, 206)[0], y: U(0, 206)[1], width: 28, height: 104, rx: 5 }),
+        ...[0, 1, 2].map((i) => sv('line', { x1: U(83 + i * 7, 212)[0], y1: U(0, 212)[1], x2: U(83 + i * 7, 304)[0], y2: U(0, 304)[1], class: 'fin' })));
       P.append(tipOn(rad, 'emit', (f) => ({ v: EF_KW(f.house ? f.house.emit_kw : f.house_kw), src: f.kind === 'now' ? (f.emit_from === 'radiators' ? T('The emitter law on the corrected water temperatures (HeishaOpt\'s water node).') : T('The house heat power (corrected).')) : f.kind === 'plan' ? T('The planned heat into the water, about what the emitters give over the hour.') : T('The house heat power, hourly mean (corrected).') })));
       const hc = (p.hass && p.hass.config) || {}, lat = num(hc.latitude) ?? 52, lon = num(hc.longitude) ?? 5;
       const roofY = (x) => 86 - 74 * (1 - Math.min(1, Math.abs(x - 220) / 214));
@@ -3138,9 +3148,9 @@ function freqStatus(s) {
             const k = Math.min(dx ? (dx > 0 ? R.x + R.w - cx : cx - R.x) / Math.abs(dx) : Infinity, dy ? (R.h / 2) / Math.abs(dy) : Infinity), to = [cx + dx * k, cy + dy * k];
             const n = Math.hypot(dx, dy) || 1; return [[sa.x - dx / n * 22, sa.y - dy / n * 22], to]; },
           pillAt: (f, tw) => { const sa = sunAt(f); return [sa.x > U(220, 0)[0] ? sa.x - 26 - tw : sa.x + 26, sa.y - 11]; } });
-        arrow([U(96, 258), U(134, 258), U(160, 224)], 'emit', C.heat, (f) => f.house ? f.house.emit_kw : null, { pill: U(104, 268), name: 'Emitters',
+        arrow([U(104, 258), U(134, 258), U(160, 224)], 'emit', C.heat, (f) => f.house ? f.house.emit_kw : null, { pill: U(104, 268), name: 'Emitters',
           src: (f) => (f.kind === 'now' ? (f.emit_from === 'radiators' ? T('The emitter law on the corrected water temperatures (HeishaOpt\'s water node): what the emitters give the rooms now. It differs from the heat pump\'s heat into the water while the water warms up or cools down (the water stores heat), and by the hot water.') : T('The house heat power now (corrected).')) : f.kind === 'plan' ? T('The planned heat into the water (the emitters give about this over the hour).') : T('The house heat power, hourly mean (corrected): the heat pump\'s heat without the hot water.')) });
-        if (hyb && !roomSrc) arrow([U(96, 286), U(176, 286), U(190, 224)], 'hybrid', C.hybrid, hb('boiler_kw'), { show: (f) => !!f.house, layer: lay.bands });
+        if (hyb && !roomSrc) arrow([U(104, 286), U(176, 286), U(190, 224)], 'hybrid', C.hybrid, hb('boiler_kw'), { show: (f) => !!f.house, layer: lay.bands });
         arrow([U(212, 326), U(212, 224)], 'internal', C.internal, hb('internal_kw'), { model: true, pill: U(100, 298), name: 'People', src: msrc });
         arrow([U(196, 326), U(196, 224)], 'other', C.other, hb('other_kw'), { show: (f) => f.house && f.house.other_kw > 0.05 && !(perSrc && f.kind === 'now'), src: (f) => f.kind === 'plan' ? T('The plan\'s assumption: the heat now, fading out.') : T('Observed (sensor.wpo_other_heat).') });
         arrow([U(274, 210), U(442, 210)], 'trans', C.trans, hb('trans_kw'), { model: true, pill: U(290, 160), name: 'Walls', src: msrc });
@@ -3175,7 +3185,7 @@ function freqStatus(s) {
         arrow([U(246, 224), U(246, 300), U(378, 300)], 'store', C.store, hb('stored_kw'), { model: true, pill: U(258, 308), name: 'Store',
           src: (f) => { const hb2 = f.house || {}; return T('Heat in − heat out (it closes: in = out + stored). ') + (hb2.stored_air_kw != null ? T('Room air and furnishings ') + EF_SIGNED(hb2.stored_air_kw) + T(' (the room\'s change × the fitted heat capacity), the rest ') + EF_SIGNED(hb2.stored_mass_kw) + T(' into the walls and floors') + (f.kind === 'measured' ? T(' (with what the model does not explain)') : '') + '. ' : '') + model(f); } });
       } else {
-        arrow([U(96, 258), U(134, 258), U(160, 224)], 'emit', C.heat, (f) => f.house_kw, { pill: U(104, 268), name: 'Emitters', src: (f) => f.kind === 'plan' ? T('Planned heat.') : T('The house heat power (corrected).') });
+        arrow([U(104, 258), U(134, 258), U(160, 224)], 'emit', C.heat, (f) => f.house_kw, { pill: U(104, 268), name: 'Emitters', src: (f) => f.kind === 'plan' ? T('Planned heat.') : T('The house heat power (corrected).') });
         lay.labels.append(sv('text', { x: U(220, 120)[0], y: U(0, 120)[1], class: 'ef-sub', 'text-anchor': 'middle', text: 'Sun, losses and storage: after the first fit' }));
       }
       // the room: its temperature and the comfort band
