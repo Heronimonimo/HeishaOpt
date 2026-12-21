@@ -859,6 +859,8 @@
     @keyframes ef-flake { from { transform: translate(var(--x0), var(--y0)); opacity: 0; } 12% { opacity: 1; } 50% { transform: translate(calc((var(--x0) + var(--x1)) * .5 + 5px), calc((var(--y0) + var(--y1)) * .5)); } to { transform: translate(var(--x1), var(--y1)); opacity: .9; } }
     @keyframes ef-fog { from { transform: translateX(-20px); } to { transform: translateX(20px); } }
     @keyframes ef-flash { 0%, 92%, 95%, 100% { opacity: 0; } 93%, 94.5% { opacity: .9; } }
+    .ef-santa { visibility: hidden; } .ef-anim .ef-santa { visibility: visible; animation: ef-sleigh 18s linear infinite; }
+    @keyframes ef-sleigh { 0% { transform: translate(var(--x0), 0); } 15% { transform: translate(calc(var(--x0) * .78 + var(--x1) * .22), -6px); } 30% { transform: translate(calc(var(--x0) * .56 + var(--x1) * .44), 4px); } 45% { transform: translate(calc(var(--x0) * .34 + var(--x1) * .66), -5px); } 60%, 100% { transform: translate(var(--x1), 0); } }
     .ef-heart { stroke: #ec407a; stroke-width: 2; } .ef-anim .ef-heart { animation: ef-beat 1.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
     @keyframes ef-beat { 0%, 40%, 100% { transform: scale(1); } 15% { transform: scale(1.04); } 25% { transform: scale(.99); } }
     .ef-anim .ef-bulb { animation: ef-twinkle 1.6s ease-in-out infinite alternate; } @keyframes ef-twinkle { from { opacity: .35; } to { opacity: 1; } }
@@ -3040,14 +3042,27 @@ function freqStatus(s) {
       // in the sky on 31 December and 1 January (the lights twinkle and the rockets burst only with Animate on)
       const dayOf = (f) => { const t = f.kind === 'now' || isoS(f.ts) == null ? Date.now() : isoS(f.ts) * 1000, d = new Date(globalThis.HEISHAOPT_DATE || t);
         return [d.getMonth() + 1, d.getDate()]; };
-      const [tx, ty] = U(280, 290), tree = sv('g', { class: 'ef-xmas' });
-      tree.append(sv('rect', { x: tx - 4, y: ty - 8, width: 8, height: 8, fill: '#8d6e63' }),
-        ...[[0, 22], [14, 17], [27, 12]].map(([dy, w]) => sv('polygon', { points: [[tx - w, ty - 8 - dy], [tx + w, ty - 8 - dy], [tx, ty - 30 - dy]].map((q) => q.join(',')).join(' '), fill: '#2e7d32' })),
-        sv('polygon', { points: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => { const r = i % 2 ? 2.6 : 6, a = -Math.PI / 2 + i * Math.PI / 5; return [tx + r * Math.cos(a), ty - 64 + r * Math.sin(a)].map((v) => v.toFixed(1)).join(','); }).join(' '), fill: '#ffd54f' }));
-      const BULB = ['#ef5350', '#ffd54f', '#42a5f5', '#ec407a', '#66bb6a'];
-      [[-12, -14], [8, -12], [16, -16], [-4, -24], [-14, -30], [10, -30], [2, -40], [-8, -44], [8, -46], [0, -55]].forEach(([dx, dy], i) =>
-        tree.append(sv('circle', { cx: tx + dx, cy: ty + dy, r: 2.2, fill: BULB[i % BULB.length], class: 'ef-bulb', style: 'animation-delay: ' + (i * 0.37 % 1.6).toFixed(2) + 's' })));
+      // a string of lights along the roof (they twinkle with Animate on)
+      const tree = sv('g', { class: 'ef-xmas' }), BULB = ['#ef5350', '#ffd54f', '#42a5f5', '#ec407a', '#66bb6a'];
+      const eave = [U(10, 90), U(220, 16), U(430, 90)], along = (t) => { const [a, b] = t < .5 ? [eave[0], eave[1]] : [eave[1], eave[2]], u = t < .5 ? t * 2 : t * 2 - 1;
+        return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]; };
+      const wire = []; for (let k = 0; k <= 40; k++) { const [x, y] = along(k / 40); wire.push([x, y + 3 + 2.5 * Math.sin(k / 40 * Math.PI * 22)]); }
+      tree.append(sv('path', { d: 'M' + wire.map((q) => q.map((v) => v.toFixed(1)).join(' ')).join(' L'), fill: 'none', stroke: '#455a64', 'stroke-width': 1 }));
+      for (let k = 1; k < 22; k++) { const [x, y] = along(k / 22);
+        tree.append(sv('circle', { cx: x, cy: y + 6, r: 2.6, fill: BULB[k % BULB.length], class: 'ef-bulb', style: 'animation-delay: ' + (k * 0.41 % 1.6).toFixed(2) + 's' })); }
       lay.labels.append(tree);
+      // Santa and his reindeer across the sky, only with Animate on
+      const santa = sv('g', { class: 'ef-santa' }), sy = U(0, -38)[1], deer = (x) => sv('g', {},
+        sv('ellipse', { cx: x, cy: sy, rx: 9, ry: 4.5, fill: '#8d6e63' }), sv('path', { d: `M${x - 7} ${sy - 2} l-5 -5 M${x - 6} ${sy + 3} l-3 6 M${x + 5} ${sy + 3} l3 6`, stroke: '#8d6e63', 'stroke-width': 2, 'stroke-linecap': 'round' }),
+        sv('circle', { cx: x - 12, cy: sy - 7, r: 3, fill: '#8d6e63' }), sv('path', { d: `M${x - 11} ${sy - 10} l2 -5 m-2 5 l-2 -5`, stroke: '#a1887f', 'stroke-width': 1.3, fill: 'none' }));
+      const sx = 0;
+      santa.append(deer(sx - 40), deer(sx - 16),
+        sv('circle', { cx: sx - 55, cy: sy - 7, r: 2, fill: '#ef5350' }),   // the leading reindeer's red nose
+        sv('path', { d: `M${sx - 31} ${sy - 1} L${sx + 18} ${sy + 2}`, stroke: '#bcaaa4', 'stroke-width': 1, fill: 'none' }),
+        sv('path', { d: `M${sx + 16} ${sy - 4} h22 q6 0 6 6 v4 h-30 q-4 0 -2 -4 Z`, fill: '#c62828' }), sv('path', { d: `M${sx + 12} ${sy + 9} h34 q4 0 5 -3`, stroke: '#ffd54f', 'stroke-width': 1.6, fill: 'none' }),
+        sv('circle', { cx: sx + 32, cy: sy - 8, r: 5, fill: '#c62828' }), sv('circle', { cx: sx + 32, cy: sy - 14, r: 3.2, fill: '#ffe0b2' }), sv('path', { d: `M${sx + 29} ${sy - 17} l3 -5 l3 5 Z`, fill: '#c62828' }),
+        sv('circle', { cx: sx + 32, cy: sy - 11.5, r: 1.8, fill: '#fafafa' }));
+      santa.style.setProperty('--x0', (G.W + 60) + 'px'); santa.style.setProperty('--x1', (U(0, 0)[0] - 80) + 'px');
       const fw = sv('g', { class: 'ef-fw' }), FWC = ['#ffd54f', '#ef5350', '#42a5f5', '#ec407a', '#66bb6a'];
       [[U(40, -26), 0], [U(170, -42), 1.3], [U(395, -18), 2.4], [U(285, -48), 3.3]].forEach(([[cx, cy], dl], k) => {
         const b = sv('g', { class: 'ef-burst', style: 'animation-delay: ' + dl + 's; transform-origin: ' + cx + 'px ' + cy + 'px; transform-box: view-box' });
@@ -3055,8 +3070,8 @@ function freqStatus(s) {
           b.append(sv('line', { x1: cx + 5 * Math.cos(a), y1: cy + 5 * Math.sin(a), x2: cx + 17 * Math.cos(a), y2: cy + 17 * Math.sin(a), stroke: c, 'stroke-width': 2, 'stroke-linecap': 'round' }),
             sv('circle', { cx: cx + 21 * Math.cos(a), cy: cy + 21 * Math.sin(a), r: 1.6, fill: c })); }
         fw.append(b); });
-      wxBack.after(fw);
-      ups.push((f) => { const [m, d] = dayOf(f); tree.style.display = m === 12 && d <= 26 ? '' : 'none'; fw.style.display = (m === 12 && d === 31) || (m === 1 && d === 1) ? '' : 'none'; });
+      wxBack.after(fw, santa);
+      ups.push((f) => { const [m, d] = dayOf(f); tree.style.display = santa.style.display = m === 12 && d <= 26 ? '' : 'none'; fw.style.display = (m === 12 && d === 31) || (m === 1 && d === 1) ? '' : 'none'; });
       let wxKey = null;
       const WX_SNOW = '#b9cddd', WX_RAIN = PAL.plan2, WX_ICE = PAL.plan2;
       const cloudG = (x, y, s, col, op) => sv('g', { transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s.toFixed(2)})`, opacity: op },
