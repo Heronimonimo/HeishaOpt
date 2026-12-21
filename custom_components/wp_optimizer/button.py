@@ -1,4 +1,4 @@
-"""Buttons: fit now, apply fit, replan now, calibrate the pump, report model accuracy."""
+"""Buttons: fit now, apply fit, replan now, calibrate the pump, report model accuracy, resume steering."""
 from __future__ import annotations
 
 from homeassistant.components.button import ButtonEntity
@@ -15,7 +15,17 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
         WpoButton(c, "replan_now", "Replan now", "mdi:refresh", _replan),
         WpoButton(c, "calibrate_pump", "Calibrate the pump (at the next off block, mode on)", "mdi:pump", _calibrate),
         WpoButton(c, "report_model_accuracy", "Report model accuracy", "mdi:clipboard-check-outline", _report),
+        WpoButton(c, "resume_steering", "Resume steering", "mdi:play-circle-outline", _resume),
     ])
+
+
+async def _resume(c) -> None:
+    """End every pause after a change by someone else at once (#60): the steering sends the plan's values again."""
+    import time
+    if not c.live.controller.paused:
+        raise HomeAssistantError("Steering is not paused")
+    c.live.controller.resume(time.time())
+    c.live.update_target()
 
 
 # A second press while the first still runs is refused with a message the frontend shows (issue #6); the state

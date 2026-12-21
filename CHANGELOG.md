@@ -17,6 +17,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Added
 
+- **Resume steering** ([#60](https://github.com/Heronimonimo/HeishaOpt/issues/60)): when someone else changes a value HeishaOpt steers, the pause can now be ended at once: a *Resume steering* chip next to the paused Steering chip, a row under Settings → Controller and a button entity. The pause length is a setting, *Pause after a change by someone else*, **1 hour by default** (was a fixed 2 hours).
 - **Frequency logs:** a split J 5 kW owner's frequency report ([#58](https://github.com/Heronimonimo/HeishaOpt/issues/58)) as round FR1 of the JS5 log: lowest hourly means 15.5 Hz at +9 to +11 °C (the 15 Hz minimum assumed), highest 61.6 Hz at +7 °C, above the 55 Hz assumed warmer than +4 °C if those were heating hours (asked). The limits are not changed.
 - **Frequency logs:** a J 9 kW owner's frequency report ([#53](https://github.com/Heronimonimo/HeishaOpt/issues/53)) as round FR6 of the J log: about 76.5 Hz held at outdoor readings of −4 to +3 °C, the basis for the 76.5 Hz maximum under Changed.
 

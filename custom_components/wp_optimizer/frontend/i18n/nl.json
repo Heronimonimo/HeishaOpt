@@ -1086,7 +1086,6 @@
  "; besides the pump the unit drew": "; naast de pomp nam de unit",
  "unavailable:": "niet beschikbaar:",
  ", paused until": ", gepauzeerd tot",
- ". Another automation, a HeishaMon rule or a change on the heat pump itself? Then HeishaOpt waits 2 h before it steers that again.": ". Een andere automatisering, een HeishaMon-regel of een wijziging op de warmtepomp zelf? Dan wacht HeishaOpt 2 uur voordat hij dat weer stuurt.",
  "Steering: paused": "Sturing: gepauzeerd",
  "at": "om",
  "changed by someone else": "door iemand anders gewijzigd",
@@ -1217,5 +1216,11 @@
  "snow on the ground": "sneeuw op de grond",
  "Clouds, rain, snow, fog and frost of the hour over the house (Open-Meteo)": "Wolken, regen, sneeuw, mist en ijs van het uur boven het huis (Open-Meteo)",
  ". Home Assistant keeps no statistics for these sensors, so HeishaOpt cannot learn from them. See Settings → Repairs for the fix.": ". Home Assistant houdt voor deze sensoren geen statistieken bij, dus HeishaOpt kan er niet van leren. Zie Instellingen → Reparaties voor de oplossing.",
- "**⚠ No history for: **": "**⚠ Geen geschiedenis voor: **"
+ "**⚠ No history for: **": "**⚠ Geen geschiedenis voor: **",
+ ". Another automation, a HeishaMon rule or a change on the heat pump itself? Then HeishaOpt waits @1 min before it steers that again (Resume steering ends it now).": ". Een andere automatisering, een HeishaMon-regel of een wijziging op de warmtepomp zelf? Dan wacht HeishaOpt @1 min voordat hij dat weer stuurt (Sturing hervatten beëindigt dat nu).",
+ "Resume steering": "Sturing hervatten",
+ "End the pause now: HeishaOpt steers with the plan again": "De pauze nu beëindigen: HeishaOpt stuurt weer volgens het plan",
+ "Pause after a change by someone else": "Pauze na een wijziging door een ander",
+ "Mode on: when someone else changes a value HeishaOpt steers (another automation, a HeishaMon rule, the heat pump's own controls), HeishaOpt leaves that value alone this long. Resume steering ends the pause at once.": "Modus aan: wijzigt een ander een waarde die HeishaOpt stuurt (een andere automatisering, een HeishaMon-regel, de bediening van de warmtepomp zelf), dan laat HeishaOpt die waarde zo lang met rust. Sturing hervatten beëindigt de pauze meteen.",
+ "Ends every pause after a change by someone else at once: HeishaOpt steers with the plan again.": "Beëindigt meteen elke pauze na een wijziging door een ander: HeishaOpt stuurt weer volgens het plan."
 }

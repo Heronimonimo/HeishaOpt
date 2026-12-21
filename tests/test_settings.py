@@ -82,7 +82,7 @@ SNAPSHOT = {'fit_run.FIT_FETCH_DAYS': 400,
                                'flow_max': 40.0,
                                'alt_min_dwell_s': 900.0,
                                'defrost_gap_s': 2700.0,
-                               'override_pause_s': 7200.0,
+                               'override_pause_s': 3600.0,
                                'echo_s': 300.0,
                                'fallback_target': 35.0,
                                'items': ('target', 'alt', 'defrost')},
@@ -1236,6 +1236,10 @@ _sel.insert(next(i for i, (k, _) in enumerate(_sel) if k == "tariff") + 1,
 SNAPSHOT["const.SELECTS"] = dict(_sel)
 SNAPSHOT["const.EXPERT"] = sorted(SNAPSHOT["const.EXPERT"] + ["glycol_pct", "heating_liquid"])
 next(n for n in _nums if n["key"] == "target_temp")["step"] = 0.1
+# 21 Dec 2026 (#60): the pause after a change by someone else as a setting, 1 h by default (was 2 h in settings.yaml)
+_i = next(i for i, n in enumerate(_nums) if n["key"] == "fallback_target") + 1
+_nums.insert(_i, _num("override_pause_min", "Pause after a change by someone else (mode on: that value waits this long; "
+                      "Resume steering ends it)", 5, 480, 5, "min", 60, "mdi:pause-circle-outline"))
 # 20 Dec 2026: a value we sent ourselves within own_recent_s is not "changed by someone else"
 SNAPSHOT["controller.ControlSettings()"]["own_recent_s"] = 900.0
 # 20 Dec 2026 (#48): a setting the heat pump does not take is tried give_up_n times, then once per give_up_s

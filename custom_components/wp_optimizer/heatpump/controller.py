@@ -17,7 +17,8 @@ returns the commands to send. Safety:
   * Tank target (Plan hot water, heatpump/tank_control.py): whole degrees, on change, not again while its echo is
     pending; Force DHW: sent when TankSteer asks (once per run), reset when it asks, not again while its echo is pending
   * a change by someone else (a value we did not send, after `echo_s`) pauses that item for
-    `override_pause_s` (Mode on only: in shadow another controller, e.g. Node-RED, is still at work). Not a pause:
+    `override_pause_s` (the setting Pause after a change by someone else, 1 h by default; the Resume steering button
+    ends every pause at once, #60) (Mode on only: in shadow another controller, e.g. Node-RED, is still at work). Not a pause:
     a value we sent ourselves within the last `own_recent_s` (an earlier write that landed late, or the last one lost:
     ours is sent again; 19 Dec 2026, a 5H: our 30 °C of a minute before counted as someone else's and paused 2 h),
     what the fallback rules do when they take over (alternative sensor off, heat pump on, pump duty back to the
@@ -56,7 +57,7 @@ class ControlSettings:
     t_low: float = float(setting_default("target_low"))
     flow_max: float = float(setting_default("flow_max"))
     alt_min_dwell_s: float = _C["alt_min_dwell_s"]
-    override_pause_s: float = _C["override_pause_s"]
+    override_pause_s: float = 60.0 * float(setting_default("override_pause_min"))   # the setting (#60: 1 h by default)
     echo_s: float = _C["echo_s"]   # HeishaMon reports a sent value back within this time
     give_up_n: int = int(_C["give_up_n"])   # the same setting sent this often without being taken ...
     give_up_s: float = _C["give_up_s"]      # ... is tried again only after this long
@@ -155,8 +156,17 @@ class Controller:
         # their value becomes the reference: compared with our old command it would count as a new change at the end of
         # every pause (7-8 Dec: pump duty 80 after a calibration, ours 83 → paused again at 23:19, 01:19, 03:19, ...)
         self.sent[item] = (now, value)
-        self._note(now, item, f"changed by someone else to {value}: paused for {cs.override_pause_s / 3600:g} h", value, dry)
+        self._note(now, item, f"changed by someone else to {value}: paused for {cs.override_pause_s / 60:g} min", value, dry)
         return True
+
+    def resume(self, now: float, dry: bool = False) -> list[str]:
+        """End every pause at once (the Resume steering button, #60): the next decision steers with the plan again. The
+        other value stays the reference, so steering it back is a command of ours, not a new change by someone else."""
+        items = sorted(self.paused)
+        for item in items:
+            self._note(now, item, "pause ended by you (Resume steering)", None, dry)
+        self.paused.clear()
+        return items
 
     def _own_recent(self, now: float, item: str, value, cs: ControlSettings) -> bool:
         """A value we sent ourselves within the last own_recent_s (not the last one: that is no change)."""

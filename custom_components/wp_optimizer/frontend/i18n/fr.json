@@ -1086,7 +1086,6 @@
  "; besides the pump the unit drew": "; en plus de la pompe, l'unité a consommé",
  "unavailable:": "indisponible :",
  ", paused until": ", en pause jusqu'à",
- ". Another automation, a HeishaMon rule or a change on the heat pump itself? Then HeishaOpt waits 2 h before it steers that again.": ". Une autre automatisation, une règle HeishaMon ou une modification sur la pompe à chaleur elle-même ? HeishaOpt attend alors 2 h avant de le piloter à nouveau.",
  "Steering: paused": "Pilotage : en pause",
  "at": "à",
  "changed by someone else": "modifié par quelqu'un d'autre",
@@ -1217,5 +1216,11 @@
  "snow on the ground": "neige au sol",
  "Clouds, rain, snow, fog and frost of the hour over the house (Open-Meteo)": "Nuages, pluie, neige, brouillard et givre de l'heure au-dessus de la maison (Open-Meteo)",
  ". Home Assistant keeps no statistics for these sensors, so HeishaOpt cannot learn from them. See Settings → Repairs for the fix.": ". Home Assistant ne conserve pas de statistiques pour ces capteurs, donc HeishaOpt ne peut pas en apprendre. Voir Paramètres → Réparations pour la solution.",
- "**⚠ No history for: **": "**⚠ Pas d'historique pour : **"
+ "**⚠ No history for: **": "**⚠ Pas d'historique pour : **",
+ ". Another automation, a HeishaMon rule or a change on the heat pump itself? Then HeishaOpt waits @1 min before it steers that again (Resume steering ends it now).": ". Une autre automatisation, une règle HeishaMon ou un changement sur la pompe à chaleur elle-même ? Alors HeishaOpt attend @1 min avant de le piloter à nouveau (Reprendre le pilotage y met fin tout de suite).",
+ "Resume steering": "Reprendre le pilotage",
+ "End the pause now: HeishaOpt steers with the plan again": "Mettre fin à la pause : HeishaOpt pilote de nouveau selon le plan",
+ "Pause after a change by someone else": "Pause après un changement par quelqu'un d'autre",
+ "Mode on: when someone else changes a value HeishaOpt steers (another automation, a HeishaMon rule, the heat pump's own controls), HeishaOpt leaves that value alone this long. Resume steering ends the pause at once.": "Mode on : si quelqu'un d'autre change une valeur que HeishaOpt pilote (une autre automatisation, une règle HeishaMon, les commandes de la pompe à chaleur), HeishaOpt laisse cette valeur tranquille pendant cette durée. Reprendre le pilotage met fin à la pause tout de suite.",
+ "Ends every pause after a change by someone else at once: HeishaOpt steers with the plan again.": "Met fin tout de suite à chaque pause après un changement par quelqu'un d'autre : HeishaOpt pilote de nouveau selon le plan."
 }
