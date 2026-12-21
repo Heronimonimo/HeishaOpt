@@ -14,7 +14,8 @@ user's alternative-sensor offset and slope and pump duty). This module never gen
   (while the boost is on heatpump/defrost_guard.py raises its own issue), and one listing rule blocks of the user's own that
   write commands HeishaOpt steers (they would fight over the heat pump). With *Plan hot water* on (ADR-0012 stage 4)
   the Tank target (SetDHWTemp) and Force DHW (SetForceDHW) count as steered too, and HeishaOpt's rules without the
-  fallback's Normal tank target step raise their own issue."""
+  fallback's Normal tank target step raise their own issue. Out of date is also a fallback without HeishaOpt's heating
+  curve (HR.curve_fallback), with the boost on too: the guard's check does not look at the fallback."""
 from __future__ import annotations
 
 from ..config import CFG
@@ -74,9 +75,11 @@ def analyse(text: str | None, want: HR.Rules, tank: bool = False) -> dict:
     else:
         kind = "other"
     chk = HR.check(text, want)
+    curve = HR.curve_fallback(text, want) if markers else None
+    reasons = ([] if chk.ok and curve else [chk.text()]) + ([curve] if curve else [])
     return {"kind": kind, "foreign": foreign, "markers": markers, "conflicts": conflicts, "problem": problem,
-            "status": chk.status, "reason": chk.text(), "current": bool(markers) and want.marker in markers
-            and chk.ok}
+            "status": "outdated" if curve else chk.status, "reason": "; ".join(reasons), "curve": curve,
+            "current": bool(markers) and want.marker in markers and chk.ok and not curve}
 
 
 def conflict_text(conflicts: list[dict]) -> str:
@@ -235,8 +238,9 @@ class RulesCheck:
             else:
                 ir.async_delete_issue(self.hass, DOMAIN, ISSUE_CONFLICT)
             # out of date: HeishaOpt's rules are there but not the current ones (with the boost on heatpump/defrost_guard.py
-            # raises its own issue and switches the boost off)
-            if a["markers"] and a["status"] != "ok" and want is not None and not self.settings.get("use_alt"):
+            # raises its own issue and switches the boost off; the fallback's curve is not its business)
+            if (a["markers"] and a["status"] != "ok" and want is not None
+                    and (a.get("curve") or not self.settings.get("use_alt"))):
                 ir.async_create_issue(self.hass, DOMAIN, ISSUE_OUTDATED, is_fixable=False, is_persistent=False,
                                       severity=ir.IssueSeverity.WARNING, translation_key=ISSUE_OUTDATED,
                                       translation_placeholders={"reason": a["reason"], "marker": want.marker})

@@ -39,6 +39,9 @@ assert a["conflicts"] == [{"block": "timer=10", "writes": ["water target"]}], a[
 a = RD.analyse(MINE, want)                                          # no version block: nothing there is HeishaOpt's
 assert a["kind"] == "other" and a["status"] == "missing"
 assert "`on timer=10`: writes water target" in RD.conflict_text(a["conflicts"])
+# the fallback with another heating curve: out of date, though the defrost guard matches (#52)
+a = RD.analyse(HR.generate(v, user_duty=94, curve=[(0, 28)]).text, HR.generate(v, user_duty=94, curve=[(0, 35)]))
+assert a["kind"] == "own" and a["status"] == "outdated" and not a["current"] and a["reason"] == a["curve"] and "28 °C water" in a["curve"], a
 print("analyse ok")
 
 

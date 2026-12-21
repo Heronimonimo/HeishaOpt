@@ -8,6 +8,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Fixed
 
+- **The fallback on HeishaMon sent the wrong water temperature** (#52; mode `on` with HeishaOpt's rules on HeishaMon): when HeishaOpt or Home Assistant is silent for 3 hours, the rules follow a heating curve. They read it from the heat pump's four curve values, but in direct mode one of those is the water target itself, so every target the fallback sent changed its own curve. With *Set the heating curve* on, the water crept up to the coldest day's temperature within hours (e.g. 40 °C instead of 32 °C at +7 °C); with it off, it could stay far too low in frost. The rules now hold HeishaOpt's own curve as numbers, never above *Max flow temperature*. **If you have HeishaOpt's rules on HeishaMon, install them once more** (Settings → Advanced → HeishaMon rules); a repair notice tells you. After that it only asks again when the curve has moved 2 K or more. The defrost guard is the same, so the alternative-sensor boost stays on.
 - **Energy tax default** (reported by Dylantje2 on Tweakers): the default was the Dutch energy tax of 2025, 0.1016 per kWh, labelled 2026; it is now 2026's 0.0916 per kWh (without VAT). Only new installs take the default: an existing install keeps its own value, so check *Energy tax* under *Settings → Devices & services → HeishaOpt → Reconfigure*. With a price that already includes tax and VAT it only counts in the hours after the known prices, with the Dutch price forecast.
 
 ### Changed

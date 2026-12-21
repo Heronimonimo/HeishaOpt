@@ -22,10 +22,13 @@ HARNESS = sys.argv[1]
 SERIES, MODELS = HC.load_series(), HC.load_models()
 
 
+CURVE = [(-20, 46), (-10, 40), (15, 25)]      # the fallback's heating curve, in the rules
+
+
 def rules_for(code, duty=94):
     m = MODELS[code]
     v, why = HR.guard_values(code, HC.deice_condition(HC.resolve(m, SERIES[m["series"]])), -6.0, -0.16)
-    return None if v is None else HR.generate(v, duty)
+    return None if v is None else HR.generate(v, duty, curve=CURVE, w_max=42)
 
 
 def run(rules_text, scenario=None):
@@ -125,6 +128,33 @@ adv 1
 expectcmd SetAltExternalSensor 0
 adv 105
 expectcmd SetZ1HeatRequestTemperature 30
+"""),
+    # #52: hours of fallback in direct mode, where the heat pump stores every water target in Target_High. The target
+    # stays the curve's at a steady outdoor temperature (before b33 it crept up to the cold point's), follows the
+    # weather both ways, and stops at Max flow temperature (42)
+    "dead-man for hours": (dict(alt=0, out=6, pipe=-5, target=28), """
+silent Z1_Heat_Curve_Target_High_Temp 28
+adv 10801
+adv 105
+expectcmd SetZ1HeatRequestTemperature 30
+set Z1_Heat_Request_Temp 30
+set Z1_Heat_Curve_Target_High_Temp 30
+adv 21600
+expectnone
+set Outside_Temp -20
+adv 1800
+expectcmd SetZ1HeatRequestTemperature 42
+set Z1_Heat_Request_Temp 42
+set Z1_Heat_Curve_Target_High_Temp 42
+adv 21600
+expectnone
+set Outside_Temp 17
+adv 1800
+expectcmd SetZ1HeatRequestTemperature 25
+set Z1_Heat_Request_Temp 25
+set Z1_Heat_Curve_Target_High_Temp 25
+adv 7200
+expectnone
 """),
 }
 for name, (vals, body) in SCEN.items():

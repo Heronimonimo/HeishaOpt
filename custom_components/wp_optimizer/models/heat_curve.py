@@ -20,14 +20,18 @@ cold point), Target_Low the water at Outside_High (the warm point): Panasonic's 
 outdoor temperature. (The HeishaMon integration's entity names say the opposite; its own curve card pairs them this
 way, and a unit on its compensation curve reads 48 °C / −11 °C and 35 °C / +5 °C.) In direct mode Target_High holds
 the direct water target, which the steering owns: the cold point's water then goes to Target_Low, where the fallback
-rules on HeishaMon still find it (they take the higher of the two targets as the cold point's water and the lower as
-the warm point's), and the warm point's water is not written. ``oriented`` reads any four values the same way."""
+rules installed before 2026.12.0b33 look for it, and the warm point's water is not written. ``oriented`` reads any four
+values the same way.
+
+The fallback rules hold the curve themselves (``rules_points``): in direct mode every water target they send lands in
+Target_High, so a curve read back from the four values crept to the cold point's water within hours (#52)."""
 from __future__ import annotations
 
 from dataclasses import dataclass
 import math
 
 from ..config import CFG
+from .rounding import rnd
 from .unit_view import cw                    # the heating liquid: kW per (l/min · K)
 
 _H = CFG["heat_curve"]
@@ -102,6 +106,22 @@ def compute(coldest: float | None, heat_loss: float, gain: float, room: float, u
         mid = (lo + hi) / 2
         lo, hi = (mid, hi) if f(mid) > floor else (lo, mid)
     return Curve(float(math.floor(t_cold)), float(math.ceil(w_cold + wo - 1e-9)), float(round(hi)), target_high)
+
+
+def rules_points(heat_loss: float, gain: float, room: float, u: float, n: float, lpm: float,
+                 heat_delta: float | None = None, water_offset: float = 0.0) -> list[tuple[float, float]] | None:
+    """The curve for the fallback rules on HeishaMon: [(outdoor, water), ...] on the heat pump's raw scale, linear
+    between the points, flat beyond. From COLD_FLOOR_C whatever the weather history holds (rules installed in autumn
+    must do in a frost), with a point half way: the needed flow bends, one straight line is up to 2 K short."""
+    c = compute(COLD_FLOOR_C, heat_loss, gain, room, u, n, lpm, heat_delta, water_offset)
+    if c is None:
+        return None
+    if c.w_cold <= c.w_warm or c.t_warm - c.t_cold < 4:       # flat at the floor
+        return [(c.t_cold, c.w_warm)]
+    wo = float(water_offset or 0.0)
+    f = lambda t: rnd(max(c.w_warm, needed_flow(t, heat_loss, gain, room, u, n, lpm) + wo), "temperature")
+    mid = float(round((c.t_cold + c.t_warm) / 2))
+    return [(c.t_cold, f(c.t_cold)), (mid, f(mid)), (c.t_warm, c.w_warm)]
 
 
 def changes(new: Curve, cur: dict, direct: bool = False) -> dict:
