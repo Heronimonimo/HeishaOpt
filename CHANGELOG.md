@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Fixed
+
+- **Water sensor correction:** after the water sensors were recalibrated on the heat pump, HeishaOpt kept correcting the old offset for days (#71). A change is now seen when a day's estimate is more than 0.4 K (was 0.7 K) from the median of the days before it, not only from the day before, so a recalibration late in a day is picked up the next day.
+
 ### Added
 
 - **Panel:** the HeishaOpt version next to the logo in the header, so you see at a glance which version runs.

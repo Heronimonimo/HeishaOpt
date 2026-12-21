@@ -255,8 +255,8 @@ def envelope(rows: list[dict]) -> dict:
 # The offset is used when circulation gives one (≥ CIRC_MIN_ROWS periods) and the physics bound does not contradict it
 # (the corrected outlet at most APPROACH_TOL above its bound). The models then take every inlet/outlet reading minus
 # the offset; the steering keeps the heat pump's own readings (the water target sent is the planned true one plus the
-# offset). A day's estimate that differs by more than JUMP_K from the one before marks a change (someone changed the
-# menu, or a sensor): the history before it keeps its own offset.
+# offset). A day's estimate that differs by more than JUMP_K from the median of the stretch before it marks a change
+# (someone changed the menu, or a sensor): the history before it keeps its own offset (_stretches).
 
 
 _WC = CFG["water_cal"]
@@ -264,7 +264,7 @@ CIRC_AFTER_MIN = _WC["circ_after_min"]     # min after the compressor stopped be
 CIRC_MIN_ROWS = _WC["circ_min_rows"]       # 5-minute periods of circulation for an estimate
 APPROACH_MIN = _WC["approach_min_k"]       # K: the plate condenser's least approach at low output
 APPROACH_TOL = _WC["approach_tol_k"]       # K: the corrected outlet may exceed that bound by this
-JUMP_K = _WC["jump_k"]                     # K: a day's estimate this far from the day before: a change
+JUMP_K = _WC["jump_k"]                     # K: a day's estimate this far from its stretch's median: a change
 LOW_OUTPUT_RATIO = _WC["low_output_ratio"]  # low output for the physics bound: up to this × the Model's lowest Hz
 
 
@@ -348,11 +348,25 @@ class WaterCal:
         else:
             self.check = {"periods": 0, "ok": None}
         self.days = est
-        jumps = [d for (d, o, _), (_, o0, _) in zip(est[1:], est) if abs(o - o0) > JUMP_K]
+        jumps = self._stretches(est)[1:]
         self.note = (f"water readings {est[-1][1]:+.2f} K against the exchanger sensor ({sum(n for _, _, n in est)} periods "
                      f"of circulation over {len(est)} days)" + (f"; a change on {len(jumps)} day(s)" if jumps else ""))
 
     # -------------------------------------------------------------------------------- use
+    @staticmethod
+    def _stretches(est: list) -> list[tuple[int, int]]:
+        """The daily estimates split where the offset changed: [(first, last index)]. A day more than JUMP_K from the
+        median of the stretch so far starts a new one (#71: a change late in a day leaves that day's estimate half
+        way; against the stretch, not the day before, the next day still shows the step)."""
+        out, start = [], 0
+        for i in range(1, len(est)):
+            if abs(est[i][1] - _st.median(e[1] for e in est[start:i])) > JUMP_K:
+                out.append((start, i - 1))
+                start = i
+        if est:
+            out.append((start, len(est) - 1))
+        return out
+
     @staticmethod
     def _at(est: list, ts: float) -> float:
         if not est:
@@ -361,13 +375,8 @@ class WaterCal:
         i = bisect.bisect_right(days, ts) - 1
         if i < 0:
             return est[0][1]                      # before the first estimate: held back (unless a change was seen)
-        # a change between days is a step; within a stretch without one the estimates are averaged
-        j = i
-        while j > 0 and abs(est[j][1] - est[j - 1][1]) <= JUMP_K:
-            j -= 1
-        k = i
-        while k + 1 < len(est) and abs(est[k + 1][1] - est[k][1]) <= JUMP_K:
-            k += 1
+        # a change is a step; within a stretch without one the estimates are averaged
+        j, k = next(s for s in WaterCal._stretches(est) if s[0] <= i <= s[1])
         return _st.median(e[1] for e in est[j:k + 1])
 
     def offset(self, ts: float) -> float:
