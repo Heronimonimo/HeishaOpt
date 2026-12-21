@@ -859,6 +859,8 @@
     @keyframes ef-flake { from { transform: translate(var(--x0), var(--y0)); opacity: 0; } 12% { opacity: 1; } 50% { transform: translate(calc((var(--x0) + var(--x1)) * .5 + 5px), calc((var(--y0) + var(--y1)) * .5)); } to { transform: translate(var(--x1), var(--y1)); opacity: .9; } }
     @keyframes ef-fog { from { transform: translateX(-20px); } to { transform: translateX(20px); } }
     @keyframes ef-flash { 0%, 92%, 95%, 100% { opacity: 0; } 93%, 94.5% { opacity: .9; } }
+    .ef-heart { stroke: #ec407a; stroke-width: 2; } .ef-anim .ef-heart { animation: ef-beat 1.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+    @keyframes ef-beat { 0%, 40%, 100% { transform: scale(1); } 15% { transform: scale(1.04); } 25% { transform: scale(.99); } }
     .ef-anim .ef-bulb { animation: ef-twinkle 1.6s ease-in-out infinite alternate; } @keyframes ef-twinkle { from { opacity: .35; } to { opacity: 1; } }
     .ef-burst { opacity: .85; } .ef-anim .ef-burst { animation: ef-burst 4.4s ease-out infinite; opacity: 0; }
     @keyframes ef-burst { 0% { transform: scale(.2); opacity: 0; } 6% { opacity: 1; } 30% { transform: scale(1); opacity: .9; } 45%, 100% { transform: scale(1.15); opacity: 0; } }
@@ -3213,7 +3215,13 @@ function freqStatus(s) {
         lay.labels.append(sv('text', { x: U(220, 120)[0], y: U(0, 120)[1], class: 'ef-sub', 'text-anchor': 'middle', text: 'Sun, losses and storage: after the first fit' }));
       }
       // the room: its temperature and the comfort band
-      const rg = sv('g', { class: 'ef-b ef-room' }, sv('rect', { x: R.x, y: R.y, width: R.w, height: R.h, rx: 8, class: 'ef-box' }),
+      // 14 February (Valentine's day, by the date of the hour shown): the room is a heart
+      const hx = R.x + R.w / 2, hy0 = R.y - 15, HW = 186, HH = 108, hp = (fx, fy) => (hx + fx * HW).toFixed(1) + ' ' + (hy0 + fy * HH).toFixed(1);
+      const heart = sv('path', { d: 'M' + hp(0, .17) + ' C' + hp(-.08, -.04) + ' ' + hp(-.5, -.04) + ' ' + hp(-.5, .3) + ' C' + hp(-.5, .56) + ' ' + hp(-.16, .76) + ' ' + hp(0, 1)
+        + ' C' + hp(.16, .76) + ' ' + hp(.5, .56) + ' ' + hp(.5, .3) + ' C' + hp(.5, -.04) + ' ' + hp(.08, -.04) + ' ' + hp(0, .17) + ' Z', class: 'ef-box ef-heart' });
+      const roomRect = sv('rect', { x: R.x, y: R.y, width: R.w, height: R.h, rx: 8, class: 'ef-box' });
+      ups.push((f) => { const [m, d] = dayOf(f), v = m === 2 && d === 14; heart.style.display = v ? '' : 'none'; roomRect.style.display = v ? 'none' : ''; });
+      const rg = sv('g', { class: 'ef-b ef-room' }, heart, roomRect,
         sv('text', { x: R.x + R.w / 2, y: R.y + 15, class: 'ef-lab', 'text-anchor': 'middle', text: 'Room' }));
       const rv = sv('text', { x: R.x + R.w / 2, y: R.y + 37, class: 'ef-val big', 'text-anchor': 'middle' });
       const bandBg = sv('rect', { x: R.x + 12, y: R.y + 48, width: R.w - 24, height: 6, rx: 3, class: 'ef-track' });
