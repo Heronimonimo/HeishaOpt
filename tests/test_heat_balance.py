@@ -38,3 +38,43 @@ for h in (hb,):
         x = min(mr, key=lambda r: abs(r[0] - sb))
         assert abs(x[1] - h["target"]) < 1.5, (sb, x, h["target"])
 print("max room ok", hb["max_room"][10], hb["max_room"][20])
+
+# #80: the cache key is by value (the unit view is a new copy with every params(): its id never matched, so the
+# balance, seconds of work, ran with every sensor update)
+lf = co.local_fit
+import copy
+p1, p2 = lf.params(), lf.params()
+p2.unit = copy.copy(p1.unit)                      # as unit_view.bound makes it in Home Assistant
+assert p1.unit is not p2.unit and lf._balance_key(p1) == lf._balance_key(p2), (lf._balance_key(p1), lf._balance_key(p2))
+n_calc = [0]
+_calc = lf._balance_calc
+def counted(inp):
+    n_calc[0] += 1
+    return _calc(inp)
+lf._balance_calc = counted
+lf._balance_cache = None
+a = lf.heat_balance(); b = lf.heat_balance(); c3 = lf.heat_balance()
+assert n_calc[0] == 1 and a is b is c3, n_calc
+# ... and a new comfort target is a new balance
+co.settings["target_temp"] = float(co.settings["target_temp"]) + 0.5
+lf.heat_balance()
+assert n_calc[0] == 2, n_calc
+# in Home Assistant (a running event loop) the sensor never waits: it gets the previous balance at once, the new one
+# is computed in the executor, then the sensors are told
+import asyncio
+async def in_loop():
+    notified = []
+    co._listeners.append(lambda: notified.append(1))
+    prev = lf.heat_balance()                           # cached: no work
+    co.settings["target_temp"] = float(co.settings["target_temp"]) - 0.5
+    before = n_calc[0]
+    got = lf.heat_balance()                            # a new key: the old balance now, the new one scheduled
+    assert got is prev and n_calc[0] == before, (n_calc, before)
+    assert lf.heat_balance() is prev and lf._balance_busy is not None   # asked again while busy: no second job
+    for _ in range(5):
+        await asyncio.sleep(0)
+    assert n_calc[0] == before + 1 and lf._balance_busy is None and notified, (n_calc, notified)
+    new = lf.heat_balance()
+    assert new is not prev and new["target"] == co.settings["target_temp"], new["target"]
+asyncio.run(in_loop())
+print("heat balance cache and executor ok")

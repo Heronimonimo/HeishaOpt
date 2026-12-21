@@ -10,7 +10,7 @@ import time as _time
 from homeassistant.core import callback
 from homeassistant.util import dt as dt_util
 
-from ..models.capacity import plan_limit
+from ..models.capacity import alt_reading, plan_limit
 from ..models import frequency_limits as FL
 from ..config import CFG
 from ..const import (SRC_HEX_OUT, FITTED_KEYS, NUM_BY_KEY, SRC_ALT, SRC_BOILER_ACTIVE, SRC_BOILER_HEAT, SRC_HEAT,
@@ -506,21 +506,75 @@ class LocalFit(Part):
     BALANCE_WIND_HIGH = 30.0      # km/h: the windy day (a daily mean wind this high is a stormy day here)
     BALANCE_SUN_HIGH = 80.0       # W/m²: the sunny day (daily mean irradiance of a clear winter day in NL)
 
+    def _balance_key(self, p: Params) -> tuple:
+        """What the heat balance depends on, by value (#80: the unit view is a new copy with every params(), so its
+        id never matched and the balance was computed with every sensor update): the fit, the comfort target, the
+        unit map with its limits, steps and usual flow, the alternative sensor and the climate (refetched yearly)."""
+        u = p.unit
+        unit = None if u is None else (repr(u.key()), repr(getattr(u, "limits", None)), repr(getattr(u, "steps", None)),
+                                       round(float(getattr(u, "lpm", 0.0) or 0.0), 1))
+        return (id(self.fit), self.fit_at, self.settings.get("target_temp"), unit, bool(self.coord.sources.get(SRC_ALT)),
+                id(getattr(getattr(self.coord, "forecast", None), "_clim", None)))
+
     def heat_balance(self) -> dict | None:
-        """heat_balance_now, kept BALANCE_CACHE_S (the Fit status sensor's attribute is built with every update, every
-        few seconds; the balance takes seconds): again sooner after a fit, a new comfort target, unit map or climate."""
+        """The heat balance for the Fit status sensor, whose attributes are built with every update: the last one
+        computed, again after BALANCE_CACHE_S or sooner after a fit, a new comfort target, unit map or climate. The
+        calculation takes seconds on small hardware (#80: 8 s on a Home Assistant Green), so in Home Assistant it runs
+        in the executor and the sensor shows the previous balance until it is done; without a running event loop
+        (tests) it is computed at once."""
+        import asyncio
         p = self.params()
-        key = (id(self.fit), self.fit_at, self.settings.get("target_temp"), id(p.unit), bool(self.coord.sources.get(SRC_ALT)),
-               id(getattr(getattr(self.coord, "forecast", None), "_clim", None)))   # the climate: refetched yearly
+        key = self._balance_key(p)
         hit = getattr(self, "_balance_cache", None)
         now = _time.monotonic()
         if hit is not None and hit[0] == key and now - hit[1] < BALANCE_CACHE_S:
             return hit[2]
-        out = self.heat_balance_now()
-        self._balance_cache = (key, now, out)
-        return out
+        try:
+            asyncio.get_running_loop()
+        except RuntimeError:
+            out = self.heat_balance_now()
+            self._balance_cache = (key, now, out)
+            return out
+        if getattr(self, "_balance_busy", None) != key:
+            self._balance_busy = key
+            inputs = self._balance_inputs(p)
+            self.hass.async_create_task(self._async_balance(key, inputs))
+        return None if hit is None else hit[2]
+
+    async def _async_balance(self, key: tuple, inputs: dict | None) -> None:
+        """The balance in the executor; then the sensors are updated."""
+        try:
+            out = None if inputs is None else await self.hass.async_add_executor_job(self._balance_calc, inputs)
+        except Exception as err:  # noqa: BLE001 - the balance is for the dashboard only
+            _LOGGER.warning("Heat balance failed: %s", err)
+            out = None
+        finally:
+            self._balance_busy = None
+        self._balance_cache = (key, _time.monotonic(), out)
+        self.coord._notify()
 
     def heat_balance_now(self) -> dict | None:
+        """The heat balance, computed now (heat_balance keeps it): _balance_calc on _balance_inputs."""
+        inputs = self._balance_inputs(self.params())
+        return None if inputs is None else self._balance_calc(inputs)
+
+    def _balance_inputs(self, p: Params) -> dict | None:
+        """Everything the balance reads from Home Assistant and the coordinator, gathered in the event loop, so
+        _balance_calc can run in the executor; None: no unit map or plan settings (no balance)."""
+        if p.unit is None:                             # no unit map: not supported (no plan, no balance)
+            return None
+        try:
+            s = self.coord.planner.opt_settings()
+        except (KeyError, TypeError, ValueError):
+            return None
+        fs = self.freq_steps()
+        learned = bool(p.unit is not None and fs and self.coord.sources.get(SRC_OUT_HP))
+        alt = learned and bool(self.coord.sources.get(SRC_ALT))       # the switch is a source only with use_alt on
+        a, b, _ = self.coord.live.alt_params() if alt else (0.0, 0.0, None)
+        return {"p": p, "s": s, "tin": float(self.settings["target_temp"]), "fs": fs, "learned": learned, "alt": alt,
+                "alt_ab": (a, b), "clim": getattr(getattr(self.coord, "forecast", None), "_clim", None)}
+
+    def _balance_calc(self, inp: dict) -> dict:
         """Heat demand over a day against the most the heat pump can give, per outdoor temperature (the dashboard's
         What it learned). Demand: the house model's steady heat to hold the comfort target, no sun, the mean internal
         gains, at the reference wind (WIND_REF km/h); as a band from a calm sunny day (BALANCE_SUN_HIGH W/m² daily mean)
@@ -528,18 +582,10 @@ class LocalFit(Part):
         frequency limit of the expected heat-pump reading, without and with the alternative sensor (calm reference
         wind; the unit map's heat at that frequency), else the min/max output settings; and what the radiators give at the maximum
         water temperature. Below `short_below` (°C) the demand is more than the heat pump without the alternative
-        sensor gives over a day, below `short_below_alt` more than with it."""
-        p = self.params()
-        if p.unit is None:                             # no unit map: not supported (no plan, no balance)
-            return None
-        try:
-            s = self.coord.planner.opt_settings()
-        except (KeyError, TypeError, ValueError):
-            return None
-        tin = float(self.settings["target_temp"])
-        fs = self.freq_steps()
-        learned = bool(p.unit is not None and fs and self.coord.sources.get(SRC_OUT_HP))
-        alt = learned and bool(self.coord.sources.get(SRC_ALT))       # the switch is a source only with use_alt on
+        sensor gives over a day, below `short_below_alt` more than with it. Pure: runs in the executor
+        (_balance_inputs gathers what it reads)."""
+        p, s, tin, fs, learned, alt = inp["p"], inp["s"], inp["tin"], inp["fs"], inp["learned"], inp["alt"]
+        alt_a, alt_b = inp["alt_ab"]
 
         def demand(t: float, wind: float, sun: float = 0.0, room: float | None = None) -> float:
             room = tin if room is None else room
@@ -549,7 +595,7 @@ class LocalFit(Part):
             air = t + local_air(p, 0.0, WIND_REF)       # the air at the unit (the map's) = its reading, sensor off
             if not learned:
                 return None if on else qmax_at(p, s, air, None, air)
-            hz = plan_limit(fs, self.coord.live.alt_expect(t) if on else air)
+            hz = plan_limit(fs, alt_reading(t, alt_a, alt_b) if on else air)
             room_ = tin if room is None else room
             f = min(s.flow_max, flow_for(p, demand(t, WIND_REF) if q_need is None else q_need, room_))
             q = None if hz is None else unit_of(p).heat(hz, air, f)
@@ -610,7 +656,7 @@ class LocalFit(Part):
                 # per °C: days per year with that daily mean outdoor temperature here, and the share of winters
                 # with a day that cold or colder (None: not fetched yet)
                 "climate": ([[t, climate.days_per_year(clim, t), climate.winter_chance(clim, t)] for t in range(-20, 21)]
-                            if (clim := getattr(self.coord.forecast, "_clim", None)) else None),
+                            if (clim := inp["clim"]) else None),
                 "climate_years": len((clim or {}).get("winter_min") or []) or (clim or {}).get("years")}
 
     def _set_readings(self, steps: list) -> None:

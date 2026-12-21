@@ -8,6 +8,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Fixed
 
+- **Home Assistant freezing every 30 seconds** (#80, found and analysed by wouxy): the heat balance on *What it learned* takes seconds to compute, and its 15-minute cache never matched, because it was keyed on a copy that is new with every update. So it ran with every update of the *Fit status* sensor, in Home Assistant's event loop: about 8 seconds every 30 seconds on a Home Assistant Green. The cache now goes by what the balance depends on, and the calculation runs in the background; the sensor shows the previous balance until the new one is ready.
 - **Heating curve** (#52): HeishaMon's *Target_High* is the water at *Outside_Low* (the cold point), not at *Outside_High*. The panel drew a compensation curve upside down (48 °C at −11 °C shown as 35 °C), and in mode `on` with *Set the heating curve* HeishaOpt wrote it the wrong way round on a unit in compensation mode. The panel now draws the higher water temperature at the lower outdoor temperature whatever the names say, and writes the cold point to *Target_High* in compensation mode. In direct mode nothing changes: *Target_High* is the steering's water target, so the cold point's water stays in *Target_Low*, where the fallback rules find it. If you ran mode `on` on the compensation curve, check your curve on the remote.
 
 ## [2026.12.0b30] - 2026-12-21
