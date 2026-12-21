@@ -55,6 +55,13 @@ r1, r2 = series(2.0, 3), series(0.0, 3)
 for r in r2: r["ts"] += 3 * 86400
 wc = _wc(); wc.estimate(r1 + r2)
 assert abs(wc.offset(1.79e9 + 86400) - 2.0) < 0.05 and abs(wc.offset(1.79e9 + 5 * 86400)) < 0.05, wc.days
+# #71: the sensors recalibrated by 0.7 K late on a day: that day half way (-0.57), the next one at the new value;
+# against the stretch's median (-0.68) the new day is a change, so the offset now is the new one, not the old median
+d0 = 1.79e9
+wj = _wc(); wj.days = [(d0 + i * 86400, o, 20) for i, o in enumerate((-0.63, -0.69, -0.72, -0.59, -0.70, -0.68, -0.57, -0.13))]
+assert abs(wj.offset(d0 + 7.5 * 86400) + 0.13) < 0.01 and abs(wj.offset(d0 + 86400) + 0.68) < 0.01, (wj.offset(d0 + 7.5 * 86400), wj._stretches(wj.days))
+wn = _wc(); wn.days = [(d0 + i * 86400, o, 20) for i, o in enumerate((-0.63, -0.69, -0.72, -0.59, -0.70, -0.68))]
+assert wn._stretches(wn.days) == [(0, 5)], wn._stretches(wn.days)        # the daily scatter is no change
 print("water calibration ok")
 
 async def _run():
