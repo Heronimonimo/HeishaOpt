@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2026.12.0b31] - 2026-12-21
+
+No more Home Assistant freezes every 30 seconds on small hardware, and the heat pump's heating curve the right way round.
+
 ### Fixed
 
 - **Home Assistant freezing every 30 seconds** (#80, found and analysed by wouxy): the heat balance on *What it learned* takes seconds to compute, and its 15-minute cache never matched, because it was keyed on a copy that is new with every update. So it ran with every update of the *Fit status* sensor, in Home Assistant's event loop: about 8 seconds every 30 seconds on a Home Assistant Green. The cache now goes by what the balance depends on, and the calculation runs in the background; the sensor shows the previous balance until the new one is ready.
