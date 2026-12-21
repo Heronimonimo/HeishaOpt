@@ -7,7 +7,7 @@ Where each part of the integration (`custom_components/wp_optimizer/`) lives: on
 What Home Assistant loads by fixed name (setup, config flow, repairs, the entity platforms), the coordinator that owns every part, the settings (settings.yaml via config.py) and the constants.
 
 - `__init__.py`: HeishaOpt (heat pump optimiser): fits the House and Water loop models on recorder statistics and plans the heating against prices and the weather forecast.
-- `button.py`: Buttons: fit now, apply fit, replan now, calibrate the pump, report model accuracy, resume steering.
+- `button.py`: Buttons: fit now, apply fit, replan now, calibrate the pump, the pump's max duty mode, report model accuracy, resume steering.
 - `config.py`: The tunable values and the setting definitions, from settings.yaml (next to this file).
 - `config_flow.py`: Setup, Reconfigure and Configure (step 8, docs/settings-placement.md).
 - `const.py`: Constants and the single list of all settings (one entity each).

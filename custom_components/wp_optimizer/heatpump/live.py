@@ -244,8 +244,15 @@ class LiveControl(Part):
                     fresh=now - getattr(self.coord, "_started", 0.0) < START_WAIT_S)
         self.coord.steer.ramp(live, running)
         qmn = self.coord.planner._qmin_now(step)
-        d = decide(as_sent(step, self.coord.water_off(now)), qmn, live, ts)
-        if step is not None and step.get("guard") and not test:
+        dstep = step
+        if self.coord.pump.cal_hold() and not test:
+            # a pump calibration (the owner's press): the compressor is held off until it is done (about 15 minutes,
+            # #72); the plan step itself stays for the rest (the second heat source, the heater, the pump)
+            dstep = {**(step or {}), "q_set": 0.0, "mode": "off", "guard": "pump calibration"}
+        d = decide(as_sent(dstep, self.coord.water_off(now)), qmn, live, ts)
+        if dstep is not step:
+            d = Decision(d.value, f"pump calibration: {d.reason}", d.kind, d.level)
+        elif step is not None and step.get("guard") and not test:
             d = Decision(d.value, f"{step['guard']}: {d.reason}", d.kind, d.level)
         if test_hz > 0:
             d = Decision(d.value, f"test {test_hz:.0f} Hz: {d.reason}", d.kind, d.level)

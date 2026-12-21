@@ -1,4 +1,13 @@
 {
+ "Calibrate the pump (turns the compressor off for about 15 minutes)": "Pomp kalibreren (zet de compressor ongeveer 15 minuten uit)",
+ "The pump calibration turns the compressor off for about 15 minutes. Start it now?": "De pompkalibratie zet de compressor ongeveer 15 minuten uit. Nu starten?",
+ "Starts at once (mode on): HeishaOpt turns the compressor off, then steps the max pump duty through about ten values, about a minute each, and measures the speed and the flow, so *Steer the pump duty* can aim for a flow. The chip at the top shows its progress.": "Start meteen (modus on): HeishaOpt zet de compressor uit en zet de maximale pompduty daarna op ongeveer tien waarden, elk ongeveer een minuut, en meet het toerental en het debiet, zodat *Pompduty sturen* op een debiet kan mikken. De chip bovenaan toont de voortgang.",
+ "Switch the pump to maximum duty mode": "Pomp naar maximale-duty-modus zetten",
+ "Switch HeishaMon's pump flow rate mode from ΔT to maximum duty? The pump then always runs at the max pump duty, also when HeishaOpt is off or paused; set it back on the heat pump or in HeishaMon (SetPumpFlowrateMode).": "De pompdebietmodus van HeishaMon van ΔT naar maximale duty zetten? De pomp draait dan altijd op de maximale pompduty, ook als HeishaOpt uit staat of gepauzeerd is; terugzetten kan op de warmtepomp of in HeishaMon (SetPumpFlowrateMode).",
+ "HeishaMon reports the pump flow rate mode (TOP106) as ΔT: the unit then runs the pump itself and the max pump duty only caps it, so the calibration and *Steer the pump duty* cannot set the flow.": "HeishaMon meldt de pompdebietmodus (TOP106) als ΔT: de unit regelt de pomp dan zelf en de maximale pompduty begrenst hem alleen, dus de kalibratie en *Pompduty sturen* kunnen het debiet niet instellen.",
+ "Pump calibration: stopping the compressor": "Pompkalibratie: compressor stoppen",
+ "Pump calibration": "Pompkalibratie",
+ "The compressor stays off until the pump calibration is done": "De compressor blijft uit tot de pompkalibratie klaar is",
  "% of the most open it was in the last 30 days (": "% van het verst open in de laatste 30 dagen (",
  "% vs the fit)": "% t.o.v. de fit)",
  "(**on now**)": "(**nu aan**)",
@@ -156,7 +165,6 @@
  "COP at −7 °C (element 1)": "COP bij −7 °C (element 1)",
  "COP now (measured, 15 min: corrected heat ÷ electricity)": "COP nu (gemeten, 15 min: gecorrigeerde warmte ÷ elektriciteit)",
  "COP per outdoor temperature": "COP per buitentemperatuur",
- "Calibrate the pump (at the next off block, mode on)": "Pomp kalibreren (bij het volgende uit-blok, modus on)",
  "Calibrated curve": "Gekalibreerde curve",
  "Calibration (by duty)": "Kalibratie (per duty)",
  "Calm sunny day": "Windstille zonnige dag",
@@ -430,7 +438,6 @@
  "Measured values are HeishaOpt's corrected ones (with a heat meter: its values); the house's flows are estimates from the fitted House model. **Now** shows the live values; ◀ ▶ or the strip go through the last 24 hours (hourly means) and the plan. Hover or tap any part for its value and where it comes from.": "Gemeten waarden zijn de gecorrigeerde van HeishaOpt (met een warmtemeter: diens waarden); de stromen van het huis zijn schattingen uit het gefitte Huismodel. **Nu** toont de live waarden; ◀ ▶ of de strook gaan door de laatste 24 uur (uurgemiddelden) en het plan. Beweeg over een onderdeel of tik erop voor de waarde en waar die vandaan komt.",
  "Measured − error": "Gemeten − fout",
  "Measured: the hourly mean of": "Gemeten: het uurgemiddelde van",
- "Measures the pump curve during the next long enough off block (mode on), so *Steer the pump duty* can aim for a flow.": "Meet de pompcurve tijdens het volgende uit-blok dat lang genoeg is (modus on), zodat *Pompduty sturen* op een debiet kan mikken.",
  "Minimum": "Minimum",
  "Minimum flow while running": "Minimaal debiet tijdens draaien",
  "Maximum flow while heating": "Maximaal debiet tijdens verwarmen",
@@ -751,7 +758,6 @@
  "The planned heat into the water, about what the emitters give over the hour.": "De geplande warmte in het water, ongeveer wat de afgifte over het uur geeft.",
  "The planned heat of that hour (the integration's own record).": "De geplande warmte van dat uur (de eigen registratie van de integratie).",
  "The power limit in force now (setting and schedules)": "De vermogenslimiet die nu geldt (instelling en schema's)",
- "The pump calibration (*Calibrate the pump*, mode on) steps the pump's maximum duty through about ten values while the compressor is off and measures the flow and the electricity at each. Points: those measurements, coloured by the duty (dark: low, yellow: high); line: the curve fitted to them (power rises with the speed cubed). HeishaOpt uses it to choose the duty for the flow the plan wants (*Steer the pump duty*) and to count the pump's share of the electricity. Grey: hours in the last 30 days with the pump running and the compressor off. The power is the whole unit's with the compressor off, as the calibration measured it.": "De pompkalibratie (*Pomp kalibreren*, modus on) zet de maximale duty van de pomp in ongeveer tien stappen terwijl de compressor uit staat en meet bij elke stap het debiet en de elektriciteit. Punten: die metingen, gekleurd naar de duty (donker: laag, geel: hoog); lijn: de curve die erdoor gefit is (het vermogen stijgt met de derde macht van de snelheid). HeishaOpt gebruikt hem om de duty te kiezen voor het debiet dat het plan wil (*Pompduty sturen*) en om het aandeel van de pomp in de elektriciteit te tellen. Grijs: uren in de laatste 30 dagen waarin de pomp draaide en de compressor uit stond. Het vermogen is dat van de hele unit met de compressor uit, zoals de kalibratie het mat.",
  "The pump steering never sets less while the heat pump runs.": "De pompsturing stelt nooit minder in zolang de warmtepomp draait.",
  "0: no limit. The pump steering never sets more while heating, for example against flow noise in radiators. The minimum flow wins if the two clash. Hot water and defrost keep your own duty.": "0: geen limiet. De pompsturing stelt tijdens verwarmen nooit meer in, bijvoorbeeld tegen stromingsgeluid in radiatoren. Het minimale debiet gaat voor als de twee botsen. Warm water en ontdooien houden je eigen pompstand.",
  "The pump's share of the electricity now comes from:": "Het aandeel van de pomp in de elektriciteit komt nu uit:",
@@ -1229,5 +1235,6 @@
  "Pause after a change by someone else": "Pauze na een wijziging door een ander",
  "Mode on: when someone else changes a value HeishaOpt steers (another automation, a HeishaMon rule, the heat pump's own controls), HeishaOpt leaves that value alone this long. Resume steering ends the pause at once.": "Modus aan: wijzigt een ander een waarde die HeishaOpt stuurt (een andere automatisering, een HeishaMon-regel, de bediening van de warmtepomp zelf), dan laat HeishaOpt die waarde zo lang met rust. Sturing hervatten beëindigt de pauze meteen.",
  "Ends every pause after a change by someone else at once: HeishaOpt steers with the plan again.": "Beëindigt meteen elke pauze na een wijziging door een ander: HeishaOpt stuurt weer volgens het plan.",
- "@1 min": "@1 min"
+ "@1 min": "@1 min",
+ "The pump calibration (*Calibrate the pump*, mode on) steps the pump's maximum duty through about ten values while the compressor is off and measures the speed and the flow at each (about a minute each: too short for an electricity meter, so the power curve stays the one an earlier calibration measured, else the history fit gives the pump's electricity). Points: those measurements, coloured by the duty (dark: low, yellow: high); line: the curve fitted to them (power rises with the speed cubed). HeishaOpt uses it to choose the duty for the flow the plan wants (*Steer the pump duty*) and to count the pump's share of the electricity. Grey: hours in the last 30 days with the pump running and the compressor off. The power is the whole unit's with the compressor off, as the calibration measured it.": "De pompkalibratie (*Pomp kalibreren*, modus on) zet de maximale duty van de pomp in ongeveer tien stappen terwijl de compressor uit staat en meet bij elke stap het toerental en het debiet (elk ongeveer een minuut: te kort voor een elektriciteitsmeter, dus de vermogenscurve blijft die van een eerdere kalibratie, anders geeft de historie-fit het verbruik van de pomp). Punten: die metingen, gekleurd naar de duty (donker: laag, geel: hoog); lijn: de curve die erdoor gefit is (het vermogen stijgt met de derde macht van de snelheid). HeishaOpt gebruikt hem om de duty te kiezen voor het debiet dat het plan wil (*Pompduty sturen*) en om het aandeel van de pomp in de elektriciteit te tellen. Grijs: uren in de laatste 30 dagen waarin de pomp draaide en de compressor uit stond. Het vermogen is dat van de hele unit met de compressor uit, zoals de kalibratie het mat."
 }
