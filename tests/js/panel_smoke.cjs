@@ -52,6 +52,19 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   check(root.querySelectorAll('.chip').length >= 8, 'status chips');
   check(root.querySelectorAll('.top .hstatus .chip').length >= 8, 'status chips in the header, above the tabs');
   check(root.querySelector('.top .bar .title .logo[aria-label="HeishaOpt"]'), 'the HeishaOpt logo in the header instead of the text');
+  // #35: an update with nothing changed leaves the elements in place (Safari, without scroll anchoring, jumped when
+  // they were swapped for equal ones); a value typed but not sent is put back by the next update
+  {
+    const shown = () => [...root.querySelectorAll('.tile, .settings .srow, .text, .note, .hstatus .chip, .banner, .ef-strip, .ef-ctl')];
+    p._onHass(true); await sleep(50);
+    const before = shown(); p._onHass(true); await sleep(50); const after = shown();
+    check(before.length > 20 && before.length === after.length && before.every((n, i) => n === after[i]),
+      'no change: the blocks keep their elements (' + before.filter((n, i) => n !== after[i]).length + ' of ' + before.length + ' replaced) (#35)');
+    const rows = () => [...root.querySelectorAll('.settings .srow')], i = rows().findIndex((r) => r.querySelector('input[type=number]'));
+    const row = rows()[i], v0 = row.querySelector('input[type=number]').value;
+    row.querySelector('input[type=number]').value = '12345'; p._onHass(true); await sleep(50);
+    check(!row.isConnected && rows()[i].querySelector('input[type=number]').value === v0, 'a value typed and not sent: the update puts the setting back (#35)');
+  }
   // light / dark: Home Assistant's own until the bar's button is clicked; the choice is stored in this browser only
   const tb = root.querySelector('.top .bar > .themebtn'), stored = () => w.localStorage.getItem('heishaopt.theme');
   check(tb && tb.previousElementSibling && tb.previousElementSibling.querySelector('.modechip') && tb.getAttribute('aria-label') && tb.title && tb.tagName === 'BUTTON', 'light / dark: a button right next to the Mode chip in the bar');
