@@ -3087,7 +3087,14 @@ function freqStatus(s) {
         sv('path', { d: `M${sx + 14} ${sy + 1} H${sx + 45}`, stroke: '#ffd54f', 'stroke-width': 1.2 }),
         sv('circle', { cx: sx + 32, cy: sy - 6, r: 6, fill: '#d32f2f' }), sv('rect', { x: sx + 26.5, y: sy - 5, width: 11, height: 2, fill: '#fafafa' }),   // Santa, with his white trim
         sv('path', { d: `M${sx + 30} ${sy - 6} L${sx + 26} ${sy - 7}`, stroke: '#d32f2f', 'stroke-width': 2.4, 'stroke-linecap': 'round' }),   // his arm to the reins
-        sv('circle', { cx: sx + 32, cy: sy - 15, r: 3.6, fill: '#ffe0b2' }), sv('ellipse', { cx: sx + 31.4, cy: sy - 12.4, rx: 3.4, ry: 3, fill: '#fafafa' }),
+        // his face to the viewer (Tweakers, 21 Dec: "a pity his face stays out of view"): eyes, rosy cheeks and nose,
+        // the moustache and the beard below them
+        sv('circle', { cx: sx + 32, cy: sy - 15, r: 3.8, fill: '#ffe0b2' }),
+        sv('circle', { cx: sx + 30.3, cy: sy - 14.4, r: 0.9, fill: '#f48fb1', opacity: 0.8 }), sv('circle', { cx: sx + 33.7, cy: sy - 14.4, r: 0.9, fill: '#f48fb1', opacity: 0.8 }),
+        sv('circle', { cx: sx + 30.8, cy: sy - 15.7, r: 0.5, fill: '#3e2723' }), sv('circle', { cx: sx + 33.2, cy: sy - 15.7, r: 0.5, fill: '#3e2723' }),
+        sv('ellipse', { cx: sx + 32, cy: sy - 11.2, rx: 3.6, ry: 3, fill: '#fafafa' }),
+        sv('path', { d: `M${sx + 29.6} ${sy - 13.2} Q${sx + 32} ${sy - 14.8} ${sx + 34.4} ${sy - 13.2} Q${sx + 32} ${sy - 12.4} ${sx + 29.6} ${sy - 13.2} Z`, fill: '#fafafa' }),
+        sv('circle', { cx: sx + 32, cy: sy - 14.3, r: 0.75, fill: '#ef9a9a' }),
         sv('path', { d: `M${sx + 28.4} ${sy - 17.5} Q${sx + 33} ${sy - 25} ${sx + 39} ${sy - 21} L${sx + 35.6} ${sy - 17.5} Z`, fill: '#d32f2f' }),
         sv('rect', { x: sx + 28, y: sy - 18.6, width: 8, height: 2, rx: 1, fill: '#fafafa' }), sv('circle', { cx: sx + 39, cy: sy - 21, r: 1.5, fill: '#fafafa' }));
       const sk = nar ? 1.4 : 1.9, big = sv('g', { transform: `translate(0 ${sy}) scale(${sk}) translate(0 ${-sy})` });   // larger than drawn above
