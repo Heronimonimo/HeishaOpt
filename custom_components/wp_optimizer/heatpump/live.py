@@ -576,6 +576,7 @@ class LiveControl(Part):
                     heater_outdoor=self.heater_outdoor_want, tank_target=tw.target if tw else None,
                     force_dhw=tw.force if tw else None)
         cs = ControlSettings(t_low=s["target_low"], flow_max=s["flow_max"], fallback_target=s["fallback_target"], items=items,
+                             override_pause_s=60.0 * float(s.get("override_pause_min") or 60),
                              user_pump=getattr(self.coord.pump, "pump_base", None))
         cmds = self.controller.decide(now, want, cur, cs, dry=not live)
         self._journal()

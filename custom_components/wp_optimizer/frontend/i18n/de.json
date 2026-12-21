@@ -1086,7 +1086,6 @@
  "; besides the pump the unit drew": "; neben der Pumpe nahm die Einheit",
  "unavailable:": "nicht verfügbar:",
  ", paused until": ", pausiert bis",
- ". Another automation, a HeishaMon rule or a change on the heat pump itself? Then HeishaOpt waits 2 h before it steers that again.": ". Eine andere Automatisierung, eine HeishaMon-Regel oder eine Änderung an der Wärmepumpe selbst? Dann wartet HeishaOpt 2 Stunden, bevor es das wieder steuert.",
  "Steering: paused": "Steuerung: pausiert",
  "at": "um",
  "changed by someone else": "von jemand anderem geändert",
@@ -1217,5 +1216,12 @@
  "snow on the ground": "Schnee am Boden",
  "Clouds, rain, snow, fog and frost of the hour over the house (Open-Meteo)": "Wolken, Regen, Schnee, Nebel und Eis der Stunde über dem Haus (Open-Meteo)",
  ". Home Assistant keeps no statistics for these sensors, so HeishaOpt cannot learn from them. See Settings → Repairs for the fix.": ". Home Assistant speichert für diese Sensoren keine Statistiken, daher kann HeishaOpt nicht aus ihnen lernen. Die Lösung steht unter Einstellungen → Reparaturen.",
- "**⚠ No history for: **": "**⚠ Kein Verlauf für: **"
+ "**⚠ No history for: **": "**⚠ Kein Verlauf für: **",
+ ". Another automation, a HeishaMon rule or a change on the heat pump itself? Then HeishaOpt waits @1 min before it steers that again (Resume steering ends it now).": ". Eine andere Automatisierung, eine HeishaMon-Regel oder eine Änderung an der Wärmepumpe selbst? Dann wartet HeishaOpt @1 min, bevor es das wieder steuert (Steuerung fortsetzen beendet das sofort).",
+ "Resume steering": "Steuerung fortsetzen",
+ "End the pause now: HeishaOpt steers with the plan again": "Die Pause jetzt beenden: HeishaOpt steuert wieder nach dem Plan",
+ "Pause after a change by someone else": "Pause nach einer fremden Änderung",
+ "Mode on: when someone else changes a value HeishaOpt steers (another automation, a HeishaMon rule, the heat pump's own controls), HeishaOpt leaves that value alone this long. Resume steering ends the pause at once.": "Modus an: Ändert jemand anderes einen Wert, den HeishaOpt steuert (eine andere Automatisierung, eine HeishaMon-Regel, die Bedienung der Wärmepumpe selbst), lässt HeishaOpt diesen Wert so lange in Ruhe. Steuerung fortsetzen beendet die Pause sofort.",
+ "Ends every pause after a change by someone else at once: HeishaOpt steers with the plan again.": "Beendet sofort jede Pause nach einer fremden Änderung: HeishaOpt steuert wieder nach dem Plan.",
+ "@1 min": "@1 Min."
 }

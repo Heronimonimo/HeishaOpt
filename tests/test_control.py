@@ -34,6 +34,21 @@ assert not c.is_paused(60, "target")
 assert c.decide(400, C.Want(target=30.0), C.Now(target=37.0), CS, dry=False) == []       # 37 by someone else
 assert c.is_paused(400, "target") and any("someone else" in e["action"] for e in c.log)
 assert c.decide(400 + 7300, C.Want(target=30.0), C.Now(target=37.0), CS, dry=False) == [("target", 30.0)]   # after the pause
+# the pause length is the setting Pause after a change by someone else (1 h by default, #60), and Resume steering ends it
+assert C.ControlSettings().override_pause_s == 3600.0
+c = C.Controller()
+c.decide(0, C.Want(target=30.0), C.Now(target=35.0), CS, dry=False)
+c.decide(400, C.Want(target=30.0), C.Now(target=37.0), C.ControlSettings(t_low=20, flow_max=40, override_pause_s=900), dry=False)
+assert c.is_paused(1200, "target") and not c.is_paused(1301, "target")                  # 15 min, as set
+assert any("paused for 15 min" in e["action"] for e in c.log)
+c = C.Controller()
+c.decide(0, C.Want(target=30.0), C.Now(target=35.0), CS, dry=False)
+c.decide(400, C.Want(target=30.0), C.Now(target=37.0), CS, dry=False)                    # paused
+assert c.decide(500, C.Want(target=30.0), C.Now(target=37.0), CS, dry=False) == []
+assert c.resume(510) == ["target"] and not c.paused and any("Resume steering" in e["action"] for e in c.log)
+assert c.decide(520, C.Want(target=30.0), C.Now(target=37.0), CS, dry=False) == [("target", 30.0)]   # steered again
+assert not c.is_paused(900, "target")                                                    # ours, not a new override
+assert c.resume(900) == []
 # an earlier value of ours showing (it landed late, or our last write was lost) is not someone else: ours sent again
 # (19 Dec 2026, a 5H: our own 30 °C of a minute before paused the steering for 2 h)
 c = C.Controller()

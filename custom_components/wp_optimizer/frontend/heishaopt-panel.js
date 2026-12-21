@@ -1248,7 +1248,17 @@
       const b = (key, icon, name, bad) => { const eid = this.E(key), s = this.st(eid), v = s && (key === 'health' ? healthT(s.state) : s.state); return s ? mk(icon, v, eid, bad(s.state) ? 'bad' : '', T(name) + ': ' + v) : null; };
       const lead = [b('health', 'mdi:heart-pulse', 'Sensor health', (v) => v !== 'ok'), b('steering', 'mdi:steering', 'Steering', (v) => v === 'paused' || /direct mode/.test(v || ''))].filter(Boolean);
       const sp = this.st(this.E('steering'));
-      if (sp && sp.state === 'paused' && lead.length) lead[lead.length - 1].title = pauseWhy(sp.attributes || {});
+      if (sp && sp.state === 'paused' && lead.length) {
+        lead[lead.length - 1].title = pauseWhy(sp.attributes || {}, this.setting('override_pause_min'));
+        // the minutes to the automatic resume (the last paused item's end: then everything is steered again)
+        const ends = Object.values((sp.attributes || {}).paused_until || {}).map(isoS).filter((x) => x != null);
+        if (ends.length) { const left = Math.max(1, Math.ceil((Math.max(...ends) - nowS()) / 60)), tn = lead[lead.length - 1].lastChild;
+          if (tn && tn.nodeType === 3) tn.textContent = tn.textContent + ' · ' + T('@1 min').split('@1').join(String(left)); }
+        // #60: end the pause at once (button.resume_steering); HA's toast says why when it is refused
+        lead.push(h('span', { class: 'chip warn', title: T('End the pause now: HeishaOpt steers with the plan again'),
+          onclick: () => this._hass.callService('button', 'press', { entity_id: this.Ed('resume_steering', 'button') }).catch((err) => this.toast(err && err.message || String(err))) },
+          h('ha-icon', { icon: 'mdi:play-circle-outline' }), T('Resume steering')));
+      }
       this.$status.replaceChildren(h('div', { class: 'chips' }, lead, chips));
       const ms = this.st(this.Ed('mode', 'select'));
       if (ms && !this.$mode) {
@@ -1753,6 +1763,8 @@
   const OPTIONS_ROWS = [{ section: 'Water limits' }, { key: 'flow_min', dom: 'number', name: 'Lowest flow temperature', tip: 'HeishaOpt sets the water target within the lowest and highest flow temperature. Your own limits: they do not come from the heating curve and HeishaOpt never changes them.' }, { key: 'flow_max', dom: 'number', name: 'Highest flow temperature', tip: 'The hottest water HeishaOpt may ask for; also the temperature the emitters\' maximum output is computed at. Your own limit: not from the heating curve.' },
     { key: 'target_low', dom: 'number', name: 'Lowest water target', tip: 'The lowest water target HeishaOpt sends.' }, { key: 'fallback_target', dom: 'number', name: 'Fallback water target (mode on, no valid plan)', tip: 'Sent once in mode on when there is no valid plan; then it waits.' },
     { section: 'Controller' }, { key: 'min_on', dom: 'number', name: 'Run at least', tip: 'Also enforced live on the heat pump.' }, { key: 'min_off', dom: 'number', name: 'Stay off at least', tip: 'Also enforced live on the heat pump.' },
+    { key: 'override_pause_min', dom: 'number', name: 'Pause after a change by someone else', tip: 'Mode on: when someone else changes a value HeishaOpt steers (another automation, a HeishaMon rule, the heat pump\'s own controls), HeishaOpt leaves that value alone this long. Resume steering ends the pause at once.' },
+    { key: 'resume_steering', dom: 'button', name: 'Resume steering', tip: 'Ends every pause after a change by someone else at once: HeishaOpt steers with the plan again.' },
     { section: 'Pump' }, { key: 'pump_min_flow', dom: 'number', name: 'Minimum flow while running', tip: 'The pump steering never sets less while the heat pump runs.' }, { key: 'pump_dt_k', dom: 'number', name: 'ΔT to aim for without a pump curve', tip: 'Without a pump calibration the pump steering aims for this difference between flow and return.' },
     { key: 'calibrate_pump', dom: 'button', name: 'Calibrate the pump (at the next off block, mode on)', tip: 'Measures the pump curve during the next long enough off block (mode on), so *Steer the pump duty* can aim for a flow.' },
     { section: 'Backup heater' }, { key: 'heater_kw', dom: 'number', name: 'Backup heater power (0: from HeishaMon or the model code)', tip: '0: the capacity set on the heat pump (HeishaMon TOP147), else the Model\'s.' },
@@ -2055,14 +2067,14 @@ function freqStatus(s) {
       T('\nThe heat pump checks its target once a minute: ') + (ck.known ? T('next check **') + ck.next_check + '** (in ' + ck.seconds_to_check + T(' s), learned from ') + ck.steps_seen + T(' steps') : T('*check moment not known yet* (found from the next step)')) + '.');
   }
   // why the steering is paused, for the Steering chip: which item someone else changed, to what, and until when
-  // (heatpump/controller.py _override: that item waits override_pause_s, 2 h by default)
-  function pauseWhy(a) {
+  // (heatpump/controller.py _override: that item waits the setting Pause after a change by someone else, 1 h by default)
+  function pauseWhy(a, mins) {
     const names = { target: 'Water temperature', alt: 'Alternative outdoor sensor', defrost: 'Defrost', pump: 'Pump', curve: 'Heating curve' };
     const parts = Object.entries(a.paused_until || {}).map(([k, v]) => {
       const e = (a.log || []).find((x) => x.item === k && /someone else/.test(x.action || ''));
       return T(names[k] || k) + (e && e.value != null ? T(' changed by someone else to ') + e.value + (e.ts ? T(' at ') + tf(isoS(e.ts), 'hm') : '') : T(' changed by someone else')) + T(', paused until ') + tf(isoS(v), 'hm');
     });
-    return T('Steering: paused') + (parts.length ? ' — ' + parts.join('; ') + T('. Another automation, a HeishaMon rule or a change on the heat pump itself? Then HeishaOpt waits 2 h before it steers that again.') : '');
+    return T('Steering: paused') + (parts.length ? ' — ' + parts.join('; ') + T('. Another automation, a HeishaMon rule or a change on the heat pump itself? Then HeishaOpt waits @1 min before it steers that again (Resume steering ends it now).').split('@1').join(String(num(mins) || 60)) : '');
   }
   function steeringText(p) {
     const s = p.st(p.E('steering')) || {}, a = s.attributes || {}, names = { target: 'Water temperature', alt: 'Alternative outdoor sensor', defrost: 'Defrost', pump: 'Pump', curve: 'Heating curve' };
