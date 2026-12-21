@@ -54,6 +54,12 @@ c.live.dhw_now = True                                                        # h
 assert c.live._cop(t0 + 450, 9.0, 1.0) == 3.43 and len(c.live._cop_win) == n
 c.live.dhw_now = False
 assert c.live._cop(t0 + 361 + 900, 3.0, 1.0) is None and len(c.live._cop_win) == 1   # older than 15 min dropped
+# #70: no COP while the compressor is off, and a new run starts a new window
+for k in range(6):
+    c.live._cop(t0 + 1300 + 60 * k, 3.0, 1.0)
+assert c.live._cop(t0 + 1700, 3.0, 1.0) == 3.0
+assert c.live._cop(t0 + 1710, 0.3, 0.05, running=False) is None and c.live._cop_win == []
+assert c.live._cop(t0 + 1720, 3.0, 1.0) is None and len(c.live._cop_win) == 1
 hass, c = T0.setup(T0.fc)
 for k in range(6):
     v = c.live._cop(t0 + 60 * k, 0.5, 0.15)

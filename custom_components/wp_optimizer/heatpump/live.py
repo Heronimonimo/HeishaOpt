@@ -184,7 +184,8 @@ class LiveControl(Part):
         # the heat pump's own electricity: without the heater's (measured by its meter); estimated only: unknown while it runs
         elec_hp = (None if elec is None else max(0.0, elec - hk)) if how == "meter" else (None if hk else elec)
         self.coord.unit_map.unit_map_track(now, running, elec_hp, self.heat_power)   # the unit map against the measurements (heatpump/unit_live.py)
-        self.cop_now = self._cop(now, total, elec, heater=bool(hk) and how != "meter", heater_kw=hk if how == "meter" else 0.0)
+        self.cop_now = self._cop(now, total, elec, heater=bool(hk) and how != "meter", heater_kw=hk if how == "meter" else 0.0,
+                                 running=running)
         if self._was_defrost and not dfr:
             self._defrost_end = now
         self._was_defrost = dfr
@@ -870,9 +871,14 @@ class LiveControl(Part):
                 "offset_k": rnd(off, "temperature")}
 
     def _cop(self, now: float, total: float | None, elec: float | None, heater: bool = False,
-             heater_kw: float = 0.0) -> float | None:
+             heater_kw: float = 0.0, running: bool = True) -> float | None:
         """Heat / electricity over the last 15 minutes of space heating, to 0.1: the heat pump's own. With a meter on
-        the backup heater its kW comes off both (its heat is its electricity, 1:1); on without one: not counted."""
+        the backup heater its kW comes off both (its heat is its electricity, 1:1); on without one: not counted.
+        None while the compressor is off (#70: the pump's heat from the cooling water over its electricity is no COP),
+        and a new run starts a new window."""
+        if not running:
+            self._cop_win = []
+            return None
         win = [w for w in self._cop_win if now - w[0] <= COP_WINDOW_S]
         if heater_kw > 0 and total is not None and elec is not None:
             total, elec = total - heater_kw, max(0.0, elec - heater_kw)

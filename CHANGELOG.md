@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Fixed
+
+- **COP while the compressor is off** (#70, idea by tinustiet): *COP now* showed a value for up to 15 minutes after the compressor stopped, from the pump moving the remaining warm water. It now shows nothing while the compressor is off, so the COP chart has a gap there and the chip shows *COP –*; a new run starts a new 15-minute window.
+
 ## [2026.12.0b31] - 2026-12-21
 
 No more Home Assistant freezes every 30 seconds on small hardware, and the heat pump's heating curve the right way round.
