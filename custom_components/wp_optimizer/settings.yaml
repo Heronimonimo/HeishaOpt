@@ -626,7 +626,8 @@ emitters:
   u_rel_sd: 0.1                  # an emitter fit with U less certain than this (relative standard error) is not used
   design_outdoor_c: -10.0        # °C: the design outdoor temperature (Q_design = the house's heat loss there)
   design_room_c: 20.0            # °C: the room at the design outdoor temperature
-  design_dt_k: [5.0, 40.0]       # K: the mean water − room at the design heat, a logical range
+  design_dt_k: [2.0, 40.0]       # K: the mean water − room at the design heat, a logical range (a large
+                                 # underfloor heating in a well-insulated house gives its design heat at ~3 K)
   en442_kw: [2.0, 60.0]          # kW at 50 K (EN 442 rating) without a house model yet
   n_grid: [1.0, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6]   # emitter exponent n tried: fancoils ≈ 1.0, underfloor ≈ 1.1, radiators ≈ 1.3;
                                  # on the developer's house the best n sat at 1.4, the old edge (9 Dec)

@@ -18,12 +18,16 @@ def hours(u, n, noise=0.02, k=60):
         out.append({"ts": 1.7e9 + h * 3600, "q": q, "room": 21.0, "flow": 21.0 + x, "inlet": 21.0 + x})
     return out
 
-# 1. the logical range: Q_design = heat loss × 30 K at 5-40 K mean water excess; without a house model EN 442 2-60 kW at 50 K
+# 1. the logical range: Q_design = heat loss × 30 K at 2-40 K mean water excess; without a house model EN 442 2-60 kW at 50 K
 lo, hi, what = F.emitter_range(p, 1.3, True)
 q = 0.22 * 30.0
-assert abs(lo - q / 40 ** 1.3) < 1e-9 and abs(hi - q / 5 ** 1.3) < 1e-9 and "Q_design" in what
+assert abs(lo - q / 40 ** 1.3) < 1e-9 and abs(hi - q / 2 ** 1.3) < 1e-9 and "Q_design" in what
 lo2, hi2, what2 = F.emitter_range(p, 1.3, False)
 assert abs(lo2 * 50 ** 1.3 - 2.0) < 1e-9 and abs(hi2 * 50 ** 1.3 - 60.0) < 1e-9 and "EN 442" in what2
+# a large underfloor heating (#64: Q_design 3.6 kW, U 0.847 at n 1.2) is within the range
+from types import SimpleNamespace as _NS
+_lo, _hi, _ = F.emitter_range(_NS(heat_loss=0.12), 1.2, True)
+assert _lo < 0.847 < _hi, (_lo, _hi)
 
 # 2. the one Water loop fit on 5-minute rows from a known water node (capacity 0.2, U 0.16 at n 1.3)
 truth = M.Params(water_mass=0.2, emitter_u=0.16, emitter_n=1.3)
@@ -55,8 +59,8 @@ assert we["emitter_n_at_edge"] and not we["emitter_n_ok"] and we["emitter_n"] ==
 w0 = F.fit_water_loop(rows5, start, 1.2, False, False)
 assert w0["emitter_n"] == 1.2 and not w0["n_scores"] and not w0["emitter_n_ok"] and "not fitted" in w0["n_from"], w0
 assert w0["emitter_u_fitted"] != wl["emitter_u_fitted"], (w0, wl)
-# rejected: outside the range (emitters far too big for this house: Q_design 0.6 kW) → not used, the reason given
-small = M.Params(**{**start.as_dict(), "heat_loss": 0.02})
+# rejected: outside the range (emitters far too big for this house: Q_design 0.3 kW) → not used, the reason given
+small = M.Params(**{**start.as_dict(), "heat_loss": 0.01})
 wr = F.fit_water_loop(rows5, small, 1.3, False, True)
 assert wr["emitter_u"] is None and not wr["emitter_u_ok"] and "outside" in wr["why"], wr
 assert wr["water_mass"] is not None                                          # the capacity is still usable
