@@ -484,7 +484,7 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                   "mdi:thermometer", _comfort_attrs),
         WpoSensor(c, "steering", "Steering", _control_state, None, "mdi:steering", _control_attrs, state_class=None),
         WpoSensor(c, "heat_curve", "Heating curve (for the heat pump)", lambda c: None if c.heat_curve.curve is None else
-                  f"{c.heat_curve.curve.target_low:g} °C at {c.heat_curve.curve.outside_low:g} °C, {c.heat_curve.curve.target_high:g} °C from {c.heat_curve.curve.outside_high:g} °C",
+                  f"{c.heat_curve.curve.w_cold:g} °C at {c.heat_curve.curve.t_cold:g} °C, {c.heat_curve.curve.w_warm:g} °C from {c.heat_curve.curve.t_warm:g} °C",
                   None, "mdi:chart-bell-curve-cumulative", lambda c: c.heat_curve.info, state_class=None),
         WpoSensor(c, "hp_writes", "Heat pump writes (last hour)", lambda c: c.heishamon.writes.last_hour(_time.time()), None,
                   "mdi:counter", lambda c: c.heishamon.writes_info()),

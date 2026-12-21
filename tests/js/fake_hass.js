@@ -202,8 +202,8 @@
       alt_reading: { available: true, in_use: true, offset_k: ALT.offset_k, slope: ALT.slope, reading_offset_off: AIR.offset, state: altOn(now) ? 'on' : 'off' },
       frequency_limits: [-20, -15, -10, -7, -2, 2, 7, 12, 15, 20].map((t) => ({ outdoor_c: t, max_hz: t < -11 ? 95 : t < 5 ? 72.5 : 72, min_hz: 19, min_stable_hz: null, origin: t > 12 ? 'interpolated' : t === 2 || t === 7 ? 'series' : 'model' })) });
     const cLow = Math.round(neededFlow(-10) + OFFS), cHigh = Math.round(neededFlow(16) + OFFS);
-    set('sensor.wpo_heat_curve', cLow + ' °C at -10 °C, ' + cHigh + ' °C from 16 °C', { curve: { outside_low: -10, target_low: cLow, outside_high: 16, target_high: cHigh }, flow_lpm: LPM, room: TARGET, coldest_outdoor: -10 });
-    for (const [k, v] of Object.entries({ outside_low: -10, target_low: cLow + 3, outside_high: 15, target_high: cHigh + 2 })) set('number.hp_z1_heat_curve_' + k + '_temp', v, { unit_of_measurement: '°C', min: -20, max: 60, step: 1 });
+    set('sensor.wpo_heat_curve', cLow + ' °C at -10 °C, ' + cHigh + ' °C from 16 °C', { curve: { outside_low: -10, target_high: cLow, outside_high: 16, target_low: cHigh }, flow_lpm: LPM, room: TARGET, coldest_outdoor: -10 });
+    for (const [k, v] of Object.entries({ outside_low: -10, target_high: cLow + 3, outside_high: 15, target_low: cHigh + 2 })) set('number.hp_z1_heat_curve_' + k + '_temp', v, { unit_of_measurement: '°C', min: -20, max: 60, step: 1 });
     // the pump calibration (sensor.wpo_pump; heatpump/pump_live.py): a Grundfos-type pump, the speed at its floor up to
     // duty 80, then up with the duty; flow 8-18 l/min; the unit's electricity with the compressor off (8 W besides the
     // pump), measured with a little seeded noise; the curve p0 + p3·(rpm/2000)³ as the integration fits it

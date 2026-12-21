@@ -13,7 +13,15 @@ only when it moves at least MIN_MOVE_K (EEPROM writes).
 The House model works on the true water temperature; the heat pump holds its curve by its own raw outlet reading, which
 reads the water sensors' offset (water_offset_k, measured_history.WaterCal) above it. So both water points are written
 on the heat pump's raw scale: the true value + the offset (0 with *Correct the water temperatures* off), as the direct
-water target (heatpump/live.py). The outdoor points stay where the true curve puts them."""
+water target (heatpump/live.py). The outdoor points stay where the true curve puts them.
+
+HeishaMon's four values (#52): Z1_Heat_Curve_Target_High_Temp is the water at Z1_Heat_Curve_Outside_Low_Temp (the
+cold point), Target_Low the water at Outside_High (the warm point): Panasonic's high water temperature at the low
+outdoor temperature. (The HeishaMon integration's entity names say the opposite; its own curve card pairs them this
+way, and a unit on its compensation curve reads 48 °C / −11 °C and 35 °C / +5 °C.) In direct mode Target_High holds
+the direct water target, which the steering owns: the cold point's water then goes to Target_Low, where the fallback
+rules on HeishaMon still find it (they take the higher of the two targets as the cold point's water and the lower as
+the warm point's), and the warm point's water is not written. ``oriented`` reads any four values the same way."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -32,14 +40,37 @@ DEFAULT_LPM = _H["default_flow_lpm"]       # l/min: the flow rate before one was
 
 @dataclass
 class Curve:
-    outside_low: float      # °C: the cold point's outdoor temperature
-    target_low: float       # °C: water there (the higher water temperature)
-    outside_high: float     # °C: the warm point's outdoor temperature
-    target_high: float      # °C: water there and above (the floor)
+    t_cold: float           # °C: the cold point's outdoor temperature (HeishaMon's Outside_Low)
+    w_cold: float           # °C: water there and below (the higher water temperature; HeishaMon's Target_High)
+    t_warm: float           # °C: the warm point's outdoor temperature (Outside_High)
+    w_warm: float           # °C: water there and above (the floor; Target_Low)
 
-    def as_dict(self) -> dict:
-        return {"outside_low": self.outside_low, "target_low": self.target_low,
-                "outside_high": self.outside_high, "target_high": self.target_high}
+    def as_dict(self, direct: bool = False) -> dict:
+        """HeishaMon's four values (the keys of ENTITY_SUFFIX). Direct mode: Target_High is the direct water target
+        (not written), the cold point's water goes to Target_Low for the fallback rules, the warm point's is left out."""
+        if direct:
+            return {"outside_low": self.t_cold, "target_low": self.w_cold, "outside_high": self.t_warm}
+        return {"outside_low": self.t_cold, "target_high": self.w_cold,
+                "outside_high": self.t_warm, "target_low": self.w_warm}
+
+    def water_at(self, t_out: float) -> float:
+        """The water temperature at an outdoor temperature: flat beyond the two points, a straight line between."""
+        if t_out <= self.t_cold or self.t_warm <= self.t_cold:
+            return self.w_cold
+        if t_out >= self.t_warm:
+            return self.w_warm
+        return self.w_cold + (self.w_warm - self.w_cold) * (t_out - self.t_cold) / (self.t_warm - self.t_cold)
+
+
+def oriented(values: dict) -> Curve | None:
+    """HeishaMon's four values as a curve, whatever their names say: the higher water temperature at the lower outdoor
+    temperature (as the fallback rules read them). None when one is missing."""
+    try:
+        o = [float(values[k]) for k in ("outside_low", "outside_high")]
+        w = [float(values[k]) for k in ("target_low", "target_high")]
+    except (KeyError, TypeError, ValueError):
+        return None
+    return Curve(min(o), max(w), max(o), min(w))
 
 
 def needed_flow(t_out: float, heat_loss: float, gain: float, room: float, u: float, n: float, lpm: float) -> float:
@@ -73,16 +104,18 @@ def compute(coldest: float | None, heat_loss: float, gain: float, room: float, u
     return Curve(float(math.floor(t_cold)), float(math.ceil(w_cold + wo - 1e-9)), float(round(hi)), target_high)
 
 
-def changes(new: Curve, cur: dict) -> dict:
-    """The points to write: those that moved at least MIN_MOVE_K from the heat pump's values (unknown: written)."""
+def changes(new: Curve, cur: dict, direct: bool = False) -> dict:
+    """The points to write (HeishaMon's names; as_dict): those that moved at least MIN_MOVE_K from the heat pump's
+    values (unknown: written)."""
     out = {}
-    for k, v in new.as_dict().items():
+    for k, v in new.as_dict(direct).items():
         c = cur.get(k)
         if c is None or abs(float(c) - v) >= MIN_MOVE_K:
             out[k] = v
     return out
 
 
-# the HeishaMon integration's entities (number.<prefix>z1_heat_curve_<key>_temp): its own names pair target_low with
-# outside_low ("Target water temperature at lowest outside temperature")
+# the HeishaMon integration's entities (number.<prefix>z1_heat_curve_<key>_temp), one per HeishaMon value. Their
+# names ("Target water temperature at highest outside temperature" for Target_High) pair them the wrong way round:
+# Target_High is the water at Outside_Low (see the module docstring, #52)
 ENTITY_SUFFIX = {k: f"z1_heat_curve_{k}_temp" for k in ("target_high", "target_low", "outside_high", "outside_low")}

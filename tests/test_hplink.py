@@ -134,8 +134,7 @@ async def curve():
     c._sources = {**c.sources, "water_target_set": f"number.{pre}z1_heat_request_temp"}
     hass.states.set(f"number.{pre}z1_heat_request_temp", 30)
     hass.states.set(f"number.{pre}heat_delta", 5)
-    # the user's HeishaMon, checked live: TOP30 Target_Low 35 with TOP32 Outside_Low −5 (the cold point), TOP29
-    # Target_High 20 with TOP31 Outside_High 15
+    # a unit's four values before HeishaOpt writes (any): HeishaMon's Target_High is the water at Outside_Low (#52)
     for k, v in (("target_high", 20.0), ("target_low", 35.0), ("outside_high", 15.0), ("outside_low", -5.0)):
         hass.states.set(f"number.{pre}z1_heat_curve_{k}_temp", v)
     now = _t.time()
@@ -155,17 +154,17 @@ async def curve():
     c.heat_curve._curve_lpm = None                      # the rest as before (the first running sample)
     hass.states.set("sensor.flow", 10.5)
     assert await c.heat_curve.async_update() == {} and "not written" in c.heat_curve.info["written"], c.heat_curve.info
-    assert c.heat_curve.curve.outside_low == -12 and c.heat_curve.curve.target_high == 27 and c.heat_curve.info["heat_delta"] == 5.0, c.heat_curve.info
+    assert c.heat_curve.curve.t_cold == -12 and c.heat_curve.curve.w_warm == 27 and c.heat_curve.info["heat_delta"] == 5.0, c.heat_curve.info
     c.settings["mode"], c.settings["control_curve"] = "on", True
     n = len(hass.services.calls)
     todo = await c.heat_curve.async_update()
     assert set(todo) == {"target_high", "target_low", "outside_high", "outside_low"}, todo
     assert hass.services.calls[n][:2] == ("number", "set_value") and c.heishamon.writes_info()["per_item"]["curve"] == 4
-    # the pairing, fixed: the cold point is target_low with outside_low, the warm point target_high with outside_high,
-    # on the HeishaMon integration's own entities next to the water target
+    # the pairing (#52): the cold point is Target_High with Outside_Low, the warm point Target_Low with Outside_High
+    # (a compensation curve reads 48 °C at −11 °C as Target_High 48, Outside_Low −11)
     sent = {call[2]["entity_id"]: call[2]["value"] for call in hass.services.calls[n:]}
-    assert sent == {f"number.{pre}z1_heat_curve_target_low_temp": 41.0, f"number.{pre}z1_heat_curve_outside_low_temp": -12.0,
-                    f"number.{pre}z1_heat_curve_target_high_temp": 27.0,
+    assert sent == {f"number.{pre}z1_heat_curve_target_high_temp": 41.0, f"number.{pre}z1_heat_curve_outside_low_temp": -12.0,
+                    f"number.{pre}z1_heat_curve_target_low_temp": 27.0,
                     f"number.{pre}z1_heat_curve_outside_high_temp": 10.0}, sent
     for k in ("target_high", "target_low", "outside_high", "outside_low"):
         assert c.heishamon.entity(f"z1_heat_curve_{k}_temp") == f"number.{pre}z1_heat_curve_{k}_temp"
@@ -180,13 +179,13 @@ async def curve():
     c.settings["correct_water_temps"] = True
     n = len(hass.services.calls)
     todo = await c.heat_curve.async_update()
-    assert todo == {"target_low": 43.0, "target_high": 29.0} and c.heat_curve.info["water_offset_k"] == 2.29, (todo, c.heat_curve.info)
+    assert todo == {"target_high": 43.0, "target_low": 29.0} and c.heat_curve.info["water_offset_k"] == 2.29, (todo, c.heat_curve.info)
     for k, v in todo.items():
         hass.states.set(f"number.{pre}z1_heat_curve_{k}_temp", v)
     c.settings["correct_water_temps"] = False
-    assert await c.heat_curve.async_update() == {"target_low": 41.0, "target_high": 27.0}
-    # direct mode (13 Dec 2026): the high point is the direct water target the steering owns: never written; the
-    # other points still are
+    assert await c.heat_curve.async_update() == {"target_high": 41.0, "target_low": 27.0}
+    # direct mode (13 Dec 2026): Target_High is the direct water target the steering owns: never written; the cold
+    # point's water goes to Target_Low (the fallback rules take the higher target as the cold point's), the floor not
     hass.states.set(f"sensor.{pre}heating_mode", "direct")
     hass.states.set(f"number.{pre}z1_heat_curve_target_low_temp", 35.0)
     hass.states.set(f"number.{pre}z1_heat_curve_target_high_temp", 32.0)
