@@ -1249,6 +1249,10 @@
       const sp = this.st(this.E('steering'));
       if (sp && sp.state === 'paused' && lead.length) {
         lead[lead.length - 1].title = pauseWhy(sp.attributes || {}, this.setting('override_pause_min'));
+        // the minutes to the automatic resume (the last paused item's end: then everything is steered again)
+        const ends = Object.values((sp.attributes || {}).paused_until || {}).map(isoS).filter((x) => x != null);
+        if (ends.length) { const left = Math.max(1, Math.ceil((Math.max(...ends) - nowS()) / 60)), tn = lead[lead.length - 1].lastChild;
+          if (tn && tn.nodeType === 3) tn.textContent = tn.textContent + ' · ' + T('@1 min').split('@1').join(String(left)); }
         // #60: end the pause at once (button.resume_steering); HA's toast says why when it is refused
         lead.push(h('span', { class: 'chip warn', title: T('End the pause now: HeishaOpt steers with the plan again'),
           onclick: () => this._hass.callService('button', 'press', { entity_id: this.Ed('resume_steering', 'button') }).catch((err) => this.toast(err && err.message || String(err))) },

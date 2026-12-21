@@ -1222,5 +1222,6 @@
  "End the pause now: HeishaOpt steers with the plan again": "Mettre fin à la pause : HeishaOpt pilote de nouveau selon le plan",
  "Pause after a change by someone else": "Pause après un changement par quelqu'un d'autre",
  "Mode on: when someone else changes a value HeishaOpt steers (another automation, a HeishaMon rule, the heat pump's own controls), HeishaOpt leaves that value alone this long. Resume steering ends the pause at once.": "Mode on : si quelqu'un d'autre change une valeur que HeishaOpt pilote (une autre automatisation, une règle HeishaMon, les commandes de la pompe à chaleur), HeishaOpt laisse cette valeur tranquille pendant cette durée. Reprendre le pilotage met fin à la pause tout de suite.",
- "Ends every pause after a change by someone else at once: HeishaOpt steers with the plan again.": "Met fin tout de suite à chaque pause après un changement par quelqu'un d'autre : HeishaOpt pilote de nouveau selon le plan."
+ "Ends every pause after a change by someone else at once: HeishaOpt steers with the plan again.": "Met fin tout de suite à chaque pause après un changement par quelqu'un d'autre : HeishaOpt pilote de nouveau selon le plan.",
+ "@1 min": "@1 min"
 }
