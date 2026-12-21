@@ -16,77 +16,63 @@ backup_heater:
 frequency_limits:
   - outdoor_c: -20
     min_hz: 19.5
-    max_hz: 68.5
     min_stable_hz: null
     verified: "2026-12-16"
-    source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes; maximum: owner reports, 2 independent (photovoltaikforum.com thread 189605 #33.159; akkudoktor.net 35202): 35 Hz at 5 C and warmer, 47-48 Hz below; the colder steps (59 Hz at -4 C and colder, 69 at -11 C and colder) from the developer's own history (one HeishaMon unit); the steps are taken as x8.5 Hz: HeishaMon reports whole Hz and the reading alternates between x8 and x9 at the limit (one 5J unit: hourly mean 58.6 Hz held at the top step)"
+    source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes"
     min_hz_confidence: "high"
-    max_hz_confidence: "medium"
   - outdoor_c: -15
     min_hz: 19.5
-    max_hz: 68.5
     min_stable_hz: null
     verified: "2026-12-16"
-    source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes; maximum: owner reports, 2 independent (photovoltaikforum.com thread 189605 #33.159; akkudoktor.net 35202): 35 Hz at 5 C and warmer, 47-48 Hz below; the colder steps (59 Hz at -4 C and colder, 69 at -11 C and colder) from the developer's own history (one HeishaMon unit); the steps are taken as x8.5 Hz: HeishaMon reports whole Hz and the reading alternates between x8 and x9 at the limit (one 5J unit: hourly mean 58.6 Hz held at the top step)"
+    source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes"
     min_hz_confidence: "high"
-    max_hz_confidence: "medium"
   - outdoor_c: -10
     min_hz: 19.5
-    max_hz: 58.5
     min_stable_hz: null
     verified: "2026-12-16"
-    source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes; maximum: owner reports, 2 independent (photovoltaikforum.com thread 189605 #33.159; akkudoktor.net 35202): 35 Hz at 5 C and warmer, 47-48 Hz below; the colder steps (59 Hz at -4 C and colder, 69 at -11 C and colder) from the developer's own history (one HeishaMon unit); confirmed on one HeishaMon unit (2023-05..2026-12, ~10,000 running hours, hourly mean frequency against the unit's own outdoor reading, defrost excluded): 58.6 Hz held at <= -5 C, 47-48 Hz at -3..+4 C, 33.5-35.4 Hz at >= +5 C; a defrost runs at ~58 Hz for ~9 min (above the heating limit); the steps: frequency_max_steps; the steps are taken as x8.5 Hz: HeishaMon reports whole Hz and the reading alternates between x8 and x9 at the limit (one 5J unit: hourly mean 58.6 Hz held at the top step)"
+    source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes"
     min_hz_confidence: "high"
-    max_hz_confidence: "high"
   - outdoor_c: -7
     min_hz: 19.5
-    max_hz: 58.5
     min_stable_hz: null
     verified: "2026-12-16"
-    source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes; maximum: owner reports, 2 independent (photovoltaikforum.com thread 189605 #33.159; akkudoktor.net 35202): 35 Hz at 5 C and warmer, 47-48 Hz below; the colder steps (59 Hz at -4 C and colder, 69 at -11 C and colder) from the developer's own history (one HeishaMon unit); confirmed on one HeishaMon unit (2023-05..2026-12, ~10,000 running hours, hourly mean frequency against the unit's own outdoor reading, defrost excluded): 58.6 Hz held at <= -5 C, 47-48 Hz at -3..+4 C, 33.5-35.4 Hz at >= +5 C; a defrost runs at ~58 Hz for ~9 min (above the heating limit); the steps: frequency_max_steps; the steps are taken as x8.5 Hz: HeishaMon reports whole Hz and the reading alternates between x8 and x9 at the limit (one 5J unit: hourly mean 58.6 Hz held at the top step)"
+    source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes"
     min_hz_confidence: "high"
-    max_hz_confidence: "high"
   - outdoor_c: -2
     min_hz: 19.5
-    max_hz: 46.5
     min_stable_hz: null
     verified: "2026-12-16"
-    source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes; maximum: owner reports, 2 independent (photovoltaikforum.com thread 189605 #33.159; akkudoktor.net 35202): 35 Hz at 5 C and warmer, 47-48 Hz below; the colder steps (59 Hz at -4 C and colder, 69 at -11 C and colder) from the developer's own history (one HeishaMon unit); confirmed on one HeishaMon unit (2023-05..2026-12, ~10,000 running hours, hourly mean frequency against the unit's own outdoor reading, defrost excluded): 58.6 Hz held at <= -5 C, 47-48 Hz at -3..+4 C, 33.5-35.4 Hz at >= +5 C; a defrost runs at ~58 Hz for ~9 min (above the heating limit); the steps: frequency_max_steps"
+    source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes"
     confidence: "high"
   - outdoor_c: 2
     min_hz: 19.5
-    max_hz: 46.5
     min_stable_hz: null
     verified: "2026-12-16"
-    source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes; maximum: owner reports, 2 independent (photovoltaikforum.com thread 189605 #33.159; akkudoktor.net 35202): 35 Hz at 5 C and warmer, 47-48 Hz below; the colder steps (59 Hz at -4 C and colder, 69 at -11 C and colder) from the developer's own history (one HeishaMon unit); confirmed on one HeishaMon unit (2023-05..2026-12, ~10,000 running hours, hourly mean frequency against the unit's own outdoor reading, defrost excluded): 58.6 Hz held at <= -5 C, 47-48 Hz at -3..+4 C, 33.5-35.4 Hz at >= +5 C; a defrost runs at ~58 Hz for ~9 min (above the heating limit); the steps: frequency_max_steps"
+    source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes"
     confidence: "high"
   - outdoor_c: 7
     min_hz: 19.5
-    max_hz: 33.5
     min_stable_hz: null
     verified: "2026-12-16"
-    source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes; maximum: owner reports, 2 independent (photovoltaikforum.com thread 189605 #33.159; akkudoktor.net 35202): 35 Hz at 5 C and warmer, 47-48 Hz below; the colder steps (59 Hz at -4 C and colder, 69 at -11 C and colder) from the developer's own history (one HeishaMon unit); confirmed on one HeishaMon unit (2023-05..2026-12, ~10,000 running hours, hourly mean frequency against the unit's own outdoor reading, defrost excluded): 58.6 Hz held at <= -5 C, 47-48 Hz at -3..+4 C, 33.5-35.4 Hz at >= +5 C; a defrost runs at ~58 Hz for ~9 min (above the heating limit); the steps: frequency_max_steps"
+    source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes"
     confidence: "high"
   - outdoor_c: 12
     min_hz: 19.5
-    max_hz: 33.5
     min_stable_hz: null
     verified: "2026-12-16"
-    source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes; maximum: owner reports, 2 independent (photovoltaikforum.com thread 189605 #33.159; akkudoktor.net 35202): 35 Hz at 5 C and warmer, 47-48 Hz below; the colder steps (59 Hz at -4 C and colder, 69 at -11 C and colder) from the developer's own history (one HeishaMon unit); confirmed on one HeishaMon unit (2023-05..2026-12, ~10,000 running hours, hourly mean frequency against the unit's own outdoor reading, defrost excluded): 58.6 Hz held at <= -5 C, 47-48 Hz at -3..+4 C, 33.5-35.4 Hz at >= +5 C; a defrost runs at ~58 Hz for ~9 min (above the heating limit); the steps: frequency_max_steps"
+    source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes"
     confidence: "high"
   - outdoor_c: 15
     min_hz: 19.5
-    max_hz: 33.5
     min_stable_hz: null
     verified: "2026-12-16"
-    source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes; maximum: owner reports, 2 independent (photovoltaikforum.com thread 189605 #33.159; akkudoktor.net 35202): 35 Hz at 5 C and warmer, 47-48 Hz below; the colder steps (59 Hz at -4 C and colder, 69 at -11 C and colder) from the developer's own history (one HeishaMon unit); confirmed on one HeishaMon unit (2023-05..2026-12, ~10,000 running hours, hourly mean frequency against the unit's own outdoor reading, defrost excluded): 58.6 Hz held at <= -5 C, 47-48 Hz at -3..+4 C, 33.5-35.4 Hz at >= +5 C; a defrost runs at ~58 Hz for ~9 min (above the heating limit); the steps: frequency_max_steps"
+    source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes"
     confidence: "high"
   - outdoor_c: 20
     min_hz: 19.5
-    max_hz: 33.5
     min_stable_hz: null
     verified: "2026-12-16"
-    source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes; maximum: owner reports, 2 independent (photovoltaikforum.com thread 189605 #33.159; akkudoktor.net 35202): 35 Hz at 5 C and warmer, 47-48 Hz below; the colder steps (59 Hz at -4 C and colder, 69 at -11 C and colder) from the developer's own history (one HeishaMon unit); confirmed on one HeishaMon unit (2023-05..2026-12, ~10,000 running hours, hourly mean frequency against the unit's own outdoor reading, defrost excluded): 58.6 Hz held at <= -5 C, 47-48 Hz at -3..+4 C, 33.5-35.4 Hz at >= +5 C; a defrost runs at ~58 Hz for ~9 min (above the heating limit); the steps: frequency_max_steps"
+    source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes"
     confidence: "high"
 frequency_max_steps:
   # The maximum as a step function of the unit's own outdoor reading: a reading up to and including up_to_c takes
@@ -100,7 +86,7 @@ frequency_max_steps:
     max_hz: 58.5
     confidence: "high"
     verified: "2026-12-16"
-    source: "owner reports (photovoltaikforum.com thread 189605, akkudoktor.net 35202) and one HeishaMon unit: the highest hourly mean frequency per 1 C of the unit's own outdoor reading, ~10,000 running hours 2023-05..2026-12, defrost and hot water excluded: 58.6 Hz held for whole hours at -10..-5 C (98 hours at >= 55 Hz), 56 Hz at -4 C (hours straddling the step: -4 C is in it); flat hours (the reading alternating between two whole Hz for the whole hour, one 5J unit 2023-05..2026-12): 58-59 Hz (mean 58.55, 58 hours) at readings -10..-5 C, 46-47 Hz (mean 46.6) at -3..+4 C, 33-34 Hz (mean 33.5, 28 hours at +5 C alone) at +5..+8 C and never a flat hour above it there: the steps 58.5 / 46.5 / 33.5 Hz"
+    source: "owner reports (photovoltaikforum.com thread 189605, akkudoktor.net 35202) and one HeishaMon unit: the highest hourly mean frequency per 1 C of the unit's own outdoor reading, ~10,000 running hours 2023-05..2026-12, defrost and hot water excluded: 58.6 Hz held for whole hours at -10..-5 C (98 hours at >= 55 Hz), 56 Hz at -4 C (hours straddling the step: -4 C is in it); a defrost runs at ~58 Hz for ~9 min (above the heating limit); flat hours (the reading alternating between two whole Hz for the whole hour, one 5J unit 2023-05..2026-12): 58-59 Hz (mean 58.55, 58 hours) at readings -10..-5 C, 46-47 Hz (mean 46.6) at -3..+4 C, 33-34 Hz (mean 33.5, 28 hours at +5 C alone) at +5..+8 C and never a flat hour above it there: the steps 58.5 / 46.5 / 33.5 Hz"
   - up_to_c: 4
     max_hz: 46.5
     confidence: "high"
