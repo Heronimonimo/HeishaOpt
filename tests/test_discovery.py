@@ -74,4 +74,28 @@ src2, notes2 = D.discover(hp2)
 assert src2.get("three_way_valve") == "sensor.panasonic_heat_pump_main_threeway_valve_state", src2
 assert "dhw_installed" not in src2 and "disabled in HA" in notes2["dhw_installed"], notes2.get("dhw_installed")
 assert src2.get("outlet") == "sensor.panasonic_heat_pump_main_main_outlet_temp", src2      # none working: still picked
+
+# the HeishaMon device's entries (#55): config_entry_id on HA 2026.12+, without touching the deprecated config_entries
+class _NewDev:
+    config_entry_id = "e1"
+    @property
+    def config_entries(self):
+        raise AssertionError("deprecated DeviceEntry.config_entries read (#55)")
+class _OldDev:
+    config_entries = {"e1", "e2"}
+for dev, want in ((_NewDev(), {"e1"}), (_OldDev(), {"e1", "e2"}), (None, set())):
+    reg = types.SimpleNamespace(async_get=lambda _id, d=dev: d)
+    dr = types.ModuleType("homeassistant.helpers.device_registry"); dr.async_get = lambda _hass, r=reg: r
+    saved = {k: sys.modules.get(k) for k in ("homeassistant", "homeassistant.helpers", "homeassistant.helpers.device_registry")}
+    ha = sys.modules.get("homeassistant") or types.ModuleType("homeassistant"); ha.__path__ = getattr(ha, "__path__", [])
+    hh = sys.modules.get("homeassistant.helpers") or types.ModuleType("homeassistant.helpers"); hh.__path__ = getattr(hh, "__path__", [])
+    hh.device_registry = dr
+    sys.modules.update({"homeassistant": ha, "homeassistant.helpers": hh, "homeassistant.helpers.device_registry": dr})
+    try:
+        assert D.device_entries(object(), "dev1") == want, (dev, want)
+    finally:
+        for k, v in saved.items():
+            if v is None: sys.modules.pop(k, None)
+            else: sys.modules[k] = v
+assert D.device_entries(object(), None) == set()
 print("discovery tests ok")

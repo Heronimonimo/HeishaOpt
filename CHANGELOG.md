@@ -12,10 +12,12 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Fixed
 
+- **No deprecation warning in Home Assistant 2026.12+** ([#55](https://github.com/Heronimonimo/HeishaOpt/issues/55)): the HeishaMon device's entry is read the new way (a device has one entry); the old way, which stops working in Home Assistant 2027.10, only on older versions.
 - **No more "changed by someone else" pause for our own water target** ([#54](https://github.com/Heronimonimo/HeishaOpt/issues/54)): when the heat pump showed an earlier target of ours (two writes seconds apart, the first landing late), HeishaOpt noted it as its own, but 15 minutes later compared it with the last value it had sent and paused steering for 2 hours. A target recognised as ours now stays ours.
 
 ### Added
 
+- **Frequency logs:** a split J 5 kW owner's frequency report ([#58](https://github.com/Heronimonimo/HeishaOpt/issues/58)) as round FR1 of the JS5 log: lowest hourly means 15.5 Hz at +9 to +11 °C (the 15 Hz minimum assumed), highest 61.6 Hz at +7 °C, above the 55 Hz assumed warmer than +4 °C if those were heating hours (asked). The limits are not changed.
 - **Frequency logs:** a J 9 kW owner's frequency report ([#53](https://github.com/Heronimonimo/HeishaOpt/issues/53)) as round FR6 of the J log: about 76.5 Hz held at outdoor readings of −4 to +3 °C, the basis for the 76.5 Hz maximum under Changed.
 
 ## [2026.12.0b26] - 2026-12-20
