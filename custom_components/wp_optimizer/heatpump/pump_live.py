@@ -29,7 +29,7 @@ from homeassistant.util import dt as dt_util
 from ..models.house_model import unit_air
 from ..models.physics import cw
 from ..config import CFG
-from ..const import (SRC_PUMP_MODE, SRC_HEX_OUT, SRC_OUTDOOR, SRC_DHW_INSTALLED, SRC_ELEC, SRC_HP_SWITCH, SRC_INLET, SRC_OUTLET, SRC_PUMP, SRC_PUMP_DUTY,
+from ..const import (SRC_PUMP_MODE, SRC_HEX_OUT, SRC_OUTDOOR, SRC_DHW_INSTALLED, SRC_HP_SWITCH, SRC_INLET, SRC_OUTLET, SRC_PUMP, SRC_PUMP_DUTY,
                     SRC_PUMP_SPEED)
 from ..history.measured_history import CIRCUIT_SHIFT
 from ..plan.optimizer import OFF_KW_STOPPED, pump_choice
