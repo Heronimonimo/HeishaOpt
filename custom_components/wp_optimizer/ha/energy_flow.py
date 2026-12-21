@@ -194,7 +194,10 @@ def now_frame(coord, p, is_fitted: bool, now: float | None = None) -> dict:
         fr.update({"t_out": st.get("t_out"), "wind": st.get("wind"), "irr": st.get("irr"), "rh": st.get("rh"),
                    "tmin": st.get("tmin"), "tmax": st.get("tmax")})
     wx = getattr(lv, "water_x", None)
-    radiators = emit(p, wx) if wx is not None else None
+    # the emitter law only once the Water loop model has learned it (as the plan): until then, or when its fit was
+    # not used, the house heat power, not the default law (a default U showed 10.5 kW for 2.6 kW made, Tweakers 21 Dec)
+    law = (getattr(coord.local_fit, "water_loop", None) or {}).get("emitter_u") is not None
+    radiators = emit(p, wx) if wx is not None and law else None
     fr["radiators_kw"] = _r(radiators, "power_kw")
     fr["house_kw"], fr["dhw_kw"] = _r(house_q, "power_kw"), _r(dhw, "power_kw")
     if getattr(lv, "tank_temp", None) is not None:          # the tank now (ADR-0012), only with its source
