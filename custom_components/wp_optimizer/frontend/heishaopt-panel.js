@@ -2289,13 +2289,17 @@ function freqStatus(s) {
     data: async (p) => {
       const hp = {}; for (const k of ['outside_low', 'target_low', 'outside_high', 'target_high']) {
         const eid = Object.keys(p._hass.states).find((e) => e.startsWith('number.') && e.endsWith('z1_heat_curve_' + k + '_temp')); hp[k] = eid ? p.sv(eid) : null; }
-      const curveVal = (c, t) => t <= c.outside_low ? c.target_low : t >= c.outside_high ? c.target_high : c.target_low + (c.target_high - c.target_low) * (t - c.outside_low) / (c.outside_high - c.outside_low);
+      // HeishaMon's four values oriented as the heat pump and the fallback rules read them, whatever their names say
+      // (#52): the higher water temperature at the lower outdoor temperature
+      const curveVal = (c, t) => { const tc = Math.min(c.outside_low, c.outside_high), tw = Math.max(c.outside_low, c.outside_high),
+        wc = Math.max(c.target_low, c.target_high), ww = Math.min(c.target_low, c.target_high);
+        return t <= tc || tw <= tc ? wc : t >= tw ? ww : wc + (ww - wc) * (t - tc) / (tw - tc); };
       const hc = (p.attr('heat_curve') || {}).curve, info = p.attr('heat_curve') || {};
       const hl = pv(p, 'heat_loss'), gain = pv(p, 'internal_heat_gain') || 0, wl = p.attr('water_loop_model'), u = num(wl.emitter_u) || pv(p, 'emitter_u'), n = num(wl.emitter_n) || pv(p, 'emitter_n') || 1.2;
       const room = p.sv(p.Ed('target_temp', 'number')) || 21, lpm = num(info.flow_lpm) || 12;
       const grid = []; for (let t = -15; t <= 20; t += 1) grid.push(t);
       const sets = [], series = [];
-      if (hp.outside_low != null && hp.target_low != null) { sets.push(grid.map((t) => [t, curveVal(hp, t)])); series.push({ label: 'Heat pump curve now', unit: '°C', color: '#6250d6', width: 2 }); }
+      if (hp.outside_low != null && hp.target_low != null && hp.outside_high != null && hp.target_high != null) { sets.push(grid.map((t) => [t, curveVal(hp, t)])); series.push({ label: 'Heat pump curve now', unit: '°C', color: '#6250d6', width: 2 }); }
       if (hc) { sets.push(grid.map((t) => [t, curveVal(hc, t)])); series.push({ label: 'HeishaOpt curve (House model, for the raw reading)', unit: '°C', color: PAL.plan, width: 2.5 }); }
       if (hl && u) { sets.push(grid.map((t) => [t, neededFlow(t, hl, gain, room, u, n, lpm)]).filter((q) => q[1] <= 60)); series.push({ label: 'Needed (steady state)', unit: '°C', color: PAL.wanted, dash: [5, 4], width: 2 }); }
       const rows = await hourly(p, ['E:outdoor_air', ['E:corrected_flow_temperature', 'S:outlet'], 'S:compressor_freq', 'E:house_heat_power', 'E:hot_water_heat_power'], 30);

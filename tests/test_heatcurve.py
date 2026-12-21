@@ -13,27 +13,40 @@ for t, want in ((-10, 39.2), (0, 33.1), (10, 26.6)):
     assert abs(f(t) - want) < 0.15, (t, f(t))
 c = HC.compute(-12.0, heat_delta=5.0, **house)
 print("curve:", c)
-assert c.outside_low == -12 and c.target_low == 41 and c.target_high == 27 and 8 <= c.outside_high <= 10, c
-assert abs(f(c.outside_high) - 26.75) < 0.5
+assert c.t_cold == -12 and c.w_cold == 41 and c.w_warm == 27 and 8 <= c.t_warm <= 10, c
+assert abs(f(c.t_warm) - 26.75) < 0.5
 # the cold point never below −20; no history: −20
-assert HC.compute(-27.0, heat_delta=5.0, **house).outside_low == -20
-assert HC.compute(None, heat_delta=5.0, **house).outside_low == -20
+assert HC.compute(-27.0, heat_delta=5.0, **house).t_cold == -20
+assert HC.compute(None, heat_delta=5.0, **house).t_cold == -20
 # a house that needs less than the floor even at the cold point: flat
 flat = HC.compute(0.0, heat_delta=5.0, **{**house, "heat_loss": 0.05})
-assert flat.target_low == flat.target_high == 27, flat
+assert flat.w_cold == flat.w_warm == 27, flat
 # nonsense in: nothing out
 assert HC.compute(-10, heat_delta=5.0, **{**house, "heat_loss": 0.0}) is None
 # the water sensors' offset: the water points on the heat pump's raw scale (true + offset), the outdoor points unchanged
 co = HC.compute(-12.0, heat_delta=5.0, water_offset=2.29, **house)
-assert co.outside_low == c.outside_low and co.outside_high == c.outside_high, co
-assert co.target_low == math.ceil(f(-12.0) + 2.29) == 43 and co.target_high == round(26.75 + 2.29) == 29, co
+assert co.t_cold == c.t_cold and co.t_warm == c.t_warm, co
+assert co.w_cold == math.ceil(f(-12.0) + 2.29) == 43 and co.w_warm == round(26.75 + 2.29) == 29, co
 assert HC.compute(-12.0, heat_delta=5.0, water_offset=0.0, **house) == c
 flat_o = HC.compute(0.0, heat_delta=5.0, water_offset=2.29, **{**house, "heat_loss": 0.05})
-assert flat_o.target_low == flat_o.target_high == 29 and flat_o.outside_low == flat.outside_low, flat_o
+assert flat_o.w_cold == flat_o.w_warm == 29 and flat_o.t_cold == flat.t_cold, flat_o
 # writes: only points that moved at least 0.5 K
 cur = {"outside_low": -5.0, "target_low": 35.0, "outside_high": 15.0, "target_high": 29.0}
 assert HC.changes(c, cur) == {k: v for k, v in c.as_dict().items()}
 assert HC.changes(c, c.as_dict()) == {}
-assert HC.changes(c, {**c.as_dict(), "target_low": c.target_low - 0.4}) == {}
-assert HC.changes(c, {**c.as_dict(), "outside_low": None}) == {"outside_low": c.outside_low}
+assert HC.changes(c, {**c.as_dict(), "target_high": c.w_cold - 0.4}) == {}
+assert HC.changes(c, {**c.as_dict(), "outside_low": None}) == {"outside_low": c.t_cold}
+# HeishaMon's names (#52): Target_High is the water at Outside_Low (the cold point), Target_Low the floor at Outside_High
+assert c.as_dict() == {"outside_low": -12.0, "target_high": 41.0, "outside_high": c.t_warm, "target_low": 27.0}, c.as_dict()
+# direct mode: Target_High is the direct water target (never written); the cold point's water goes to Target_Low, where
+# the fallback rules (max of the two targets) still find it; the floor is not written
+assert c.as_dict(direct=True) == {"outside_low": -12.0, "target_low": 41.0, "outside_high": c.t_warm}
+assert HC.changes(c, {"outside_low": -12.0, "target_low": 35.0, "outside_high": c.t_warm, "target_high": 32.0}, direct=True) == {"target_low": 41.0}
+# reading any four values the way the heat pump and the fallback rules do: #52's unit on its compensation curve
+b = HC.oriented({"target_high": 48, "target_low": 35, "outside_high": 5, "outside_low": -11})
+assert (b.t_cold, b.w_cold, b.t_warm, b.w_warm) == (-11, 48, 5, 35), b
+assert b.water_at(-15) == 48 and b.water_at(10) == 35 and abs(b.water_at(-3) - 41.5) < 1e-9
+assert HC.oriented({"target_high": 35, "target_low": 48, "outside_high": 5, "outside_low": -11}) == b   # names swapped: same curve
+assert HC.oriented({"target_high": 48, "target_low": None, "outside_high": 5, "outside_low": -11}) is None
+assert HC.oriented(c.as_dict()) == c
 print("heat curve tests ok")

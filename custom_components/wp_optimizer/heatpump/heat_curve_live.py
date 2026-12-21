@@ -59,15 +59,16 @@ class HeatCurveLive(Part):
             return {}
         from ..ha.states import _float
         cur = {k: _float(self.hass, eid) for k, eid in ids.items()}
-        todo = HCV.changes(c, cur)
         mode_eid = self.coord.heishamon.entity("heating_mode", "sensor")
         st = self.hass.states.get(mode_eid) if mode_eid else None
         direct = st is not None and str(st.state).lower() == "direct"
-        if direct and todo.pop("target_high", None) is not None:
-            # direct mode: the heat pump's Z1_Heat_Curve_Target_High_Temp IS the direct water target, which the
-            # steering owns; writing the curve's floor there overrode it and paused the steering as "changed by
-            # someone else" (13 Dec 2026: 32 → 29 at 13:51, target steering paused 2 h)
-            self.info["target_high_skipped"] = "direct mode: the high point is the water target (steering owns it)"
+        # direct mode: the heat pump's Z1_Heat_Curve_Target_High_Temp IS the direct water target, which the steering
+        # owns (13 Dec 2026: writing it paused the steering as "changed by someone else"); the cold point's water goes
+        # to Target_Low instead, where HeishaOpt's fallback rules find it (HCV.Curve.as_dict)
+        todo = HCV.changes(c, cur, direct)
+        if direct:
+            self.info["target_high_skipped"] = ("direct mode: Target_High is the water target (steering owns it); the "
+                                                "cold point's water is kept in Target_Low for the fallback rules")
         if not todo or not self.coord.frequency_report.steering_live() or not self.settings.get("control_curve"):
             self.info["written"] = "nothing moved" if not todo else "not written (mode on and *Set the heating curve* needed)"
             return {}

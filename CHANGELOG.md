@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Fixed
+
+- **Heating curve** (#52): HeishaMon's *Target_High* is the water at *Outside_Low* (the cold point), not at *Outside_High*. The panel drew a compensation curve upside down (48 °C at −11 °C shown as 35 °C), and in mode `on` with *Set the heating curve* HeishaOpt wrote it the wrong way round on a unit in compensation mode. The panel now draws the higher water temperature at the lower outdoor temperature whatever the names say, and writes the cold point to *Target_High* in compensation mode. In direct mode nothing changes: *Target_High* is the steering's water target, so the cold point's water stays in *Target_Low*, where the fallback rules find it. If you ran mode `on` on the compensation curve, check your curve on the remote.
+
 ## [2026.12.0b30] - 2026-12-21
 
 A pump calibration that starts at once and takes about 15 minutes, HeishaMon's pump flow rate mode, an honest unit map comparison at the lowest frequency, a water sensor recalibration seen the same day, and smooth scrolling in Safari.
