@@ -9,6 +9,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 ### Fixed
 
 - **Plan shows off while the heat pump is held on** (#83, reported by rvdgaag): every new plan assumed a running compressor had already done its *Min on time*, so with 60 minutes min on the plan showed *off* from 15 minutes into a run while the steering kept the heat pump on at minimum load. The plan now starts from how long the current run (or stop) has lasted, so it shows what the heat pump does, and its room and cost predictions for those steps are right.
+- **COP while the compressor is off** (#70, idea by tinustiet): *COP now* showed a value for up to 15 minutes after the compressor stopped, from the pump moving the remaining warm water. It now shows nothing while the compressor is off, so the COP chart has a gap there and the chip shows *COP –*; a new run starts a new 15-minute window.
 
 ### Changed
 
