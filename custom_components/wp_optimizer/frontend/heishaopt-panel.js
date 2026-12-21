@@ -3052,7 +3052,7 @@ function freqStatus(s) {
         tree.append(sv('circle', { cx: x, cy: y + 6, r: 2.6, fill: BULB[k % BULB.length], class: 'ef-bulb', style: 'animation-delay: ' + (k * 0.41 % 1.6).toFixed(2) + 's' })); }
       lay.labels.append(tree);
       // Santa and his reindeer across the sky, only with Animate on
-      const santa = sv('g', { class: 'ef-santa' }), sy = U(0, -38)[1], deer = (x) => sv('g', {},
+      const santa = sv('g', { class: 'ef-santa' }), sy = U(0, -34)[1], deer = (x) => sv('g', {},
         sv('ellipse', { cx: x, cy: sy, rx: 9, ry: 4.5, fill: '#8d6e63' }), sv('path', { d: `M${x - 7} ${sy - 2} l-5 -5 M${x - 6} ${sy + 3} l-3 6 M${x + 5} ${sy + 3} l3 6`, stroke: '#8d6e63', 'stroke-width': 2, 'stroke-linecap': 'round' }),
         sv('circle', { cx: x - 12, cy: sy - 7, r: 3, fill: '#8d6e63' }), sv('path', { d: `M${x - 11} ${sy - 10} l2 -5 m-2 5 l-2 -5`, stroke: '#a1887f', 'stroke-width': 1.3, fill: 'none' }));
       const sx = 0;
@@ -3062,6 +3062,8 @@ function freqStatus(s) {
         sv('path', { d: `M${sx + 16} ${sy - 4} h22 q6 0 6 6 v4 h-30 q-4 0 -2 -4 Z`, fill: '#c62828' }), sv('path', { d: `M${sx + 12} ${sy + 9} h34 q4 0 5 -3`, stroke: '#ffd54f', 'stroke-width': 1.6, fill: 'none' }),
         sv('circle', { cx: sx + 32, cy: sy - 8, r: 5, fill: '#c62828' }), sv('circle', { cx: sx + 32, cy: sy - 14, r: 3.2, fill: '#ffe0b2' }), sv('path', { d: `M${sx + 29} ${sy - 17} l3 -5 l3 5 Z`, fill: '#c62828' }),
         sv('circle', { cx: sx + 32, cy: sy - 11.5, r: 1.8, fill: '#fafafa' }));
+      const sk = nar ? 1.4 : 1.9, big = sv('g', { transform: `translate(0 ${sy}) scale(${sk}) translate(0 ${-sy})` });   // larger than drawn above
+      big.append(...santa.childNodes); santa.append(big);
       santa.style.setProperty('--x0', (G.W + 60) + 'px'); santa.style.setProperty('--x1', (U(0, 0)[0] - 80) + 'px');
       const fw = sv('g', { class: 'ef-fw' }), FWC = ['#ffd54f', '#ef5350', '#42a5f5', '#ec407a', '#66bb6a'];
       [[U(40, -26), 0], [U(170, -42), 1.3], [U(395, -18), 2.4], [U(285, -48), 3.3]].forEach(([[cx, cy], dl], k) => {
