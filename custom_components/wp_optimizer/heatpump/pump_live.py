@@ -498,14 +498,13 @@ class Pump(Part):
 
     def pump_flows(self) -> tuple:
         """The pump flows the steering can set while heating, with the pump's electricity at each (optimizer.Settings
-        .pump_flows): the calibrated curve's duties from the minimum flow up, about PUMP_PLAN_FLOWS of them evenly
+        .pump_flows): the calibrated curve's duties from the minimum flow up to the maximum flow (_heating_duties), about PUMP_PLAN_FLOWS of them evenly
         spread; the pump's kW from the curve's power, else None (the unit map's own pump). Empty when the pump is not
         steered or has no curve."""
         c = self.pump_curve_now()
         if c is None or not self.pump_steered():
             return ()
-        mf = float(self.settings["pump_min_flow"])
-        ok = [d for d in c.duties() if c.flow(d) >= mf] or [c.duty_max]
+        ok = self._heating_duties(c)
         k = max(1, math.ceil(len(ok) / PUMP_PLAN_FLOWS))
         pick = ok[::k] + ([ok[-1]] if (len(ok) - 1) % k else [])
         out = []
@@ -514,12 +513,22 @@ class Pump(Part):
             out.append((rnd(c.flow(d), "flow_lpm"), None if w is None else max(0.0, w / 1000.0 - self.standby_kw())))
         return tuple(out)
 
+    def _heating_duties(self, c: PumpCurve) -> list[int]:
+        """The duties the pump steering may set while heating: from the minimum flow up (Pump: minimum flow while
+        running) and, with Pump: maximum flow while heating above 0, not above that flow (noise). The minimum wins
+        where the two leave nothing: the lowest duty at the minimum flow, else the highest duty."""
+        mf = float(self.settings["pump_min_flow"])
+        mx = float(self.settings.get("pump_max_flow") or 0.0)
+        ok = [d for d in c.duties() if c.flow(d) >= mf] or [c.duty_max]
+        if mx > 0:
+            ok = [d for d in ok if c.flow(d) <= mx + 0.05] or ok[:1]
+        return ok
+
     def _duty_for_plan(self, c: PumpCurve, step: dict, base: int | None) -> tuple[int, str]:
         """The duty for the plan step's pump flow (pump_lpm_plan): the lowest duty giving at least that flow (never
-        below the minimum flow); without one the user's duty."""
+        below the minimum flow, never above the maximum flow: _heating_duties); without one the user's duty."""
         lpm = step.get("pump_lpm_plan")
-        mf = float(self.settings["pump_min_flow"])
-        ok = [d for d in c.duties() if c.flow(d) >= mf] or [c.duty_max]
+        ok = self._heating_duties(c)
         if not lpm:
             d = int(base) if base is not None else ok[0]
             return d, f"no pump flow in the plan: the user's duty ({c.flow(d):.1f} l/min)"

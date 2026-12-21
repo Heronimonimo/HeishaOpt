@@ -42,7 +42,7 @@ setting's explanation behind its (i):
 | Second heat source | `hybrid_available`, `hybrid_gas_price`; read-only (setup): `hybrid` and the other `hybrid_*` values |
 | Sources and sensors | read-only (setup): the sources, the HeishaMon device and address, `hp_model`, the Other heat sources |
 | Learned values | the actions *Busy with* (status), *Learn now*, *Use the learned values*; the `p_*` values (a manual override) |
-| Advanced | `flow_min`, `flow_max`, `target_low`, `fallback_target`, `min_on`, `min_off`, `pump_min_flow`, `pump_dt_k`, the action *Calibrate the pump*, `heater_kw`, `use_alt`, `control_alt`, `alt_offset_k`, `alt_slope` (with the defrost guard), `fit_days`, `fit_auto_apply`, `correct_water_temps`; *HeishaMon*: check and turn on HeishaMon's setup, install HeishaOpt's rules (each after a confirmation); the panel's own *Hide the panel* |
+| Advanced | `flow_min`, `flow_max`, `target_low`, `fallback_target`, `min_on`, `min_off`, `pump_min_flow`, `pump_max_flow`, `pump_dt_k`, the action *Calibrate the pump*, `heater_kw`, `use_alt`, `control_alt`, `alt_offset_k`, `alt_slope` (with the defrost guard), `fit_days`, `fit_auto_apply`, `correct_water_temps`; *HeishaMon*: check and turn on HeishaMon's setup, install HeishaOpt's rules (each after a confirmation); the panel's own *Hide the panel* |
 
 There were no hot-water settings in the approved list; ADR-0012 stage 2 (18 Dec 2026) added `tank_floor`, `tank_target_normal` and `tank_min_run` under Advanced, stage 4 the switch `plan_hot_water` and decision 11 `tank_target_max` next to them, shown only with a tank (see [Where each setting lives](settings-placement.md)). The Group column in the tables below is the approved grouping of the flows and entities.
 
@@ -119,6 +119,7 @@ Count (approved list): 1. Setup flow 19, 3. Entities 17, 2. Options flow 40 (of 
 | `flow_min` | Min flow temperature | 22 °C | yes | Water limits | Settings tab → Advanced |
 | `flow_max` | Max flow temperature | 40 °C |  | Water limits | Settings tab → Advanced |
 | `pump_min_flow` | Pump: minimum flow while running (steer pump duty) | 10 L/min | yes | Pump | Settings tab → Advanced |
+| `pump_max_flow` | Pump: maximum flow while heating (0: no limit; steer pump duty) | 0 (no limit) | yes | Pump | Settings tab → Advanced |
 | `pump_dt_k` | Pump: ΔT to aim for without a usable power curve (steer pump duty) | 3.2 K | yes | Pump | Settings tab → Advanced |
 | `heater_kw` | Backup heater power (0: from HeishaMon TOP147 or the model code, e.g. WH-MDC05J3E5: 3 kW) | 0 kW | yes | Backup heater | Settings tab → Advanced |
 | `fallback_target` | Fallback water target (mode on, no valid plan) | 35 °C |  | Water limits | Settings tab → Advanced |

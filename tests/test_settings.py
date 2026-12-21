@@ -1240,6 +1240,12 @@ next(n for n in _nums if n["key"] == "target_temp")["step"] = 0.1
 _i = next(i for i, n in enumerate(_nums) if n["key"] == "fallback_target") + 1
 _nums.insert(_i, _num("override_pause_min", "Pause after a change by someone else (mode on: that value waits this long; "
                       "Resume steering ends it)", 5, 480, 5, "min", 60, "mdi:pause-circle-outline"))
+# 21 Dec 2026 (#66): a maximum pump flow while heating, against flow noise (0: no limit)
+_i = next(i for i, n in enumerate(_nums) if n["key"] == "pump_dt_k")
+_nums.insert(_i, _num("pump_max_flow", "Pump: maximum flow while heating (0: no limit; steer pump duty)", 0, 60, 0.5, "L/min", 0,
+                      "mdi:pump"))
+SNAPSHOT["const.EXPERT"] = sorted(SNAPSHOT["const.EXPERT"] + ["pump_max_flow"])
+SNAPSHOT["const.NO_REPLAN"] = sorted(SNAPSHOT["const.NO_REPLAN"] + ["pump_max_flow"])
 # 20 Dec 2026: a value we sent ourselves within own_recent_s is not "changed by someone else"
 SNAPSHOT["controller.ControlSettings()"]["own_recent_s"] = 900.0
 # 20 Dec 2026 (#48): a setting the heat pump does not take is tried give_up_n times, then once per give_up_s

@@ -85,7 +85,8 @@ pump curve was measured with the compressor off; the pipes and water are the sam
    - planned off and the compressor off: the lowest duty, but not below *Pump: minimum flow while running*
      (default 10 l/min, in case the heat pump starts by itself);
    - heating planned: the best duty for the planned heat, not below that minimum flow and not above the highest
-     calibrated duty. It is sent at the start of the heating step, before the compressor starts. While heating, it
+     calibrated duty, nor above *Pump: maximum flow while heating* when that is set (0, the default: no limit; the
+     minimum flow wins if the two clash). It is sent at the start of the heating step, before the compressor starts. While heating, it
      is changed only when the best duty moves by 2 or more, at most every 5 minutes;
    - hot water, defrost, test mode or no plan: your own duty.
 
@@ -128,8 +129,11 @@ the high pressure fell by 200 kPa from 11 to 29 l/min, where more flow does pay.
   simple trade-off above.
 - Some radiators and fancoils need a minimum flow to deliver their heat. Set *Pump: minimum flow while running*
   accordingly.
-- The installer may have chosen the duty for a reason, such as noise or a buffer vessel. Switch *Steer the pump
-  duty* off if so.
+- A high flow can make radiators or pipes noisy. Set *Pump: maximum flow while heating* to the highest flow that
+  stays quiet (Panasonic's installation manual gives a flow per kW for the unit); the steering then never goes
+  above it. Hot water and defrost keep your own duty.
+- The installer may have chosen the duty for a reason, such as a buffer vessel. Switch *Steer the pump duty* off if
+  so.
 
 ## Stopping the pump in off steps
 

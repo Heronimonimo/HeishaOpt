@@ -927,6 +927,17 @@ settings_numbers:
     icon: "mdi:pump"
     expert: true
     no_replan: true
+  pump_max_flow:
+    place: "options"
+    name: "Pump: maximum flow while heating (0: no limit; steer pump duty)"
+    min: 0
+    max: 60
+    step: 0.5
+    unit: "L/min"
+    default: 0
+    icon: "mdi:pump"
+    expert: true
+    no_replan: true
   pump_dt_k:
     place: "options"
     name: "Pump: ΔT to aim for without a usable power curve (steer pump duty)"
