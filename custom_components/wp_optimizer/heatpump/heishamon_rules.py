@@ -5,7 +5,8 @@ colder and allows a higher compressor frequency) makes the heat pump judge its d
 come late. The safety lives on HeishaMon itself, in its rules engine: the **defrost guard** evaluates the Model's deice
 condition from the service manual (the manifest's ``deice``, models/unit_map.py) on the real outdoor temperature behind the lowered
 reading ((reading - offset) / (1 + slope)) and forces a defrost (@SetForceDefrost); a dead-man fallback puts the
-alternative sensor back and follows the heating curve when HeishaOpt falls silent (and, with a tank, sets the Normal
+alternative sensor back and follows HeishaOpt's heating curve (its points are in the rules: in direct mode the heat
+pump's own curve values hold the water target, #52) when HeishaOpt falls silent (and, with a tank, sets the Normal
 tank target back: *Plan hot water* may have left the Tank floor). HeishaOpt never steers defrosts.
 
 * ``generate``: the rules text (template v1 of 9 Dec 2026) with this Model's deice values and the user's offset and
@@ -28,15 +29,16 @@ import html
 import re
 from urllib.parse import urlsplit, urlunsplit
 
-from ..config import CFG
+from ..config import CFG, setting_default
 
 _R = CFG["heishamon_rules"]
-VERSION = int(_R["version"])               # the template's version (raise on every change of the generated text)
+VERSION = int(_R["version"])               # the defrost guard's template version (raise on every change of the guard)
 T0 = int(_R["timer_first"])                # timers T0 .. T0 + 4 (T0 + 5: the Normal tank target, with a tank)
 LOCK_MIN = int(_R["lock_min"])             # min without a next forced defrost
 DEADMAN_MIN = int(_R["deadman_min"])       # min without a new water target → the fallback
 CURVE_EVERY_MIN = int(_R["curve_every_min"])
 STEP_GAP_S = int(_R["step_gap_s"])
+CURVE_TOL_K = float(_R["curve_tol_k"])     # K: installed rules are out of date when their curve is this far off
 TICK_S = _R["tick_s"]                      # the rules count minutes: one tick a minute
 OPT_HOST = "heishamon_host"                # options flow: HeishaMon's address (empty: the device registry's URL)
 MARKER = re.compile(r"heishaopt_r(\d+)_([0-9a-f]{8})\Z")
@@ -90,7 +92,8 @@ def _line_lines(pts: list, ind: str) -> list[str]:
            f"{ind}elseif #realT >= {_n(pts[-1][0])} then", f"{ind}   $line = {_n(pts[-1][1])};"]
     segs = list(zip(pts, pts[1:]))
     for k, ((x0, y0), (x1, y1)) in enumerate(segs):
-        expr = f"{_n(y0)} + {_n((y1 - y0) / (x1 - x0), 6)} * ({_minus(x0)})"
+        k1 = (y1 - y0) / (x1 - x0)         # falling: subtracted, never '+ -0.5'
+        expr = f"{_n(y0)} {'-' if k1 < 0 else '+'} {_n(abs(k1), 6)} * ({_minus(x0)})"
         if k < len(segs) - 1:
             out += [f"{ind}elseif #realT <= {_n(x1)} then", f"{ind}   $line = {expr};"]
         else:
@@ -110,10 +113,15 @@ class Rules:
     values: dict = field(default_factory=dict)
 
 
-def generate(v: dict, user_duty: int | None = None, tank_normal: float | None = None) -> Rules:
+def generate(v: dict, user_duty: int | None = None, tank_normal: float | None = None,
+             curve: list | None = None, w_max: float | None = None, curve_known: bool = True) -> Rules:
     """The rules for these guard values (guard_values) and the user's pump duty (the dead-man fallback puts it back;
     None: that step is left out); tank_normal: the Normal tank target the fallback sets back (ADR-0012 stage 4, a tank
-    with its Tank target source; None: no tank step, the rules as without a tank)."""
+    with its Tank target source; None: no tank step, the rules as without a tank); curve: the fallback's water per
+    outdoor temperature (heat_curve.rules_points; None: flat at the *Fallback water target*), never above w_max (*Max
+    flow temperature*); curve_known False: a guess, not held against installed rules (curve_fallback)."""
+    pts = [(float(x), float(y)) for x, y in curve] if curve else [(0.0, float(setting_default("fallback_target")))]
+    top = float(setting_default("flow_max") if w_max is None else w_max)
     t = [T0 + k for k in range(6)]     # tick, alternative sensor back, heat pump on, pump duty, curve target, tank
     lock = _n(LOCK_MIN)
     boot_guard = [f"#altA = {_n(v['offset'])};", f"#altB = {_n(v['slope'])};", "#runMin = 0;", "#dfLock = 0;",
@@ -232,28 +240,20 @@ def generate(v: dict, user_duty: int | None = None, tank_normal: float | None = 
                    f"      @SetDHWTemp = {tn};",
                    "   end",
                    "end"])
-    curve = ["on curveTarget then",
-             "   calcReal();",
-             "   if isset(#realT) == 1 then",
-             "      $tc = min(@Z1_Heat_Curve_Outside_Low_Temp, @Z1_Heat_Curve_Outside_High_Temp);",
-             "      $tw = max(@Z1_Heat_Curve_Outside_Low_Temp, @Z1_Heat_Curve_Outside_High_Temp);",
-             "      $wc = max(@Z1_Heat_Curve_Target_Low_Temp, @Z1_Heat_Curve_Target_High_Temp);",
-             "      $ww = min(@Z1_Heat_Curve_Target_Low_Temp, @Z1_Heat_Curve_Target_High_Temp);",
-             "      if #realT <= $tc then",
-             "         $w = $wc;",
-             "      elseif #realT >= $tw then",
-             "         $w = $ww;",
-             "      else",
-             "         $w = $wc + ($ww - $wc) * (#realT - $tc) / ($tw - $tc);",
-             "      end",
-             "      $w = round($w);",
-             "      if $w != @Z1_Heat_Request_Temp then",
-             "         #ruleTarget = $w;",
-             "         @SetZ1HeatRequestTemperature = $w;",
-             "      end",
-             "   end",
-             "end"]
-    blocks = [boot, calc, target, dfstate, tick, deice] + fb + [curve]
+    # the curve as numbers, never from @Z1_Heat_Curve_*: in direct mode Target_High IS the water target sent here
+    curve_block = (["on curveTarget then",
+                    "   calcReal();",
+                    "   if isset(#realT) == 1 then"]
+                   + _line_lines(pts, " " * 6)
+                   + [f"      $w = min($line, {_n(top)});",
+                      "      $w = round($w);",
+                      "      if $w != @Z1_Heat_Request_Temp then",
+                      "         #ruleTarget = $w;",
+                      "         @SetZ1HeatRequestTemperature = $w;",
+                      "      end",
+                      "   end",
+                      "end"])
+    blocks = [boot, calc, target, dfstate, tick, deice] + fb + [curve_block]
     guard = {}
     for b in blocks:
         name, body = _parse_one("\n".join(b))
@@ -265,7 +265,9 @@ def generate(v: dict, user_duty: int | None = None, tank_normal: float | None = 
     marker = f"heishaopt_r{VERSION}_{digest}"
     head = [f"on {marker} then", "   #hoRules = 1;", "end"]
     text = "\n\n".join("\n".join(b) for b in [head] + blocks) + "\n"
-    vals = dict(v) if tank_normal is None else {**v, "tank_normal": float(round(float(tank_normal)))}
+    vals = {**v, "curve": pts, "w_max": top, "curve_known": bool(curve) and curve_known}
+    if tank_normal is not None:
+        vals["tank_normal"] = float(round(float(tank_normal)))
     return Rules(text=text, marker=marker, digest=digest, version=VERSION, guard=guard, boot_guard=bg, values=vals)
 
 
@@ -284,6 +286,65 @@ def tank_fallback(text: str | None, want: Rules) -> str | None:
     if have[0] != wb[0]:
         return f"the fallback's Normal tank target is not {_n(want.values['tank_normal'])} °C"
     return None
+
+
+CURVE_BLOCK = "curvetarget"            # the fallback's water target (normalized block name)
+_NUM = r"(-? ?\d+(?:\.\d+)?)"
+
+
+def curve_water(pts: list, w_max: float, t: float) -> float:
+    """The fallback's water target at an outdoor temperature, as the rules work it out (not rounded)."""
+    if t <= pts[0][0]:
+        w = pts[0][1]
+    elif t >= pts[-1][0]:
+        w = pts[-1][1]
+    else:
+        (x0, y0), (x1, y1) = next(s for s in zip(pts, pts[1:]) if t <= s[1][0])
+        w = y0 + (y1 - y0) * (t - x0) / (x1 - x0)
+    return min(w, w_max)
+
+
+def _read_curve(body: str) -> tuple[list, float] | None:
+    """(points, w_max) from a normalized curveTarget block as generate writes it; None for any other text."""
+    num = lambda s: float(s.replace(" ", ""))
+    cap = re.search(rf"\$w = min \( \$line , {_NUM} \) ;", body)
+    if cap is None:
+        return None
+    ends = re.search(rf"if #realT <= {_NUM} then \$line = {_NUM} ; elseif #realT >= {_NUM} then \$line = {_NUM} ;", body)
+    if ends is None:
+        flat = re.search(rf"then \$line = {_NUM} ;", body)
+        return None if flat is None else ([(0.0, num(flat.group(1)))], num(cap.group(1)))
+    x0, y0, xn, yn = (num(g) for g in ends.groups())
+    pts = [(x0, y0)]
+    for x, y, sign, k in re.findall(rf"elseif #realT <= {_NUM} then \$line = {_NUM} ([-+]) {_NUM} \*", body):
+        pts.append((num(x), num(y) + (-1 if sign == "-" else 1) * num(k) * (num(x) - pts[-1][0])))
+    return pts + [(xn, yn)], num(cap.group(1))
+
+
+def curve_fallback(text: str | None, want: Rules) -> str | None:
+    """None when the fallback in HeishaMon's rules follows HeishaOpt's curve (within CURVE_TOL_K; with curve_known off
+    any curve of its own is good), else why not. Not part of the guard's hash: the defrost guard is the same."""
+    get = lambda tx: [b for n, b in _blocks(tokens(tx or ""))[0] if n == CURVE_BLOCK]
+    have, wb = get(text), get(want.text)
+    if not have:
+        return "the fallback has no water target step (no 'on curveTarget' block)"
+    if have[0] == wb[0]:
+        return None
+    if "@z1_heat_curve_" in have[0]:
+        return ("the fallback reads the heat pump's own curve values, but in direct mode one of them is the water target "
+                "itself: after some hours without HeishaOpt the water gets too warm, or too cold in frost")
+    got = _read_curve(have[0])
+    if got is None:
+        return "block 'on curveTarget': edited"
+    if not want.values["curve_known"]:
+        return None
+    pts, top = want.values["curve"], want.values["w_max"]
+    off = [(abs(curve_water(*got, t) - curve_water(pts, top, t)), t) for t in range(-20, 21)]
+    d, t = max(off)
+    if d < CURVE_TOL_K:
+        return None
+    return (f"the fallback's heating curve gives {curve_water(*got, t):.0f} °C water at {t} °C outdoors, HeishaOpt's "
+            f"curve is now {curve_water(pts, top, t):.0f} °C")
 
 
 # ------------------------------------------------------------------------------------------------ tokens and blocks

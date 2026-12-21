@@ -4,7 +4,8 @@ HeishaOpt's rules run on HeishaMon itself (its rules engine), so that the safety
 
 - the **dead-man fallback**, recommended for **every install in mode `on`**: when HeishaOpt (or Home Assistant, or the
   network) stops sending a new water target for 3 hours, HeishaMon puts the alternative sensor back, switches the heat
-  pump on, restores your pump duty and follows the heating curve by itself. Without it, a heat pump in direct mode keeps
+  pump on, restores your pump duty and follows HeishaOpt's
+  heating curve by itself. Without it, a heat pump in direct mode keeps
   the last water target for as long as HeishaOpt is gone. Install the rules right after you switch to `on` ([First
   days](first-days.md#ready-for-on)); in `shadow` no water targets come, so the fallback would take over;
 - the **defrost guard**, needed for the expert alternative-sensor boost: it forces a defrost at the real outdoor
@@ -49,7 +50,7 @@ on @Defrosting_State then ... end
 on timer=91 then ... end                   // every minute: the defrost guard, the dead-man timer
 on deice then ... end                      // your Model's deice line, @SetForceDefrost
 on timer=92 .. timer=95 then ... end       // the fallback: alternative sensor back, heat pump on, pump duty, curve
-on curveTarget then ... end
+on curveTarget then ... end                // HeishaOpt's heating curve for your house, as numbers
 on timer=96 then ... end                   // with a hot-water tank: the Normal tank target back (@SetDHWTemp)
 ```
 
@@ -60,6 +61,12 @@ between runs; it does not change the guard's version or hash. With *Plan hot wat
 have no other `on System#Boot`, `on deice`, `on calcReal` or `on @Defrosting_State` block and do not write what
 HeishaOpt steers (below). A complete example for a J Series 5 kW is `tests/data/heishamon_rules_v1.txt` (timers 1–5
 there are 91–95).
+
+**The heating curve is in the rules (since 2026.12.0b33).** The fallback's water target comes from the House model:
+the water your house needs from −20 °C up to where it falls to the floor (room + Heat_Delta + 0.5 K), at your own pump
+duty, never above *Max flow temperature*. Before, the rules read the heat pump's four curve values; but in direct mode
+one of them (*Target_High*) is the water target itself, so the fallback changed its own curve and after some hours the
+water was too warm, or too cold in frost (#52). Install the rules again if you have them from before.
 
 ## Install on HeishaMon (opt-in)
 
@@ -81,7 +88,9 @@ no new water target comes from HeishaOpt). Never automatic. HeishaOpt:
 - When you switch the boost on, after every start and daily at 04:17 while it is on: the defrost guard must match
   (`heatpump/defrost_guard.py`), else the boost stays or goes off.
 - After every start and daily at 04:23: HeishaMon's rules are read (never written). Repairs:
-  - *HeishaOpt's rules on HeishaMon are out of date* (with the boost off; with it on the guard's own issue applies);
+  - *HeishaOpt's rules on HeishaMon are out of date*: the defrost guard differs (with the boost off; with it on the
+    guard's own issue applies), or the fallback's heating curve does: the rules are from before 2026.12.0b33, or their
+    water is 2 K or more from HeishaOpt's curve now (a different room target, or a House model that learned more);
   - *HeishaMon rules write what HeishaOpt steers*: blocks of your own that write the water target
     (`@SetZ1HeatRequestTemperature`), heat pump on/off (`@SetHeatpump`), pump duty (`@SetMaxPumpDuty`), the
     alternative sensor (`@SetAltExternalSensor`), the backup heater (`@SetRoomHeaterState`, `@SetHeaterOnOutdoorTemp`),

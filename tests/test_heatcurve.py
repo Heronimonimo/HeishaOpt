@@ -49,4 +49,15 @@ assert b.water_at(-15) == 48 and b.water_at(10) == 35 and abs(b.water_at(-3) - 4
 assert HC.oriented({"target_high": 35, "target_low": 48, "outside_high": 5, "outside_low": -11}) == b   # names swapped: same curve
 assert HC.oriented({"target_high": 48, "target_low": None, "outside_high": 5, "outside_low": -11}) is None
 assert HC.oriented(c.as_dict()) == c
+# the fallback rules' curve (#52): from -20 °C whatever the weather history, a point half way (one straight line would be
+# short), the floor at the warm end, on the raw scale
+pts = HC.rules_points(heat_delta=5.0, **house)
+assert [t for t, _w in pts] == [-20.0, float(round((-20 + c.t_warm) / 2)), c.t_warm] and pts[-1][1] == 27, pts
+for t in range(-20, int(c.t_warm)):
+    (x0, y0), (x1, y1) = next(s for s in zip(pts, pts[1:]) if t <= s[1][0])
+    assert abs(y0 + (y1 - y0) * (t - x0) / (x1 - x0) - f(t)) < 0.6, (t, f(t))
+raw = HC.rules_points(heat_delta=5.0, water_offset=2.29, **house)
+assert abs(raw[0][1] - pts[0][1] - 2.29) < 0.11 and raw[-1][1] == 29, raw
+assert HC.rules_points(heat_delta=5.0, **{**house, "heat_loss": 0.02}) == [(-20.0, 27.0)]
+assert HC.rules_points(heat_delta=5.0, **{**house, "heat_loss": 0.0}) is None
 print("heat curve tests ok")

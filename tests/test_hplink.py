@@ -193,6 +193,18 @@ async def curve():
     assert await c.heat_curve.async_update() == {"target_low": 41.0}
     assert all(call[2]["entity_id"] != f"number.{pre}z1_heat_curve_target_high_temp" for call in hass.services.calls[n:])
     assert "target_high_skipped" in c.heat_curve.info
+    # the fallback rules hold HeishaOpt's curve (#52), at the flow of the user's own pump duty: the last water target
+    # (Target_High in direct mode) does not change them
+    c.settings["hp_model"] = "MDC05J3E5"
+    want, why = c.defrost_guard.guard_rules()
+    assert want is not None and want.values["curve"][0][0] == -20 and want.values["w_max"] == c.settings["flow_max"], why
+    hass.states.set(f"number.{pre}z1_heat_curve_target_high_temp", 45.0)
+    assert c.defrost_guard.guard_rules()[0].text == want.text and "Heat_Curve" not in want.text
+    pts, known = c.heat_curve.rules_curve()
+    assert known and pts == want.values["curve"]
+    keep, c.heat_curve._curve_lpm = c.heat_curve._curve_lpm, None
+    assert c.heat_curve.rules_curve()[1] is False                      # no flow rate known yet: a guess
+    c.heat_curve._curve_lpm = keep
 
 
 asyncio.run(curve())

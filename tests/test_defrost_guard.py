@@ -32,8 +32,31 @@ v1 = open(os.path.join(HERE, "data", "heishamon_rules_v1.txt"), encoding="utf-8"
 v1 = re.sub(r"(timer=|setTimer\()([1-5])\b", lambda m: m.group(1) + str(90 + int(m.group(2))), v1)
 gen, _ = HR._blocks(HR.tokens(r.text))
 ref, _ = HR._blocks(HR.tokens(v1))
-assert gen[0][0] == r.marker and gen[1:] == ref, [(a[0], b[0]) for a, b in zip(gen[1:], ref) if a != b]
-print("generator: the J's rules are the v1 draft (timers 91-95) plus the version block", r.marker)
+assert gen[0][0] == r.marker and [a[0] for a in gen[1:]] == [b[0] for b in ref]
+assert [a[0] for a, b in zip(gen[1:], ref) if a != b] == ["curvetarget"]          # since b33 the curve is in the rules (#52)
+print("generator: the J's rules are the v1 draft (timers 91-95) plus the version block and the curve", r.marker)
+
+# the fallback's heating curve (#52): numbers in the rules, never the heat pump's curve values (in direct mode
+# Target_High is the water target the fallback itself sends)
+CURVE = [(-20.0, 45.3), (-2.0, 37.1), (16.0, 27.0)]
+rc = HR.generate(v, 94, curve=CURVE, w_max=42)
+assert "@Z1_Heat_Curve" not in r.text + rc.text and "+ -" not in rc.text
+assert rc.digest == r.digest and HR.check(rc.text, r).ok                            # the guard is the same: the boost stays on
+assert "$line = 45.3;" in rc.text and "$w = min($line, 42);" in rc.text and "$line = 35;" in r.text
+got, top = HR._read_curve(dict(HR._blocks(HR.tokens(rc.text))[0])["curvetarget"])
+assert top == 42 and all(abs(a[0] - b[0]) < 1e-6 and abs(a[1] - b[1]) < 1e-3 for a, b in zip(got, CURVE)) and len(got) == 3, got
+assert HR._read_curve(dict(HR._blocks(HR.tokens(r.text))[0])["curvetarget"]) == ([(0.0, 35.0)], HR.setting_default("flow_max"))
+assert [round(HR.curve_water(CURVE, 42, t), 2) for t in (-30, -11, -2, 7, 16, 25)] == [42, 41.2, 37.1, 32.05, 27, 27]
+# out of date: the rules from before b33, an edited block, a curve 2 K or more off (not less, not against a guess)
+assert HR.curve_fallback(rc.text, rc) is None
+assert "in direct mode" in HR.curve_fallback(v1, rc) and "no 'on curveTarget'" in HR.curve_fallback("", rc)
+assert HR.curve_fallback(rc.text.replace("$w = round($w);", "$w = round($w) + 5;").replace("min($line, 42)", "$line"), rc) == "block 'on curveTarget': edited"
+near = HR.generate(v, 94, curve=[(t, w - 1.5) for t, w in CURVE], w_max=42)
+far = HR.generate(v, 94, curve=[(t, w - 2.5) for t, w in CURVE], w_max=42)
+assert HR.curve_fallback(near.text, rc) is None and "°C water at" in HR.curve_fallback(far.text, rc)
+guess = HR.generate(v, 94, curve=CURVE, w_max=42, curve_known=False)
+assert HR.curve_fallback(far.text, guess) is None and "in direct mode" in HR.curve_fallback(v1, guess)
+print("generator: the fallback's own curve ok")
 # the same values give the same hash; another offset, slope, line or version another one
 assert HR.generate(v, user_duty=60).digest == r.digest              # the dead-man values are not in the hash
 assert HR.generate({**v, "offset": -5.0}).digest != r.digest

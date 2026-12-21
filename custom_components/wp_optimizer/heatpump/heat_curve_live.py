@@ -48,6 +48,23 @@ class HeatCurveLive(Part):
                            "water_offset_k": rnd(wo, "temperature")}
         return self.curve
 
+    def rules_curve(self) -> tuple[list | None, bool]:
+        """(the curve's points for the fallback rules on HeishaMon, whether its flow rate is known). The rules put the
+        user's pump duty back, so the ΔT is the one at that duty's flow on the calibrated pump curve; else the flow seen
+        while running, else the default (not known: installed rules are then not called out of date for their curve)."""
+        from ..ha.states import _float
+        p = self.coord.local_fit.params_set()
+        pump = self.coord.pump
+        pc = pump.pump_curve_now()
+        duty = getattr(pump, "pump_base", None)
+        lpm = pc.flow(duty) if pc is not None and duty else None
+        if not lpm or lpm <= 3.0:
+            lpm = self._curve_lpm or getattr(self.coord.live, "_lpm_heating", None)
+        hd_eid = self.coord.heishamon.entity("heat_delta")
+        return HCV.rules_points(p.heat_loss, p.internal_heat_gain, float(self.settings.get("target_temp") or 21.0),
+                                p.emitter_u, p.emitter_n, lpm or HCV.DEFAULT_LPM,
+                                _float(self.hass, hd_eid) if hd_eid else None, self.coord.water_off()), bool(lpm)
+
     async def async_update(self) -> dict:
         """After a House model fit: compute the curve and, in mode on, write the points that moved ≥ MIN_MOVE_K."""
         c = self.compute()
@@ -64,7 +81,7 @@ class HeatCurveLive(Part):
         direct = st is not None and str(st.state).lower() == "direct"
         # direct mode: the heat pump's Z1_Heat_Curve_Target_High_Temp IS the direct water target, which the steering
         # owns (13 Dec 2026: writing it paused the steering as "changed by someone else"); the cold point's water goes
-        # to Target_Low instead, where HeishaOpt's fallback rules find it (HCV.Curve.as_dict)
+        # to Target_Low instead, where fallback rules installed before 2026.12.0b33 look for it (HCV.Curve.as_dict)
         todo = HCV.changes(c, cur, direct)
         if direct:
             self.info["target_high_skipped"] = ("direct mode: Target_High is the water target (steering owns it); the "
