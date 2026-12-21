@@ -52,6 +52,7 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   check(root.querySelectorAll('.chip').length >= 8, 'status chips');
   check(root.querySelectorAll('.top .hstatus .chip').length >= 8, 'status chips in the header, above the tabs');
   check(root.querySelector('.top .bar .title .logo[aria-label="HeishaOpt"]'), 'the HeishaOpt logo in the header instead of the text');
+  { const v = root.querySelector('.top .bar .title .logo + .ver'); check(v && v.textContent.trim() && v.title, 'the version next to the logo'); }
   // #35: an update with nothing changed leaves the elements in place (Safari, without scroll anchoring, jumped when
   // they were swapped for equal ones); a value typed but not sent is put back by the next update
   {

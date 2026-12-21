@@ -40,7 +40,7 @@ ${read(join(fe, 'heishaopt-panel.js'))}
 const frame = document.getElementById('frame');
 const panel = document.createElement('heishaopt-panel');
 const mk = () => makeFakeHass({ dark: true, onChange: (hs) => { panel.hass = Object.assign({}, hs); } });
-panel.panel = { config: { static: '.', version: 'preview' } }; panel.narrow = false;
+panel.panel = { config: { static: '.', version: '${version}' } }; panel.narrow = false;
 frame.append(panel); panel.hass = mk();
 </script></body></html>`;
 writeFileSync(out, html);

@@ -389,6 +389,7 @@
  "Learning": "Aan het leren",
  "Let HeishaOpt switch the alternative sensor on and off in mode on; needs the defrost guard on HeishaMon.": "Laat HeishaOpt de alternatieve sensor aan- en uitzetten in modus on; vereist de ontdooibewaking op HeishaMon.",
  "Light / dark, in this browser (click back to follow Home Assistant)": "Licht / donker, in deze browser (klik terug om Home Assistant te volgen)",
+ "HeishaOpt version": "HeishaOpt-versie",
  "Limit": "Limiet",
  "Line: the emitter law Q = U·ΔT^n of the Water loop model, ΔT = the water's mean temperature − the room. Points: measured hourly House heat power (corrected flow × corrected ΔT) while heating steadily (last 30 days, corrected water temperatures), coloured by the air at the outdoor unit (corrected; dark: cold, yellow: mild).": "Lijn: de afgiftewet Q = U·ΔT^n van het Watercircuitmodel, ΔT = de gemiddelde watertemperatuur − de ruimte. Punten: gemeten Warmtevermogen huis per uur (gecorrigeerd debiet × gecorrigeerde ΔT) tijdens gelijkmatig verwarmen (laatste 30 dagen, gecorrigeerde watertemperaturen), gekleurd naar de lucht bij de buitenunit (gecorrigeerd; donker: koud, geel: mild).",
  "Liquid": "Vloeistof",
