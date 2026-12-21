@@ -20,6 +20,12 @@ reports:
       - outdoor_c: 7
         max_hz_at_least: 32.6
   - model: "unknown"
+    issue: 86
+    source: "GitHub issue #86"
+    date: "2026-12-21"
+    accepted: false
+    heishaopt_version: "2026.12.0b32"
+  - model: "unknown"
     issue: 15
     source: "GitHub issue #15"
     date: "2026-12-18"
@@ -49,9 +55,3 @@ reports:
     date: "2026-12-21"
     accepted: false
     heishaopt_version: "2026.12.0b29"
-  - model: "unknown"
-    issue: 86
-    source: "GitHub issue #86"
-    date: "2026-12-21"
-    accepted: false
-    heishaopt_version: "2026.12.0b32"
