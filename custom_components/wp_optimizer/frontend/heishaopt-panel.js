@@ -859,6 +859,15 @@
     @keyframes ef-flake { from { transform: translate(var(--x0), var(--y0)); opacity: 0; } 12% { opacity: 1; } 50% { transform: translate(calc((var(--x0) + var(--x1)) * .5 + 5px), calc((var(--y0) + var(--y1)) * .5)); } to { transform: translate(var(--x1), var(--y1)); opacity: .9; } }
     @keyframes ef-fog { from { transform: translateX(-20px); } to { transform: translateX(20px); } }
     @keyframes ef-flash { 0%, 92%, 95%, 100% { opacity: 0; } 93%, 94.5% { opacity: .9; } }
+    .ef-bunny { visibility: hidden; } .ef-anim .ef-bunny { visibility: visible; animation: ef-bunrun 22s linear infinite; } .ef-anim .ef-hop { animation: ef-hop .55s ease-out infinite; }
+    @keyframes ef-bunrun { 0% { transform: translate(var(--x1), 0) scale(1); } 40%, 100% { transform: translate(var(--x0), 0); } } @keyframes ef-hop { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(-9px); } }
+    .ef-santa { visibility: hidden; } .ef-anim .ef-santa { visibility: visible; animation: ef-sleigh 18s linear infinite; }
+    @keyframes ef-sleigh { 0% { transform: translate(var(--x0), 0); } 15% { transform: translate(calc(var(--x0) * .78 + var(--x1) * .22), -6px); } 30% { transform: translate(calc(var(--x0) * .56 + var(--x1) * .44), 4px); } 45% { transform: translate(calc(var(--x0) * .34 + var(--x1) * .66), -5px); } 60%, 100% { transform: translate(var(--x1), 0); } }
+    .ef-heart { stroke: #ec407a; stroke-width: 2; } .ef-anim .ef-heart { animation: ef-beat 1.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+    @keyframes ef-beat { 0%, 40%, 100% { transform: scale(1); } 15% { transform: scale(1.04); } 25% { transform: scale(.99); } }
+    .ef-anim .ef-bulb { animation: ef-twinkle 1.6s ease-in-out infinite alternate; } @keyframes ef-twinkle { from { opacity: .35; } to { opacity: 1; } }
+    .ef-burst { opacity: .85; transform-box: fill-box; transform-origin: center; } .ef-anim .ef-burst { animation: ef-burst 4.4s ease-out infinite; opacity: 0; }
+    @keyframes ef-burst { 0% { transform: scale(.2); opacity: 0; } 6% { opacity: 1; } 30% { transform: scale(1); opacity: .9; } 45%, 100% { transform: scale(1.15); opacity: 0; } }
     .ef-part .ef-own { fill: none; stroke: var(--secondary-text-color); stroke-width: 1.2; stroke-dasharray: 3 2; } .ef-gl { stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
     .ef-track { fill: var(--divider-color); } .ef-mark { fill: var(--primary-text-color); } .ef-bolt { fill: var(--secondary-text-color); }
     .ef-hit { cursor: pointer; outline: none; } .ef-hit:focus-visible .ef-box, .ef-hit:focus-visible .ef-pill, .ef-hit:focus-visible circle, .ef-hit:focus-visible rect { stroke: var(--primary-color); stroke-width: 2; }
@@ -3031,6 +3040,60 @@ function freqStatus(s) {
       // pills (lay.bands) and the labels, so every value stays readable in any weather; only the cloud in front of the sun
       // (wxSun) is over the parts, as the sun glyph is one
       svg.insertBefore(wxBack, svg.firstChild); lay.bands.prepend(wxFront, frostG); P.append(wxSun);
+      // -------- the season, by the date of the hour shown: a Christmas tree in the house from 1 to 26 December, fireworks
+      // in the sky on 31 December and 1 January (the lights twinkle and the rockets burst only with Animate on)
+      const dayOf = (f) => { const t = f.kind === 'now' || isoS(f.ts) == null ? Date.now() : isoS(f.ts) * 1000, d = new Date(globalThis.HEISHAOPT_DATE || t);
+        return [d.getMonth() + 1, d.getDate()]; };
+      // a string of lights along the roof (they twinkle with Animate on)
+      const tree = sv('g', { class: 'ef-xmas' }), BULB = ['#ef5350', '#ffd54f', '#42a5f5', '#ec407a', '#66bb6a'];
+      const eave = [U(10, 90), U(220, 16), U(430, 90)], along = (t) => { const [a, b] = t < .5 ? [eave[0], eave[1]] : [eave[1], eave[2]], u = t < .5 ? t * 2 : t * 2 - 1;
+        return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]; };
+      const wire = []; for (let k = 0; k <= 40; k++) { const [x, y] = along(k / 40); wire.push([x, y + 3 + 2.5 * Math.sin(k / 40 * Math.PI * 22)]); }
+      tree.append(sv('path', { d: 'M' + wire.map((q) => q.map((v) => v.toFixed(1)).join(' ')).join(' L'), fill: 'none', stroke: '#455a64', 'stroke-width': 1 }));
+      for (let k = 1; k < 22; k++) { const [x, y] = along(k / 22);
+        tree.append(sv('circle', { cx: x, cy: y + 6, r: 2.6, fill: BULB[k % BULB.length], class: 'ef-bulb', style: 'animation-delay: ' + (k * 0.41 % 1.6).toFixed(2) + 's' })); }
+      lay.labels.append(tree);
+      // Santa and his reindeer across the sky, only with Animate on
+      const santa = sv('g', { class: 'ef-santa' }), sy = U(0, -34)[1], deer = (x) => sv('g', {},
+        sv('ellipse', { cx: x, cy: sy, rx: 9, ry: 4.5, fill: '#8d6e63' }), sv('path', { d: `M${x - 7} ${sy - 2} l-5 -5 M${x - 6} ${sy + 3} l-3 6 M${x + 5} ${sy + 3} l3 6`, stroke: '#8d6e63', 'stroke-width': 2, 'stroke-linecap': 'round' }),
+        sv('circle', { cx: x - 12, cy: sy - 7, r: 3, fill: '#8d6e63' }), sv('path', { d: `M${x - 11} ${sy - 10} l2 -5 m-2 5 l-2 -5`, stroke: '#a1887f', 'stroke-width': 1.3, fill: 'none' }));
+      const sx = 0;
+      santa.append(deer(sx - 40), deer(sx - 16),
+        sv('circle', { cx: sx - 55, cy: sy - 7, r: 2, fill: '#ef5350' }),   // the leading reindeer's red nose
+        sv('path', { d: `M${sx - 31} ${sy - 1} L${sx + 18} ${sy + 2}`, stroke: '#bcaaa4', 'stroke-width': 1, fill: 'none' }),
+        sv('path', { d: `M${sx + 16} ${sy - 4} h22 q6 0 6 6 v4 h-30 q-4 0 -2 -4 Z`, fill: '#c62828' }), sv('path', { d: `M${sx + 12} ${sy + 9} h34 q4 0 5 -3`, stroke: '#ffd54f', 'stroke-width': 1.6, fill: 'none' }),
+        sv('circle', { cx: sx + 32, cy: sy - 8, r: 5, fill: '#c62828' }), sv('circle', { cx: sx + 32, cy: sy - 14, r: 3.2, fill: '#ffe0b2' }), sv('path', { d: `M${sx + 29} ${sy - 17} l3 -5 l3 5 Z`, fill: '#c62828' }),
+        sv('circle', { cx: sx + 32, cy: sy - 11.5, r: 1.8, fill: '#fafafa' }));
+      const sk = nar ? 1.4 : 1.9, big = sv('g', { transform: `translate(0 ${sy}) scale(${sk}) translate(0 ${-sy})` });   // larger than drawn above
+      big.append(...santa.childNodes); santa.append(big);
+      santa.style.setProperty('--x0', (G.W + 60) + 'px'); santa.style.setProperty('--x1', (U(0, 0)[0] - 80) + 'px');
+      const fw = sv('g', { class: 'ef-fw' }), FWC = ['#ffd54f', '#ef5350', '#42a5f5', '#ec407a', '#66bb6a'];
+      [[U(40, -26), 0], [U(170, -42), 1.3], [U(395, -18), 2.4], [U(285, -48), 3.3]].forEach(([[cx, cy], dl], k) => {
+        const b = sv('g', { class: 'ef-burst' }); b.style.animationDelay = dl + 's';
+        for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, c = FWC[(k + i) % FWC.length];
+          b.append(sv('line', { x1: cx + 5 * Math.cos(a), y1: cy + 5 * Math.sin(a), x2: cx + 17 * Math.cos(a), y2: cy + 17 * Math.sin(a), stroke: c, 'stroke-width': 2, 'stroke-linecap': 'round' }),
+            sv('circle', { cx: cx + 21 * Math.cos(a), cy: cy + 21 * Math.sin(a), r: 1.6, fill: c })); }
+        fw.append(b); });
+      wxBack.after(fw, santa);
+      // Easter Saturday to Monday: coloured eggs in the grass in front of the house, a bunny hopping past with Animate on
+      const easter = (y) => { const a = y % 19, b = Math.floor(y / 100), c = y % 100, h = (19 * a + b - Math.floor(b / 4) - Math.floor((8 * b + 13) / 25) + 15) % 30,
+        l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - c % 4) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), n = h + l - 7 * m + 114;
+        return new Date(y, Math.floor(n / 31) - 1, n % 31 + 1); };   // the Gregorian computus
+      const isEaster = (f) => { const t = f.kind === 'now' || isoS(f.ts) == null ? Date.now() : isoS(f.ts) * 1000, d = new Date(globalThis.HEISHAOPT_DATE || t),
+        e = easter(d.getFullYear()), k = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - e) / 864e5); return k >= -1 && k <= 1; };
+      const eggs = sv('g', { class: 'ef-easter' }), gy = U(0, 344)[1], EGG = [['#f48fb1', '#fff59d'], ['#81d4fa', '#ffffff'], ['#fff176', '#ef9a9a'], ['#a5d6a7', '#ce93d8'], ['#ce93d8', '#fff59d'], ['#ffcc80', '#81d4fa']];
+      [[40, 0], [118, 2], [196, -1], [300, 1], [352, -1], [404, 2]].forEach(([x, dy], i) => { const [ex] = U(x, 0), [c1, c2] = EGG[i];
+        eggs.append(sv('ellipse', { cx: ex, cy: gy + dy, rx: 5.5, ry: 7.5, fill: c1, transform: `rotate(${(i % 2 ? 12 : -10)} ${ex} ${gy + dy})` }),
+          sv('path', { d: `M${ex - 5} ${gy + dy - 1} q2.5 -2.5 5 0 t5 0`, stroke: c2, 'stroke-width': 1.6, fill: 'none', transform: `rotate(${(i % 2 ? 12 : -10)} ${ex} ${gy + dy})` })); });
+      const bun = sv('g', { class: 'ef-bunny' }), bx = 0, by = gy + 2, bunIn = sv('g', { class: 'ef-hop' });
+      bunIn.append(sv('ellipse', { cx: bx, cy: by - 8, rx: 10, ry: 7, fill: '#eceff1' }), sv('circle', { cx: bx - 9, cy: by - 15, r: 5, fill: '#eceff1' }),
+        sv('ellipse', { cx: bx - 10, cy: by - 26, rx: 1.8, ry: 7, fill: '#eceff1', transform: `rotate(-12 ${bx - 10} ${by - 26})` }), sv('ellipse', { cx: bx - 6, cy: by - 26, rx: 1.8, ry: 7, fill: '#eceff1', transform: `rotate(10 ${bx - 6} ${by - 26})` }),
+        sv('ellipse', { cx: bx - 6, cy: by - 26, rx: .8, ry: 5, fill: '#f8bbd0', transform: `rotate(10 ${bx - 6} ${by - 26})` }),
+        sv('circle', { cx: bx - 11, cy: by - 16, r: 1, fill: '#37474f' }), sv('circle', { cx: bx + 10, cy: by - 10, r: 3, fill: '#ffffff' }));
+      bun.append(bunIn); bun.style.setProperty('--x0', (U(0, 0)[0] - 40) + 'px'); bun.style.setProperty('--x1', (G.W + 40) + 'px');
+      lay.labels.append(eggs, bun);
+      ups.push((f) => { eggs.style.display = bun.style.display = isEaster(f) ? '' : 'none'; });
+      ups.push((f) => { const [m, d] = dayOf(f); tree.style.display = santa.style.display = m === 12 && d <= 26 ? '' : 'none'; fw.style.display = (m === 12 && d === 31) || (m === 1 && d === 1) ? '' : 'none'; });
       let wxKey = null;
       const WX_SNOW = '#b9cddd', WX_RAIN = PAL.plan2, WX_ICE = PAL.plan2;
       const cloudG = (x, y, s, col, op) => sv('g', { transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s.toFixed(2)})`, opacity: op },
@@ -3189,7 +3252,13 @@ function freqStatus(s) {
         lay.labels.append(sv('text', { x: U(220, 120)[0], y: U(0, 120)[1], class: 'ef-sub', 'text-anchor': 'middle', text: 'Sun, losses and storage: after the first fit' }));
       }
       // the room: its temperature and the comfort band
-      const rg = sv('g', { class: 'ef-b ef-room' }, sv('rect', { x: R.x, y: R.y, width: R.w, height: R.h, rx: 8, class: 'ef-box' }),
+      // 14 February (Valentine's day, by the date of the hour shown): the room is a heart
+      const hx = R.x + R.w / 2, hy0 = R.y - 15, HW = 186, HH = 108, hp = (fx, fy) => (hx + fx * HW).toFixed(1) + ' ' + (hy0 + fy * HH).toFixed(1);
+      const heart = sv('path', { d: 'M' + hp(0, .17) + ' C' + hp(-.08, -.04) + ' ' + hp(-.5, -.04) + ' ' + hp(-.5, .3) + ' C' + hp(-.5, .56) + ' ' + hp(-.16, .76) + ' ' + hp(0, 1)
+        + ' C' + hp(.16, .76) + ' ' + hp(.5, .56) + ' ' + hp(.5, .3) + ' C' + hp(.5, -.04) + ' ' + hp(.08, -.04) + ' ' + hp(0, .17) + ' Z', class: 'ef-box ef-heart' });
+      const roomRect = sv('rect', { x: R.x, y: R.y, width: R.w, height: R.h, rx: 8, class: 'ef-box' });
+      ups.push((f) => { const [m, d] = dayOf(f), v = m === 2 && d === 14; heart.style.display = v ? '' : 'none'; roomRect.style.display = v ? 'none' : ''; });
+      const rg = sv('g', { class: 'ef-b ef-room' }, heart, roomRect,
         sv('text', { x: R.x + R.w / 2, y: R.y + 15, class: 'ef-lab', 'text-anchor': 'middle', text: 'Room' }));
       const rv = sv('text', { x: R.x + R.w / 2, y: R.y + 37, class: 'ef-val big', 'text-anchor': 'middle' });
       const bandBg = sv('rect', { x: R.x + 12, y: R.y + 48, width: R.w - 24, height: 6, rx: 3, class: 'ef-track' });
