@@ -10,6 +10,9 @@ rounds:
   - id: "FR2"
     date: "2026-12-16"
     note: "service manual PAPAMY1707075CE rev. 9 (WH-UD12HE5/UD16HE5/UX09HE5/UX12HE5) read in full: no compressor frequency in Hz (no table, no test-run frequency); the heating maximum is set by Total Running Current Control (X: UD12HE5 24.1 A, UD16HE5 26.1 A, UX09HE5 24.1 A, UX12HE5 28.1 A; lowered above 14 C outdoor), now current_limit_a in the Model files; the T-CAP H maximum stays the T-CAP J analogy"
+  - id: "FR3"
+    date: "2026-12-21"
+    note: "user frequency report (#65, newz1111): a T-CAP H 9 kW 3-phase split, WH-SXC09H3E8 + WH-UX09HE8 (Model from TOP92), on 2026.12.0b26, 1272 running hours with 907 hot-water hours left out, from the HeishaOpt panel's Share frequency data; bins under 5 hours left out. The maximum is flat at 47.5 Hz from -4 to +4 °C: likely a capacity limit set on the unit (asked in #65). Readings only: the limits are not changed"
 proposals:
   - model: "UQ09HE8"
     date: "2026-12-16"
@@ -504,3 +507,531 @@ readings:
     status: "verified"
     round: "FR1"
     summary: "Lowest working freq recorded 19-20 Hz; 9 kW T-CAP same compressor/parts as 12 kW, only outdoor PCB/firmware differs"
+  - model: "UX09HE8"
+    size_kw: 9
+    kind: "min"
+    hz: 33.6
+    outdoor_c: -2
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/65"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): lowest hourly mean 33.6 Hz over 6 whole running heating hours at -2 °C (1 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: "UX09HE8"
+    size_kw: 9
+    kind: "run"
+    hz: 47.6
+    outdoor_c: -2
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/65"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): highest hourly mean 47.6 Hz over 6 whole running heating hours at -2 °C (5 h near it); the maximum is at least this (flat at 47.5 Hz from -4 to +4 °C: likely a capacity limit set on the unit, asked)"
+  - model: "UX09HE8"
+    size_kw: 9
+    kind: "min"
+    hz: 30.5
+    outdoor_c: -1
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/65"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): lowest hourly mean 30.5 Hz over 18 whole running heating hours at -1 °C (2 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: "UX09HE8"
+    size_kw: 9
+    kind: "run"
+    hz: 47.5
+    outdoor_c: -1
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/65"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): highest hourly mean 47.5 Hz over 18 whole running heating hours at -1 °C (5 h near it); the maximum is at least this (flat at 47.5 Hz from -4 to +4 °C: likely a capacity limit set on the unit, asked)"
+  - model: "UX09HE8"
+    size_kw: 9
+    kind: "min"
+    hz: 26.5
+    outdoor_c: 0
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/65"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): lowest hourly mean 26.5 Hz over 32 whole running heating hours at 0 °C (5 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: "UX09HE8"
+    size_kw: 9
+    kind: "run"
+    hz: 47.6
+    outdoor_c: 0
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/65"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): highest hourly mean 47.6 Hz over 32 whole running heating hours at 0 °C (6 h near it); the maximum is at least this (flat at 47.5 Hz from -4 to +4 °C: likely a capacity limit set on the unit, asked)"
+  - model: "UX09HE8"
+    size_kw: 9
+    kind: "min"
+    hz: 19.5
+    outdoor_c: 1
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/65"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): lowest hourly mean 19.5 Hz over 38 whole running heating hours at 1 °C (4 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: "UX09HE8"
+    size_kw: 9
+    kind: "run"
+    hz: 47.5
+    outdoor_c: 1
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/65"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): highest hourly mean 47.5 Hz over 38 whole running heating hours at 1 °C (1 h near it); the maximum is at least this (flat at 47.5 Hz from -4 to +4 °C: likely a capacity limit set on the unit, asked)"
+  - model: "UX09HE8"
+    size_kw: 9
+    kind: "min"
+    hz: 19.2
+    outdoor_c: 2
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/65"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): lowest hourly mean 19.2 Hz over 80 whole running heating hours at 2 °C (16 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: "UX09HE8"
+    size_kw: 9
+    kind: "run"
+    hz: 47.5
+    outdoor_c: 2
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/65"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): highest hourly mean 47.5 Hz over 80 whole running heating hours at 2 °C (2 h near it); the maximum is at least this (flat at 47.5 Hz from -4 to +4 °C: likely a capacity limit set on the unit, asked)"
+  - model: "UX09HE8"
+    size_kw: 9
+    kind: "min"
+    hz: 19.5
+    outdoor_c: 3
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/65"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): lowest hourly mean 19.5 Hz over 64 whole running heating hours at 3 °C (7 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: "UX09HE8"
+    size_kw: 9
+    kind: "run"
+    hz: 47.7
+    outdoor_c: 3
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/65"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): highest hourly mean 47.7 Hz over 64 whole running heating hours at 3 °C (1 h near it); the maximum is at least this (flat at 47.5 Hz from -4 to +4 °C: likely a capacity limit set on the unit, asked)"
+  - model: "UX09HE8"
+    size_kw: 9
+    kind: "min"
+    hz: 19.4
+    outdoor_c: 4
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/65"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): lowest hourly mean 19.4 Hz over 185 whole running heating hours at 4 °C (31 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: "UX09HE8"
+    size_kw: 9
+    kind: "run"
+    hz: 47.5
+    outdoor_c: 4
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/65"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): highest hourly mean 47.5 Hz over 185 whole running heating hours at 4 °C (5 h near it); the maximum is at least this (flat at 47.5 Hz from -4 to +4 °C: likely a capacity limit set on the unit, asked)"
+  - model: "UX09HE8"
+    size_kw: 9
+    kind: "min"
+    hz: 19.5
+    outdoor_c: 5
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/65"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): lowest hourly mean 19.5 Hz over 108 whole running heating hours at 5 °C (27 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: "UX09HE8"
+    size_kw: 9
+    kind: "run"
+    hz: 39.3
+    outdoor_c: 5
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/65"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): highest hourly mean 39.3 Hz over 108 whole running heating hours at 5 °C (3 h near it); the maximum is at least this"
+  - model: "UX09HE8"
+    size_kw: 9
+    kind: "min"
+    hz: 19.5
+    outdoor_c: 6
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/65"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): lowest hourly mean 19.5 Hz over 151 whole running heating hours at 6 °C (49 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: "UX09HE8"
+    size_kw: 9
+    kind: "run"
+    hz: 35.6
+    outdoor_c: 6
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/65"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): highest hourly mean 35.6 Hz over 151 whole running heating hours at 6 °C (26 h near it); the maximum is at least this"
+  - model: "UX09HE8"
+    size_kw: 9
+    kind: "min"
+    hz: 19.5
+    outdoor_c: 7
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/65"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): lowest hourly mean 19.5 Hz over 171 whole running heating hours at 7 °C (78 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: "UX09HE8"
+    size_kw: 9
+    kind: "run"
+    hz: 35.6
+    outdoor_c: 7
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/65"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): highest hourly mean 35.6 Hz over 171 whole running heating hours at 7 °C (11 h near it); the maximum is at least this"
+  - model: "UX09HE8"
+    size_kw: 9
+    kind: "min"
+    hz: 19.4
+    outdoor_c: 8
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/65"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): lowest hourly mean 19.4 Hz over 145 whole running heating hours at 8 °C (65 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: "UX09HE8"
+    size_kw: 9
+    kind: "run"
+    hz: 35.5
+    outdoor_c: 8
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/65"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): highest hourly mean 35.5 Hz over 145 whole running heating hours at 8 °C (14 h near it); the maximum is at least this"
+  - model: "UX09HE8"
+    size_kw: 9
+    kind: "min"
+    hz: 19.5
+    outdoor_c: 9
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/65"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): lowest hourly mean 19.5 Hz over 52 whole running heating hours at 9 °C (15 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: "UX09HE8"
+    size_kw: 9
+    kind: "run"
+    hz: 34.4
+    outdoor_c: 9
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/65"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): highest hourly mean 34.4 Hz over 52 whole running heating hours at 9 °C (2 h near it); the maximum is at least this"
+  - model: "UX09HE8"
+    size_kw: 9
+    kind: "min"
+    hz: 19.5
+    outdoor_c: 10
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/65"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): lowest hourly mean 19.5 Hz over 59 whole running heating hours at 10 °C (35 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: "UX09HE8"
+    size_kw: 9
+    kind: "run"
+    hz: 32.6
+    outdoor_c: 10
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/65"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): highest hourly mean 32.6 Hz over 59 whole running heating hours at 10 °C (3 h near it); the maximum is at least this"
+  - model: "UX09HE8"
+    size_kw: 9
+    kind: "min"
+    hz: 19.5
+    outdoor_c: 11
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/65"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): lowest hourly mean 19.5 Hz over 33 whole running heating hours at 11 °C (21 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: "UX09HE8"
+    size_kw: 9
+    kind: "run"
+    hz: 32.6
+    outdoor_c: 11
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/65"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): highest hourly mean 32.6 Hz over 33 whole running heating hours at 11 °C (1 h near it); the maximum is at least this"
+  - model: "UX09HE8"
+    size_kw: 9
+    kind: "min"
+    hz: 19.5
+    outdoor_c: 12
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/65"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): lowest hourly mean 19.5 Hz over 16 whole running heating hours at 12 °C (5 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: "UX09HE8"
+    size_kw: 9
+    kind: "run"
+    hz: 31.9
+    outdoor_c: 12
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/65"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): highest hourly mean 31.9 Hz over 16 whole running heating hours at 12 °C (1 h near it); the maximum is at least this"
+  - model: "UX09HE8"
+    size_kw: 9
+    kind: "min"
+    hz: 19.5
+    outdoor_c: 13
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/65"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): lowest hourly mean 19.5 Hz over 6 whole running heating hours at 13 °C (4 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: "UX09HE8"
+    size_kw: 9
+    kind: "run"
+    hz: 23.4
+    outdoor_c: 13
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/65"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): highest hourly mean 23.4 Hz over 6 whole running heating hours at 13 °C (1 h near it); the maximum is at least this"
+  - model: "UX09HE8"
+    size_kw: 9
+    kind: "min"
+    hz: 19.5
+    outdoor_c: 14
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/65"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): lowest hourly mean 19.5 Hz over 7 whole running heating hours at 14 °C (6 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: "UX09HE8"
+    size_kw: 9
+    kind: "run"
+    hz: 22.5
+    outdoor_c: 14
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/65"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): highest hourly mean 22.5 Hz over 7 whole running heating hours at 14 °C (1 h near it); the maximum is at least this"
+  - model: "UX09HE8"
+    size_kw: 9
+    kind: "min"
+    hz: 19.5
+    outdoor_c: 16
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/65"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): lowest hourly mean 19.5 Hz over 8 whole running heating hours at 16 °C (7 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: "UX09HE8"
+    size_kw: 9
+    kind: "run"
+    hz: 22.2
+    outdoor_c: 16
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/65"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): highest hourly mean 22.2 Hz over 8 whole running heating hours at 16 °C (1 h near it); the maximum is at least this"
+  - model: "UX09HE8"
+    size_kw: 9
+    kind: "min"
+    hz: 19.5
+    outdoor_c: 17
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/65"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): lowest hourly mean 19.5 Hz over 13 whole running heating hours at 17 °C (7 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: "UX09HE8"
+    size_kw: 9
+    kind: "run"
+    hz: 25.1
+    outdoor_c: 17
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/65"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): highest hourly mean 25.1 Hz over 13 whole running heating hours at 17 °C (2 h near it); the maximum is at least this"
+  - model: "UX09HE8"
+    size_kw: 9
+    kind: "min"
+    hz: 19.5
+    outdoor_c: 18
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/65"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): lowest hourly mean 19.5 Hz over 28 whole running heating hours at 18 °C (14 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: "UX09HE8"
+    size_kw: 9
+    kind: "run"
+    hz: 28.5
+    outdoor_c: 18
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/65"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): highest hourly mean 28.5 Hz over 28 whole running heating hours at 18 °C (3 h near it); the maximum is at least this"
+  - model: "UX09HE8"
+    size_kw: 9
+    kind: "min"
+    hz: 19.5
+    outdoor_c: 19
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/65"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): lowest hourly mean 19.5 Hz over 31 whole running heating hours at 19 °C (13 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: "UX09HE8"
+    size_kw: 9
+    kind: "run"
+    hz: 28.7
+    outdoor_c: 19
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/65"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): highest hourly mean 28.7 Hz over 31 whole running heating hours at 19 °C (6 h near it); the maximum is at least this"
+  - model: "UX09HE8"
+    size_kw: 9
+    kind: "min"
+    hz: 19.5
+    outdoor_c: 20
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/65"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): lowest hourly mean 19.5 Hz over 15 whole running heating hours at 20 °C (6 h near it); hourly means, so the instantaneous minimum can be lower"
+  - model: "UX09HE8"
+    size_kw: 9
+    kind: "run"
+    hz: 30.2
+    outdoor_c: 20
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/65"
+    who: "newz1111"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR3"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): highest hourly mean 30.2 Hz over 15 whole running heating hours at 20 °C (3 h near it); the maximum is at least this"
