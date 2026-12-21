@@ -13,6 +13,9 @@ rounds:
   - id: "FR3"
     date: "2026-12-21"
     note: "user frequency report (#65, newz1111): a T-CAP H 9 kW 3-phase split, WH-SXC09H3E8 + WH-UX09HE8 (Model from TOP92), on 2026.12.0b26, 1272 running hours with 907 hot-water hours left out, from the HeishaOpt panel's Share frequency data; bins under 5 hours left out. The maximum is flat at 47.5 Hz from -4 to +4 °C: likely a capacity limit set on the unit (asked in #65). Readings only: the limits are not changed"
+  - id: "FR4"
+    date: "2026-12-21"
+    note: "user frequency report (Tweakers, Eriktheuns): a T-CAP H 9 kW split WH-UX09HE5 with a buffer tank, Belgium, heating in a mild week (14-21 Dec 2026, 4-13 °C outdoor), from the owner's per-minute Home Assistant history with each run's first and last 6 minutes left out; every outdoor bin kept, the minutes in each summary. The stable minimum is 22 Hz from 6 to 13 °C over hundreds of minutes per bin, matching the 22-23 Hz of FR3's HeishaMon discussion; the highest seen is 34 Hz (low demand, not a maximum); 174 compressor starts in 7 days. Readings only: the limits are not changed"
 proposals:
   - model: "UQ09HE8"
     date: "2026-12-16"
@@ -1035,3 +1038,243 @@ readings:
     status: "verified"
     round: "FR3"
     summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): highest hourly mean 30.2 Hz over 15 whole running heating hours at 20 °C (3 h near it); the maximum is at least this"
+  - model: "UX09HE5"
+    size_kw: 9
+    kind: "min"
+    hz: 23
+    outdoor_c: 4
+    water_c: null
+    source: "https://gathering.tweakers.net/forum/list_messages/2352680/2"
+    who: "Eriktheuns"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR4"
+    summary: "Tweakers frequency report (owner's HeishaMon history per minute, 14-21 Dec 2026, heating only, compressor running, first and last 6 min of each run left out, outdoor = the unit's Outdoor Ambient): lowest 23 Hz over 57 stable minutes at 4 °C (median 31, p90 34)"
+  - model: "UX09HE5"
+    size_kw: 9
+    kind: "run"
+    hz: 34
+    outdoor_c: 4
+    water_c: null
+    source: "https://gathering.tweakers.net/forum/list_messages/2352680/2"
+    who: "Eriktheuns"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR4"
+    summary: "Tweakers frequency report (owner's HeishaMon history per minute, 14-21 Dec 2026, heating only, compressor running, first and last 6 min of each run left out, outdoor = the unit's Outdoor Ambient): highest 34 Hz over 57 stable minutes at 4 °C; low demand in a mild week, so not the maximum"
+  - model: "UX09HE5"
+    size_kw: 9
+    kind: "min"
+    hz: 24
+    outdoor_c: 5
+    water_c: null
+    source: "https://gathering.tweakers.net/forum/list_messages/2352680/2"
+    who: "Eriktheuns"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR4"
+    summary: "Tweakers frequency report (owner's HeishaMon history per minute, 14-21 Dec 2026, heating only, compressor running, first and last 6 min of each run left out, outdoor = the unit's Outdoor Ambient): lowest 24 Hz over 37 stable minutes at 5 °C (median 24, p90 25)"
+  - model: "UX09HE5"
+    size_kw: 9
+    kind: "run"
+    hz: 25
+    outdoor_c: 5
+    water_c: null
+    source: "https://gathering.tweakers.net/forum/list_messages/2352680/2"
+    who: "Eriktheuns"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR4"
+    summary: "Tweakers frequency report (owner's HeishaMon history per minute, 14-21 Dec 2026, heating only, compressor running, first and last 6 min of each run left out, outdoor = the unit's Outdoor Ambient): highest 25 Hz over 37 stable minutes at 5 °C; low demand in a mild week, so not the maximum"
+  - model: "UX09HE5"
+    size_kw: 9
+    kind: "min"
+    hz: 22
+    outdoor_c: 6
+    water_c: null
+    source: "https://gathering.tweakers.net/forum/list_messages/2352680/2"
+    who: "Eriktheuns"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR4"
+    summary: "Tweakers frequency report (owner's HeishaMon history per minute, 14-21 Dec 2026, heating only, compressor running, first and last 6 min of each run left out, outdoor = the unit's Outdoor Ambient): lowest 22 Hz over 146 stable minutes at 6 °C (median 24, p90 25)"
+  - model: "UX09HE5"
+    size_kw: 9
+    kind: "run"
+    hz: 25
+    outdoor_c: 6
+    water_c: null
+    source: "https://gathering.tweakers.net/forum/list_messages/2352680/2"
+    who: "Eriktheuns"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR4"
+    summary: "Tweakers frequency report (owner's HeishaMon history per minute, 14-21 Dec 2026, heating only, compressor running, first and last 6 min of each run left out, outdoor = the unit's Outdoor Ambient): highest 25 Hz over 146 stable minutes at 6 °C; low demand in a mild week, so not the maximum"
+  - model: "UX09HE5"
+    size_kw: 9
+    kind: "min"
+    hz: 22
+    outdoor_c: 7
+    water_c: null
+    source: "https://gathering.tweakers.net/forum/list_messages/2352680/2"
+    who: "Eriktheuns"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR4"
+    summary: "Tweakers frequency report (owner's HeishaMon history per minute, 14-21 Dec 2026, heating only, compressor running, first and last 6 min of each run left out, outdoor = the unit's Outdoor Ambient): lowest 22 Hz over 207 stable minutes at 7 °C (median 24, p90 25)"
+  - model: "UX09HE5"
+    size_kw: 9
+    kind: "run"
+    hz: 25
+    outdoor_c: 7
+    water_c: null
+    source: "https://gathering.tweakers.net/forum/list_messages/2352680/2"
+    who: "Eriktheuns"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR4"
+    summary: "Tweakers frequency report (owner's HeishaMon history per minute, 14-21 Dec 2026, heating only, compressor running, first and last 6 min of each run left out, outdoor = the unit's Outdoor Ambient): highest 25 Hz over 207 stable minutes at 7 °C; low demand in a mild week, so not the maximum"
+  - model: "UX09HE5"
+    size_kw: 9
+    kind: "min"
+    hz: 22
+    outdoor_c: 8
+    water_c: null
+    source: "https://gathering.tweakers.net/forum/list_messages/2352680/2"
+    who: "Eriktheuns"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR4"
+    summary: "Tweakers frequency report (owner's HeishaMon history per minute, 14-21 Dec 2026, heating only, compressor running, first and last 6 min of each run left out, outdoor = the unit's Outdoor Ambient): lowest 22 Hz over 560 stable minutes at 8 °C (median 24, p90 25)"
+  - model: "UX09HE5"
+    size_kw: 9
+    kind: "run"
+    hz: 25
+    outdoor_c: 8
+    water_c: null
+    source: "https://gathering.tweakers.net/forum/list_messages/2352680/2"
+    who: "Eriktheuns"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR4"
+    summary: "Tweakers frequency report (owner's HeishaMon history per minute, 14-21 Dec 2026, heating only, compressor running, first and last 6 min of each run left out, outdoor = the unit's Outdoor Ambient): highest 25 Hz over 560 stable minutes at 8 °C; low demand in a mild week, so not the maximum"
+  - model: "UX09HE5"
+    size_kw: 9
+    kind: "min"
+    hz: 22
+    outdoor_c: 9
+    water_c: null
+    source: "https://gathering.tweakers.net/forum/list_messages/2352680/2"
+    who: "Eriktheuns"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR4"
+    summary: "Tweakers frequency report (owner's HeishaMon history per minute, 14-21 Dec 2026, heating only, compressor running, first and last 6 min of each run left out, outdoor = the unit's Outdoor Ambient): lowest 22 Hz over 534 stable minutes at 9 °C (median 24, p90 25)"
+  - model: "UX09HE5"
+    size_kw: 9
+    kind: "run"
+    hz: 25
+    outdoor_c: 9
+    water_c: null
+    source: "https://gathering.tweakers.net/forum/list_messages/2352680/2"
+    who: "Eriktheuns"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR4"
+    summary: "Tweakers frequency report (owner's HeishaMon history per minute, 14-21 Dec 2026, heating only, compressor running, first and last 6 min of each run left out, outdoor = the unit's Outdoor Ambient): highest 25 Hz over 534 stable minutes at 9 °C; low demand in a mild week, so not the maximum"
+  - model: "UX09HE5"
+    size_kw: 9
+    kind: "min"
+    hz: 22
+    outdoor_c: 10
+    water_c: null
+    source: "https://gathering.tweakers.net/forum/list_messages/2352680/2"
+    who: "Eriktheuns"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR4"
+    summary: "Tweakers frequency report (owner's HeishaMon history per minute, 14-21 Dec 2026, heating only, compressor running, first and last 6 min of each run left out, outdoor = the unit's Outdoor Ambient): lowest 22 Hz over 198 stable minutes at 10 °C (median 23, p90 23)"
+  - model: "UX09HE5"
+    size_kw: 9
+    kind: "run"
+    hz: 23
+    outdoor_c: 10
+    water_c: null
+    source: "https://gathering.tweakers.net/forum/list_messages/2352680/2"
+    who: "Eriktheuns"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR4"
+    summary: "Tweakers frequency report (owner's HeishaMon history per minute, 14-21 Dec 2026, heating only, compressor running, first and last 6 min of each run left out, outdoor = the unit's Outdoor Ambient): highest 23 Hz over 198 stable minutes at 10 °C; low demand in a mild week, so not the maximum"
+  - model: "UX09HE5"
+    size_kw: 9
+    kind: "min"
+    hz: 22
+    outdoor_c: 11
+    water_c: null
+    source: "https://gathering.tweakers.net/forum/list_messages/2352680/2"
+    who: "Eriktheuns"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR4"
+    summary: "Tweakers frequency report (owner's HeishaMon history per minute, 14-21 Dec 2026, heating only, compressor running, first and last 6 min of each run left out, outdoor = the unit's Outdoor Ambient): lowest 22 Hz over 272 stable minutes at 11 °C (median 23, p90 23)"
+  - model: "UX09HE5"
+    size_kw: 9
+    kind: "run"
+    hz: 23
+    outdoor_c: 11
+    water_c: null
+    source: "https://gathering.tweakers.net/forum/list_messages/2352680/2"
+    who: "Eriktheuns"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR4"
+    summary: "Tweakers frequency report (owner's HeishaMon history per minute, 14-21 Dec 2026, heating only, compressor running, first and last 6 min of each run left out, outdoor = the unit's Outdoor Ambient): highest 23 Hz over 272 stable minutes at 11 °C; low demand in a mild week, so not the maximum"
+  - model: "UX09HE5"
+    size_kw: 9
+    kind: "min"
+    hz: 22
+    outdoor_c: 12
+    water_c: null
+    source: "https://gathering.tweakers.net/forum/list_messages/2352680/2"
+    who: "Eriktheuns"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR4"
+    summary: "Tweakers frequency report (owner's HeishaMon history per minute, 14-21 Dec 2026, heating only, compressor running, first and last 6 min of each run left out, outdoor = the unit's Outdoor Ambient): lowest 22 Hz over 72 stable minutes at 12 °C (median 23, p90 23)"
+  - model: "UX09HE5"
+    size_kw: 9
+    kind: "run"
+    hz: 23
+    outdoor_c: 12
+    water_c: null
+    source: "https://gathering.tweakers.net/forum/list_messages/2352680/2"
+    who: "Eriktheuns"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR4"
+    summary: "Tweakers frequency report (owner's HeishaMon history per minute, 14-21 Dec 2026, heating only, compressor running, first and last 6 min of each run left out, outdoor = the unit's Outdoor Ambient): highest 23 Hz over 72 stable minutes at 12 °C; low demand in a mild week, so not the maximum"
+  - model: "UX09HE5"
+    size_kw: 9
+    kind: "min"
+    hz: 22
+    outdoor_c: 13
+    water_c: null
+    source: "https://gathering.tweakers.net/forum/list_messages/2352680/2"
+    who: "Eriktheuns"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR4"
+    summary: "Tweakers frequency report (owner's HeishaMon history per minute, 14-21 Dec 2026, heating only, compressor running, first and last 6 min of each run left out, outdoor = the unit's Outdoor Ambient): lowest 22 Hz over 10 stable minutes at 13 °C (median 22, p90 23)"
+  - model: "UX09HE5"
+    size_kw: 9
+    kind: "run"
+    hz: 23
+    outdoor_c: 13
+    water_c: null
+    source: "https://gathering.tweakers.net/forum/list_messages/2352680/2"
+    who: "Eriktheuns"
+    date: "2026-12-21"
+    status: "verified"
+    round: "FR4"
+    summary: "Tweakers frequency report (owner's HeishaMon history per minute, 14-21 Dec 2026, heating only, compressor running, first and last 6 min of each run left out, outdoor = the unit's Outdoor Ambient): highest 23 Hz over 10 stable minutes at 13 °C; low demand in a mild week, so not the maximum"

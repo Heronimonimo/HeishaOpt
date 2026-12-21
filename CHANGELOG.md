@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Changed
+
+- **Frequency logs:** a T-CAP H 9 kW owner's frequency data (Tweakers, WH-UX09HE5) as round FR4 of the T-CAP H split log. The stable minimum is 22 Hz from 6 to 13 °C. Readings only: the limits are not changed.
+
 ## [2026.12.0b32] - 2026-12-21
 
 The plan shows what the heat pump does while *Min on time* holds it on, and no COP while the compressor is off.
