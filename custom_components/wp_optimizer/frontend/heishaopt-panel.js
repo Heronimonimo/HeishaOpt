@@ -859,6 +859,9 @@
     @keyframes ef-flake { from { transform: translate(var(--x0), var(--y0)); opacity: 0; } 12% { opacity: 1; } 50% { transform: translate(calc((var(--x0) + var(--x1)) * .5 + 5px), calc((var(--y0) + var(--y1)) * .5)); } to { transform: translate(var(--x1), var(--y1)); opacity: .9; } }
     @keyframes ef-fog { from { transform: translateX(-20px); } to { transform: translateX(20px); } }
     @keyframes ef-flash { 0%, 92%, 95%, 100% { opacity: 0; } 93%, 94.5% { opacity: .9; } }
+    .ef-anim .ef-bulb { animation: ef-twinkle 1.6s ease-in-out infinite alternate; } @keyframes ef-twinkle { from { opacity: .35; } to { opacity: 1; } }
+    .ef-burst { opacity: .85; } .ef-anim .ef-burst { animation: ef-burst 4.4s ease-out infinite; opacity: 0; }
+    @keyframes ef-burst { 0% { transform: scale(.2); opacity: 0; } 6% { opacity: 1; } 30% { transform: scale(1); opacity: .9; } 45%, 100% { transform: scale(1.15); opacity: 0; } }
     .ef-part .ef-own { fill: none; stroke: var(--secondary-text-color); stroke-width: 1.2; stroke-dasharray: 3 2; } .ef-gl { stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
     .ef-track { fill: var(--divider-color); } .ef-mark { fill: var(--primary-text-color); } .ef-bolt { fill: var(--secondary-text-color); }
     .ef-hit { cursor: pointer; outline: none; } .ef-hit:focus-visible .ef-box, .ef-hit:focus-visible .ef-pill, .ef-hit:focus-visible circle, .ef-hit:focus-visible rect { stroke: var(--primary-color); stroke-width: 2; }
@@ -3031,6 +3034,27 @@ function freqStatus(s) {
       // pills (lay.bands) and the labels, so every value stays readable in any weather; only the cloud in front of the sun
       // (wxSun) is over the parts, as the sun glyph is one
       svg.insertBefore(wxBack, svg.firstChild); lay.bands.prepend(wxFront, frostG); P.append(wxSun);
+      // -------- the season, by the date of the hour shown: a Christmas tree in the house from 1 to 26 December, fireworks
+      // in the sky on 31 December and 1 January (the lights twinkle and the rockets burst only with Animate on)
+      const dayOf = (f) => { const t = f.kind === 'now' || isoS(f.ts) == null ? Date.now() : isoS(f.ts) * 1000, d = new Date(globalThis.HEISHAOPT_DATE || t);
+        return [d.getMonth() + 1, d.getDate()]; };
+      const [tx, ty] = U(280, 290), tree = sv('g', { class: 'ef-xmas' });
+      tree.append(sv('rect', { x: tx - 4, y: ty - 8, width: 8, height: 8, fill: '#8d6e63' }),
+        ...[[0, 22], [14, 17], [27, 12]].map(([dy, w]) => sv('polygon', { points: [[tx - w, ty - 8 - dy], [tx + w, ty - 8 - dy], [tx, ty - 30 - dy]].map((q) => q.join(',')).join(' '), fill: '#2e7d32' })),
+        sv('polygon', { points: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => { const r = i % 2 ? 2.6 : 6, a = -Math.PI / 2 + i * Math.PI / 5; return [tx + r * Math.cos(a), ty - 64 + r * Math.sin(a)].map((v) => v.toFixed(1)).join(','); }).join(' '), fill: '#ffd54f' }));
+      const BULB = ['#ef5350', '#ffd54f', '#42a5f5', '#ec407a', '#66bb6a'];
+      [[-12, -14], [8, -12], [16, -16], [-4, -24], [-14, -30], [10, -30], [2, -40], [-8, -44], [8, -46], [0, -55]].forEach(([dx, dy], i) =>
+        tree.append(sv('circle', { cx: tx + dx, cy: ty + dy, r: 2.2, fill: BULB[i % BULB.length], class: 'ef-bulb', style: 'animation-delay: ' + (i * 0.37 % 1.6).toFixed(2) + 's' })));
+      lay.labels.append(tree);
+      const fw = sv('g', { class: 'ef-fw' }), FWC = ['#ffd54f', '#ef5350', '#42a5f5', '#ec407a', '#66bb6a'];
+      [[U(40, -26), 0], [U(170, -42), 1.3], [U(395, -18), 2.4], [U(285, -48), 3.3]].forEach(([[cx, cy], dl], k) => {
+        const b = sv('g', { class: 'ef-burst', style: 'animation-delay: ' + dl + 's; transform-origin: ' + cx + 'px ' + cy + 'px; transform-box: view-box' });
+        for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, c = FWC[(k + i) % FWC.length];
+          b.append(sv('line', { x1: cx + 5 * Math.cos(a), y1: cy + 5 * Math.sin(a), x2: cx + 17 * Math.cos(a), y2: cy + 17 * Math.sin(a), stroke: c, 'stroke-width': 2, 'stroke-linecap': 'round' }),
+            sv('circle', { cx: cx + 21 * Math.cos(a), cy: cy + 21 * Math.sin(a), r: 1.6, fill: c })); }
+        fw.append(b); });
+      wxBack.after(fw);
+      ups.push((f) => { const [m, d] = dayOf(f); tree.style.display = m === 12 && d <= 26 ? '' : 'none'; fw.style.display = (m === 12 && d === 31) || (m === 1 && d === 1) ? '' : 'none'; });
       let wxKey = null;
       const WX_SNOW = '#b9cddd', WX_RAIN = PAL.plan2, WX_ICE = PAL.plan2;
       const cloudG = (x, y, s, col, op) => sv('g', { transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s.toFixed(2)})`, opacity: op },
