@@ -6,6 +6,11 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Fixed
+
+- **Water loop model with underfloor heating:** the logical range for the emitters now starts at a mean water 2 K above the room at the design heat (was 5 K). A large underfloor heating gives its heat at a few kelvin, and its fitted emitter law was thrown out as "outside" the range, so the House model fell back on the measured heat (#64).
+- **Weather tab:** the zoom bar (4 h, 24 h, 48 h plan) shows there too, as on the other tabs with time graphs.
+
 ## [2026.12.0b28] - 2026-12-21
 
 A small fix to Energy flows' seasonal touches, spotted on Tweakers.

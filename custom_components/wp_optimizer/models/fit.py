@@ -483,7 +483,7 @@ def house_known(p: Params) -> bool:
 
 def emitter_range(p: Params, n: float, house_known: bool) -> tuple[float, float, str]:
     """The logical range of U (kW/K^n) for this house: the design heat Q_design (heat loss at −10 °C) delivered at
-    a mean water 5–40 K above the room; without a house model yet the emitters' rating 2–60 kW at 50 K (EN 442)."""
+    a mean water 2–40 K above the room; without a house model yet the emitters' rating 2–60 kW at 50 K (EN 442)."""
     if house_known and p.heat_loss > 0:
         q = p.heat_loss * (EMITTER_DESIGN_ROOM - EMITTER_DESIGN_OUT)
         lo, hi = EMITTER_DESIGN_DT

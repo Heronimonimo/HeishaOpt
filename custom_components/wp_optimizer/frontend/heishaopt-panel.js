@@ -1054,7 +1054,7 @@
       this.tab = id; LS.set('tab', id);
       for (const b of this.$tabs.children) b.classList.toggle('on', b.dataset.tab === id);
       for (const [k, el] of Object.entries(this.$pages)) el.classList.toggle('hide', k !== id);
-      this.$zoom.classList.toggle('hide', !['now', 'hp', 'cost', 'explore'].includes(id));
+      this.$zoom.classList.toggle('hide', !['now', 'hp', 'cost', 'weather', 'explore'].includes(id));
       this.refreshCharts(); this.refreshXY();
     }
 
