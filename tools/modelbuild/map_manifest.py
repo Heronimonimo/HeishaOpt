@@ -20,7 +20,13 @@ Per entry:
 
 Read from the maps branch's index.json (the maps index, publish_maps.py) and the hardware files.
 
-Usage: python -m tools.modelbuild.map_manifest --maps <maps branch checkout> --commit <sha> [--out <path>]"""
+Everything but `map` comes from the hardware files (hardware_part), so a change there reaches the manifest without the
+maps branch: --refresh rewrites those fields in place for the Models already listed (all, or the codes given), keeps
+each `map` block and the source line, and rewrites docs/supported-models.md (support_table). Only the maps workflow adds
+or removes a Model. tests/test_supported_models.py fails when an entry differs from a fresh build (stale).
+
+Usage: python -m tools.modelbuild.map_manifest --maps <maps branch checkout> --commit <sha> [--out <path>]
+       python -m tools.modelbuild.map_manifest --refresh [CODE ...]"""
 from __future__ import annotations
 
 import argparse
@@ -99,23 +105,33 @@ def _heater_kw(res: dict) -> float | None:
     return float(max(st)) if st else None
 
 
-def entry(code: str, m: dict, s: dict, hm: list[dict], mp: dict, sha: str, val: dict) -> dict:
+def _sources() -> dict:
+    """The hardware files every entry is built from: Models, Series, HeishaMon names, the validation labels."""
+    HC, cfg = core.load_module("hardware_config"), core.load_module("config")
+    hm = [h for h in cfg.load(os.path.join(HC.DIR, "heishamon_models.yaml")).get("models") or [] if isinstance(h, dict)]
+    return {"models": HC.load_models(), "series": HC.load_series(), "hm": hm, "val": cfg.load(VALIDATION) or {}}
+
+
+def hardware_part(code: str, src: dict | None = None) -> dict:
+    """A Model's manifest entry without `map`: everything the hardware files give (limits, HeishaMon names, ranges, ...),
+    checked as the manifest needs it (a planned-for Model has its maximum frequency and a HeishaMon name)."""
     from . import limits as LIM
+    src = src or _sources()
     HC = core.load_module("hardware_config")
+    m = src["models"][code]
     lim = LIM.resolve(code)
-    res = HC.resolve(m, s)
+    res = HC.resolve(m, src["series"][m["series"]])
     cond = HC.deice_condition(res)
-    return {
+    val = src["val"]
+    e = {
         "code": code, "model": m.get("model"), "series": m.get("series"),
         "state": LIM.state(lim, has_map=True),
         "heishamon": [{"bytes": h.get("top92_bytes"), "label": h.get("top92_label"), "kw": h.get("kw")}
-                      for h in hm if h.get("outdoor_code") == code or h.get("same_as") == code],
+                      for h in src["hm"] if h.get("outdoor_code") == code or h.get("same_as") == code],
         "aliases": HC.aliases().get(code, []),
-        "map": {"version": mp["map_version"], "file": os.path.basename(mp["path"]),
-                "url": RAW.format(sha=sha, path=mp["path"]), "size": mp["size"], "sha256": mp["sha256"]},
-        "frequency": {"grid": list(s.get("frequency_grid_outdoor_c") or []),
+        "frequency": {"grid": list(src["series"][m["series"]].get("frequency_grid_outdoor_c") or []),
                       "model_rows": _rows(lim["rows"], LIMIT_KEYS + ("origin",)),
-                      "series_rows": _rows(s.get("frequency_limits"), LIMIT_KEYS),
+                      "series_rows": _rows(src["series"][m["series"]].get("frequency_limits"), LIMIT_KEYS),
                       "max_steps": _rows(lim["max_steps"], STEP_KEYS + ("origin",)),
                       "max_monotonic": HC.max_monotonic(HC.value(res.get("refrigerant")))},
         "operating_range": _plain(res.get("operating_range") or {}),
@@ -128,40 +144,100 @@ def entry(code: str, m: dict, s: dict, hm: list[dict], mp: dict, sha: str, val: 
         "oem_validated": bool((val.get(code) or {}).get("oem_validated")),
         "user_validated": bool((val.get(code) or {}).get("user_validated")),
     }
+    if not has_frequency_limits(code):
+        raise SystemExit(f"{code}: no frequency_max_steps and max_hz at fewer than {MIN_MAX_POINTS} grid points; "
+                         "a Model in the manifest is planned for, so its maximum frequency must be known")
+    if not e["heishamon"] and not e["aliases"]:
+        raise SystemExit(f"{code}: no HeishaMon entry is this Model (heishamon_models.yaml)")
+    return json.loads(json.dumps(e, ensure_ascii=False))     # as written: tuples as lists, the file's own types
+
+
+def _with_map(hw: dict, mp_block: dict) -> dict:
+    """The entry in the file's key order: `map` after `aliases`."""
+    out = {}
+    for k, v in hw.items():
+        out[k] = v
+        if k == "aliases":
+            out["map"] = mp_block
+    return out
+
+
+def entry(code: str, mp: dict, sha: str, src: dict | None = None) -> dict:
+    return _with_map(hardware_part(code, src), {
+        "version": mp["map_version"], "file": os.path.basename(mp["path"]),
+        "url": RAW.format(sha=sha, path=mp["path"]), "size": mp["size"], "sha256": mp["sha256"]})
 
 
 def build(maps_dir: str, sha: str) -> dict:
-    HC = core.load_module("hardware_config")
-    cfg = core.load_module("config")
-    models, series = HC.load_models(), HC.load_series()
-    hm = [h for h in cfg.load(os.path.join(HC.DIR, "heishamon_models.yaml")).get("models") or [] if isinstance(h, dict)]
-    val = cfg.load(VALIDATION) or {}
+    src = _sources()
     with open(os.path.join(maps_dir, "index.json"), encoding="utf-8") as f:     # the maps index (publish_maps.py)
-        src = json.load(f)
-    out = []
-    for mp in src["maps"]:
-        code = mp["code"]
-        m = models[code]
-        e = entry(code, m, series[m["series"]], hm, mp, sha, val)
-        if not has_frequency_limits(code):
-            raise SystemExit(f"{code}: no frequency_max_steps and max_hz at fewer than {MIN_MAX_POINTS} grid points; "
-                             "a Model in the manifest is planned for, so its maximum frequency must be known")
-        if not e["heishamon"] and not e["aliases"]:
-            raise SystemExit(f"{code}: no HeishaMon entry is this Model (heishamon_models.yaml)")
-        out.append(e)
-    return {"format": 2, "source": f"branch maps @ {sha}", "maps": out}
+        index = json.load(f)
+    return {"format": 2, "source": f"branch maps @ {sha}", "maps": [entry(mp["code"], mp, sha, src) for mp in index["maps"]]}
 
 
-def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--maps", required=True, help="a checkout of the maps branch")
-    ap.add_argument("--commit", required=True, help="the maps branch commit the URLs are pinned to")
-    ap.add_argument("--out", default=OUT)
-    a = ap.parse_args()
-    doc = build(a.maps, a.commit)
-    with open(a.out, "w", encoding="utf-8") as f:
+def _write(doc: dict, path: str) -> None:
+    with open(path, "w", encoding="utf-8", newline="") as f:
         json.dump(doc, f, indent=1, ensure_ascii=False)
         f.write("\n")
+
+
+def stale(path: str = OUT) -> dict[str, list[str]]:
+    """Per Model in the manifest, the fields (not `map`) that differ from a fresh build from the hardware files."""
+    src = _sources()
+    out = {}
+    for e in json.load(open(path, encoding="utf-8"))["maps"]:
+        hw = hardware_part(e["code"], src)
+        d = [k for k in hw if hw[k] != e.get(k)] + [k for k in e if k != "map" and k not in hw]
+        if d:
+            out[e["code"]] = d
+    return out
+
+
+def refresh(codes=None, path: str = OUT) -> dict[str, list[str]]:
+    """Rewrite the hardware fields of the Models already in the manifest (all, or `codes`), keeping each `map` block and
+    the source line; returns the changed fields per Model. A code not in the manifest is refused: the maps workflow
+    adds and removes Models."""
+    doc = json.load(open(path, encoding="utf-8"))
+    have = [e["code"] for e in doc["maps"]]
+    unknown = [c for c in codes or () if c not in have]
+    if unknown:
+        raise SystemExit(f"not in the manifest: {', '.join(unknown)} (a Model is added by the maps workflow, with its map)")
+    src, changed = _sources(), {}
+    for i, e in enumerate(doc["maps"]):
+        if codes and e["code"] not in codes:
+            continue
+        new = _with_map(hardware_part(e["code"], src), e["map"])
+        d = [k for k in new if new[k] != e.get(k)] + [k for k in e if k not in new]
+        if d:
+            changed[e["code"]] = d
+            doc["maps"][i] = new
+    if changed:
+        _write(doc, path)
+    return changed
+
+
+def main(argv=None) -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--maps", help="a checkout of the maps branch")
+    ap.add_argument("--commit", help="the maps branch commit the URLs are pinned to")
+    ap.add_argument("--out", default=OUT)
+    ap.add_argument("--refresh", nargs="*", metavar="CODE",
+                    help="rewrite the hardware fields of the listed Models (none given: all) in place, then the table")
+    a = ap.parse_args(argv)
+    if a.refresh is not None:
+        if a.maps or a.commit:
+            ap.error("--refresh takes no --maps / --commit: it keeps each Model's map")
+        changed = refresh(a.refresh, a.out)
+        for c, d in changed.items():
+            print(f"{c}: {', '.join(d)}")
+        print(f"{os.path.relpath(a.out)}: {len(changed)} Model(s) changed" if changed else f"{os.path.relpath(a.out)}: up to date")
+        from . import support_table
+        support_table.main(["--write"])
+        return
+    if not (a.maps and a.commit):
+        ap.error("--maps and --commit are needed (or --refresh)")
+    doc = build(a.maps, a.commit)
+    _write(doc, a.out)
     print(f"{a.out}: {len(doc['maps'])} Models")
 
 
