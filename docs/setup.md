@@ -80,6 +80,11 @@ and with a dynamic tariff the price sensor.
   (*What it learned*: standing loss, daily use, heat capacity; a Tank run's heat, electricity, compressor frequency and
   length as measured, per run mode and outdoor temperature; [ADR-0012](adr/0012-planned-tank-runs.md)) and shows the
   tank temperature and the run mode on the Energy flows card. Without a tank they are ignored.
+- **A tank only when HeishaMon says so:** HeishaOpt sees a hot-water tank only when HeishaMon's *DHW installed*
+  (TOP100) says *Installed*. *Not installed*, unknown, or the entity disabled or missing in Home Assistant all mean no
+  tank: the tank stays out of the panel and the plan, and the setup does not fill in the tank sensors (it says why).
+  With a tank on the heat pump, make sure the *DHW installed* entity is enabled in Home Assistant. Hot-water runs are
+  still recognised by the three-way valve, so they stay out of the model either way.
 - **Heating liquid (optional, found automatically):** HeishaMon's *Liquid type* (TOP107): Water or Glycol. Glycol
   carries less heat per litre per degree than water, so with glycol HeishaOpt corrects the heat it calculates from the
   flow and the temperature difference: the House model, the COP, the unit map's correction and the planned flow

@@ -14,7 +14,7 @@ from ..models.capacity import plan_limit
 from ..models import frequency_limits as FL
 from ..config import CFG
 from ..const import (SRC_HEX_OUT, FITTED_KEYS, NUM_BY_KEY, SRC_ALT, SRC_BOILER_ACTIVE, SRC_BOILER_HEAT, SRC_HEAT,
-                    SRC_DHW_INSTALLED, SRC_TANK_TEMP,
+                    SRC_TANK_TEMP,
                     SRC_MODEL, SRC_OUT_HP, SRC_ROOM, SRC_OUTDOOR)
 from ..models.defrost import defrost_hours
 from ..models.fit import FitResult, drop_boiler_hours, fit_all, fit_off_drop, fit_water_loop, heat_scale, house_known, scale_heat
@@ -101,19 +101,14 @@ class LocalFit(Part):
         await self._fit_finish(fit, apply)
 
     def tank_sourced(self) -> bool:
-        """A tank may be there: the tank temperature is a source and HeishaMon's DHW installed (TOP100) is not off."""
-        src = self.coord.sources
-        if not src.get(SRC_TANK_TEMP):
-            return False
-        st = self.hass.states.get(src.get(SRC_DHW_INSTALLED) or "")
-        return st is None or str(st.state).lower() in ("unknown", "unavailable") or self.coord.pump.tank_installed()
+        """A tank: HeishaMon's DHW installed (TOP100) says Installed and the tank temperature is a source."""
+        return bool(self.coord.sources.get(SRC_TANK_TEMP)) and self.coord.pump.tank_installed()
 
     def tank_present(self) -> bool:
-        """A hot-water tank on the heat pump (ADR-0012): sourced, and DHW installed on or (unknown) Tank runs seen.
-        Without it everything about the tank stays out of the plan and the panel."""
-        if not self.tank_sourced():
-            return False
-        return self.coord.pump.tank_installed() or bool(self.tank and self.tank.runs > 0)
+        """A hot-water tank on the heat pump (ADR-0012): only when HeishaMon's DHW installed (TOP100) says Installed
+        (owner, 21 Dec 2026, #39), with the tank temperature as a source. Without it everything about the tank stays
+        out of the plan and the panel."""
+        return self.tank_sourced()
 
     async def _fit_tank(self) -> str:
         """The tank model (models/tank_model.py) from the 5-minute statistics, only when a tank may be there. A fit

@@ -67,7 +67,7 @@
           "pump_duty_set": "Max pump duty (auto: HeishaMon SET15; written when steering the pump duty or calibrating the pump)",
           "pump_speed": "Pump speed in rpm (auto: HeishaMon; for the pump calibration)",
           "heatpump_switch": "Heat pump on/off switch (auto: HeishaMon SET1; switched off in planned off steps, mode on)",
-          "dhw_installed": "Hot-water tank installed (auto: HeishaMon TOP100; with a tank the heat pump is never switched off)",
+          "dhw_installed": "Hot-water tank installed (auto: HeishaMon TOP100 DHW installed; a tank only when it says Installed, so with a tank enable that entity in HA; with a tank the heat pump is never switched off)",
           "liquid_type": "Heating liquid (auto: HeishaMon TOP107 Liquid type, Water or Glycol; with glycol the heat from flow × ΔT is corrected)",
           "ext_heater_on": "External heater on (auto: HeishaMon TOP61 External heater state; shown in Energy flows)",
           "sterilization": "Tank sterilisation running (auto: HeishaMon TOP69 Sterilization state; shown in Energy flows)",

@@ -281,8 +281,8 @@ def panel_data(hass, entry) -> dict:
             elec = coord.elec_check.summary(_t.time())
         except Exception:  # noqa: BLE001 - the panel works without it
             elec = None
-        try:                                  # HeishaMon's DHW installed (TOP100): False hides hot water in the panel
-            hot_water = coord.pump.dhw_installed()
+        try:                                  # a tank only when HeishaMon's DHW installed (TOP100) says Installed
+            hot_water = coord.pump.tank_installed()
         except Exception:  # noqa: BLE001
             hot_water = None
     return {"version": _version(), "entry_id": entry.entry_id, "sources": sources, "entities": ents,
