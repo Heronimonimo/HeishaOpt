@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2026.12.0b29] - 2026-12-21
+
+Underfloor heating that the Water loop model now accepts, Energy flows that no longer overstates the heat into the house before the emitters are learned, and the time at the cursor in the graphs.
+
 ### Fixed
 
 - **Water loop model with underfloor heating:** the logical range for the emitters now starts at a mean water 2 K above the room at the design heat (was 5 K). A large underfloor heating gives its heat at a few kelvin, and its fitted emitter law was thrown out as "outside" the range, so the House model fell back on the measured heat (#64).
