@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Fixed
+
+- **Plan shows off while the heat pump is held on** (#83, reported by rvdgaag): every new plan assumed a running compressor had already done its *Min on time*, so with 60 minutes min on the plan showed *off* from 15 minutes into a run while the steering kept the heat pump on at minimum load. The plan now starts from how long the current run (or stop) has lasted, so it shows what the heat pump does, and its room and cost predictions for those steps are right.
+
 ### Changed
 
 - **Frequency logs:** an M 9 kW owner's frequency report (#78, WH-WXG09ME8) as round FR1 of the M log. The minimum is about 16.5 Hz in mild weather. Readings only: the M Series is not supported yet.

@@ -177,7 +177,7 @@ class Planner(Part):
             self.coord._notify()
         tank = self.tank_input(steps, p)
         plan = await hass.async_add_executor_job(optimise, p, s, steps, start, on0, tm, b_on0, self.coord.live.drop,
-                                                 self.coord.live.water_x, hold, tank)
+                                                 self.coord.live.water_x, hold, tank, self._run_steps(steps, on0))
         if tank is not None and plan.ok and plan.steps:
             # the plan comparison with hot water: the heat pump's own reheat (ADR-0012 stage 3)
             delta = getattr(self.coord.live, "tank_delta", None)
@@ -483,6 +483,17 @@ class Planner(Part):
             r = _heat(p, s, q, room, t_out, rh, irr, wind)
             return None if r is None else r[2]
         return pel
+
+    def _run_steps(self, steps: list, on0: bool) -> int | None:
+        """The whole plan steps the heat pump has been on (on0) or off before the first plan step, for the plan's
+        min on / min off time: the same runs _guard_on_off holds (#83); None: long enough or not known (a start or
+        stop seen right after the integration started, a hot-water run)."""
+        live = self.coord.live
+        ts = getattr(live, "_start_ts", None) if on0 else getattr(live, "_stop_ts", None)
+        if ts is None or not steps or ts - self.coord._started < STARTED_RUNNING_S or (on0 and live.dhw_now):
+            return None
+        dt = (steps[1].ts - steps[0].ts) if len(steps) > 1 else 900
+        return max(0, math.ceil((steps[0].ts - ts) / dt - 0.05))
 
     def _guard_on_off(self, st: dict | None, now: float) -> dict | None:
         """Min on and min off time as hard limits on the heat pump itself, whatever the plan says: a compressor that

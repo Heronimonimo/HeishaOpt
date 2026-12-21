@@ -353,8 +353,10 @@ def mass_nominal(steps: list[Step], m0: float | None) -> list[float | None]:
 
 def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m0: float | None = None,
              b_on0: bool = False, d0: float = 0.0, x0: float | None = None, hold_first: bool = False,
-             tank: TankIn | None = None) -> Plan:
-    """The plan. m0: the building-mass temperature now (None or mass_coupling 0: one node). The backward pass
+             tank: TankIn | None = None, run0: int | None = None) -> Plan:
+    """The plan. run0: the whole plan steps the heat pump has been on (on0) or off before the first step, for its
+    min on / min off time (#83: a plan that took a run of 15 minutes as done with its min on time of 60 showed off
+    while the steering held it on); None: long enough. m0: the building-mass temperature now (None or mass_coupling 0: one node). The backward pass
     reads the mass along a nominal room path (Step.t_nom: the previous plan's); without one (the first plan)
     a first plan from the target path gives it. Tested: from the target path the exact cost with comfort
     and the horizon end came out a third higher than from a plan's own path; a further pass changed < 2 %.
@@ -365,10 +367,10 @@ def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m0
         tank = None
     cop_memo: dict = {}                                # the COP tables, shared by both passes of both plans
     if m0 is not None and steps and all(st.t_nom is None for st in steps):
-        first = _optimise(p, s, steps, t0, on0, m0, b_on0, d0, x0, hold_first, cop_memo, tank)
+        first = _optimise(p, s, steps, t0, on0, m0, b_on0, d0, x0, hold_first, cop_memo, tank, run0)
         if first.ok:
             steps = [replace(st, t_nom=row["t_room"] - row.get("drop", 0.0)) for st, row in zip(steps, first.steps)]
-    return _optimise(p, s, steps, t0, on0, m0, b_on0, d0, x0, hold_first, cop_memo, tank)
+    return _optimise(p, s, steps, t0, on0, m0, b_on0, d0, x0, hold_first, cop_memo, tank, run0)
 
 
 INF = float("inf")
@@ -1225,7 +1227,7 @@ def _backward(sp: _Space, steps: list[Step], mnom: list, options, V_end) -> list
 
 
 def _forward(sp: _Space, steps: list[Step], Vs: list, options, t0: float, on0: bool, m0: float | None,
-             b_on0: bool, d0: float, x0: float | None, hold_first: bool):
+             b_on0: bool, d0: float, x0: float | None, hold_first: bool, run0: int | None = None):
     """The forward pass from the actual state: per step the best action. A list of
     (step, q, b, m2, start, t2, qe, flow, cop, pel, bflow, t_mass, drop, water excess, tank), or a message; tank:
     None without a tank, else (a Tank run, the tank after the step, run timer, the run's kW, its share of the step)."""
@@ -1237,7 +1239,13 @@ def _forward(sp: _Space, steps: list[Step], Vs: list, options, t0: float, on0: b
     d_start = min(0.0, d0) if ND > 1 else 0.0
     t = t0 - d_start
     x = x0 if (sp.water and x0 is not None) else (water_steady(p, qmin_at(p, unit_air(steps[0]), None, steps[0].rh, steps[0].t_reading)) if on0 else 2.0)
-    m, mb, tm, d = (noff + mon - 1) if on0 else (noff - 1), (0 if MB == 1 else ((bnoff + bnon - 1) if b_on0 else (bnoff - 1))), m0, d_start
+    if run0 is None:                                    # on or off long enough
+        m = (noff + mon - 1) if on0 else (noff - 1)
+    elif on0:                                           # run0 steps into the run (0: it starts with the first step)
+        m = noff + min(run0 - 1, mon - 1) if run0 > 0 else noff - 1
+    else:                                               # run0 steps off (0: it stops with the first step)
+        m = min(run0 - 1, noff - 1) if run0 > 0 else noff + mon - 1
+    mb, tm, d = (0 if MB == 1 else ((bnoff + bnon - 1) if b_on0 else (bnoff - 1))), m0, d_start
     rows_out = []
     for k, st in enumerate(steps):
         pr = _StepPre(p, sp.s, sp.A, st, tm, sp.cop_memo)
@@ -1339,7 +1347,7 @@ def _plan_from(p: Params, s: Settings, sp: _Space, rows_out: list) -> Plan:
 
 def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m0: float | None,
               b_on0: bool = False, d0: float = 0.0, x0: float | None = None, hold_first: bool = False,
-              cop_memo: dict | None = None, tank: TankIn | None = None) -> Plan:
+              cop_memo: dict | None = None, tank: TankIn | None = None, run0: int | None = None) -> Plan:
     """Dynamic programming over the room temperature (grid), the on/off timers (minimum on and off time, the
     start-up ramp: s.ramp[j] = (heat fraction, electricity fraction) in step j after a start), the boiler's timers
     (hybrid), the drop after the heat stops and the heating water (model.water_step: its excess over the room on
@@ -1368,7 +1376,7 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
         te = [tank.end_k * max(0.0, tank.target - y) + fl[it] for it, y in enumerate(sp.TN)]
         V_end = np.array([[v + te[n % sp.NT] for v in room_end] for n in range(sp.NS)])
     Vs = _backward(sp, steps, mass_nominal(steps, m0), options, V_end)
-    rows_out = _forward(sp, steps, Vs, options, t0, on0, m0, b_on0, d0, x0, hold_first)
+    rows_out = _forward(sp, steps, Vs, options, t0, on0, m0, b_on0, d0, x0, hold_first, run0)
     if isinstance(rows_out, str):
         return Plan(message=rows_out)
     plan = _plan_from(p, s, sp, rows_out)
