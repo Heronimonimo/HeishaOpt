@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2026.12.0b33] - 2026-12-21
+
+The safety net on HeishaMon sends the right water temperature again. **If you have HeishaOpt's rules on HeishaMon, install them once more after updating** (Settings → Advanced → HeishaMon rules).
+
 ### Fixed
 
 - **The fallback on HeishaMon sent the wrong water temperature** (#52; mode `on` with HeishaOpt's rules on HeishaMon): when HeishaOpt or Home Assistant is silent for 3 hours, the rules follow a heating curve. They read it from the heat pump's four curve values, but in direct mode one of those is the water target itself, so every target the fallback sent changed its own curve. With *Set the heating curve* on, the water crept up to the coldest day's temperature within hours (e.g. 40 °C instead of 32 °C at +7 °C); with it off, it could stay far too low in frost. The rules now hold HeishaOpt's own curve as numbers, never above *Max flow temperature*. **If you have HeishaOpt's rules on HeishaMon, install them once more** (Settings → Advanced → HeishaMon rules); a repair notice tells you. After that it only asks again when the curve has moved 2 K or more. The defrost guard is the same, so the alternative-sensor boost stays on.
