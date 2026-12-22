@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2026.12.0b40] - 2026-12-22
+
+The last beta before the stable release: small fixes only. If you see anything odd, please report it.
+
 ### Fixed
 
 - **Costs: the week and month buttons did nothing** (reported by Dylantje2 on Tweakers): they now switch the graphs at once.
