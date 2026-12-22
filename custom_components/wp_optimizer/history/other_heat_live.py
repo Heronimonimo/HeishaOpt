@@ -175,6 +175,10 @@ class OtherHeat:
         end = rows[-1]["ts"] + 3600.0
         start = max(rows[0]["ts"], _time.time() - BACKFILL_DAYS * 86400)
         back = await self._heat_source_history(srcs, start, end)
+        return await self.hass.async_add_executor_job(self._rows_filled, rows, srcs, back)
+
+    def _rows_filled(self, rows: list[dict], srcs: list[dict], back: dict) -> str:
+        """rows() on the history read (in the executor: up to 400 days of hours)."""
         n = {s["id"]: 0 for s in srcs}
         own_n = {s["id"]: 0 for s in srcs}
         until = {s["id"]: -1.0 for s in srcs}      # own room: its hours and the fade-out after them are left out

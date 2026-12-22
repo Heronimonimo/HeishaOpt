@@ -12,7 +12,7 @@ rounds:
     note: "service manual PAPAMY1707075CE rev. 9 (WH-UD12HE5/UD16HE5/UX09HE5/UX12HE5) read in full: no compressor frequency in Hz (no table, no test-run frequency); the heating maximum is set by Total Running Current Control (X: UD12HE5 24.1 A, UD16HE5 26.1 A, UX09HE5 24.1 A, UX12HE5 28.1 A; lowered above 14 C outdoor), now current_limit_a in the Model files; the T-CAP H maximum stays the T-CAP J analogy"
   - id: "FR3"
     date: "2026-12-21"
-    note: "user frequency report (#65, newz1111): a T-CAP H 9 kW 3-phase split, WH-SXC09H3E8 + WH-UX09HE8 (Model from TOP92), on 2026.12.0b26, 1272 running hours with 907 hot-water hours left out, from the HeishaOpt panel's Share frequency data; bins under 5 hours left out. The maximum is flat at 47.5 Hz from -4 to +4 °C: likely a capacity limit set on the unit (asked in #65). Readings only: the limits are not changed"
+    note: "user frequency report (#65, newz1111): a T-CAP H 9 kW 3-phase split, WH-SXC09H3E8 + WH-UX09HE8 (Model from TOP92), on 2026.12.0b26, 1272 running hours with 907 hot-water hours left out, from the HeishaOpt panel's Share frequency data; bins under 5 hours left out. The maximum is flat at 47.5 Hz from -4 to +4 °C: most likely from quiet mode, which the owner uses for long, efficient runs (their answer in #65, 22 Dec 2026), so it is not the unit's own maximum. Readings only: the limits are not changed"
   - id: "FR4"
     date: "2026-12-21"
     note: "user frequency report (Tweakers, Eriktheuns): a T-CAP H 9 kW split WH-UX09HE5 with a buffer tank, Belgium, heating in a mild week (14-21 Dec 2026, 4-13 °C outdoor), from the owner's per-minute Home Assistant history with each run's first and last 6 minutes left out; every outdoor bin kept, the minutes in each summary. The stable minimum is 22 Hz from 6 to 13 °C over hundreds of minutes per bin, matching the 22-23 Hz of FR3's HeishaMon discussion; the highest seen is 34 Hz (low demand, not a maximum); 174 compressor starts in 7 days. Readings only: the limits are not changed"
@@ -536,7 +536,7 @@ readings:
     date: "2026-12-21"
     status: "verified"
     round: "FR3"
-    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): highest hourly mean 47.6 Hz over 6 whole running heating hours at -2 °C (5 h near it); the maximum is at least this (flat at 47.5 Hz from -4 to +4 °C: likely a capacity limit set on the unit, asked)"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): highest hourly mean 47.6 Hz over 6 whole running heating hours at -2 °C (5 h near it); the maximum is at least this (flat at 47.5 Hz from -4 to +4 °C: most likely from quiet mode, see the round's note)"
   - model: "UX09HE8"
     size_kw: 9
     kind: "min"
@@ -560,7 +560,7 @@ readings:
     date: "2026-12-21"
     status: "verified"
     round: "FR3"
-    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): highest hourly mean 47.5 Hz over 18 whole running heating hours at -1 °C (5 h near it); the maximum is at least this (flat at 47.5 Hz from -4 to +4 °C: likely a capacity limit set on the unit, asked)"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): highest hourly mean 47.5 Hz over 18 whole running heating hours at -1 °C (5 h near it); the maximum is at least this (flat at 47.5 Hz from -4 to +4 °C: most likely from quiet mode, see the round's note)"
   - model: "UX09HE8"
     size_kw: 9
     kind: "min"
@@ -584,7 +584,7 @@ readings:
     date: "2026-12-21"
     status: "verified"
     round: "FR3"
-    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): highest hourly mean 47.6 Hz over 32 whole running heating hours at 0 °C (6 h near it); the maximum is at least this (flat at 47.5 Hz from -4 to +4 °C: likely a capacity limit set on the unit, asked)"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): highest hourly mean 47.6 Hz over 32 whole running heating hours at 0 °C (6 h near it); the maximum is at least this (flat at 47.5 Hz from -4 to +4 °C: most likely from quiet mode, see the round's note)"
   - model: "UX09HE8"
     size_kw: 9
     kind: "min"
@@ -608,7 +608,7 @@ readings:
     date: "2026-12-21"
     status: "verified"
     round: "FR3"
-    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): highest hourly mean 47.5 Hz over 38 whole running heating hours at 1 °C (1 h near it); the maximum is at least this (flat at 47.5 Hz from -4 to +4 °C: likely a capacity limit set on the unit, asked)"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): highest hourly mean 47.5 Hz over 38 whole running heating hours at 1 °C (1 h near it); the maximum is at least this (flat at 47.5 Hz from -4 to +4 °C: most likely from quiet mode, see the round's note)"
   - model: "UX09HE8"
     size_kw: 9
     kind: "min"
@@ -632,7 +632,7 @@ readings:
     date: "2026-12-21"
     status: "verified"
     round: "FR3"
-    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): highest hourly mean 47.5 Hz over 80 whole running heating hours at 2 °C (2 h near it); the maximum is at least this (flat at 47.5 Hz from -4 to +4 °C: likely a capacity limit set on the unit, asked)"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): highest hourly mean 47.5 Hz over 80 whole running heating hours at 2 °C (2 h near it); the maximum is at least this (flat at 47.5 Hz from -4 to +4 °C: most likely from quiet mode, see the round's note)"
   - model: "UX09HE8"
     size_kw: 9
     kind: "min"
@@ -656,7 +656,7 @@ readings:
     date: "2026-12-21"
     status: "verified"
     round: "FR3"
-    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): highest hourly mean 47.7 Hz over 64 whole running heating hours at 3 °C (1 h near it); the maximum is at least this (flat at 47.5 Hz from -4 to +4 °C: likely a capacity limit set on the unit, asked)"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): highest hourly mean 47.7 Hz over 64 whole running heating hours at 3 °C (1 h near it); the maximum is at least this (flat at 47.5 Hz from -4 to +4 °C: most likely from quiet mode, see the round's note)"
   - model: "UX09HE8"
     size_kw: 9
     kind: "min"
@@ -680,7 +680,7 @@ readings:
     date: "2026-12-21"
     status: "verified"
     round: "FR3"
-    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): highest hourly mean 47.5 Hz over 185 whole running heating hours at 4 °C (5 h near it); the maximum is at least this (flat at 47.5 Hz from -4 to +4 °C: likely a capacity limit set on the unit, asked)"
+    summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-11-27..2026-12-19, hot-water hours left out): highest hourly mean 47.5 Hz over 185 whole running heating hours at 4 °C (5 h near it); the maximum is at least this (flat at 47.5 Hz from -4 to +4 °C: most likely from quiet mode, see the round's note)"
   - model: "UX09HE8"
     size_kw: 9
     kind: "min"

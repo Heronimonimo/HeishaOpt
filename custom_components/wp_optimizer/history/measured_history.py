@@ -60,6 +60,11 @@ STALE_S = CFG["flow_zero"]["stale_s"]   # s: no zero measurement for this long �
 ALERT_LPM = CFG["flow_zero"]["alert_lpm"]   # l/min of offset: worth checking the sensor's connector / the filter
 
 
+def _EV_TS(e: tuple) -> float:
+    """A zero event's time (bisect's key)."""
+    return e[0]
+
+
 class FlowZero:
     """Tracks the flow sensor's zero from the moments the pump is off (compressor off too) and corrects the flow.
     Each pump stop of at least SETTLE_S gives one zero (the median of its settled samples); between stops the offset
@@ -115,7 +120,7 @@ class FlowZero:
         if ts >= ev[-1][0]:
             z = ev[-1][1]
         else:
-            i = bisect.bisect_right([e[0] for e in ev], ts)
+            i = bisect.bisect_right(ev, ts, key=_EV_TS)
             (t0, z0), (t1, z1) = ev[i - 1], ev[i]
             z = z0 + (z1 - z0) * (ts - t0) / max(1e-9, t1 - t0)
         return max(0.0, z - ZERO_OK)
@@ -126,8 +131,7 @@ class FlowZero:
         lpm, or the two neighbours differ by more): then the flow-based heat of that time should not be trusted."""
         if not self.events:
             return False
-        ts_list = [e[0] for e in self.events]
-        i = bisect.bisect_left(ts_list, ts)
+        i = bisect.bisect_left(self.events, ts, key=_EV_TS)
         near = [self.events[j] for j in (i - 1, i) if 0 <= j < len(self.events)]
         if any(abs(t - ts) <= gap_s for t, _ in near):
             return False
@@ -159,16 +163,20 @@ def zeros_from_hours(rows: list[dict]) -> list[tuple[float, float]]:
 def seed_from_rows(fz: FlowZero, rows: list[dict], min_gap_s: float = 3600.0) -> int:
     """Add zero events from history rows (pump fully off: prpm_max < 1, compressor off: fmax < 1, a flow reading),
     skipping any within min_gap_s of an event already known (the live ones). Returns how many were added."""
-    have = [t for t, _ in fz.events]
-    added = 0
+    have = sorted(t for t, _ in fz.events)
+    new = []
     for ts, z in zeros_from_hours([{"ts": r.get("ts"), "lpm": r.get("lpm"), "rpm_max": r.get("prpm_max"),
                                     "hz_max": r.get("fmax")} for r in rows if r.get("ts") is not None]):
-        if any(abs(ts - t) < min_gap_s for t in have):
+        i = bisect.bisect_left(have, ts)               # the nearest known ones on either side
+        if any(abs(ts - t) < min_gap_s for t in have[max(0, i - 1):i + 1]):
             continue
-        if fz.add_event(ts, z):
-            have.append(ts)
-            added += 1
-    return added
+        if z >= MAX_LPM:
+            fz.add_event(ts, z)                        # refused there, and noted
+            continue
+        have.insert(i, ts)
+        new.append((ts, z))
+    fz.events = sorted(fz.events + new)
+    return len(new)
 
 
 def seed_history(fz: FlowZero, *row_sets: list[dict]) -> int:
@@ -388,11 +396,15 @@ class WaterCal:
         if not self.days:
             return 0
         n = 0
+        days, by_day = [d[0] for d in self.days], {}   # the offset is one value per estimated day
         for r in rows:
             ts = r.get("ts")
             if ts is None or r.get("meter"):         # the heat meter's water: the truth, not corrected
                 continue
-            o = self.offset(ts)
+            i = bisect.bisect_right(days, ts)
+            o = by_day.get(i)
+            if o is None:
+                o = by_day[i] = self.offset(ts)
             if o == 0.0:
                 continue
             for k in keys:
@@ -555,10 +567,11 @@ def unreadable_note(report: list | None) -> str:
 
 
 async def _fetch(hass, sources: dict, keys, start, end, period: str,
-                 report: list | None = None) -> tuple[list[dict], list[str]]:
+                 report: list | None = None, fill: tuple = ()) -> tuple[list[dict], list[str]]:
     """Rows per period from the Recorder's statistics. A sensor whose older statistics cannot be read (report: see
     _read_stats) shortens the whole result to where every sensor reads: a missing value there is never taken as off
-    (e.g. the boiler's activity), the period simply is not used."""
+    (e.g. the boiler's activity), the period simply is not used. The rows are built in the executor (#80: 400 days of
+    ~20 sensors held Home Assistant's event loop for seconds on small hardware). fill: fields every row has (None)."""
     ids = {k: v for k, v in sources.items() if v and k in keys}
     legacy = ids.get(SRC_HEAT) == HOUSE_HEAT_POWER_ENTITY       # the house heat before its own sensor existed
     rep: list = []
@@ -570,6 +583,18 @@ async def _fetch(hass, sources: dict, keys, start, end, period: str,
         stats = {e: [r for r in (rows or []) if _start_ts(r) >= cut_ts] for e, rows in stats.items()}
         if report is not None:
             report.extend(rep)
+    units = {}                                         # what needs Home Assistant's states, read here on the event loop
+    for key, eid in ids.items():
+        units[key] = source_kind(hass, eid) if key in POWER_SOURCES else ("power", 1.0)
+        if key == _hm.SRC_M_FLOW:                       # the heat meter's flow: l/min (from l/h, m³/h, ...)
+            st = hass.states.get(eid)
+            units[key] = ("power", _hm.flow_factor(st.attributes.get("unit_of_measurement") if st else None))
+    return await hass.async_add_executor_job(_build_rows, stats, ids, units, period, legacy, fill)
+
+
+def _build_rows(stats: dict, ids: dict, units: dict, period: str, legacy: bool, fill: tuple) -> tuple[list[dict], list[str]]:
+    """The Recorder's statistics as rows per period, and the sources without statistics (_fetch; runs in the executor:
+    no Home Assistant here). units: {source: (kind, factor)}, a factor None: a unit that cannot be used."""
     if legacy:
         stats = dict(stats)
         stats[HOUSE_HEAT_POWER_ENTITY] = house_heat_stats(stats.get(HOUSE_HEAT_POWER_ENTITY) or [],
@@ -581,13 +606,10 @@ async def _fetch(hass, sources: dict, keys, start, end, period: str,
         rows = stats.get(eid) or []
         if not rows:
             missing.append(eid)
-        kind, f = source_kind(hass, eid) if key in POWER_SOURCES else ("power", 1.0)
-        if key == _hm.SRC_M_FLOW:                   # the heat meter's flow: l/min (from l/h, m³/h, ...)
-            st = hass.states.get(eid)
-            f = _hm.flow_factor(st.attributes.get("unit_of_measurement") if st else None)
-            if f is None:
-                missing.append(eid)
-                continue
+        kind, f = units[key]
+        if f is None:
+            missing.append(eid)
+            continue
         name = ROW_KEYS[key]
         for r in rows:
             ts = r.get("start")
@@ -628,6 +650,7 @@ async def _fetch(hass, sources: dict, keys, start, end, period: str,
              + (["hp_jump"] if SRC_OUT_HP in ids else []) + (["prpm_max"] if SRC_PUMP_SPEED in ids else [])
              + (["hp_p_min"] if SRC_HP_PRESSURE in ids else []) + (["tank_rng"] if SRC_TANK_TEMP in ids else [])
              + (["valve_max"] if SRC_VALVE in ids else []))
+    names += [k for k in fill if k not in names]
     return [{"ts": ts, **{k: by_ts[ts].get(k) for k in names}} for ts in sorted(by_ts)], missing
 
 
@@ -650,10 +673,8 @@ async def fetch_rows(hass, sources: dict, days: int, report: list | None = None)
     statistics could not be read, see _read_stats)."""
     from homeassistant.util import dt as dt_util
     end = dt_util.utcnow().replace(minute=0, second=0, microsecond=0)
-    rows, missing = await _fetch(hass, sources, FIT_KEYS, end - timedelta(days=int(days)), end, "hour", report)
-    for r in rows:
-        for k in ROW_KEYS.values():
-            r.setdefault(k, None)
+    rows, missing = await _fetch(hass, sources, FIT_KEYS, end - timedelta(days=int(days)), end, "hour", report,
+                                 tuple(ROW_KEYS.values()))
     return rows, missing
 
 

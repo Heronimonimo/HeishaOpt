@@ -17,7 +17,7 @@ class Rec:
         return fn(*a)
 
 
-class Hass:
+class Hass(Rec):
     class states:
         @staticmethod
         def get(_eid):

@@ -2,6 +2,9 @@
 manifest, models/unit_map.py) and its frequency limits. A part of WpoCoordinator (coordinator.py, part.py)."""
 from __future__ import annotations
 
+import copy
+import dataclasses
+import functools
 import logging
 import math
 import statistics
@@ -36,6 +39,10 @@ _LOGGER = logging.getLogger(__name__.rsplit(".", 2)[0] + ".coordinator")
 _FIT, _LIVE = CFG["fit"], CFG["live"]
 STATS_ISSUE = "no_statistics"                 # the repair issue for chosen sensors without long-term statistics
 STATS_BLOCKING = {SRC_ROOM, SRC_OUTDOOR, SRC_HEAT}   # without these the House model cannot learn at all
+REUSE_S = _FIT["reuse_h"] * 3600.0          # a start keeps the stored fit when it is younger than this (LocalFit.async_reuse_fit)
+# the settings a fit is made with: another value makes the stored fit's inputs different (min on / off time only select the
+# off blocks of the drop's fit: the next daily fit takes them)
+REUSE_SETTINGS = ("fit_days", "correct_water_temps", "heating_liquid", "glycol_pct", "hp_model")
 FIT_FETCH_DAYS = _FIT["fetch_days"]         # hourly statistics fetched for the fit (it uses the last fit_days heating days of them)
 MASS_INIT_H = CFG["house"]["mass_init_h"]   # a building-mass temperature older than this is taken again from the statistics
 RAMP_TRIM = (_LIVE["ramp_trim_heat"], _LIVE["ramp_trim_elec"])  # trailing ramp steps this close to steady are dropped
@@ -46,6 +53,23 @@ TANK_FIT_DAYS = CFG["tank"]["fit_days"]     # d of 5-minute statistics for the t
 
 
 BALANCE_CACHE_S = 900.0                     # s: the heat balance is computed again at most this often (same fit)
+
+_NAN_FIELDS = {k for k, v in FitResult.__dataclass_fields__.items() if isinstance(v.default, float) and math.isnan(v.default)}
+
+
+def _plain(v):
+    """v as the JSON store gives it back: lists for tuples, text keys, None for a number that is not finite."""
+    if isinstance(v, dict):
+        return {str(k): _plain(x) for k, x in v.items()}
+    if isinstance(v, (list, tuple, set)):
+        return [_plain(x) for x in v]
+    if v is None or isinstance(v, (bool, int, str)):
+        return v
+    try:
+        return float(v) if math.isfinite(v) else None
+    except TypeError:
+        return str(v)
+
 
 class LocalFit(Part):
     fit_applied_at: float | None = None        # the last applied fit (time.time()); None: none yet on this install
@@ -165,26 +189,34 @@ class LocalFit(Part):
         self.fit_missing = [e for e in self.fit_missing if e != "sensor.wpo_second_heat_source_heat"]
         rows5 = await fetch_rows_5min(self.hass, src, self.fit_unreadable)
         # the one correction (measured_history.correct_history_rows) on every row set, in this order:
-        # 1. the flow sensor's zero (FlowZero): its events from the hours the pump stood still, from every set first
-        seed_history(self.coord.flow_zero, house_rows, rows, rows5)
+        # (each step in the executor: seconds of work on small hardware, #80)
+        job = self.hass.async_add_executor_job
+        # 1. the flow sensor's zero (FlowZero): its events from the hours the pump stood still, from every set first.
+        #    On a copy: a pump stop measured live meanwhile is kept
+        fz = copy.copy(self.coord.flow_zero)
+        fz.events, fz.rejected = list(fz.events), list(fz.rejected)
+        await job(seed_history, fz, house_rows, rows, rows5)
+        self.coord.flow_zero.events = sorted(set(fz.events) | set(self.coord.flow_zero.events))
+        self.coord.flow_zero.rejected = fz.rejected
         # 2. the flow part on the 5-minute rows, then the water sensors' absolute offset (WaterCal) estimated from
         #    them (flow-corrected only) and their water part
-        correct_history_rows(rows5, self.coord.flow_zero, None)
+        await job(correct_history_rows, rows5, self.coord.flow_zero, None)
         if src.get(SRC_HEX_OUT):
             self.coord.watercal.tsat = tsat_from(((MF.entry_for(self.model_code) or {}).get("refrigerant") or {}).get("tsat"))
             rng = self.coord.unit_map.hz_range()
             self.coord.watercal.set_model_range(self.coord.unit_map.run_hz(), rng[0] if rng else None)
-            await self.hass.async_add_executor_job(self.coord.watercal.estimate, rows5)
+            await job(self.coord.watercal.estimate, rows5)
         wc = self.coord.water_correction()
         if self.coord.meter_on:                       # a heat meter's rows: its values, not corrected (history/heat_meter.py)
-            heat_meter.correct_meter_rows(rows5, self.coord.flow_corr_since)
-        correct_history_rows(rows5, None, wc)
-        self.coord.pump.fit_pump_passive(rows5)       # the pump's electricity from the history (ADR-0010)
+            await job(heat_meter.correct_meter_rows, rows5, self.coord.flow_corr_since)
+        await job(correct_history_rows, rows5, None, wc)
+        await self.coord.pump.async_fit_pump_passive(rows5)       # the pump's electricity from the history (ADR-0010)
         # 3. the hourly rows: flow and water in one (the house heat power recorded since the live flow correction
         #    is right already); every model takes the water temperatures corrected (the steering keeps the heat
         #    pump's own readings)
-        self.coord.liquid.rescale_rows(house_rows)   # recorded with another liquid factor (history/liquid.py)
-        correct_history_rows(house_rows, self.coord.flow_zero, None, house_since=self.coord.flow_corr_since)
+        await job(self.coord.liquid.rescale_rows, house_rows)   # recorded with another liquid factor (history/liquid.py)
+        await job(functools.partial(correct_history_rows, house_rows, self.coord.flow_zero, None,
+                                    house_since=self.coord.flow_corr_since))
         return src, house_rows, rows, rows5, wc
 
     async def _fit_hourly(self, src: dict, house_rows: list, rows: list, rows5: list, wc):
@@ -192,6 +224,23 @@ class LocalFit(Part):
         out, the weather, the building mass, the Other heat sources and the defrost hours.
         (what the heat was measured with, the heat ratio, the house heat per hour, the weather history, defrost hours,
         their time stamps)"""
+        job = self.hass.async_add_executor_job
+        wx = self._fit_weather()
+        used, ratio, house_q = await job(self._hourly_heat, src, house_rows, rows, rows5, wc, wx)
+        if self._mass_due():
+            self._seed_mass(await job(self._mass_last, rows))
+        oh_note = await self.coord.other_heat.rows(rows)   # Other heat sources: on share and heat per hour (history/other_heat_live.py)
+        if oh_note:
+            used += "; " + oh_note
+        # hours with a defrost (from the long-term statistics): left out of the COP fit and the start-up profile
+        dh = await job(defrost_hours, rows)
+        dts = [h * 3600.0 for h in sorted(dh)]
+        return used, ratio, house_q, wx, dh, dts
+
+    def _hourly_heat(self, src: dict, house_rows: list, rows: list, rows5: list, wc, wx) -> tuple[str, float, dict]:
+        """_fit_hourly's work on the rows themselves (in place), in the executor: the corrections, the heat's scale, the
+        second heat source's hours and the weather. (what the heat was measured with, the heat ratio, the house heat per
+        hour)"""
         used = "heishamon"                             # the corrected measured heat (since step 7 always)
         ratio = 1.0
         house_q = {r["ts"]: r["q"] for r in house_rows if r.get("q") is not None}
@@ -215,28 +264,21 @@ class LocalFit(Part):
             used += f"; Second heat source active ({src[SRC_BOILER_ACTIVE]}) has no statistics (it needs a state class)"
         # one weather source (step 7): the fit's outdoor temperature, wind and sun from the local weather history
         # (Open-Meteo, history/weather_history.py) where it covers the hours; elsewhere the heat pump's outdoor reading
-        wx = self._fit_weather()
         if wx is not None:
             n_wx = wx.apply(rows, 3600.0)
             wx.apply(rows5, 300.0)
             used += f"; weather from Open-Meteo's history in {n_wx} of {len(rows)} h"
-        self.mass_from_rows(rows)
-        oh_note = await self.coord.other_heat.rows(rows)   # Other heat sources: on share and heat per hour (history/other_heat_live.py)
-        if oh_note:
-            used += "; " + oh_note
-        # hours with a defrost (from the long-term statistics): left out of the COP fit and the start-up profile
-        dh = defrost_hours(rows)
-        dts = [h * 3600.0 for h in sorted(dh)]
-        return used, ratio, house_q, wx, dh, dts
+        return used, ratio, house_q
 
     async def _fit_water_loop(self, src: dict, p_in: Params, ratio: float, wx):
         """The Water loop model on the 5-minute statistics of the last WATER_LOOP_DAYS (house heat power where recorded,
         before that HeishaMon × ratio), corrected like the hourly rows; also the usual pump flow. p_in takes the
         fitted water mass and emitter law. (water loop result, its 5-minute rows, the emitter exponent's note, the days note)"""
         rows5h = await fetch_rows_5min_house(self.hass, src, WATER_LOOP_DAYS, HOUSE_HEAT_POWER_ENTITY, ratio)
-        self.coord.correct_history(rows5h, self.coord.flow_corr_since)   # the one correction (measured_history)
+        job = self.hass.async_add_executor_job
+        await job(self.coord.correct_history, rows5h, self.coord.flow_corr_since)   # the one correction (measured_history)
         if wx is not None:
-            wx.apply(rows5h, 300.0)
+            await job(wx.apply, rows5h, 300.0)
         lpm_run = [r["lpm"] for r in rows5h if (r.get("f") or 0) >= self.coord.unit_map.run_hz() and (r.get("lpm") or 0) >= 5.0
                    and not (r.get("dhw") or 0) > 0.3]
         if len(lpm_run) >= 12:
@@ -247,7 +289,7 @@ class LocalFit(Part):
         # then the House model with its room heat from the water node (the bootstrap: the measured heat until
         # the emitter law is usable)
         n_type, fit_n, n_note = self.emitter_n_choice()
-        wl = await self.hass.async_add_executor_job(fit_water_loop, rows5h, p_in, n_type, fit_n, house_known(p_in))
+        wl = await job(fit_water_loop, rows5h, p_in, n_type, fit_n, house_known(p_in))
         if wl.get("water_mass") is not None:
             p_in.water_mass = wl["water_mass"]
         if wl.get("emitter_u") is not None:
@@ -276,7 +318,7 @@ class LocalFit(Part):
             fit.params.pop("emitter_u", None)
             fit.message += f"; emitter law not used ({wl.get('why')}): the House model on the measured heat"
         fit.message += f"; heat measured with {used}"
-        fit.house_envelope = house_envelope(rows, int(self.settings["fit_days"]))   # the house part's own range
+        fit.house_envelope = await self.hass.async_add_executor_job(house_envelope, rows, int(self.settings["fit_days"]))   # the house part's own range
         self.hass.async_create_task(self.coord.unit_map.async_update_unit())   # daily: the outdoor offset and the unit map (heatpump/unit_live.py)
         return fit
 
@@ -325,6 +367,7 @@ class LocalFit(Part):
         if short:
             fit.message += "; " + short
         self.fit, self.fit_at = fit, dt_util.utcnow()
+        await self._store_fit(short)
         if apply is None:                              # a fit from a shortened period is applied only by hand
             apply = bool(self.settings["fit_auto_apply"]) and not short
         good = fit.ok and math.isfinite(fit.house_rmse_24h) and fit.house_rmse_24h <= self.settings["fit_max_rmse"]
@@ -338,18 +381,76 @@ class LocalFit(Part):
             except Exception as err:  # noqa: BLE001 - the curve is a fallback; never fail the fit for it
                 _LOGGER.warning("Heating curve not set: %s", err)
 
+    def _fit_inputs(self) -> dict:
+        """What a fit is made on besides the history itself, as stored with it: the sources, the settings and the version."""
+        from ..heatpump.unit_live import _integration_version
+        s = self.settings
+        return _plain({"version": _integration_version(), "sources": dict(self.coord.sources), "meter": self.coord.meter_on,
+                       "other_heat": self.coord.other_heat.sources(), "settings": {k: s.get(k) for k in REUSE_SETTINGS}})
+
+    async def _store_fit(self, short: str) -> None:
+        """The fit into its store, with what it was made on. One that failed, was cut short by the Recorder or misses a
+        sensor's statistics is marked not to be reused: the next start looks again."""
+        try:
+            await self.coord._fit_store.async_save({
+                "fit": _plain({**dataclasses.asdict(self.fit), "house_envelope": getattr(self.fit, "house_envelope", None)}),
+                "fit_at": self.fit_at.timestamp(), "inputs": self._fit_inputs(), "model": self.model_code,
+                "reuse": bool(self.fit.ok and not short and not self.fit_missing)})
+        except Exception as err:  # noqa: BLE001 - only means a new fit at the next start
+            _LOGGER.warning("The fit could not be stored: %s", err)
+
+    async def async_reuse_fit(self) -> bool:
+        """At a start or reload: the stored fit taken back instead of a new one, when it is younger than REUSE_S and was
+        made on the same sources, settings, Model and version, and the building mass is known (#80: every reload, so
+        every changed setting, cost a full fit: minutes on small hardware). What a fit also does at a start is done
+        here: the Model looked up and the unit map checked; the Water loop model, the tank model, the water and flow
+        corrections and the passive pump fit are in the coordinator's own store."""
+        try:
+            d = await self.coord._fit_store.async_load() or {}
+            age = _time.time() - float(d.get("fit_at") or 0.0)
+            if not d.get("reuse") or not 0 <= age < REUSE_S or d.get("inputs") != self._fit_inputs() or self._mass_due():
+                return False
+            self.resolve_model()
+            if self.model_code is not None and self.model_code != d.get("model"):   # None: not reported yet
+                return False
+            got = d["fit"]
+            fit = FitResult(**{k: math.nan if v is None and k in _NAN_FIELDS else v for k, v in got.items()
+                               if k in FitResult.__dataclass_fields__})
+            fit.house_envelope = got.get("house_envelope")
+        except Exception as err:  # noqa: BLE001 - a broken store only means a new fit
+            _LOGGER.warning("The stored fit could not be used: %s", err)
+            return False
+        self.fit, self.fit_at = fit, dt_util.utc_from_timestamp(float(d["fit_at"]))
+        self.fit_missing = []
+        self._fit_tried = float(d["fit_at"])           # the fallback (no new prices for long) counts from it
+        self.hass.async_create_task(self.coord.unit_map.async_update_unit())
+        _LOGGER.info("The fit of %.1f h ago is still valid: no new fit at this start", age / 3600)
+        self.coord._notify()
+        return True
+
+    def _mass_due(self) -> bool:
+        """No building-mass temperature from the statistics yet, or one older than MASS_INIT_H (after a restart)."""
+        return (self.coord.t_mass is None or not self.coord.mass_seeded
+                or _time.time() - self.coord.t_mass[0] >= MASS_INIT_H * 3600)
+
+    @staticmethod
+    def _mass_last(rows: list[dict]) -> tuple[float, float] | None:
+        """(ts, building-mass temperature) at the end of the last statistics hour with a room reading."""
+        tm = mass_rows(rows)
+        last = next(((r["ts"], v) for r, v in zip(reversed(rows), reversed(tm)) if v is not None and r.get("room") is not None), None)
+        return None if last is None else (last[0] + 3600.0, last[1])                # the hour's mean, at its end
+
+    def _seed_mass(self, last: tuple[float, float] | None) -> None:
+        if last is None:
+            return
+        self.coord.t_mass, self.coord.mass_seeded = last, True
+        _LOGGER.info("Building-mass temperature from the statistics: %.2f °C", last[1])
+
     def mass_from_rows(self, rows: list[dict]) -> None:
         """Building-mass temperature from the hourly room statistics, when there is none yet or it is older
         than MASS_INIT_H (after a restart): the last statistics hour, carried to now with the current reading."""
-        if self.coord.t_mass is not None and self.coord.mass_seeded and _time.time() - self.coord.t_mass[0] < MASS_INIT_H * 3600:
-            return
-        tm = mass_rows(rows)
-        last = next(((r["ts"], v) for r, v in zip(reversed(rows), reversed(tm)) if v is not None and r.get("room") is not None), None)
-        if last is None:
-            return
-        ts, v = last[0] + 3600.0, last[1]                # the hour's mean, at its end
-        self.coord.t_mass, self.coord.mass_seeded = (ts, v), True
-        _LOGGER.info("Building-mass temperature from the statistics: %.2f °C", v)
+        if self._mass_due():
+            self._seed_mass(self._mass_last(rows))
 
     @callback
     def apply_fit(self) -> bool:

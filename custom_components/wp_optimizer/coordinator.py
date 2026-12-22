@@ -232,6 +232,7 @@ class WpoCoordinator:
         self._store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.defrost")
         self._entry_id = entry.entry_id
         self._plan_store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.plan")      # the last plan, for a restart
+        self._fit_store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.fit")        # the last fit, for a restart (LocalFit)
         self._wlog_store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.write_log")  # 7 days of writes (diagnostics)
         self.write_log = WriteLog()
         self.pump._pump_init()
@@ -421,6 +422,9 @@ class WpoCoordinator:
         self.hass.async_create_task(self._wlog_store.async_save(self._write_log_stored()))
 
     async def _first(self, _now=None) -> None:
+        if await self.local_fit.async_reuse_fit():     # a recent fit on the same inputs: no new one (#80)
+            await self.planner.async_replan()
+            return
         if self.planner.plan is None or self.planner.plan_restored:
             self.plan_message = (self._restored_note() + "start-up: fitting the models (1-3 min), then the first "
                                  "new plan" if self.planner.plan_restored else "start-up: fitting the models (1-3 min), then the first plan")
