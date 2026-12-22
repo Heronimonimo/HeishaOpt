@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2026.12.0b34] - 2026-12-22
+
+Much less load on Home Assistant while HeishaOpt learns your house, which should end the freezes on small hardware, and learning now happens at night. The first start after this update still does one full fit.
+
 ### Fixed
 
 - **Home Assistant froze during a fit** (#80, reported by wouxy): on small hardware (a Home Assistant Green) Home Assistant could stop responding for minutes while HeishaOpt learned from the history. The history is now processed outside Home Assistant's main loop. Correcting the flow sensor's zero, by far the slowest part when the pump had stood still all summer, takes a fraction of the time (6 s → 0.1 s on a PC), with the same result.
