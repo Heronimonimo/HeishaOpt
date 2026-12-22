@@ -1257,9 +1257,10 @@
  "Waiting for an answer from Home Assistant…": "Wachten op antwoord van Home Assistant…",
  "). Trying again…": "). Opnieuw proberen…",
  "unknown error": "onbekende fout",
- "The panel's language in this browser. *As Home Assistant* follows your profile's language (Dutch, German, French and Polish are translated, other languages show English). Messages from the integration itself stay in English.": "De taal van het paneel in deze browser. *Als Home Assistant* volgt de taal van je profiel (Nederlands, Duits, Frans en Pools zijn vertaald, andere talen tonen Engels). Meldingen van de integratie zelf blijven in het Engels.",
  "Polski": "Polski",
  "{src} heat is planned for this interval": "{src}: warmte gepland voor dit interval",
  "no {src} heat is planned for this interval": "{src}: geen warmte gepland voor dit interval",
- "**Planned per day:** heat pump": "**Gepland per dag:** warmtepomp"
+ "**Planned per day:** heat pump": "**Gepland per dag:** warmtepomp",
+ "The panel's language in this browser. *As Home Assistant* follows your profile's language (Dutch, German, French, Polish and Danish are translated, other languages show English). Messages from the integration itself stay in English.": "De taal van het paneel in deze browser. *Als Home Assistant* volgt de taal van je profiel (Nederlands, Duits, Frans, Pools en Deens zijn vertaald, andere talen tonen Engels). Meldingen van de integratie zelf blijven in het Engels.",
+ "Dansk": "Dansk"
 }

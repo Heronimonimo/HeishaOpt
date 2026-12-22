@@ -907,7 +907,6 @@
  "The outdoor fan draws the outdoor air through the coil.": "Wentylator zewnętrzny przeciąga powietrze zewnętrzne przez wymiennik.",
  "The outdoor fan's speed (raw HeishaMon).": "Prędkość obrotowa wentylatora zewnętrznego (surowe dane HeishaMon).",
  "The outdoor relative humidity (Open-Meteo). Moist air near 0 °C frosts the outdoor coil faster: more defrosts.": "Wilgotność względna na zewnątrz (Open-Meteo). Wilgotne powietrze w okolicach 0 °C szybciej oszrania wymiennik zewnętrzny: częstsze odszranianie.",
- "The panel's language in this browser. *As Home Assistant* follows your profile's language (Dutch, German, French and Polish are translated, other languages show English). Messages from the integration itself stay in English.": "Język panelu w tej przeglądarce. *Jak w Home Assistant* oznacza język Twojego profilu (przetłumaczono na niderlandzki, niemiecki i francuski, w pozostałych językach panel jest po angielsku). Komunikaty samej integracji pozostają po angielsku.",
  "The plan counts the heat they give now and lets it fade out (a stove over about 1.5 h); it does not guess when you will light it.": "Plan uwzględnia ciepło, które źródła dają teraz, i zakłada, że stopniowo wygasa (kominek przez około 1,5 h); nie zgaduje, kiedy zostanie rozpalony.",
  "The plan does not plan the hot water.": "Plan nie obejmuje ciepłej wody.",
  "The plan for this hour (": "Plan na tę godzinę (",
@@ -1261,5 +1260,7 @@
  "Polski": "Polski",
  "{src} heat is planned for this interval": "{src} ma według planu grzać w tym przedziale",
  "no {src} heat is planned for this interval": "{src} nie ma według planu grzać w tym przedziale",
- "**Planned per day:** heat pump": "**Plan na dobę:** pompa ciepła"
+ "**Planned per day:** heat pump": "**Plan na dobę:** pompa ciepła",
+ "The panel's language in this browser. *As Home Assistant* follows your profile's language (Dutch, German, French, Polish and Danish are translated, other languages show English). Messages from the integration itself stay in English.": "Język panelu w tej przeglądarce. *Jak w Home Assistant* oznacza język Twojego profilu (przetłumaczono na niderlandzki, niemiecki, francuski, polski i duński, w pozostałych językach panel jest po angielsku). Komunikaty samej integracji pozostają po angielsku.",
+ "Dansk": "Dansk"
 }
