@@ -1151,7 +1151,6 @@
  "Why this plan": "Waarom dit plan",
  "on average.": "gemiddeld.",
  "°C outside.": "°C buiten.",
- "°C) at": "°C) bij",
  "): the house stores heat now.": "): het huis slaat nu warmte op.",
  "**The {src} takes over:**": "**De {src} neemt het over:**",
  ", off there": ", dan uit",
@@ -1162,7 +1161,6 @@
  "Cheaper than the heat pump at": "Goedkoper dan de warmtepomp bij",
  "Dearer hours follow (": "Er komen duurdere uren (",
  "For": "Gedurende",
- "Holding the room near its comfort target (": "Houdt de kamer bij het comfortdoel (",
  "Hot water run:": "Boilerrun:",
  "House as heat store": "Huis als warmtebuffer",
  "Next": "Volgende",
@@ -1177,7 +1175,6 @@
  "kW on average": "kW gemiddeld",
  "kW there against": "kW, tegen",
  "kWh at": "kWh bij",
- "°C above its lower limit.": "°C boven de ondergrens.",
  "**Not steering the water temperature:** zone 1 follows the heat pump's own heating curve. In that mode the water temperature is a shift of the curve, so HeishaOpt does not send it. Set zone 1 to **direct** mode in the heat pump's own settings; HeishaOpt starts steering by itself within a minute.": "**Stuurt de watertemperatuur niet:** zone 1 volgt de eigen stooklijn van de warmtepomp. In die stand is de watertemperatuur een verschuiving van de stooklijn, dus HeishaOpt stuurt hem niet. Zet zone 1 op **direct** mode in de instellingen van de warmtepomp zelf; HeishaOpt begint dan binnen een minuut vanzelf met sturen.",
  "@n min ago": "@n min geleden",
  "@n h ago": "@n h geleden",
@@ -1256,5 +1253,9 @@
  "No rules for this heat pump: @1": "Geen regels voor deze warmtepomp: @1",
  "The rules were not installed: @1": "De regels zijn niet geïnstalleerd: @1",
  "The rules that were there: backed up to @1": "De regels die er stonden: back-up in @1",
- "Problem: @1": "Probleem: @1"
+ "Problem: @1": "Probleem: @1",
+ "The room is below its free band (from @1 °C): warming it up.": "De kamer zit onder de vrije band (vanaf @1 °C): opwarmen.",
+ "Keeping the room in its free band (from @1 °C) at @2 °C outside.": "Houdt de kamer in de vrije band (vanaf @1 °C) bij @2 °C buiten.",
+ "°C below its free band.": "°C onder de vrije band.",
+ "°C above the bottom of its free band.": "°C boven de onderkant van de vrije band."
 }

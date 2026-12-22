@@ -182,7 +182,7 @@ The first card on *Now & plan*, under the chips, in three columns read from the 
 - **Now:** what the heat pump does (heating with its power, minimum load, off, hot water or the second heat source) at
   the all-in price now, and why in one sentence: heating ahead of dearer hours, or off on the heat stored in the house.
 - **House as heat store:** the stored heat (empty at the lower hard limit, full at the upper one) and how far the room is
-  above its lower limit.
+  above or below the bottom of its free band.
 - **Next:** the next change in the plan, when it comes and what it costs, and the next hot water run.
 
 One line under them gives the cheapest heating stretch ahead, the most expensive hour and when the second heat source

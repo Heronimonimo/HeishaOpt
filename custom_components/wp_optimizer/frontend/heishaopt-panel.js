@@ -3366,6 +3366,9 @@ function freqStatus(s) {
     const r0 = rows[0], ahead = rows.slice(1, Math.round(12 * 3600 / dt) + 1);
     const pAvg = avg(rows.slice(0, Math.round(24 * 3600 / dt)), (r) => r.price);
     const col = (dot, head, big, sub) => '<div class="why-col"><div class="why-k">' + (dot ? '<span class="why-dot" style="background:' + dot + '"></span>' : '') + esc(head) + '</div><div class="why-big">' + big + '</div><div class="why-s">' + sub + '</div></div>';
+    // the room now against the free band's lower edge (a plan row's target is that edge too: plan/inputs.band_at)
+    let lv = null; try { lv = p.energyFlow ? p.energyFlow.live() : null; } catch (e) { lv = null; }
+    const st = lv && lv.store, room = lv ? num(lv.room) : null, tmin = num(r0.tmin), below = room != null && tmin != null && room < tmin - 0.05;
     // now, and why
     let nb, ns;
     if (r0.tank) { nb = T('Hot water'); ns = md(pAvg != null && r0.price < pAvg * 0.9 ? T('A Tank run, below the average price of the coming day (') + eur(pAvg) + ').' : T('A Tank run.')); }
@@ -3377,13 +3380,12 @@ function freqStatus(s) {
       ns = md(dear && dear.price > r0.price * 1.25 && (warm || !heat(dear) || (num(dear.q) || 0) < (num(r0.q) || 0) - 0.2)
         ? T('Dearer hours follow (') + eur(dear.price) + T(' at ') + at(dear) + T('): the house stores heat now.')
         : r0.mode === 'low' ? T('The lowest compressor frequency holds the room.')
-          : T('Holding the room near its comfort target (') + fx(r0.target, 1) + T(' °C) at ') + fx(r0.t_out, 0) + T(' °C outside.'));
+          : below ? T('The room is below its free band (from @1 °C): warming it up.').split('@1').join(fxD(tmin, 2))
+            : T('Keeping the room in its free band (from @1 °C) at @2 °C outside.').split('@1').join(fxD(tmin != null ? tmin : r0.target, 2)).split('@2').join(fx(r0.t_out, 0)));
     }
     const cNow = col('#EF9F27', T('Now') + ' · ' + tf(n, 'hm'), esc(nb) + ' · ' + esc(eur(r0.price)), ns);
     // the house as a heat store (the Energy flows' live values)
-    let lv = null; try { lv = p.energyFlow ? p.energyFlow.live() : null; } catch (e) { lv = null; }
-    const st = lv && lv.store, room = lv ? num(lv.room) : null, tmin = num(r0.tmin);
-    const margin = room != null && tmin != null ? md(T('Room ') + fx(room, 1) + T(' °C, ') + fx(Math.max(0, room - tmin), 1) + T(' °C above its lower limit.')) : '';
+    const margin = room != null && tmin != null ? md(T('Room ') + fx(room, 1) + T(' °C, ') + fx(Math.abs(room - tmin), 1) + (below ? T(' °C below its free band.') : T(' °C above the bottom of its free band.'))) : '';
     let cHouse;
     if (st && st.cap > 0) {
       // as the Energy flows' gauge: orange the hard zones, green the free band, the content a line
