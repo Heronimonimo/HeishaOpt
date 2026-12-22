@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2026.12.0b39] - 2026-12-22
+
+One important fix: HeishaOpt could stop the heat pump 15 minutes after a start, again and again, mainly with underfloor heating. If you saw very short runs, please update and report whether they are gone. The first start after this update does one full fit.
+
 ### Fixed
 
 - **Very short runs with underfloor heating** (#101, reported by PimButton): HeishaOpt started the heat pump for a run of hours and switched it off after 15 minutes, every hour again. After a start the water at the heat pump is hot long before the floor is, but the plan took the measured water as heat already stored in the whole floor: 3.8 kWh where the heat pump had delivered 1.1 kWh. So the next plan, a quarter of an hour later, stopped the run. The plan now follows the heat that was really delivered and moves only slowly to the measured water temperature. Systems with little water and mass, such as radiators, hardly change.
