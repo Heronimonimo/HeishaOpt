@@ -16,6 +16,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 - **Frequency logs:** an L 7 kW owner's frequency report (#90, WH-WDG07LE5) as round FR3 of the L log: 760 hours from −10 to +18 °C. The minimum is 19.5 Hz from 0 to 13 °C, as the limits already say. Readings only: the limits are not changed.
 - **Frequency logs:** the per-minute history of a T-CAP H 9 kW owner (#93, WH-UX09HE5) as round FR6 of the TCHS log: the same week as round FR4, checked from the raw data, with the same stable minimum of 22 Hz from 6 to 13 °C.
+- **Frequency logs:** a second 5H owner's frequency report (#94, WH-MDC05H3E5) as round FR6 of the 5H log: 2520 hours that confirm the 17.5 Hz minimum above 5 °C and stay within the maxima. Readings only: the limits are not changed.
 
 ## [2026.12.0b36] - 2026-12-22
 
