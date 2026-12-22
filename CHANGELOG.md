@@ -10,6 +10,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 - **Costs: the week and month buttons did nothing** (reported by Dylantje2 on Tweakers): they now switch the graphs at once.
 - **Two texts that stayed in English:** the water sensors' calibration on *What it learned* and *No pump calibration yet*, now in every panel language.
+- **Energy flows:** a December detail was cut off at the top of the drawing on a wide screen.
 - **Water sensor correction wrongly not used** (#100, reported by rudibes): HeishaOpt checks its correction of the water sensors against the condensing temperature, but also did so during a start, a stop or just after a hot-water run, when the outlet says nothing about the sensors. It could then refuse a correct correction. The check now looks only at steady heating.
 
 ### Changed
