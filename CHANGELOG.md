@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Changed
+
+- **Frequency logs:** a split J 7 kW owner's frequency report (#102, WH-UD07JE5) as round FR2 of the JS log: 1167 hours with frost down to −12 °C. The minimum is 19.5 Hz from −3 °C up, 24.5 Hz at −4 to −6 °C and 33.5 Hz at −9 and −10 °C. Readings only: the limits are not changed.
+
 ## [2026.12.0b39] - 2026-12-22
 
 One important fix: HeishaOpt could stop the heat pump 15 minutes after a start, again and again, mainly with underfloor heating. If you saw very short runs, please update and report whether they are gone. The first start after this update does one full fit.
