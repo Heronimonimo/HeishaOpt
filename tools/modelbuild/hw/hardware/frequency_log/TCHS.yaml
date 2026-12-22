@@ -16,6 +16,9 @@ rounds:
   - id: "FR4"
     date: "2026-12-21"
     note: "user frequency report (Tweakers, Eriktheuns): a T-CAP H 9 kW split WH-UX09HE5 with a buffer tank, Belgium, heating in a mild week (14-21 Dec 2026, 4-13 °C outdoor), from the owner's per-minute Home Assistant history with each run's first and last 6 minutes left out; every outdoor bin kept, the minutes in each summary. The stable minimum is 22 Hz from 6 to 13 °C over hundreds of minutes per bin, matching the 22-23 Hz of FR3's HeishaMon discussion; the highest seen is 34 Hz (low demand, not a maximum); 174 compressor starts in 7 days. Readings only: the limits are not changed"
+  - id: "FR5"
+    date: "2026-12-22"
+    note: "user start measurement (Tweakers, Eriktheuns), the FR4 unit and within its period: 36 runs in quiet mode 3 with a Panasonic outdoor sensor (PAW-A2W-TSSO) on the alternative sensor input. All five runs at a reading of 4 °C started with about 12 minutes at 33-34 Hz, also with the outlet 1 K above the target, and then went to 22-23 Hz; the 31 runs at 5 °C or more went to 24 Hz after about 2 minutes. A garden sensor read 5.0-5.6 °C during the 4 °C runs. The step at 4 °C matches the T-CAP J reports (34-35 Hz at 4 °C and colder), but the drop after 12 minutes and the 19.5 Hz at 1-4 °C of FR3 do not fit a fixed minimum there. Readings only: the limits are not changed"
 proposals:
   - model: "UQ09HE8"
     date: "2026-12-16"
@@ -1278,3 +1281,27 @@ readings:
     status: "verified"
     round: "FR4"
     summary: "Tweakers frequency report (owner's HeishaMon history per minute, 14-21 Dec 2026, heating only, compressor running, first and last 6 min of each run left out, outdoor = the unit's Outdoor Ambient): highest 23 Hz over 10 stable minutes at 13 °C; low demand in a mild week, so not the maximum"
+  - model: "UX09HE5"
+    size_kw: 9
+    kind: "start"
+    hz: 34
+    outdoor_c: 4
+    water_c: null
+    source: "https://gathering.tweakers.net/forum/list_messages/2352680/2"
+    who: "Eriktheuns"
+    date: "2026-12-22"
+    status: "verified"
+    round: "FR5"
+    summary: "Tweakers (owner's measurement, 19 Dec 22:00 - 21 Dec 08:00 2026, 36 runs, quiet mode 3, no defrosts, outdoor = Outdoor Ambient with a PAW-A2W-TSSO on the alternative sensor input): five runs, all those at 4 °C, start with about 12 min at 33-34 Hz, then 22-23 Hz"
+  - model: "UX09HE5"
+    size_kw: 9
+    kind: "start"
+    hz: 24
+    outdoor_c: 5
+    water_c: null
+    source: "https://gathering.tweakers.net/forum/list_messages/2352680/2"
+    who: "Eriktheuns"
+    date: "2026-12-22"
+    status: "verified"
+    round: "FR5"
+    summary: "Tweakers (owner's measurement, 19 Dec 22:00 - 21 Dec 08:00 2026, 36 runs, quiet mode 3, no defrosts, outdoor = Outdoor Ambient with a PAW-A2W-TSSO on the alternative sensor input): 31 runs at 5 °C or more go to 24 Hz after about 2 min"
