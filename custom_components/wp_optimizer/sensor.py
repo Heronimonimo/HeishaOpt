@@ -449,7 +449,9 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                   lambda c: {"water_excess_k": None if c.live.water_x is None else rnd(c.live.water_x, "temperature"),
                              "how": "the radiator law on the heating water's temperature over the room: measured (outlet) "
                                     "while the pump runs, carried on by the water model when it stands still"}),
-        WpoSensor(c, "cop_now", "COP now (measured)", lambda c: c.live.cop_now, None, "mdi:speedometer"),
+        WpoSensor(c, "cop_now", "COP now (measured)", lambda c: c.live.cop_now, None, "mdi:speedometer",
+                  # the electricity now in kW, also from a kWh meter (its rate): the panel's chip and Energy flows (#92)
+                  lambda c: {"electricity_kw": _r(getattr(c.live, "elec_now", None), "power_kw")}),
         WpoSensor(c, "other_heat", "Other heat sources (observed)", lambda c: c.other_heat.kw, "kW", "mdi:fireplace",
                   lambda c: c.other_heat.info()),
         WpoFittedSensor(c, "unit_map", "Unit map: power now",

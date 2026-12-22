@@ -19,6 +19,9 @@ rounds:
   - id: "FR5"
     date: "2026-12-22"
     note: "user start measurement (Tweakers, Eriktheuns), the FR4 unit and within its period: 36 runs in quiet mode 3 with a Panasonic outdoor sensor (PAW-A2W-TSSO) on the alternative sensor input. All five runs at a reading of 4 °C started with about 12 minutes at 33-34 Hz, also with the outlet 1 K above the target, and then went to 22-23 Hz; the 31 runs at 5 °C or more went to 24 Hz after about 2 minutes. A garden sensor read 5.0-5.6 °C during the 4 °C runs. The step at 4 °C matches the T-CAP J reports (34-35 Hz at 4 °C and colder), but the drop after 12 minutes and the 19.5 Hz at 1-4 °C of FR3 do not fit a fixed minimum there. Readings only: the limits are not changed"
+  - id: "FR6"
+    date: "2026-12-22"
+    note: "user history file (#93, Eriktheuns on Tweakers): the raw Home Assistant history of the FR4 unit (WH-UX09HE5 + WH-SXC09H3E5, 100 l parallel buffer), 15-22 Dec 2026, so the same week as FR4 and FR5 plus one day. Read per minute with each run's first and last 6 minutes left out: 184 runs, the stable minimum 22 Hz at 6-13 °C (24 Hz over 35 min at 5 °C, 23 Hz over 52 min at 4 °C), the usual top 25 Hz, up to 34 Hz at 4 °C; 27-35 Hz in a few minutes at 11-14 °C, possibly hot water (not checked). It agrees with FR4; no readings added, so the same minutes do not count twice. The limits are not changed"
 proposals:
   - model: "UQ09HE8"
     date: "2026-12-16"

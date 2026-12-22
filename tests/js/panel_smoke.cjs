@@ -165,6 +165,15 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
     const c3 = p.$pages.now.querySelector('.ef-card'), g = c3.querySelector('.ef-a.ef-k-bh');
     check(g && g.style.display !== 'none' && /Backup heater ~\d/.test([...c3.querySelectorAll('text, tspan')].map((t) => t.textContent).join(' ')), 'energy flows: the backup heater arrow while it is on');
     p.hass = h0; ef.update(); await sleep(50); }
+  // a kWh meter as the electricity sensor (#92): the power HeishaOpt works out from it, in the diagram and the chip
+  { const eO = p.S('elec_power'), cO = p.E('cop_now'), h0 = p.hass, s0 = h0.states;
+    const withKw = (kw) => Object.assign({}, h0, { states: Object.assign({}, s0, {
+      [eO]: Object.assign({}, s0[eO], { state: '12345.6', attributes: Object.assign({}, s0[eO].attributes, { unit_of_measurement: 'kWh' }) }),
+      [cO]: Object.assign({}, s0[cO], { attributes: Object.assign({}, (s0[cO] || {}).attributes, kw == null ? {} : { electricity_kw: kw }) }) }) });
+    p.hass = withKw(1.234); const a1 = p.elecKw(), l1 = ef.live().elec_kw; p.renderStatus(); await sleep(20); const chip = /1\.23 kW/.test(root.textContent);
+    p.hass = withKw(null); const a2 = p.elecKw();
+    check(a1 === 1.234 && l1 === 1.234 && chip && a2 === null, 'electricity from a kWh meter: its power in the chip and the energy flows (' + [a1, l1, chip, a2] + ')');
+    p.hass = h0; p.renderStatus(); ef.update(); await sleep(50); }
   // the refrigerant's direction, the compressor's frequency by it, no COP box live; the Animate button toggles the dots
   check(efc.querySelectorAll('.ef-chev').length === 6 && /\d+ Hz/.test(efText()) && !!efc.querySelector('.ef-b.ef-k-cop:not([style*="none"])'), 'energy flows: the cycle\'s direction, the frequency by the compressor, the COP live too');
   { const ab = () => efc.querySelector('.ef-animbtn'), a0 = ef.el.classList.contains('ef-anim');
