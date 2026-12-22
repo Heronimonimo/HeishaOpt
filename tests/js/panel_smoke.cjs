@@ -167,6 +167,12 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
     p.hass = h0; ef.update(); await sleep(50); }
   // the heat pump's own heat and electricity with two decimals (one looked like Panasonic's estimate in 200 W steps)
   check(/Heat \d\.\d\d kW/.test(efText()) && /Electricity \d\.\d\d kW/.test(efText()), 'energy flows: heat and electricity with two decimals');
+  // Costs: the week and month buttons (a click handler in the shadow DOM has no global `event`)
+  p.showTab('costs'); await sleep(200);
+  { const bs = () => [...p.$pages.costs.querySelectorAll('.chipbtn')].filter((b) => /^Per (day|week|month),/.test(b.textContent)), on = () => bs().filter((b) => b.classList.contains('on')).map((b) => b.textContent.split(',')[0]).join();
+    const seen = []; for (const i of [1, 2, 0]) { bs()[i].click(); await sleep(50); seen.push(on()); }
+    check(seen.join(' ') === 'Per week Per month Per day', 'costs: the day, week and month buttons switch (' + seen + ')'); }
+  p.showTab('now'); await sleep(200);
   // a kWh meter as the electricity sensor (#92): the power HeishaOpt works out from it, in the diagram and the chip
   { const eO = p.S('elec_power'), cO = p.E('cop_now'), h0 = p.hass, s0 = h0.states;
     const withKw = (kw) => Object.assign({}, h0, { states: Object.assign({}, s0, {

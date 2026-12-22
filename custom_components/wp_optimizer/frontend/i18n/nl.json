@@ -1264,5 +1264,13 @@
  "no {src} heat is planned for this interval": "{src}: geen warmte gepland voor dit interval",
  "**Planned per day:** heat pump": "**Gepland per dag:** warmtepomp",
  "The panel's language in this browser. *As Home Assistant* follows your profile's language (Dutch, German, French, Polish and Danish are translated, other languages show English). Messages from the integration itself stay in English.": "De taal van het paneel in deze browser. *Als Home Assistant* volgt de taal van je profiel (Nederlands, Duits, Frans, Pools en Deens zijn vertaald, andere talen tonen Engels). Meldingen van de integratie zelf blijven in het Engels.",
- "Dansk": "Dansk"
+ "Dansk": "Dansk",
+ "last calibrated": "laatst gekalibreerd",
+ "not calibrated yet": "nog niet gekalibreerd",
+ "no estimate yet (needs circulation with the compressor off and the exchanger sensor)": "nog geen schatting (daarvoor moet het water rondstromen met de compressor uit, en is de sensor van de warmtewisselaar nodig)",
+ "too little circulation with the compressor off (@1 periods of 5 min, @2 needed)": "te weinig rondstroming met de compressor uit (@1 perioden van 5 min, @2 nodig)",
+ "estimate @1 K not used: with it the outlet would still be @2 K above what the condenser can give (check the high-pressure and exchanger sensors)": "schatting @1 K niet gebruikt: daarmee zou de aanvoer nog @2 K hoger zijn dan de condensor kan geven (controleer de sensoren van de hoge druk en de warmtewisselaar)",
+ "@1; a change on @2 day(s)": "@1; een verandering op @2 dag(en)",
+ "water readings @1 K against the exchanger sensor (@2 periods of circulation over @3 days)": "watermetingen @1 K ten opzichte van de sensor van de warmtewisselaar (@2 perioden van rondstroming in @3 dagen)",
+ "inlet and outlet read @1 K against the exchanger sensor: in the heat pump's maintenance menu (Back + Confirm + Right, 5 s → Sensor setup) lower both the inlet's and the outlet's offset by @2 K (the same amount, so ΔT and the heat stay right); it changes the heat pump's own control, so afterwards press Fit now and Apply": "retour en aanvoer meten @1 K ten opzichte van de sensor van de warmtewisselaar: verlaag in het onderhoudsmenu van de warmtepomp (Terug + Bevestigen + Rechts, 5 s → Sensor setup) de offset van zowel de retour als de aanvoer met @2 K (evenveel, zodat ΔT en de warmte blijven kloppen); dat verandert de eigen regeling van de warmtepomp, dus druk daarna op Nu fitten en Toepassen"
 }

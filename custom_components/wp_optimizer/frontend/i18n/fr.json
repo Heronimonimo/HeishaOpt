@@ -1264,5 +1264,13 @@
  "no {src} heat is planned for this interval": "{src} : aucune chaleur n'est planifiée pour cet intervalle",
  "**Planned per day:** heat pump": "**Prévu par jour :** pompe à chaleur",
  "The panel's language in this browser. *As Home Assistant* follows your profile's language (Dutch, German, French, Polish and Danish are translated, other languages show English). Messages from the integration itself stay in English.": "La langue du panneau dans ce navigateur. *Comme Home Assistant* suit la langue de votre profil (le néerlandais, l'allemand, le français, le polonais et le danois sont traduits, les autres langues s'affichent en anglais). Les messages de l'intégration elle-même restent en anglais.",
- "Dansk": "Dansk"
+ "Dansk": "Dansk",
+ "last calibrated": "dernier étalonnage",
+ "not calibrated yet": "pas encore étalonnée",
+ "no estimate yet (needs circulation with the compressor off and the exchanger sensor)": "pas encore d'estimation (il faut une circulation compresseur arrêté et la sonde de l'échangeur)",
+ "too little circulation with the compressor off (@1 periods of 5 min, @2 needed)": "trop peu de circulation compresseur arrêté (@1 périodes de 5 min, @2 nécessaires)",
+ "estimate @1 K not used: with it the outlet would still be @2 K above what the condenser can give (check the high-pressure and exchanger sensors)": "estimation @1 K non utilisée : avec elle, le départ serait encore @2 K au-dessus de ce que le condenseur peut donner (vérifiez les sondes de haute pression et de l'échangeur)",
+ "@1; a change on @2 day(s)": "@1 ; un changement sur @2 jour(s)",
+ "water readings @1 K against the exchanger sensor (@2 periods of circulation over @3 days)": "mesures de l'eau @1 K par rapport à la sonde de l'échangeur (@2 périodes de circulation sur @3 jours)",
+ "inlet and outlet read @1 K against the exchanger sensor: in the heat pump's maintenance menu (Back + Confirm + Right, 5 s → Sensor setup) lower both the inlet's and the outlet's offset by @2 K (the same amount, so ΔT and the heat stay right); it changes the heat pump's own control, so afterwards press Fit now and Apply": "le retour et le départ mesurent @1 K par rapport à la sonde de l'échangeur : dans le menu de maintenance de la pompe à chaleur (Retour + Confirmer + Droite, 5 s → Sensor setup), diminuez le décalage du retour et du départ de @2 K (la même valeur, pour que ΔT et la chaleur restent justes) ; cela modifie la régulation de la pompe à chaleur, relancez ensuite l'ajustement et appliquez-le"
 }

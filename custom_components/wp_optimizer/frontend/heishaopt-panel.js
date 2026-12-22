@@ -41,7 +41,8 @@
   // plan/replan.py, plan/forecast.py, history/fit_run.py) come in English with names, times and numbers in them. They
   // are translated here: a fixed text through T, the others by pattern (the template's @1, @2 take the parts, which
   // are translated in turn). An unknown message stays English. Keep in step with the Python texts.
-  const MSG_FIXED = ['not run yet', 'mode is off', 'no plan', 'defrost state unknown: water target left unchanged',
+  const MSG_FIXED = ['no estimate yet (needs circulation with the compressor off and the exchanger sensor)',
+    'not run yet', 'mode is off', 'no plan', 'defrost state unknown: water target left unchanged',
     'compressor running judged from heat output', 'house heat power unavailable: HeishaMon heat sensor used',
     'heat output unavailable: bias correction pauses', 'power consumption unavailable: measured COP pauses',
     'no weather forecast and no outdoor reading', 'no price sensor (dynamic tariff): set one, or a fixed or two-rate tariff',
@@ -95,6 +96,12 @@
     [/^The rules were not installed: (.+)$/, 'The rules were not installed: @1'],
     [/^The rules that were there: backed up to (.+)$/, 'The rules that were there: backed up to @1'],
     [/^Problem: ([\s\S]*)$/, 'Problem: @1'],
+    // the water sensors' calibration (history/measured_history.WaterCal: note, advice)
+    [/^too little circulation with the compressor off \((\d+) periods of 5 min, (\d+) needed\)$/, 'too little circulation with the compressor off (@1 periods of 5 min, @2 needed)'],
+    [/^estimate (\S+) K not used: with it the outlet would still be (\S+) K above what the condenser can give \(check the high-pressure and exchanger sensors\)$/, 'estimate @1 K not used: with it the outlet would still be @2 K above what the condenser can give (check the high-pressure and exchanger sensors)'],
+    [/^(water readings .+); a change on (\d+) day\(s\)$/, '@1; a change on @2 day(s)'],
+    [/^water readings (\S+) K against the exchanger sensor \((\d+) periods of circulation over (\d+) days\)$/, 'water readings @1 K against the exchanger sensor (@2 periods of circulation over @3 days)'],
+    [/^inlet and outlet read (\S+) K against the exchanger sensor: .+ offset by (\S+) K \(the same amount.+$/, 'inlet and outlet read @1 K against the exchanger sensor: in the heat pump\'s maintenance menu (Back + Confirm + Right, 5 s → Sensor setup) lower both the inlet\'s and the outlet\'s offset by @2 K (the same amount, so ΔT and the heat stay right); it changes the heat pump\'s own control, so afterwards press Fit now and Apply'],
   ];
   const msgT = (m) => {
     if (typeof m !== 'string' || !m) return m;
@@ -847,7 +854,7 @@
     .tile .v { font-size: 16px; font-weight: 500; overflow-wrap: anywhere; } .tile .l { font-size: 12px; color: var(--secondary-text-color); overflow: hidden; text-overflow: ellipsis; }
     .settings .srow { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--divider-color); font-size: 14px; }
     .settings .srow:last-child { border-bottom: 0; }
-    .settings .sname { flex: 1; min-width: 0; cursor: pointer; }
+    .settings .sname { flex: 1; min-width: 0; cursor: pointer; } .sinfo { display: block; font-size: 12px; color: var(--secondary-text-color); }
     .tip { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 18px; height: 18px; margin: 0 4px; border-radius: 50%;
       border: 1px solid var(--divider-color); color: var(--secondary-text-color); font: italic 600 11px/1 Georgia, serif; cursor: help; user-select: none; vertical-align: middle; }
     .tip:hover, .tip[aria-expanded="true"] { color: var(--primary-color); border-color: var(--primary-color); }
@@ -1529,7 +1536,7 @@
             ctl = h('button', { class: 'chipbtn', onclick: () => { if (r.confirm && !window.confirm(T(r.confirm))) return;
               call('button', 'press', {}).catch((err) => self.toast(err && err.message || String(err))); } }, 'Press');
           } else ctl = h('span', {}, s.state);
-          return h('div', { class: 'srow' }, h('span', { class: 'sname', onclick: () => self.moreInfo(eid) }, L(r.name), r.tip ? self.tip(r.tip) : null), ctl, h('span', { class: 'unit' }, a.unit_of_measurement || ''));
+          return h('div', { class: 'srow' }, h('span', { class: 'sname', onclick: () => self.moreInfo(eid) }, L(r.name), r.tip ? self.tip(r.tip) : null, r.info ? h('span', { class: 'sinfo' }, r.info(self)) : null), ctl, h('span', { class: 'unit' }, a.unit_of_measurement || ''));
         }).filter(Boolean));
       } };
       this.blocks.push(b); b.update();
@@ -1760,7 +1767,7 @@
         tip: () => { const a = p.attr('plan_cost'); return md(T('The planned Tank runs (') + (a.tank_runs || 0) + T(' in the plan): their electricity, included in the plan cost. The thermostat comparison includes the heat pump\'s own reheat (a run whenever the tank falls the reheat delta below the Normal tank target): € ') + fx(a.tank_baseline_cost, 2) + T(' per day.')); } },
     ])));
     const per = h('div', { class: 'chips' }), sel = LS.get('costPer', 'day');
-    for (const [k, l] of [['day', 'Per day, 14 days'], ['week', 'Per week, 12 weeks'], ['month', 'Per month, 12 months']]) per.append(h('button', { class: 'chipbtn' + (k === sel ? ' on' : ''), onclick: () => { LS.set('costPer', k); for (const b of per.children) b.classList.toggle('on', b === event.target); for (const c of p.costCharts) { c.builtFor = null; } p.refreshXY(); } }, l));
+    for (const [k, l] of [['day', 'Per day, 14 days'], ['week', 'Per week, 12 weeks'], ['month', 'Per month, 12 months']]) per.append(h('button', { class: 'chipbtn' + (k === sel ? ' on' : ''), onclick: (e) => { LS.set('costPer', k); for (const b of per.children) b.classList.toggle('on', b === e.currentTarget); for (const c of p.costCharts) { c.builtFor = null; } p.refreshXY(); } }, l));
     pg.append(per);
     const e = p.xyCard({ title: 'Energy', h: 220, data: (pp) => energyBars(pp, 'energy'), empty: 'No long-term statistics yet.',
       note: 'From the recorder\'s long-term statistics. Bars: Heat delivered to house (grey) and to hot water (pink, on top); dark bar inside: electricity. Line: the measured COP of the period.' });
@@ -1776,7 +1783,7 @@
     pg.append(h('div', { class: 'grid2' }, p.xyCard(HEAT_CURVE), p.xyCard(WATER_LOOP)));
     pg.append(h('div', { class: 'grid2' }, p.xyCard(FREQ_LIMITS), p.xyCard(COP_SCATTER)));
     pg.append(h('div', { class: 'grid2' }, p.xyCard(MODEL_CHECK), p.xyCard(MODEL_ERROR)));
-    const pump = p.xyCard(PUMP_CURVE); pump.append(p.text(() => pumpCal(p) ? '' : NO_PUMP_CAL, 'derived nopumpcal'));
+    const pump = p.xyCard(PUMP_CURVE); pump.append(p.text(() => pumpCal(p) ? '' : T(NO_PUMP_CAL), 'derived nopumpcal'));
     pg.append(h('div', { class: 'grid2' }, pump));
     pg.append(h('div', { class: 'note' }, 'Learn now and the other actions: Settings → Learned values.'));
   }
@@ -1849,7 +1856,7 @@
     { key: 'override_pause_min', dom: 'number', name: 'Pause after a change by someone else', tip: 'Mode on: when someone else changes a value HeishaOpt steers (another automation, a HeishaMon rule, the heat pump\'s own controls), HeishaOpt leaves that value alone this long. Resume steering ends the pause at once.' },
     { key: 'resume_steering', dom: 'button', name: 'Resume steering', tip: 'Ends every pause after a change by someone else at once: HeishaOpt steers with the plan again.' },
     { section: 'Pump' }, { key: 'pump_min_flow', dom: 'number', name: 'Minimum flow while running', tip: 'The pump steering never sets less while the heat pump runs.' }, { key: 'pump_max_flow', dom: 'number', name: 'Maximum flow while heating', tip: '0: no limit. The pump steering never sets more while heating, for example against flow noise in radiators. The minimum flow wins if the two clash. Hot water and defrost keep your own duty.' }, { key: 'pump_dt_k', dom: 'number', name: 'ΔT to aim for without a pump curve', tip: 'Without a pump calibration the pump steering aims for this difference between flow and return.' },
-    { key: 'calibrate_pump', dom: 'button', name: 'Calibrate the pump (turns the compressor off for about 15 minutes)', confirm: 'The pump calibration turns the compressor off for about 15 minutes. Start it now?', tip: 'Starts at once (mode on): HeishaOpt turns the compressor off, then steps the max pump duty through about ten values, about a minute each, and measures the speed and the flow, so *Steer the pump duty* can aim for a flow. The chip at the top shows its progress.' },
+    { key: 'calibrate_pump', dom: 'button', info: (q) => { const at = isoS(q.attr('pump').calibrated); return at ? T('last calibrated') + ' ' + tf(at, 'dmhm') + ' (' + ago(at) + ')' : T('not calibrated yet'); }, name: 'Calibrate the pump (turns the compressor off for about 15 minutes)', confirm: 'The pump calibration turns the compressor off for about 15 minutes. Start it now?', tip: 'Starts at once (mode on): HeishaOpt turns the compressor off, then steps the max pump duty through about ten values, about a minute each, and measures the speed and the flow, so *Steer the pump duty* can aim for a flow. The chip at the top shows its progress.' },
     { key: 'pump_max_duty_mode', when: pumpDeltaT, dom: 'button', name: 'Switch the pump to maximum duty mode', confirm: 'Switch HeishaMon\'s pump flow rate mode from ΔT to maximum duty? The pump then always runs at the max pump duty, also when HeishaOpt is off or paused; set it back on the heat pump or in HeishaMon (SetPumpFlowrateMode).', tip: 'HeishaMon reports the pump flow rate mode (TOP106) as ΔT: the unit then runs the pump itself and the max pump duty only caps it, so the calibration and *Steer the pump duty* cannot set the flow.' },
     { section: 'Backup heater' }, { key: 'heater_kw', dom: 'number', name: 'Backup heater power (0: from HeishaMon or the model code)', tip: '0: the capacity set on the heat pump (HeishaMon TOP147), else the Model\'s.' },
     { section: 'Alternative outdoor sensor' }, { key: 'use_alt', dom: 'switch', name: 'Use the alternative outdoor sensor (see README)', tip: 'An NTC on the heat pump\'s alternative outdoor input reads about 4–5 K low, which unlocks higher frequency steps at a lower COP. At your own risk (README).' }, { key: 'control_alt', when: altOn, dom: 'switch', name: 'Steer the alternative outdoor sensor', tip: 'Let HeishaOpt switch the alternative sensor on and off in mode on; needs the defrost guard on HeishaMon.' },
@@ -2176,7 +2183,7 @@ function freqStatus(s) {
   }
   function sensorsText(p) {
     const fs = p.attr('corrected_flow_rate').flow_sensor || {}, h2 = p.attr('water_loop_model'), wc = h2.water_calibration || {};
-    let s = T('**Water sensors:** ') + (wc.note || T('no estimate yet')) + (wc.offset_k != null ? ' · ' + (wc.applied ? T('corrected by ') + wc.offset_k + T(' K in the models and the panel (the steering keeps the raw HeishaMon readings)') : T('not corrected (*Correct the water temperatures* is off)')) : '') + (wc.advice ? '\n⚠️ *' + wc.advice + '*' : '');
+    let s = T('**Water sensors:** ') + (wc.note ? msgT(wc.note) : T('no estimate yet')) + (wc.offset_k != null ? ' · ' + (wc.applied ? T('corrected by ') + wc.offset_k + T(' K in the models and the panel (the steering keeps the raw HeishaMon readings)') : T('not corrected (*Correct the water temperatures* is off)')) : '') + (wc.advice ? '\n⚠️ *' + msgT(wc.advice) + '*' : '');
     s += T('\n\n**Flow sensor:** zero offset ') + (fs.zero_offset_lpm != null ? fs.zero_offset_lpm : '–') + ' l/min' + (fs.check_sensor ? T(' ⚠️ *reads flow with the pump off: check the sensor\'s plug and the filter*') : '') + (fs.stale ? T(' · no pump stop measured for a week') : '') + T(' (corrected in every model and the pump steering).');
     const lq = p.ws.liquid;                         // the heating liquid (history/liquid.py): glycol corrects the heat from flow × ΔT
     if (lq) s += T('\n\n**Heating liquid:** ') + (lq.kind === 'glycol' ? T('glycol, ') + lq.glycol_pct + ' %' : T('water'))
@@ -2742,7 +2749,7 @@ function freqStatus(s) {
     // ---- the drawing (built once per layout; the updaters set the values)
     build(nar, fitted, hyb, dhwShown) {
       const p = this.p, th = p.theme, C = efCol(th), ups = this.ups = [];
-      const G = nar ? { hx: 20, hy: 64, ux: 20, uy: 64 + 480, W: 490, H: 64 + 480 + 350 } : { hx: 10, hy: 64, ux: 620, uy: 64, W: 1070, H: 64 + 380 };
+      const G = nar ? { hx: 20, hy: 64, ux: 20, uy: 64 + 480, W: 490, H: 64 + 480 + 350 } : { hx: 10, hy: 64, ux: 620, uy: 64, W: 1174, H: 64 + 380 };
       const svg = sv('svg', { viewBox: '0 0 ' + G.W + ' ' + G.H, class: 'ef-draw', role: 'img', 'aria-label': 'Energy flows: heat pump, water loop and house' });
       const lay = { bands: sv('g', {}), pipes: sv('g', {}), parts: sv('g', {}), labels: sv('g', {}) };
       svg.append(lay.pipes, lay.bands, lay.parts, lay.labels);
@@ -3312,8 +3319,8 @@ function freqStatus(s) {
         if (hyb && !roomSrc) arrow([U(104, 286), U(176, 286), U(190, 224)], 'hybrid', C.hybrid, hb('boiler_kw'), { show: (f) => !!f.house, layer: lay.bands });
         arrow([U(212, 326), U(212, 224)], 'internal', C.internal, hb('internal_kw'), { model: true, pill: U(100, 298), name: 'People', src: msrc });
         arrow([U(196, 326), U(196, 224)], 'other', C.other, hb('other_kw'), { show: (f) => f.house && f.house.other_kw > 0.05 && !(perSrc && f.kind === 'now'), src: (f) => f.kind === 'plan' ? T('The plan\'s assumption: the heat now, fading out.') : T('Observed (sensor.wpo_other_heat).') });
-        arrow([U(274, 210), U(442, 210)], 'trans', C.trans, hb('trans_kw'), { model: true, pill: U(290, 160), name: 'Walls', src: msrc });
-        arrow([U(262, 158), U(330, 118), U(446, 98)], 'wind', C.wind, hb('wind_kw'), { model: true, pill: U(318, 62), name: 'Wind', src: msrc });
+        arrow([U(274, 210), U(442, 210)], 'trans', C.trans, hb('trans_kw'), { model: true, pill: nar ? U(290, 160) : U(454, 199), name: 'Walls', src: msrc });
+        arrow([U(262, 158), U(330, 118), U(446, 98)], 'wind', C.wind, hb('wind_kw'), { model: true, pill: nar ? U(318, 62) : U(454, 87), name: 'Wind', src: msrc });
         // the house as a heat store: empty at the lower hard limit, full at the upper one; the free band marked on it
         const gx = U(380, 236), gw = 30, gh = 88, gy = (lv) => gx[1] + gh * (1 - clamp(lv, 0, 1));
         // the zones as on the room's comfort graph: the hard zones (free band to hard limit) and the free band; the content a bar inside

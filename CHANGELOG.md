@@ -6,6 +6,16 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Fixed
+
+- **Costs: the week and month buttons did nothing** (reported by Dylantje2 on Tweakers): they now switch the graphs at once.
+- **Two texts that stayed in English:** the water sensors' calibration on *What it learned* and *No pump calibration yet*, now in every panel language.
+
+### Changed
+
+- **Energy flows:** *Wind* and *Walls* stand next to the house, one below the other, instead of across its roof and wall (on a phone they stay inside).
+- **Settings → Advanced → Pump:** *Calibrate the pump* shows when the last calibration was.
+
 ## [2026.12.0b39] - 2026-12-22
 
 One important fix: HeishaOpt could stop the heat pump 15 minutes after a start, again and again, mainly with underfloor heating. If you saw very short runs, please update and report whether they are gone. The first start after this update does one full fit.
