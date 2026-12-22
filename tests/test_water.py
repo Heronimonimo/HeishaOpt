@@ -72,3 +72,22 @@ assert free.ok and held.ok and free.steps[0]["q_set"] > 0 and held.steps[0]["q_s
 held_on = O.optimise(p, s, steps, 21.4, True, 21.0, x0=10.0, hold_first=True)
 assert held_on.steps[0]["q_set"] > 0
 print("hold first step ok")
+
+# the live water excess (model.water_track) follows the heat delivered, not the hot water at the unit after a start
+# (#101: 6.3 K in 15 min with a floor of 0.6 kWh/K and 1.06 kWh delivered read as 3.8 kWh stored)
+floor = M.Params(water_mass=0.6, emitter_u=0.191, emitter_n=1.2)
+x = 1.84
+for heat, measured in ((3.56, 5.64), (4.58, 6.99), (4.61, 8.14)):
+    x = M.water_track(floor, x, measured, heat, 5 / 60)
+assert 0.8 < 0.6 * (x - 1.84) < 1.3, x                        # kWh in the store: about what was delivered
+rad = M.Params(water_mass=0.175, emitter_u=0.191, emitter_n=1.2)
+y = 5.0
+for _ in range(60):                                            # steady heating: between the law and the reading
+    y = M.water_track(rad, y, 9.5, 3.0, 5 / 60)
+assert 9.4 < y < M.water_steady(rad, 3.0) + 0.05, y
+assert M.water_track(floor, None, 7.0, 3.0, 0.0) == 7.0 and M.water_track(floor, 2.0, 7.0, None, 0.1) == 7.0   # no start value / heat
+z = 2.0
+for _ in range(72):                                            # a wrong emitter law: the reading wins in the end
+    z = M.water_track(floor, z, 15.0, 3.0, 10 / 60)
+assert z > M.water_steady(floor, 3.0) + 0.5, z
+print("water track ok")

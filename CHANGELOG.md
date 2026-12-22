@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Fixed
+
+- **Very short runs with underfloor heating** (#101, reported by PimButton): HeishaOpt started the heat pump for a run of hours and switched it off after 15 minutes, every hour again. After a start the water at the heat pump is hot long before the floor is, but the plan took the measured water as heat already stored in the whole floor: 3.8 kWh where the heat pump had delivered 1.1 kWh. So the next plan, a quarter of an hour later, stopped the run. The plan now follows the heat that was really delivered and moves only slowly to the measured water temperature. Systems with little water and mass, such as radiators, hardly change.
+
 ## [2026.12.0b38] - 2026-12-22
 
 The last beta before the first stable version, 2026.12.0. Only two small display changes since b37. If you notice anything wrong, please report it on GitHub. The first start after this update does one full fit.

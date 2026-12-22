@@ -27,7 +27,7 @@ from .frequency_control import EARLY_MAX_S, MOVE_KINDS, early_lead_s, hz_for
 from .heater_control import BOOST_K as HEATER_BOOST_K, DEFAULT_KW as HEATER_DEFAULT_KW, OUTDOOR_FREE_C, OUTDOOR_FREE_TOL_K
 HEATER_ON_KW = 0.5   # kW: a heater meter (or the total, compressor still) below this: the heater is not running
 from ..history.measured_history import source_kind
-from ..models.house_model import NoUnit, drop_step, heat_at, local_air, unit_air, water_reading, water_step
+from ..models.house_model import NoUnit, drop_step, heat_at, local_air, unit_air, water_reading, water_step, water_track
 from ..models.power_units import EnergyRate
 from .water_target import Decision, Live, TargetSettings, as_sent, decide
 from ..ha.states import RUNNING_HZ, _float, _is_unknown, _running
@@ -764,9 +764,9 @@ class LiveControl(Part):
 
     def _track_water(self, now: float, heat: float | None, pump: float | None, outlet: float | None,
                      inlet: float | None, unsafe: bool, room: float | None) -> None:
-        """The heating water's excess over the room (model.water_step) for the plan's start: measured (the water's
-        mean, model.water_reading, − room) while the pump moves water through the house (not defrosting, not
-        heating the tank), else carried on by the model from the last measurement with the heat in (0 while the
+        """The heating water's excess over the room (model.water_step) for the plan's start: the heat delivered, moved
+        to the measured water (its mean, model.water_reading, − room; model.water_track) while the pump moves water
+        through the house (not defrosting, not heating the tank), else carried on by the model from the last measurement with the heat in (0 while the
         pump stands still or the tank heats). Also the pump flow while heating (pumping.loop_dt_table)."""
         p = self.coord.local_fit.params()
         measured = (pump is not None and pump >= WATER_PUMP_MIN and outlet is not None and room is not None
@@ -774,7 +774,9 @@ class LiveControl(Part):
         if measured and heat is not None and heat >= DROP_OFF_KW:
             self._lpm_heating = pump
         if measured:
-            self.water_x = max(0.0, water_reading(p, outlet, inlet, heat) - room)
+            dt = 0.0 if self._water_ts is None else max(0.0, now - self._water_ts) / 3600
+            self.water_x = water_track(p, None if self._water_ts is None else self.water_x,
+                                       max(0.0, water_reading(p, outlet, inlet, heat) - room), heat, dt)
         elif self.water_x is not None and self._water_ts is not None and now > self._water_ts:   # (no time: no step)
             q_in = 0.0 if (self.dhw_now or heat is None or heat < 0) else heat
             self.water_x = water_step(p, self.water_x, q_in, max(0.0, now - self._water_ts) / 3600)[0]

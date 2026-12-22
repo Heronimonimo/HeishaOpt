@@ -201,6 +201,21 @@ def sun_kw(p: Params, irr: float, irr_slow: float | None = None) -> float:
 MASS_TAU_H = CFG["house"]["mass_tau_h"]    # h: time constant of the building mass (Cm / Hm)
 
 
+WATER_TRACK_H = CFG["house"]["water_track_h"]
+
+
+def water_track(p: Params, x: float | None, measured: float, q_in: float | None, dt_h: float) -> float:
+    """The live water excess (K) the plan starts from: carried on with the heat delivered (water_step) and moved to
+    the measured excess with the time constant WATER_TRACK_H. The node is the water and what it heats (a floor's
+    screed): after a start the water at the unit is hot long before that is, and after a stop cold before it, so the
+    reading alone is not the heat stored (#101). In steady heating both agree. No earlier value or unknown heat: the
+    reading."""
+    if x is None or q_in is None:
+        return measured
+    carried = water_step(p, x, max(0.0, q_in), dt_h)[0] if dt_h > 0 else x
+    return carried + (measured - carried) * (1.0 - math.exp(-max(0.0, dt_h) / WATER_TRACK_H))
+
+
 def mass_step(t_mass: float | None, t: float, dt_h: float, tau_h: float = MASS_TAU_H) -> float:
     """The building-mass temperature after dt_h with the room at t (None: start at t)."""
     if t_mass is None:
