@@ -20,6 +20,7 @@ is switched on again, and never with a hot-water tank (HeishaMon TOP100): switch
 """
 from __future__ import annotations
 
+import re
 import logging
 import math
 import time as _time
@@ -89,6 +90,9 @@ def cal_drop(ct: dict | None) -> dict | None:
             out["loss_w_per_k"] = round(k * cw() * 1000)      # W/K: heat lost from the water to the air
             out["constant_drop_k"] = rnd(my - k * mx, "temperature")          # K: a difference independent of flow (sensors)
     return out
+
+
+CAP_HINT = "; the heat pump sets the pump speed itself: the max pump duty is only an upper limit here"   # stuck, no TOP106 (#103)
 
 
 class Pump(Part):
@@ -181,6 +185,12 @@ class Pump(Part):
         """HeishaMon's pump flow rate mode (TOP106, set by SET42): "DeltaT" or "Maximum flow"; None unknown."""
         st = self.hass.states.get(self.coord.sources.get(SRC_PUMP_MODE) or "")
         return None if st is None or str(st.state) in ("unknown", "unavailable", "") else str(st.state)
+
+    def duty_is_cap(self) -> bool:
+        """An H series heat pump without a calibrated curve or a TOP106: it sets the pump speed itself and the max pump
+        duty is likely only an upper limit (#103, MDC05H3E5), so the calibration may stop without a result."""
+        code = str(getattr(self.coord.local_fit, "model_code", None) or "")
+        return self.pump_curve is None and self.pump_mode() is None and re.search(r"\d\dH\d?E", code) is not None
 
     def pump_mode_delta_t(self) -> bool:
         """The unit runs its pump for a ΔT itself (TOP106 DeltaT): the max pump duty only caps it."""
@@ -647,7 +657,8 @@ class Pump(Part):
             if cal.why:
                 hint = ("; HeishaMon's pump flow rate mode (TOP106) is ΔT: the unit runs the pump itself. Switch it to "
                         "maximum duty (Settings → Advanced → Pump) and calibrate again"
-                        if cal.why == STUCK_WHY and self.pump_mode_delta_t() else "")
+                        if cal.why == STUCK_WHY and self.pump_mode_delta_t()
+                        else CAP_HINT if cal.why == STUCK_WHY and self.pump_mode() is None else "")
                 self.pump_cal_msg = f"{stamp}: stopped ({cal.why}); the curve is unchanged{hint}"
             else:
                 curve = PumpCurve.fit(cal.points, now)
@@ -679,6 +690,7 @@ class Pump(Part):
         cl = self.pump_curve_now(now)
         cur = self._duty_now()
         out = {"steering": bool(self.settings.get("control_pump")), "state": self._pump_state,
+               "duty_is_cap": self.duty_is_cap(),
                "wanted": None if self.pump_want is None else self.pump_want[0],
                "reason": None if self.pump_want is None else self.pump_want[2],
                "user_duty": self.pump_base,

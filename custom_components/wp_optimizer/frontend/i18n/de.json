@@ -1273,5 +1273,8 @@
  "@1; a change on @2 day(s)": "@1; eine Änderung an @2 Tag(en)",
  "water readings @1 K against the exchanger sensor (@2 periods of circulation over @3 days)": "Wassermessungen @1 K gegenüber dem Sensor am Wärmetauscher (@2 Zirkulationsabschnitte in @3 Tagen)",
  "inlet and outlet read @1 K against the exchanger sensor: in the heat pump's maintenance menu (Back + Confirm + Right, 5 s → Sensor setup) lower both the inlet's and the outlet's offset by @2 K (the same amount, so ΔT and the heat stay right); it changes the heat pump's own control, so afterwards press Fit now and Apply": "Rücklauf und Vorlauf messen @1 K gegenüber dem Sensor am Wärmetauscher: verringere im Wartungsmenü der Wärmepumpe (Zurück + Bestätigen + Rechts, 5 s → Sensor setup) den Offset von Rücklauf und Vorlauf um jeweils @2 K (gleich viel, damit ΔT und die Wärme stimmen); das ändert die eigene Regelung der Wärmepumpe, führe danach den Fit neu aus und wende ihn an",
- "Evaporator": "Verdampfer"
+ "Evaporator": "Verdampfer",
+ "On the H series the heat pump sets the pump speed itself; the max pump duty is probably only an upper limit. The calibration may stop without a result.": "Bei der H-Serie regelt die Wärmepumpe die Pumpendrehzahl selbst; die maximale Pumpenleistung ist wahrscheinlich nur eine Obergrenze. Die Kalibrierung kann ohne Ergebnis enden.",
+ "On the H series this probably has no effect: the heat pump sets the pump speed itself.": "Bei der H-Serie hat dies wahrscheinlich keine Wirkung: Die Wärmepumpe regelt die Pumpendrehzahl selbst.",
+ "@1: stopped (the pump does not follow the max pump duty while the compressor is off); the heat pump sets the pump speed itself: the max pump duty is only an upper limit here": "@1: gestoppt (die Pumpe folgt der maximalen Pumpenleistung bei ausgeschaltetem Verdichter nicht); die Wärmepumpe regelt die Pumpendrehzahl selbst: Die maximale Pumpenleistung ist hier nur eine Obergrenze"
 }

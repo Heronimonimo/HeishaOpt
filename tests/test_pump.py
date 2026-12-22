@@ -175,6 +175,17 @@ async def main():
     await tick()
     assert co.pump.pump_cal is None and calls()[-1][2]["value"] == 96 and "stopped" in co.pump.pump_cal_msg, (calls(), co.pump.pump_cal_msg)
     assert not co.pump.cal_hold() and any(w["item"] == "pump" for w in co.write_log.since(0))   # duty writes logged
+    # an H series unit without TOP106 or a curve: the max duty is likely only a cap (#103); a J, or a calibrated one, not
+    keep = (co.local_fit.model_code, co.pump.pump_curve)
+    for code, curve, want in (("MDC05H3E5", None, True), ("MXC12H9E8", None, True), ("UD12HE8", None, True),
+                              ("UD07JE5", None, False), ("MDC05H3E5", c, False), (None, None, False)):
+        co.local_fit.model_code, co.pump.pump_curve = code, curve
+        assert co.pump.duty_is_cap() is want and co.pump.pump_attrs()["duty_is_cap"] is want, code
+    co.local_fit.model_code, co.pump.pump_curve = keep
+    # the panel's pattern for the stopped message fits the text made here
+    js = open("custom_components/wp_optimizer/frontend/heishaopt-panel.js", encoding="utf-8").read()
+    from wpo.heatpump.pump_live import CAP_HINT
+    assert f"({P.STUCK_WHY})" in js and CAP_HINT.lstrip("; ") in js
     # the pump flow rate mode (TOP106 / SET42): ΔT → the owner's press switches it to maximum flow, logged
     st.set("select.pump_mode", "DeltaT", {"options": ["DeltaT", "Maximum flow"]}); co._sources["pump_mode"] = "select.pump_mode"
     assert co.pump.pump_mode_delta_t()
