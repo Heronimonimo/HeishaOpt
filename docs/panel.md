@@ -1,6 +1,6 @@
 # The HeishaOpt panel
 
-A sidebar entry **HeishaOpt**, served by the integration itself: nothing to paste, no HACS cards, on a phone too. It follows your Home Assistant light or dark theme; the button next to the Mode switches this browser to the other one. It speaks English, Dutch or German: Home Assistant's language (your profile) by default, other languages show English; *Settings → Advanced → Panel → Language* picks one for this browser. Messages from the integration itself (notifications, repairs, the fit's notes) stay in English. Try it with simulated data in the [live demo](https://heronimonimo.github.io/HeishaOpt/demo/).
+A sidebar entry **HeishaOpt**, served by the integration itself: nothing to paste, no HACS cards, on a phone too. It follows your Home Assistant light or dark theme; the button next to the Mode switches this browser to the other one. It speaks English, Dutch, German, French and Polish: Home Assistant's language (your profile) by default, other languages show English; *Settings → Advanced → Panel → Language* picks one for this browser. Messages from the integration itself (notifications, repairs, the fit's notes) stay in English. Try it with simulated data in the [live demo](https://heronimonimo.github.io/HeishaOpt/demo/).
 
 [![The HeishaOpt panel with simulated data](images/panel-demo.png)](https://heronimonimo.github.io/HeishaOpt/demo/)
 

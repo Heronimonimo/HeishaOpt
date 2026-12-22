@@ -393,11 +393,11 @@ def compute_days(p, s, rows: list[list], prices: list, days: list[date], setting
 
 
 def price_value(v: float, unit: str | None) -> float:
-    """A price sensor's state per kWh (per MWh, ct/kWh and p/kWh converted; unknown unit: above 5 is €/MWh)."""
+    """A price sensor's state per kWh (per MWh, ct/kWh, p/kWh and gr/kWh converted; unknown unit: above 5 is €/MWh)."""
     u = (unit or "").lower()
     if "mwh" in u or (not u and abs(v) > 5):
         return v / 1000.0
-    if "ct" in u or "cent" in u or u.split("/")[0] in ("p", "pence", "gbx"):   # pence (UK) as cents
+    if "ct" in u or "cent" in u or u.split("/")[0] in ("p", "pence", "gbx", "gr", "öre", "øre"):   # pence, grosze, öre as cents
         return v / 100.0
     return v
 

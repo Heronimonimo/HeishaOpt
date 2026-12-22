@@ -603,12 +603,12 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   check(repl && /issues\/new\?template=model_report\.yml/.test(repl.href) && /SDC0709J3E5: supported \(validated on users' units\), map 2026\.12\.11-2/.test(root.textContent), 'Your Model: support badge and the Report model accuracy link');
   p.showTab('settings'); await sleep(100);
   const lsel = root.querySelector('select[aria-label="Language"]');
-  check(lsel && [...lsel.options].map((o) => o.value).join() === ',en,nl,de,fr' && /As Home Assistant \(English\)/.test(lsel.options[0].textContent), 'Settings: the language (As Home Assistant, English, Nederlands, Deutsch, Français)');
+  check(lsel && [...lsel.options].map((o) => o.value).join() === ',en,nl,de,fr,pl' && /As Home Assistant \(English\)/.test(lsel.options[0].textContent), 'Settings: the language (As Home Assistant, English, Nederlands, Deutsch, Français, Polski)');
   p.remove();
   // the panel in Dutch (chosen in this browser) and in German (Home Assistant's language): the dictionaries as the demo embeds them
-  w.HeishaOptI18n = { nl: JSON.parse(fs.readFileSync(path.join(fe, 'i18n', 'nl.json'), 'utf8')), de: JSON.parse(fs.readFileSync(path.join(fe, 'i18n', 'de.json'), 'utf8')), fr: JSON.parse(fs.readFileSync(path.join(fe, 'i18n', 'fr.json'), 'utf8')) };
-  const mount = async (locale) => { const q = w.document.createElement('heishaopt-panel'); q.panel = p.panel; q.narrow = false; w.document.body.append(q);
-    const hs = w.makeFakeHass({ onChange: (x) => { q.hass = Object.assign({}, x); } }); if (locale) hs.locale = { language: locale }; q.hass = hs; await sleep(1500); return q; };
+  w.HeishaOptI18n = { nl: JSON.parse(fs.readFileSync(path.join(fe, 'i18n', 'nl.json'), 'utf8')), de: JSON.parse(fs.readFileSync(path.join(fe, 'i18n', 'de.json'), 'utf8')), fr: JSON.parse(fs.readFileSync(path.join(fe, 'i18n', 'fr.json'), 'utf8')), pl: JSON.parse(fs.readFileSync(path.join(fe, 'i18n', 'pl.json'), 'utf8')) };
+  const mount = async (locale, currency) => { const q = w.document.createElement('heishaopt-panel'); q.panel = p.panel; q.narrow = false; w.document.body.append(q);
+    const hs = w.makeFakeHass({ currency, onChange: (x) => { q.hass = Object.assign({}, x); } }); if (locale) hs.locale = { language: locale }; q.hass = hs; await sleep(1500); return q; };
   w.localStorage.setItem('heishaopt.lang', '"nl"');
   let q = await mount('de');
   const tabs = (x) => [...x.shadowRoot.querySelectorAll('.tab')].map((b) => b.textContent);
@@ -632,6 +632,11 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   q.remove();
   q = await mount('fr-BE');
   check(tabs(q)[0] === 'Maintenant & plan' && tabs(q).includes('Paramètres'), 'French from Home Assistant\'s language (fr-BE)');
+  q.remove();
+  q = await mount('pl', { code: 'PLN', sign: 'zł', sub: 'gr', after: true });
+  check(tabs(q)[0] === 'Teraz i plan' && tabs(q).includes('Ustawienia'), 'Polish from Home Assistant\'s language');
+  { const why = q.$pages.now.querySelector('.why-card').textContent, tx = q.shadowRoot.textContent;
+    check(/\d\.\d\d zł\/kWh/.test(why) && !/zł ?\d/.test(tx) && !/€/.test(why), 'złoty after the amount (' + (why.match(/[\d.]+ zł\/kWh/) || [])[0] + ')'); }
   q.remove();
   q = await mount('it');
   check(tabs(q)[0] === 'Now & plan', 'another language: English');

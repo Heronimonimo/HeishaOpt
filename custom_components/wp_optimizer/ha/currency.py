@@ -10,6 +10,7 @@ SIGNS = {"EUR": "€", "GBP": "£", "USD": "$", "CHF": "CHF", "SEK": "kr", "NOK"
          "CZK": "Kč"}
 SUBS = {"EUR": "ct", "GBP": "p", "USD": "¢", "CHF": "Rp", "SEK": "öre", "NOK": "øre", "DKK": "øre", "PLN": "gr",
         "CZK": "h"}
+AFTER = {"PLN", "SEK", "NOK", "DKK", "CZK"}   # the sign stands after the amount: 1.29 zł, 2.10 kr
 
 
 def code(hass) -> str:
@@ -28,6 +29,7 @@ def unit(text: str | None, hass) -> str | None:
 
 
 def info(hass) -> dict:
-    """For the panel: {code, sign, sub}."""
+    """For the panel: {code, sign, sub, after}: after, the sign stands after the amount (also a bare ISO code)."""
     c = code(hass)
-    return {"code": c, "sign": SIGNS.get(c, c), "sub": SUBS.get(c, "ct" if c == "EUR" else c)}
+    return {"code": c, "sign": SIGNS.get(c, c), "sub": SUBS.get(c, "ct" if c == "EUR" else c),
+            "after": c in AFTER or c not in SIGNS}
