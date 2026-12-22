@@ -17,7 +17,7 @@ fancoils) pass the water's heat to the room. The heat pump's side is not learned
 --8<-- "images/diagrams/house-model.svg"
 </figure>
 
-- **When:** the fit runs at start-up and then once a day, as soon as the next day's prices arrive (the price list reaches 3 h or more further than before), so the new plan for those prices uses it straight away when it is applied. Without new prices for 36 hours it runs anyway. *Learn now* (Settings → Learned values) runs it on demand. Results appear in `sensor.wpo_fit_status`. *Use the learned values* applies the last one by hand; it is applied automatically when *Apply fit automatically* is on and its 24 h simulation error is at most 0.4 K.
+- **When:** the fit runs at start-up (unless the last one is less than 24 hours old and was made with the same sensors, heat pump, HeishaOpt version and fit settings) and then once a day, as soon as the next day's prices arrive (the price list reaches 3 h or more further than before), so the new plan for those prices uses it straight away when it is applied. Without new prices for 36 hours it runs anyway. *Learn now* (Settings → Learned values) runs it on demand. Results appear in `sensor.wpo_fit_status`. *Use the learned values* applies the last one by hand; it is applied automatically when *Apply fit automatically* is on and its 24 h simulation error is at most 0.4 K.
 - **Which days:** the last 40 heating days with complete data (room, outdoor and heat in every hour), from up to 400
   days of hourly statistics. Counting heating days skips the summer, which behaves like a different house. The weather
   for the fit is Open-Meteo's past days, the same source as the forecast.

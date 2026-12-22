@@ -339,10 +339,10 @@ class Pump(Part):
             return self.pump_passive.watts_at(lpm) / 1000.0
         return 0.0
 
-    def fit_pump_passive(self, rows5: list[dict]) -> None:
+    async def async_fit_pump_passive(self, rows5: list[dict]) -> None:
         """The daily fit's passive pump fit on the 5-minute rows (models/aux_loads.fit_passive_pump); a failed fit
         keeps the last one."""
-        fit = fit_passive_pump(rows5, self.coord.unit_map.aux_loads(), _time.time())
+        fit = await self.hass.async_add_executor_job(fit_passive_pump, rows5, self.coord.unit_map.aux_loads(), _time.time())
         if fit is not None:
             self.pump_passive = fit
             self.coord._store.async_delay_save(self.coord._stored, 1.0)
