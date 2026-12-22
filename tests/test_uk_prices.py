@@ -19,7 +19,8 @@ class _States:
     def async_all(self, domain=None): return [s for s in self.sts if domain is None or s.entity_id.startswith(domain + ".")]
 
 # the currency: Home Assistant's, € when not set
-assert CUR.info(_H("GBP")) == {"code": "GBP", "sign": "£", "sub": "p"}
+assert CUR.info(_H("GBP")) == {"code": "GBP", "sign": "£", "sub": "p", "after": False}
+assert CUR.info(_H("PLN")) == {"code": "PLN", "sign": "zł", "sub": "gr", "after": True} and not CUR.info(_H("EUR"))["after"]
 assert CUR.info(_H(None))["sign"] == "€" and CUR.info(_H("EUR"))["sub"] == "ct"
 assert CUR.unit("€/kWh", _H("GBP")) == "£/kWh" and CUR.unit("€/K·d", _H("EUR")) == "€/K·d" and CUR.unit(None, _H("GBP")) is None
 assert CUR.sign(_H("XYZ")) == "XYZ"
@@ -57,3 +58,8 @@ ents = [DI.Ent("sensor.octopus_energy_electricity_21l000001_1900000000009_export
         DI.Ent("sensor.octopus_energy_electricity_21l000001_1900000000001_current_rate", "octopus_energy", "y", attributes=M)]
 assert DI.find_price(ents) == "sensor.octopus_energy_electricity_21l000001_1900000000001_current_rate"
 print("uk discovery ok")
+
+# grosze and öre per kWh as cents; zł/MWh and zł/kWh
+SV = importlib.import_module("wpo.history.saving")
+assert [round(SV.price_value(v, u), 4) for v, u in ((62, "gr/kWh"), (110, "öre/kWh"), (620, "PLN/MWh"), (1.2, "zł/kWh"), (30, "p/kWh"))] == [0.62, 1.1, 0.62, 1.2, 0.3]
+print("price units ok")

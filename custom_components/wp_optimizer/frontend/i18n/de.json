@@ -65,7 +65,6 @@
  "**Plan hot water** is off: the planned runs are shown only; the heat pump heats the tank by its own rules.": "**Warmwasser planen** ist aus: die geplanten Ladungen werden nur angezeigt; die Wärmepumpe heizt den Speicher nach ihren eigenen Regeln.",
  "**Plan hot water** is on but cannot steer:": "**Warmwasser planen** ist an, kann aber nicht steuern:",
  "**Plan hot water** is on; it starts the planned runs only in mode on (with a steered Model).": "**Warmwasser planen** ist an; es startet die geplanten Ladungen nur im Modus on (mit einem gesteuerten Modell).",
- "**Planned per day:** heat pump €": "**Geplant pro Tag:** Wärmepumpe €",
  "**Power limit schedules:**": "**Zeitpläne für die Leistungsbegrenzung:**",
  "**Pump calibration requested:**": "**Pumpenkalibrierung angefordert:**",
  "**Pump calibration running:**": "**Pumpenkalibrierung läuft:**",
@@ -851,7 +850,6 @@
  "from the HeishaMon device": "vom HeishaMon-Gerät",
  "frost possible": "Frost möglich",
  "h in all).": "h insgesamt).",
- "heat is planned for this interval": "für dieses Intervall ist Wärme geplant",
  "heat − electricity": "Wärme − Strom",
  "heat − electricity, from": "Wärme − Strom, aus",
  "hourly mean": "Stundenmittel",
@@ -882,7 +880,6 @@
  "min): electricity map": "min): Stromkennfeld",
  "minimum load": "Mindestlast",
  "next check **": "nächste Prüfung **",
- "no": "keine",
  "no current recommendation:": "keine aktuelle Empfehlung:",
  "no days yet": "noch keine Tage",
  "no error": "kein Fehler",
@@ -1179,7 +1176,6 @@
  "@n min ago": "vor @n min",
  "@n h ago": "vor @n h",
  "@n days ago": "vor @n Tagen",
- "The panel's language in this browser. *As Home Assistant* follows your profile's language (Dutch, German and French are translated, other languages show English). Messages from the integration itself stay in English.": "Die Sprache des Panels in diesem Browser. *Wie Home Assistant* folgt der Sprache deines Profils (Niederländisch, Deutsch und Französisch sind übersetzt, andere Sprachen zeigen Englisch). Meldungen der Integration selbst bleiben auf Englisch.",
  "Français": "Français",
  "On (HeishaMon). Its power is not measured: ~ the Backup heater power setting, else the capacity set on the heat pump, else the Model's. What it really draws shows on your electricity meter.": "Ein (HeishaMon). Die Leistung ist nicht gemessen: ~ die Einstellung Leistung des Heizstabs, sonst die an der Wärmepumpe eingestellte Kapazität, sonst die des Modells. Was er wirklich verbraucht, zeigt dein Stromzähler.",
  "Measured by its own meter (Backup heater power).": "Gemessen mit einem eigenen Zähler (Leistung des Heizstabs).",
@@ -1260,5 +1256,10 @@
  "°C above the bottom of its free band.": "°C über der Untergrenze des freien Bandes.",
  "Waiting for an answer from Home Assistant…": "Warten auf eine Antwort von Home Assistant…",
  "). Trying again…": "). Neuer Versuch…",
- "unknown error": "unbekannter Fehler"
+ "unknown error": "unbekannter Fehler",
+ "The panel's language in this browser. *As Home Assistant* follows your profile's language (Dutch, German, French and Polish are translated, other languages show English). Messages from the integration itself stay in English.": "Die Sprache des Panels in diesem Browser. *Wie Home Assistant* folgt der Sprache deines Profils (Niederländisch, Deutsch, Französisch und Polnisch sind übersetzt, andere Sprachen zeigen Englisch). Meldungen der Integration selbst bleiben auf Englisch.",
+ "Polski": "Polski",
+ "{src} heat is planned for this interval": "{src}: für dieses Intervall ist Wärme geplant",
+ "no {src} heat is planned for this interval": "{src}: für dieses Intervall ist keine Wärme geplant",
+ "**Planned per day:** heat pump": "**Geplant pro Tag:** Wärmepumpe"
 }

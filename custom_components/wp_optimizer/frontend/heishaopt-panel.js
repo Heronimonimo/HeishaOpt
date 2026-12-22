@@ -22,13 +22,13 @@
   const SRC_KINDS = { gas_boiler: ['Hybrid boiler', 'mdi:fire', 'm³'], electric_element: ['Electric element', 'mdi:flash', null], pellet_stove: ['Pellet stove', 'mdi:fireplace', 'kg'], airco: ['Airco', 'mdi:air-conditioner', null] };
   const SRC = { kind: null, name: 'Second heat source', icon: 'mdi:fire', fuel: null };
   function setSrc(kind) { const k = SRC_KINDS[kind]; Object.assign(SRC, k ? { kind, name: k[0], icon: k[1], fuel: k[2] } : { kind: null, name: 'Second heat source', icon: 'mdi:fire', fuel: null }); }
-  // the panel's language (Dutch, German, French, else English): Home Assistant's own (hass.locale.language), unless this browser
-  // chose another on the Settings tab ('heishaopt.lang': 'en' | 'nl' | 'de' | 'fr'). The texts are in English in the code; a
+  // the panel's language (Dutch, German, French, Polish, else English): Home Assistant's own (hass.locale.language), unless this browser
+  // chose another on the Settings tab ('heishaopt.lang': 'en' | 'nl' | 'de' | 'fr' | 'pl'). The texts are in English in the code; a
   // dictionary per language (frontend/i18n/<lang>.json: {English: translation}) is looked up wherever text is shown:
   // T() in h(), sv(), md() and L(). A text without a translation stays English.
-  const LANGS = { en: 'English', nl: 'Nederlands', de: 'Deutsch', fr: 'Français' };
+  const LANGS = { en: 'English', nl: 'Nederlands', de: 'Deutsch', fr: 'Français', pl: 'Polski' };
   // the currency: Home Assistant's own (panel_data currency, ha/currency.py); the texts and units are written with €
-  const CUR = { sign: '€', sub: 'ct' };
+  const CUR = { sign: '€', sub: 'ct', after: false };   // after: the sign stands after the amount (1.29 zł)
   const CU = (s) => typeof s === 'string' && CUR.sign !== '€' ? s.split('€').join(CUR.sign) : s;
   const I18N = { lang: 'en', d: null };
   const T = (s) => {
@@ -251,6 +251,8 @@
     const p = [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16)); return 'rgba(' + p.join(',') + ',' + a + ')'; };
 
   // units: what a value is shown in, and how readings in other units convert
+  // an amount with the currency's sign on its own side: €1.29 (gap ' ': € 1.29) or 1.29 zł
+  const money = (v, gap = '') => CUR.after ? fx(v, 2) + ' ' + CUR.sign : CUR.sign + gap + fx(v, 2);
   const UNIT_DEC = { 'kW': 2, '°C': 1, 'K': 2, 'Hz': 0, '€/kWh': 3, '€/h': 3, '€': 2, 'l/min': 1, '%': 0, 'W/m²': 0, 'km/h': 0, 'COP': 2, 'kWh': 1 };
   const fmtU = (v, u) => v == null ? '–' : fx(v, UNIT_DEC[u] ?? 2) + (u === 'COP' ? '' : ' ' + CU(u));
   const fmtAxis = (v, u, d) => u === '€/kWh' ? (d == null ? Math.round(v * 100) : fx(v * 100, Math.max(0, d - 2))) + ' ' + CUR.sub : u === '€/h' ? fx(v, Math.max(2, d || 0))
@@ -264,7 +266,7 @@
   function convFactor(unit, q) {
     const u = (unit || '').trim();
     if (q === 'kW') return u === 'W' ? 0.001 : u === 'MW' ? 1000 : 1;
-    if (q === '€/kWh') return /MWh/i.test(u) ? 0.001 : /^(ct|c|cent)/i.test(u) || /^(p|pence|gbx)\//i.test(u) ? 0.01 : 1;
+    if (q === '€/kWh') return /MWh/i.test(u) ? 0.001 : /^(ct|c|cent)/i.test(u) || /^(p|pence|gbx|gr|grosz\w*|öre|øre|ore)\//i.test(u) ? 0.01 : 1;
     if (q === 'km/h') return { 'm/s': 3.6, mph: 1.609344, kn: 1.852, 'ft/s': 1.09728 }[u] || 1;
     return 1;
   }
@@ -1076,7 +1078,7 @@
           this._retryT = null; if (!this.isConnected) return;
           await this.fetchPanelData(); this._onHass(true); this.refreshCharts(); }, RETRY_MS);
       }
-      if (this.ws.currency && this.ws.currency.sign) { CUR.sign = this.ws.currency.sign; CUR.sub = this.ws.currency.sub || CUR.sub; }
+      if (this.ws.currency && this.ws.currency.sign) { CUR.sign = this.ws.currency.sign; CUR.sub = this.ws.currency.sub || CUR.sub; CUR.after = !!this.ws.currency.after; }
       this.setAir();
       this._planAt = this.attr('plan_heat').generated_at; this._fitAt = this.attr('fit_status').fitted_at;
       setSrc(this.srcKind());
@@ -1736,18 +1738,18 @@
     pg.append(p.chartCard('price', { note: 'Grey: measured. Blue: the plan; dashed: a price forecast from [stroomvoorspeller.nl](https://stroomvoorspeller.nl), until the real prices are published. Green background: the cheapest third of the plan\'s hours, red: the dearest third. Shaded: when it ran (grey) and when the plan runs it (blue; orange at minimum load).' }));
     pg.append(p.chartCard('cost', { note: 'Grey: the measured electricity × the all-in price. Blue: the plan.' }));
     pg.append(h('div', { class: 'card' }, h('h2', {}, 'Costs & savings'), p.tiles([
-      { label: 'Plan cost per day', icon: 'mdi:cash', value: () => CU('€ ') + fx(p.sv(p.E('plan_cost')), 2), eid: () => p.E('plan_cost') },
-      { label: 'Thermostat (plan comparison), per day', icon: 'mdi:thermostat', value: () => CU('€ ') + fx(p.attr('plan_cost').baseline_cost, 2), eid: () => p.E('plan_cost') },
-      { label: 'Plan saving per day (expected)', icon: 'mdi:piggy-bank-outline', value: () => CU('€ ') + fx(p.sv(p.E('plan_saving')), 2), eid: () => p.E('plan_saving') },
+      { label: 'Plan cost per day', icon: 'mdi:cash', value: () => money(p.sv(p.E('plan_cost')), ' '), eid: () => p.E('plan_cost') },
+      { label: 'Thermostat (plan comparison), per day', icon: 'mdi:thermostat', value: () => money(p.attr('plan_cost').baseline_cost, ' '), eid: () => p.E('plan_cost') },
+      { label: 'Plan saving per day (expected)', icon: 'mdi:piggy-bank-outline', value: () => money(p.sv(p.E('plan_saving')), ' '), eid: () => p.E('plan_saving') },
       { label: () => p.tariffKind() === 'fixed' ? T('kWh saved (measured), last 30 days') : T('Measured saving, last 30 days'), icon: 'mdi:piggy-bank', value: () => measuredSaving(p, 30) },
       { label: () => p.tariffKind() === 'fixed' ? T('kWh saved (measured), all days') : T('Measured saving, all days'), icon: 'mdi:sigma', value: () => measuredSaving(p, 9999) },
-      { label: '1 °C cooler saves per day', icon: 'mdi:thermometer-minus', value: () => CU('€ ') + fx(p.sv(p.E('saving_k_day')), 2), eid: () => p.E('saving_k_day') },
+      { label: '1 °C cooler saves per day', icon: 'mdi:thermometer-minus', value: () => money(p.sv(p.E('saving_k_day')), ' '), eid: () => p.E('saving_k_day') },
       { label: 'Electricity per day (plan)', icon: 'mdi:lightning-bolt', value: () => fx(p.attr('plan_cost').electricity_kwh, 1) + ' kWh', eid: () => p.E('plan_cost') },
       { label: 'Heat per day (plan)', icon: 'mdi:fire', value: () => fx(p.attr('plan_cost').heat_kwh, 1) + ' kWh', eid: () => p.E('plan_cost') },
       // the planned Tank runs (ADR-0012), only when the plan holds the tank: in the plan cost, and the heat pump's own
       // reheat in the thermostat comparison
       { label: 'Hot water per day (plan)', icon: 'mdi:water-boiler', when: () => p.attr('plan_cost').tank_cost != null, eid: () => p.E('plan_cost'),
-        value: () => { const a = p.attr('plan_cost'); return CU('€ ') + fx(a.tank_cost, 2) + ' · ' + fx(a.tank_electricity_kwh, 1) + ' kWh'; },
+        value: () => { const a = p.attr('plan_cost'); return money(a.tank_cost, ' ') + ' · ' + fx(a.tank_electricity_kwh, 1) + ' kWh'; },
         tip: () => { const a = p.attr('plan_cost'); return md(T('The planned Tank runs (') + (a.tank_runs || 0) + T(' in the plan): their electricity, included in the plan cost. The thermostat comparison includes the heat pump\'s own reheat (a run whenever the tank falls the reheat delta below the Normal tank target): € ') + fx(a.tank_baseline_cost, 2) + T(' per day.')); } },
     ])));
     const per = h('div', { class: 'chips' }), sel = LS.get('costPer', 'day');
@@ -2062,7 +2064,7 @@ function freqStatus(s) {
     const own = LS.get('lang', null), sel = h('select', { 'aria-label': 'Language', onchange: (e) => { const v = e.target.value; if (v) LS.set('lang', v); else { try { localStorage.removeItem('heishaopt.lang'); } catch (err) { /* private mode */ } } location.reload(); } },
       h('option', { value: '', selected: !LANGS[own] }, T('As Home Assistant') + ' (' + LANGS[haLang()] + ')'),
       ...Object.entries(LANGS).map(([k, n]) => h('option', { value: k, selected: own === k }, n)));
-    return h('div', { class: 'settings' }, h('div', { class: 'srow' }, h('span', { class: 'sname' }, L('Language'), p.tip('The panel\'s language in this browser. *As Home Assistant* follows your profile\'s language (Dutch, German and French are translated, other languages show English). Messages from the integration itself stay in English.')), sel));
+    return h('div', { class: 'settings' }, h('div', { class: 'srow' }, h('span', { class: 'sname' }, L('Language'), p.tip('The panel\'s language in this browser. *As Home Assistant* follows your profile\'s language (Dutch, German, French and Polish are translated, other languages show English). Messages from the integration itself stay in English.')), sel));
   }
 
   // the alternative-sensor boost's defrost guard on HeishaMon (heatpump/defrost_guard.py): status, last check, the rules to paste
@@ -2126,10 +2128,10 @@ function freqStatus(s) {
     const src = T(SRC.name), b = p.st(p.E('second_heat_source')) || {}, a = b.attributes || {}, pc = p.attr('plan_cost');
     const shadow = (p.st(p.Ed('mode', 'select')) || {}).state === 'shadow';
     let s = '**' + src + ' ' + (shadow ? T('recommendation (shadow mode)') : T('now')) + ':** ';
-    if (b.state === 'on') s += (I18N.lang === 'de' ? src : src.toLowerCase()) + T(' heat is planned for this interval') + (a.water_temperature != null ? T(', water ') + a.water_temperature + ' °C' : '') + (a.heat_kw != null ? ', ' + a.heat_kw + ' kW' : '') + (a.next_change ? T(', until ') + tf(isoS(a.next_change), 'hm') : '') + '.';
-    else if (b.state === 'off') s += T('no') + ' ' + (I18N.lang === 'de' ? src : src.toLowerCase()) + T(' heat is planned for this interval') + ((p.st(p.Ed('hybrid_available', 'switch')) || {}).state === 'off' ? T(' (the source is marked not available now)') : '') + (a.next_change ? T('; next planned at') + ' ' + tf(isoS(a.next_change), 'hm') : T('; none in the rest of the plan')) + '.';
+    if (b.state === 'on') s += T('{src} heat is planned for this interval').split('{src}').join(I18N.lang === 'de' ? src : src.toLowerCase()) + (a.water_temperature != null ? T(', water ') + a.water_temperature + ' °C' : '') + (a.heat_kw != null ? ', ' + a.heat_kw + ' kW' : '') + (a.next_change ? T(', until ') + tf(isoS(a.next_change), 'hm') : '') + '.';
+    else if (b.state === 'off') s += T('no {src} heat is planned for this interval').split('{src}').join(I18N.lang === 'de' ? src : src.toLowerCase()) + ((p.st(p.Ed('hybrid_available', 'switch')) || {}).state === 'off' ? T(' (the source is marked not available now)') : '') + (a.next_change ? T('; next planned at') + ' ' + tf(isoS(a.next_change), 'hm') : T('; none in the rest of the plan')) + '.';
     else s += T('no current recommendation: ') + (a.reason || T('no valid plan yet (check the plan and fit status)')) + '.';
-    s += T('\n**Planned per day:** heat pump €') + fx(pc.electricity_cost, 2) + ' + ' + (I18N.lang === 'de' ? src : src.toLowerCase()) + CU(' €') + fx(pc.gas_cost, 2) + (SRC.fuel ? ' (' + fx(pc.gas_m3 || 0, 2) + ' ' + SRC.fuel + ')' : '') + ' = €' + fx(p.sv(p.E('plan_cost')), 2);
+    s += T('\n**Planned per day:** heat pump ') + money(pc.electricity_cost) + ' + ' + (I18N.lang === 'de' ? src : src.toLowerCase()) + ' ' + money(pc.gas_cost) + (SRC.fuel ? ' (' + fx(pc.gas_m3 || 0, 2) + ' ' + SRC.fuel + ')' : '') + ' = ' + money(p.sv(p.E('plan_cost')));
     return md(s);
   }
   function freqText(p) {
@@ -2396,7 +2398,7 @@ function freqStatus(s) {
       if (meas.length) { sets.push(meas); series.push({ label: 'Pump running, compressor off (hourly)', unit: 'W', color: p.theme.meas, points: true, size: 2.5 }); }
       if (!series.length) return null;
       const m = xyMerge(sets); series.forEach((sr, i) => { sr.values = m.ys[i]; if (sr.points) sr.colors = m.cs[i]; sr.spanGaps = !sr.points; });
-      return { x: m.x, xLabel: 'Flow', xAxis: 'Pump flow (l/min)', xFmt: (v) => fx(v, 1) + ' l/min', series, units: ['W'], scales: { W: { range: (uu, lo, hi) => [0, Math.max(20, hi * 1.1)] } } };
+      return { x: m.x, xLabel: 'Pump flow', xAxis: 'Pump flow (l/min)', xFmt: (v) => fx(v, 1) + ' l/min', series, units: ['W'], scales: { W: { range: (uu, lo, hi) => [0, Math.max(20, hi * 1.1)] } } };
     } };
   // the unit's frequency steps go by its own outdoor reading; with the alternative sensor on it reads
   // T + offset + slope·T (lower), so a step holds up to a warmer real air: T = (reading − offset) / (1 + slope)
@@ -2475,7 +2477,7 @@ function freqStatus(s) {
     const ds = ((p.ws.saving || {}).days || []), cut = tf(nowS() - n * D, 'ymd'), sel = ds.filter((d) => d.date >= cut);
     const ok = sel.filter((d) => d.status !== 'missing'), miss = sel.length - ok.length;
     if (!ok.length) return p.ws.saving ? (p.ws.saving.message || T('no days yet')) : '–';
-    const eur = CU('€ ') + fx(ok.reduce((s, d) => s + (d.saving || 0), 0), 2), ks = ok.map(savingKwh).filter((v) => v != null);
+    const eur = money(ok.reduce((s, d) => s + (d.saving || 0), 0), ' '), ks = ok.map(savingKwh).filter((v) => v != null);
     const kwh = ks.length ? fx(ks.reduce((s, v) => s + v, 0), 1) + ' kWh' : null;
     const main = p.tariffKind() === 'fixed' && kwh ? kwh + ' (' + eur + ')' : eur + (kwh ? ' · ' + kwh : '');
     return main + ' (' + ok.length + ' d' + (miss ? ', ' + miss + T(' not compared') : '') + ')';
@@ -2525,13 +2527,13 @@ function freqStatus(s) {
     }
     const hasSv = A.some((a) => a.nOk || (a.miss && a.miss.length));
     return { time: true, x, xLabel: per, xFmt, units: hasSv ? ['€', '€ total'] : ['€'], scales: { '€': { range: (u, a, b) => [Math.min(0, a), b * 1.1 || 1] }, '€ total': { range: (u, a, b) => [Math.min(0, a), Math.max(0, b) * 1.1 || 1] } },
-      series: [{ label: 'Electricity cost', unit: '€', color: p.theme.meas, bars: sz, area: 0.85, width: 0, values: A.map((a) => a.el > 0 ? a.cost : null), fmt: (v) => CU('€ ') + fx(v, 2) },
-        { label: 'Plan cost (expected)', unit: '€', color: PAL.plan, width: 2, values: A.map((a) => { const m = mean(a.pc); return m == null ? null : m * nd(); }), fmt: (v) => CU('€ ') + fx(v, 2), spanGaps: true },
+      series: [{ label: 'Electricity cost', unit: '€', color: p.theme.meas, bars: sz, area: 0.85, width: 0, values: A.map((a) => a.el > 0 ? a.cost : null), fmt: (v) => money(v, ' ') },
+        { label: 'Plan cost (expected)', unit: '€', color: PAL.plan, width: 2, values: A.map((a) => { const m = mean(a.pc); return m == null ? null : m * nd(); }), fmt: (v) => money(v, ' '), spanGaps: true },
         { label: 'Measured saving vs plain thermostat', unit: '€', color: PAL.wanted, bars: sz * 0.45, area: 0.9, width: 0, values: A.map((a) => a.nOk ? a.sv : null),
-          fmt: (v, i) => CU('€ ') + fx(v, 2) + (A[i] && A[i].svk != null ? ', ' + fx(A[i].svk, 1) + ' kWh' : '') + (A[i] && A[i].miss && A[i].miss.length ? ' (' + A[i].nOk + ' day' + (A[i].nOk === 1 ? '' : 's') + ' compared, ' + A[i].miss.length + ' not)' : '') },
+          fmt: (v, i) => money(v, ' ') + (A[i] && A[i].svk != null ? ', ' + fx(A[i].svk, 1) + ' kWh' : '') + (A[i] && A[i].miss && A[i].miss.length ? ' (' + A[i].nOk + ' day' + (A[i].nOk === 1 ? '' : 's') + ' compared, ' + A[i].miss.length + ' not)' : '') },
         { label: 'Not compared (data missing)', unit: '€', color: PAL.cap, points: true, size: 3.5, values: A.map((a) => a.miss && a.miss.length ? 0 : null),
           fmt: (v, i) => (A[i].miss || []).join('; ') || '–' },
-        { label: 'Measured saving, cumulative', unit: '€ total', color: PAL.wanted, width: 2, spanGaps: true, values: (() => { let c = 0, any = false; return A.map((a) => { if (a.nOk) { c += a.sv; any = true; } return any ? c : null; }); })(), fmt: (v) => CU('€ ') + fx(v, 2) }] };
+        { label: 'Measured saving, cumulative', unit: '€ total', color: PAL.wanted, width: 2, spanGaps: true, values: (() => { let c = 0, any = false; return A.map((a) => { if (a.nOk) { c += a.sv; any = true; } return any ? c : null; }); })(), fmt: (v) => money(v, ' ') }] };
   }
 
   // ------------------------------------------------------------------ the Energy flows card (Now & plan, at the top)
@@ -3374,7 +3376,7 @@ function freqStatus(s) {
     const all = p.attr('plan_heat').plan || [], dt = rowDt(all), n = nowS();
     const rows = all.filter((r) => isoS(r.start) + dt > n);
     if (rows.length < 4) return md('*No plan yet: the reasons show once there is a plan.*');
-    const eur = (v) => CU('€') + fx(v, 2) + '/kWh', day0 = tf(n, 'ymd');
+    const eur = (v) => money(v) + '/kWh', day0 = tf(n, 'ymd');
     const at = (r) => tf(isoS(r.start), tf(isoS(r.start), 'ymd') === day0 ? 'hm' : 'dhm'), till = (r) => tf(isoS(r.start) + dt, 'hm');
     const dur = (sec) => { const m = Math.round(sec / 900) * 15; return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : ''); };
     const heat = (r) => (num(r.q) || 0) > 0.05, srcOn = (r) => (num(r.q_boiler) || 0) > 0.05;
