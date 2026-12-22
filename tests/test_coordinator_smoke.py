@@ -92,7 +92,12 @@ async def main():
     hass.states.set("switch.defrost_routine", "off")
 
     # hot water: the House heat power 0, the Heat power (all water) goes to the tank
+    checked, sample = [], c.elec_check.sample
+    c.elec_check.sample = lambda now, running, kw: (checked.append(running), sample(now, running, kw))
+    c.live.update_target()
     hass.states.set("sensor.valve", "Tank"); c.live.update_target()
+    assert checked == [True, False], checked           # the electricity check: not during hot water (#91)
+    c.elec_check.sample = sample
     assert c.live.house_heat_power == 0.0 and c.live.dhw_now and c.live.hot_water_heat_power == c.live.heat_power
     hass.states.set("sensor.valve", "Room"); c.live.update_target()
 
