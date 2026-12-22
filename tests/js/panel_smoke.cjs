@@ -210,6 +210,19 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   const efc2 = p2.$pages.now.querySelector('.ef-card');
   check(efc2 && efc2.querySelector('.ef-k-heat') && !efc2.querySelector('.ef-k-trans') && !efc2.querySelector('.ef-k-sun') && !efc2.querySelector('.ef-gauge') && /after the first fit/.test(efc2.textContent), 'energy flows before a fit: no house flows, the line that says so');
   p2.remove();
+  // Home Assistant does not answer (busy, a lost connection): a line that says so and why, then the pages by themselves
+  { const h3 = w.makeFakeHass({ hybridSource: 'pellet_stove' }), cw = h3.callWS.bind(h3); let down = true;
+    h3.callWS = async (m) => { if (down && m.type === 'wp_optimizer/panel_data') throw { type: 'result', success: false, error: { code: 3, message: 'Connection lost' } }; return cw(m); };
+    const p3 = w.document.createElement('heishaopt-panel'); p3.panel = { config: { static: '/wp_optimizer_panel', version: 'test' } };
+    w.document.body.append(p3); p3.hass = h3; await sleep(600);
+    const line = () => p3.shadowRoot.querySelector('.reloading');
+    check(!line().classList.contains('hide') && /Connection lost/.test(line().textContent) && !/object Object/.test(p3.shadowRoot.textContent), 'no answer: said, with the reason');
+    down = false; await sleep(6500);
+    check(line().classList.contains('hide') && !!p3.$pages && !!p3.$pages.now.querySelector('.ef-card'), 'no answer: the pages come by themselves');
+    down = true; await p3.fetchPanelData(); p3._onHass(true); await sleep(50); const banner = /Connection lost/.test(p3.$banner.textContent);
+    down = false; await sleep(5600);
+    check(banner && !p3.ws.error && !/Connection lost/.test(p3.$banner.textContent), 'no answer later on: the message goes once it answers');
+    p3.remove(); }
   // What it learned: key-figure tiles, each with its (i); no paragraphs
   const lt = [...p.$pages.learned.querySelectorAll('.tile')];
   const ltl = lt.map((t) => t.querySelector('.l').firstChild.textContent);

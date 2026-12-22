@@ -8,6 +8,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Fixed
 
+- **A black panel while Home Assistant is busy** (Dylantje2 on Tweakers): when Home Assistant did not answer, e.g. while HeishaOpt was reloading, the panel stayed empty or showed *([object Object])*. It now says that it is waiting and why, and fills in by itself once there is an answer.
 - **Why this plan, while the room is still too cold** (seen in a screenshot by Dylantje2 on Tweakers): it called the lower edge of the free band the comfort target, and said *0.0 °C above its lower limit* when the room was below it. It now says that the room is below its free band and being warmed up, and by how much.
 - **Installing HeishaOpt's rules on HeishaMon, in your language:** the confirmation and the result were always in English; they are now in Dutch, German and French too, and say to press *Install* when HeishaMon has no rules yet.
 

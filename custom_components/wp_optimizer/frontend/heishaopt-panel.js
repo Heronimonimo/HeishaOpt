@@ -110,6 +110,8 @@
     return T(m);
   };
   // the same for a list: each line on its own
+  // why a call failed, as text: an Error, Home Assistant's {code, message}, or its lost connection {error: {message}}
+  const errText = (e) => { const x = e && e.error && typeof e.error === 'object' ? e.error : e; return String(x && (x.message || x.code) || (typeof x === 'object' ? 'unknown error' : x)); };
   const msgLinesT = (m) => String(m || '').split('\n').map((x) => x.startsWith('- ') ? '- ' + msgT(x.slice(2)) : msgT(x)).join('\n');
   // sensor.wpo_health's state: ok / degraded / no plan
   const HEALTH_TXT = { ok: 'OK', degraded: 'Reduced', 'no plan': 'No plan' };
@@ -935,6 +937,8 @@
 
   const TABS = [['now', 'Now & plan'], ['hp', 'Heat pump'], ['cost', 'Costs'], ['weather', 'Weather'], ['learned', 'What it learned'], ['explore', 'Explore'], ['settings', 'Settings'], ['contribute', 'Contribute']];
 
+  const RETRY_MS = 5000;   // panel_data not answered: asked again after this
+
   class HeishaOptPanel extends HTMLElement {
     constructor() { super(); this._hass = null; this.ws = { sources: {}, entities: {}, attributes: {}, notices: [] }; this.charts = new Map(); this.blocks = []; this.syncing = false; this.tab = LS.get('tab', 'now'); }
     set hass(hs) { const first = !this._hass; this._hass = hs; if (hs && hs.config) TZ = hs.config.time_zone;
@@ -1029,8 +1033,17 @@
       window.addEventListener('scroll', () => { if (this._tipAt) this.tipClose(); }, true);
       this.store = new DataStore(this);
       this.view = new View(this);
+      // Home Assistant can take a while to answer (busy, or HeishaOpt reloading): say so instead of an empty page
+      const waiting = setTimeout(() => { this.$reload.textContent = T('Waiting for an answer from Home Assistant…'); this.$reload.classList.remove('hide'); }, 1500);
       try { await loadUPlot(base, ver); } catch (e) { this.$wrap.append(h('div', { class: 'banner error' }, T('The chart library could not be loaded: ') + e)); }
       await this.fetchPanelData();
+      while (this.ws.error) {                          // no answer: the pages need one, so ask again until it comes
+        clearTimeout(waiting);
+        this.$reload.textContent = T('HeishaOpt did not answer the panel (') + this.ws.error + T('). Trying again…'); this.$reload.classList.remove('hide');
+        await new Promise((r) => setTimeout(r, RETRY_MS));
+        if (this.isConnected) await this.fetchPanelData();
+      }
+      clearTimeout(waiting); this.$reload.classList.add('hide');
       this.view.apply();
       this.$banner = h('div', { class: 'banners' });
       this.$pages = {}; for (const [id] of TABS) this.$pages[id] = h('div', { class: 'page hide', style: 'display:flex;flex-direction:column;gap:var(--gap)' });
@@ -1057,7 +1070,12 @@
     flowLoading() { const d = this.ws.energy_flow; return !d || (!!d.fitted && !(d.now && d.now.house)); }
     async fetchPanelData() {
       try { this.ws = Object.assign({ sources: {}, entities: {}, attributes: {}, notices: [] }, await this._hass.callWS({ type: 'wp_optimizer/panel_data' })); }
-      catch (e) { this.ws.error = String(e && e.message || e); }
+      catch (e) {
+        this.ws.error = errText(e);
+        if (this._built && !this._retryT) this._retryT = setTimeout(async () => {   // the message goes by itself once it answers
+          this._retryT = null; if (!this.isConnected) return;
+          await this.fetchPanelData(); this._onHass(true); this.refreshCharts(); }, RETRY_MS);
+      }
       if (this.ws.currency && this.ws.currency.sign) { CUR.sign = this.ws.currency.sign; CUR.sub = this.ws.currency.sub || CUR.sub; }
       this.setAir();
       this._planAt = this.attr('plan_heat').generated_at; this._fitAt = this.attr('fit_status').fitted_at;
@@ -1512,7 +1530,7 @@
     async setOpt(type, data, label) {
       const place = type === 'set_setting' ? ((this.ws.setting_meta || {})[data.key] || {}).place : 'options';
       try { await this._hass.callWS(Object.assign({ type: 'wp_optimizer/' + type }, data)); }
-      catch (e) { this.toast(T('Not saved: ') + (e && e.message || e)); for (const b of this.blocks) b.update(); return; }
+      catch (e) { this.toast(T('Not saved: ') + errText(e)); for (const b of this.blocks) b.update(); return; }
       if (place === 'learned') {                          // no reload: a learned value is set at once
         this.toast(label || T('Saved'));
         clearTimeout(this._optT); this._optT = setTimeout(() => this.fetchPanelData().then(() => { for (const b of this.blocks) b.update(); }), 3000);
@@ -1580,7 +1598,7 @@
       const say = (t) => { out.innerHTML = md(t); };
       const call = async (action, extra) => {
         try { return await self._hass.callWS(Object.assign({ type: 'wp_optimizer/heishamon', action }, extra || {})); }
-        catch (e) { say('⛔ ' + msgT(String(e && e.message || e))); return null; }
+        catch (e) { say('⛔ ' + msgT(errText(e))); return null; }
       };
       const btn = (label, fn) => h('button', { class: 'chipbtn', onclick: fn }, label);
       const reset = () => btns.replaceChildren(btn('Check HeishaMon’s settings', setupCheck), btn('Install HeishaOpt’s rules on HeishaMon…', rulesCheck));
@@ -1950,7 +1968,7 @@ function freqStatus(s) {
         issue.classList.remove('hide');
         status.textContent = T('Saved: ') + name + ' (' + Math.max(1, Math.round(blob.size / 1024)) + ' kB). ' + T('Open a Bug report and drag the file into Diagnostics and log.');
       } catch (e) {
-        status.textContent = T('The diagnostics could not be collected: ') + ((e && (e.message || e.code)) || e);
+        status.textContent = T('The diagnostics could not be collected: ') + errText(e);
       } finally { btn.removeAttribute('aria-busy'); }
     });
     return card('Diagnostics for an issue', 'One file with the last 7 days for a Bug report: the 5-minute history of the sensors HeishaOpt reads, the changes of defrost, the three-way valve and the water target, the prices, the current plan, every value it sent (or would have sent, in shadow) with the second and the reason, its starts and pauses, and the diagnostics. GitHub takes no file through a link, so you attach it yourself; nothing is sent anywhere else. No location, no HeishaMon address, no entity names. GitHub issues are public: the room temperature and the energy use show when people are home, so look at the file first if that matters to you.',

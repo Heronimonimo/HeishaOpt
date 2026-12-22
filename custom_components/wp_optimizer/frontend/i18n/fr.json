@@ -1257,5 +1257,8 @@
  "The room is below its free band (from @1 °C): warming it up.": "La pièce est sous sa plage libre (à partir de @1 °C) : elle est réchauffée.",
  "Keeping the room in its free band (from @1 °C) at @2 °C outside.": "Maintient la pièce dans sa plage libre (à partir de @1 °C) avec @2 °C dehors.",
  "°C below its free band.": "°C sous sa plage libre.",
- "°C above the bottom of its free band.": "°C au-dessus du bas de sa plage libre."
+ "°C above the bottom of its free band.": "°C au-dessus du bas de sa plage libre.",
+ "Waiting for an answer from Home Assistant…": "En attente d'une réponse de Home Assistant…",
+ "). Trying again…": "). Nouvel essai…",
+ "unknown error": "erreur inconnue"
 }

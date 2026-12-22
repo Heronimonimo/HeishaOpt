@@ -1257,5 +1257,8 @@
  "The room is below its free band (from @1 °C): warming it up.": "Der Raum liegt unter dem freien Band (ab @1 °C): er wird aufgeheizt.",
  "Keeping the room in its free band (from @1 °C) at @2 °C outside.": "Hält den Raum im freien Band (ab @1 °C) bei @2 °C draußen.",
  "°C below its free band.": "°C unter dem freien Band.",
- "°C above the bottom of its free band.": "°C über der Untergrenze des freien Bandes."
+ "°C above the bottom of its free band.": "°C über der Untergrenze des freien Bandes.",
+ "Waiting for an answer from Home Assistant…": "Warten auf eine Antwort von Home Assistant…",
+ "). Trying again…": "). Neuer Versuch…",
+ "unknown error": "unbekannter Fehler"
 }
