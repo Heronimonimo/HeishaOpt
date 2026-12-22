@@ -55,3 +55,14 @@ reports:
     date: "2026-12-21"
     accepted: false
     heishaopt_version: "2026.12.0b29"
+  - model: "UDZ09KE5"
+    issue: 105
+    source: "GitHub issue #105"
+    date: "2026-12-22"
+    accepted: false
+    heishaopt_version: "2026.12.0b31"
+    map_version: "2026.12.16-1"
+    electricity_mae_pct: 8.12
+    electricity_bias_pct: -5.08
+    heat_mae_pct: 8.4
+    heat_bias_pct: 8.4
