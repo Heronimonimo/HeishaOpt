@@ -249,7 +249,7 @@
  "Falls short below (typical day)": "Schiet tekort onder (gewone dag)",
  "Fan": "Ventilator",
  "Fit": "Fit",
- "Fit the House and Water loop models on your own history now, instead of waiting for the daily fit (when the next day's prices come in). A second press is refused until it is done.": "Fit het Huismodel en het Watercircuitmodel nu op je eigen geschiedenis, in plaats van te wachten op de dagelijkse fit (als de prijzen van de volgende dag binnenkomen). Nogmaals drukken wordt geweigerd tot het klaar is.",
+ "Fit the House and Water loop models on your own history now, instead of waiting for the nightly fit. A second press is refused until it is done.": "Fit het Huismodel en het Watercircuitmodel nu op je eigen geschiedenis, in plaats van te wachten op de nachtelijke fit. Nogmaals drukken wordt geweigerd tot het klaar is.",
  "Fit window: the last … heating days": "Fitvenster: de laatste … stookdagen",
  "Fitted from your own history. A value set here is used at once; the next fit replaces it when *Apply a fit automatically* is on. *Learn now* fits at once.": "Gefit uit je eigen geschiedenis. Een waarde die je hier instelt, wordt meteen gebruikt; de volgende fit vervangt hem als *Een fit automatisch toepassen* aan staat. *Nu leren* fit meteen.",
  "Fitting": "Fitten",

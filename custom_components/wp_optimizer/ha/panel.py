@@ -354,7 +354,7 @@ def first_days_notice(coord, now: float | None = None) -> dict | None:
            "Mode is on: watch the room and the Steering log closely these first days.")
     return {"id": "first_days", "level": "info", "icon": "mdi:school-outline",
             "text": "**Learning your house.** HeishaOpt is new here: " + fit + ". It fits the House model on your own "
-                    "history once a day, when the next day's prices come in (early afternoon); *Learn now* and *Use the "
+                    "history every night; *Learn now* and *Use the "
                     "learned values* (Settings → Learned values) do it at once. " + tip +
                     " [First days, going live and going back](" + FIRST_DAYS + ")"}
 

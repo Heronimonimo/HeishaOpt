@@ -28,7 +28,6 @@ _LOGGER = logging.getLogger(__name__)
 KINDS = ("dynamic", "fixed", "two_rate")
 DYNAMIC = "dynamic"
 SLOT_S = 900                          # the generated price list's slot (the plan's step; every UTC offset is a multiple)
-PUBLISH_HOUR = CFG["tariff"]["publish_hour"]   # local hour: a fixed tariff's "next day" counts as published (fit due)
 # the settings of the tariff, all `place: "setup"` in settings.yaml (stable keys: the setup flow writes them)
 KEYS = ("tariff", "tariff_price", "tariff_offpeak_price", "tariff_offpeak_start", "tariff_offpeak_end",
         "tariff_offpeak2_start", "tariff_offpeak2_end", "tariff_offpeak_weekend", "tariff_offpeak_holidays")
@@ -107,15 +106,6 @@ def prices(s: dict, tz, start: float, end: float, holiday=None) -> list[tuple[fl
         out.append((float(t), float(t + SLOT_S), raw_price_at(t, s, tz, holiday)))
         t += SLOT_S
     return out
-
-
-def published_end(now: datetime, tz) -> float:
-    """For the fit trigger (planning._new_prices): the end of the prices a day-ahead market would have published by
-    now: tomorrow's end from PUBLISH_HOUR local, else today's end. A fixed tariff's list itself moves on every plan,
-    which would make a fit due every few hours; this moves once a day, so the fit runs once a day as with dynamic."""
-    local = now.astimezone(tz)
-    d = local.date() + timedelta(days=2 if local.hour >= PUBLISH_HOUR else 1)
-    return datetime.combine(d, time(0), tz).timestamp()
 
 
 # ---------------------------------------------------------------- public holidays (two_rate, tariff_offpeak_holidays)

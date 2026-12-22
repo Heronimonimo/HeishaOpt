@@ -217,7 +217,7 @@ def welcome_text(level: str, panel: bool = True) -> str:
     return ("HeishaOpt is set up and runs in **shadow** mode: it plans and shows what it would do, and **sends nothing "
             "to the heat pump**.\n\n"
             f"- {where} {plan}\n"
-            "- The House model is fitted on your own history once a day, when the next day's prices come in; until "
+            "- The House model is fitted on your own history every night; until "
             "the first fit is applied the plan uses default house values, so the first plans are rough.\n"
             "- Leave it in shadow for a few days and check the plans before you switch the Mode to **on**; right after "
             "that, install HeishaOpt's HeishaMon fallback rules (panel → Settings → Advanced → HeishaMon).\n\n"

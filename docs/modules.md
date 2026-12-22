@@ -11,7 +11,7 @@ What Home Assistant loads by fixed name (setup, config flow, repairs, the entity
 - `config.py`: The tunable values and the setting definitions, from settings.yaml (next to this file).
 - `config_flow.py`: Setup, Reconfigure and Configure (step 8, docs/settings-placement.md).
 - `const.py`: Constants and the single list of all settings (one entity each).
-- `coordinator.py`: Holds settings and every part, runs the Local fit (about daily, when new prices arrive) and the replan, notifies entities.
+- `coordinator.py`: Holds settings and every part, runs the Local fit (nightly) and the replan, notifies entities.
 - `diagnostics.py`: Download diagnostics (Settings → Devices & services → HeishaOpt → ⋮ → Download diagnostics), for a bug report (.github/ISSUE_TEMPLATE/bug_report.yml): the version, the Model and its support, the mode, the health, the last plan and fit messages, the sources in use and the settings.
 - `number.py`: The numeric settings of daily use (const.ENTITY_KEYS), restored after a restart.
 - `part.py`: The base of the coordinator's parts (coord.planner, coord.live, coord.local_fit, ...): each part owns its state and methods and reaches the coordinator (coord), Home Assistant (hass), the config entry (entry) and the settings dict (settings, the coordinator's own object) through the attributes set here.
@@ -93,7 +93,7 @@ Reading and steering the heat pump through HeishaMon: the live tick, the steerin
 The recorder's history, its corrections and what is learned from it: the fit run, the weather history, the saving.
 
 - `history/climate.py`: How often each daily mean outdoor temperature occurs at the home location, over the last `climate_years` full winters (July to June) of Open-Meteo's historical weather (ERA5 reanalysis, free, no key): days per year per °C, and each winter's coldest daily mean (the chance that a winter gets that cold).
-- `history/fit_run.py`: The Local fit (about daily, when new prices arrive) and applying it: the fitted parameters and the start-up ramp the optimiser uses; the Model (the manifest, models/unit_map.py) and its frequency limits.
+- `history/fit_run.py`: The Local fit (nightly) and applying it: the fitted parameters and the start-up ramp the optimiser uses; the Model (the manifest, models/unit_map.py) and its frequency limits.
 - `history/heat_meter.py`: An optional heat meter (a MID meter on the heating water; setup: *I have a heat meter*): its water flow, outlet (flow) and inlet (return) temperature, and its heat power if it gives one, replace HeishaMon's corrected readings as the measured truth (no flow-zero or water-offset correction on them).
 - `history/liquid.py`: The heating liquid: water or glycol (HeishaMon TOP107 Liquid_Type, or the *Heating liquid* setting), and its factor on the heat from flow × ΔT (models/physics.cw).
 - `history/measured_history.py`: The measured history and its corrections: one place where every reading of the water side is made right before a model sees it, live or from the recorder.

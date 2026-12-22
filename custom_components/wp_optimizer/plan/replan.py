@@ -31,7 +31,6 @@ from ..part import Part
 # the parts of the coordinator log under its name, as before the split into modules
 _LOGGER = logging.getLogger(__name__.rsplit(".", 2)[0] + ".coordinator")
 _TIME = CFG["timing"]
-NEW_PRICES_S = CFG["fit"]["new_prices_h"] * 3600  # a fit is due when the price list reaches this much further than before
 ROOM_SETTLE_S = _TIME["room_settle_s"]      # first plan after start-up waits this long (room averages settle)
 TICK_MIN = _TIME["tick_min"]                # tick every 5 min, 30 s before the mark (xx:04:30, xx:09:30, ...)
 REPLAN_CATCHUP_S = _TIME["replan_catchup_s"]  # replan anyway when the last plan is older than the interval + this
@@ -71,9 +70,6 @@ class Planner(Part):
             finally:
                 self.coord.activity.end("plan", getattr(self.coord, "plan_message", None))
             self.coord.live.update_target()
-        if self._fit_due:                              # new prices: fit (and apply, if switched on), then replan
-            self._fit_due = False
-            await self.coord.local_fit.async_fit(apply=None)
 
     async def _replan(self) -> None:
         src, hass = self.coord.sources, self.hass
@@ -105,7 +101,6 @@ class Planner(Part):
             prices = tariff.prices(self.settings, tz, now.timestamp() - 3600,
                                    now.timestamp() + float(self.settings["horizon_h"]) * 3600 + 3600,
                                    await self.tariff_holiday())
-            self._new_prices([(0.0, tariff.published_end(now, tz), 0.0)])   # the fit: once a day, as with day-ahead
             self._price_note = ", fixed tariff" if tariff.kind(self.settings) == "fixed" else ", tariff with two rates"
         else:
             pst = hass.states.get(src[SRC_PRICE]) if src.get(SRC_PRICE) else None
@@ -114,7 +109,6 @@ class Planner(Part):
                 self.coord.plan_message = (f"no price list found in the attributes of {src[SRC_PRICE]}" if src.get(SRC_PRICE)
                                      else "no price sensor (dynamic tariff): set one, or a fixed or two-rate tariff")
                 return
-            self._new_prices(prices)
         if self.settings.get("price_forecast") and tariff.is_dynamic(self.settings) and CUR.code(self.hass) == "EUR":   # NL spot prices in €
             pfc = await self.coord.forecast._price_forecast()
             if pfc:
@@ -281,15 +275,6 @@ class Planner(Part):
         if cached is None or cached[0] != country:
             self._holiday = (country, await self.hass.async_add_executor_job(tariff.holiday_checker, country))
         return self._holiday[1]
-
-    def _new_prices(self, prices: list) -> None:
-        """Learning: a fit is due when the price list reaches 3 h or more further than before
-        (the next day's prices published). The first list seen after a restart only sets the mark."""
-        end = max((e if e is not None else s) for s, e, _ in prices)
-        if self._price_end is not None and end > self._price_end + NEW_PRICES_S:
-            self._fit_due = True
-            _LOGGER.info("New prices up to %s: fit due", dt_util.utc_from_timestamp(end))
-        self._price_end = end if self._price_end is None else max(self._price_end, end)
 
     @callback
     def _on_quarter(self, _now=None) -> None:

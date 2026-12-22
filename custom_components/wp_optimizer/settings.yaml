@@ -35,10 +35,11 @@ rounding:
 fit:
   fetch_days: 400                # d of hourly statistics fetched for the fit (it uses the last fit_days heating days of them)
   water_loop_days: 7             # d of the recorder's 5-minute statistics for the Water loop model and the off-drop fit
-  fallback_h: 36                 # h: learn anyway when no new prices arrived for this long
+  nightly_at: [3, 35, 0]         # the daily fit, local hour:minute:second: Home Assistant is quiet, yesterday is complete, the
+                                 # hour exists on both clock changes, and it is clear of the Recorder's purge (04:12)
+  fallback_h: 36                 # h: fit anyway when the last one is this old (the night's was missed)
   reuse_h: 24                    # h: a start or reload keeps the stored fit when it is younger than this and made on the
                                  # same sources, settings, Model and version (a full fit takes minutes on small hardware, #80)
-  new_prices_h: 3                # h: a fit is due when the price list reaches this much further than before (next day's prices)
   net_ratio_min_hours: 24        # heat source "auto": the net heat (flow × ΔT) where recorded, before that HeishaMon's
                                  # heat × net / HeishaMon over the hours with both, once there are this many (else × 1)
   net_ratio_range: [0.8, 1.25]   # ... that ratio clamped to this (measured here 1.03-1.06: HeishaMon's heat reads low)
@@ -155,11 +156,6 @@ plan:
   hold_first_after_s: 60         # s: a plan made this long after its first step began keeps the heat pump on or off in it
   early_after_s: 45              # s: a scheduled replan that took longer than this starts a tick (5 min) earlier next time
   qmin_fallback_t_out: 5.0       # °C: outdoor temperature for the minimum heat output when there is no plan step
-
-# ---------------------------------------------------------------- tariff (plan/tariff.py)
-tariff:
-  publish_hour: 13               # local hour: with a fixed or two-rate tariff the next day counts as "published" from
-                                 # then, so the daily fit runs once a day as with day-ahead prices (~13:00 in Europe)
 
 # ---------------------------------------------------------------- schedule (coordinator.py)
 timing:

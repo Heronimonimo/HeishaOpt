@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" role="img" aria-labelledby="learn-plan-steer-t learn-plan-steer-d">
 <title id="learn-plan-steer-t">Learn, plan, steer</title>
-<desc id="learn-plan-steer-d">Once a day HeishaOpt learns the house and the water loop from Home Assistant's history. Every 15 minutes it plans the heat for the next 48 hours from the prices, the weather forecast, the unit map and your comfort band. In mode on it steers the heat pump through the water target. What the heat pump and the house then do is measured and goes back into the next plan and the next fit.</desc>
+<desc id="learn-plan-steer-d">Every night HeishaOpt learns the house and the water loop from Home Assistant's history. Every 15 minutes it plans the heat for the next 48 hours from the prices, the weather forecast, the unit map and your comfort band. In mode on it steers the heat pump through the water target. What the heat pump and the house then do is measured and goes back into the next plan and the next fit.</desc>
 <rect class="bg" width="760" height="300" rx="10"/>
 <text class="s" x="380.0" y="30.0" text-anchor="middle">prices · weather forecast · unit map · comfort band</text>
 <g><path class="ln" d="M380.0,38.0 L380.0,72.0" stroke-width="1.6" fill="none"/>
@@ -8,10 +8,9 @@
 </g>
 <rect class="box" x="20" y="72" width="220" height="108" rx="8"/>
 <text class="l" x="130.0" y="96.0" text-anchor="middle">1  Learn</text>
-<text class="s" x="130.0" y="113.0" text-anchor="middle">once a day, when tomorrow's</text>
-<text class="s" x="130.0" y="128.0" text-anchor="middle">prices come in</text>
-<text class="s" x="130.0" y="143.0" text-anchor="middle">the house and the water loop</text>
-<text class="s" x="130.0" y="158.0" text-anchor="middle">from your own history</text>
+<text class="s" x="130.0" y="113.0" text-anchor="middle">every night</text>
+<text class="s" x="130.0" y="128.0" text-anchor="middle">the house and the water loop</text>
+<text class="s" x="130.0" y="143.0" text-anchor="middle">from your own history</text>
 <rect class="box" x="270" y="72" width="220" height="108" rx="8"/>
 <text class="l" x="380.0" y="96.0" text-anchor="middle">2  Plan</text>
 <text class="s" x="380.0" y="113.0" text-anchor="middle">every 15 minutes, 48 h ahead</text>

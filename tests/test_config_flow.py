@@ -366,7 +366,7 @@ run(f.async_step_main({"room": "sensor.living_room_temperature", "hp_model": "au
 r = run(f.async_step_tariff_fixed({"tariff_price": 0.3, "price_incl": True}))
 assert r["type"] == "create_entry" and len(PN.CREATED) == 1, PN.CREATED
 title, msg, nid = PN.CREATED[0]
-assert "shadow" in title and "sends nothing" in msg and "sidebar" in msg and "first plan" in msg and "once a day" in msg
+assert "shadow" in title and "sends nothing" in msg and "sidebar" in msg and "first plan" in msg and "every night" in msg
 assert "https://heronimonimo.github.io/HeishaOpt/first-days/" in msg and nid == "wp_optimizer_welcome"
 assert "no plan" in CF.welcome_text("unsupported")
 # the Sources step's "Found" is what is used: the chosen sources and HeishaMon device, not discovery alone
