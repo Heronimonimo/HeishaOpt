@@ -6,6 +6,11 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Changed
+
+- **Energy flows: heat, electricity and air with two decimals** (asked by ErikVers on Tweakers); one decimal looked like Panasonic's own estimate in steps of 200 W. The *Flow* box no longer covers the heat.
+- **The heating curve graph scales by itself** (asked by TheAlBundy on Tweakers): the water axis follows the curves and points instead of always reaching 40 °C, so a low curve for underfloor heating is easier to read.
+
 ## [2026.12.0b37] - 2026-12-22
 
 Three fixes. The important one: with zone 1 on a room thermostat, HeishaOpt no longer sends its water target, which the heat pump would have read as the wanted room temperature. If yours is set that way, update before you switch the Mode to `on`. The first start after this update does one full fit.

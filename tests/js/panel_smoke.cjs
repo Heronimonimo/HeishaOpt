@@ -165,6 +165,8 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
     const c3 = p.$pages.now.querySelector('.ef-card'), g = c3.querySelector('.ef-a.ef-k-bh');
     check(g && g.style.display !== 'none' && /Backup heater ~\d/.test([...c3.querySelectorAll('text, tspan')].map((t) => t.textContent).join(' ')), 'energy flows: the backup heater arrow while it is on');
     p.hass = h0; ef.update(); await sleep(50); }
+  // the heat pump's own heat and electricity with two decimals (one looked like Panasonic's estimate in 200 W steps)
+  check(/Heat \d\.\d\d kW/.test(efText()) && /Electricity \d\.\d\d kW/.test(efText()), 'energy flows: heat and electricity with two decimals');
   // a kWh meter as the electricity sensor (#92): the power HeishaOpt works out from it, in the diagram and the chip
   { const eO = p.S('elec_power'), cO = p.E('cop_now'), h0 = p.hass, s0 = h0.states;
     const withKw = (kw) => Object.assign({}, h0, { states: Object.assign({}, s0, {
