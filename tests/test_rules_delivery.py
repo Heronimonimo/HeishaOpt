@@ -137,6 +137,25 @@ assert pr(co, "install")[1] == RD.MODE_ON and pr(co, "check")[1] == RD.MODE_ON a
 assert "not running" in pr(None, "view")[1]
 print("panel ok")
 
+# ---- every text above is one the panel can translate (heishaopt-panel.js MSG_FIXED / MSG_PAT): a changed text here
+# would show in English again
+import re  # noqa: E402
+js = open(os.path.join(HERE, "..", "custom_components", "wp_optimizer", "frontend", "heishaopt-panel.js"), encoding="utf-8").read()
+fixed = {x.replace("\\'", "'") for x in re.findall(r"'((?:[^'\\\n]|\\.)*)'", js.split("const MSG_FIXED = [")[1].split("];")[0])}
+pats = [re.compile(x) for x in re.findall(r"^    \[/(.*)/, '", js.split("const MSG_PAT = [")[1].split("\n  ];")[0], re.M)]
+known = lambda s: s in fixed or any(p.match(s) for p in pats)
+shown = [RD.MODE_ON, pr(None, "view")[1], pr(Coord(FakeHM(MINE)), "install")[1]]
+shown += [RD.what_text(RD.analyse(x, want), want) for x in ("", old.text, MINE)]
+for state in ("1", "0", None):
+    for back in ("the same as sent", "different from what was sent"):
+        shown += [x[2:] for x in RD.result_text({"readback": back, "rules_state": state, "backup": "/config/b.txt", "why": "x"}).split("\n")]
+src = open(RD.__file__, encoding="utf-8").read()
+shown += ["".join(re.findall(r'"([^"]*)"', x)) for x in re.findall(r'out\["why"\] = (\((?:.|\n)*?"\)|"[^"]*")', src)]
+shown += ["".join(re.findall(r'"([^"]*)"', x)) for x in re.findall(r'return None, (\((?:.|\n)*?"\)|"[^"]*")', src)]
+missing = [x for x in shown if not known(x)]
+assert not missing and len(shown) > 20, missing
+print("panel texts translatable")
+
 # ---- the read-only check (after a start, daily): repairs for out of date and conflicts; nothing is written
 IR = types.SimpleNamespace(issues={}, IssueSeverity=types.SimpleNamespace(WARNING="warning", ERROR="error"))
 IR.async_create_issue = lambda h, d, i, **k: IR.issues.__setitem__(i, k)

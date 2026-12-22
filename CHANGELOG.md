@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Fixed
+
+- **Installing HeishaOpt's rules on HeishaMon, in your language:** the confirmation and the result were always in English; they are now in Dutch, German and French too, and say to press *Install* when HeishaMon has no rules yet.
+
 ## [2026.12.0b34] - 2026-12-22
 
 Much less load on Home Assistant while HeishaOpt learns your house, which should end the freezes on small hardware, and learning now happens at night. The first start after this update still does one full fit.

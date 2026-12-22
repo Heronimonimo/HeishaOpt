@@ -51,7 +51,20 @@
     'no outdoor temperature: set the home location in Home Assistant and the heat pump\'s outdoor sensor unavailable',
     'no weather forecast (current values held)', 'fixed tariff', 'tariff with two rates', 'price forecast unavailable',
     'off: no Model, no plan', 'selected by hand', 'auto: no model sensor configured', 'this heat pump (model unknown)',
-    'no unit map loaded'];
+    'no unit map loaded',
+    // HeishaOpt's rules on HeishaMon (heatpump/rules_delivery.py)
+    'Install the rules only with HeishaOpt in mode on (the fallback in them steers the heat pump when no new water target comes).',
+    'HeishaOpt is not running; try again once it runs.',
+    'HeishaMon\'s address is not known; it is set during setup: Settings → Devices & services → HeishaOpt → Reconfigure (More settings → HeishaMon address).',
+    'HeishaMon did not answer.',
+    'HeishaMon holds other rules: confirm backing them up and overwriting them.',
+    'Read back: the same as sent',
+    'Read back: different from what was sent',
+    'Rules running (rules/state): yes',
+    'Rules running (rules/state): no',
+    'Rules running (rules/state): not seen (no MQTT in Home Assistant?)',
+    'HeishaMon kept other rules (it falls back to its old rules when new ones do not parse; see its log)',
+    'HeishaMon reports no rules running (rules/state 0)'];
   const MSG_PAT = [
     [/^plan stale or missing: ([\s\S]*)$/, 'plan stale or missing: @1'],
     [/^restored plan from (\d\d:\d\d) in use; ([\s\S]*)$/, 'restored plan from @1 in use; @2'],
@@ -73,6 +86,14 @@
     [/^no unit map for (.+)$/, 'no unit map for @1'],
     [/^error: ([\s\S]*)$/, 'error: @1'],
     [/^fit: ([\s\S]*)$/, 'fit: @1'],
+    // HeishaOpt's rules on HeishaMon (heatpump/rules_delivery.py)
+    [/^HeishaMon has no rules yet; HeishaOpt sends its rules \((\S+)\) and reads them back\.$/, 'HeishaMon has no rules yet; HeishaOpt sends its rules (@1) and reads them back.'],
+    [/^HeishaMon holds HeishaOpt.s rules (.+); they are replaced by (\S+) and read back\.$/, 'HeishaMon holds HeishaOpt\'s rules @1; they are replaced by @2 and read back.'],
+    [/^HeishaMon.s rules hold blocks that are not HeishaOpt.s \((.+?)\)\. Installing backs them up into a file (\S+) in your Home Assistant configuration folder and overwrites them; rules are not merged\.$/, 'HeishaMon\'s rules hold blocks that are not HeishaOpt\'s (@1). Installing backs them up into a file @2 in your Home Assistant configuration folder and overwrites them; rules are not merged.'],
+    [/^No rules for this heat pump: ([\s\S]*)$/, 'No rules for this heat pump: @1'],
+    [/^The rules were not installed: (.+)$/, 'The rules were not installed: @1'],
+    [/^The rules that were there: backed up to (.+)$/, 'The rules that were there: backed up to @1'],
+    [/^Problem: ([\s\S]*)$/, 'Problem: @1'],
   ];
   const msgT = (m) => {
     if (typeof m !== 'string' || !m) return m;
@@ -88,6 +109,8 @@
     }
     return T(m);
   };
+  // the same for a list: each line on its own
+  const msgLinesT = (m) => String(m || '').split('\n').map((x) => x.startsWith('- ') ? '- ' + msgT(x.slice(2)) : msgT(x)).join('\n');
   // sensor.wpo_health's state: ok / degraded / no plan
   const HEALTH_TXT = { ok: 'OK', degraded: 'Reduced', 'no plan': 'No plan' };
   const healthT = (v) => T(HEALTH_TXT[v] || v);
@@ -1557,7 +1580,7 @@
       const say = (t) => { out.innerHTML = md(t); };
       const call = async (action, extra) => {
         try { return await self._hass.callWS(Object.assign({ type: 'wp_optimizer/heishamon', action }, extra || {})); }
-        catch (e) { say('⛔ ' + (e && e.message || e)); return null; }
+        catch (e) { say('⛔ ' + msgT(String(e && e.message || e))); return null; }
       };
       const btn = (label, fn) => h('button', { class: 'chipbtn', onclick: fn }, label);
       const reset = () => btns.replaceChildren(btn('Check HeishaMon’s settings', setupCheck), btn('Install HeishaOpt’s rules on HeishaMon…', rulesCheck));
@@ -1570,10 +1593,10 @@
       };
       const rulesCheck = async () => {
         say('Reading HeishaMon’s rules…'); const r = await call('rules_check'); reset(); if (!r) return;
-        say(r.what);
+        say(msgT(r.what));
         btns.replaceChildren(btn(r.kind === 'other' ? T('Back up and overwrite') : T('Install ') + r.marker, async () => {
           say('Installing…'); const x = await call('rules_install', { overwrite: r.kind === 'other' }); reset();
-          if (x) say((x.ok ? T('✅ Installed.') : T('⚠️ Not installed as sent.')) + '\n' + x.result); }),
+          if (x) say((x.ok ? T('✅ Installed.') : T('⚠️ Not installed as sent.')) + '\n' + msgLinesT(x.result)); }),
         btn('Cancel', () => { say('Nothing was changed on HeishaMon.'); reset(); }));
       };
       reset();
