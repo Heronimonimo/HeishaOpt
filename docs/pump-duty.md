@@ -71,7 +71,8 @@ pump curve was measured with the compressor off; the pipes and water are the sam
    duty). In *DeltaT* the panel offers **Switch the pump to maximum duty mode** (Settings → Advanced → Pump): one
    press, after a confirmation, sends SET42 once and writes it to the write log. The pump then always runs at the
    max pump duty, also when HeishaOpt is off or paused; set it back on the heat pump or with HeishaMon's
-   *SetPumpFlowrateMode*.
+   *SetPumpFlowrateMode*. The H series has no such mode: the heat pump sets the pump speed itself and the max pump
+   duty is probably only an upper limit (#103), so the calibration may stop without a result.
 2. **Press *Calibrate the pump*** (the panel's Settings → Advanced → Pump; mode `on`; the panel asks first). It
    starts at once: the steering holds the compressor off, whatever the plan, and the calibration begins as soon as
    it has stopped (at most 4 minutes; else it is not started, for example during a defrost or hot water). It then

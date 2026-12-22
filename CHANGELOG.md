@@ -18,6 +18,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 - **Energy flows:** *Wind* and *Walls* stand next to the house, one below the other, instead of across its roof and wall (on a phone they stay inside).
 - **Energy flows:** the heat exchanger's name and temperature stand above it instead of across its edge, and the evaporator has its name too.
 - **Settings → Advanced → Pump:** *Calibrate the pump* shows when the last calibration was.
+- **Pump on the H series** (#103, reported by Dylantje): *Calibrate the pump* and *Steer the pump duty* now explain that these heat pumps set the pump speed themselves, so the max pump duty is probably only an upper limit. A calibration that stops for this reason says so. The steering itself is not changed.
 - **Frequency logs:** a split J 7 kW owner's frequency report (#102, WH-UD07JE5) as round FR2 of the JS log: 1167 hours with frost down to −12 °C. The minimum is 19.5 Hz from −3 °C up, 24.5 Hz at −4 to −6 °C and 33.5 Hz at −9 and −10 °C. Readings only: the limits are not changed.
 - **Frequency logs:** a split J 9 kW owner's frequency report (#104, WH-UD09JE5) as round FR3 of the JS log: the highest frequency was 73.5 Hz at −9 to −4 °C, about 70 Hz up to +4 °C and 63.5 Hz above that, with two short readings of 97 to 98.5 Hz at −11 and −12 °C. Readings only: the limits are not changed.
 
