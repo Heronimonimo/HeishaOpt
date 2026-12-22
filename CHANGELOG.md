@@ -10,6 +10,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 - **Energy flows: heat, electricity and air with two decimals** (asked by ErikVers on Tweakers); one decimal looked like Panasonic's own estimate in steps of 200 W. The *Flow* box no longer covers the heat.
 - **The heating curve graph scales by itself** (asked by TheAlBundy on Tweakers): the water axis follows the curves and points instead of always reaching 40 °C, so a low curve for underfloor heating is easier to read.
+- **Frequency logs:** a second K 5 kW owner's frequency report (#98, WH-UDZ05KE5) as round FR8 of the K log: 182 hours with frost down to −12 °C. The minimum of 19.5 Hz is confirmed from −3 °C up; from −7 to −4 °C the unit stayed at 24.5 Hz or higher. Readings only: the limits are not changed.
 
 ## [2026.12.0b37] - 2026-12-22
 
