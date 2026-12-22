@@ -1151,7 +1151,6 @@
  "Why this plan": "Pourquoi ce plan",
  "on average.": "en moyenne.",
  "°C outside.": "°C à l'extérieur.",
- "°C) at": "°C) à",
  "): the house stores heat now.": "): la maison stocke de la chaleur maintenant.",
  "**The {src} takes over:**": "**{src} prend le relais :**",
  ", off there": ", alors à l'arrêt",
@@ -1162,7 +1161,6 @@
  "Cheaper than the heat pump at": "Moins cher que la pompe à chaleur à",
  "Dearer hours follow (": "Des heures plus chères suivent (",
  "For": "Pendant",
- "Holding the room near its comfort target (": "Maintient la pièce près de sa consigne de confort (",
  "Hot water run:": "Chauffe de l'eau chaude :",
  "House as heat store": "La maison comme réserve de chaleur",
  "Next": "Ensuite",
@@ -1177,7 +1175,6 @@
  "kW on average": "kW en moyenne",
  "kW there against": "kW, contre",
  "kWh at": "kWh à",
- "°C above its lower limit.": "°C au-dessus de sa limite basse.",
  "**Not steering the water temperature:** zone 1 follows the heat pump's own heating curve. In that mode the water temperature is a shift of the curve, so HeishaOpt does not send it. Set zone 1 to **direct** mode in the heat pump's own settings; HeishaOpt starts steering by itself within a minute.": "**Ne pilote pas la température de l'eau :** la zone 1 suit la courbe de chauffe propre de la pompe à chaleur. Dans ce mode, la température de l'eau est un décalage de la courbe, HeishaOpt ne l'envoie donc pas. Réglez la zone 1 en mode **direct** dans les paramètres de la pompe à chaleur ; HeishaOpt commence à piloter de lui-même en moins d'une minute.",
  "@n min ago": "il y a @n min",
  "@n h ago": "il y a @n h",
@@ -1256,5 +1253,9 @@
  "No rules for this heat pump: @1": "Pas de règles pour cette pompe à chaleur : @1",
  "The rules were not installed: @1": "Les règles n'ont pas été installées : @1",
  "The rules that were there: backed up to @1": "Les règles précédentes : sauvegardées dans @1",
- "Problem: @1": "Problème : @1"
+ "Problem: @1": "Problème : @1",
+ "The room is below its free band (from @1 °C): warming it up.": "La pièce est sous sa plage libre (à partir de @1 °C) : elle est réchauffée.",
+ "Keeping the room in its free band (from @1 °C) at @2 °C outside.": "Maintient la pièce dans sa plage libre (à partir de @1 °C) avec @2 °C dehors.",
+ "°C below its free band.": "°C sous sa plage libre.",
+ "°C above the bottom of its free band.": "°C au-dessus du bas de sa plage libre."
 }
