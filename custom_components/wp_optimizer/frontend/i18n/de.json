@@ -1264,5 +1264,13 @@
  "no {src} heat is planned for this interval": "{src}: für dieses Intervall ist keine Wärme geplant",
  "**Planned per day:** heat pump": "**Geplant pro Tag:** Wärmepumpe",
  "The panel's language in this browser. *As Home Assistant* follows your profile's language (Dutch, German, French, Polish and Danish are translated, other languages show English). Messages from the integration itself stay in English.": "Die Sprache des Panels in diesem Browser. *Wie Home Assistant* folgt der Sprache deines Profils (Niederländisch, Deutsch, Französisch, Polnisch und Dänisch sind übersetzt, andere Sprachen zeigen Englisch). Meldungen der Integration selbst bleiben auf Englisch.",
- "Dansk": "Dansk"
+ "Dansk": "Dansk",
+ "last calibrated": "zuletzt kalibriert",
+ "not calibrated yet": "noch nicht kalibriert",
+ "no estimate yet (needs circulation with the compressor off and the exchanger sensor)": "noch keine Schätzung (dafür muss das Wasser bei ausgeschaltetem Kompressor zirkulieren, und der Sensor am Wärmetauscher ist nötig)",
+ "too little circulation with the compressor off (@1 periods of 5 min, @2 needed)": "zu wenig Zirkulation bei ausgeschaltetem Kompressor (@1 Abschnitte von 5 min, @2 nötig)",
+ "estimate @1 K not used: with it the outlet would still be @2 K above what the condenser can give (check the high-pressure and exchanger sensors)": "Schätzung @1 K nicht verwendet: damit läge der Vorlauf noch @2 K über dem, was der Verflüssiger geben kann (prüfe die Sensoren für Hochdruck und Wärmetauscher)",
+ "@1; a change on @2 day(s)": "@1; eine Änderung an @2 Tag(en)",
+ "water readings @1 K against the exchanger sensor (@2 periods of circulation over @3 days)": "Wassermessungen @1 K gegenüber dem Sensor am Wärmetauscher (@2 Zirkulationsabschnitte in @3 Tagen)",
+ "inlet and outlet read @1 K against the exchanger sensor: in the heat pump's maintenance menu (Back + Confirm + Right, 5 s → Sensor setup) lower both the inlet's and the outlet's offset by @2 K (the same amount, so ΔT and the heat stay right); it changes the heat pump's own control, so afterwards press Fit now and Apply": "Rücklauf und Vorlauf messen @1 K gegenüber dem Sensor am Wärmetauscher: verringere im Wartungsmenü der Wärmepumpe (Zurück + Bestätigen + Rechts, 5 s → Sensor setup) den Offset von Rücklauf und Vorlauf um jeweils @2 K (gleich viel, damit ΔT und die Wärme stimmen); das ändert die eigene Regelung der Wärmepumpe, führe danach den Fit neu aus und wende ihn an"
 }

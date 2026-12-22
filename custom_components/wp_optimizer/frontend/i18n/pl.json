@@ -1264,5 +1264,13 @@
  "no {src} heat is planned for this interval": "{src} nie ma według planu grzać w tym przedziale",
  "**Planned per day:** heat pump": "**Plan na dobę:** pompa ciepła",
  "The panel's language in this browser. *As Home Assistant* follows your profile's language (Dutch, German, French, Polish and Danish are translated, other languages show English). Messages from the integration itself stay in English.": "Język panelu w tej przeglądarce. *Jak w Home Assistant* oznacza język Twojego profilu (przetłumaczono na niderlandzki, niemiecki, francuski, polski i duński, w pozostałych językach panel jest po angielsku). Komunikaty samej integracji pozostają po angielsku.",
- "Dansk": "Dansk"
+ "Dansk": "Dansk",
+ "last calibrated": "ostatnia kalibracja",
+ "not calibrated yet": "jeszcze nie skalibrowana",
+ "no estimate yet (needs circulation with the compressor off and the exchanger sensor)": "brak oszacowania (potrzebny jest obieg wody przy wyłączonej sprężarce i czujnik wymiennika)",
+ "too little circulation with the compressor off (@1 periods of 5 min, @2 needed)": "za mało obiegu przy wyłączonej sprężarce (@1 okresów po 5 min, potrzeba @2)",
+ "estimate @1 K not used: with it the outlet would still be @2 K above what the condenser can give (check the high-pressure and exchanger sensors)": "oszacowanie @1 K nieużyte: z nim zasilanie byłoby nadal @2 K powyżej tego, co może dać skraplacz (sprawdź czujniki wysokiego ciśnienia i wymiennika)",
+ "@1; a change on @2 day(s)": "@1; zmiana w @2 dniu/dniach",
+ "water readings @1 K against the exchanger sensor (@2 periods of circulation over @3 days)": "odczyty wody @1 K względem czujnika wymiennika (@2 okresów obiegu w ciągu @3 dni)",
+ "inlet and outlet read @1 K against the exchanger sensor: in the heat pump's maintenance menu (Back + Confirm + Right, 5 s → Sensor setup) lower both the inlet's and the outlet's offset by @2 K (the same amount, so ΔT and the heat stay right); it changes the heat pump's own control, so afterwards press Fit now and Apply": "powrót i zasilanie wskazują @1 K względem czujnika wymiennika: w menu serwisowym pompy ciepła (Wstecz + Potwierdź + W prawo, 5 s → Sensor setup) zmniejsz przesunięcie powrotu i zasilania o @2 K (o tyle samo, aby ΔT i ciepło pozostały poprawne); zmienia to własne sterowanie pompy ciepła, więc potem uruchom dopasowanie i zastosuj je"
 }
