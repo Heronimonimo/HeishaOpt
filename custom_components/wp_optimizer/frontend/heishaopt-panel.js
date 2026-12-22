@@ -1262,15 +1262,21 @@
       return out;
     }
 
+    // the heat pump's electricity now, kW: the sensor itself, or for a kWh meter the rate HeishaOpt works out (#92)
+    elecKw() {
+      const e = this.st(this.S('elec_power')), v = this.sv(this.S('elec_power')), u = ((e || {}).attributes || {}).unit_of_measurement;
+      return v == null ? null : isEnergy(u) ? num(this.attr('cop_now').electricity_kw) : v * convFactor(u, 'kW');
+    }
+
     // ---- status block, banners
     renderStatus() {
       // chips: an MDI icon (HA's <ha-icon>), the value, the full name as tooltip; the colour follows the state
       // (on: accent, warn: amber, bad: red when stale or an error); a click opens the entity
       const p = this, chips = [], n = nowS();
       const mk = (icon, text, eid, cls, title) => h('span', { class: 'chip ' + (cls || ''), title: title || '', onclick: () => p.moreInfo(eid) }, h('ha-icon', { icon }), text);
-      const fz = this.sv(this.S('compressor_freq')), el = this.sv(this.S('elec_power')), elU = ((this.st(this.S('elec_power')) || {}).attributes || {}).unit_of_measurement;
+      const fz = this.sv(this.S('compressor_freq')), el = this.elecKw();
       chips.push(mk('mdi:sine-wave', fz > 0 ? Math.round(fz) + ' Hz' : T('Off'), this.S('compressor_freq'), fz > 0 ? 'on' : '', T('Compressor frequency') + (fz > 0 ? '' : T(': off'))));
-      if (el != null && !isEnergy(elU)) chips.push(mk('mdi:flash', fx(el * convFactor(elU, 'kW'), 2) + ' kW', this.S('elec_power'), '', 'Electricity (heat pump)'));
+      if (el != null) chips.push(mk('mdi:flash', fx(el, 2) + ' kW', this.S('elec_power'), '', 'Electricity (heat pump)'));
       const hRaw = this.resolve('S:heat_power') !== this.E('heat_power') ? this.sv(this.resolve('S:heat_power')) : null;
       chips.push(mk('mdi:fire', fx(this.sv(this.E('heat_power')), 1) + ' kW', this.E('heat_power'), '', T('Heat power (house + hot water, corrected: corrected flow × corrected ΔT)') + (hRaw != null ? T(' · raw HeishaMon ') + fx(hRaw, 1) + ' kW' : '')));
       const cop = this.sv(this.E('cop_now')); chips.push(mk('mdi:gauge', 'COP ' + (cop == null ? '–' : fx(cop, 1)), this.E('cop_now'), '', 'COP now (measured, 15 min: corrected heat ÷ electricity)'));
@@ -2633,8 +2639,7 @@ function freqStatus(s) {
     frames() { const d = this.data(); return (d && Array.isArray(d.frames) ? d.frames : []).filter((f) => isoS(f.ts) != null); }
     // now: the live values (measured, corrected), the house's balance from panel_data (the House model on them)
     live() {
-      const p = this.p, d = this.data() || {}, nw = d.now || {}, eu = ((p.st(p.S('elec_power')) || {}).attributes || {}).unit_of_measurement;
-      const el0 = p.sv(p.S('elec_power')), el = el0 == null || isEnergy(eu) ? null : el0 * convFactor(eu, 'kW');
+      const p = this.p, d = this.data() || {}, nw = d.now || {}, el = p.elecKw();
       const heat = p.sv(p.E('heat_power')), on = heat != null && el != null && heat > 0.05 && el > 0.02, corr = p.waterCorr() != null;
       const valve = p.st(p.S('three_way_valve')), dfr = p.st(p.S('defrost')), plw = p.attr('water_target').power_limit || {};
       const lpE = p.st(p.E('corrected_flow_rate')) ? p.E('corrected_flow_rate') : p.S('pump_flow');
