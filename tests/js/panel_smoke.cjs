@@ -211,7 +211,7 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   check(efc2 && efc2.querySelector('.ef-k-heat') && !efc2.querySelector('.ef-k-trans') && !efc2.querySelector('.ef-k-sun') && !efc2.querySelector('.ef-gauge') && /after the first fit/.test(efc2.textContent), 'energy flows before a fit: no house flows, the line that says so');
   p2.remove();
   // Home Assistant does not answer (busy, a lost connection): a line that says so and why, then the pages by themselves
-  { const h3 = w.makeFakeHass({}), cw = h3.callWS.bind(h3); let down = true;
+  { const h3 = w.makeFakeHass({ hybridSource: 'pellet_stove' }), cw = h3.callWS.bind(h3); let down = true;
     h3.callWS = async (m) => { if (down && m.type === 'wp_optimizer/panel_data') throw { type: 'result', success: false, error: { code: 3, message: 'Connection lost' } }; return cw(m); };
     const p3 = w.document.createElement('heishaopt-panel'); p3.panel = { config: { static: '/wp_optimizer_panel', version: 'test' } };
     w.document.body.append(p3); p3.hass = h3; await sleep(600);
