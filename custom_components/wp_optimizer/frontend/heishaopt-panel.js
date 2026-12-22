@@ -2944,7 +2944,9 @@ function freqStatus(s) {
       box(...O(192, 164), 'COP', 'cop', (f) => f.cop == null ? '–' : fxD(f.cop, 1), { sub: (f) => f.kind === 'now' && f.cop15 != null ? T('15 min: ') + fxD(f.cop15, 1) : '',
         tip: (f) => ({ v: f.cop == null ? '–' : fxD(f.cop, 2), src: f.kind === 'plan' ? T('Planned heat ÷ planned electricity.') : T('Heat ÷ electricity, measured') + (f.kind === 'now' ? T(' now (the COP now sensor is the 15-minute mean).') : T(', the hourly means.')) }) });
       // a defrost, the one state the drawing does not show by itself: a label at the outdoor coil while it runs
-      { const dt = sv('text', { x: O(116, 74)[0], y: O(0, 74)[1], class: 'ef-lab', 'text-anchor': 'middle', text: L('Defrost') }), dg = sv('g', { class: 'ef-b ef-k-defrost' }, dt);
+      // (above the evaporator's name)
+      lay.labels.append(sv('text', { x: O(116, 74)[0], y: O(0, 74)[1], class: 'ef-sub', 'text-anchor': 'middle', text: L('Evaporator') }));
+      { const dt = sv('text', { x: O(116, 58)[0], y: O(0, 58)[1], class: 'ef-lab', 'text-anchor': 'middle', text: L('Defrost') }), dg = sv('g', { class: 'ef-b ef-k-defrost' }, dt);
         lay.labels.append(tipOn(dg, 'defrost', () => ({ v: L('now'), src: T('HeishaMon: the unit is defrosting the outdoor coil (heat from the water melts the frost).') })));
         ups.push((f) => { dg.style.display = f.defrost ? '' : 'none'; }); }
       const quietTxt = (f) => f.kind === 'now' && f.quiet > 0 ? L('Quiet') + ' ' + f.quiet : '';
@@ -2960,8 +2962,8 @@ function freqStatus(s) {
           src: T('Raw HeishaMon: ') + (hasDis ? T('the compressor\'s discharge temperature') : '') + (hasDis && hasHp ? ' and ' : '') + (hasHp ? T('the high pressure, which rises with the flow temperature: the compressor works harder') : '') + '.' })));
         ups.push((f) => { gg.style.display = f.kind === 'now' && (f.dis != null || f.hp != null) ? '' : 'none';
           gt.textContent = hasDis ? L('Hot gas') + ' ' + fmtUD(f.dis, '°C') : L('High pressure'); gt2.textContent = f.hp != null ? hpTxt(f) : ''; }); }
-      // the water leaving the heat exchanger (before the backup heater): a label on the flow right after the condenser
-      if (p.st(p.S('hex_outlet'))) { const xt = sv('text', { x: O(410, 128)[0], y: O(0, 128)[1], class: 'ef-sub', 'text-anchor': 'middle' }), xt2 = sv('text', { x: O(410, 142)[0], y: O(0, 142)[1], class: 'ef-sub', 'text-anchor': 'middle' }), xg = sv('g', { class: 'ef-b ef-k-hex' }, xt, xt2);
+      // the water leaving the heat exchanger (before the backup heater): a label above the condenser
+      if (p.st(p.S('hex_outlet'))) { const xt = sv('text', { x: O(364, 58)[0], y: O(0, 58)[1], class: 'ef-sub', 'text-anchor': 'middle' }), xt2 = sv('text', { x: O(364, 72)[0], y: O(0, 72)[1], class: 'ef-sub', 'text-anchor': 'middle' }), xg = sv('g', { class: 'ef-b ef-k-hex' }, xt, xt2);
         lay.labels.append(tipOn(xg, 'hex', (f) => ({ v: fmtUD(f.hex, '°C'), src: 'Raw HeishaMon (Main hex outlet): the water leaving the heat exchanger, before the backup heater; the flow temperature is measured after it.' })));
         ups.push((f) => { xg.style.display = f.kind === 'now' && f.hex != null ? '' : 'none'; xt.textContent = L('Exchanger'); xt2.textContent = fmtUD(f.hex, '°C'); }); }
       // the liquid line: the refrigerant from the condenser to the expansion valve
