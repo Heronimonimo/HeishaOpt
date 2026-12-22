@@ -199,7 +199,7 @@ zone1_mode = C.zone1_mode
 assert zone1_mode("Direct") == "direct" and zone1_mode("direct") == "direct" and zone1_mode("1") == "direct"
 assert zone1_mode("Compensation curve") == "curve" and zone1_mode("compensation") == "curve" and zone1_mode("0") == "curve"
 assert zone1_mode(None) is None and zone1_mode("unavailable") is None and zone1_mode("unknown") is None and zone1_mode("x") is None
-# HeishaMon's zone 1 sensor setting (TOP112): a water target, or the wanted room temperature
+# HeishaMon's zone 1 sensor setting (TOP111): a water target, or the wanted room temperature
 zs = C.zone1_sensor
 assert [zs(x) for x in ("Water Temperature", "External Thermostat", "0", "1")] == ["water"] * 4
 assert [zs(x) for x in ("Internal Thermostat", "Thermistor", "2", "3")] == ["room"] * 4

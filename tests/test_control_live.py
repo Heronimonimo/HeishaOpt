@@ -24,7 +24,7 @@ async def main():
     c.live._control(time.time(), step)
     await asyncio.sleep(0)
     assert ("number", "set_value", {"entity_id": "number.z1_request", "value": 20.0}) in hass.services.calls, hass.services.calls
-    # zone 1 on a room thermostat (TOP112): the target would be the wanted room temperature, so it is never sent
+    # zone 1 on a room thermostat (TOP111): the target would be the wanted room temperature, so it is never sent
     writes = lambda: [x for x in hass.services.calls if x[:2] == ("number", "set_value")]
     c._sources["water_target_set"] = "number.hp_z1_heat_request_temp"; hass.states.set("number.hp_z1_heat_request_temp", 21.0)
     sensor = "sensor.hp_z1_sensor_settings"; t = time.time() + 5000; c.steer.target_now = 38.0
