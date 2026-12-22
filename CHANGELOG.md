@@ -6,6 +6,11 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Changed
+
+- **Frequency logs:** an H Series 3 kW split owner's hot-water run (#86, WH-UD03HE5) as round FR2 of the H split log: 41.5 to 53.5 Hz in steps that rise with the water temperature. Readings only: the limits are not changed.
+- **Frequency logs:** a T-CAP H 9 kW owner's start measurement (Tweakers, WH-UX09HE5) as round FR5 of the T-CAP H split log: about 12 minutes at 33–34 Hz at 4 °C, 24 Hz from 5 °C. Readings only: the limits are not changed.
+
 ## [2026.12.0b33] - 2026-12-21
 
 The safety net on HeishaMon sends the right water temperature again. **If you have HeishaOpt's rules on HeishaMon, install them once more after updating** (Settings → Advanced → HeishaMon rules).
