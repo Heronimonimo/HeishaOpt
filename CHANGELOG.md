@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2026.12.0b38] - 2026-12-22
+
+The last beta before the first stable version, 2026.12.0. Only two small display changes since b37. If you notice anything wrong, please report it on GitHub. The first start after this update does one full fit.
+
 ### Changed
 
 - **Energy flows: heat, electricity and air with two decimals** (asked by ErikVers on Tweakers); one decimal looked like Panasonic's own estimate in steps of 200 W. The *Flow* box no longer covers the heat.
