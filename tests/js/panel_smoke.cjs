@@ -191,6 +191,13 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   p.ws.hot_water = null; ef.update(); await sleep(50);           // TOP100 unknown, disabled or missing: no tank either (#39)
   check(!p.$pages.now.querySelector('.ef-card .ef-tank'), 'energy flows: no hot-water tank when DHW installed is not known');
   p.hass = hs0; p.ws.hot_water = true; ef.update(); await sleep(50);
+  // after a restart: the house's values not in yet (no room or plan step): the line that says so, gone once they are
+  { const fl0 = p.ws.energy_flow, why = () => p.$pages.now.querySelector('.ef-card .ef-why').textContent;
+    p.ws.energy_flow = Object.assign({}, fl0, { now: Object.assign({}, fl0.now, { house: null, store: null }) }); ef.update(); await sleep(20);
+    const a = p.flowLoading() && /Waiting for the first values/.test(why());
+    p.ws.energy_flow = null; ef.update(); await sleep(20); const b = p.flowLoading() && /Waiting for the first values/.test(why());
+    p.ws.energy_flow = fl0; ef.update(); await sleep(20);
+    check(a && b && !p.flowLoading() && why() === '', 'energy flows: waiting for the first values after a restart, and the line gone with them'); }
   const dark0 = p.theme.dark;
   tb.click(); await sleep(50);
   const efc1 = p.$pages.now.querySelector('.ef-card');

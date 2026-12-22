@@ -1025,8 +1025,13 @@
       this._startTimers();
     }
     _startTimers() {
-      this._timer = setInterval(async () => { await this.store.tail(); this.refreshCharts(); }, 60000);
+      this._timer = setInterval(async () => { await this.store.tail(); this.refreshCharts();
+        // after a restart the house's values come later than the panel's first fetch: fetch again until they are there
+        if (this.flowLoading() && this.tab === 'now' && !document.hidden) { await this.fetchPanelData(); for (const b of this.blocks) if (b.isConnected !== false) b.update(); }
+      }, 60000);
     }
+    // the Energy flows card without the house's values yet: no data, or fitted but no room or plan step (ha/energy_flow.py)
+    flowLoading() { const d = this.ws.energy_flow; return !d || (!!d.fitted && !(d.now && d.now.house)); }
     async fetchPanelData() {
       try { this.ws = Object.assign({ sources: {}, entities: {}, attributes: {}, notices: [] }, await this._hass.callWS({ type: 'wp_optimizer/panel_data' })); }
       catch (e) { this.ws.error = String(e && e.message || e); }
@@ -2645,7 +2650,7 @@ function freqStatus(s) {
       this.cur = f;
       for (const u of this.ups) { try { u(f); } catch (e) { console.error('HeishaOpt energy flow', e); } }
       this.renderTime(f);
-      this.$legend.textContent = !fitted ? T('The house\'s flows (sun, losses, storage) appear after the first fit of the House model; until then the heat pump side only.')
+      this.$legend.textContent = this.data() && !fitted ? T('The house\'s flows (sun, losses, storage) appear after the first fit of the House model; until then the heat pump side only.')
         : T('Arrow widths on one kW scale for every hour shown. Dashed outline: an estimate from the fitted House model; solid: measured (corrected)') + (f.kind === 'plan' ? T(', here planned.') : '.');
     }
     // the time control: Now, a step back and forward, and the hours as a strip (measured grey, plan blue, as in the graphs)
@@ -3286,8 +3291,12 @@ function freqStatus(s) {
           src: (f) => { const hb2 = f.house || {}; return T('Heat in − heat out (it closes: in = out + stored). ') + (hb2.stored_air_kw != null ? T('Room air and furnishings ') + EF_SIGNED(hb2.stored_air_kw) + T(' (the room\'s change × the fitted heat capacity), the rest ') + EF_SIGNED(hb2.stored_mass_kw) + T(' into the walls and floors') + (f.kind === 'measured' ? T(' (with what the model does not explain)') : '') + '. ' : '') + model(f); } });
       } else {
         arrow([U(104, 258), U(134, 258), U(160, 224)], 'emit', C.heat, (f) => f.house_kw, { pill: U(104, 268), name: 'Emitters', src: (f) => f.kind === 'plan' ? T('Planned heat.') : T('The house heat power (corrected).') });
-        lay.labels.append(sv('text', { x: U(220, 120)[0], y: U(0, 120)[1], class: 'ef-sub', 'text-anchor': 'middle', text: 'Sun, losses and storage: after the first fit' }));
       }
+      // why there are no house flows: no fit yet, or their values are not in yet after a restart
+      const why = sv('text', { x: U(220, 120)[0], y: U(0, 120)[1], class: 'ef-sub ef-why', 'text-anchor': 'middle' });
+      lay.labels.append(why);
+      ups.push((f) => { why.textContent = this.data() && !fitted ? T('Sun, losses and storage: after the first fit')
+        : f.kind === 'now' && p.flowLoading() ? T('Waiting for the first values after the restart…') : ''; });
       // the room: its temperature and the comfort band
       // 14 February (Valentine's day, by the date of the hour shown): the room is a heart
       const hx = R.x + R.w / 2, hy0 = R.y - 15, HW = 186, HH = 108, hp = (fx, fy) => (hx + fx * HW).toFixed(1) + ' ' + (hy0 + fy * HH).toFixed(1);
