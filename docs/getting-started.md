@@ -82,7 +82,8 @@ Steered today: the **J monobloc 5, 7 and 9 kW** (WH-MDC05/07/09J3E5) and the **L
 - **History.** The fits read Home Assistant's statistics of these sensors. A few weeks of heating history give a good
   first fit; with less, the plan starts on default house values and gets better every day ([First days](first-days.md)).
 - **For steering (mode `on`): zone 1 in direct mode.** Set it on the heat pump's remote control (zone 1 water
-  temperature for heating: *direct* instead of *compensation curve*); HeishaOpt does not switch it. Not needed in
+  temperature for heating: *direct* instead of *compensation curve*, and the zone 1 sensor on *water temperature*, not
+  the internal thermostat); HeishaOpt does not switch it. Not needed in
   `shadow`. *Check:* the HeishaMon integration's `sensor.…_heating_mode` reads `direct`.
 - **Recommended:** HeishaMon's *Installer settings* topics on (HeishaOpt checks this and can switch them on), and an
   S0 kWh meter on the heat pump for precise electricity. Once you are in `on`: HeishaOpt's

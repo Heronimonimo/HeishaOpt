@@ -24,6 +24,22 @@ async def main():
     c.live._control(time.time(), step)
     await asyncio.sleep(0)
     assert ("number", "set_value", {"entity_id": "number.z1_request", "value": 20.0}) in hass.services.calls, hass.services.calls
+    # zone 1 on a room thermostat (TOP112): the target would be the wanted room temperature, so it is never sent
+    writes = lambda: [x for x in hass.services.calls if x[:2] == ("number", "set_value")]
+    c._sources["water_target_set"] = "number.hp_z1_heat_request_temp"; hass.states.set("number.hp_z1_heat_request_temp", 21.0)
+    sensor = "sensor.hp_z1_sensor_settings"; t = time.time() + 5000; c.steer.target_now = 38.0
+
+    async def tick(state, at):
+        hass.services.calls.clear(); hass.states.set(sensor, state)
+        c.live.controller = type(c.live.controller)()        # no memory of earlier writes (an echo would pause it)
+        c.live._control(at, step); await asyncio.sleep(0)
+        return writes()
+    assert await tick("unknown", t) == [] and c.live.zone1 == "wait"                      # not read yet after a start
+    assert await tick("Internal Thermostat", t + 60) == [] and c.live.zone1 == "room"
+    assert await tick("unavailable", t + 5000) == [] and c.live.zone1 == "room"           # HeishaMon away: still so
+    assert await tick("Water Temperature", t + 5060) != [] and c.live.zone1 != "room"
+    c.live._z1_sensor = c.live._z1_since = None; c.steer.target_now = 25.0
+    assert await tick("unknown", t + 9000) == [] and await tick("unknown", t + 9700) != []   # never read: 10 min at most
     # item switched off: nothing more for it
     hass.services.calls.clear(); c.settings["control_target"] = False; c.steer.target_now = 40.0
     c.live._control(time.time() + 1000, step)

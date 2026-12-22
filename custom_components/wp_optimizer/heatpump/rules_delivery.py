@@ -268,6 +268,8 @@ class RulesCheck:
 # ------------------------------------------------------------------------------------------------------ the panel
 MODE_ON = ("Install the rules only with HeishaOpt in mode on (the fallback in them steers the heat pump when no new "
            "water target comes).")
+ROOM_THERMOSTAT = ("Zone 1 runs on a room thermostat: the fallback in the rules would write a water temperature as the "
+                   "wanted room temperature. Set zone 1 to water temperature on the heat pump first.")
 
 
 def what_text(a: dict, want: HR.Rules) -> str:
@@ -298,6 +300,8 @@ async def panel_rules(hass, coord, action: str, overwrite: bool = False, sleep=a
                 "mode_on": bool(coord.frequency_report.steering_live())}, None
     if not coord.frequency_report.steering_live():
         return None, MODE_ON
+    if getattr(getattr(coord, "live", None), "zone1", None) == "room":
+        return None, ROOM_THERMOSTAT
     base, _src = coord.defrost_guard.heishamon_host()
     if base is None:
         return None, ("HeishaMon's address is not known; it is set during setup: Settings → Devices & services → "
