@@ -3146,7 +3146,7 @@ function freqStatus(s) {
         tree.append(sv('circle', { cx: x, cy: y + 6, r: 2.6, fill: BULB[k % BULB.length], class: 'ef-bulb', style: 'animation-delay: ' + (k * 0.41 % 1.6).toFixed(2) + 's' })); }
       lay.labels.append(tree);
       // Santa and his reindeer across the sky, only with Animate on
-      const santa = sv('g', { class: 'ef-santa' }), sy = U(0, -34)[1], deer = (x) => sv('g', {},
+      const santa = sv('g', { class: 'ef-santa' }), sy = U(0, nar ? -34 : -12)[1], deer = (x) => sv('g', {},
         sv('ellipse', { cx: x, cy: sy, rx: 9, ry: 4.5, fill: '#8d6e63' }), sv('path', { d: `M${x - 7} ${sy - 2} l-5 -5 M${x - 6} ${sy + 3} l-3 6 M${x + 5} ${sy + 3} l3 6`, stroke: '#8d6e63', 'stroke-width': 2, 'stroke-linecap': 'round' }),
         sv('circle', { cx: x - 12, cy: sy - 7, r: 3, fill: '#8d6e63' }), sv('path', { d: `M${x - 11} ${sy - 10} l2 -5 m-2 5 l-2 -5`, stroke: '#a1887f', 'stroke-width': 1.3, fill: 'none' }));
       const sx = 0;
