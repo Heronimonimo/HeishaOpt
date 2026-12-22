@@ -6,10 +6,14 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2026.12.0b37] - 2026-12-22
+
+Three fixes. The important one: with zone 1 on a room thermostat, HeishaOpt no longer sends its water target, which the heat pump would have read as the wanted room temperature. If yours is set that way, update before you switch the Mode to `on`. The first start after this update does one full fit.
+
 ### Fixed
 
 - **False warning about the electricity sensor after hot water** (#91, reported by rudibes): the warning *the electricity sensor reads 0 W while the compressor runs* also counted hot-water runs, when a sensor for heating only (HeishaMon's *Heat power consumption*) rightly reads 0. Those minutes no longer count.
-- **No water target to a room thermostat** (reported by rube on Tweakers): when zone 1 of the heat pump runs on its internal thermostat or a room thermistor, the value HeishaOpt sends is the wanted *room* temperature, so mode `on` could have asked for a room of 38 °C. HeishaOpt now reads the zone 1 sensor setting (HeishaMon's TOP112), does not send the water target then, does not install its HeishaMon rules, and shows a repair notice that says what to change.
+- **No water target to a room thermostat** (reported by rube on Tweakers): when zone 1 of the heat pump runs on its internal thermostat or a room thermistor, the value HeishaOpt sends is the wanted *room* temperature, so mode `on` could have asked for a room of 38 °C. HeishaOpt now reads the zone 1 sensor setting (HeishaMon's TOP111), does not send the water target then, does not install its HeishaMon rules, and shows a repair notice that says what to change.
 - **Electricity missing in the overview with a kWh meter** (#92, reported by rvdgaag): the chip at the top and the live *Energy flows* diagram showed no electricity, outdoor air or COP when the electricity sensor counts kWh. They now show the power HeishaOpt works out from the meter. Only the display was wrong: the plan and the steering already used it.
 
 ### Changed

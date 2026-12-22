@@ -51,7 +51,7 @@ def zone1_mode(state) -> str | None:
 
 
 def zone1_sensor(state) -> str | None:
-    """What HeishaMon's zone 1 sensor setting (TOP112, Z1_Sensor_Settings) makes of Z1_Heat_Request_Temp: "water" (water
+    """What HeishaMon's zone 1 sensor setting (TOP111, Z1_Sensor_Settings) makes of Z1_Heat_Request_Temp: "water" (water
     temperature or an external thermostat: a water target) or "room" (the remote's internal thermostat or a room
     thermistor: the wanted ROOM temperature, so a water target of 38 °C would ask for a room of 38 °C); None: not known."""
     s = str(state or "").strip().lower()
