@@ -144,6 +144,14 @@ These use the 5-minute statistics, which Home Assistant keeps for `purge_keep_da
 stays until there is enough: 24 hours of heating for the heating water, 3 off blocks for the drop, 3 clean starts
 for the start-up profile.
 
+## Steering says "waiting (zone 1 on a room thermostat)"
+
+Zone 1 of the heat pump can work with a water temperature or with a room temperature (the remote's internal thermostat
+or a room thermistor). With a room temperature, the value HeishaOpt sends would become the wanted **room** temperature,
+so HeishaOpt does not send it and Home Assistant shows a repair notice. Set zone 1 to **water temperature** and **direct**
+mode in the heat pump's own settings; HeishaOpt starts steering by itself within a minute. An external thermostat is
+fine: the water temperature stays a water temperature. *Check:* the HeishaMon integration's *Zone 1 sensor setting*.
+
 ## Steering says "waiting (zone 1 not in direct mode)"
 
 HeishaOpt steers only when zone 1 is in **direct** mode. On the heat pump's own heating curve (weather compensation)

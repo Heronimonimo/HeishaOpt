@@ -135,6 +135,9 @@ assert r["ok"] and hm.rules == want.text and "heishamon_rules_backup_" in r["res
 co = Coord(FakeHM(""), mode="shadow")
 assert pr(co, "install")[1] == RD.MODE_ON and pr(co, "check")[1] == RD.MODE_ON and pr(co, "view")[1] is None
 assert "not running" in pr(None, "view")[1]
+# zone 1 on a room thermostat: refused too (the fallback would write a water temperature as the room temperature)
+hm = FakeHM(""); co = Coord(hm); co.live = types.SimpleNamespace(zone1="room")
+assert pr(co, "install")[1] == RD.ROOM_THERMOSTAT and not hm.saved and pr(co, "view")[1] is None
 print("panel ok")
 
 # ---- every text above is one the panel can translate (heishaopt-panel.js MSG_FIXED / MSG_PAT): a changed text here
@@ -144,7 +147,7 @@ js = open(os.path.join(HERE, "..", "custom_components", "wp_optimizer", "fronten
 fixed = {x.replace("\\'", "'") for x in re.findall(r"'((?:[^'\\\n]|\\.)*)'", js.split("const MSG_FIXED = [")[1].split("];")[0])}
 pats = [re.compile(x) for x in re.findall(r"^    \[/(.*)/, '", js.split("const MSG_PAT = [")[1].split("\n  ];")[0], re.M)]
 known = lambda s: s in fixed or any(p.match(s) for p in pats)
-shown = [RD.MODE_ON, pr(None, "view")[1], pr(Coord(FakeHM(MINE)), "install")[1]]
+shown = [RD.MODE_ON, RD.ROOM_THERMOSTAT, pr(None, "view")[1], pr(Coord(FakeHM(MINE)), "install")[1]]
 shown += [RD.what_text(RD.analyse(x, want), want) for x in ("", old.text, MINE)]
 for state in ("1", "0", None):
     for back in ("the same as sent", "different from what was sent"):

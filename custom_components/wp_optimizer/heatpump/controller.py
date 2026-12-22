@@ -50,6 +50,18 @@ def zone1_mode(state) -> str | None:
     return None
 
 
+def zone1_sensor(state) -> str | None:
+    """What HeishaMon's zone 1 sensor setting (TOP112, Z1_Sensor_Settings) makes of Z1_Heat_Request_Temp: "water" (water
+    temperature or an external thermostat: a water target) or "room" (the remote's internal thermostat or a room
+    thermistor: the wanted ROOM temperature, so a water target of 38 °C would ask for a room of 38 °C); None: not known."""
+    s = str(state or "").strip().lower()
+    if s in ("0", "1") or "water" in s or "external" in s:
+        return "water"
+    if s in ("2", "3") or "internal" in s or "thermistor" in s:
+        return "room"
+    return None
+
+
 @dataclass
 class ControlSettings:
     # t_low, flow_max and fallback_target: filled from the setting entities (their defaults here);

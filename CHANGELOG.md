@@ -9,6 +9,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 ### Fixed
 
 - **False warning about the electricity sensor after hot water** (#91, reported by rudibes): the warning *the electricity sensor reads 0 W while the compressor runs* also counted hot-water runs, when a sensor for heating only (HeishaMon's *Heat power consumption*) rightly reads 0. Those minutes no longer count.
+- **No water target to a room thermostat** (reported by rube on Tweakers): when zone 1 of the heat pump runs on its internal thermostat or a room thermistor, the value HeishaOpt sends is the wanted *room* temperature, so mode `on` could have asked for a room of 38 °C. HeishaOpt now reads the zone 1 sensor setting (HeishaMon's TOP112), does not send the water target then, does not install its HeishaMon rules, and shows a repair notice that says what to change.
 
 ### Changed
 

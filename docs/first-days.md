@@ -53,7 +53,8 @@ Switch the Mode to `on` when all of these hold:
 
 - [ ] **Your Model is Steerable**: `on` is in the Mode list. (For a Model not yet tried on a real install, today the L
   Series, HeishaOpt asks you to confirm first: in the panel, and as a repair issue.)
-- [ ] **Zone 1 is in direct mode** on the heat pump.
+- [ ] **Zone 1 is in direct mode** on the heat pump, **and set to water temperature**, not to its internal thermostat or a
+  room thermistor.
 - [ ] **A few days of sensible shadow plans**, and at least one applied fit.
 - [ ] **No other controller** writes the water target, the heat pump's on/off, the pump duty or the heating curve (an
   automation, Node-RED, HeishaMon rules of your own); if one does, HeishaOpt pauses that item for 2 hours, and the

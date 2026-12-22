@@ -54,6 +54,7 @@
     'no unit map loaded',
     // HeishaOpt's rules on HeishaMon (heatpump/rules_delivery.py)
     'Install the rules only with HeishaOpt in mode on (the fallback in them steers the heat pump when no new water target comes).',
+    'Zone 1 runs on a room thermostat: the fallback in the rules would write a water temperature as the wanted room temperature. Set zone 1 to water temperature on the heat pump first.',
     'HeishaOpt is not running; try again once it runs.',
     'HeishaMon\'s address is not known; it is set during setup: Settings → Devices & services → HeishaOpt → Reconfigure (More settings → HeishaMon address).',
     'HeishaMon did not answer.',
@@ -1316,7 +1317,7 @@
       chips.push(mk('mdi:calendar-clock', T('Plan ') + (pa ? when(pa) : '–'), this.E('plan_status'), planOld ? 'bad' : '', T('Last plan') + (planOld ? T(': older than 30 minutes (red)') : '')));
       // Sensor health and Steering lead the one chip row (below the title, above the tabs); the Mode stays in the bar
       const b = (key, icon, name, bad) => { const eid = this.E(key), s = this.st(eid), v = s && (key === 'health' ? healthT(s.state) : s.state); return s ? mk(icon, v, eid, bad(s.state) ? 'bad' : '', T(name) + ': ' + v) : null; };
-      const lead = [b('health', 'mdi:heart-pulse', 'Sensor health', (v) => v !== 'ok'), b('steering', 'mdi:steering', 'Steering', (v) => v === 'paused' || /direct mode/.test(v || ''))].filter(Boolean);
+      const lead = [b('health', 'mdi:heart-pulse', 'Sensor health', (v) => v !== 'ok'), b('steering', 'mdi:steering', 'Steering', (v) => v === 'paused' || /direct mode|room thermostat/.test(v || ''))].filter(Boolean);
       const sp = this.st(this.E('steering'));
       if (sp && sp.state === 'paused' && lead.length) {
         lead[lead.length - 1].title = pauseWhy(sp.attributes || {}, this.setting('override_pause_min'));
@@ -2157,6 +2158,7 @@ function freqStatus(s) {
     const s = p.st(p.E('steering')) || {}, a = s.attributes || {}, names = { target: 'Water temperature', alt: 'Alternative outdoor sensor', defrost: 'Defrost', pump: 'Pump', curve: 'Heating curve' };
     let t = s.state === 'off' ? T('The optimiser is **off**: it does not plan or send anything.') : s.state === 'shadow' ? T('**Shadow mode:** nothing is sent to the heat pump. The list shows what *would* be sent.')
       : /direct mode/.test(s.state || '') ? T('**Not steering the water temperature:** zone 1 follows the heat pump\'s own heating curve. In that mode the water temperature is a shift of the curve, so HeishaOpt does not send it. Set zone 1 to **direct** mode in the heat pump\'s own settings; HeishaOpt starts steering by itself within a minute.')
+      : /room thermostat/.test(s.state || '') ? T('**Not steering the water temperature:** zone 1 runs on a room thermostat. The value HeishaOpt sends would then be the wanted room temperature, so HeishaOpt does not send it. Set zone 1 to **water temperature** and **direct** mode in the heat pump\'s own settings; HeishaOpt starts steering by itself within a minute.')
       : s.state === 'paused' ? T('**Paused:** someone else changed a value, so the optimiser waits.') : T('**Steering is on:** the optimiser sends these values to the heat pump.');
     t += T('\nWater temperature now: **') + ((p.st(p.E('water_target')) || {}).state || '–') + ' °C** (' + (p.attr('water_target').reason || '') + ').';
     for (const [k, v] of Object.entries(a.paused_until || {})) t += '\n⏸️ ' + (names[k] || k) + T(' paused until ') + tf(isoS(v), 'hm') + '.';
