@@ -249,7 +249,7 @@
  "Falls short below (typical day)": "Reicht nicht aus unter (typischer Tag)",
  "Fan": "Ventilator",
  "Fit": "Anpassung",
- "Fit the House and Water loop models on your own history now, instead of waiting for the daily fit (when the next day's prices come in). A second press is refused until it is done.": "Passe das Hausmodell und das Wasserkreismodell jetzt an deinen eigenen Verlauf an, statt auf die tägliche Anpassung zu warten (wenn die Preise für den nächsten Tag kommen). Ein zweiter Druck wird abgelehnt, bis sie fertig ist.",
+ "Fit the House and Water loop models on your own history now, instead of waiting for the nightly fit. A second press is refused until it is done.": "Passe das Hausmodell und das Wasserkreismodell jetzt an deinen eigenen Verlauf an, statt auf die nächtliche Anpassung zu warten. Ein zweiter Druck wird abgelehnt, bis sie fertig ist.",
  "Fit window: the last … heating days": "Anpassungsfenster: die letzten … Heiztage",
  "Fitted from your own history. A value set here is used at once; the next fit replaces it when *Apply a fit automatically* is on. *Learn now* fits at once.": "Aus deinem eigenen Verlauf angepasst. Ein hier gesetzter Wert gilt sofort; die nächste Anpassung ersetzt ihn, wenn *Eine Anpassung automatisch übernehmen* an ist. *Jetzt lernen* passt sofort an.",
  "Fitting": "Anpassung",

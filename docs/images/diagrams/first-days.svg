@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" role="img" aria-labelledby="first-days-t first-days-d">
 <title id="first-days-t">Your first days with HeishaOpt</title>
-<desc id="first-days-d">A timeline: setup; within minutes the unit map, a first fit that is shown but not applied, and the first plan; daily fits when the next day's prices come; a few days in shadow mode to check the plans; the checklist; mode on; then install the fallback rules on HeishaMon. Going back: steering items off, then shadow or off, then your own heating curve.</desc>
+<desc id="first-days-d">A timeline: setup; within minutes the unit map, a first fit that is shown but not applied, and the first plan; a fit every night; a few days in shadow mode to check the plans; the checklist; mode on; then install the fallback rules on HeishaMon. Going back: steering items off, then shadow or off, then your own heating curve.</desc>
 <rect class="bg" width="760" height="300" rx="10"/>
 <g class="c-store"><rect class="band" x="40" y="112" width="560" height="22" rx="4"/></g>
 <g class="c-plan"><rect class="band" x="600" y="112" width="140" height="22" rx="4"/></g>
@@ -16,10 +16,10 @@
 <text class="s" x="195.0" y="191.0" text-anchor="middle">first fit shown,</text>
 <text class="s" x="195.0" y="206.0" text-anchor="middle">not applied</text>
 <circle class="box me" cx="320" cy="123" r="7"/>
-<text class="l" x="320.0" y="96.0" text-anchor="middle">Every day</text>
-<text class="s" x="320.0" y="176.0" text-anchor="middle">a new fit when</text>
-<text class="s" x="320.0" y="191.0" text-anchor="middle">tomorrow's prices</text>
-<text class="s" x="320.0" y="206.0" text-anchor="middle">come in</text>
+<text class="l" x="320.0" y="96.0" text-anchor="middle">Every night</text>
+<text class="s" x="320.0" y="176.0" text-anchor="middle">a new fit</text>
+<text class="s" x="320.0" y="191.0" text-anchor="middle">from your own</text>
+<text class="s" x="320.0" y="206.0" text-anchor="middle">history</text>
 <circle class="box me" cx="445" cy="123" r="7"/>
 <text class="l" x="445.0" y="96.0" text-anchor="middle">A few days</text>
 <text class="s" x="445.0" y="176.0" text-anchor="middle">check the plan,</text>

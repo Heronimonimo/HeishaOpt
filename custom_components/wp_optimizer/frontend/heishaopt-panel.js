@@ -1732,7 +1732,7 @@
   }
   // the actions (buttons): on the Settings tab, next to what they change
   const LEARN_ACTIONS = [{ section: 'Learn' }, { key: 'activity', dom: 'sensor', name: 'Busy with', tip: 'What HeishaOpt is doing now: learning, a pump calibration, or nothing.' },
-    { key: 'fit_now', dom: 'button', name: 'Learn now', tip: 'Fit the House and Water loop models on your own history now, instead of waiting for the daily fit (when the next day\'s prices come in). A second press is refused until it is done.' },
+    { key: 'fit_now', dom: 'button', name: 'Learn now', tip: 'Fit the House and Water loop models on your own history now, instead of waiting for the nightly fit. A second press is refused until it is done.' },
     { key: 'apply_fit', dom: 'button', name: 'Use the learned values', tip: 'Take the last fit\'s values into use now (with *Apply a fit automatically* off, a fit is only used after this).' }];
   const PLAN_ACTION = [{ key: 'replan_now', dom: 'button', name: 'Plan again now', tip: 'Make a new plan now instead of at the next 15-minute step.' }];
   function buildExplore(p) {

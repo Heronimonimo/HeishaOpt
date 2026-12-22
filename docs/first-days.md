@@ -23,9 +23,8 @@ and how to go back (or remove it) without leaving the heat pump in a state you d
 
 ## The first days
 
-- **The daily fit** runs once a day, **when the next day's prices come in** (early afternoon; with a fixed or
-  two-rate tariff from 13:00). The first price list after a start only sets the mark, so the first daily fit comes the
-  next day. Without new prices for 36 hours it fits anyway.
+- **The daily fit** runs **every night at 03:35**, so the first one comes the first night. When Home Assistant was off
+  then, it runs at the next start, or once the last fit is 36 hours old.
 - **It is applied** when *Apply a fit automatically* is on (the default; Settings → Advanced → Fitting) and its 24-hour
   room error (a 24-hour simulation) is at most 0.4 K. Then the plan uses it at once, and in mode `on` (with *Set the heating
   curve* on) the heat pump's own heating curve is set from it.

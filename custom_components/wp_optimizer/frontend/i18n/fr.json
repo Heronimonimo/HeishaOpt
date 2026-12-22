@@ -249,7 +249,7 @@
  "Falls short below (typical day)": "Insuffisant en dessous de (journée type)",
  "Fan": "Ventilateur",
  "Fit": "Ajustement",
- "Fit the House and Water loop models on your own history now, instead of waiting for the daily fit (when the next day's prices come in). A second press is refused until it is done.": "Ajustez maintenant les modèles de la maison et du circuit d'eau sur votre propre historique, au lieu d'attendre l'ajustement quotidien (à l'arrivée des prix du lendemain). Un second appui est refusé tant qu'il n'est pas terminé.",
+ "Fit the House and Water loop models on your own history now, instead of waiting for the nightly fit. A second press is refused until it is done.": "Ajustez maintenant les modèles de la maison et du circuit d'eau sur votre propre historique, au lieu d'attendre l'ajustement de la nuit. Un second appui est refusé tant qu'il n'est pas terminé.",
  "Fit window: the last … heating days": "Fenêtre d'ajustement : les … derniers jours de chauffe",
  "Fitted from your own history. A value set here is used at once; the next fit replaces it when *Apply a fit automatically* is on. *Learn now* fits at once.": "Ajusté sur votre propre historique. Une valeur saisie ici est utilisée aussitôt ; le prochain ajustement la remplace si *Appliquer un ajustement automatiquement* est activé. *Apprendre maintenant* ajuste aussitôt.",
  "Fitting": "Ajustement",

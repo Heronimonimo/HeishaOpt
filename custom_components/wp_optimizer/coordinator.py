@@ -1,4 +1,4 @@
-"""Holds settings and every part, runs the Local fit (about daily, when new prices arrive) and the replan, notifies entities.
+"""Holds settings and every part, runs the Local fit (nightly) and the replan, notifies entities.
 
 WpoCoordinator is composed of parts (part.py), each owning its state and methods: forecast (plan/forecast.py), planner
 (plan/replan.py), local_fit (history/fit_run.py), live (heatpump/live.py), test_mode, pump (heatpump/pump_live.py),
@@ -76,7 +76,8 @@ INFO_SOURCES = {"error", "liquid_type", "pump_mode", "ext_heater_on", "steriliza
 _LOGGER = logging.getLogger(__name__)
 # tunable values: settings.yaml (sections fit, live, timing); the parts' own in their modules
 _TIME = CFG["timing"]
-FIT_FALLBACK_H = CFG["fit"]["fallback_h"]   # learn anyway when no new prices arrived for this long
+FIT_FALLBACK_H = CFG["fit"]["fallback_h"]   # fit anyway when the last one is this old
+FIT_NIGHTLY_AT = CFG["fit"]["nightly_at"]   # the daily fit: local hour, minute, second
 TICK_SECOND = _TIME["tick_second"]          # the tick (replan.TICK_MIN) runs at this second
 FIRST_RUN_S = _TIME["first_run_s"]          # the first fit and plan after start-up
 PLAN_SAVE_S = _TIME["plan_save_s"]          # a new plan is stored within this many seconds (restored after a restart)
@@ -140,8 +141,6 @@ class WpoCoordinator:
         self._unsubs: list[Callable[[], None]] = []
         self.planner._replan_timer: Callable[[], None] | None = None
         self.planner._last_plan = 0.0
-        self.planner._price_end: float | None = None           # end of the price list seen (fit when it grows)
-        self.planner._fit_due = False
         self.local_fit.model_code: str | None = None
         self.local_fit.model_reason = "not resolved yet"
         self.live._start_ts: float | None = None
@@ -380,6 +379,8 @@ class WpoCoordinator:
         self._unsubs.append(async_track_time_change(self.hass, self._tick, minute=list(range(TICK_MIN - 1, 60, TICK_MIN)),
                                                     second=TICK_SECOND))
         self._unsubs.append(async_track_time_change(self.hass, self.planner._on_quarter, minute=[0, 15, 30, 45], second=0))
+        self._unsubs.append(async_track_time_change(self.hass, self._nightly_fit, hour=FIT_NIGHTLY_AT[0],
+                                                    minute=FIT_NIGHTLY_AT[1], second=FIT_NIGHTLY_AT[2]))
         self._unsubs.append(async_call_later(self.hass, FIRST_RUN_S, self._first))
         # the alternative sensor's fail-safe: off when Home Assistant stops, and now if HeishaOpt left it on
         from homeassistant.const import EVENT_HOMEASSISTANT_STOP
@@ -432,6 +433,10 @@ class WpoCoordinator:
         await self.local_fit.async_fit(apply=False)
         await self.planner.async_replan()
 
+    async def _nightly_fit(self, _now=None) -> None:
+        """The daily fit (applied when *Apply fit automatically* is on and it is good enough, then a new plan)."""
+        await self.local_fit.async_fit(apply=None)
+
     def water_off(self, now: float | None = None) -> float:
         """K to subtract from an inlet/outlet reading for the models (the sensors' absolute offset, measured_history.WaterCal); 0
         with *Correct the water temperatures* off or no estimate. The steering keeps the heat pump's own readings.
@@ -479,7 +484,7 @@ class WpoCoordinator:
     def _stored(self) -> dict:
         return {"dt_offset": self.dt_offset.offset, "dt_offset_hours": self.dt_offset.hours,
                 "bias": {"kw": self.observer.bias_kw, "history": self.observer.history, "ts": _time.time()},
-                "price_end": self.planner._price_end, **self.steer.to_dict(),
+                **self.steer.to_dict(),
                 "t_mass": list(self.t_mass) if self.t_mass else None, "pump": self.pump._pump_stored(),
                 "drop": [self.live.drop, self.live._drop_ts], "pmin_kw": self.plimit.pmin_kw,
                 "heater_outdoor_user": self.live.heater_outdoor_user,
@@ -576,7 +581,6 @@ class WpoCoordinator:
         self.alt_offset.load(data.get("alt_offset"))
         self.dt_offset.offset = float(data.get("dt_offset", 0.0))
         self.dt_offset.hours = float(data.get("dt_offset_hours", 0.0))
-        self.planner._price_end = data.get("price_end")
         self.pump._pump_load(data.get("pump"))
         self.heishamon.load(data.get("hplink"))
         self.other_heat.load(data.get("other_heat"))
@@ -669,7 +673,7 @@ class WpoCoordinator:
         local = dt_util.now()
         last = max(self.local_fit.fit_at.timestamp() if self.local_fit.fit_at else 0.0, self.local_fit._fit_tried)
         if self.local_fit._fit_tried and _time.time() - last > FIT_FALLBACK_H * 3600:
-            _LOGGER.info("No new prices for %d h: fitting anyway", FIT_FALLBACK_H)
+            _LOGGER.info("No fit for %d h: fitting now", FIT_FALLBACK_H)
             await self.local_fit.async_fit(apply=None)
         if self.settings["mode"] != "off" and self.planner._replan_due(local):
             await self.planner.async_replan()

@@ -141,12 +141,6 @@ assert info["holidays"] == ["2026-12-25", "2026-12-26"] and info["windows"] == [
 assert T.panel_info(BASE, lambda v: v, TZ, None, 0, 1) == {"kind": "dynamic", "text": "dynamic tariff"}
 print("holidays ok")
 
-# ---------------------------------------------------------------- the daily fit trigger: once a day, not every plan
-pe = [T.published_end(datetime(2026, 12, 9, h, 0, tzinfo=TZ), TZ) for h in (0, 12, 13, 23)]
-assert pe[0] == pe[1] == datetime(2026, 12, 10, tzinfo=TZ).timestamp()
-assert pe[2] == pe[3] == datetime(2026, 12, 11, tzinfo=TZ).timestamp()
-print("fit trigger ok")
-
 # ---------------------------------------------------------------- measured saving with a fixed price: kWh saved
 FI = {k: n for n, k in enumerate(MH.FIELDS)}
 p = M.Params(heat_loss=0.23, heat_loss_wind=0.0, thermal_mass=25.0, mass_coupling=0.0, internal_heat_gain=1.0,

@@ -9,11 +9,12 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 ### Fixed
 
 - **Home Assistant froze during a fit** (#80, reported by wouxy): on small hardware (a Home Assistant Green) Home Assistant could stop responding for minutes while HeishaOpt learned from the history. The history is now processed outside Home Assistant's main loop. Correcting the flow sensor's zero, by far the slowest part when the pump had stood still all summer, takes a fraction of the time (6 s → 0.1 s on a PC), with the same result.
-- **No new fit at every restart or changed setting** (#80): each start and reload ran a full fit. HeishaOpt now keeps the last fit when it is less than 24 hours old and was made with the same sensors, heat pump, HeishaOpt version and fit settings, so the first plan is there sooner too. The daily fit is unchanged. After an update it still fits once.
+- **No new fit at every restart or changed setting** (#80): each start and reload ran a full fit. HeishaOpt now keeps the last fit when it is less than 24 hours old and was made with the same sensors, heat pump, HeishaOpt version and fit settings, so the first plan is there sooner too. After an update it still fits once.
 - **Energy flows after a restart or update:** the house could stay empty for minutes, because the panel fetched its data before the room temperature and the plan were in. It now fetches again every minute until they are, and says *Waiting for the first values after the restart…* meanwhile.
 
 ### Changed
 
+- **The daily fit runs at night:** learning your house now happens every night at 03:35 instead of when the next day's prices come in. Home Assistant is quiet then and the past day is complete. New installs get their first applied fit the first night instead of the next afternoon. If the night was missed, it runs at the next start or once the last fit is 36 hours old. *Learn now* still does it at once.
 - **Frequency logs:** the T-CAP H 9 kW report of #65 (round FR3): its flat 47.5 Hz maximum most likely comes from quiet mode, which the owner uses; noted so it is not taken for the unit's own maximum. The limits are not changed.
 - **Frequency logs:** an H Series 3 kW split owner's hot-water run (#86, WH-UD03HE5) as round FR2 of the H split log: 41.5 to 53.5 Hz in steps that rise with the water temperature. Readings only: the limits are not changed.
 - **Frequency logs:** a T-CAP H 9 kW owner's start measurement (Tweakers, WH-UX09HE5) as round FR5 of the T-CAP H split log: about 12 minutes at 33–34 Hz at 4 °C, 24 Hz from 5 °C. Readings only: the limits are not changed.

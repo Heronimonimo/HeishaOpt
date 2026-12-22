@@ -1,4 +1,4 @@
-"""The Local fit (about daily, when new prices arrive) and applying it: the fitted parameters and the start-up ramp the optimiser uses; the Model (the
+"""The Local fit (nightly) and applying it: the fitted parameters and the start-up ramp the optimiser uses; the Model (the
 manifest, models/unit_map.py) and its frequency limits. A part of WpoCoordinator (coordinator.py, part.py)."""
 from __future__ import annotations
 
@@ -422,7 +422,7 @@ class LocalFit(Part):
             return False
         self.fit, self.fit_at = fit, dt_util.utc_from_timestamp(float(d["fit_at"]))
         self.fit_missing = []
-        self._fit_tried = float(d["fit_at"])           # the fallback (no new prices for long) counts from it
+        self._fit_tried = float(d["fit_at"])           # the fallback (a missed night) counts from it
         self.hass.async_create_task(self.coord.unit_map.async_update_unit())
         _LOGGER.info("The fit of %.1f h ago is still valid: no new fit at this start", age / 3600)
         self.coord._notify()
