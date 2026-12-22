@@ -15,7 +15,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PANEL = os.path.join(ROOT, "custom_components", "wp_optimizer", "frontend", "heishaopt-panel.js")
 I18N = os.path.join(ROOT, "custom_components", "wp_optimizer", "frontend", "i18n")
-LANGS = ("nl", "de", "fr", "pl")
+LANGS = ("nl", "de", "fr", "pl", "da")
 
 _LIT = re.compile(r"'((?:[^'\\\n]|\\.)*)'")
 _CODE = re.compile(r"[<>{}]|=>|===|;\s*$|^\s*;|https?:|mdi:|var\(|\.js\b|\.json\b|^[a-z_]+\.[a-z_]|^[A-Z]:\w|^#|^\.|^--")
