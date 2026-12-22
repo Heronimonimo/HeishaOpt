@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Fixed
+
+- **Water sensor correction wrongly not used** (#100, reported by rudibes): HeishaOpt checks its correction of the water sensors against the condensing temperature, but also did so during a start, a stop or just after a hot-water run, when the outlet says nothing about the sensors. It could then refuse a correct correction. The check now looks only at steady heating.
+
 ### Changed
 
 - **Frequency logs:** a split J 7 kW owner's frequency report (#102, WH-UD07JE5) as round FR2 of the JS log: 1167 hours with frost down to −12 °C. The minimum is 19.5 Hz from −3 °C up, 24.5 Hz at −4 to −6 °C and 33.5 Hz at −9 and −10 °C. Readings only: the limits are not changed.
