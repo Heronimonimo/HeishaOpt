@@ -178,7 +178,9 @@ class LiveControl(Part):
         self.coord.room_filter.sample(now, room_heat, real)
         elec = self._kw(SRC_ELEC)
         self.elec_now = elec
-        self.coord.elec_check.sample(now, running and not dfr, elec)   # 0 W while running: the panel's banner
+        # 0 W while running: the panel's banner; not while heating the tank: the source may be the heating's own
+        # consumption (TOP15), which then rightly reads 0 (#91)
+        self.coord.elec_check.sample(now, running and not dfr and not self.dhw_now, elec)
         self.heater_now = self._heater_power(running, elec)
         hk, how = self.heater_now
         # the heat pump's own electricity: without the heater's (measured by its meter); estimated only: unknown while it runs

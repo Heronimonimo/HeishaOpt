@@ -6,6 +6,14 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Fixed
+
+- **False warning about the electricity sensor after hot water** (#91, reported by rudibes): the warning *the electricity sensor reads 0 W while the compressor runs* also counted hot-water runs, when a sensor for heating only (HeishaMon's *Heat power consumption*) rightly reads 0. Those minutes no longer count.
+
+### Changed
+
+- **Frequency logs:** an L 7 kW owner's frequency report (#90, WH-WDG07LE5) as round FR3 of the L log: 760 hours from −10 to +18 °C. The minimum is 19.5 Hz from 0 to 13 °C, as the limits already say. Readings only: the limits are not changed.
+
 ## [2026.12.0b36] - 2026-12-22
 
 The panel speaks Danish. Nothing else changed since b35; the first start after this update does one full fit.
