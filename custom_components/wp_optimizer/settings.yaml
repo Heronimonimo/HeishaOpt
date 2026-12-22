@@ -123,6 +123,10 @@ house:
   fit_internal_heat_gain_profile: true  # the house fit: a daily profile of the internal heat gains (24 and 12 h harmonics)
   water_min_hours: 24            # h of heating in the 5-minute data needed to fit the water's heat capacity
   water_pump_min_lpm: 5          # l/min: live, the outlet reading is the house's water from this pump flow
+  water_track_h: 2.0             # h: live, the plan's water follows the heat delivered (water_step) and moves to the measured
+                                 # water with this time constant. After a start the water at the unit is hot long before a
+                                 # floor is (#101: +6.3 K in 15 min at 0.6 kWh/K, 3.8 kWh, for 1.1 kWh delivered): the
+                                 # reading taken as the store made the next plan stop the run again
   water_substeps: 3              # pieces per plan step of the water node's integration (5 min at 15-min steps)
   off_drop_live_min: 15          # min: live, the heat counts as stopped after this long (a defrost does not count)
   mass_tau_h: 12.0              # h: time constant of the building mass (Cm / Hm); 10-16 h tested equal, 8 and 20 worse
