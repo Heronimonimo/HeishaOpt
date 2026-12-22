@@ -50,6 +50,13 @@ wb = _wc(); rb = series(2.0)
 for r in rb:
     if r["hex"] is not None: r["hex"] += 3.0                                   # a wrong exchanger reading
 wb.estimate(rb); assert not wb.days and "not used" in wb.note, wb.note
+# ... but only in steady heating: a start, a stop or the end of a tank run far above the bound says nothing (#100)
+wt = _wc(); rt = series(0.3)
+for k, r in enumerate(rt):
+    if k % 12 in (0, 7): r["hp_p"] = (_psat(19.0) - 0.101325) * 1000            # start and stop: 12 K over the bound
+wt.estimate(rt); assert wt.days and abs(wt.offset(1.79e9 + 86400) - 0.3) < 0.05 and wt.check["ok"] is True, (wt.note, wt.check)
+wf = _wc(); wf.estimate([r for k, r in enumerate(rt) if k % 12 not in (2, 3, 4, 5, 6)])   # no steady heating: nothing to refuse by
+assert wf.days and wf.check["ok"] is None and wf.check["periods"] == 0, (wf.note, wf.check)
 # a change (the menu offset altered) is a step, the history before it keeps its own offset
 r1, r2 = series(2.0, 3), series(0.0, 3)
 for r in r2: r["ts"] += 3 * 86400

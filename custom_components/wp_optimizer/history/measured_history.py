@@ -270,6 +270,8 @@ def envelope(rows: list[dict]) -> dict:
 _WC = CFG["water_cal"]
 CIRC_AFTER_MIN = _WC["circ_after_min"]     # min after the compressor stopped before the water counts as unheated
 CIRC_MIN_ROWS = _WC["circ_min_rows"]       # 5-minute periods of circulation for an estimate
+STEADY_AFTER_MIN = _WC["steady_after_min"]   # min of unbroken heating before a row counts for the physics bound
+STEADY_GAP_S = 600.0                       # s: rows further apart than this do not belong to one run
 APPROACH_MIN = _WC["approach_min_k"]       # K: the plate condenser's least approach at low output
 APPROACH_TOL = _WC["approach_tol_k"]       # K: the corrected outlet may exceed that bound by this
 JUMP_K = _WC["jump_k"]                     # K: a day's estimate this far from its stretch's median: a change
@@ -307,6 +309,10 @@ class WaterCal:
         self.low_hz = None if not lowest_hz else (float(run_hz), LOW_OUTPUT_RATIO * float(lowest_hz))
 
     # -------------------------------------------------------------------------------- estimation (5-minute rows)
+    def _heats(self, r: dict) -> bool:
+        """The compressor runs the whole row and the heat goes into the house (no tank run)."""
+        return self.low_hz is not None and (r.get("f") or 0.0) >= self.low_hz[0] and (r.get("dhw") or 0) <= _WC["dhw_off_kw"]
+
     def estimate(self, rows: list[dict]) -> None:
         """From 5-minute rows (ts, f, flow, inlet, hex, lpm, hp_p (kPa gauge), dhw): per day the circulation estimate,
         checked against the physics bound over all the rows."""
@@ -334,9 +340,19 @@ class WaterCal:
                          f"{CIRC_MIN_ROWS} needed)")
             return
         # the physics bound: at low output the corrected outlet must stay below the condensing temperature
-        slack = []
-        for r in rr:
+        # (steady heating only: STEADY_AFTER_MIN after a start or a tank run, and still heating in the next row)
+        slack, since, last = [], None, 0.0
+        for k, r in enumerate(rr):
+            nxt = rr[k + 1] if k + 1 < len(rr) else None
             f, p = r.get("f"), r.get("hp_p")
+            if not self._heats(r):
+                since = None
+                continue
+            if since is None or r["ts"] - last > STEADY_GAP_S:
+                since = r["ts"]
+            last = r["ts"]
+            if last - since < STEADY_AFTER_MIN * 60 or nxt is None or not self._heats(nxt) or nxt["ts"] - last > STEADY_GAP_S:
+                continue
             if (self.tsat is None or self.low_hz is None or f is None or not (self.low_hz[0] <= f <= self.low_hz[1])
                     or p is None or r.get("flow") is None
                     or (r.get("dhw") or 0) > _WC["dhw_off_kw"]):
@@ -344,7 +360,7 @@ class WaterCal:
             tc = self.tsat(p / 1000.0 + P_ATM_MPA)
             off = self._at(est, r["ts"])
             slack.append((r["flow"] - off) - (tc - APPROACH_MIN))
-        if slack:
+        if len(slack) >= CIRC_MIN_ROWS:              # fewer: nothing to judge by, the estimate is used
             slack.sort()
             p90 = slack[int(_WC["check_pct"] * (len(slack) - 1))]
             self.check = {"periods": len(slack), "outlet_over_bound_p90_k": rnd(p90, "temperature"), "ok": p90 <= APPROACH_TOL}
@@ -354,7 +370,7 @@ class WaterCal:
                 self.days = []
                 return
         else:
-            self.check = {"periods": 0, "ok": None}
+            self.check = {"periods": len(slack), "ok": None}
         self.days = est
         jumps = self._stretches(est)[1:]
         self.note = (f"water readings {est[-1][1]:+.2f} K against the exchanger sensor ({sum(n for _, _, n in est)} periods "
