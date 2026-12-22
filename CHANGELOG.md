@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2026.12.0b36] - 2026-12-22
+
+The panel speaks Danish. Nothing else changed since b35; the first start after this update does one full fit.
+
 ### Added
 
 - **The panel in Danish:** it follows Home Assistant's language, or choose *Dansk* under Settings → Advanced → Panel → Language. The setup screens and entity names stay in English. Corrections from native speakers are welcome as a GitHub issue.
