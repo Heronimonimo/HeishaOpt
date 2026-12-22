@@ -1257,5 +1257,8 @@
  "The room is below its free band (from @1 °C): warming it up.": "De kamer zit onder de vrije band (vanaf @1 °C): opwarmen.",
  "Keeping the room in its free band (from @1 °C) at @2 °C outside.": "Houdt de kamer in de vrije band (vanaf @1 °C) bij @2 °C buiten.",
  "°C below its free band.": "°C onder de vrije band.",
- "°C above the bottom of its free band.": "°C boven de onderkant van de vrije band."
+ "°C above the bottom of its free band.": "°C boven de onderkant van de vrije band.",
+ "Waiting for an answer from Home Assistant…": "Wachten op antwoord van Home Assistant…",
+ "). Trying again…": "). Opnieuw proberen…",
+ "unknown error": "onbekende fout"
 }
