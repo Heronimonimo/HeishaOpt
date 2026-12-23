@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2026.12.0b43] - 2026-12-23
+
+Plans are calculated much faster, above all with a hot-water tank, and now in a process of their own. This is meant to be the last beta before the stable release. If you see anything odd, please report it.
+
 ### Fixed
 
 - **Plans calculated much faster** (reported by wouxy, #109: 19 minutes a plan on a Home Assistant Green): on a PC a plan is now about 15 times faster with a hot-water tank and 2 to 3 times without. The plans stay practically the same: in our tests the starts and tank runs were identical and the room temperature differed by at most 0.01 °C. The calculation now also runs in a Python process of its own, so a busy Home Assistant no longer slows it down, nor the other way round. Where that isn't possible, HeishaOpt calculates inside Home Assistant as before and says so in the log. After you change a setting, the new plan starts after 2 seconds instead of 5.
