@@ -2397,12 +2397,14 @@ function freqStatus(s) {
     note: 'Line: the emitter law Q = U·ΔT^n of the Water loop model, ΔT = the water\'s mean temperature − the room. Points: measured hourly House heat power (corrected flow × corrected ΔT) while heating steadily (last 30 days, corrected water temperatures), coloured by the air at the outdoor unit (corrected; dark: cold, yellow: mild).',
     data: async (p) => {
       const wl = p.attr('water_loop_model'), u = num(wl.emitter_u), n = num(wl.emitter_n);
-      const grid = []; for (let d = 0; d <= 30; d += 0.5) grid.push(d);
       const sets = [], series = [];
-      if (u && n) { sets.push(grid.map((d) => [d, u * Math.pow(d, n)])); series.push({ label: T('Water loop model U·ΔT^n (U ') + u + ', n ' + n + ')', unit: 'kW', color: PAL.plan, width: 2.5 }); }
       const rows = await hourly(p, ['E:corrected_flow_temperature', 'E:corrected_return_temperature', 'S:room', 'E:house_heat_power', 'E:hot_water_heat_power', 'E:outdoor_air'], 30);
       const meas = rows.filter(([, c]) => c[0] && c[1] && c[2] && c[3] && c[0].mean != null && c[1].mean != null && c[2].mean != null && c[3].mean > 0.3 && !(c[4] && c[4].mean > 0.05))
         .map(([, c]) => [(c[0].mean + c[1].mean) / 2 - c[2].mean, kwOf(c[3]), ramp(c[5] ? c[5].mean : null, -5, 15)]).filter((q) => q[0] > 0 && q[0] < 40);
+      // the line to a fifth past the highest reading, at least 10 K: a floor's 3 K drowned in a fixed 30 K (23 Dec 2026)
+      const end = meas.length ? Math.max(10, Math.ceil(1.2 * Math.max(...meas.map((q) => q[0])))) : 30;
+      const grid = []; for (let d = 0; d <= end; d += 0.5) grid.push(d);
+      if (u && n) { sets.push(grid.map((d) => [d, u * Math.pow(d, n)])); series.push({ label: T('Water loop model U·ΔT^n (U ') + u + ', n ' + n + ')', unit: 'kW', color: PAL.plan, width: 2.5 }); }
       if (meas.length) { sets.push(meas); series.push({ label: 'Measured (hourly)', unit: 'kW', color: p.theme.meas, points: true, size: 2.5 }); }
       if (!series.length) return null;
       const m = xyMerge(sets); series.forEach((s, i) => { s.values = m.ys[i]; if (s.points) s.colors = m.cs[i]; s.spanGaps = !s.points; });
