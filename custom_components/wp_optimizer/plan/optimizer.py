@@ -1262,6 +1262,11 @@ def _forward(sp: _Space, steps: list[Step], Vs: list, options, t0: float, on0: b
             held = [o for o in opts if (o[1] > 0 or bool(o[7] and o[7][0])) == on0]
             opts = held or opts
         if not opts:
+            # nothing allowed: within the minimum on time (or a Tank run's minimum) the water would pass its maximum even
+            # at minimum load, with small emitters. The heat pump then stops by itself, so the plan may stop there too.
+            # (The backward pass values the water only up to its highest node, so it cannot always steer clear of it.)
+            opts = options(pr, k, noff + mon - 1, mb, t, x, d, Vn, SEARCH_TOL / 4, {}, y, 0)
+        if not opts:
             return f"no feasible action at step {k}"
         v, q, b, m2, mb2, start, spk, tko = min(opts, key=lambda o: o[0])
         cost, com, t2, x2, d2, (f, c, pel), bflow, qe = spk
