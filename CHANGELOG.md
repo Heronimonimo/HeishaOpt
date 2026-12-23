@@ -8,6 +8,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Changed
 
+- **Setup screens and repair messages in Dutch, German, French, Polish and Danish** (asked by Dylantje2 on Tweakers): until now only the panel was translated. They follow Home Assistant's own language. Some details filled in by HeishaOpt, such as the reason in a warning, are still in English.
 - **Frequency logs:** a second frequency report of the same split K 7 kW (#106, WH-UDZ07KE5) as round FR9 of the K log: 812 hours, with the same lowest and highest frequencies as the first (#20). Readings only: the limits are not changed.
 
 ## [2026.12.0b41] - 2026-12-23

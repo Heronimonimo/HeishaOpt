@@ -1,0 +1,303 @@
+{
+  "config": {
+    "step": {
+      "main": {
+        "title": "HeishaOpt",
+        "description": "{model}\n\nWybierz swój HeishaMon, czujnik temperatury w pomieszczeniu, w którym HeishaOpt ma utrzymywać komfort, oraz taryfę prądu. Cała reszta jest wykrywana automatycznie, łącznie z pogodą (Open-Meteo). Zaznacz **drugie źródło ciepła** lub **ciepłomierz** tylko wtedy, gdy je masz; **Więcej ustawień** pozwala sprawdzić źródła lub dodać inne źródła ciepła.",
+        "data": {
+          "heishamon_device": "HeishaMon (pompa ciepła)",
+          "hp_model": "Model (automatycznie: ten, który podaje HeishaMon)",
+          "room": "Temperatura w pomieszczeniu (odniesienie dla komfortu)",
+          "hybrid": "Mam drugie źródło ciepła, które HeishaOpt włącza i wyłącza (hybryda: kocioł gazowy, grzałka elektryczna, piec na pellet, klimatyzator)",
+          "heat_meter": "Mam ciepłomierz (licznik MID na wodzie grzewczej)",
+          "advanced": "Więcej ustawień (jako dodatkowe kroki po tym): źródła, inne źródła ciepła",
+          "tariff": "Taryfa prądu"
+        },
+        "data_description": {
+          "hp_model": "Od modelu zależy, którą mapę jednostki pobierze HeishaOpt. Jeśli HeishaOpt nie steruje danym modelem (brak mapy jednostki: brak planu; albo tylko tryb shadow), na następnym ekranie pojawi się ostrzeżenie: można tam wrócić lub mimo to kontynuować.",
+          "tariff": "Dynamiczna: czujnik ceny z cenami na dziś (i jutro). Stała: jedna cena za kWh. Dwustrefowa: cena w szczycie i poza szczytem według godzin. Taryfa stała i dwustrefowa nie wymagają czujnika ceny.",
+          "hybrid": "Zaznaczone: pojawi się krok dla drugiego źródła ciepła, a plan w każdym kwadransie wybiera między nim a pompą ciepła. Piec lub kominek rozpalany ręcznie się tu nie zalicza: dodaj go w Więcej ustawień → Inne źródła ciepła. Niezaznaczone: HeishaOpt planuje tylko pracę pompy ciepła.",
+          "heat_meter": "Zaznaczone: pojawi się krok dla przepływu oraz temperatury zasilania i powrotu z ciepłomierza; zastąpią one odczyty HeishaMon jako wartości zmierzone. Niezaznaczone: używane są odczyty HeishaMon, skorygowane przez HeishaOpt."
+        }
+      },
+      "model_check": {
+        "title": "Model Twojej pompy ciepła",
+        "description": "{warning}",
+        "menu_options": {
+          "model_continue": "Kontynuuj mimo to (tryb shadow; dane o częstotliwości udostępnisz w panelu)",
+          "main": "Wstecz: wybierz inny model"
+        }
+      },
+      "prices": {
+        "title": "Składniki ceny",
+        "description": "Cena całkowita za kWh = (cena + marża + podatek energetyczny) × (1 + VAT), w walucie {currency} ustawionej w Home Assistant. Domyślnie wpisane są **wartości holenderskie (2026)**: zmień je odpowiednio do swojego kraju i sprzedawcy.",
+        "data": {
+          "markup": "Marża sprzedawcy za kWh",
+          "energy_tax": "Podatek energetyczny za kWh",
+          "vat": "VAT (%)"
+        },
+        "data_description": {
+          "markup": "Wartość domyślna dla Holandii (2026): 0.02 za kWh. Zmień ją odpowiednio do swojego sprzedawcy.",
+          "energy_tax": "Wartość domyślna dla Holandii (2026): 0.0916 za kWh, bez VAT. Zmień ją odpowiednio do swojego kraju (0, jeśli nie ma takiego podatku).",
+          "vat": "Wartość domyślna dla Holandii (2026): 21 %. Zmień ją odpowiednio do swojego kraju."
+        }
+      },
+      "sources": {
+        "title": "Źródła",
+        "description": "Pozostaw pole puste, aby użyć automatycznego wyboru, lub wybierz inną encję.\n\nZnaleziono:\n{found}",
+        "data": {
+          "room": "Temperatura w pomieszczeniu (odniesienie dla komfortu)",
+          "price": "Cena prądu z listą cen (automatycznie: Nord Pool)",
+          "heat_power": "Moc cieplna dla domu (automatycznie: HeishaMon Heat Power Produced)",
+          "elec_power": "Pobór mocy elektrycznej (automatycznie: szacunek HeishaMon; dla dokładnej wartości wybierz tu licznik S0: jego moc w W lub łączne kWh)",
+          "heater_power": "Moc grzałki (opcjonalnie: licznik samej grzałki, np. drugi licznik S0 w HeishaMon; W, kW lub jego łączne kWh)",
+          "dhw_power": "Moc cieplna CWU (W lub kW, opcjonalnie)",
+          "outlet": "Temperatura zasilania (automatycznie: HeishaMon)",
+          "inlet": "Temperatura powrotu (automatycznie: HeishaMon)",
+          "pump_flow": "Przepływ pompy obiegowej w L/min (automatycznie: HeishaMon)",
+          "compressor_freq": "Częstotliwość sprężarki (opcjonalnie; dla mocy minimalnej i profilu rozruchu)",
+          "model": "Czujnik modelu pompy ciepła z HeishaMon (opcjonalnie, wybiera model i jego mapę jednostki)",
+          "defrost": "Stan odszraniania (automatycznie: przełącznik HeishaMon 'Defrost routine', włączony podczas każdego odszraniania)",
+          "three_way_valve": "Zawór trójdrogowy pomieszczenie/zasobnik (automatycznie: HeishaMon; ciepło na ciepłą wodę nie jest liczone jako ciepło dla domu)",
+          "heater_hours": "Godziny pracy grzałki ogrzewania (automatycznie: HeishaMon; godziny z grzałką są pomijane w dopasowaniu COP)",
+          "outdoor_pipe": "Temperatura rury jednostki zewnętrznej (automatycznie: HeishaMon; dla reguły odladzania przy rzeczywistej temperaturze zewnętrznej)",
+          "outdoor_hp": "Własny odczyt temperatury zewnętrznej pompy ciepła (automatycznie: HeishaMon; wyznacza granicę częstotliwości sprężarki)",
+          "alt_sensor": "Przełącznik alternatywnego czujnika zewnętrznego (automatycznie: HeishaMon 'use external outdoor sensor'; plan określa, kiedy go włączyć)",
+          "water_target_set": "Zadana temperatura wody przekazywana pompie ciepła (automatycznie: HeishaMon Z1 heat request temperature; zapisywana w trybie on)",
+          "pump_duty_set": "Maksymalne wysterowanie pompy (duty) (automatycznie: HeishaMon SET15; zapisywane podczas sterowania pompą lub jej kalibracji)",
+          "pump_speed": "Prędkość pompy obiegowej w obr./min (automatycznie: HeishaMon; do kalibracji pompy)",
+          "pump_mode": "Tryb przepływu pompy (automatycznie: HeishaMon SET42 / TOP106, seria J: DeltaT lub Maximum flow; kalibracja pompy i sterowanie nią wymagają Maximum flow)",
+          "heatpump_switch": "Włącznik pompy ciepła (automatycznie: HeishaMon SET1; wyłączany w planowanych krokach postoju, tryb on)",
+          "dhw_installed": "Zasobnik CWU zainstalowany (automatycznie: HeishaMon TOP100 DHW installed; zasobnik jest uwzględniany tylko przy wartości Installed, więc jeśli go masz, włącz tę encję w HA; przy zasobniku pompa ciepła nigdy nie jest wyłączana)",
+          "liquid_type": "Czynnik grzewczy (automatycznie: HeishaMon TOP107 Liquid type, Water lub Glycol; przy glikolu ciepło z przepływu × ΔT jest korygowane)",
+          "ext_heater_on": "Grzałka zewnętrzna włączona (automatycznie: HeishaMon TOP61 External heater state; widoczna w Przepływach energii)",
+          "sterilization": "Trwa sterylizacja zasobnika (automatycznie: HeishaMon TOP69 Sterilization state; widoczna w Przepływach energii)",
+          "quiet_mode": "Poziom trybu cichego (automatycznie: HeishaMon TOP18; widoczny w Przepływach energii)",
+          "powerful_mode": "Tryb Powerful (automatycznie: HeishaMon TOP17 Powerful mode time; widoczny w Przepływach energii)",
+          "tank_temp": "Temperatura zasobnika (automatycznie: HeishaMon TOP10 DHW temperature; dla modelu zasobnika)",
+          "tank_target": "Temperatura zadana zasobnika (automatycznie: HeishaMon SET11 DHW target temperature, TOP9)",
+          "tank_delta": "Delta dogrzewania zasobnika (automatycznie: HeishaMon TOP22 DHW heat delta; grzanie zasobnika zaczyna się o tyle poniżej temperatury zadanej zasobnika)",
+          "tank_elec": "Pobór prądu na ciepłą wodę (automatycznie: HeishaMon TOP41 DHW power consumption; prąd zużywany podczas grzania zasobnika, dla modelu zasobnika)",
+          "tank_run_mode": "Tryb grzania zasobnika, variable lub standard (automatycznie: HeishaMon TOP145 DHW capacity mode w serii J, TOP140 Smart DHW w seriach K i L; tylko odczyt, model zasobnika uczy się grzań osobno dla każdego trybu)",
+          "force_dhw": "Force DHW (automatycznie: HeishaMon SET10 SetForceDHW; uruchamia planowane grzania zasobnika, gdy włączone jest Planuj ciepłą wodę)",
+          "operating_mode": "Tryb pracy (automatycznie: HeishaMon TOP4, lista wyboru SET9; tylko odczyt: Planuj ciepłą wodę działa tylko wtedy, gdy tryb obejmuje ciepłą wodę)",
+          "anti_freeze": "Tryb ochrony przed zamarzaniem (automatycznie: HeishaMon TOP109; włącza grzałkę naczynia wzbiorczego, 30 W poniżej 3 °C)",
+          "pad_heater": "Zewnętrzna grzałka tacy (automatycznie: HeishaMon TOP114; typ grzałki tacy ociekowej A / B)",
+          "room_heater_set": "Grzałka zablokowana / zwolniona (automatycznie: HeishaMon SET45 SetRoomHeaterState; dla Steruj grzałką)",
+          "heater_on": "Grzałka włączona (automatycznie: HeishaMon TOP60 Internal heater state)",
+          "heater_capacity": "Moc grzałki ustawiona w menu instalatora (automatycznie: HeishaMon TOP147, kW)",
+          "heater_outdoor_set": "Temperatura zewnętrzna włączenia grzałki (automatycznie: HeishaMon SET46; ustawiana na 20 °C, gdy grzałka jest sterowana)",
+          "high_pressure": "Wysokie ciśnienie czynnika chłodniczego (automatycznie: HeishaMon TOP64, kPa; do wyznaczenia mocy na Hz dla limitu mocy)",
+          "boiler_active": "Drugie źródło ciepła aktywne (opcjonalnie, hybryda: płomień, modulacja lub moc kotła albo czujnik 0/1 z klasą stanu; godziny z wartością powyżej 0 są pomijane w dopasowaniach, a bieżąca korekta odchylenia jest wstrzymywana)",
+          "hex_outlet": "Woda za wymiennikiem płytowym (automatycznie: HeishaMon TOP49; do kontroli temperatury wody)",
+          "discharge_temp": "Temperatura gazu na tłoczeniu sprężarki (automatycznie: HeishaMon TOP50; tylko diagnostyka)",
+          "inside_pipe": "Temperatura rurki cieczowej czynnika chłodniczego (automatycznie: HeishaMon TOP51; tylko diagnostyka)",
+          "eva_outlet": "Temperatura na wylocie wymiennika zewnętrznego (automatycznie: HeishaMon TOP53; tylko diagnostyka)",
+          "expansion_valve": "Położenie zaworu rozprężnego, kroki (automatycznie: HeishaMon TOP142; tylko diagnostyka)",
+          "ipm_temp": "Temperatura falownika (IPM) (automatycznie: HeishaMon TOP55; tylko diagnostyka)",
+          "fan_speed": "Prędkość wentylatora zewnętrznego (automatycznie: HeishaMon TOP62; tylko diagnostyka)",
+          "error": "Błąd pompy ciepła (automatycznie: HeishaMon TOP44 Error; pokazywany u góry panelu, gdy pojawi się nowy błąd)",
+          "heishamon_host": "Adres HeishaMon (np. 192.168.1.50; puste: z urządzenia HeishaMon). Do konfiguracji HeishaMon i sprawdzania zabezpieczenia odszraniania (tylko odczyt)"
+        }
+      },
+      "hybrid": {
+        "title": "Drugie źródło ciepła (hybryda)",
+        "description": "Tylko dla drugiego źródła ciepła, które HeishaOpt włącza i wyłącza przez Home Assistant (kocioł gazowy, grzałka elektryczna, piec na pellet, klimatyzator) i które ogrzewa ten sam dom: plan wybiera między nim a pompą ciepła. Piec lub kominek rozpalany ręcznie dodaj w *Inne źródła ciepła* (Więcej ustawień). Jak to działa: [Hybryda]({docs}).",
+        "data": {
+          "hybrid_source": "Hybryda: drugie źródło ciepła",
+          "hybrid_modulating": "Hybryda: drugie źródło ciepła przyjmuje poziom mocy lub temperaturę wody (wył.: tylko włącz/wyłącz, z mocą maksymalną)",
+          "hybrid_parallel": "Hybryda: pompa ciepła i źródło w obiegu wody mogą pracować jednocześnie (źródło w pomieszczeniu może zawsze)",
+          "hybrid_boiler_min_kw": "Hybryda: moc minimalna drugiego źródła ciepła (kW)",
+          "hybrid_boiler_max_kw": "Hybryda: moc maksymalna drugiego źródła ciepła (kW)",
+          "hybrid_boiler_flow_max": "Hybryda: najwyższa temperatura wody (źródło w obiegu wody) (°C)",
+          "hybrid_gas_kwh_m3": "Hybryda: kWh na jednostkę paliwa (gaz 9.77 na m³, pellet około 4.8 na kg)",
+          "hybrid_boiler_eff": "Hybryda: sprawność źródła na paliwo (kocioł, piec na pellet) (%)",
+          "hybrid_cop_7": "Hybryda: COP źródła elektrycznego przy +7 °C (grzałka 1, klimatyzator np. 4)",
+          "hybrid_cop_m7": "Hybryda: COP źródła elektrycznego przy −7 °C (grzałka 1, klimatyzator np. 2.5)",
+          "hybrid_min_on": "Hybryda: minimalny czas pracy drugiego źródła ciepła (0: jak dla pompy ciepła)",
+          "hybrid_min_off": "Hybryda: minimalny czas postoju drugiego źródła ciepła (0: jak dla pompy ciepła)",
+          "boiler_active": "Drugie źródło ciepła aktywne (opcjonalnie, hybryda: płomień, modulacja lub moc kotła albo czujnik 0/1 z klasą stanu; godziny z wartością powyżej 0 są pomijane w dopasowaniach, a bieżąca korekta odchylenia jest wstrzymywana)"
+        }
+      },
+      "heat_meter": {
+        "title": "Ciepłomierz",
+        "description": "Odczyty ciepłomierza zastępują odczyty HeishaMon jako zmierzony przepływ wody, temperatury i ciepło: nie stosuje się do nich korekty zera przepływu ani przesunięcia czujników. Pompa ciepła nadal reguluje według własnych czujników, dlatego HeishaOpt uczy się różnicy między temperaturą zasilania z HeishaMon i z ciepłomierza, gdy działają oba, i wysyła każdą temperaturę wody w skali samej pompy ciepła. [Ciepłomierz]({docs})",
+        "data": {
+          "meter_flow": "Przepływ wody (l/min, l/h lub m³/h)",
+          "meter_outlet": "Temperatura zasilania",
+          "meter_inlet": "Temperatura powrotu",
+          "meter_heat": "Moc cieplna (opcjonalnie: W lub kW, własny pomiar ciepłomierza)"
+        },
+        "data_description": {
+          "meter_heat": "Puste: ciepło to przepływ × ΔT z trzech pól powyżej."
+        }
+      },
+      "tariff_dynamic": {
+        "title": "Taryfa dynamiczna",
+        "description": "Czujnik ceny z listą cen (wykrywany automatycznie), w walucie {currency}. Gdy *Cena zawiera już podatek i VAT* jest wyłączone, w następnym kroku podasz marżę sprzedawcy, podatek energetyczny i VAT.",
+        "data": {
+          "price": "Cena prądu z listą cen (automatycznie: Nord Pool, ENTSO-e, GE-Spot, EPEX Spot, Energi Data Service, ...)",
+          "price_incl": "Cena zawiera już podatek i VAT",
+          "price_forecast": "Planuj poza ostatnią znaną cenę na podstawie prognozy cen (stroomvoorspeller.nl, NL)"
+        },
+        "data_description": {
+          "price": "Czujnik z cenami na dziś i jutro w atrybutach. Czujnik własnej integracji Tibber nie zawiera listy cen: użyj Nord Pool lub ENTSO-e (cena spot Tibber podąża za rynkiem dnia następnego), a marżę Tibber podaj jako marżę sprzedawcy.",
+          "price_incl": "Wył.: następny krok dolicza marżę sprzedawcy, podatek energetyczny i VAT (domyślnie wartości holenderskie, zmień je odpowiednio do swojego kraju)."
+        }
+      },
+      "tariff_fixed": {
+        "title": "Taryfa stała",
+        "description": "Jedna cena za kWh. Nawet przy jednej cenie HeishaOpt oszczędza, grzejąc wtedy, gdy pompa ciepła jest najbardziej efektywna. Cenę podaj na tej samej zasadzie co z czujnika ceny: gdy *Cena zawiera już podatek i VAT* jest wyłączone, na następnym ekranie podasz marżę, podatek energetyczny i VAT, które zostaną doliczone; przy całkowitej cenie z umowy (typowy przypadek) pozostaw to włączone. Ceny w walucie {currency} ustawionej w Home Assistant.",
+        "data": {
+          "tariff_price": "Cena za kWh",
+          "price_incl": "Cena zawiera już podatek i VAT"
+        }
+      },
+      "tariff_two_rate": {
+        "title": "Taryfa dwustrefowa (w szczycie / poza szczytem)",
+        "description": "Cena normalna (w szczycie) i cena poza szczytem, godziny poza szczytem w czasie lokalnym (mogą przechodzić przez północ; opcjonalny drugi okres: ta sama godzina od i do oznacza brak) oraz to, czy weekendy i święta są cały dzień poza szczytem. Ceny podaj na tej samej zasadzie co z czujnika ceny: gdy *Cena zawiera już podatek i VAT* jest wyłączone, na następnym ekranie podasz marżę, podatek energetyczny i VAT, które zostaną doliczone; przy całkowitej cenie z umowy (typowy przypadek) pozostaw to włączone. Ceny w walucie {currency} ustawionej w Home Assistant.",
+        "data": {
+          "tariff_price": "Cena normalna (w szczycie) za kWh",
+          "tariff_offpeak_price": "Cena poza szczytem za kWh",
+          "tariff_offpeak_start": "Poza szczytem od",
+          "tariff_offpeak_end": "Poza szczytem do",
+          "tariff_offpeak2_start": "Drugi okres poza szczytem od (ta sama godzina co do: brak)",
+          "tariff_offpeak2_end": "Drugi okres poza szczytem do",
+          "tariff_offpeak_weekend": "Sobota i niedziela cały dzień poza szczytem",
+          "tariff_offpeak_holidays": "Święta cały dzień poza szczytem (kraj ustawiony w Home Assistant)",
+          "price_incl": "Cena zawiera już podatek i VAT"
+        }
+      },
+      "other_heat": {
+        "title": "Inne źródła ciepła",
+        "description": "Ciepło w domu, które nie pochodzi z obiegu wody pompy ciepła: piec na drewno, kominek, klimatyzator lub grzejnik elektryczny. HeishaOpt nimi nie steruje, ale uwzględnia ich ciepło w planie. Pozostaw puste, jeśli ich nie masz.",
+        "data": {
+          "heat_sources": "Inne źródła ciepła: piec, kominek, klimatyzator lub grzejnik elektryczny włączany ręcznie; HeishaOpt nim nie steruje, ale uwzględnia oddawane ciepło (opcjonalnie)"
+        },
+        "data_description": {
+          "heat_sources": "Ciepło w domu, które nie pochodzi z obiegu wody pompy ciepła. Z czujnikiem mocy (grzejnik elektryczny, klimatyzator) ciepło jest mierzone (moc × COP); bez niego dopasowanie Modelu domu uczy się mocy źródła, gdy jest ono włączone. Dopóki źródło grzeje, plan uwzględnia jego ciepło, a potem stopniowo je wygasza."
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Już skonfigurowano.",
+      "reconfigure_successful": "Zapisano. HeishaOpt przeładowuje się z nową konfiguracją; encje i ich historia zostają zachowane.",
+      "not_found": "Nie znaleziono wpisu HeishaOpt."
+    },
+    "error": {
+      "missing": "Nadal brakuje (wybierz poniżej): {missing}",
+      "room_needed": "Wybierz czujnik temperatury w pomieszczeniu.",
+      "meter_needed": "Wybierz przepływ wody oraz temperaturę zasilania i powrotu z ciepłomierza (lub odznacz ciepłomierz na pierwszym ekranie).",
+      "meter_flow_unit": "Jednostka tego czujnika nie jest jednostką przepływu wody (l/min, l/h, m³/h)."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Pokaż lub ukryj panel",
+        "description": "Wszystkie ustawienia zmienia się w panelu HeishaOpt na karcie **Ustawienia** (wybory z konfiguracji: **Skonfiguruj ponownie**). Tutaj ustawisz tylko widoczność panelu na pasku bocznym, aby można go było przywrócić, gdy jest ukryty.",
+        "data": {
+          "hide_panel": "Ukryj panel HeishaOpt na pasku bocznym"
+        }
+      }
+    }
+  },
+  "issues": {
+    "no_weather_forecast": {
+      "title": "HeishaOpt nie ma prognozy pogody",
+      "description": "HeishaOpt nie może połączyć się z Open-Meteo (api.open-meteo.com), swoim jedynym źródłem pogody, a ostatnio pobrana prognoza nie obejmuje już całego horyzontu planowania. Dopóki Open-Meteo znów nie odpowie, plan przyjmuje własny odczyt temperatury zewnętrznej pompy ciepła jako stały, więc nie może grzać na zapas przed ochłodzeniem ani wykorzystać łagodnego popołudnia.\n\nSprawdź, czy Home Assistant ma dostęp do internetu i czy ustawiono lokalizację domu (Ustawienia → System → Ogólne). Problem zniknie sam po pobraniu pierwszej prognozy."
+    },
+    "limits_not_verified": {
+      "title": "HeishaOpt działa w trybie shadow: niezweryfikowane granice częstotliwości",
+      "description": "Tryb jest ustawiony na **on**, ale HeishaOpt nie steruje modelem {model}: {reason}. HeishaOpt steruje tylko modelami, których minimalna i maksymalna częstotliwość sprężarki są zweryfikowane, więc nadal planuje i pokazuje, co by wysłał (tryb shadow), ale nic nie zapisuje do pompy ciepła.\n\nMożesz pomóc w ich weryfikacji: w panelu HeishaOpt jest przycisk **Udostępnij dane o częstotliwości**, czyli wstępnie wypełnione zgłoszenie na GitHubie zawierające tylko najniższą i najwyższą częstotliwość godzinową na każdy 1 °C własnego odczytu temperatury zewnętrznej jednostki (samodzielnie je sprawdzasz i wysyłasz). Sterowanie zostanie włączone w aktualizacji, gdy granice będą zweryfikowane. [Obsługiwane modele]({docs})"
+    },
+    "entities_replaced": {
+      "title": "Zastąpiono encje HeishaOpt",
+      "description": "HeishaOpt usunął te encje; obok podano ich następców. Zaktualizuj pulpity, automatyzacje i skrypty, które z nich korzystają:\n\n{replaced}"
+    },
+    "heat_power_meaning": {
+      "title": "HeishaOpt: Heat power obejmuje teraz ciepłą wodę",
+      "description": "{entity} (Heat power) to teraz całe ciepło oddawane do wody, łącznie z zasobnikiem CWU. Historia sprzed tej aktualizacji to samo ciepło dla domu. Samo ciepło dla domu podaje teraz sensor.wpo_house_heat_power (House heat power), a ciepło dla zasobnika sensor.wpo_hot_water_heat_power; liczniki Heat delivered to house i Heat delivered to hot water sumują się do Heat delivered. Zaktualizuj pulpity, automatyzacje i skrypty, w których chodziło o dom."
+    },
+    "entities_renamed": {
+      "title": "Zmieniono nazwy encji HeishaOpt",
+      "description": "HeishaOpt zmienił nazwy tych encji zgodnie ze swoim słowniczkiem pojęć. Ich historia zostaje zachowana; zaktualizuj pulpity, automatyzacje i skrypty, które używają starych identyfikatorów:\n\n{renamed}\n\nUwaga: sensor.wpo_heat_power (Heat power) to teraz całe ciepło oddawane do wody, łącznie z zasobnikiem CWU; dawne ciepło netto (tylko dla domu) to House heat power."
+    },
+    "too_many_writes": {
+      "title": "HeishaOpt: dużo zapisów do pompy ciepła",
+      "description": "Liczba zapisów do pompy ciepła w ostatniej godzinie: {count} (limit: {limit}): {items}.\n\nKażda wartość wysłana przez HeishaMon trafia do pamięci pompy ciepła, która wytrzymuje ograniczoną liczbę zapisów (HeishaMon zaleca najwyżej kilka na godzinę dla każdego ustawienia). Ponowne wysłania pojawiają się, gdy integracja HeishaMon powtarza polecenie, którego pompa ciepła nie potwierdziła: włącz w HeishaMon tematy **Installer settings** (Advanced settings). HeishaOpt nie ogranicza zapisów; komunikat zniknie po godzinie poniżej limitu."
+    },
+    "heishamon_installer_topics": {
+      "title": "Brak tematów Installer settings z HeishaMon",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Włącz ustawienia HeishaMon",
+            "description": "{problem}.\n\nHeishaMon publikuje maksymalne wysterowanie pompy (duty) (TOP95), alternatywny czujnik zewnętrzny (TOP108) i 32 inne ustawienia tylko przy włączonej grupie tematów **Installer settings** (strona internetowa HeishaMon, Settings, Advanced). Bez nich integracja HeishaMon nie może potwierdzić polecenia, wysyła je ponownie trzy razy (dodatkowe zapisy do pompy ciepła), a jej przełączniki pokazują tylko ostatnie polecenie.\n\nHeishaOpt może włączyć **Installer settings** i **Publish rule executions to MQTT** w HeishaMon pod adresem {host}: odczytuje ustawienia HeishaMon, odsyła je bez zmian, włączając tylko te dwie opcje (hasła pozostają takie, jakie są), i odczytuje je ponownie, aby to sprawdzić. Kliknij Zatwierdź, aby zrobić to teraz, lub zamknij to okno, aby pozostawić HeishaMon bez zmian."
+          }
+        },
+        "abort": {
+          "no_host": "Adres HeishaMon jest nieznany; ustawia się go podczas konfiguracji: Ustawienia → Urządzenia oraz usługi → HeishaOpt → Skonfiguruj ponownie (Więcej ustawień → Adres HeishaMon).",
+          "heishamon_failed": "Nie udało się połączyć z HeishaMon lub odpowiedź była inna niż oczekiwana: {error}",
+          "heishamon_partial": "Nie wszystko udało się włączyć: {result}"
+        }
+      }
+    },
+    "removed_entities_in_use": {
+      "title": "HeishaOpt: automatyzacje lub skrypty używają usuniętych encji",
+      "description": "Te automatyzacje i skrypty nadal używają encji HeishaOpt, które zostały usunięte. Ustawienia, które stały się stałymi wartościami, nie mają następcy (usuń akcję); przełącznik i liczby trybu testowego zastępuje teraz usługa wp_optimizer.test_run:\n\n{used}\n\nKomunikat zniknie po ponownym uruchomieniu, gdy nic już nie będzie ich używać."
+    },
+    "heat_pump_error": {
+      "title": "Błąd pompy ciepła {code}",
+      "description": "Pompa ciepła zgłosiła błąd **{code}**: {meaning} (po raz pierwszy: {first_seen}).\n\nŹródło opisu: {source}. Sprawdź sterownik pompy ciepła i instrukcję serwisową; HeishaOpt nie zmienia z tego powodu sterowania. Ten komunikat zniknie 24 godziny po pierwszym wystąpieniu błędu; historia jest w sensor.wpo_heat_pump_error."
+    },
+    "alt_sensor_no_defrost_guard": {
+      "title": "Boost z czujnikiem alternatywnym: brak pasującego zabezpieczenia odszraniania w HeishaMon",
+      "description": "Stan: **{status}**. {reason}.\n\nPrzy włączonym alternatywnym czujniku zewnętrznym pompa ciepła ocenia potrzebę odszraniania według odczytu zaniżonego o 4-7 K, więc odszrania zbyt późno. Dlatego HeishaOpt pozwala na boost (*Używaj alternatywnego czujnika zewnętrznego*) tylko wtedy, gdy reguły HeishaMon zawierają zabezpieczenie odszraniania HeishaOpt dla tego modelu oraz bieżącego przesunięcia i nachylenia; HeishaOpt tylko odczytuje reguły HeishaMon, nigdy ich nie zmienia.\n\n{action}\n\n{rules}"
+    },
+    "heishamon_rules_outdated": {
+      "title": "Reguły HeishaOpt w HeishaMon są nieaktualne",
+      "description": "HeishaMon zawiera reguły HeishaOpt, ale nie w bieżącej wersji ({marker}): {reason}.\n\nZaktualizuj je w panelu HeishaOpt: Ustawienia → Zaawansowane → Reguły HeishaMon (skopiuj je lub zainstaluj w HeishaMon po potwierdzeniu)."
+    },
+    "heishamon_rules_tank": {
+      "title": "Reguły HeishaOpt w HeishaMon nie przywracają normalnej temperatury zadanej zasobnika",
+      "description": "Planuj ciepłą wodę jest włączone, ale w regułach HeishaOpt w HeishaMon brakuje bieżącego kroku awaryjnego dla zasobnika ({marker}): {reason}. Między planowanymi grzaniami zasobnika temperaturą zadaną jest minimalna temperatura zasobnika; jeśli HeishaOpt przestanie działać, ten krok przywraca normalną temperaturę zadaną zasobnika.\n\nZaktualizuj reguły w panelu HeishaOpt: Ustawienia → Zaawansowane → Reguły HeishaMon (skopiuj je lub zainstaluj w HeishaMon po potwierdzeniu)."
+    },
+    "heishamon_rules_conflict": {
+      "title": "Reguły HeishaMon zapisują to, czym steruje HeishaOpt",
+      "description": "Te bloki w regułach HeishaMon (niepochodzące z HeishaOpt) zapisują polecenia, którymi steruje HeishaOpt, więc działają przeciwko sobie:\n\n{blocks}\n\nUsuń te polecenia z reguł lub pozostaw HeishaOpt w trybie shadow. HeishaOpt tylko odczytuje reguły HeishaMon (codziennie) i nigdy sam ich nie zmienia."
+    },
+    "untested_model_on": {
+      "title": "HeishaOpt steruje modelem {model}, jeszcze niewypróbowanym w prawdziwej instalacji",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Tryb on dla modelu jeszcze niewypróbowanego w prawdziwej instalacji",
+            "description": "Tryb jest ustawiony na **on**: HeishaOpt steruje teraz modelem {model}. Jego minimalna i maksymalna częstotliwość sprężarki są zweryfikowane, ale nikt z użytkowników nie uruchomił jeszcze tego modelu w trybie on (brak przyjętego raportu modelu z jednostki użytkownika), więc może on zachowywać się inaczej, niż oczekuje plan.\n\nPrzez pierwsze dni uważnie obserwuj temperaturę w pomieszczeniu i dziennik sterowania w panelu, zainstaluj teraz w HeishaMon reguły awaryjne HeishaOpt, jeśli jeszcze ich tam nie ma (panel → Ustawienia → Zaawansowane → HeishaMon), i wróć do **shadow**, jeśli coś wygląda nie tak (pompa ciepła zachowuje ostatnią zadaną temperaturę wody i krzywą grzewczą zapisaną przez HeishaOpt: zob. stronę First days). Raport modelu z panelu (*Współtwórz* → *Zgłoś dokładność modelu*) pomoże kolejnemu użytkownikowi.\n\nKliknij Zatwierdź, aby potwierdzić przeczytanie; dla modelu {model} ten komunikat już się nie pojawi."
+          }
+        }
+      }
+    },
+    "no_statistics": {
+      "title": "HeishaOpt nie może odczytać historii niektórych czujników",
+      "description": "Home Assistant nie prowadzi statystyk długoterminowych dla tych wybranych czujników, więc HeishaOpt nie może uczyć się z ich historii:\n\n{sensors}\n\nBez temperatury w pomieszczeniu, temperatury zewnętrznej lub ciepła Model domu nie znajduje żadnego użytecznego dnia („0 usable hours”), a plan zachowuje stare wartości. Czujnik ma statystyki, gdy ma `state_class`: w przypadku czujnika szablonowego dodaj do jego definicji `state_class: measurement` (wraz z jednostką i klasą urządzenia); w przypadku innego czujnika dodaj to w sekcji `homeassistant: customize:` w `configuration.yaml`. Po ponownym uruchomieniu sprawdź w Narzędzia deweloperskie → Statystyki, czy czujnik jest widoczny bez problemów. Statystyki są zbierane od tej chwili, więc Model domu potrzebuje około 3 dni do pierwszego dopasowania; czujnik, który ma już statystyki, wybrany w Skonfiguruj ponownie, zadziała przy następnym dopasowaniu. To powiadomienie zniknie po pierwszym dopasowaniu, które odczyta je wszystkie."
+    },
+    "zone1_room_thermostat": {
+      "title": "HeishaOpt nie steruje: strefa 1 pracuje według termostatu pokojowego",
+      "description": "Tryb jest ustawiony na **on**, ale strefa 1 pompy ciepła jest ustawiona na termostat wewnętrzny lub termistor pokojowy. Wartość wysyłana przez HeishaOpt jest wtedy żądaną temperaturą **pomieszczenia**, a nie temperaturą wody, więc HeishaOpt jej nie wysyła: temperatura wody 38 °C oznaczałaby żądanie 38 °C w pomieszczeniu.\n\nUstaw strefę 1 na **temperaturę wody** i tryb **bezpośredni** (direct) w ustawieniach samej pompy ciepła (na jej sterowniku; może w tym pomóc Twój instalator). HeishaOpt sam zacznie sterować w ciągu minuty, a to powiadomienie zniknie. Chcesz zachować termostat pokojowy? Pozostaw wtedy Tryb na **shadow**."
+    },
+    "not_direct_mode": {
+      "title": "HeishaOpt nie steruje: strefa 1 nie jest w trybie bezpośrednim",
+      "description": "Tryb jest ustawiony na **on**, ale strefa 1 pompy ciepła pracuje według własnej krzywej grzewczej (regulacja pogodowa). W tym trybie temperatura wody wysyłana przez HeishaOpt jest odczytywana jako przesunięcie krzywej, więc HeishaOpt jej nie wysyła: pompa ciepła nadal pracuje według swojej krzywej.\n\nUstaw strefę 1 na tryb **bezpośredni** (direct) w ustawieniach samej pompy ciepła (na jej sterowniku; może w tym pomóc Twój instalator). HeishaOpt sam zacznie sterować w ciągu minuty, a to powiadomienie zniknie. Jeśli HeishaOpt później przestanie działać, reguły HeishaOpt dla HeishaMon realizują krzywą grzewczą w trybie bezpośrednim, więc niczego nie trzeba przełączać z powrotem."
+    }
+  },
+  "selector": {
+    "tariff": {
+      "options": {
+        "dynamic": "Dynamiczna (czujnik ceny, np. Nord Pool)",
+        "fixed": "Stała: jedna cena za kWh",
+        "two_rate": "Dwustrefowa: w szczycie i poza szczytem według godzin (np. normaal / dal)"
+      }
+    }
+  }
+}
