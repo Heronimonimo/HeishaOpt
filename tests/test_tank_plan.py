@@ -382,6 +382,14 @@ for name, kw in (("inside and outside", dict(hours=("01:00", "02:30"), t0=43.0))
                  ("45-minute runs, a run in progress", dict(hours=("00:00", "00:30"), t0=41.0, n=45, running=True)),
                  ("15-minute runs", dict(hours=("02:00", "03:00"), t0=40.3, n=15))):
     same_as_reference(name, p, s, short, tank_h(short, **kw), on0="progress" in name)
+# too short for any quarter hour: refused in the settings; a run planned outside them: the tank card says when
+for a, b, fits in (("12:00", "12:15", True), ("12:05", "12:15", False), ("12:05", "12:25", False), ("12:05", "12:30", True),
+                   ("23:50", "00:15", True), ("23:50", "00:10", False), ("00:00", "00:00", True)):
+    assert TP.hours_fit(a, b) == fits == (TP.run_hours(quarters, a, b, 2) is None or any(TP.run_hours(quarters, a, b, 2)[1])), (a, b)
+out = TP.outside_run(big.steps, "12:00", "13:00", MIDNIGHT)
+assert out == MIDNIGHT + late[0][0] * 3600, (out, late)
+assert TP.outside_run(big.steps, "12:00", "13:00", MIDNIGHT + 9 * 3600) == MIDNIGHT + late[1][0] * 3600    # the next one
+assert TP.outside_run(warm.steps, "12:00", "16:00", MIDNIGHT) is None and TP.outside_run(big.steps, "00:00", "00:00", 0) is None
 print("hot-water hours ok")
 
 # the replan: the optimiser gets a tank only with a tank source, a usable model and Plan hot water on (#109)

@@ -31,6 +31,7 @@ from . import climate
 from ..models import unit_map as MF
 from ..heatpump.model_bytes import effective_raw
 from ..plan.optimizer import qmax_at
+from ..plan import tank_plan
 from ..models.rounding import rnd
 from ..part import Part
 
@@ -162,7 +163,8 @@ class LocalFit(Part):
 
     def _tank_steer_info(self) -> dict | None:
         """*Plan hot water* (ADR-0012 stage 4) for the panel: switched on, available (else why not), steering now, the
-        steering's state, runs that did not start today; night_block: an L all-in-one, whose *Smart DHW* (customer
+        steering's state, runs that did not start today; outside_run: when a run outside the hot-water hours is planned
+        (None: none); night_block: an L all-in-one, whose *Smart DHW* (customer
         menu, not readable) blocks tank heating 20:00-05:00."""
         lv = self.coord.live
         if not hasattr(lv, "tank_steer_available"):
@@ -170,7 +172,15 @@ class LocalFit(Part):
         ok, why = lv.tank_steer_available()
         series = str((MF.entry_for(getattr(self, "model_code", None)) or {}).get("series") or "")
         return {"switch": bool(self.settings.get("plan_hot_water")), "available": ok, "why": why or None,
-                "on": lv.tank_steering_on(), **lv.tank_steer.info(), "night_block": series.upper().startswith("L")}
+                "on": lv.tank_steering_on(), **lv.tank_steer.info(), "night_block": series.upper().startswith("L"),
+                "outside_run": self._outside_run()}
+
+    def _outside_run(self) -> float | None:
+        """When the plan's next run outside the hot-water hours starts (tank_plan.outside_run), for the tank card."""
+        plan, s = self.coord.planner.plan, self.settings
+        if plan is None or not plan.ok or not s.get("plan_hot_water"):
+            return None
+        return tank_plan.outside_run(plan.steps, s.get("dhw_from"), s.get("dhw_until"), _time.time())
 
     async def _fit_history(self):
         """The measured history for the fit, every row set through the one correction (measured_history.

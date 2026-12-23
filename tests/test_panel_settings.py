@@ -83,6 +83,11 @@ for k in K.OPTION_KEYS:
     v = K.NUM_BY_KEY[k].default if k in K.NUM_BY_KEY else K.SWITCHES[k][1] if k in K.SWITCHES \
         else K.TIMES[k][1] if k in K.TIMES else K.SELECTS[k][2]
     assert run(PS.set_setting(hass, entry, k, v)) is None, k
+# hot-water hours no quarter hour fits in are refused, the stored ones stay
+for k, v, ok in (("dhw_until", "16:00", True), ("dhw_from", "15:50", False), ("dhw_from", "12:00", True), ("dhw_until", "12:10", False),
+                 ("dhw_until", "00:00", True), ("dhw_from", "00:00", True)):
+    r = run(PS.set_setting(hass, entry, k, v))
+    assert (r is None) == ok and (ok or "too short" in r) and (entry.options[K.OPT_SETTINGS][k] == v) == ok, (k, v, r)
 # setup values: set during setup, refused here (Reconfigure), nothing stored
 for k in ("markup", "tariff", "tariff_offpeak_start", "hp_model", "hybrid"):
     assert "Reconfigure" in run(PS.set_setting(hass, entry, k, K.NUM_BY_KEY[k].min if k in K.NUM_BY_KEY else "x")), k

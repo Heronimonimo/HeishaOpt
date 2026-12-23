@@ -8,7 +8,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Added
 
-- **Hours for hot water** (#87): with *Plan hot water* on, *Hot water from* and *Hot water until* (Settings → Advanced → *Hot-water tank*) let you choose when planned runs may happen, for example 12:00 to 16:00. HeishaOpt picks the best moment within those hours. Outside them it plans a run only when the tank would fall below the *Tank floor*. Off by default: the same time in both means any hour.
+- **Hours for hot water** (#87): with *Plan hot water* on, *Hot water from* and *Hot water until* (Settings → Advanced → *Hot-water tank*) let you choose when planned runs may happen, for example 12:00 to 16:00. HeishaOpt picks the best moment within those hours. Outside them it plans a run only when the tank would fall below the *Tank floor*, and the hot-water card says when. Off by default: the same time in both means any hour.
 
 ### Fixed
 

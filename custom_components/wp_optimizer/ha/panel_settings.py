@@ -140,6 +140,10 @@ async def set_setting(hass, entry, key: str, value) -> str | None:
         refused = await _alt_gate(coord)
         if refused:
             return refused
+    if key in ("dhw_from", "dhw_until"):
+        from ..plan.tank_plan import hours_fit
+        if not hours_fit(*({**s, key: v}[k] for k in ("dhw_from", "dhw_until"))):
+            return HOURS_SHORT
     if s.get(key) == v:
         return None
     s[key] = v
@@ -149,6 +153,8 @@ async def set_setting(hass, entry, key: str, value) -> str | None:
     return None
 
 
+HOURS_SHORT = ("the hot-water hours are too short: no full quarter hour (such as 12:00 to 12:15) fits in them; "
+               "the same time in both means any hour")
 RECONFIGURE = "Settings → Devices & services → HeishaOpt → Reconfigure"
 
 
