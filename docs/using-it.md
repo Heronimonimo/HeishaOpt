@@ -157,7 +157,9 @@ Without a hot-water tank HeishaOpt switches the heat pump off in planned off ste
 tank it cannot: the tank would not be heated any more, so the water pump runs on. For that there is *Stop the water pump
 between runs (DHW only)* (Settings → Advanced → *Hot-water tank*, off by default, mode `on`):
 
-- When the plan has no heat for the house for an hour or more, HeishaOpt sets the operating mode (SET9) to *DHW only*.
+- In every planned stop HeishaOpt sets the operating mode (SET9) to *DHW only*. How short those stops get is your
+  *Min off time* (Settings → Advanced → *Controller*, 15 minutes by default): each stop is two mode changes, so a longer
+  time, such as 60 minutes, gives fewer of them.
   The heat pump keeps the tank warm by itself and stops its water pump once the tank is warm. A few minutes before the
   next heating the mode goes back to your own, *Heat+DHW* or *Auto(Heat)+DHW*. Any other mode is left alone.
 - It goes back at once when the room falls below its hard minimum, when you switch the setting or mode `on` off, and

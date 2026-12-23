@@ -272,7 +272,8 @@ writes:
 # ---------------------------------------------------------------- DHW only between runs (heatpump/dhw_only.py)
 # *Stop the water pump between runs (DHW only)*, with a hot-water tank: the operating mode in the planned off steps
 dhw_only:
-  min_stop_s: 3600.0             # s: only for a planned stop of at least this long (each stop is two mode changes)
+  min_left_s: 360.0              # s: in every planned stop (*Min off time* sets how short they get), as long as this much of
+                                 # it is left: the mode goes back hp_on_lead_s before the next heating
   echo_s: 180.0                  # s: the heat pump shows a sent mode within this, else it did not take it
   resend_s: 60.0                 # s: the user's mode is sent again this often until the heat pump shows it
   try_limit: 3                   # times in a row DHW only is not taken: left alone for a day
@@ -1424,7 +1425,7 @@ settings_switches:
     icon: "mdi:power-sleep"
   control_dhw_only:
     place: "options"
-    name: "Stop the water pump between runs with a hot-water tank: DHW only in long planned stops (mode on; needs HeishaOpt's rules on HeishaMon)"
+    name: "Stop the water pump between runs with a hot-water tank: DHW only in planned stops (mode on; needs HeishaOpt's rules on HeishaMon)"
     default: false
     icon: "mdi:water-pump-off"
   control_pump:

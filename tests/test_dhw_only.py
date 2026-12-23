@@ -1,4 +1,4 @@
-"""DHW only between runs (heatpump/dhw_only.py): the operating mode changed only in long planned stops, always put back.
+"""DHW only between runs (heatpump/dhw_only.py): the operating mode changed only in planned stops, always put back.
 
 * ModePark alone: when it switches, when it goes back, what it leaves alone, a heat pump that does not take it.
 * The rules: the fallback's mode step only when asked for; the check that it is on HeishaMon as generated.
@@ -18,7 +18,7 @@ def go(p, t, mode, **kw):
     return p.decide(D.ParkNow(now=T0 + t, mode=mode, **kw), **KW)
 
 
-OFF = dict(long_stop=True)                     # the plan: no heat for long
+OFF = dict(stop=True)                          # a planned stop
 SOON = dict(heat_soon=True)                    # heating within the lead
 
 # ---------------------------------------------------------------- 1. ModePark alone
@@ -31,7 +31,7 @@ for m in (4, 6):                               # a whole stop, from both modes
     assert go(p, 0, m) is None and go(p, 60, m, **OFF) == 3 and p.ours and p.saved == p.normal == m
     assert go(p, 90, m, **OFF) is None and p.ours                       # its echo is pending
     assert go(p, 120, 3, **OFF) is None and p.seen
-    assert go(p, 7000, 3) is None                                       # within the last hour of the stop: stays
+    assert go(p, 7000, 3) is None                                       # the last minutes of the stop: stays
     assert go(p, 7200, 3, **SOON) == m
     assert go(p, 7230, 3, **SOON) is None and go(p, 7265, 3, **SOON) == m   # sent again until it shows
     assert go(p, 7290, m, **SOON) is None and not p.ours and p.saved is None

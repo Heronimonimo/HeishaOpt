@@ -214,7 +214,7 @@ silent Outside_Temp 10
 adv 40
 expectcmd SetOperationMode 4
 set Operating_Mode_State 4
-adv 600
+adv 340
 expectnone
 """),
     "HeishaOpt alive: nothing": (3, COLD, """

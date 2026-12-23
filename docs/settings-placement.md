@@ -101,7 +101,7 @@ The hot-water settings (ADR-0012) are the three *Hot-water tank* rows under Adva
 | `tank_min_run` | Minimum run time of a Tank run | 30 min (15–120, steps of 15) |
 | `dhw_from` | Hot water from (planned Tank runs only in these hours; the same time as until: any hour) | 00:00 |
 | `dhw_until` | Hot water until | 00:00 |
-| `control_dhw_only` | Stop the water pump between runs with a hot-water tank: DHW only in long planned stops (mode on; needs HeishaOpt's rules on HeishaMon) | false |
+| `control_dhw_only` | Stop the water pump between runs with a hot-water tank: DHW only in planned stops (mode on; needs HeishaOpt's rules on HeishaMon) | false |
 | `min_on` | Min on time | 15 min |
 | `pump_dt_k` | Pump: ΔT to aim for without a usable power curve (steer pump duty) | 3.2 K |
 | `pump_min_flow` | Pump: minimum flow while running (steer pump duty) | 10 L/min |

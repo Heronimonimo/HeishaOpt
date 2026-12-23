@@ -9,7 +9,7 @@ leave the house without heating, so:
   goes out, and put back. Any other mode is the user's own choice and is left alone.
 * only while HeishaMon runs HeishaOpt's rules with the step that puts the mode back when HeishaOpt falls silent
   (heishamon_rules.mode_fallback).
-* only for a stop of at least min_stop_s, with the compressor stopped and no defrost, hot-water, forced or
+* in every planned stop (the plan keeps *Min off time*) with at least min_left_s to go, with the compressor stopped and no defrost, hot-water, forced or
   sterilisation run on.
 * back lead_s before the next heating, at once when something else needs the house's heating (the room below its hard
   minimum, a test, the pump calibration, switched off, mode no longer on, the rules' step gone), and after grace_s
@@ -23,7 +23,7 @@ from dataclasses import dataclass
 from ..config import CFG
 
 _D = CFG["dhw_only"]
-MIN_STOP_S = float(_D["min_stop_s"])
+MIN_LEFT_S = float(_D["min_left_s"])
 ECHO_S = float(_D["echo_s"])
 RESEND_S = float(_D["resend_s"])
 TRY_LIMIT = int(_D["try_limit"])
@@ -54,7 +54,7 @@ class ParkNow:
     mode: int | None                # the operating mode the heat pump shows (None: unknown)
     unavailable: str = ""           # why it may not be used now (switched off, no rules, ...); "": it may
     plan: bool = True               # there is a plan
-    long_stop: bool = False         # the plan has no heat for the house for at least MIN_STOP_S
+    stop: bool = False              # a planned stop: no heat for the house for at least MIN_LEFT_S
     heat_soon: bool = False         # ... it has some within the lead
     busy: str | None = None         # why the pump must not be stopped now (the compressor, a defrost, ...)
     tank_run: bool = False          # the heat pump heats the tank (or a forced or sterilisation run is on)
@@ -144,13 +144,13 @@ class ModePark:
             self.reason = "the operating mode is not Heat+DHW or Auto(Heat)+DHW: left as you set it"
         elif n.now < self.until:
             self.reason = "waits after an urgent return, a change by someone else, or a heat pump that did not take DHW only"
-        elif n.urgent or not n.plan or not n.long_stop:
-            self.reason = n.urgent or ("no plan yet" if not n.plan else f"no planned stop of {MIN_STOP_S / 60:.0f} min or more")
+        elif n.urgent or not n.plan or not n.stop:
+            self.reason = n.urgent or ("no plan yet" if not n.plan else "no planned stop, or it is nearly over")
         elif n.busy or n.tank_run:
             self.reason = f"not yet: {n.busy or 'a hot-water run'}"
         else:
             self.ours, self.saved, self.seen, self.since = True, n.mode, False, n.now
-            self.sent, self.reason = (n.now, DHW_ONLY), "a long planned stop: DHW only"
+            self.sent, self.reason = (n.now, DHW_ONLY), "a planned stop: DHW only"
             return DHW_ONLY
         return None
 

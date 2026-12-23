@@ -32,7 +32,7 @@ from ..models.power_units import EnergyRate
 from .water_target import DIRECT_MIN_C, Decision, Live, TargetSettings, as_sent, decide
 from ..ha.states import RUNNING_HZ, _float, _is_unknown, _running
 from ..models.fit import BOILER_ACTIVE_MIN
-from .dhw_only import DHW_ONLY, MIN_STOP_S, ParkNow, mode_number, mode_option
+from .dhw_only import DHW_ONLY, MIN_LEFT_S, ParkNow, mode_number, mode_option
 from .pump_live import HP_NO_PLAN_GRACE_S, HP_ON_LEAD_S, WATER_PUMP_MIN
 from ..models.rounding import rnd
 from ..part import Part
@@ -743,7 +743,7 @@ class LiveControl(Part):
                 and now - self.coord._started < HP_NO_PLAN_GRACE_S:
             why = ""                                 # just restarted: the Model, zone 1 and the rules are not read yet
         n = ParkNow(now=now, mode=mode_number(None if st is None else st.state), unavailable=why,
-                    plan=step is not None, long_stop=step is not None and pump._plan_off_for(now, MIN_STOP_S),
+                    plan=step is not None, stop=step is not None and pump._plan_off_for(now, MIN_LEFT_S),
                     heat_soon=step is not None and not pump._plan_off_for(now, HP_ON_LEAD_S),
                     busy="the compressor still runs" if self._was_running else
                          "a defrost, or its state unknown" if self._defrost_state() is not False else None,

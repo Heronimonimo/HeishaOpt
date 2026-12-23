@@ -401,7 +401,7 @@ class Pump(Part):
         return bool(self.settings.get("control_hp_off") and self.coord.sources.get(SRC_HP_SWITCH) and not self.tank_installed())
 
     def pump_stops(self) -> bool:
-        """The water pump stops in long planned off steps: the heat pump is switched off, or DHW only with a tank."""
+        """The water pump stops in planned off steps: the heat pump is switched off, or DHW only with a tank."""
         return self.hp_stop_active() or not self.coord.live.park_unavailable()
 
     def _hp_update(self, now: float, running: bool, unsafe: bool, step: dict | None, test: bool) -> None:

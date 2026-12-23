@@ -1225,7 +1225,7 @@ _nums[_after:_after] = [
 _sw = list(SNAPSHOT["const.SWITCHES"].items())
 # 23 Dec 2026: DHW only between runs (heatpump/dhw_only.py), off by default
 _sw.insert(next(i for i, (k, _) in enumerate(_sw) if k == "control_hp_off") + 1,
-           ("control_dhw_only", ("Stop the water pump between runs with a hot-water tank: DHW only in long planned stops (mode on; needs "
+           ("control_dhw_only", ("Stop the water pump between runs with a hot-water tank: DHW only in planned stops (mode on; needs "
                                  "HeishaOpt's rules on HeishaMon)", False, "mdi:water-pump-off")))
 _sw.insert(next(i for i, (k, _) in enumerate(_sw) if k == "control_heater") + 1,
            ("plan_hot_water", ("Plan hot water (mode on): start the planned Tank runs with the Tank target and Force DHW",
