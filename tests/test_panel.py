@@ -246,13 +246,14 @@ st = {"tariff": "fixed", "tariff_price": 0.3, "price_incl": False, "markup": 0.0
 pn = P.price_now_info(NS(settings=st, planner=NS(), sources={}, hass=None))
 assert pn["base_from"] == "from the fixed tariff setting" and abs(pn["all_in"] - 0.44) < 1e-12, pn
 # the past weather of the sun, wind and humidity graphs (wp_optimizer/weather_past): the stored Open-Meteo hours in the
-# window, [ts, wind, sun, humidity]; an hour with none of the three left out; a short stored row padded
+# window, [ts, wind, sun, humidity]; an hour with none of the three left out; a short stored row padded; the sun, stored
+# at the end of its hour, given with the hour it belongs to (the last hour: the last known)
 from wpo.history.weather_history import WeatherHistory  # noqa: E402
 _wh = WeatherHistory()
 _wh.load([[3600, 5.0, 12.0, 0.0, 90.0], [7200, 4.0, None, None, None], [10800, 3.0, 8.0], [14400, 2.0, 9.0, 150.0, 70.0]])
 _c = Coord(); _c.wx_hist = _wh
-assert P.weather_past(_c, 0, 20000) == [[3600, 12.0, 0.0, 90.0], [10800, 8.0, None, None], [14400, 9.0, 150.0, 70.0]], P.weather_past(_c, 0, 20000)
-assert P.weather_past(_c, 4000, 12000) == [[10800, 8.0, None, None]]
+assert P.weather_past(_c, 0, 20000) == [[3600, 12.0, None, 90.0], [10800, 8.0, 150.0, None], [14400, 9.0, 150.0, 70.0]], P.weather_past(_c, 0, 20000)
+assert P.weather_past(_c, 4000, 12000) == [[10800, 8.0, 150.0, None]]
 assert P.weather_past(Coord(), 0, 1e9) == []                     # no history yet
 _e = Entry(); _e.runtime_data = _c
 hass.config_entries = ConfigEntries([_e])

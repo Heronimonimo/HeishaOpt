@@ -492,14 +492,18 @@ WEATHER_PAST_MAX_S = 400 * 86400              # at most this span per call (the 
 
 
 def weather_past(coord, t0: float, t1: float) -> list:
-    """[[hour ts, wind km/h, sun W/m², humidity %], ...] of the stored Open-Meteo hours from t0 to t1, oldest first."""
+    """[[hour ts, wind km/h, sun W/m², humidity %], ...] of the stored Open-Meteo hours from t0 to t1, oldest first. The sun
+    is stored as the mean of the hour before its stamp; here each row has the sun of the hour that starts at its ts (the
+    running hour: the last known)."""
     rows = getattr(getattr(coord, "wx_hist", None), "rows", None) or {}
     t0 = max(float(t0), float(t1) - WEATHER_PAST_MAX_S)
     out = []
     for ts, r in sorted(rows.items()):
         r = (list(r) + [None] * 4)[:4]             # [temp, wind, irr, rh]; an older store may lack the last ones
-        if t0 <= ts <= t1 and any(v is not None for v in r[1:4]):
-            out.append([ts, r[1], r[2], r[3]])
+        nxt = rows.get(ts + 3600)
+        sun = r[2] if nxt is None else (list(nxt) + [None] * 4)[2]
+        if t0 <= ts <= t1 and any(v is not None for v in (r[1], sun, r[3])):
+            out.append([ts, r[1], sun, r[3]])
     return out
 
 
