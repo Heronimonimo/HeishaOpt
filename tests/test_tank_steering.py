@@ -293,6 +293,7 @@ async def main():
         async def more():
             return extra
         w.async_get_last_state, w.async_get_last_extra_data = last, more
+        w.async_on_remove = lambda f: f()                  # its listener off again
         c.settings["plan_hot_water"] = None
         await w.async_added_to_hass()
         return c.settings["plan_hot_water"]
@@ -305,6 +306,26 @@ async def main():
     assert await restart("on", None) is True and await restart("off", None) is False      # saved by an older version
     assert await restart("unavailable", None) is False and await restart(None, None) is False
     c.settings["plan_hot_water"] = False
+    # HeishaMon's values come in after the start: the switch shows it by itself (#109: unavailable until touched)
+    w = SW.WpoSwitch(c, "plan_hot_water", "Plan hot water", False, "mdi:x")
+    async def none():
+        return None
+    w.async_get_last_state = w.async_get_last_extra_data = none
+    off, wrote, there = [], [], [False]
+    w.async_on_remove, w.async_write_ha_state = off.append, lambda: wrote.append(w.available)
+    real, c.local_fit.tank_present = c.local_fit.tank_present, lambda: there[0]
+    await w.async_added_to_hass()
+    c._notify()
+    there[0] = True
+    c._notify(); c._notify()                               # written once: nothing changed the second time
+    there[0] = False
+    c._notify()
+    assert wrote == [False, True, False], wrote
+    off[0]()
+    there[0] = True
+    c._notify()
+    assert len(wrote) == 3
+    c.local_fit.tank_present = real
     # the reason in the log, once: a warning while Plan hot water is on
     import logging
     seen = []
