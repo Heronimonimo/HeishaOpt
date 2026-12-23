@@ -97,7 +97,7 @@ With a fixed price the cost is the electricity itself, so the plan uses as few k
   correction learns heat the model misses, and the daily fit catches lasting changes.
 - **Hot water:** with a hot-water tank and its model learned, the plan also decides when to heat the tank (a *Tank
   run*): in each quarter hour the heat pump heats the house or the tank, never both. The plan holds the tank
-  only with *Plan hot water* on: in mode `on` HeishaOpt then starts the runs with the Tank target and *Force DHW*, in mode `shadow` they are shown only (`heatpump/tank_control.py`; see [Using it](using-it.md#hot-water-plan-hot-water)). Without it the
+  only with *Plan hot water* on: in mode `on` HeishaOpt then starts the runs with the Tank target (*Force DHW* only when that does not work), in mode `shadow` they are shown only (`heatpump/tank_control.py`; see [Using it](using-it.md#hot-water-plan-hot-water)). Without it the
   heat pump heats the tank by its own rules.
 
 ??? info "The plan's algorithm"

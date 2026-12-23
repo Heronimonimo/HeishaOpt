@@ -553,6 +553,15 @@ tank:
   # steering planned runs (*Plan hot water*, heatpump/tank_control.py, ADR-0012 stage 4)
   start_wait_s: 600              # s: a run started with Force DHW whose valve is not on the tank after this did not start
   fail_limit: 3                  # runs that did not start in a day: no more runs are planned until the next day
+  # the calm start (#96): the Tank target raised for a moment, so the heat pump starts the run by itself (it does below the
+  # target less its reheat delta) and keeps its normal compressor speed; with Force DHW it may run at full speed (109 Hz
+  # against 35-45 Hz on an H 5 kW)
+  calm_top_c: 55                 # °C: never raised above this; a tank too warm to start below it gets Force DHW
+  calm_margin_k: 2.0             # K: raised this much more than the reheat delta needs (the tank reads whole degrees)
+  calm_delta_k: 8.0              # K: the reheat delta when TOP22 is not sourced (Panasonic's initial setting)
+  calm_wait_s: 600               # s: the valve not on the tank within this: Force DHW after all
+  calm_lower_s: 120              # s: the valve on the tank this long: the Tank target down to the run's own
+  calm_fail_limit: 2             # calm starts in a row that did not work: Force DHW at once for the rest of the day
   force_after_s: 60              # s: Force DHW follows the Normal tank target once the heat pump shows it, at most this late
 
 # ---------------------------------------------------------------- water sensors' offset (measured_history.WaterCal)

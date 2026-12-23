@@ -17,6 +17,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Changed
 
+- **Calmer hot-water runs** (#96, suggested by ErikVers): with *Plan hot water* on, HeishaOpt starts a planned run by raising the tank target for a moment instead of with *Force DHW*, which makes some heat pumps run at full speed (109 Hz instead of 35–45 Hz on ErikVers' H 5 kW). *Force DHW* stays as the fallback, when the tank is too warm to start by itself or the run hasn't started after 10 minutes. Not tested on a heat pump yet: please report how your runs start.
 - **Min on time up to 240 minutes** (asked by TheAlBundy on Tweakers): it was 120 at most. A longer time gives fewer compressor starts in mild weather, for a slightly higher cost. With *Plan hot water* on, a plan then takes longer to calculate. The default stays 15 minutes.
 - **Pump calibration in `shadow`** (asked by Binifada, #112): the message now says why it doesn't start there, and that you only need the calibration to steer the pump in mode `on`.
 - **Reports say where the readings come from:** the frequency report, the model report and the diagnostics file now name HeishaMon or PanaProxy (`connection`). Nothing else in them changes.
