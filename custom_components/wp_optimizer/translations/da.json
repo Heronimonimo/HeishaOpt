@@ -263,6 +263,10 @@
       "title": "HeishaOpts regler på HeishaMon gendanner ikke den normale ønskede beholdertemperatur",
       "description": "Planlæg varmt vand er slået til, men HeishaOpts regler på HeishaMon mangler det aktuelle reservetrin for beholderen ({marker}): {reason}. Mellem planlagte beholderopvarmninger står den ønskede beholdertemperatur på den laveste beholdertemperatur; hvis HeishaOpt stopper, sætter dette trin den tilbage til den normale ønskede beholdertemperatur.\n\nOpdatér reglerne i HeishaOpt-panelet: Indstillinger → Avanceret → HeishaMon-regler (kopiér dem, eller installér dem på HeishaMon med en bekræftelse)."
     },
+    "heishamon_rules_mode": {
+      "title": "HeishaOpts regler på HeishaMon sætter ikke driftstilstanden tilbage",
+      "description": "Stop vandpumpen mellem opvarmningerne (DHW only) er slået til, men HeishaOpt bruger det ikke: {reason}. Hvis HeishaOpt stopper, mens varmepumpen står på DHW only, slår dette trin i reglerne varmen til igen.\n\nInstallér reglerne i HeishaOpt-panelet: Indstillinger → Avanceret → HeishaMon. Eller slå indstillingen fra (Indstillinger → Avanceret → Varmtvandsbeholder)."
+    },
     "heishamon_rules_conflict": {
       "title": "HeishaMons regler skriver til det, HeishaOpt styrer",
       "description": "Disse blokke i HeishaMons regler (ikke HeishaOpts) skriver kommandoer, som HeishaOpt styrer, så de modarbejder hinanden:\n\n{blocks}\n\nFjern kommandoerne fra reglerne, eller lad HeishaOpt blive i tilstanden shadow. HeishaOpt læser kun HeishaMons regler (dagligt) og ændrer dem aldrig af sig selv."

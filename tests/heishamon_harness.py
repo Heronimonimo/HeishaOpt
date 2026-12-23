@@ -25,10 +25,10 @@ SERIES, MODELS = HC.load_series(), HC.load_models()
 CURVE = [(-20, 46), (-10, 40), (15, 25)]      # the fallback's heating curve, in the rules
 
 
-def rules_for(code, duty=94):
+def rules_for(code, duty=94, **kw):
     m = MODELS[code]
     v, why = HR.guard_values(code, HC.deice_condition(HC.resolve(m, SERIES[m["series"]])), -6.0, -0.16)
-    return None if v is None else HR.generate(v, duty, curve=CURVE, w_max=42)
+    return None if v is None else HR.generate(v, duty, curve=CURVE, w_max=42, **kw)
 
 
 def run(rules_text, scenario=None):
@@ -55,7 +55,7 @@ for code in sorted(MODELS):
     if r is None:
         continue
     seen.add(sid)
-    for text in (r.text, rules_for(code, None).text):
+    for text in (r.text, rules_for(code, None).text, rules_for(code, tank_normal=48.0, mode_normal=4).text):
         rc, out = run(text)
         print(f"{'ok  ' if rc == 0 else 'FAIL'} parse {code} (Series {sid}, {r.marker})")
         if rc:
@@ -160,6 +160,75 @@ expectnone
 for name, (vals, body) in SCEN.items():
     rc, out = run(J, PRE.format(**vals) + body)
     print(f"{'ok  ' if rc == 0 else 'FAIL'} scenario J: {name}")
+    if rc:
+        fails += 1
+        print(out[-3000:])
+# DHW only between runs (heatpump/dhw_only.py): HeishaOpt silent for 3 h with the heat pump on DHW only: after the
+# water target (31 at 5 °C) and the Normal tank target the operating mode goes back, tried again every 5 minutes
+JM = rules_for("MDC05J3E5", tank_normal=48.0, mode_normal=4).text
+MODE_PRE = """silent DHW_Target_Temp 40
+silent Operating_Mode_State {mode}
+""" + PRE
+TAKEN = """
+adv 10801
+adv 105
+expectcmd SetZ1HeatRequestTemperature 31
+set Z1_Heat_Request_Temp 31
+adv 35
+expectcmd SetDHWTemp 48
+set DHW_Target_Temp 48
+"""
+COLD, WARM = dict(alt=0, out=5, pipe=-5, target=28), dict(alt=0, out=18, pipe=5, target=28)
+MODE_SCEN = {
+    "back from DHW only, until it is taken": (3, COLD, TAKEN + """
+adv 35
+expectcmd SetOperationMode 4
+adv 300
+expectcmd SetOperationMode 4
+set Operating_Mode_State 4
+adv 3600
+expectnone
+"""),
+    "another mode is left alone": (0, COLD, TAKEN + """
+adv 3600
+expectnone
+"""),
+    "HeishaOpt is back before it is taken": (3, COLD, TAKEN + """
+adv 35
+expectcmd SetOperationMode 4
+set Z1_Heat_Request_Temp 34
+adv 3600
+expectnone
+"""),
+    "warm weather: only once it gets colder": (3, WARM, """
+adv 10801
+adv 105
+expectcmd SetZ1HeatRequestTemperature 25
+set Z1_Heat_Request_Temp 25
+adv 35
+expectcmd SetDHWTemp 48
+set DHW_Target_Temp 48
+adv 1200
+expectnone
+silent Outside_Temp 10
+adv 40
+expectcmd SetOperationMode 4
+set Operating_Mode_State 4
+adv 340
+expectnone
+"""),
+    "HeishaOpt alive: nothing": (3, COLD, """
+adv 7200
+set Z1_Heat_Request_Temp 29
+adv 7200
+set Z1_Heat_Request_Temp 28
+adv 7200
+expectnone
+"""),
+}
+for name, (mode, vals, body) in MODE_SCEN.items():
+    rc, out = run(JM, MODE_PRE.format(mode=mode, **vals) + body)
+    print(f"{'ok  ' if rc == 0 else 'FAIL'} scenario DHW only: {name}")
     if rc:
         fails += 1
         print(out[-3000:])

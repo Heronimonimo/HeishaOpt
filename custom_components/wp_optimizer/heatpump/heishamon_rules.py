@@ -38,6 +38,8 @@ LOCK_MIN = int(_R["lock_min"])             # min without a next forced defrost
 DEADMAN_MIN = int(_R["deadman_min"])       # min without a new water target → the fallback
 CURVE_EVERY_MIN = int(_R["curve_every_min"])
 STEP_GAP_S = int(_R["step_gap_s"])
+MODE_BELOW_C = float(_R["mode_below_c"])   # °C: the operating mode back from DHW only below this
+MODE_EVERY_S = int(_R["mode_every_s"])
 CURVE_TOL_K = float(_R["curve_tol_k"])     # K: installed rules are out of date when their curve is this far off
 TICK_S = _R["tick_s"]                      # the rules count minutes: one tick a minute
 OPT_HOST = "heishamon_host"                # options flow: HeishaMon's address (empty: the device registry's URL)
@@ -114,15 +116,17 @@ class Rules:
 
 
 def generate(v: dict, user_duty: int | None = None, tank_normal: float | None = None,
-             curve: list | None = None, w_max: float | None = None, curve_known: bool = True) -> Rules:
+             curve: list | None = None, w_max: float | None = None, curve_known: bool = True,
+             mode_normal: int | None = None) -> Rules:
     """The rules for these guard values (guard_values) and the user's pump duty (the dead-man fallback puts it back;
     None: that step is left out); tank_normal: the Normal tank target the fallback sets back (ADR-0012 stage 4, a tank
     with its Tank target source; None: no tank step, the rules as without a tank); curve: the fallback's water per
     outdoor temperature (heat_curve.rules_points; None: flat at the *Fallback water target*), never above w_max (*Max
-    flow temperature*); curve_known False: a guess, not held against installed rules (curve_fallback)."""
+    flow temperature*); curve_known False: a guess, not held against installed rules (curve_fallback).
+    mode_normal: the operating mode (4 or 6) the fallback puts back from DHW only (dhw_only.py; None: no such step)."""
     pts = [(float(x), float(y)) for x, y in curve] if curve else [(0.0, float(setting_default("fallback_target")))]
     top = float(setting_default("flow_max") if w_max is None else w_max)
-    t = [T0 + k for k in range(6)]     # tick, alternative sensor back, heat pump on, pump duty, curve target, tank
+    t = [T0 + k for k in range(7)]     # tick, alternative sensor back, heat pump on, pump duty, curve target, tank, mode
     lock = _n(LOCK_MIN)
     boot_guard = [f"#altA = {_n(v['offset'])};", f"#altB = {_n(v['slope'])};", "#runMin = 0;", "#dfLock = 0;",
                   "#pipeMin = 0;", f"setTimer({t[0]}, {TICK_S});"]
@@ -230,14 +234,33 @@ def generate(v: dict, user_duty: int | None = None, tank_normal: float | None = 
                    "   end",
                    f"   setTimer({t[4]}, {STEP_GAP_S});",
                    "end"])
+    more = [f"   setTimer({t[6]}, {2 * STEP_GAP_S});"] if mode_normal is not None else []
     if tank_normal is None:
-        fb.append([f"on timer={t[4]} then", "   curveTarget();", "end"])
+        fb.append([f"on timer={t[4]} then", "   curveTarget();"] + more + ["end"])
     else:                              # the Normal tank target back (Plan hot water leaves the Tank floor between runs)
         tn = _n(round(float(tank_normal)))
-        fb.append([f"on timer={t[4]} then", "   curveTarget();", f"   setTimer({t[5]}, {STEP_GAP_S});", "end"])
+        fb.append([f"on timer={t[4]} then", "   curveTarget();", f"   setTimer({t[5]}, {STEP_GAP_S});"] + more + ["end"])
         fb.append([f"on timer={t[5]} then",
                    f"   if @DHW_Target_Temp != {tn} then",
                    f"      @SetDHWTemp = {tn};",
+                   "   end",
+                   "end"])
+    if mode_normal is not None:        # the user's operating mode back from DHW only (dhw_only.py), in heating weather,
+        fb.append([f"on timer={t[6]} then",       # tried again until it is no longer DHW only or HeishaOpt is back
+                   "   if #quiet >= #quietLimit then",
+                   "      if @Operating_Mode_State == 3 then",
+                   "         calcReal();",
+                   "         $cold = 1;",
+                   "         if isset(#realT) == 1 then",
+                   f"            if #realT >= {_n(MODE_BELOW_C)} then",
+                   "               $cold = 0;",
+                   "            end",
+                   "         end",
+                   "         if $cold == 1 then",
+                   f"            @SetOperationMode = {int(mode_normal)};",
+                   "         end",
+                   f"         setTimer({t[6]}, {MODE_EVERY_S});",
+                   "      end",
                    "   end",
                    "end"])
     # the curve as numbers, never from @Z1_Heat_Curve_*: in direct mode Target_High IS the water target sent here
@@ -268,6 +291,8 @@ def generate(v: dict, user_duty: int | None = None, tank_normal: float | None = 
     vals = {**v, "curve": pts, "w_max": top, "curve_known": bool(curve) and curve_known}
     if tank_normal is not None:
         vals["tank_normal"] = float(round(float(tank_normal)))
+    if mode_normal is not None:
+        vals["mode_normal"] = int(mode_normal)
     return Rules(text=text, marker=marker, digest=digest, version=VERSION, guard=guard, boot_guard=bg, values=vals)
 
 
@@ -286,6 +311,23 @@ def tank_fallback(text: str | None, want: Rules) -> str | None:
     if have[0] != wb[0]:
         return f"the fallback's Normal tank target is not {_n(want.values['tank_normal'])} °C"
     return None
+
+
+def mode_fallback(text: str | None, want: Rules) -> str | None:
+    """None when HeishaMon's rules hold the step that puts the operating mode back from DHW only as generated now (with
+    the step that starts it and the water target's), else why not. Without it dhw_only.py never changes the mode."""
+    if "mode_normal" not in want.values:
+        return "the rules are not made for DHW only"
+    have, wb = ({n: b for n, b in _blocks(tokens(tx or ""))[0]} for tx in (text, want.text))
+    if f"timer={T0 + 6}" not in have:
+        return "the fallback has no step that puts the operating mode back"
+    # the whole chain that leads to it: the minute counter, the steps before it and its own
+    chain = ["system#boot", f"timer={T0}", f"timer={T0 + 1}", f"timer={T0 + 2}", f"timer={T0 + 4}", f"timer={T0 + 6}", "@z1_heat_request_temp"]
+    if f"timer={T0 + 3}" in wb:
+        chain.append(f"timer={T0 + 3}")
+    strip = lambda b: re.sub(r"#(userDuty|altA|altB) = [^;]*;", "", b or "")
+    bad = [n for n in chain if strip(have.get(n)) != strip(wb.get(n))]
+    return f"the fallback's steps are not the current ones ({', '.join('on ' + n for n in bad)})" if bad else None
 
 
 CURVE_BLOCK = "curvetarget"            # the fallback's water target (normalized block name)

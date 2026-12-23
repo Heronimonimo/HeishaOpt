@@ -31,6 +31,7 @@ _LOGGER = logging.getLogger(__name__.rsplit(".", 2)[0] + ".coordinator")
 ISSUE_OUTDATED = "heishamon_rules_outdated"
 ISSUE_CONFLICT = "heishamon_rules_conflict"
 ISSUE_TANK = "heishamon_rules_tank"
+ISSUE_MODE = "heishamon_rules_mode"
 START_DELAY_S = CFG["heishamon_web"]["rules_start_delay_s"]   # s: the first read-only check after a start
 CHECK_HOUR, CHECK_MINUTE = 4, 23
 APPLY_WAIT_S = CFG["heishamon_web"]["rules_apply_wait_s"]   # s: HeishaMon parses saved rules on its next loop (timerqueue 0 s); then read back
@@ -44,6 +45,8 @@ STEERED = {"@setz1heatrequesttemperature": "water target", "@setheatpump": "heat
            "@setforcedefrost": "forced defrost", "@setcurves": "heating curve"}
 # ... and with Plan hot water on (ADR-0012 stage 4): rules of your own that set the tank fight its planned runs
 STEERED_TANK = {"@setdhwtemp": "tank target", "@setforcedhw": "Force DHW"}
+# ... and with DHW only between runs on (dhw_only.py)
+STEERED_MODE = {"@setoperationmode": "operating mode"}
 
 
 def own_names(want: HR.Rules) -> set[str]:
@@ -52,11 +55,11 @@ def own_names(want: HR.Rules) -> set[str]:
     return {n for n, _b in blocks}
 
 
-def analyse(text: str | None, want: HR.Rules, tank: bool = False) -> dict:
+def analyse(text: str | None, want: HR.Rules, tank: bool = False, mode: bool = False) -> dict:
     """What HeishaMon's rules hold: kind empty / own (only HeishaOpt's blocks, any version) / other (rules of the
     user's own too); the foreign blocks; the blocks of the user's own that write steered commands (tank: the tank's
     too, Plan hot water on); the guard check."""
-    steered = {**STEERED, **STEERED_TANK} if tank else STEERED
+    steered = {**STEERED, **(STEERED_TANK if tank else {}), **(STEERED_MODE if mode else {})}
     blocks, problem = HR._blocks(HR.tokens(text or ""))
     markers = [n for n, _b in blocks if HR.MARKER.match(n)]
     own = own_names(want) if markers else set()        # without a version block nothing there is HeishaOpt's
@@ -190,6 +193,7 @@ class RulesCheck:
         self._guard_rules, self._host = guard_rules, heishamon_host
         self._factory = client_factory or RulesClient
         self.state: dict = {}
+        self.mode_why: str | None = "HeishaMon's rules are not checked yet"   # why the mode step is not there; None: it is
 
     def client(self, host: str):
         return self._factory(self.hass, host)
@@ -211,7 +215,8 @@ class RulesCheck:
                 self.state = st
                 return st
             tank = bool(self.settings.get("plan_hot_water"))
-            steered = {**STEERED, **STEERED_TANK} if tank else STEERED
+            mode = bool(self.settings.get("control_dhw_only"))
+            steered = {**STEERED, **(STEERED_TANK if tank else {}), **(STEERED_MODE if mode else {})}
             if want is None:                              # no guard for this Model: only the conflict check
                 blocks, _p = HR._blocks(HR.tokens(text or ""))
                 a = {"kind": "other" if blocks else "empty", "conflicts": [
@@ -219,7 +224,18 @@ class RulesCheck:
                     for n, b in blocks if any(t in steered for t in b.split(" "))], "markers": [],
                     "status": "unavailable", "reason": no_rules}
             else:
-                a = analyse(text, want, tank)
+                a = analyse(text, want, tank, mode)
+            # DHW only between runs: only with the step that puts the operating mode back (kept while unreachable)
+            self.mode_why = ((no_rules or "no rules for this heat pump") if want is None
+                             else HR.mode_fallback(text, want) or ("rules of your own write the operating mode" if any(
+                                 "operating mode" in c["writes"] for c in a["conflicts"]) else None)) if mode else None
+            st["mode_fallback"] = (self.mode_why or "ok") if mode else None
+            if mode and self.mode_why and want is not None:
+                ir.async_create_issue(self.hass, DOMAIN, ISSUE_MODE, is_fixable=False, is_persistent=False,
+                                      severity=ir.IssueSeverity.WARNING, translation_key=ISSUE_MODE,
+                                      translation_placeholders={"reason": self.mode_why})
+            else:
+                ir.async_delete_issue(self.hass, DOMAIN, ISSUE_MODE)
             # Plan hot water on with HeishaOpt's rules there: their fallback sets the Normal tank target back
             tf = HR.tank_fallback(text, want) if (tank and want is not None and a["markers"]) else None
             st["tank_fallback"] = tf or ("ok" if tank and want is not None and a["markers"] else None)

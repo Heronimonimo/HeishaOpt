@@ -263,6 +263,10 @@
       "title": "HeishaOpt's rules on HeishaMon do not set the Normal tank target back",
       "description": "Plan hot water is on, but HeishaOpt's rules on HeishaMon lack the current fallback step for the tank ({marker}): {reason}. Between planned Tank runs the Tank target stands at the Tank floor; if HeishaOpt stops, this step sets the Normal tank target back.\n\nUpdate the rules on the HeishaOpt panel: Settings → Advanced → HeishaMon rules (copy, or install on HeishaMon with a confirmation)."
     },
+    "heishamon_rules_mode": {
+      "title": "HeishaOpt's rules on HeishaMon do not put the operating mode back",
+      "description": "Stop the water pump between runs (DHW only) is on, but HeishaOpt does not use it: {reason}. If HeishaOpt stopped while the heat pump is on DHW only, this step in the rules would turn the heating back on.\n\nInstall the rules on the HeishaOpt panel: Settings → Advanced → HeishaMon. Or switch the setting off (Settings → Advanced → Hot-water tank)."
+    },
     "heishamon_rules_conflict": {
       "title": "HeishaMon rules write what HeishaOpt steers",
       "description": "These blocks in HeishaMon's rules (not HeishaOpt's) write commands HeishaOpt steers, so they work against each other:\n\n{blocks}\n\nRemove those commands from the rules, or keep HeishaOpt in mode shadow. HeishaOpt only reads HeishaMon's rules (daily) and never changes them on its own."

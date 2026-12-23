@@ -263,6 +263,10 @@
       "title": "HeishaOpts Regeln auf HeishaMon setzen das normale Speicherziel nicht zurück",
       "description": "Warmwasser planen ist an, aber in HeishaOpts Regeln auf HeishaMon fehlt der aktuelle Rückfallschritt für den Speicher ({marker}): {reason}. Zwischen geplanten Speicherladungen steht das Speicherziel auf der Speicheruntergrenze; wenn HeishaOpt ausfällt, stellt dieser Schritt das normale Speicherziel wieder her.\n\nAktualisiere die Regeln im HeishaOpt-Panel: Einstellungen → Erweitert → HeishaMon-Regeln (kopieren oder nach Bestätigung auf HeishaMon installieren)."
     },
+    "heishamon_rules_mode": {
+      "title": "HeishaOpts Regeln auf HeishaMon stellen die Betriebsart nicht zurück",
+      "description": "Wasserpumpe zwischen den Ladungen stoppen (DHW only) ist an, aber HeishaOpt nutzt es nicht: {reason}. Fällt HeishaOpt aus, während die Wärmepumpe auf DHW only steht, schaltet dieser Schritt in den Regeln die Heizung wieder ein.\n\nInstalliere die Regeln im HeishaOpt-Panel: Einstellungen → Erweitert → HeishaMon. Oder schalte die Einstellung aus (Einstellungen → Erweitert → Warmwasserspeicher)."
+    },
     "heishamon_rules_conflict": {
       "title": "HeishaMon-Regeln schreiben, was HeishaOpt steuert",
       "description": "Diese Blöcke in HeishaMons Regeln (nicht von HeishaOpt) schreiben Befehle, die HeishaOpt steuert, sodass beide gegeneinander arbeiten:\n\n{blocks}\n\nEntferne diese Befehle aus den Regeln oder lass HeishaOpt im Modus shadow. HeishaOpt liest HeishaMons Regeln nur (täglich) und ändert sie nie von sich aus."

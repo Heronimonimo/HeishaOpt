@@ -115,7 +115,7 @@ starts the runs; in mode `shadow` they are shown only. Off, the plan leaves the 
 takes several times longer to calculate, which you notice most on a slow machine such as a Home Assistant Green.
 It can be switched on only with the tank sources found in HeishaMon (the tank temperature TOP10, the Tank target SET11, *Force
 DHW* SET10, the operating mode TOP4), with *DHW installed* (TOP100) on, a learned Tank model and an operating mode that
-includes hot water; otherwise the switch refuses with the reason, which is also on the tank card on *Now & plan* and in the Home Assistant log. HeishaOpt never changes the
+includes hot water; otherwise the switch refuses with the reason, which is also on the tank card on *Now & plan* and in the Home Assistant log. *Plan hot water* never changes the
 operating mode.
 
 What it writes (only on a change, in whole degrees):
@@ -150,6 +150,30 @@ What it writes (only on a change, in whole degrees):
   HeishaMon rules (Settings → Advanced → *HeishaMon*) also set it back when HeishaOpt falls silent; with Plan hot water
   on, a repair issue says when the installed rules lack that step, and rules of your own that write `SetDHWTemp` or
   `SetForceDHW` are reported as a conflict.
+
+### Stop the water pump between runs (DHW only)
+
+Without a hot-water tank HeishaOpt switches the heat pump off in planned off steps, and its water pump with it. With a
+tank it cannot: the tank would not be heated any more, so the water pump runs on. For that there is *Stop the water pump
+between runs (DHW only)* (Settings → Advanced → *Hot-water tank*, off by default, mode `on`):
+
+- In every planned stop HeishaOpt sets the operating mode (SET9) to *DHW only*. How short those stops get is your
+  *Min off time* (Settings → Advanced → *Controller*, 15 minutes by default): each stop is two mode changes, so a longer
+  time, such as 60 minutes, gives fewer of them.
+  The heat pump keeps the tank warm by itself and stops its water pump once the tank is warm. A few minutes before the
+  next heating the mode goes back to your own, *Heat+DHW* or *Auto(Heat)+DHW*. Any other mode is left alone.
+- It goes back at once when the room falls below its hard minimum, when you switch the setting or mode `on` off, and
+  when HeishaOpt unloads; and after 15 minutes without a plan.
+- **It needs HeishaOpt's rules on HeishaMon**, with the step that puts the mode back when Home Assistant stops (after 3
+  hours without a new water target, and only below 15 °C outdoors). Switch the setting on first, then install the rules
+  (Settings → Advanced → *HeishaMon*); until they are there a repair issue says so and nothing changes. HeishaOpt has rules for the H, J and L monoblocs
+  and most T-CAP J and H monoblocs, not yet for the split J, the K and M, and the T-CAP splits (no defrost values known). When HeishaMon
+  itself fails, nobody puts the mode back: the tank stays warm, but the house is not heated.
+- The hot-water card on *Now & plan* says what it does now, or why it can't.
+
+!!! warning "New: please watch it"
+    Not tested on a heat pump yet. Look the first days whether the heating comes back after each stop, and whether the
+    heat pump heats the tank at every change of mode. Please report what you see, with your Model, in an issue on GitHub.
 
 Runs the heat pump starts by itself are never blocked, and the house steering steps aside during a run (the pump keeps
 your duty). On an **L all-in-one**, its *Smart DHW* setting (customer menu; HeishaOpt cannot read it) blocks tank

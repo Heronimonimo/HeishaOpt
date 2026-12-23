@@ -54,6 +54,7 @@ from .heatpump.heishamon_link import HeishaMonLink
 from .history.weather_history import WeatherHistory
 from .heatpump.live import LiveControl
 from .heatpump.power_limit import PowerLimiter
+from .heatpump.dhw_only import ModePark
 from .heatpump.tank_control import TankSteer
 from .heatpump.pump_live import Pump
 from .heatpump.unit_live import UnitMapLive
@@ -228,6 +229,7 @@ class WpoCoordinator:
         self.live.tank_temp: float | None = None          # °C the tank now (HeishaMon TOP10; None without a tank source)
         self.live.tank_target: float | None = None        # °C the Tank target now (TOP9 / SET11)
         self.live.tank_delta: float | None = None         # K the reheat delta now (TOP22)
+        self.live.park = ModePark()                      # DHW only between runs (heatpump/dhw_only.py)
         self.live.tank_steer = TankSteer()                # Plan hot water: the Tank target and Force DHW (ADR-0012 stage 4)
         self.live.tank_run_mode: str | None = None        # the run mode's state now (TOP145 / TOP140), read only
         # named ".defrost" for history: it holds the ΔT offset, capacity, bias, frequency model and moves
@@ -506,7 +508,7 @@ class WpoCoordinator:
                 "watercal": [list(d) for d in self.watercal.days[-60:]], "heat_counters": self.heat_counters.to_list(),
                 "water_loop": self.local_fit.water_loop, "unit": self.unit_map.unit_stored(),
                 "tank": self.local_fit.tank.to_dict() if self.local_fit.tank else None,
-                "hplink": self.heishamon.to_dict(), "other_heat": self.other_heat.to_dict(),
+                "hplink": self.heishamon.to_dict(), "dhw_only": self.live.park.to_dict(), "other_heat": self.other_heat.to_dict(),
                 "learned": {k: self.settings[k] for k in LEARNED_KEYS if k in self.settings},
                 "errors": self.errors.to_dict(), "alt_offset": self.alt_offset.to_dict(),
                 "untested_ack": sorted(self.frequency_report.untested_ack or ()),
@@ -597,6 +599,7 @@ class WpoCoordinator:
         self.dt_offset.hours = float(data.get("dt_offset_hours", 0.0))
         self.pump._pump_load(data.get("pump"))
         self.heishamon.load(data.get("hplink"))
+        self.live.park.load(data.get("dhw_only"))
         self.other_heat.load(data.get("other_heat"))
         v = data.get("pmin_kw")
         self.plimit.pmin_kw = float(v) if isinstance(v, (int, float)) and v > 0 else None
