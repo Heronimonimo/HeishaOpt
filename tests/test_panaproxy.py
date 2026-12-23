@@ -2,7 +2,7 @@
 unique id forms), whatever their entity ids; the entities with a value; hot water by its valve's "DHW Tank"; shadow only
 even in mode on with a Steerable Model. The states are an owner's list (#95, a K all-in-one), under other entity ids."""
 import asyncio, os, sys
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.dirname(HERE)]
 import importlib
 import test_coordinator_smoke as T  # noqa: E402  (stand-in HA, the package as "wpo")
 D = importlib.import_module("wpo.ha.discovery")
@@ -105,7 +105,7 @@ assert D.discover(heisha + other)[0] == D.discover(heisha)[0]
 own = [D.Ent("number.my_target", "esphome", "aabb/0/number/My Target", config_entry="e", device_id="d", state="30")]
 hass0, _c = T.setup(T.fc)
 keep = D.entities_from_hass
-for more, link in (([], P.LINK), (heisha, None)):
+for more, link in (([], P.LINK), (heisha, "HeishaMon")):
     D.entities_from_hass = lambda h, more=more: own + more
     assert D.resolve(hass0, {"water_target_set": "number.my_target"})[1].get("connection") == link
 D.entities_from_hass = keep
@@ -135,6 +135,16 @@ async def main():
     assert c.panaproxy and c.sources["outlet"] == eid(ents, "main_outlet_temperature")
     st = fr.steering_support()
     assert st["state"] == "supported" and "PanaProxy" in st["reason"] and not fr.steering_live(), st
+    # the three reports name it
+    DG, FR, MR = (importlib.import_module("wpo." + m) for m in ("diagnostics", "heatpump.frequency_report", "ha.model_report"))
+    assert c.connection() == "PanaProxy" and DG.diagnostics(c, c.entry)["connection"] == "PanaProxy"
+    assert '\nconnection: "PanaProxy"\n' in MR.model_report(c)["yaml"]
+    fr._freq_report = {"hours": 100, "bins": []}
+    fr._freq_report_at = 1e18
+    assert '\nconnection: "PanaProxy"\n' in fr.support_panel()["yaml"]
+    UR = importlib.import_module("tools.modelbuild.user_reports")                      # our tool that reads them
+    got = UR.from_issue({"number": 1, "labels": [], "body": "```yaml\n" + MR.model_report(c)["yaml"] + "```"})
+    assert got["connection"] == "PanaProxy", got
     # the lookups by HeishaMon's names
     assert c.heishamon.entity("heat_delta") == eid(ents, "floor_heat_delta")
     assert c.live._zone1_mode() == "curve" and c.heishamon.buffer_seen == "ok"

@@ -141,7 +141,7 @@ MODEL_STATUSES = ("no_sensor", "no_state", "not_recognised", "by_hand", "off", "
 
 def report(model_code: str | None, version: str | None, res: dict, period_dates: tuple[str, str] | None,
            signature: str | None = None, hp_model_setting: str | None = None, model_status: str | None = None,
-           tank: bool | None = None) -> dict:
+           tank: bool | None = None, connection: str | None = None) -> dict:
     """The report's fields. For a Model HeishaOpt does not know (no manifest entry: model None) what IS known names
     the unit: HeishaMon's model string (top92: the 10 bytes or its label), the unit codes in it and a Model chosen by
     hand in the setup (not auto / none)."""
@@ -149,7 +149,7 @@ def report(model_code: str | None, version: str | None, res: dict, period_dates:
     return {"heishaopt_frequency_report": FORMAT, "model": model_code or None, "top92": signature,
             "unit_codes": unit_codes(signature), "hp_model_setting": hand,
             "model_status": None if model_code else model_status,
-            "heishaopt_version": version or "unknown",
+            "heishaopt_version": version or "unknown", "connection": connection,
             "period": list(period_dates) if period_dates else None, "running_hours": res.get("hours", 0),
             "tank": tank, "hot_water": res.get("hot_water"), "bins": res.get("bins") or []}
 
@@ -175,7 +175,10 @@ def to_yaml(rep: dict) -> str:
         lines.append(f"hp_model_setting: {v(rep['hp_model_setting'])}")
     if rep.get("model_status"):                   # no Model: why (no sensor, no state, not recognised)
         lines.append(f"model_status: {v(rep['model_status'])}")
-    lines += [f"heishaopt_version: {v(rep['heishaopt_version'])}",
+    lines.append(f"heishaopt_version: {v(rep['heishaopt_version'])}")
+    if rep.get("connection"):                     # HeishaMon or PanaProxy
+        lines.append(f"connection: {v(rep['connection'])}")
+    lines += [
              "period: " + ("[" + ", ".join(v(p) for p in rep["period"]) + "]" if rep.get("period") else "null"),
              f"running_hours: {rep['running_hours']}"]
     if rep.get("tank") is not None:               # HeishaMon's DHW installed (TOP100): no tank, nothing to filter
@@ -398,7 +401,7 @@ class FrequencyReport(Part):
         out["model_status"] = self.model_status()
         if res.get("hours", 0) >= MIN_HOURS:          # every state: a Steerable Model's report checks its limits
             rep = report(out["model"], _integration_version(), res, res.get("period_dates"), raw,
-                         self.settings.get("hp_model"), out["model_status"], self._tank())
+                         self.settings.get("hp_model"), out["model_status"], self._tank(), self.coord.connection())
             out["url"] = issue_url(rep)
             out["yaml"] = to_yaml(rep)
         return out

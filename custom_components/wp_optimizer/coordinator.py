@@ -263,6 +263,12 @@ class WpoCoordinator:
                           if self.source_notes.get("connection") == panaproxy.LINK else None)
         self.check_availability()
 
+    def connection(self) -> str | None:
+        """Where the heat pump's readings come from, for the reports: "HeishaMon", "PanaProxy" or other entities chosen by
+        hand; None: no outlet source."""
+        link = (self.source_notes or {}).get("connection")
+        return "PanaProxy" if link == panaproxy.LINK else link
+
     @callback
     def check_availability(self) -> None:
         now = _time.time()
