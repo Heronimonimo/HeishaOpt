@@ -6,6 +6,11 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Fixed
+
+- **Very slow plans with a hot-water tank** (reported by wouxy, #109): in mode `shadow` the plan always included the tank, even with *Plan hot water* off. That made it about 9 times slower: 19 minutes on a Home Assistant Green. With *Plan hot water* off, the plan now leaves the tank out. If you want to see the planned tank runs in `shadow`, switch *Plan hot water* on; nothing is sent to the heat pump in that mode.
+- **Plan hot water unavailable without a reason** (reported by rvdgaag, #108): Home Assistant hides why a switch is unavailable. With a hot-water tank the switch now stays available, and if HeishaOpt can't plan the hot water, switching it on says why, for example when the heat pump is set to *Heat only*. The reason is also in the Home Assistant log: as a warning if *Plan hot water* is on.
+
 ## [2026.12.0b42] - 2026-12-23
 
 Fixes only. The main one is for heat pumps with a buffer tank. It also touches how every water target is sent, so please check that steering still works as usual. This is meant to be the last beta before the stable release. If you see anything odd, please report it.

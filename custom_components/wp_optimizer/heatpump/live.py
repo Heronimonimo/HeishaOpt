@@ -680,6 +680,21 @@ class LiveControl(Part):
             return False, "the Tank model is not learned yet"
         return True, ""
 
+    def _tank_why_log(self) -> None:
+        """The log says when Plan hot water becomes (un)available and why (#108): a warning while it is switched on."""
+        if not self.coord.local_fit.tank_present():
+            return
+        ok, why = self.tank_steer_available()
+        if why == getattr(self, "_tank_why", None) or "not known yet" in why:      # after a start: wait for HeishaMon
+            return
+        first, self._tank_why = getattr(self, "_tank_why", None) is None, why
+        if ok:
+            if not first:
+                _LOGGER.info("Plan hot water is available again")
+        else:
+            _LOGGER.log(logging.WARNING if self.settings.get("plan_hot_water") else logging.INFO,
+                        "Plan hot water is not available: %s", why)
+
     def tank_steering_on(self, live: bool | None = None) -> bool:
         """Plan hot water steers now: switched on, available, mode on and the Model steered (not shadow)."""
         if not self.settings.get("plan_hot_water") or self.settings.get("mode") != "on":
@@ -714,6 +729,7 @@ class LiveControl(Part):
         if ts is None or not self.coord.sources.get(SRC_TANK_TARGET):
             return None
         enabled = self.tank_steering_on(live)
+        self._tank_why_log()
         if not enabled and not ts.steered:
             ts.decide(TankNow(now=now, planned=None, valve_tank=self.dhw_now), enabled=False, floor=0, normal=0,
                       min_run_s=0)

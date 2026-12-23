@@ -35,8 +35,8 @@ class WpoSwitch(WpoEntity, SwitchEntity, RestoreEntity):
     def available(self) -> bool:
         if self.key == "price_forecast":               # extends a dynamic price list only: unavailable otherwise
             return tariff.is_dynamic(self.coordinator.settings)
-        if self.key == "plan_hot_water":               # a tank, its sources and a mode with hot water (the panel says why not)
-            return self.coordinator.live.tank_steer_available()[0]
+        if self.key == "plan_hot_water":               # a tank; when it cannot steer (available_reason) switching on says why:
+            return self.coordinator.local_fit.tank_present()     # Home Assistant hides an unavailable switch's reason (#108)
         return True
 
     @property
