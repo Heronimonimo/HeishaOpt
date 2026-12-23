@@ -211,8 +211,11 @@ set DHW_Target_Temp 48
 adv 1200
 expectnone
 silent Outside_Temp 10
-adv 335
+adv 40
 expectcmd SetOperationMode 4
+set Operating_Mode_State 4
+adv 600
+expectnone
 """),
     "HeishaOpt alive: nothing": (3, COLD, """
 adv 7200
