@@ -1,0 +1,303 @@
+{
+  "config": {
+    "step": {
+      "main": {
+        "title": "HeishaOpt",
+        "description": "{model}\n\nKies je HeishaMon, de ruimtetemperatuur die HeishaOpt comfortabel houdt en je stroomtarief. De rest wordt automatisch gevonden, ook het weer (Open-Meteo). Vink **tweede warmtebron** of **warmtemeter** alleen aan als je die hebt; met **Meer instellingen** controleer je de bronnen of voeg je andere warmtebronnen toe.",
+        "data": {
+          "heishamon_device": "HeishaMon (warmtepomp)",
+          "hp_model": "Model (automatisch: wat HeishaMon meldt)",
+          "room": "Ruimtetemperatuur (comfortreferentie)",
+          "hybrid": "Ik heb een tweede warmtebron die HeishaOpt aan- en uitzet (hybride: gasketel, elektrisch element, pelletkachel, airco)",
+          "heat_meter": "Ik heb een warmtemeter (een MID-meter op het verwarmingswater)",
+          "advanced": "Meer instellingen (als extra stappen hierna): bronnen, andere warmtebronnen",
+          "tariff": "Stroomtarief"
+        },
+        "data_description": {
+          "hp_model": "Het Model bepaalt welke unitkaart HeishaOpt downloadt. Voor een Model dat HeishaOpt niet stuurt (geen unitkaart: helemaal geen plan; of alleen shadow) krijg je in het volgende scherm een waarschuwing; daar kun je teruggaan of toch doorgaan.",
+          "tariff": "Dynamisch: een prijssensor met de prijzen van vandaag (en morgen). Vast: één prijs per kWh. Dubbel tarief: een normale en een daltariefprijs op vaste tijden. Vast en dubbel tarief hebben geen prijssensor nodig.",
+          "hybrid": "Aangevinkt: er volgt een stap voor de tweede warmtebron, en het plan kiest per kwartier tussen die bron en de warmtepomp. Een kachel of open haard die je zelf aansteekt hoort hier niet: voeg die toe onder Meer instellingen → Andere warmtebronnen. Niet aangevinkt: HeishaOpt plant alleen de warmtepomp.",
+          "heat_meter": "Aangevinkt: er volgt een stap voor het debiet en de aanvoer- en retourtemperatuur van de meter; die vervangen de metingen van HeishaMon. Niet aangevinkt: HeishaOpt gebruikt de metingen van HeishaMon en corrigeert ze."
+        }
+      },
+      "model_check": {
+        "title": "Het Model van je warmtepomp",
+        "description": "{warning}",
+        "menu_options": {
+          "model_continue": "Toch doorgaan (modus shadow; deel frequentiegegevens vanuit het paneel)",
+          "main": "Terug: een ander Model kiezen"
+        }
+      },
+      "prices": {
+        "title": "Prijsopbouw",
+        "description": "De all-in prijs per kWh = (prijs + opslag + energiebelasting) × (1 + btw), in {currency}, de valuta die in Home Assistant is ingesteld. Standaard staan hier **Nederlandse waarden (2026)**: pas ze aan voor jouw land en leverancier.",
+        "data": {
+          "markup": "Opslag leverancier per kWh",
+          "energy_tax": "Energiebelasting per kWh",
+          "vat": "Btw (%)"
+        },
+        "data_description": {
+          "markup": "Nederlandse standaardwaarde (2026): 0,02 per kWh. Pas hem aan voor jouw leverancier.",
+          "energy_tax": "Nederlandse standaardwaarde (2026): 0,0916 per kWh, exclusief btw. Pas hem aan voor jouw land (0 als er geen is).",
+          "vat": "Nederlandse standaardwaarde (2026): 21 %. Pas hem aan voor jouw land."
+        }
+      },
+      "sources": {
+        "title": "Bronnen",
+        "description": "Laat een veld leeg voor de automatische keuze, of kies een andere entiteit.\n\nGevonden:\n{found}",
+        "data": {
+          "room": "Ruimtetemperatuur (comfortreferentie)",
+          "price": "Elektriciteitsprijs met prijslijst (automatisch: Nord Pool)",
+          "heat_power": "Warmtevermogen huis (automatisch: HeishaMon Heat Power Produced)",
+          "elec_power": "Elektrisch verbruik (automatisch: schatting van HeishaMon; kies hier een S0-meter voor een nauwkeurige waarde: het vermogen in W of de kWh-teller)",
+          "heater_power": "Vermogen bijverwarmingselement (optioneel: een meter op alleen het bijverwarmingselement, bijv. de tweede S0-meter van HeishaMon; W, kW of de kWh-teller)",
+          "dhw_power": "Warmtevermogen warm tapwater (W of kW, optioneel)",
+          "outlet": "Aanvoertemperatuur (automatisch: HeishaMon)",
+          "inlet": "Retourtemperatuur (automatisch: HeishaMon)",
+          "pump_flow": "Pompdebiet in l/min (automatisch: HeishaMon)",
+          "compressor_freq": "Compressorfrequentie (optioneel; voor het minimale vermogen en het opstartprofiel)",
+          "model": "Modelsensor van HeishaMon (optioneel, bepaalt het Model en de unitkaart)",
+          "defrost": "Ontdooistatus (automatisch: de schakelaar 'Defrost routine' van HeishaMon, die tijdens elke ontdooiing aan staat)",
+          "three_way_valve": "Driewegklep huis/boiler (automatisch: HeishaMon; warmte voor warm tapwater telt niet mee als warmte voor het huis)",
+          "heater_hours": "Draaiuren bijverwarmingselement voor het huis (automatisch: HeishaMon; uren met het element aan tellen niet mee in de COP-fit)",
+          "outdoor_pipe": "Temperatuur buitenleiding (automatisch: HeishaMon; voor de ontdooiregel bij de werkelijke buitentemperatuur)",
+          "outdoor_hp": "Eigen buitenmeting van de warmtepomp (automatisch: HeishaMon; bepaalt de limiet op de compressorfrequentie)",
+          "alt_sensor": "Schakelaar alternatieve buitensensor (automatisch: HeishaMon 'use external outdoor sensor'; het plan zegt wanneer hij aan moet)",
+          "water_target_set": "Watertemperatuurdoel dat de warmtepomp krijgt (automatisch: HeishaMon Z1 heat request temperature; wordt geschreven in modus on)",
+          "pump_duty_set": "Maximale pompduty (automatisch: HeishaMon SET15; wordt geschreven bij het sturen of kalibreren van de pomp)",
+          "pump_speed": "Pomptoerental in rpm (automatisch: HeishaMon; voor de pompkalibratie)",
+          "pump_mode": "Pompdebietmodus (automatisch: HeishaMon SET42 / TOP106, J-serie: DeltaT of Maximum flow; pompkalibratie en pompsturing vereisen Maximum flow)",
+          "heatpump_switch": "Aan/uit-schakelaar warmtepomp (automatisch: HeishaMon SET1; gaat uit in geplande uit-stappen, modus on)",
+          "dhw_installed": "Warmwaterboiler aanwezig (automatisch: HeishaMon TOP100 DHW installed; alleen een boiler als er Installed staat, dus schakel die entiteit in HA in als je een boiler hebt; met een boiler wordt de warmtepomp nooit uitgezet)",
+          "liquid_type": "Verwarmingsvloeistof (automatisch: HeishaMon TOP107 Liquid type, Water of Glycol; bij glycol wordt de warmte uit debiet × ΔT gecorrigeerd)",
+          "ext_heater_on": "Extern element aan (automatisch: HeishaMon TOP61 External heater state; zichtbaar in Energiestromen)",
+          "sterilization": "Sterilisatie van de boiler actief (automatisch: HeishaMon TOP69 Sterilization state; zichtbaar in Energiestromen)",
+          "quiet_mode": "Niveau stille modus (automatisch: HeishaMon TOP18; zichtbaar in Energiestromen)",
+          "powerful_mode": "Powerful-modus (automatisch: HeishaMon TOP17 Powerful mode time; zichtbaar in Energiestromen)",
+          "tank_temp": "Boilertemperatuur (automatisch: HeishaMon TOP10 DHW temperature; voor het boilermodel)",
+          "tank_target": "Boilerdoel (automatisch: HeishaMon SET11 DHW target temperature, TOP9)",
+          "tank_delta": "Naverwarmdelta van de boiler (automatisch: HeishaMon TOP22 DHW heat delta; zo ver onder het boilerdoel start een boilerrun)",
+          "tank_elec": "Elektriciteit warm tapwater (automatisch: HeishaMon TOP41 DHW power consumption; het verbruik van een boilerrun, voor het boilermodel)",
+          "tank_run_mode": "Modus van de boilerrun, variable of standard (automatisch: HeishaMon TOP145 DHW capacity mode op J, TOP140 Smart DHW op K en L; alleen lezen, het boilermodel leert de runs per modus)",
+          "force_dhw": "Force DHW (automatisch: HeishaMon SET10 SetForceDHW; start de geplande boilerruns als Warm water plannen aan staat)",
+          "operating_mode": "Bedrijfsmodus (automatisch: HeishaMon TOP4, de keuzelijst SET9; alleen lezen: Warm water plannen werkt alleen als de modus ook warm water omvat)",
+          "anti_freeze": "Vorstbeveiliging (automatisch: HeishaMon TOP109; schakelt de verwarming van het expansievat, 30 W onder 3 °C)",
+          "pad_heater": "Externe bodemplaatverwarming (automatisch: HeishaMon TOP114; de verwarming van de bodemplaat, type A / B)",
+          "room_heater_set": "Bijverwarmingselement geblokkeerd / vrij (automatisch: HeishaMon SET45 SetRoomHeaterState; voor het sturen van het bijverwarmingselement)",
+          "heater_on": "Bijverwarmingselement aan (automatisch: HeishaMon TOP60 Internal heater state)",
+          "heater_capacity": "Vermogen van het bijverwarmingselement volgens het installateursmenu (automatisch: HeishaMon TOP147, kW)",
+          "heater_outdoor_set": "Buitentemperatuur waaronder het element aan mag (automatisch: HeishaMon SET46; staat op 20 °C zolang het bijverwarmingselement wordt gestuurd)",
+          "high_pressure": "Hoge druk koudemiddel (automatisch: HeishaMon TOP64, kPa; voor het vermogen per Hz bij de vermogenslimiet)",
+          "boiler_active": "Tweede warmtebron actief (optioneel, hybride: vlam, modulatie of ketelvermogen, of een 0/1-sensor met een state class; uren waarin hij boven 0 is tellen niet mee in de fits en de live biascorrectie pauzeert)",
+          "hex_outlet": "Water na de platenwisselaar (automatisch: HeishaMon TOP49; voor de controle van de watertemperatuur)",
+          "discharge_temp": "Persgastemperatuur compressor (automatisch: HeishaMon TOP50; alleen diagnose)",
+          "inside_pipe": "Temperatuur vloeistofleiding koudemiddel (automatisch: HeishaMon TOP51; alleen diagnose)",
+          "eva_outlet": "Uitgangstemperatuur verdamper (automatisch: HeishaMon TOP53; alleen diagnose)",
+          "expansion_valve": "Stand expansieventiel, stappen (automatisch: HeishaMon TOP142; alleen diagnose)",
+          "ipm_temp": "Temperatuur inverter (IPM) (automatisch: HeishaMon TOP55; alleen diagnose)",
+          "fan_speed": "Toerental buitenventilator (automatisch: HeishaMon TOP62; alleen diagnose)",
+          "error": "Storing warmtepomp (automatisch: HeishaMon TOP44 Error; een nieuwe storing verschijnt bovenaan het paneel)",
+          "heishamon_host": "HeishaMon-adres (bijv. 192.168.1.50; leeg: van het HeishaMon-apparaat). Voor het instellen van HeishaMon en de controle van de ontdooibewaking (alleen lezen)"
+        }
+      },
+      "hybrid": {
+        "title": "Tweede warmtebron (hybride)",
+        "description": "Alleen voor een tweede warmtebron die HeishaOpt via Home Assistant aan- en uitzet (gasketel, elektrisch element, pelletkachel, airco) en die hetzelfde huis verwarmt: het plan kiest tussen die bron en de warmtepomp. Een kachel of open haard die je zelf aansteekt hoort onder *Andere warmtebronnen* (Meer instellingen). Hoe het werkt: [Hybride]({docs}).",
+        "data": {
+          "hybrid_source": "Hybride: de tweede warmtebron",
+          "hybrid_modulating": "Hybride: de tweede warmtebron accepteert een stand of watertemperatuur (uit: alleen aan/uit, op maximaal vermogen)",
+          "hybrid_parallel": "Hybride: warmtepomp en een bron in het watercircuit mogen tegelijk draaien (een bron in de kamer mag dat altijd)",
+          "hybrid_boiler_min_kw": "Hybride: minimaal vermogen tweede warmtebron (kW)",
+          "hybrid_boiler_max_kw": "Hybride: maximaal vermogen tweede warmtebron (kW)",
+          "hybrid_boiler_flow_max": "Hybride: hoogste watertemperatuur (een bron in het watercircuit) (°C)",
+          "hybrid_gas_kwh_m3": "Hybride: kWh per eenheid brandstof (gas 9,77 per m³, pellets ongeveer 4,8 per kg)",
+          "hybrid_boiler_eff": "Hybride: rendement van een brandstofbron (ketel, pelletkachel) (%)",
+          "hybrid_cop_7": "Hybride: COP van een elektrische bron bij +7 °C (element 1, airco bijv. 4)",
+          "hybrid_cop_m7": "Hybride: COP van een elektrische bron bij −7 °C (element 1, airco bijv. 2,5)",
+          "hybrid_min_on": "Hybride: minimale aantijd tweede warmtebron (0: als de warmtepomp)",
+          "hybrid_min_off": "Hybride: minimale uittijd tweede warmtebron (0: als de warmtepomp)",
+          "boiler_active": "Tweede warmtebron actief (optioneel, hybride: vlam, modulatie of ketelvermogen, of een 0/1-sensor met een state class; uren waarin hij boven 0 is tellen niet mee in de fits en de live biascorrectie pauzeert)"
+        }
+      },
+      "heat_meter": {
+        "title": "Warmtemeter",
+        "description": "De metingen van de warmtemeter vervangen die van HeishaMon voor waterdebiet, temperaturen en warmte; er wordt geen correctie voor het nulpunt van de debietsensor of de afwijking van de sensoren op toegepast. De warmtepomp regelt nog steeds op zijn eigen sensoren. Daarom leert HeishaOpt het verschil tussen de aanvoer van HeishaMon en die van de meter terwijl beide draaien, en stuurt het elke watertemperatuur op de schaal van de warmtepomp zelf. [Warmtemeter]({docs})",
+        "data": {
+          "meter_flow": "Waterdebiet (l/min, l/h of m³/h)",
+          "meter_outlet": "Aanvoertemperatuur",
+          "meter_inlet": "Retourtemperatuur",
+          "meter_heat": "Warmtevermogen (optioneel: W of kW, de eigen meting van de meter)"
+        },
+        "data_description": {
+          "meter_heat": "Leeg: de warmte is debiet × ΔT uit de drie hierboven."
+        }
+      },
+      "tariff_dynamic": {
+        "title": "Dynamisch tarief",
+        "description": "De prijssensor met de prijslijst (automatisch gevonden), in {currency}. Staat *Prijs is al inclusief belasting en btw* uit, dan vraagt de volgende stap om de opslag van je leverancier, de energiebelasting en de btw.",
+        "data": {
+          "price": "Elektriciteitsprijs met prijslijst (automatisch: Nord Pool, ENTSO-e, GE-Spot, EPEX Spot, Energi Data Service, ...)",
+          "price_incl": "Prijs is al inclusief belasting en btw",
+          "price_forecast": "Verder plannen dan de laatste bekende prijs met een prijsvoorspelling (stroomvoorspeller.nl, NL)"
+        },
+        "data_description": {
+          "price": "Een sensor met de prijzen van vandaag en morgen in de attributen. De eigen integratie van Tibber heeft geen prijslijst in de sensor: gebruik Nord Pool of ENTSO-e (de spotprijs van Tibber volgt de day-aheadmarkt) en vul de opslag van Tibber in als opslag leverancier.",
+          "price_incl": "Uit: de volgende stap telt de opslag van je leverancier, de energiebelasting en de btw erbij op (Nederlandse standaardwaarden, pas ze aan voor jouw land)."
+        }
+      },
+      "tariff_fixed": {
+        "title": "Vast tarief",
+        "description": "Eén prijs per kWh. Ook met één prijs bespaart HeishaOpt, door te stoken wanneer de warmtepomp het zuinigst is. Voor de prijs geldt hetzelfde als bij een prijssensor: staat *Prijs is al inclusief belasting en btw* uit, dan vraagt het volgende scherm om de opslag, energiebelasting en btw en worden die erbij opgeteld; laat het aan voor een all-in contractprijs (meestal het geval). Prijzen in {currency}, de valuta die in Home Assistant is ingesteld.",
+        "data": {
+          "tariff_price": "Prijs per kWh",
+          "price_incl": "Prijs is al inclusief belasting en btw"
+        }
+      },
+      "tariff_two_rate": {
+        "title": "Dubbel tarief (normaal / dal)",
+        "description": "Een normale prijs en een daltariefprijs, de daluren in lokale tijd (over middernacht heen mag; een tweede venster is optioneel: vanaf en tot gelijk betekent geen), en of weekenden en feestdagen de hele dag daltarief hebben. Voor de prijzen geldt hetzelfde als bij een prijssensor: staat *Prijs is al inclusief belasting en btw* uit, dan vraagt het volgende scherm om de opslag, energiebelasting en btw en worden die erbij opgeteld; laat het aan voor een all-in contractprijs (meestal het geval). Prijzen in {currency}, de valuta die in Home Assistant is ingesteld.",
+        "data": {
+          "tariff_price": "Normale prijs per kWh",
+          "tariff_offpeak_price": "Daltariefprijs per kWh",
+          "tariff_offpeak_start": "Daltarief vanaf",
+          "tariff_offpeak_end": "Daltarief tot",
+          "tariff_offpeak2_start": "Tweede daltariefvenster vanaf (gelijk aan tot: geen)",
+          "tariff_offpeak2_end": "Tweede daltariefvenster tot",
+          "tariff_offpeak_weekend": "Zaterdag en zondag de hele dag daltarief",
+          "tariff_offpeak_holidays": "Feestdagen de hele dag daltarief (van het land dat in Home Assistant is ingesteld)",
+          "price_incl": "Prijs is al inclusief belasting en btw"
+        }
+      },
+      "other_heat": {
+        "title": "Andere warmtebronnen",
+        "description": "Warmte in huis die niet uit het watercircuit van de warmtepomp komt: een houtkachel, open haard, airco of elektrische verwarming. HeishaOpt stuurt ze niet, maar telt hun warmte mee in het plan. Laat leeg als je er geen hebt.",
+        "data": {
+          "heat_sources": "Andere warmtebronnen: een kachel, open haard, airco of elektrische verwarming die je zelf aanzet; HeishaOpt stuurt die niet, maar telt de warmte mee (optioneel)"
+        },
+        "data_description": {
+          "heat_sources": "Warmte in huis die niet uit het watercircuit van de warmtepomp komt. Met een vermogenssensor (elektrische verwarming, airco) wordt de warmte gemeten (vermogen × COP); anders leert de fit van het huismodel hoeveel warmte de bron geeft als hij aan staat. Zolang de bron verwarmt, telt het plan die warmte mee en laat het die uitdoven."
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Al geconfigureerd.",
+      "reconfigure_successful": "Opgeslagen. HeishaOpt herlaadt met de nieuwe configuratie; entiteiten en hun geschiedenis blijven behouden.",
+      "not_found": "De HeishaOpt-integratie is niet gevonden."
+    },
+    "error": {
+      "missing": "Ontbreekt nog (kies hieronder): {missing}",
+      "room_needed": "Kies de sensor voor de ruimtetemperatuur.",
+      "meter_needed": "Kies het waterdebiet en de aanvoer- en retourtemperatuur van de meter (of vink de warmtemeter uit op het eerste scherm).",
+      "meter_flow_unit": "De eenheid van deze sensor is geen waterdebiet (l/min, l/h, m³/h)."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Paneel tonen of verbergen",
+        "description": "Alle instellingen wijzig je in het HeishaOpt-paneel op het tabblad **Instellingen** (de keuzes van de installatie onder **Opnieuw configureren**). Hier stel je alleen in of het paneel in de zijbalk staat, zodat je het kunt terughalen als het verborgen is.",
+        "data": {
+          "hide_panel": "Het HeishaOpt-paneel in de zijbalk verbergen"
+        }
+      }
+    }
+  },
+  "issues": {
+    "no_weather_forecast": {
+      "title": "HeishaOpt heeft geen weersverwachting",
+      "description": "HeishaOpt kan Open-Meteo (api.open-meteo.com), de enige bron voor het weer, niet bereiken, en de laatst opgehaalde verwachting dekt de planperiode niet meer. Tot Open-Meteo weer antwoordt, houdt het plan de eigen buitenmeting van de warmtepomp constant aan. Het kan dan niet vooruitstoken voor een koude periode of een zachte middag benutten.\n\nControleer of Home Assistant internet heeft en of de thuislocatie is ingesteld (Instellingen → Systeem → Algemeen). De melding verdwijnt vanzelf zodra er weer een verwachting is opgehaald."
+    },
+    "limits_not_verified": {
+      "title": "HeishaOpt draait in modus shadow: frequentiegrenzen niet geverifieerd",
+      "description": "De modus staat op **on**, maar HeishaOpt stuurt {model} niet: {reason}. HeishaOpt stuurt alleen een Model waarvan de minimale en maximale compressorfrequentie geverifieerd zijn. Het blijft dus plannen en laat zien wat het zou sturen (modus shadow), zonder iets naar de warmtepomp te schrijven.\n\nJe kunt helpen ze te verifiëren: met **Frequentiegegevens delen** in het HeishaOpt-paneel maak je een vooraf ingevuld GitHub-issue met alleen de laagste en hoogste uurfrequentie per 1 °C van de eigen buitenmeting van je unit (je controleert het en dient het zelf in). Zodra de grenzen geverifieerd zijn, wordt sturing in een update ingeschakeld. [Ondersteunde Models]({docs})"
+    },
+    "entities_replaced": {
+      "title": "HeishaOpt-entiteiten vervangen",
+      "description": "HeishaOpt heeft deze entiteiten verwijderd; hun opvolgers staan erbij. Pas dashboards, automatiseringen en scripts aan die ze gebruiken:\n\n{replaced}"
+    },
+    "heat_power_meaning": {
+      "title": "Heat power van HeishaOpt is nu inclusief warm tapwater",
+      "description": "{entity} (Heat power) is nu alle warmte die naar het water gaat, ook die voor de warmwaterboiler. De geschiedenis van vóór deze update bevat alleen de warmte naar het huis. De warmte naar alleen het huis is nu sensor.wpo_house_heat_power (House heat power), die naar de boiler sensor.wpo_hot_water_heat_power; de tellers Heat delivered to house en Heat delivered to hot water zijn samen Heat delivered. Pas dashboards, automatiseringen en scripts aan die alleen het huis bedoelden."
+    },
+    "entities_renamed": {
+      "title": "HeishaOpt-entiteiten hernoemd",
+      "description": "HeishaOpt heeft deze entiteiten hernoemd naar de termen uit de woordenlijst. Hun geschiedenis blijft behouden; pas dashboards, automatiseringen en scripts aan die de oude ID's gebruiken:\n\n{renamed}\n\nLet op: sensor.wpo_heat_power (Heat power) is nu alle warmte die naar het water gaat, ook die voor de warmwaterboiler; de oude nettowarmte (alleen naar het huis) heet nu House heat power."
+    },
+    "too_many_writes": {
+      "title": "HeishaOpt: veel schrijfacties naar de warmtepomp",
+      "description": "{count} schrijfacties naar de warmtepomp in het afgelopen uur (meer dan {limit}): {items}.\n\nElke waarde die HeishaMon stuurt, komt in het geheugen van de warmtepomp terecht, en dat kan maar een beperkt aantal keer beschreven worden (HeishaMon adviseert hooguit een paar keer per uur per instelling). Herhalingen ontstaan doordat de HeishaMon-integratie een opdracht opnieuw stuurt die de warmtepomp niet bevestigde: zet in HeishaMon de topics van **Installer settings** aan (Advanced settings). HeishaOpt remt het schrijven niet af; deze melding verdwijnt na een uur onder de limiet."
+    },
+    "heishamon_installer_topics": {
+      "title": "Topics van Installer settings ontbreken in HeishaMon",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "De HeishaMon-instellingen aanzetten",
+            "description": "{problem}.\n\nHeishaMon publiceert de maximale pompduty (TOP95), de alternatieve buitensensor (TOP108) en nog 32 instellingen alleen als de topicgroep **Installer settings** aan staat (webpagina van HeishaMon, Settings, Advanced). Zonder die topics kan de HeishaMon-integratie een opdracht niet bevestigen, stuurt ze hem drie keer opnieuw (extra schrijfacties naar de warmtepomp) en tonen de schakelaars alleen de laatste opdracht.\n\nHeishaOpt kan **Installer settings** en **Publish rule executions to MQTT** aanzetten op HeishaMon op {host}: het leest de instellingen van HeishaMon, stuurt ze ongewijzigd terug met alleen deze twee aan (wachtwoorden blijven zoals ze zijn) en leest ze ter controle terug. Klik op Verzend om dit nu te doen, of sluit dit venster om HeishaMon te laten zoals het is."
+          }
+        },
+        "abort": {
+          "no_host": "Het adres van HeishaMon is niet bekend; je stelt het in via Instellingen → Apparaten & diensten → HeishaOpt → Opnieuw configureren (Meer instellingen → HeishaMon-adres).",
+          "heishamon_failed": "HeishaMon was niet bereikbaar of gaf niet het verwachte antwoord: {error}",
+          "heishamon_partial": "Niet alles kon worden aangezet: {result}"
+        }
+      }
+    },
+    "removed_entities_in_use": {
+      "title": "HeishaOpt: automatiseringen of scripts gebruiken verwijderde entiteiten",
+      "description": "Deze automatiseringen en scripts gebruiken nog HeishaOpt-entiteiten die verwijderd zijn. Instellingen die een vaste waarde zijn geworden hebben geen opvolger (verwijder de actie); de schakelaar en getallen van de testmodus zijn nu de service wp_optimizer.test_run:\n\n{used}\n\nDeze melding verdwijnt na een herstart zodra niets ze meer gebruikt."
+    },
+    "heat_pump_error": {
+      "title": "Storing warmtepomp {code}",
+      "description": "De warmtepomp meldde storing **{code}**: {meaning} (voor het eerst gezien {first_seen}).\n\nBron van de betekenis: {source}. Kijk op de afstandsbediening van de warmtepomp en in de servicehandleiding; HeishaOpt past zijn sturing er niet op aan. Deze melding verdwijnt 24 uur nadat de storing voor het eerst is gezien; de geschiedenis staat in sensor.wpo_heat_pump_error."
+    },
+    "alt_sensor_no_defrost_guard": {
+      "title": "Boost met alternatieve sensor: geen passende ontdooibewaking op HeishaMon",
+      "description": "Status: **{status}**. {reason}.\n\nMet de alternatieve buitensensor aan beoordeelt de warmtepomp het ontdooien op een meting die 4-7 K te laag is, waardoor het te laat begint. Daarom staat HeishaOpt de boost (*De alternatieve buitensensor gebruiken*) alleen toe zolang de regels van HeishaMon de ontdooibewaking van HeishaOpt bevatten voor dit Model en de huidige afwijking en helling; HeishaOpt leest de regels van HeishaMon alleen uit en wijzigt ze nooit.\n\n{action}\n\n{rules}"
+    },
+    "heishamon_rules_outdated": {
+      "title": "De regels van HeishaOpt op HeishaMon zijn verouderd",
+      "description": "Op HeishaMon staan regels van HeishaOpt, maar niet de huidige ({marker}): {reason}.\n\nWerk ze bij in het HeishaOpt-paneel: Instellingen → Geavanceerd → HeishaMon-regels (kopiëren, of na bevestiging op HeishaMon installeren)."
+    },
+    "heishamon_rules_tank": {
+      "title": "De regels van HeishaOpt op HeishaMon zetten het normale boilerdoel niet terug",
+      "description": "Warm water plannen staat aan, maar in de regels van HeishaOpt op HeishaMon ontbreekt de huidige terugvalstap voor de boiler ({marker}): {reason}. Tussen geplande boilerruns staat het boilerdoel op de boilerondergrens; als HeishaOpt stopt, zet deze stap het normale boilerdoel terug.\n\nWerk de regels bij in het HeishaOpt-paneel: Instellingen → Geavanceerd → HeishaMon-regels (kopiëren, of na bevestiging op HeishaMon installeren)."
+    },
+    "heishamon_rules_conflict": {
+      "title": "HeishaMon-regels schrijven wat HeishaOpt stuurt",
+      "description": "Deze blokken in de regels van HeishaMon (niet van HeishaOpt) schrijven opdrachten die HeishaOpt ook stuurt, dus ze werken elkaar tegen:\n\n{blocks}\n\nHaal die opdrachten uit de regels, of laat HeishaOpt in modus shadow staan. HeishaOpt leest de regels van HeishaMon alleen uit (dagelijks) en wijzigt ze nooit uit zichzelf."
+    },
+    "untested_model_on": {
+      "title": "HeishaOpt stuurt {model}, een Model dat nog niet in de praktijk is getest",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Modus on voor een Model dat nog niet in de praktijk is getest",
+            "description": "De modus is **on**: HeishaOpt stuurt nu {model}. De minimale en maximale compressorfrequentie zijn geverifieerd, maar nog geen gebruiker heeft dit Model in modus on gedraaid (er is nog geen goedgekeurd modelrapport van een unit van een gebruiker). Het kan zich dus anders gedragen dan het plan verwacht.\n\nHoud de eerste dagen de ruimtetemperatuur en het sturingslogboek in het paneel goed in de gaten, installeer nu de HeishaMon-terugvalregels van HeishaOpt als je dat nog niet hebt gedaan (paneel → Instellingen → Geavanceerd → HeishaMon), en zet de modus terug op **shadow** als er iets niet klopt (de warmtepomp houdt het laatste watertemperatuurdoel en de stooklijn die HeishaOpt schreef: zie de pagina First days). Een modelrapport vanuit het paneel (*Bijdragen* → *Modelnauwkeurigheid melden*) helpt de volgende gebruiker.\n\nKlik op Verzend om te bevestigen dat je dit hebt gelezen; voor {model} wordt het niet meer getoond."
+          }
+        }
+      }
+    },
+    "no_statistics": {
+      "title": "HeishaOpt kan de geschiedenis van sommige sensoren niet lezen",
+      "description": "Home Assistant houdt geen langetermijnstatistieken bij voor deze sensoren die je hebt gekozen, dus HeishaOpt kan niet van hun geschiedenis leren:\n\n{sensors}\n\nZonder de ruimtetemperatuur, de buitentemperatuur of de warmte vindt het huismodel geen bruikbare dag (\"0 usable hours\") en houdt het plan zijn oude waarden. Een sensor krijgt statistieken als hij een `state_class` heeft: voeg bij een templatesensor `state_class: measurement` toe aan de definitie (met de eenheid en device class); bij een andere sensor voeg je het toe onder `homeassistant: customize:` in `configuration.yaml`. Controleer na een herstart onder Ontwikkelhulpmiddelen → Statistieken of de sensor er zonder probleem staat. De statistieken beginnen vanaf dat moment, dus het huismodel heeft ongeveer 3 dagen nodig voor de eerste fit; een sensor die al statistieken heeft en die je onder Opnieuw configureren kiest, werkt bij de volgende fit. Deze melding verdwijnt bij de eerste fit die ze allemaal kan lezen."
+    },
+    "zone1_room_thermostat": {
+      "title": "HeishaOpt stuurt niet: zone 1 werkt op een kamerthermostaat",
+      "description": "De modus staat op **on**, maar zone 1 van de warmtepomp is ingesteld op de interne thermostaat of een ruimtevoeler. De waarde die HeishaOpt stuurt, is dan de gewenste **kamertemperatuur** en niet de watertemperatuur. Daarom stuurt HeishaOpt hem niet: een watertemperatuur van 38 °C zou om een kamer van 38 °C vragen.\n\nZet zone 1 op **watertemperatuur** en op **direct** mode in de instellingen van de warmtepomp zelf (op de afstandsbediening; je installateur kan helpen). HeishaOpt begint dan binnen een minuut vanzelf met sturen en deze melding verdwijnt. Wil je de kamerthermostaat houden? Laat de modus dan op **shadow** staan."
+    },
+    "not_direct_mode": {
+      "title": "HeishaOpt stuurt niet: zone 1 staat niet in direct mode",
+      "description": "De modus staat op **on**, maar zone 1 van de warmtepomp volgt zijn eigen stooklijn (weersafhankelijke regeling). De watertemperatuur die HeishaOpt stuurt, wordt dan gelezen als een verschuiving van de stooklijn. Daarom stuurt HeishaOpt hem niet: de warmtepomp blijft zijn stooklijn volgen.\n\nZet zone 1 op **direct** mode in de instellingen van de warmtepomp zelf (op de afstandsbediening; je installateur kan helpen). HeishaOpt begint dan binnen een minuut vanzelf met sturen en deze melding verdwijnt. Als HeishaOpt later stopt, volgen de regels van HeishaOpt op HeishaMon de stooklijn in direct mode; je hoeft dus niets terug te zetten."
+    }
+  },
+  "selector": {
+    "tariff": {
+      "options": {
+        "dynamic": "Dynamisch (een prijssensor, bijv. Nord Pool)",
+        "fixed": "Vast: één prijs per kWh",
+        "two_rate": "Dubbel tarief: normaal en dal op vaste tijden"
+      }
+    }
+  }
+}

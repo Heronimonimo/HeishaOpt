@@ -1,0 +1,303 @@
+{
+  "config": {
+    "step": {
+      "main": {
+        "title": "HeishaOpt",
+        "description": "{model}\n\nVælg din HeishaMon, den rumtemperatur, HeishaOpt skal holde behagelig, og din eltarif. Resten findes automatisk, også vejret (Open-Meteo). Sæt kun flueben ved **anden varmekilde** eller **varmemåler**, hvis du har en; vælg **Flere indstillinger** for at kontrollere kilderne eller tilføje øvrige varmekilder.",
+        "data": {
+          "heishamon_device": "HeishaMon (varmepumpe)",
+          "hp_model": "Model (auto: den, HeishaMon melder)",
+          "room": "Rumtemperatur (komfortreference)",
+          "hybrid": "Jeg har en anden varmekilde, som HeishaOpt tænder og slukker (hybrid: gaskedel, elvarmelegeme, pilleovn, luft-luft-varmepumpe)",
+          "heat_meter": "Jeg har en varmemåler (en MID-måler på centralvarmevandet)",
+          "advanced": "Flere indstillinger (som ekstra trin efter dette): kilder, øvrige varmekilder",
+          "tariff": "Eltarif"
+        },
+        "data_description": {
+          "hp_model": "Modellen afgør, hvilket enhedskort HeishaOpt henter. Hvis HeishaOpt ikke styrer modellen (intet enhedskort: slet ingen plan; eller kun shadow), vises en advarsel på næste skærm, hvor du kan gå tilbage eller fortsætte alligevel.",
+          "tariff": "Dynamisk: en prissensor med priserne for i dag (og i morgen). Fast: én pris pr. kWh. To-tarif: en pris i og en pris uden for spidslast efter klokken. Fast tarif og to-tarif kræver ingen prissensor.",
+          "hybrid": "Med flueben: Der følger et trin for den anden varmekilde, og planen vælger for hvert kvarter mellem den og varmepumpen. En brændeovn eller pejs, du selv tænder op i, hører ikke til her: tilføj den under Flere indstillinger → Øvrige varmekilder. Uden flueben: HeishaOpt planlægger kun varmepumpen.",
+          "heat_meter": "Med flueben: Der følger et trin for målerens vandflow og dens frem- og returløbstemperatur; de erstatter HeishaMons målinger som måleværdier. Uden flueben: HeishaMons målinger bruges, korrigeret af HeishaOpt."
+        }
+      },
+      "model_check": {
+        "title": "Din varmepumpes model",
+        "description": "{warning}",
+        "menu_options": {
+          "model_continue": "Fortsæt alligevel (shadow-tilstand; del frekvensdata fra panelet)",
+          "main": "Tilbage: vælg en anden model"
+        }
+      },
+      "prices": {
+        "title": "Prisens dele",
+        "description": "Den samlede pris pr. kWh = (pris + tillæg + elafgift) × (1 + moms), i {currency}, den valuta, der er valgt i Home Assistant. Standardværdierne er **hollandske værdier (2026)**: ret dem til dit land og din leverandør.",
+        "data": {
+          "markup": "Leverandørens tillæg pr. kWh",
+          "energy_tax": "Elafgift pr. kWh",
+          "vat": "Moms (%)"
+        },
+        "data_description": {
+          "markup": "Hollandsk standardværdi (2026): 0.02 pr. kWh. Ret den til din leverandør.",
+          "energy_tax": "Hollandsk standardværdi (2026): 0.0916 pr. kWh, uden moms. Ret den til dit land (0, hvis der ingen er).",
+          "vat": "Hollandsk standardværdi (2026): 21 %. Ret den til dit land."
+        }
+      },
+      "sources": {
+        "title": "Kilder",
+        "description": "Lad et felt stå tomt for at bruge det automatiske valg, eller vælg en anden entitet.\n\nFundet:\n{found}",
+        "data": {
+          "room": "Rumtemperatur (komfortreference)",
+          "price": "Elpris med prisliste (auto: Nord Pool)",
+          "heat_power": "Varmeeffekt til huset (auto: HeishaMon Heat Power Produced)",
+          "elec_power": "Elforbrug (auto: HeishaMons estimat; vælg en S0-måler her for en præcis værdi: dens effekt i W eller dens samlede kWh)",
+          "heater_power": "Elpatronens effekt (valgfrit: en måler kun på elpatronen, f.eks. HeishaMons anden S0-måler; W, kW eller dens samlede kWh)",
+          "dhw_power": "Varmeeffekt til varmt brugsvand (W eller kW, valgfrit)",
+          "outlet": "Fremløbstemperatur (auto: HeishaMon)",
+          "inlet": "Returtemperatur (auto: HeishaMon)",
+          "pump_flow": "Vandflow i L/min (auto: HeishaMon)",
+          "compressor_freq": "Kompressorfrekvens (valgfrit; til minimumsydelse og opstartsprofil)",
+          "model": "Sensor for varmepumpens model fra HeishaMon (valgfrit, vælger modellen og dens enhedskort)",
+          "defrost": "Afrimningsstatus (auto: HeishaMons kontakt 'Defrost routine', som er slået til under hver afrimning)",
+          "three_way_valve": "Trevejsventil rum/beholder (auto: HeishaMon; varme til varmt brugsvand regnes ikke som varme til huset)",
+          "heater_hours": "Driftstimer for elpatronen til rumopvarmning (auto: HeishaMon; timer med elpatron udelades af COP-tilpasningen)",
+          "outdoor_pipe": "Uderørets temperatur (auto: HeishaMon; til afrimningsreglen ved den faktiske udetemperatur)",
+          "outdoor_hp": "Varmepumpens egen udemåling (auto: HeishaMon; bestemmer dens grænse for kompressorfrekvensen)",
+          "alt_sensor": "Kontakt for alternativ udeføler (auto: HeishaMon 'use external outdoor sensor'; planen siger, hvornår den skal slås til)",
+          "water_target_set": "Ønsket vandtemperatur, som varmepumpen får (auto: HeishaMon Z1 heat request temperature; skrives i tilstanden on)",
+          "pump_duty_set": "Maksimal pumpeydelse (auto: HeishaMon SET15; skrives, når pumpeydelsen styres, eller pumpen kalibreres)",
+          "pump_speed": "Pumpens omdrejningstal i rpm (auto: HeishaMon; til pumpekalibreringen)",
+          "pump_mode": "Tilstand for pumpens vandflow (auto: HeishaMon SET42 / TOP106, J-serien: DeltaT eller Maximum flow; pumpekalibreringen og -styringen kræver Maximum flow)",
+          "heatpump_switch": "Varmepumpens tænd/sluk-kontakt (auto: HeishaMon SET1; slås fra i trin, hvor varmepumpen er planlagt slukket, tilstand on)",
+          "dhw_installed": "Varmtvandsbeholder installeret (auto: HeishaMon TOP100 DHW installed; der regnes kun med en beholder, når den viser Installed, så aktivér entiteten i HA, hvis du har en beholder; med en beholder slukkes varmepumpen aldrig)",
+          "liquid_type": "Varmevæske (auto: HeishaMon TOP107 Liquid type, Water eller Glycol; med glykol korrigeres varmen fra vandflow × ΔT)",
+          "ext_heater_on": "Eksternt varmelegeme tændt (auto: HeishaMon TOP61 External heater state; vises i Energistrømme)",
+          "sterilization": "Sterilisering af beholderen i gang (auto: HeishaMon TOP69 Sterilization state; vises i Energistrømme)",
+          "quiet_mode": "Niveau for lydsvag tilstand (auto: HeishaMon TOP18; vises i Energistrømme)",
+          "powerful_mode": "Powerful-tilstand (auto: HeishaMon TOP17 Powerful mode time; vises i Energistrømme)",
+          "tank_temp": "Beholdertemperatur (auto: HeishaMon TOP10 DHW temperature; til beholdermodellen)",
+          "tank_target": "Ønsket beholdertemperatur (auto: HeishaMon SET11 DHW target temperature, TOP9)",
+          "tank_delta": "Beholderens genopvarmningsdelta (auto: HeishaMon TOP22 DHW heat delta; en beholderopvarmning starter så langt under den ønskede beholdertemperatur)",
+          "tank_elec": "El til varmt brugsvand (auto: HeishaMon TOP41 DHW power consumption; elforbruget ved en beholderopvarmning, til beholdermodellen)",
+          "tank_run_mode": "Opvarmningstype for beholderen, variabel eller standard (auto: HeishaMon TOP145 DHW capacity mode på J, TOP140 Smart DHW på K og L; læses kun, beholdermodellen lærer opvarmningerne pr. type)",
+          "force_dhw": "Force DHW (auto: HeishaMon SET10 SetForceDHW; starter de planlagte beholderopvarmninger, når Planlæg varmt vand er slået til)",
+          "operating_mode": "Driftstilstand (auto: HeishaMon TOP4, valglisten SET9; læses kun: Planlæg varmt vand virker kun, når den omfatter varmt brugsvand)",
+          "anti_freeze": "Frostsikring (auto: HeishaMon TOP109; tænder og slukker ekspansionsbeholderens varmelegeme, 30 W under 3 °C)",
+          "pad_heater": "Eksternt varmelegeme i bundkarret (auto: HeishaMon TOP114; varmelegemets type A / B)",
+          "room_heater_set": "Elpatron blokeret / frigivet (auto: HeishaMon SET45 SetRoomHeaterState; til Styr elpatronen)",
+          "heater_on": "Elpatron tændt (auto: HeishaMon TOP60 Internal heater state)",
+          "heater_capacity": "Elpatronens kapacitet, som indstillet i installatørmenuen (auto: HeishaMon TOP147, kW)",
+          "heater_outdoor_set": "Udetemperatur, hvor elpatronen må tændes (auto: HeishaMon SET46; sættes til 20 °C, mens elpatronen styres)",
+          "high_pressure": "Kølemidlets højtryk (auto: HeishaMon TOP64, kPa; til effektgrænsens effekt pr. Hz)",
+          "boiler_active": "Anden varmekilde aktiv (valgfrit, hybrid: flamme, modulation eller kedeleffekt, eller en 0/1-sensor med en state class; timer, hvor den er over 0, udelades af tilpasningerne, og den løbende korrektion af afvigelsen sættes på pause)",
+          "hex_outlet": "Vand efter pladevarmeveksleren (auto: HeishaMon TOP49; til kontrol af vandtemperaturen)",
+          "discharge_temp": "Kompressorens varmgastemperatur (auto: HeishaMon TOP50; kun til diagnosticering)",
+          "inside_pipe": "Temperatur i kølemidlets væskerør (auto: HeishaMon TOP51; kun til diagnosticering)",
+          "eva_outlet": "Temperatur ved fordamperens afgang (auto: HeishaMon TOP53; kun til diagnosticering)",
+          "expansion_valve": "Ekspansionsventilens stilling, trin (auto: HeishaMon TOP142; kun til diagnosticering)",
+          "ipm_temp": "Inverterens (IPM) temperatur (auto: HeishaMon TOP55; kun til diagnosticering)",
+          "fan_speed": "Udedelens ventilatorhastighed (auto: HeishaMon TOP62; kun til diagnosticering)",
+          "error": "Varmepumpefejl (auto: HeishaMon TOP44 Error; vises øverst i panelet, når der opstår en ny fejl)",
+          "heishamon_host": "HeishaMon-adresse (f.eks. 192.168.1.50; tom: fra HeishaMon-enheden). Til opsætning af HeishaMon og til kontrol af afrimningsbeskyttelsen (læser kun)"
+        }
+      },
+      "hybrid": {
+        "title": "Anden varmekilde (hybrid)",
+        "description": "Kun til en anden varmekilde, som HeishaOpt tænder og slukker via Home Assistant (gaskedel, elvarmelegeme, pilleovn, luft-luft-varmepumpe), og som varmer det samme hus: planen vælger mellem den og varmepumpen. En brændeovn eller pejs, du selv tænder op i, hører til under *Øvrige varmekilder* (Flere indstillinger). Sådan virker det: [Hybrid]({docs}).",
+        "data": {
+          "hybrid_source": "Hybrid: den anden varmekilde",
+          "hybrid_modulating": "Hybrid: den anden varmekilde modtager et niveau eller en vandtemperatur (fra: kun tænd/sluk, ved maksimal ydelse)",
+          "hybrid_parallel": "Hybrid: varmepumpen og en kilde i vandkredsen må køre samtidig (en kilde i rummet må altid)",
+          "hybrid_boiler_min_kw": "Hybrid: den anden varmekildes minimumsydelse (kW)",
+          "hybrid_boiler_max_kw": "Hybrid: den anden varmekildes maksimale ydelse (kW)",
+          "hybrid_boiler_flow_max": "Hybrid: højeste vandtemperatur (en kilde i vandkredsen) (°C)",
+          "hybrid_gas_kwh_m3": "Hybrid: kWh pr. enhed brændsel (gas 9.77 pr. m³, træpiller ca. 4.8 pr. kg)",
+          "hybrid_boiler_eff": "Hybrid: virkningsgrad for en brændselskilde (kedel, pilleovn) (%)",
+          "hybrid_cop_7": "Hybrid: COP for en elektrisk kilde ved +7 °C (varmelegeme 1, luft-luft-varmepumpe f.eks. 4)",
+          "hybrid_cop_m7": "Hybrid: COP for en elektrisk kilde ved −7 °C (varmelegeme 1, luft-luft-varmepumpe f.eks. 2.5)",
+          "hybrid_min_on": "Hybrid: den anden varmekildes min. køretid (0: som varmepumpen)",
+          "hybrid_min_off": "Hybrid: den anden varmekildes min. stoptid (0: som varmepumpen)",
+          "boiler_active": "Anden varmekilde aktiv (valgfrit, hybrid: flamme, modulation eller kedeleffekt, eller en 0/1-sensor med en state class; timer, hvor den er over 0, udelades af tilpasningerne, og den løbende korrektion af afvigelsen sættes på pause)"
+        }
+      },
+      "heat_meter": {
+        "title": "Varmemåler",
+        "description": "Målerens egne målinger erstatter HeishaMons som målt vandflow, temperaturer og varme: De korrigeres ikke for flowsensorens nulpunkt eller følernes afvigelse. Varmepumpen regulerer stadig efter sine egne følere, så HeishaOpt lærer forskellen mellem HeishaMons og målerens fremløbstemperatur, mens begge kører, og sender alle vandtemperaturer på varmepumpens egen skala. [Varmemåler]({docs})",
+        "data": {
+          "meter_flow": "Vandflow (l/min, l/h eller m³/h)",
+          "meter_outlet": "Fremløbstemperatur",
+          "meter_inlet": "Returtemperatur",
+          "meter_heat": "Varmeeffekt (valgfrit: W eller kW, målerens egen måling)"
+        },
+        "data_description": {
+          "meter_heat": "Tom: varmen er vandflow × ΔT ud fra de tre ovenfor."
+        }
+      },
+      "tariff_dynamic": {
+        "title": "Dynamisk tarif",
+        "description": "Prissensoren med prislisten (findes automatisk), i {currency}. Hvis *Prisen er allerede inkl. afgifter og moms* er slået fra, spørger næste trin om leverandørens tillæg, elafgift og moms.",
+        "data": {
+          "price": "Elpris med prisliste (auto: Nord Pool, ENTSO-e, GE-Spot, EPEX Spot, Energi Data Service, ...)",
+          "price_incl": "Prisen er allerede inkl. afgifter og moms",
+          "price_forecast": "Planlæg ud over den sidste kendte pris med en prisprognose (stroomvoorspeller.nl, NL)"
+        },
+        "data_description": {
+          "price": "En sensor med priserne for i dag og i morgen i sine attributter. Tibbers egen integration har ingen prisliste i sin sensor: brug Nord Pool eller ENTSO-e (Tibbers spotpris følger day-ahead-markedet) med Tibbers tillæg som leverandørens tillæg.",
+          "price_incl": "Fra: Næste trin lægger leverandørens tillæg, elafgift og moms til (hollandske standardværdier, ret dem til dit land)."
+        }
+      },
+      "tariff_fixed": {
+        "title": "Fast tarif",
+        "description": "Én pris pr. kWh. Også med én pris sparer HeishaOpt ved at varme, når varmepumpen er mest effektiv. Priserne angives på samme grundlag som en prissensor: Er *Prisen er allerede inkl. afgifter og moms* slået fra, spørger næste skærm om tillæg, elafgift og moms, som lægges til; lad den være slået til ved en samlet kontraktpris (det mest almindelige). Priser i {currency}, den valuta, der er valgt i Home Assistant.",
+        "data": {
+          "tariff_price": "Pris pr. kWh",
+          "price_incl": "Prisen er allerede inkl. afgifter og moms"
+        }
+      },
+      "tariff_two_rate": {
+        "title": "To-tarif (i / uden for spidslast)",
+        "description": "En normalpris (spidslast) og en pris uden for spidslast, timerne uden for spidslast i lokal tid (de må gerne gå hen over midnat; et andet tidsrum er valgfrit: samme tidspunkt i fra og til betyder intet andet tidsrum), og om weekender og helligdage er uden for spidslast hele dagen. Priserne angives på samme grundlag som en prissensor: Er *Prisen er allerede inkl. afgifter og moms* slået fra, spørger næste skærm om tillæg, elafgift og moms, som lægges til; lad den være slået til ved en samlet kontraktpris (det mest almindelige). Priser i {currency}, den valuta, der er valgt i Home Assistant.",
+        "data": {
+          "tariff_price": "Normalpris (spidslast) pr. kWh",
+          "tariff_offpeak_price": "Pris uden for spidslast pr. kWh",
+          "tariff_offpeak_start": "Uden for spidslast fra",
+          "tariff_offpeak_end": "Uden for spidslast til",
+          "tariff_offpeak2_start": "Andet tidsrum uden for spidslast fra (samme som til: intet)",
+          "tariff_offpeak2_end": "Andet tidsrum uden for spidslast til",
+          "tariff_offpeak_weekend": "Lørdag og søndag uden for spidslast hele dagen",
+          "tariff_offpeak_holidays": "Helligdage uden for spidslast hele dagen (det land, der er valgt i Home Assistant)",
+          "price_incl": "Prisen er allerede inkl. afgifter og moms"
+        }
+      },
+      "other_heat": {
+        "title": "Øvrige varmekilder",
+        "description": "Varme i huset, som ikke kommer fra varmepumpens vandkreds: en brændeovn, pejs, luft-luft-varmepumpe eller elvarmer. HeishaOpt styrer dem ikke, men regner deres varme med i planen. Lad feltet stå tomt, hvis der ingen er.",
+        "data": {
+          "heat_sources": "Øvrige varmekilder: en brændeovn, pejs, luft-luft-varmepumpe eller elvarmer, som du selv tænder og slukker; HeishaOpt styrer den ikke, men regner den varme, den afgiver, med (valgfrit)"
+        },
+        "data_description": {
+          "heat_sources": "Varme i huset, som ikke kommer fra varmepumpens vandkreds. Med en effektsensor (elvarmer, luft-luft-varmepumpe) måles varmen (effekt × COP); ellers lærer tilpasningen af husmodellen dens ydelse, mens den er tændt. Mens den varmer, regner planen dens varme med og lader den klinge af."
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Allerede konfigureret.",
+      "reconfigure_successful": "Gemt. HeishaOpt genindlæses med den nye opsætning; entiteterne og deres historik bevares.",
+      "not_found": "HeishaOpt-posten blev ikke fundet."
+    },
+    "error": {
+      "missing": "Mangler stadig (vælg dem nedenfor): {missing}",
+      "room_needed": "Vælg rumtemperatursensoren.",
+      "meter_needed": "Vælg målerens vandflow samt frem- og returløbstemperatur (eller fjern fluebenet ved varmemåleren på første skærm).",
+      "meter_flow_unit": "Denne sensors enhed er ikke et vandflow (l/min, l/h, m³/h)."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Vis eller skjul panelet",
+        "description": "Alle indstillinger redigeres på fanen **Indstillinger** i HeishaOpt-panelet (valgene fra opsætningen under **Omkonfigurer**). Her vælger du kun, om panelet vises i sidebjælken, så du kan hente det frem igen, når det er skjult.",
+        "data": {
+          "hide_panel": "Skjul HeishaOpt-panelet i sidebjælken"
+        }
+      }
+    }
+  },
+  "issues": {
+    "no_weather_forecast": {
+      "title": "HeishaOpt har ingen vejrudsigt",
+      "description": "HeishaOpt kan ikke få forbindelse til Open-Meteo (api.open-meteo.com), som er dens eneste vejrkilde, og den senest hentede vejrudsigt dækker ikke længere hele planperioden. Indtil Open-Meteo svarer igen, regner planen med varmepumpens egen udemåling som konstant, så den kan ikke varme op før en kuldeperiode eller udnytte en mild eftermiddag.\n\nKontrollér, at Home Assistant har adgang til internettet, og at hjemmets placering er angivet (Indstillinger → System → Generelt). Problemet forsvinder af sig selv, når en vejrudsigt igen er hentet."
+    },
+    "limits_not_verified": {
+      "title": "HeishaOpt kører i shadow-tilstand: frekvensgrænserne er ikke verificeret",
+      "description": "Tilstanden er sat til **on**, men HeishaOpt styrer ikke {model}: {reason}. HeishaOpt styrer kun en model, hvis laveste og højeste kompressorfrekvens er verificeret, så den planlægger fortsat og viser, hvad den ville sende (shadow-tilstand), uden at skrive til varmepumpen.\n\nDu kan hjælpe med at verificere dem: I HeishaOpt-panelet finder du **Del frekvensdata**, et forudfyldt GitHub-issue med kun den laveste og højeste timefrekvens pr. 1 °C af enhedens egen udemåling (du gennemser og indsender det selv). Styringen aktiveres i en opdatering, når grænserne er verificeret. [Understøttede modeller]({docs})"
+    },
+    "entities_replaced": {
+      "title": "HeishaOpt-entiteter erstattet",
+      "description": "HeishaOpt har fjernet disse entiteter; deres afløsere er angivet. Opdatér de dashboards, automatiseringer og scripts, der bruger dem:\n\n{replaced}"
+    },
+    "heat_power_meaning": {
+      "title": "HeishaOpt: Heat power omfatter nu varmt brugsvand",
+      "description": "{entity} (Heat power) er nu al varme til vandet, også til varmtvandsbeholderen. Historikken fra før denne opdatering er kun varmen til huset. Varmen til huset alene er nu sensor.wpo_house_heat_power (House heat power), og beholderens er sensor.wpo_hot_water_heat_power; tællerne Heat delivered to house og Heat delivered to hot water giver tilsammen Heat delivered. Opdatér de dashboards, automatiseringer og scripts, der skulle vise huset."
+    },
+    "entities_renamed": {
+      "title": "HeishaOpt-entiteter omdøbt",
+      "description": "HeishaOpt har omdøbt disse entiteter efter begreberne i sin ordliste. Deres historik er bevaret; opdatér de dashboards, automatiseringer og scripts, der bruger de gamle id'er:\n\n{renamed}\n\nBemærk: sensor.wpo_heat_power (Heat power) er nu al varme til vandet, også til varmtvandsbeholderen; den gamle nettovarme (kun til huset) er House heat power."
+    },
+    "too_many_writes": {
+      "title": "HeishaOpt: mange skrivninger til varmepumpen",
+      "description": "{count} skrivninger til varmepumpen i den seneste time (flere end {limit}): {items}.\n\nHver værdi, HeishaMon sender, ender i varmepumpens hukommelse, som kun tåler et begrænset antal skrivninger (HeishaMon anbefaler højst nogle få i timen pr. indstilling). Gensendelser skyldes, at HeishaMon-integrationen gentager en kommando, som varmepumpen ikke har bekræftet: slå HeishaMons **Installer settings**-topics til (Advanced settings). HeishaOpt begrænser ikke antallet; meddelelsen forsvinder efter en time under grænsen."
+    },
+    "heishamon_installer_topics": {
+      "title": "HeishaMons Installer settings-topics mangler",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Slå HeishaMon-indstillingerne til",
+            "description": "{problem}.\n\nHeishaMon sender kun den maksimale pumpeydelse (TOP95), den alternative udeføler (TOP108) og 32 andre indstillinger, når topic-gruppen **Installer settings** er slået til (HeishaMons webside, Settings, Advanced). Uden dem kan HeishaMon-integrationen ikke bekræfte en kommando, sender den igen tre gange (ekstra skrivninger til varmepumpen), og dens kontakter viser kun den seneste kommando.\n\nHeishaOpt kan slå **Installer settings** og **Publish rule executions to MQTT** til på HeishaMon på {host}: den læser HeishaMons indstillinger, sender dem uændret tilbage med kun disse to slået til (adgangskoder forbliver, som de er) og læser dem igen som kontrol. Vælg Indsend for at gøre det nu, eller luk dette vindue for at lade HeishaMon være, som den er."
+          }
+        },
+        "abort": {
+          "no_host": "HeishaMons adresse er ikke kendt; den angives under opsætningen: Indstillinger → Enheder og tjenester → HeishaOpt → Omkonfigurer (Flere indstillinger → HeishaMon-adresse).",
+          "heishamon_failed": "HeishaMon kunne ikke nås eller svarede ikke som forventet: {error}",
+          "heishamon_partial": "Ikke alt kunne slås til: {result}"
+        }
+      }
+    },
+    "removed_entities_in_use": {
+      "title": "HeishaOpt: automatiseringer eller scripts bruger fjernede entiteter",
+      "description": "Disse automatiseringer og scripts bruger stadig HeishaOpt-entiteter, der er fjernet. Indstillinger, der er blevet til faste værdier, har ingen afløser (fjern handlingen); testtilstandens kontakt og tal er nu tjenesten wp_optimizer.test_run:\n\n{used}\n\nMeddelelsen forsvinder efter en genstart, når ingen længere bruger dem."
+    },
+    "heat_pump_error": {
+      "title": "Varmepumpefejl {code}",
+      "description": "Varmepumpen meldte fejl **{code}**: {meaning} (set første gang {first_seen}).\n\nKilde til betydningen: {source}. Se på varmepumpens fjernbetjening og i servicemanualen; HeishaOpt ændrer ikke sin styring på grund af fejlen. Denne meddelelse forsvinder 24 timer efter, at fejlen blev set første gang; historikken findes i sensor.wpo_heat_pump_error."
+    },
+    "alt_sensor_no_defrost_guard": {
+      "title": "Boost med alternativ udeføler: ingen passende afrimningsbeskyttelse på HeishaMon",
+      "description": "Status: **{status}**. {reason}.\n\nNår den alternative udeføler er slået til, vurderer varmepumpen sine afrimninger ud fra en måling, der er 4-7 K for lav, så de kommer for sent. Derfor tillader HeishaOpt kun boost (*Brug den alternative udeføler*), så længe HeishaMons regler indeholder HeishaOpts afrimningsbeskyttelse for denne model og den aktuelle forskydning og hældning; HeishaOpt læser kun HeishaMons regler og ændrer dem aldrig.\n\n{action}\n\n{rules}"
+    },
+    "heishamon_rules_outdated": {
+      "title": "HeishaOpts regler på HeishaMon er forældede",
+      "description": "HeishaMon har HeishaOpts regler, men ikke de aktuelle ({marker}): {reason}.\n\nOpdatér dem i HeishaOpt-panelet: Indstillinger → Avanceret → HeishaMon-regler (kopiér dem, eller installér dem på HeishaMon med en bekræftelse)."
+    },
+    "heishamon_rules_tank": {
+      "title": "HeishaOpts regler på HeishaMon gendanner ikke den normale ønskede beholdertemperatur",
+      "description": "Planlæg varmt vand er slået til, men HeishaOpts regler på HeishaMon mangler det aktuelle reservetrin for beholderen ({marker}): {reason}. Mellem planlagte beholderopvarmninger står den ønskede beholdertemperatur på den laveste beholdertemperatur; hvis HeishaOpt stopper, sætter dette trin den tilbage til den normale ønskede beholdertemperatur.\n\nOpdatér reglerne i HeishaOpt-panelet: Indstillinger → Avanceret → HeishaMon-regler (kopiér dem, eller installér dem på HeishaMon med en bekræftelse)."
+    },
+    "heishamon_rules_conflict": {
+      "title": "HeishaMons regler skriver til det, HeishaOpt styrer",
+      "description": "Disse blokke i HeishaMons regler (ikke HeishaOpts) skriver kommandoer, som HeishaOpt styrer, så de modarbejder hinanden:\n\n{blocks}\n\nFjern kommandoerne fra reglerne, eller lad HeishaOpt blive i tilstanden shadow. HeishaOpt læser kun HeishaMons regler (dagligt) og ændrer dem aldrig af sig selv."
+    },
+    "untested_model_on": {
+      "title": "HeishaOpt styrer {model}, en model, der endnu ikke er prøvet på en rigtig installation",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Tilstand on for en model, der endnu ikke er prøvet på en rigtig installation",
+            "description": "Tilstanden er **on**: HeishaOpt styrer nu {model}. Modellens laveste og højeste kompressorfrekvens er verificeret, men ingen bruger har kørt den i tilstanden on endnu (ingen godkendt modelrapport fra en brugers egen enhed), så den kan opføre sig anderledes, end planen forventer.\n\nHold nøje øje med rumtemperaturen og panelets styringslog de første dage, installér HeishaOpts nødregler på HeishaMon nu, hvis du ikke har gjort det (panelet → Indstillinger → Avanceret → HeishaMon), og skift tilbage til **shadow**, hvis noget ser forkert ud (varmepumpen beholder den seneste ønskede vandtemperatur og den varmekurve, HeishaOpt har skrevet: se siden First days). En modelrapport fra panelet (*Bidrag* → *Rapportér modellens nøjagtighed*) hjælper den næste bruger.\n\nVælg Indsend for at bekræfte, at du har læst dette; det vises ikke igen for {model}."
+          }
+        }
+      }
+    },
+    "no_statistics": {
+      "title": "HeishaOpt kan ikke læse historikken for nogle sensorer",
+      "description": "Home Assistant gemmer ingen langtidsstatistik for disse sensorer, som du har valgt, så HeishaOpt kan ikke lære af deres historik:\n\n{sensors}\n\nUden rumtemperaturen, udetemperaturen eller varmen finder husmodellen ingen brugbare dage (\"0 usable hours\"), og planen beholder sine gamle værdier. En sensor får statistik, når den har en `state_class`: for en skabelonsensor (template) skal du tilføje `state_class: measurement` (med enhed og device class) i dens definition; for en anden sensor tilføjer du den under `homeassistant: customize:` i `configuration.yaml`. Kontrollér efter en genstart under Udviklerværktøjer → Statistik, at den vises uden problemer. Statistikken starter fra det tidspunkt, så husmodellen skal bruge ca. 3 dage før sin første tilpasning; en sensor, der allerede har statistik, og som vælges under Omkonfigurer, virker ved næste tilpasning. Denne meddelelse forsvinder ved den første tilpasning, der kan læse dem alle."
+    },
+    "zone1_room_thermostat": {
+      "title": "HeishaOpt styrer ikke: zone 1 kører på en rumtermostat",
+      "description": "Tilstanden er sat til **on**, men varmepumpens zone 1 er indstillet til dens interne termostat eller en rumføler. Værdien, som HeishaOpt sender, er så den ønskede **rumtemperatur**, ikke vandtemperaturen, så HeishaOpt sender den ikke: en vandtemperatur på 38 °C ville bede om 38 °C i rummet.\n\nSæt zone 1 til **vandtemperatur** og til **direkte** tilstand i varmepumpens egne indstillinger (på dens fjernbetjening; din installatør kan hjælpe). HeishaOpt begynder selv at styre inden for et minut, og denne meddelelse forsvinder. Vil du beholde rumtermostaten? Så lad tilstanden stå på **shadow**."
+    },
+    "not_direct_mode": {
+      "title": "HeishaOpt styrer ikke: zone 1 er ikke i direkte tilstand",
+      "description": "Tilstanden er sat til **on**, men varmepumpens zone 1 følger sin egen varmekurve (vejrkompensering). I den tilstand opfattes den vandtemperatur, HeishaOpt sender, som en forskydning af kurven, så HeishaOpt sender den ikke: varmepumpen bliver ved med at følge sin kurve.\n\nSæt zone 1 til **direkte** tilstand i varmepumpens egne indstillinger (på dens fjernbetjening; din installatør kan hjælpe). HeishaOpt begynder selv at styre inden for et minut, og denne meddelelse forsvinder. Hvis HeishaOpt senere stopper, følger HeishaOpts regler til HeishaMon varmekurven i direkte tilstand, så intet skal stilles tilbage."
+    }
+  },
+  "selector": {
+    "tariff": {
+      "options": {
+        "dynamic": "Dynamisk (en prissensor, f.eks. Nord Pool)",
+        "fixed": "Fast: én pris pr. kWh",
+        "two_rate": "To-tarif: i og uden for spidslast efter klokken (f.eks. normaal / dal)"
+      }
+    }
+  }
+}
