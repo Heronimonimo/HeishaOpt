@@ -36,4 +36,19 @@ assert rows[0]["out"] == 3.0 and rows[0]["wind"] == 15.0 and rows[0]["irr"] == 3
 assert rows[0]["out_sensor"] == 9.0 and rows[0]["irr_sensor"] == 5.0
 assert abs(rows[1]["out"] - (4.0 + 2.0 * 1950 / 3600)) < 1e-9 and rows[1]["irr"] == 100.0
 assert rows[2]["out"] == 9.0 and "out_sensor" not in rows[2]
+# the real parse puts the sun on half-hour points without a temperature: stored with the hour it ends in (2026.12.0b41;
+# until then it was dropped, so the fits and the weather graphs had no past sun)
+T0 = 2000 * H
+data = {"hourly": {"time": [T0 + k * H for k in range(5)], "temperature_2m": [1.0, 2.0, 3.0, 4.0, 5.0], "wind_speed_10m": [5.0] * 5,
+                   "shortwave_radiation": [0.0, 50.0, 100.0, 150.0, 80.0], "relative_humidity_2m": [80.0] * 5}}
+s = W.WeatherHistory()
+assert s.add(OM.parse(data)[0], T0 + 3 * H + 1900) == 4 and T0 + 4 * H not in s.rows    # the running hour's sun: not yet
+assert [s.rows[T0 + k * H][2] for k in range(4)] == [0.0, 50.0, 100.0, 150.0], s.rows
+r = [{"ts": T0 + H, "out": 9.0}]
+assert s.apply(r, 3600) == 1 and r[0]["irr"] == 100.0                                    # the hour T0+1h..T0+2h
+# a history stored without its sun: all days asked back once, the hours completed (and counted, so they are stored)
+o = W.WeatherHistory(); o.load([[T0 + k * H, 1.0, 5.0, None, 80.0] for k in range(4)])
+assert o.past_days(T0 + 3 * H + 60) == 92
+assert o.add(OM.parse(data)[0], T0 + 3 * H + 60) == 4 and o.rows[T0 + H][2] == 50.0
+assert o.past_days(T0 + 3 * H + 60) == 1 and o.add(OM.parse(data)[0], T0 + 3 * H + 60) == 0
 print("weather history tests ok")

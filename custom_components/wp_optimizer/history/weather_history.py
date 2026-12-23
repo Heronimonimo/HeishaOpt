@@ -18,12 +18,19 @@ class WeatherHistory:
         self.rows: dict[int, list] = {}        # hour ts → [temp, wind km/h, irr W/m², rh %]
 
     def add(self, fc: list, now: float) -> int:
-        """Add the rows of an Open-Meteo parse (ts, temp, wind, irr, rh) up to now; the number of new hours."""
+        """Add the rows of an Open-Meteo parse (ts, temp, wind, irr, rh) up to now; the number of new or completed hours.
+        The parse puts the radiation (the mean of an hour) on a point of its own at the middle of that hour, without a
+        temperature: it is stored with the hour that ends there, once that hour is over."""
         n = 0
+        sun = {int(r[0]) + 1800: r[3] for r in fc if r[1] is None and len(r) > 3 and r[3] is not None}
         for r in fc:
             ts = int(r[0])
             if ts > now or r[1] is None:
                 continue
+            if sun.get(ts) is not None and r[3] is None:
+                r = (r[0], r[1], r[2], sun[ts], *r[4:])
+                if ts in self.rows and self.rows[ts][2:3] in ([], [None]):
+                    n += 1                     # an hour stored without its sun (before 2026.12.0b41)
             if ts not in self.rows:
                 n += 1
             old = self.rows.get(ts) or [None] * 4
@@ -34,8 +41,15 @@ class WeatherHistory:
         return n
 
     def past_days(self, now: float) -> int:
+        """Days to ask back: all of them when the history is empty, has a gap or holds no sun at all (the versions before
+        2026.12.0b41 did not store it)."""
         newest = max(self.rows, default=None)
-        return PAST_DAYS_FIRST if newest is None or now - newest > GAP_S else PAST_DAYS
+        if newest is None or now - newest > GAP_S or not self.has_sun():
+            return PAST_DAYS_FIRST
+        return PAST_DAYS
+
+    def has_sun(self) -> bool:
+        return any(len(r) > 2 and r[2] is not None for r in self.rows.values())
 
     def coldest(self) -> float | None:
         temps = [r[0] for r in self.rows.values() if r[0] is not None]
