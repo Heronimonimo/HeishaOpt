@@ -16,6 +16,16 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
     async_add_entities(WpoSwitch(coord, k, *v) for k, v in SWITCHES.items() if k in ENTITY_KEYS)
 
 
+class Chosen:
+    """The user's choice in Home Assistant's restore data (an ExtraStoredData), next to the state."""
+
+    def __init__(self, on: bool) -> None:
+        self.on = on
+
+    def as_dict(self) -> dict:
+        return {"on": self.on}
+
+
 class WpoSwitch(WpoEntity, SwitchEntity, RestoreEntity):
     _attr_entity_category = EntityCategory.CONFIG
 
@@ -27,9 +37,17 @@ class WpoSwitch(WpoEntity, SwitchEntity, RestoreEntity):
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
         last = await self.async_get_last_state()
-        v = (last.state == "on") if last and last.state in ("on", "off") else self._default
+        # the choice itself first: a switch that was unavailable when Home Assistant stopped (Plan hot water without its
+        # HeishaMon values) has no on or off in its last state, and fell back to its default after every update
+        extra = await self.async_get_last_extra_data()
+        kept = (extra.as_dict() if extra is not None else {}).get("on")
+        v = kept if isinstance(kept, bool) else (last.state == "on") if last and last.state in ("on", "off") else self._default
         self.coordinator.set_setting(self.key, v, replan=False)
         self.coordinator.register_entity(self.key, self)
+
+    @property
+    def extra_restore_state_data(self) -> Chosen:
+        return Chosen(self.is_on)
 
     @property
     def available(self) -> bool:
