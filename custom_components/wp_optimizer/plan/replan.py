@@ -203,11 +203,14 @@ class Planner(Part):
 
     def tank_input(self, steps: list, p):
         """The hot-water tank for the optimiser (plan/tank_plan.py; ADR-0012), None when the plan leaves it out: no tank
-        (tank_present), no usable Tank model, no tank temperature now. In mode on only while *Plan hot water* steers the
+        (tank_present), no usable Tank model, no tank temperature now. Only with *Plan hot water* on: the tank makes a plan
+        about 9 times slower (#109: 19 minutes on a Home Assistant Green). In mode on only while it steers the
         runs (heatpump/tank_control.py) and not blocked by runs that did not start today: without it a plan with runs
         would keep the house unheated through runs that do not happen. In shadow the runs are shown."""
         lf, lv = self.coord.local_fit, self.coord.live
         if not lf.tank_present():
+            return None
+        if not self.settings.get("plan_hot_water"):
             return None
         if self.settings["mode"] == "on":
             ts = getattr(lv, "tank_steer", None)

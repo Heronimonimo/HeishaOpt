@@ -273,7 +273,7 @@ async def main():
     SW = importlib.import_module("wpo.switch")
     s = SW.WpoSwitch(c, "plan_hot_water", "Plan hot water", False, "mdi:x")
     s.async_write_ha_state = lambda: None
-    assert not s.available and s.extra_state_attributes["available_reason"] == why
+    assert s.available and s.extra_state_attributes["available_reason"] == why
     c.settings["plan_hot_water"] = False
     try:
         await s.async_turn_on()
@@ -282,6 +282,25 @@ async def main():
     else:
         raise AssertionError("not refused")
     assert not c.settings["plan_hot_water"]
+    # the reason in the log, once: a warning while Plan hot water is on
+    import logging
+    seen = []
+    h = logging.Handler(); h.emit = lambda r: seen.append((r.levelno, r.getMessage()))
+    lg = logging.getLogger(type(c.live).__module__.rsplit(".", 2)[0] + ".coordinator"); old = lg.level
+    lg.addHandler(h); lg.setLevel(logging.INFO)
+    c.live._tank_why = None; c.settings["plan_hot_water"] = True
+    for state in ("Heat only", "unknown", "Heat only", "Heat+DHW", "Heat+DHW", "Heat only"):
+        await tick(hass, c, now, STEP, **{"select.operating_mode": state})
+    lg.removeHandler(h); lg.setLevel(old)
+    seen = [x for x in seen if "Plan hot water is" in x[1]]
+    assert [x[0] for x in seen] == [logging.WARNING, logging.INFO, logging.WARNING] and "no hot water" in seen[0][1], seen
+    # in mode shadow the plan holds the tank only with Plan hot water on (#109)
+    for sw in (False, True):
+        hass, c = setup(switch=sw)
+        c.settings["mode"] = "shadow"
+        c.live.update_target()
+        await c.planner.async_replan()
+        assert c.planner.plan.ok and ("tank" in c.planner.plan.steps[0]) == sw, (sw, c.plan_message)
     # in mode on the plan holds the tank only with Plan hot water steering (else stage 2's gate), and not when blocked
     for sw in (False, True):
         hass, c = setup(switch=sw)
@@ -323,6 +342,7 @@ async def main():
     await tick(hass, c, now, STEP)
     assert tank_calls(hass) == [] and not [x for x in hass.services.calls if "tank" in str(x) or "force" in str(x)]
     assert c.local_fit.tank_info() is None and not c.live.tank_steer_available()[0]
+    assert not SW.WpoSwitch(c, "plan_hot_water", "Plan hot water", False, "mdi:x").available
     print("no tank: inert ok")
 
 asyncio.run(main())
