@@ -1708,7 +1708,7 @@
     const tkc = p.chartCard('tank', { note: 'Grey: the tank temperature (measured). Blue: the tank temperature the plan expects. Pink (right axis): the planned Tank runs, their electricity; also pink in the graph above. The plan heats the house or the tank in each step and warms the house before a run where that is cheaper. With *Plan hot water* on (mode on) HeishaOpt starts the runs; in mode shadow they are shown only. Off: the plan leaves the hot water out and the heat pump heats the tank by its own rules.' });
     tkc.classList.add('tank-plan');
     // Plan hot water's state in a card of its own: a graph card carries no paragraph under the graph (its text is behind the (i))
-    const tks = h('div', { class: 'card tank-steer' }, p.text(() => tankSteerText(p), 'note'), p.text(() => tankOutsideText(p), 'note'));
+    const tks = h('div', { class: 'card tank-steer' }, p.text(() => tankSteerText(p), 'note'), p.text(() => tankOutsideText(p), 'note'), p.text(() => tankParkText(p), 'note'));
     p.blocks.push({ update: () => { tkc.classList.toggle('hide', !p.ws.tank); tks.classList.toggle('hide', !p.ws.tank); } });
     pg.append(tkc, tks);
   }
@@ -1884,13 +1884,20 @@
     const s = (p.ws.tank || {}).steer;
     return s && s.outside_run ? md(T('**Outside the hours for hot water:** a run is planned at @1, to keep the tank above the Tank floor. If this happens often, choose longer hours or a higher Maximum tank target (Settings → Advanced → Hot-water tank).').split('@1').join(tf(s.outside_run, 'dhm'))) : '';
   }
+  // DHW only between runs (heatpump/dhw_only.py): parked, not possible (and why) or waiting
+  function tankParkText(p) {
+    const k = ((p.ws.tank || {}).steer || {}).park;
+    if (!k || (!k.switch && !k.parked)) return '';
+    return md(k.parked && !k.unavailable ? T('**Water pump between runs:** the heat pump is on DHW only, so its water pump stops while the tank is warm. HeishaOpt puts your own operating mode back before the next heating.') : k.unavailable ? T('**Water pump between runs:** switched on, but not possible now: ') + k.unavailable + '.' : T('**Water pump between runs:** switched on. Now: ') + k.reason + '.');
+  }
   // the hot-water tank in the plan (ADR-0012), only with a tank (tankSettings)
   const TANK_ROWS = [{ section: 'Hot-water tank' }, { key: 'plan_hot_water', dom: 'switch', name: 'Plan hot water', tip: 'Mode on: HeishaOpt starts the planned Tank runs. It starts a planned run by raising the Tank target for a moment (55 °C at most), so the heat pump starts calmly by itself, and then lowers it to the run\'s own target; Force DHW only when that does not work. Between runs the Tank target is the Tank floor; it ends a run early with the Tank floor (the plan pauses it after the Minimum run time, the room below its hard minimum, a power limit below the run\'s electricity). It never changes the operating mode: only available when that includes hot water. Off (the default): the plan leaves the hot water out.' }, { key: 'tank_floor', dom: 'number', name: 'Tank floor', tip: 'The plan never lets the tank fall below it (a hard limit, like the room\'s).' },
     { key: 'tank_target_normal', dom: 'number', name: 'Normal tank target', tip: 'What a planned Tank run heats the tank to, unless the plan stores heat up to the Maximum tank target; the heat pump ends the run at the Tank target it gets. Below 50 °C for the COP; above the Tank floor (else the plan leaves the tank out).' },
     { key: 'tank_target_max', dom: 'number', name: 'Maximum tank target', tip: 'Tank preloading: before dearer hours a planned Tank run may heat the tank above the Normal tank target, up to this, so the dear hours need fewer runs. The plan does it only where it pays, counting the lower COP and the larger standing loss of a hotter tank, and only for hot water used within the plan. Equal to the Normal tank target: no preloading. At most 55 °C: an Aquarea heats slowly above 50–53 °C. A hotter tank gives hotter tap water: a thermostatic mixing valve after the tank is advised.' },
     { key: 'tank_min_run', dom: 'number', name: 'Minimum run time', tip: 'A planned Tank run is not stopped earlier, unless the tank reaches its target or the room falls below its hard minimum.' },
     { key: 'dhw_from', dom: 'time', name: 'Hot water from', tip: 'Planned Tank runs only between this time and *Hot water until*, for example 12:00 to 16:00; the plan picks the best moment within them. Outside them it plans a run only when the tank would fall below the Tank floor. The same time in both: any hour. Short hours can cost more, and may need a higher Maximum tank target. A sterilisation run follows the heat pump\'s own schedule.' },
-    { key: 'dhw_until', dom: 'time', name: 'Hot water until', tip: 'A run ends by this time, except one that keeps the tank above the Tank floor. A time before *Hot water from* means the next day.' }];
+    { key: 'dhw_until', dom: 'time', name: 'Hot water until', tip: 'A run ends by this time, except one that keeps the tank above the Tank floor. A time before *Hot water from* means the next day.' },
+    { key: 'control_dhw_only', dom: 'switch', name: 'Stop the water pump between runs (DHW only)', tip: 'With a hot-water tank. When the plan has no heat for the house for an hour or more, HeishaOpt sets the operating mode to DHW only: the heat pump keeps the tank warm by itself and stops its water pump in between. A few minutes before the next heating it puts your own mode back (Heat+DHW or Auto(Heat)+DHW). Only in mode on, and only with HeishaOpt\'s rules on HeishaMon: they put the mode back when Home Assistant stops (after 3 hours, below 15 °C outdoors). After switching this on, install the rules again (below, under *HeishaMon*). New: please watch the first days whether the heating comes back.' }];
   function tankSettings(p) {
     const el = p.settings(null, TANK_ROWS);
     el.classList.add('tank-settings');

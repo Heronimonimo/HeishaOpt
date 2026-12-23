@@ -263,6 +263,10 @@
       "title": "De regels van HeishaOpt op HeishaMon zetten het normale boilerdoel niet terug",
       "description": "Warm water plannen staat aan, maar in de regels van HeishaOpt op HeishaMon ontbreekt de huidige terugvalstap voor de boiler ({marker}): {reason}. Tussen geplande boilerruns staat het boilerdoel op de boilerondergrens; als HeishaOpt stopt, zet deze stap het normale boilerdoel terug.\n\nWerk de regels bij in het HeishaOpt-paneel: Instellingen → Geavanceerd → HeishaMon-regels (kopiëren, of na bevestiging op HeishaMon installeren)."
     },
+    "heishamon_rules_mode": {
+      "title": "De regels van HeishaOpt op HeishaMon zetten de bedrijfsmodus niet terug",
+      "description": "Waterpomp stoppen tussen de runs (DHW only) staat aan, maar HeishaOpt gebruikt het niet: {reason}. Als HeishaOpt stopt terwijl de warmtepomp op DHW only staat, zet deze stap in de regels de verwarming weer aan.\n\nInstalleer de regels in het HeishaOpt-paneel: Instellingen → Geavanceerd → HeishaMon. Of zet de instelling uit (Instellingen → Geavanceerd → Boiler)."
+    },
     "heishamon_rules_conflict": {
       "title": "HeishaMon-regels schrijven wat HeishaOpt stuurt",
       "description": "Deze blokken in de regels van HeishaMon (niet van HeishaOpt) schrijven opdrachten die HeishaOpt ook stuurt, dus ze werken elkaar tegen:\n\n{blocks}\n\nHaal die opdrachten uit de regels, of laat HeishaOpt in modus shadow staan. HeishaOpt leest de regels van HeishaMon alleen uit (dagelijks) en wijzigt ze nooit uit zichzelf."

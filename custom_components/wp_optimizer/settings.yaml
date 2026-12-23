@@ -269,6 +269,15 @@ writes:
   clear_after_s: 3600            # s: ... which clears after this long under it (nothing is throttled)
   installer_grace_s: 1800        # s: after a start, HeishaMon has published its Installer topics within this
 
+# ---------------------------------------------------------------- DHW only between runs (heatpump/dhw_only.py)
+# *Stop the water pump between runs (DHW only)*, with a hot-water tank: the operating mode in the planned off steps
+dhw_only:
+  min_stop_s: 3600.0             # s: only for a planned stop of at least this long (each stop is two mode changes)
+  echo_s: 180.0                  # s: the heat pump shows a sent mode within this, else it did not take it
+  resend_s: 60.0                 # s: the user's mode is sent again this often until the heat pump shows it
+  try_limit: 3                   # times in a row DHW only is not taken: left alone for a day
+  hold_max_s: 5400.0             # s: going back waits at most this long for a hot-water run to finish
+
 # ---------------------------------------------------------------- HeishaMon rules and the defrost guard (heatpump/heishamon_rules.py, heatpump/defrost_guard.py)
 # The rules HeishaOpt generates for HeishaMon (pasted in by the user): the defrost guard (the Model's deice condition
 # on the real outdoor temperature behind the alternative sensor, @SetForceDefrost) and the dead-man fallback. The
@@ -276,7 +285,9 @@ writes:
 # alternative-sensor offset and slope (read-only check of HeishaMon's /rules page).
 heishamon_rules:
   version: 1                     # the defrost guard's template version (the block heishaopt_r<version>_<hash>); raise on every change of the guard (the fallback's tank and curve steps are checked by themselves)
-  timer_first: 91                # the rules' timers are timer_first .. timer_first + 4, + 5 with a tank (91-96; 91-99 kept for HeishaOpt, the user's own rules use others)
+  mode_below_c: 15.0             # °C outdoors: below this the fallback puts the operating mode back from DHW only (above it no heating is needed)
+  mode_every_s: 300              # s: ... and tries again this often while HeishaOpt is silent and the mode is still DHW only
+  timer_first: 91                # the rules' timers are timer_first .. timer_first + 4, + 5 with a tank, + 6 with DHW only (91-97; 91-99 kept for HeishaOpt, the user's own rules use others)
   lock_min: 15                   # min: after a forced defrost no next one for this long (the defrost itself takes 3-10 min)
   deadman_min: 180               # min: no new water target from HeishaOpt for this long → the dead-man fallback (alternative sensor back, curve)
   curve_every_min: 30            # min: in the fallback, the water target from the heating curve this often
@@ -1411,6 +1422,11 @@ settings_switches:
     name: "Stop the heat pump and its pump in planned off steps (mode on; not with a hot-water tank)"
     default: true
     icon: "mdi:power-sleep"
+  control_dhw_only:
+    place: "options"
+    name: "Stop the water pump between runs with a hot-water tank: DHW only in long planned stops (mode on; needs HeishaOpt's rules on HeishaMon)"
+    default: false
+    icon: "mdi:water-pump-off"
   control_pump:
     name: "Steer the pump duty (mode on; needs a pump calibration)"
     default: false                # on only after a calibration (the switch refuses without a curve)

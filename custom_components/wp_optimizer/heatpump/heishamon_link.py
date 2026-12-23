@@ -30,7 +30,7 @@ import time as _time
 from homeassistant.core import callback
 
 from ..config import CFG
-from ..const import (DOMAIN, SRC_ALT, SRC_FORCE_DHW, SRC_HEATER_OUTDOOR, SRC_HEATER_SET, SRC_HP_SWITCH, SRC_PUMP_DUTY,
+from ..const import (DOMAIN, SRC_ALT, SRC_FORCE_DHW, SRC_OPERATING_MODE, SRC_HEATER_OUTDOOR, SRC_HEATER_SET, SRC_HP_SWITCH, SRC_PUMP_DUTY,
                      SRC_TANK_TARGET, SRC_TARGET_SET)
 from ..part import Part
 
@@ -41,7 +41,8 @@ WRITES_CLEAR_S = _W["clear_after_s"]         # ... and under it this long before
 INSTALLER_GRACE_S = _W["installer_grace_s"]  # after a start: HeishaMon publishes every topic within this
 WRITE_SINKS = {"target": SRC_TARGET_SET, "alt": SRC_ALT, "pump": SRC_PUMP_DUTY, "hp": SRC_HP_SWITCH,
                "heater": SRC_HEATER_SET, "heater_outdoor": SRC_HEATER_OUTDOOR,
-               "tank": SRC_TANK_TARGET, "force": SRC_FORCE_DHW}   # Plan hot water (ADR-0012 stage 4)
+               "tank": SRC_TANK_TARGET, "force": SRC_FORCE_DHW,   # Plan hot water (ADR-0012 stage 4)
+               "mode": SRC_OPERATING_MODE}   # DHW only between runs (dhw_only.py)
 INSTALLER_ITEMS = ("alt", "pump")      # of these, the ones HeishaMon confirms on an Installer settings topic (TOP108, TOP95)
 HOUR, DAY = 3600.0, 86400.0
 BUFFER_FIXED_K = 2.0                         # with a buffer tank: target = zone target + delta + this (service manuals, 14.1.5)

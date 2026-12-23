@@ -301,7 +301,7 @@ class Planner(Part):
                         min_on_steps=max(1, math.ceil(s["min_on"] / step)),
                         min_off_steps=max(1, math.ceil(s["min_off"] / step)),
                         ramp=self.coord.local_fit.build_ramp(step), lowload=bool(s["lowload"]), minload_margin=s["minload_margin"],
-                        off_kw=self.coord.pump.off_step_kw(self.coord.frequency_report.steering_live() and self.coord.pump.hp_stop_active()),
+                        off_kw=self.coord.pump.off_step_kw(self.coord.frequency_report.steering_live() and self.coord.pump.pump_stops()),
                         hybrid=bool(s["hybrid"]),
                         # an electric element supplements the heat pump: always alongside it (a room source too)
                         hybrid_parallel=bool(s["hybrid_parallel"]) or s.get("hybrid_source") == "electric_element",

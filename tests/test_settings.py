@@ -1187,7 +1187,7 @@ TARIFF_KEYS = {"tariff", "tariff_price", "tariff_offpeak_price", "tariff_offpeak
                "tariff_offpeak_start", "tariff_offpeak_end", "tariff_offpeak2_start", "tariff_offpeak2_end"}
 # the config entry holds the setup and Configure settings (step 8); the tariff is part of the setup
 assert TARIFF_KEYS <= c.ENTRY_SETTING_KEYS == set(c.SETUP_KEYS) | set(c.OPTION_KEYS), c.ENTRY_SETTING_KEYS
-assert TARIFF_KEYS <= set(c.SETUP_KEYS) and c.NEVER_ENTITIES == TARIFF_KEYS | {"dhw_from", "dhw_until"}
+assert TARIFF_KEYS <= set(c.SETUP_KEYS) and c.NEVER_ENTITIES == TARIFF_KEYS | {"dhw_from", "dhw_until", "control_dhw_only"}
 
 # 11 Dec 2026: the glossary's "heat gain" in full (sun heat gain, internal heat gain and its daily profile)
 for _k in ("c1", "c2", "s1", "s2"):
@@ -1223,6 +1223,10 @@ _nums[_after:_after] = [
     _num("tank_min_run", "Minimum run time of a Tank run", 15, 120, 15, "min", 30, "mdi:timer-sand")]
 # 18 Dec 2026: Plan hot water (ADR-0012 stage 4), an entity switch, off by default
 _sw = list(SNAPSHOT["const.SWITCHES"].items())
+# 23 Dec 2026: DHW only between runs (heatpump/dhw_only.py), off by default
+_sw.insert(next(i for i, (k, _) in enumerate(_sw) if k == "control_hp_off") + 1,
+           ("control_dhw_only", ("Stop the water pump between runs with a hot-water tank: DHW only in long planned stops (mode on; needs "
+                                 "HeishaOpt's rules on HeishaMon)", False, "mdi:water-pump-off")))
 _sw.insert(next(i for i, (k, _) in enumerate(_sw) if k == "control_heater") + 1,
            ("plan_hot_water", ("Plan hot water (mode on): start the planned Tank runs with the Tank target and Force DHW",
                                False, "mdi:water-boiler-auto")))

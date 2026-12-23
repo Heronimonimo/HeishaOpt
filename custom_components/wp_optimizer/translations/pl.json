@@ -263,6 +263,10 @@
       "title": "Reguły HeishaOpt w HeishaMon nie przywracają normalnej temperatury zadanej zasobnika",
       "description": "Planuj ciepłą wodę jest włączone, ale w regułach HeishaOpt w HeishaMon brakuje bieżącego kroku awaryjnego dla zasobnika ({marker}): {reason}. Między planowanymi grzaniami zasobnika temperaturą zadaną jest minimalna temperatura zasobnika; jeśli HeishaOpt przestanie działać, ten krok przywraca normalną temperaturę zadaną zasobnika.\n\nZaktualizuj reguły w panelu HeishaOpt: Ustawienia → Zaawansowane → Reguły HeishaMon (skopiuj je lub zainstaluj w HeishaMon po potwierdzeniu)."
     },
+    "heishamon_rules_mode": {
+      "title": "Reguły HeishaOpt w HeishaMon nie przywracają trybu pracy",
+      "description": "Zatrzymuj pompę wody między grzaniami (DHW only) jest włączone, ale HeishaOpt tego nie używa: {reason}. Jeśli HeishaOpt przestanie działać, gdy pompa ciepła jest w trybie DHW only, ten krok reguł włączy ogrzewanie z powrotem.\n\nZainstaluj reguły w panelu HeishaOpt: Ustawienia → Zaawansowane → HeishaMon. Albo wyłącz to ustawienie (Ustawienia → Zaawansowane → Zasobnik CWU)."
+    },
     "heishamon_rules_conflict": {
       "title": "Reguły HeishaMon zapisują to, czym steruje HeishaOpt",
       "description": "Te bloki w regułach HeishaMon (niepochodzące z HeishaOpt) zapisują polecenia, którymi steruje HeishaOpt, więc działają przeciwko sobie:\n\n{blocks}\n\nUsuń te polecenia z reguł lub pozostaw HeishaOpt w trybie shadow. HeishaOpt tylko odczytuje reguły HeishaMon (codziennie) i nigdy sam ich nie zmienia."

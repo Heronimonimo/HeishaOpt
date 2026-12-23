@@ -173,7 +173,9 @@ class LocalFit(Part):
         series = str((MF.entry_for(getattr(self, "model_code", None)) or {}).get("series") or "")
         return {"switch": bool(self.settings.get("plan_hot_water")), "available": ok, "why": why or None,
                 "on": lv.tank_steering_on(), **lv.tank_steer.info(), "night_block": series.upper().startswith("L"),
-                "outside_run": self._outside_run()}
+                "outside_run": self._outside_run(),
+                "park": {**lv.park.info(), "switch": bool(self.settings.get("control_dhw_only")),
+                         "unavailable": lv.park_unavailable() or None}}
 
     def _outside_run(self) -> float | None:
         """When the plan's next run outside the hot-water hours starts (tank_plan.outside_run), for the tank card."""

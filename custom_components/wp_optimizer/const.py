@@ -71,8 +71,8 @@ SRC_TANK_DELTA = "tank_delta"       # DHW_Heat_Delta (TOP22)
 SRC_TANK_ELEC = "tank_elec"         # DHW_Power_Consumption (TOP41): a Tank run's electricity, measured
 SRC_TANK_RUN_MODE = "tank_run_mode"  # the run mode, read only: DHW_Capacity_Mode (TOP145, J) or Smart_DHW (TOP140, K/L)
 SRC_FORCE_DHW = "force_dhw"         # SetForceDHW (SET10): starts a planned run (*Plan hot water*, ADR-0012 stage 4)
-SRC_OPERATING_MODE = "operating_mode"  # Operating_Mode_State (TOP4; the select SetOperationMode, SET9): read only, never
-                                     # written: *Plan hot water* only when it includes hot water (Heat+DHW and the like)
+SRC_OPERATING_MODE = "operating_mode"  # Operating_Mode_State (TOP4; the select SetOperationMode, SET9): *Plan hot water* only
+                                     # when it includes hot water; written only by *Stop the water pump between runs* (dhw_only.py)
 TANK_SOURCES = [SRC_TANK_TEMP, SRC_TANK_TARGET, SRC_TANK_DELTA, SRC_TANK_ELEC, SRC_TANK_RUN_MODE, SRC_FORCE_DHW,
                 SRC_OPERATING_MODE]
 REFRIGERANT_SOURCES = [SRC_HEX_OUT, SRC_DISCHARGE, SRC_INSIDE_PIPE, SRC_EVA_OUT, SRC_EXP_VALVE, SRC_IPM, SRC_FAN]
@@ -153,7 +153,8 @@ ENTRY_SETTING_KEYS = frozenset((*SETUP_KEYS, *OPTION_KEYS))
 # settings that were never entities (added after step 8 started): not in REMOVED_ENTITIES
 NEVER_ENTITIES = frozenset(("tariff", "tariff_price", "tariff_offpeak_price", "tariff_offpeak_start", "tariff_offpeak_end",
                             "tariff_offpeak2_start", "tariff_offpeak2_end", "tariff_offpeak_weekend",
-                            "tariff_offpeak_holidays", "dhw_from", "dhw_until"))
+                            "tariff_offpeak_holidays", "dhw_from", "dhw_until",
+                            "control_dhw_only"))
 
 
 def entry_setting_defaults() -> dict:

@@ -263,6 +263,10 @@
       "title": "Les règles de HeishaOpt sur HeishaMon ne rétablissent pas la Consigne normale du ballon",
       "description": "Planifier l'eau chaude est activé, mais il manque aux règles de HeishaOpt sur HeishaMon l'étape de secours actuelle pour le ballon ({marker}) : {reason}. Entre les chauffes du ballon planifiées, la consigne du ballon est au Minimum du ballon ; si HeishaOpt s'arrête, cette étape rétablit la Consigne normale du ballon.\n\nMettez à jour les règles dans le panneau HeishaOpt : Paramètres → Avancé → Règles HeishaMon (les copier, ou les installer sur HeishaMon après confirmation)."
     },
+    "heishamon_rules_mode": {
+      "title": "Les règles de HeishaOpt sur HeishaMon ne rétablissent pas le mode de fonctionnement",
+      "description": "Arrêter la pompe à eau entre les chauffes (DHW only) est activé, mais HeishaOpt ne l'utilise pas : {reason}. Si HeishaOpt s'arrête alors que la pompe à chaleur est sur DHW only, cette étape des règles remet le chauffage en marche.\n\nInstallez les règles dans le panneau HeishaOpt : Paramètres → Avancé → HeishaMon. Ou désactivez le réglage (Paramètres → Avancé → Ballon d'eau chaude)."
+    },
     "heishamon_rules_conflict": {
       "title": "Des règles HeishaMon écrivent ce que HeishaOpt pilote",
       "description": "Ces blocs des règles de HeishaMon (pas ceux de HeishaOpt) écrivent des commandes que HeishaOpt pilote ; ils se contrarient donc :\n\n{blocks}\n\nSupprimez ces commandes des règles, ou laissez HeishaOpt en mode shadow. HeishaOpt lit seulement les règles de HeishaMon (chaque jour) et ne les modifie jamais de lui-même."

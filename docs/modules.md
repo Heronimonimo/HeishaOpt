@@ -68,6 +68,7 @@ Reading and steering the heat pump through HeishaMon: the live tick, the steerin
 - `heatpump/check_control.py`: Check-aware compressor frequency control for a Panasonic Aquarea in direct mode.
 - `heatpump/controller.py`: Steering the heat pump (Mode on), or showing what it would send (Mode shadow).
 - `heatpump/defrost_guard.py`: The alternative-sensor boost's gate: it may only be on while HeishaMon runs HeishaOpt's defrost guard for this Model and the current alternative-sensor offset and slope (heatpump/heishamon_rules.py).
+- `heatpump/dhw_only.py`: *Stop the water pump between runs (DHW only)*: with a hot-water tank the heat pump cannot be switched off in the planned off steps (it would not heat the tank), so the water pump ran on.
 - `heatpump/elec_check.py`: The electricity sensor against the compressor: a sensor that reads (about) 0 W while the compressor runs.
 - `heatpump/errors.py`: Heat-pump errors (step 8): HeishaMon's error topic (TOP44 main/Error, "H62", "F12" or "No error"; through the HeishaMon integration's error sensor) watched for new codes; shown at the top of the panel and as a repair issue with the code, its meaning from the service manuals (error_codes.yaml: one list for every Series) and when it was first and last seen.
 - `heatpump/frequency_control.py`: Model-based compressor frequency control for a Panasonic Aquarea in direct mode.

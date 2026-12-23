@@ -63,3 +63,7 @@ Prior art (researched 17 Dec 2026): the Node-RED flow HeishaMoNR (edterbak) and 
 - **Preload by a rule** (the Normal tank target +5 K the day before a day of expensive hours, as suggested on Tweakers): simple, but blind to how expensive, to the outdoor temperature and to the loss. Not needed: with the tank modelled as a store up to the Maximum tank target the optimiser does it where it pays (decision 11; owner, 18 Dec 2026).
 - **A higher Normal tank target** (store more every day): a lower COP and more loss on every run, also on days with flat prices. Rejected.
 - **Preload with the booster heater on solar surplus** (60 °C and up): needs steering the element (decision 9 leaves it alone) and a solar-surplus forecast HeishaOpt does not have. Deferred.
+
+## Addition (23 Dec 2026): DHW only between runs
+
+The owner allowed one exception to *HeishaOpt never changes the operating mode*: the setting *Stop the water pump between runs (DHW only)* (`heatpump/dhw_only.py`), off by default. With a tank the heat pump cannot be switched off in off steps, so its water pump ran on. The alternative, switching off and on again for the tank, leaves a house without heating and hot water when HeishaMon fails; in *DHW only* the heat pump looks after the tank itself (HeishaMoNR does the same with a tank). The guards: the user's mode saved before the command, the fallback step on HeishaMon checked before it is used, only from Heat+DHW and Auto(Heat)+DHW, only for stops of an hour or more.

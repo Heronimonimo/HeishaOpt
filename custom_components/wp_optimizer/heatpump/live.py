@@ -19,7 +19,7 @@ from ..history import heat_meter
 from ..const import (SRC_ALT, SRC_DEFROST, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_OUT_HP, SRC_OUTDOOR, SRC_OUTLET,
                     SRC_BOILER_ACTIVE, SRC_HEATER_CAP, SRC_HEATER_ON, SRC_HEATER_POWER, SRC_HEATER_OUTDOOR, SRC_HEATER_SET, SRC_HP_SWITCH, SRC_PUMP_SPEED, SRC_PUMP, SRC_PUMP_DUTY,
                     SRC_ROOM, SRC_TANK_DELTA, SRC_TANK_RUN_MODE, SRC_TANK_TARGET, SRC_TANK_TEMP, SRC_TARGET_SET, SRC_VALVE,
-                    SRC_FORCE_DHW, SRC_LIQUID, SRC_OPERATING_MODE)
+                    SRC_FORCE_DHW, SRC_LIQUID, SRC_OPERATING_MODE, SRC_STERILIZE)
 from .controller import ControlSettings, Controller, Now, Want, zone1_mode, zone1_sensor
 from .tank_control import CALM_WAIT_S as TANK_CALM_WAIT_S, START_WAIT_S as TANK_START_WAIT_S, TankNow, mode_has_dhw
 from ..models.defrost import OFFSET_MIN_H, heat_power_kw
@@ -32,7 +32,8 @@ from ..models.power_units import EnergyRate
 from .water_target import DIRECT_MIN_C, Decision, Live, TargetSettings, as_sent, decide
 from ..ha.states import RUNNING_HZ, _float, _is_unknown, _running
 from ..models.fit import BOILER_ACTIVE_MIN
-from .pump_live import WATER_PUMP_MIN
+from .dhw_only import DHW_ONLY, MIN_STOP_S, ParkNow, mode_number, mode_option
+from .pump_live import HP_NO_PLAN_GRACE_S, HP_ON_LEAD_S, WATER_PUMP_MIN
 from ..models.rounding import rnd
 from ..part import Part
 
@@ -567,6 +568,7 @@ class LiveControl(Part):
         """Steer the heat pump (mode on) or record what would be sent (mode shadow)."""
         mode = self.settings["mode"]
         live = self.coord.frequency_report.steering_live()   # mode on and the Model Steerable (else shadow); raises or
+        self._park_update(now, step, live)
         tw = self._tank_update(now, live)                    # clears the "limits not verified" repair issue
         if mode == "off":
             self.control_last = []
@@ -703,6 +705,82 @@ class LiveControl(Part):
             return False
         live = self.coord.frequency_report.steering_live() if live is None else live
         return bool(live) and self.tank_steer_available()[0]
+
+    # ------------------------------------------------------------------ DHW only between runs (heatpump/dhw_only.py)
+    def park_unavailable(self, live: bool | None = None) -> str:
+        """Why *Stop the water pump between runs (DHW only)* may not change the operating mode now; "": it may."""
+        s, src = self.settings, self.coord.sources
+        if not s.get("control_dhw_only"):
+            return "switched off"
+        if not (self.coord.frequency_report.steering_live() if live is None else live):
+            return "HeishaOpt does not steer (mode on, with a Model it can steer)"
+        if not self.coord.pump.tank_installed():
+            return "no hot-water tank: HeishaMon's DHW installed (TOP100) does not say Installed"
+        if not s.get("control_target") or not src.get(SRC_TARGET_SET) or getattr(self, "zone1", None) in ("curve", "room", "wait"):
+            return "HeishaOpt does not steer the water target, so the rules cannot tell whether it is alive"
+        st = self.hass.states.get(src.get(SRC_OPERATING_MODE) or "")
+        opts = (st.attributes.get("options") if st is not None else None) or []
+        if not str(src.get(SRC_OPERATING_MODE) or "").startswith("select.") or mode_option(opts, DHW_ONLY) is None \
+                or mode_option(opts, self.park.saved or self.park.normal) is None:
+            return "the operating mode source is not HeishaMon's select (SET9)"
+        return self.coord.rules.mode_why or ""
+
+    def _park_update(self, now: float, step: dict | None, live: bool) -> None:
+        """Send the operating mode ModePark asks for. The mode to put back is on disk before the command goes out."""
+        if not self.park.ours and not self.settings.get("control_dhw_only"):
+            self.park.reason = "switched off"
+            return
+        pump, src = self.coord.pump, self.coord.sources
+        st = self.hass.states.get(src.get(SRC_OPERATING_MODE) or "")
+        ster = self.hass.states.get(src.get(SRC_STERILIZE) or "")
+        special = self._force_state() is True or (ster is not None and str(ster.state).lower() in ("on", "1", "true"))
+        room, hard = _float(self.hass, src.get(SRC_ROOM)), (step or {}).get("hmin")
+        urgent = ("test mode" if self.settings.get("test_mode") else
+                  "pump calibration" if pump.pump_cal is not None or pump.pump_cal_asked else
+                  f"the room {room:.1f} °C is below its hard minimum" if room is not None and hard is not None and room < hard else None)
+        why = self.park_unavailable(live)
+        if self.park.ours and why and self.settings.get("control_dhw_only") and self.settings["mode"] == "on" \
+                and now - self.coord._started < HP_NO_PLAN_GRACE_S:
+            why = ""                                 # just restarted: the Model, zone 1 and the rules are not read yet
+        n = ParkNow(now=now, mode=mode_number(None if st is None else st.state), unavailable=why,
+                    plan=step is not None, long_stop=step is not None and pump._plan_off_for(now, MIN_STOP_S),
+                    heat_soon=step is not None and not pump._plan_off_for(now, HP_ON_LEAD_S),
+                    busy="the compressor still runs" if self._was_running else
+                         "a defrost, or its state unknown" if self._defrost_state() is not False else None,
+                    tank_run=bool(self.dhw_now) or special, urgent=urgent)
+        before = self.park.to_dict()
+        mode = self.park.decide(n, lead_s=HP_ON_LEAD_S, grace_s=HP_NO_PLAN_GRACE_S,
+                                pause_s=60.0 * float(self.settings.get("override_pause_min") or 60))
+        call = self._mode_call(mode)
+        if call is not None:
+            _LOGGER.info("Operating mode %s (%s)", call[2]["option"], self.park.reason)
+            self.coord.write_log.add(now, "mode", f"operating mode {call[2]['option']}: {self.park.reason}", call[2]["option"])
+            self.coord.heishamon.count_command(now, "mode", mode)
+            self.hass.async_create_task(self._save_then_call(call))
+        elif self.park.to_dict() != before:
+            self.coord._store.async_delay_save(self.coord._stored, 1.0)
+
+    def _mode_call(self, mode: int | None) -> tuple | None:
+        """The service call that sets the operating mode, None without one."""
+        eid = self.coord.sources.get(SRC_OPERATING_MODE) or ""
+        st = self.hass.states.get(eid)
+        opt = None if mode is None or st is None else mode_option(st.attributes.get("options"), mode)
+        return None if opt is None else ("select", "select_option", {"entity_id": eid, "option": opt})
+
+    async def _save_then_call(self, call: tuple) -> None:
+        await self.coord._store.async_save(self.coord._stored())
+        await self.hass.services.async_call(call[0], call[1], call[2], blocking=False)
+
+    async def async_mode_handback(self, why: str) -> bool:
+        """The user's operating mode back when HeishaOpt unloads in DHW only. True: a command was sent."""
+        if not self.park.ours or (call := self._mode_call(self.park.saved)) is None:
+            return False
+        _LOGGER.info("Operating mode %s set back (%s)", call[2]["option"], why)
+        self.coord.heishamon.count_command(_time.time(), "mode", self.park.saved)
+        await self.hass.services.async_call(call[0], call[1], call[2], blocking=True)
+        self.park._done(why)
+        await self.coord._store.async_save(self.coord._stored())
+        return True
 
     def _force_state(self) -> bool | None:
         st = self.hass.states.get(self.coord.sources.get(SRC_FORCE_DHW) or "")

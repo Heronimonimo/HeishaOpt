@@ -52,9 +52,10 @@ on deice then ... end                      // your Model's deice line, @SetForce
 on timer=92 .. timer=95 then ... end       // the fallback: alternative sensor back, heat pump on, pump duty, curve
 on curveTarget then ... end                // HeishaOpt's heating curve for your house, as numbers
 on timer=96 then ... end                   // with a hot-water tank: the Normal tank target back (@SetDHWTemp)
+on timer=97 then ... end                   // with *DHW only* between runs: your operating mode back (@SetOperationMode)
 ```
 
-HeishaOpt uses timers **91–95**, and **96** with a hot-water tank (91–99 are reserved for it). The tank step sets the
+HeishaOpt uses timers **91–95**, **96** with a hot-water tank and **97** with *Stop the water pump between runs (DHW only)* (91–99 are reserved for it). The tank step sets the
 *Normal tank target* back when HeishaOpt falls silent, since *Plan hot water* keeps the Tank target at the *Tank floor*
 between runs; it does not change the guard's version or hash. With *Plan hot water* on, rules of your own that write
 `SetDHWTemp` or `SetForceDHW` are a conflict too. Rules of your own can stay next to them, as long as they
