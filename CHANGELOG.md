@@ -10,6 +10,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 - **No plan at all in a house with small radiators:** when the radiators can barely give off the heat pump's lowest output, the water can reach *Max flow temperature* before the minimum run time is over. The plan could then neither go on nor stop, and failed with *no feasible action*. It now stops the run there, as the heat pump itself does.
 
+### Changed
+
+- **Frequency logs:** the first frequency report of the split H 12 kW (#111, WH-UD12HE5) as round FR3 of the HS12 log: 1,865 hours, with a minimum of about 22 Hz and up to 68.6 Hz at −3 °C. Readings only: the limits are not changed.
+
 ## [2026.12.0b44] - 2026-12-23
 
 Corrects the water target with a buffer tank, and adds experimental support for PanaProxy, in shadow mode only. With HeishaMon and without a buffer tank nothing changes. This is meant to be the last beta before the stable release. If you see anything odd, please report it.
