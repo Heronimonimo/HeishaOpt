@@ -6,6 +6,11 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Changed
+
+- **Frequency logs:** the first frequency report of a T-CAP H Super Quiet 9 kW (#107, WH-UQ09HE8) as round FR7 of the TCHS log: 5,285 hours, down to about 19.5 Hz from +2 °C. Readings only: the limits are not changed.
+- **Frequency logs:** a third owner's frequency report of the split J 5 kW (#110, WH-UD05JE5) as round FR4 of the JS5 log: 376 hours, with the first readings from 0 to +3 °C. All within the limits in use, which are not changed.
+
 ## [2026.12.0b43] - 2026-12-23
 
 Plans are calculated much faster, above all with a hot-water tank, and now in a process of their own. This is meant to be the last beta before the stable release. If you see anything odd, please report it.
