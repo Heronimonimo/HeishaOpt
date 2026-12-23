@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Fixed
+
+- **Too fast for half an hour after a start** (found with PimButton's data, #101): in the first minutes after a start the heat pump does not react to a lower water target. HeishaOpt took that for its lowest frequency and only asked again after 30 minutes, so a J 5 kW ran at 33 Hz for half an hour, where 21 Hz was possible within 10 minutes. Shortly after a start it now asks again after 5 minutes.
+
 ## [2026.12.0b45] - 2026-12-23
 
 This beta is mostly about hot water, for testing with *Plan hot water*: hours in which the tank may be heated, calmer runs without *Force DHW*, and, as a new option, the water pump stopped between runs. The last two are new and not tested on a heat pump yet, so please keep an eye on them and report what you see. Without a hot-water tank little changes.
