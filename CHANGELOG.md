@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2026.12.0b44] - 2026-12-23
+
+Corrects the water target with a buffer tank, and adds experimental support for PanaProxy, in shadow mode only. With HeishaMon and without a buffer tank nothing changes. This is meant to be the last beta before the stable release. If you see anything odd, please report it.
+
 ### Added
 
 - **Experimental: PanaProxy instead of HeishaMon, in shadow mode only** (#95): HeishaOpt finds a PanaProxy (IoTLabs, through ESPHome), learns from it and plans. It sends nothing to the heat pump, because there is no fallback yet for when Home Assistant stops. Nothing changes with HeishaMon.
