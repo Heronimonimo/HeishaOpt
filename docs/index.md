@@ -1,7 +1,7 @@
 ![HeishaOpt](images/heishaopt-logo-light.svg#only-light)
 ![HeishaOpt](images/heishaopt-logo-dark.svg#only-dark)
 
-*A heat pump optimiser for Panasonic Aquarea through HeishaMon.*
+*A heat pump optimiser for Panasonic Aquarea, through HeishaMon or [PanaProxy (experimental)](panaproxy.md).*
 
 **[Live demo](https://heronimonimo.github.io/HeishaOpt/demo/)** ·
 **[Getting started](getting-started.md)** ·
@@ -21,7 +21,7 @@
 
 A Home Assistant integration that heats your house when electricity is cheap and the heat pump runs efficiently, while keeping the rooms within your comfort band.
 
-Every 15 minutes (30 seconds before the quarter hour) it plans up to 48 hours ahead, as far as the prices and the weather forecast reach. The plan uses a model of your **house**, learned every night from your own Home Assistant history, and a **unit map** of your heat pump Model, built from public data. It can just advise (`shadow`), or steer the heat pump itself (`on`) through the HeishaMon integration: the water target, the heating curve, on/off in planned off steps, and optionally the pump duty, the backup heater and (expert) the alternative outdoor sensor. Everything is shown in its own **[HeishaOpt panel](panel.md)** in the sidebar.
+Every 15 minutes (30 seconds before the quarter hour) it plans up to 48 hours ahead, as far as the prices and the weather forecast reach. The plan uses a model of your **house**, learned every night from your own Home Assistant history, and a **unit map** of your heat pump Model, built from public data. It can just advise (`shadow`), or steer the heat pump itself (`on`) through the HeishaMon integration (with a [PanaProxy](panaproxy.md) it only advises for now): the water target, the heating curve, on/off in planned off steps, and optionally the pump duty, the backup heater and (expert) the alternative outdoor sensor. Everything is shown in its own **[HeishaOpt panel](panel.md)** in the sidebar.
 
 <figure class="hd">
 --8<-- "images/diagrams/overview.svg"

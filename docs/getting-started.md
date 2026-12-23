@@ -27,7 +27,7 @@ What you need, how to install HeishaOpt and the first setup. Every setup questio
 
 ## What you need
 
-HeishaOpt has **four inputs**: your heat pump through **HeishaMon**, a **room temperature**, the **electricity price**
+HeishaOpt has **four inputs**: your heat pump through **HeishaMon** (or, experimental, a [PanaProxy](panaproxy.md)), a **room temperature**, the **electricity price**
 and the weather from **Open-Meteo**. The setup finds them itself and does not finish while a required one is missing.
 
 1. **HeishaMon, in Home Assistant through the
@@ -50,6 +50,10 @@ and the weather from **Open-Meteo**. The setup finds them itself and does not fi
 4. **The weather: Open-Meteo, automatic.** Nothing to pick. HeishaOpt fetches the forecast for your Home Assistant
    home location (rounded, see [Privacy](#privacy)).
    *Check:* Settings → System → General has your home location, and Home Assistant can reach the internet.
+
+??? note "PanaProxy instead of HeishaMon (experimental)"
+    HeishaOpt can also read a [PanaProxy](https://github.com/IoTLabs-pl/PanaProxy), an ESPHome device, in `shadow` only:
+    it plans, but sends nothing to the heat pump. What works and what doesn't: [PanaProxy](panaproxy.md).
 
 ??? note "Other HeishaMon integrations are not supported"
     HeishaOpt finds the heat pump by the HeishaMon integration's entities (platform `aquarea`, unique ids ending in

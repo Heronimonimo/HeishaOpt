@@ -5,7 +5,7 @@
   </picture>
 </h1>
 
-*A heat pump optimiser for Panasonic Aquarea through HeishaMon.*
+*A heat pump optimiser for Panasonic Aquarea, through HeishaMon or PanaProxy (experimental).*
 
 [![Buy me a coffee on Ko-fi](https://img.shields.io/badge/Buy%20me%20a%20coffee-Ko--fi-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/heronimonimo)
 
@@ -17,6 +17,10 @@ HeishaOpt is free and stays free. If it saves you money, you can buy me a coffee
 - **Steers:** Aquarea J monobloc WH-MDC05/07/09J3E5, H monobloc WH-MDC05H3E5, K 5 kW WH-UDZ05KE5, L Series WH-WDG05/07/09LE5.
 - **Plans, doesn't steer yet:** H monobloc WH-MDC07/09H3E5; T-CAP J WH-MXC09J3E5, WH-MXC09J3E8, WH-MXC12J6E5, WH-MXC12/16J9E8; T-CAP H WH-MXC09H3E8, WH-MXC12H9E8; split J WH-UD03/05/07/09JE5; split H WH-UD12/16HE5, WH-UD12HE8; K WH-UDZ03/07/09KE5; T-CAP split H WH-UX09/12HE5, WH-UX09/12/16HE8, WH-UQ09/12/16HE8; T-CAP split K WH-UXZ09/12KE5, WH-UXZ09/12KE8. HeishaOpt plans for these and shows what it would do (`shadow`); steering needs verified frequency limits. [Help by sending a frequency report](https://heronimonimo.github.io/HeishaOpt/model-reports/).
 - **Other Models:** no unit map yet, so HeishaOpt installs but makes no plan; [help add yours](https://heronimonimo.github.io/HeishaOpt/model-reports/).
+
+**Connects through:**
+- **HeishaMon**, with its Home Assistant integration: fully supported.
+- **PanaProxy** (ESPHome): experimental, in `shadow` only; HeishaOpt plans and shows what it would do, but sends nothing to the heat pump. [More about PanaProxy](https://github.com/Heronimonimo/HeishaOpt/blob/main/docs/panaproxy.md).
 
 <p>
   <a href="https://heronimonimo.github.io/HeishaOpt/demo/"><b>Live demo</b></a> ·
@@ -51,7 +55,7 @@ A Home Assistant integration that heats your house when electricity is cheap and
 1. **Marketplace** (Home Assistant 2026.11 and newer, where HACS is built in): Settings → Marketplace → *Add from link* → `https://github.com/Heronimonimo/HeishaOpt` → *Add*; open *HeishaOpt* → *Install*, and restart Home Assistant when asked. **HACS** (2026.10 and older): HACS → ⋮ → *Custom repositories* → add the same link, type *Integration*; download *HeishaOpt* and restart Home Assistant. (By hand: copy `custom_components/wp_optimizer` to `/config/custom_components/`.) Betas: [Versions and updates](https://heronimonimo.github.io/HeishaOpt/getting-started/#versions-and-updates).
 2. Settings → Devices & services → Add integration → **HeishaOpt**, then open **HeishaOpt** in the sidebar. Leave it in `shadow` for a few days before switching the Mode to `on` ([First days](https://heronimonimo.github.io/HeishaOpt/first-days/)).
 
-What you need (HeishaMon, zone 1 in direct mode, a room sensor, …) and every setup step: **[Getting started](https://heronimonimo.github.io/HeishaOpt/getting-started/)**. Still on 0.27.0? **[Updating from 0.27](https://heronimonimo.github.io/HeishaOpt/updating-from-0.27/)**. All documentation: **https://heronimonimo.github.io/HeishaOpt/** (also readable in [`docs/`](docs/)). The panel's Dutch and German words next to the English ones: [Woordenlijst](https://heronimonimo.github.io/HeishaOpt/woordenlijst/), [Glossar](https://heronimonimo.github.io/HeishaOpt/glossar/).
+What you need (HeishaMon or, experimental, a PanaProxy; zone 1 in direct mode, a room sensor, …) and every setup step: **[Getting started](https://heronimonimo.github.io/HeishaOpt/getting-started/)**. Still on 0.27.0? **[Updating from 0.27](https://heronimonimo.github.io/HeishaOpt/updating-from-0.27/)**. All documentation: **https://heronimonimo.github.io/HeishaOpt/** (also readable in [`docs/`](docs/)). The panel's Dutch and German words next to the English ones: [Woordenlijst](https://heronimonimo.github.io/HeishaOpt/woordenlijst/), [Glossar](https://heronimonimo.github.io/HeishaOpt/glossar/).
 
 ## License
 

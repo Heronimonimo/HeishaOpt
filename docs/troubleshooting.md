@@ -62,6 +62,8 @@ GitHub (DNS, a firewall, a proxy). A cached map is in `.storage/wp_optimizer_map
 
 ### HeishaMon entities not found
 
+With a PanaProxy instead of HeishaMon: see [PanaProxy](panaproxy.md).
+
 The setup shows the *Sources* step with *Still missing: …*, or `sensor.wpo_sources` says *not found in HeishaMon* or
 *(disabled: enable it in HA)*.
 
