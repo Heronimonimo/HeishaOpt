@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2026.12.0b46] - 2026-12-23
+
+A small beta with two fixes. The heat pump now slows down sooner after a start: until now HeishaOpt could leave it at a high frequency for half an hour. This matters most in mild weather, when the runs are short.
+
 ### Fixed
 
 - **Too fast for half an hour after a start** (found with PimButton's data, #101): in the first minutes after a start the heat pump does not react to a lower water target. HeishaOpt took that for its lowest frequency and only asked again after 30 minutes, so a J 5 kW ran at 33 Hz for half an hour, where 21 Hz was possible within 10 minutes. Shortly after a start it now asks again after 5 minutes.
