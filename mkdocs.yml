@@ -4,7 +4,7 @@
 site_name: HeishaOpt
 # the footer names the version the site was published from (pages.yml sets it from the release)
 copyright: !ENV [HEISHAOPT_FOOTER, "HeishaOpt (development build)"]
-site_description: A heat pump optimiser for Panasonic Aquarea through HeishaMon, as a Home Assistant integration.
+site_description: A heat pump optimiser for Panasonic Aquarea through HeishaMon or PanaProxy (experimental), as a Home Assistant integration.
 site_url: https://heronimonimo.github.io/HeishaOpt/
 repo_url: https://github.com/Heronimonimo/HeishaOpt
 repo_name: Heronimonimo/HeishaOpt
@@ -120,6 +120,7 @@ nav:
       - Pump duty: pump-duty.md
       - How the Panasonic decides: panasonic-direct-mode.md
       - Rules for HeishaMon: heishamon-rules.md
+      - PanaProxy (experimental): panaproxy.md
   - Troubleshooting: troubleshooting.md
   - Reference:
       - Development: development.md

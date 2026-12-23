@@ -3,7 +3,7 @@
 Heat pump: the HeishaMon integration (kamaradclimber/heishamon-homeassistant, platform
 `aquarea`). Its unique ids end in the HeishaMon topic id (`<entry>-TOP6`); entity ids are
 either the new `sensor.panasonic_heat_pump_main_main_outlet_temp` style or the older
-name-based `sensor.aquarea_outlet_temperature` style, so both are matched.
+name-based `sensor.aquarea_outlet_temperature` style, so both are matched. Without it: a PanaProxy (ha/panaproxy.py).
 Weather: none; Open-Meteo is the only weather source (plan/forecast.py). The outdoor temperature history under it is
 the heat pump's own outdoor sensor (the internal source `outdoor` = `outdoor_hp`).
 Price: a sensor with a price list in its attributes (Nord Pool, ENTSO-e, GE-Spot, EPEX Spot, Energi Data Service, Zonneplan, or `today`),
@@ -17,6 +17,7 @@ import re
 
 from ..const import OPTIONAL_SOURCES, REQUIRED_SOURCES, SRC_OUT_HP, SRC_OUTDOOR
 from ..history import heat_meter
+from . import panaproxy
 
 HEISHAMON_PLATFORMS = ("aquarea", "heishamon")
 
@@ -106,6 +107,11 @@ class Ent:
     config_entry: str = ""              # the integration entry it belongs to (one per HeishaMon)
     device_id: str = ""
     state: str | None = None            # its state now (None: none, e.g. a leftover of a removed device)
+
+
+def heat_pump_devices(ents: list[Ent]) -> list[str]:
+    """The devices the setup can suggest: HeishaMon's, else a PanaProxy's."""
+    return heishamon_devices(ents) or panaproxy.device_ids(ents)
 
 
 def _object_id(eid: str) -> str:
@@ -243,7 +249,8 @@ def tank_check(hass, src: dict, notes: dict, chosen: set) -> bool:
 def resolve(hass, options: dict) -> tuple[dict[str, str], dict[str, str]]:
     """Configured sources win; empty ones are filled by discovery (HeishaMon's from the device picked in the setup,
     options["heishamon_device"]). Returns (sources, notes)."""
-    found, notes = discover(entities_from_hass(hass), device_entries(hass, (options or {}).get("heishamon_device")))
+    ents = entities_from_hass(hass)
+    found, notes = discover(ents, device_entries(hass, (options or {}).get("heishamon_device")))
     merged = dict(found)
     known = set(REQUIRED_SOURCES + OPTIONAL_SOURCES)
     if heat_meter.active(options):                   # the heat meter's sources only with its box ticked
@@ -252,6 +259,9 @@ def resolve(hass, options: dict) -> tuple[dict[str, str], dict[str, str]]:
         if v and k in known:                         # a source removed in a later version is ignored
             merged[k] = v
             notes[k] = f"set by you: {v}"
+    if "connection" not in notes and not any(e.platform in HEISHAMON_PLATFORMS for e in ents) \
+            and any(e.entity_id == merged.get("water_target_set") and e.platform == panaproxy.PLATFORM for e in ents):
+        notes["connection"] = panaproxy.LINK         # its entities chosen by hand (firmware with other names): shadow too
     if merged.get(SRC_OUT_HP):                       # internal: the outdoor history is always the heat pump's own sensor
         merged[SRC_OUTDOOR] = merged[SRC_OUT_HP]
     tank_check(hass, merged, notes, {k for k, v in (options or {}).items() if v and k in known})
@@ -263,7 +273,12 @@ def discover(ents: list[Ent], entries: set[str] | None = None) -> tuple[dict[str
     integration entries to take the heat pump's entities from (empty: any)."""
     src: dict[str, str] = {}
     notes: dict[str, str] = {}
-    hp = find_heat_pump(ents, entries)
+    pana = panaproxy.picked(ents, entries) or not any(e.platform in HEISHAMON_PLATFORMS for e in ents)
+    hp = panaproxy.find(ents, entries) if pana else find_heat_pump(ents, entries)
+    pana = pana and bool(hp)
+    link = "PanaProxy" if pana else "HeishaMon"
+    if pana:
+        notes["connection"] = panaproxy.LINK
     for key in ("outlet", "inlet", "pump_flow", "heat_power", "elec_power", "dhw_power", "compressor_freq",
                 "model", "defrost", "three_way_valve", "heater_hours", "outdoor_pipe", "outdoor_hp", "alt_sensor", "water_target_set",
                 "pump_duty_set", "pump_speed", "pump_mode", "heatpump_switch", "dhw_installed", "liquid_type", "ext_heater_on", "sterilization", "quiet_mode", "powerful_mode", "room_heater_set", "heater_on",
@@ -274,12 +289,12 @@ def discover(ents: list[Ent], entries: set[str] | None = None) -> tuple[dict[str
         if key in hp:
             eid, disabled = hp[key]
             if disabled and key not in REQUIRED_SOURCES:   # an optional source disabled in HA: not used (it would only
-                notes[key] = f"HeishaMon: {eid} is disabled in HA: enable it to use it"   # show as unavailable)
+                notes[key] = f"{link}: {eid} is disabled in HA: enable it to use it"   # show as unavailable)
                 continue
             src[key] = eid
-            notes[key] = f"HeishaMon: {eid}" + (" (disabled: enable it in HA)" if disabled else "")
+            notes[key] = f"{link}: {eid}" + (" (disabled: enable it in HA)" if disabled else "")
         else:
-            notes[key] = "not found in HeishaMon"
+            notes[key] = f"not found in {link}"
     if "outdoor_hp" in hp:                          # internal: the outdoor history under Open-Meteo's
         src["outdoor"] = hp["outdoor_hp"][0]
     s0 = [e.entity_id for e in ents if e.platform in HEISHAMON_PLATFORMS and re.search(r"(^|_)s0(_|$)", _object_id(e.entity_id))

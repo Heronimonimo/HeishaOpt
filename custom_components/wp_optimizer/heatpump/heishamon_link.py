@@ -228,7 +228,12 @@ class HeishaMonLink(Part):
             self.installer_problem = problem
 
     def entity(self, suffix: str, domain: str = "number") -> str | None:
-        """A HeishaMon integration entity next to the water target's (number.<prefix>z1_heat_request_temp)."""
+        """A HeishaMon integration entity next to the water target's (number.<prefix>z1_heat_request_temp); with
+        a PanaProxy its own entity for it (ha/panaproxy.EXTRA)."""
+        pana = getattr(self.coord, "panaproxy", None)
+        if pana is not None:
+            eid = pana.get(suffix)
+            return eid if eid and self.hass.states.get(eid) is not None else None
         tgt = (getattr(self.coord, "_sources", None) or {}).get(SRC_TARGET_SET) or ""
         if not tgt.endswith("z1_heat_request_temp"):
             return None

@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Added
+
+- **Experimental: PanaProxy instead of HeishaMon, in shadow mode only** (#95): HeishaOpt finds a PanaProxy (IoTLabs, through ESPHome), learns from it and plans. It sends nothing to the heat pump, because there is no fallback yet for when Home Assistant stops. Nothing changes with HeishaMon.
+
 ### Fixed
 
 - **Water still 2 K too hot with a buffer tank:** on top of the *buffer tank delta*, the heat pump adds a fixed 2 K to its water target, as Panasonic's service manuals say (pointed out in the HeishaMon discussions). 2026.12.0b42 only took the delta off; HeishaOpt now takes off both. Without a buffer tank nothing changes.

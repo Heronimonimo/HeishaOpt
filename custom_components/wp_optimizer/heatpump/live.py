@@ -124,7 +124,7 @@ class LiveControl(Part):
             pump = meter["lpm"] if meter["lpm"] is not None else pump
             total = meter["heat"] if meter["heat"] is not None else total
         vst = hass.states.get(src.get(SRC_VALVE) or "")
-        self.dhw_now = vst is not None and str(vst.state).lower() == "tank"
+        self.dhw_now = vst is not None and str(vst.state).lower() in ("tank", "dhw tank")   # HeishaMon / PanaProxy
         # the tank (ADR-0012): shown on the panel; None without the sources
         self.tank_temp, self.tank_target = _float(hass, src.get(SRC_TANK_TEMP)), _float(hass, src.get(SRC_TANK_TARGET))
         self.tank_delta = _float(hass, src.get(SRC_TANK_DELTA))      # the reheat delta (TOP22; HeishaMon: negative)

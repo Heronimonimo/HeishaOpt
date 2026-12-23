@@ -46,10 +46,13 @@ UNTESTED = "untested_model_on"          # the repair issue: mode on chosen for a
 
 
 # ------------------------------------------------------------------------------------------------ the steering gate
-def steering_support(model_code: str | None, entry: dict | None) -> dict:
+def steering_support(model_code: str | None, entry: dict | None, panaproxy: bool = False) -> dict:
     """{state, reason}: STEERABLE when the manifest entry says so (its minimum and maximum frequency verified),
     SUPPORTED for any other entry (shadow only; also an entry without a state, from a manifest before ADR-0011),
-    UNSUPPORTED without an entry."""
+    UNSUPPORTED without an entry. panaproxy: shadow only whatever the Model (no fallback when Home Assistant stops)."""
+    if entry and panaproxy:
+        return {"state": SUPPORTED, "link": "panaproxy",
+                "reason": "support for PanaProxy is experimental: shadow only, nothing is sent to the heat pump"}
     if entry and entry.get("state") == STEERABLE:
         return {"state": STEERABLE, "reason": None, "user_validated": bool(entry.get("user_validated"))}
     if entry:
@@ -227,7 +230,7 @@ class FrequencyReport(Part):
         for a Supported Model raises the repair issue (limits not verified), anything else clears it."""
         on = self.settings.get("mode") == "on"
         st = self.steering_support()
-        self._limits_issue(on and st["state"] == SUPPORTED, st)
+        self._limits_issue(on and st["state"] == SUPPORTED and not st.get("link"), st)
         self._untested_issue(on and st["state"] == STEERABLE and not st.get("user_validated"))
         return on and st["state"] == STEERABLE
 
@@ -291,10 +294,11 @@ class FrequencyReport(Part):
         """The gate for this unit's Model (cached per Model: called on every control tick)."""
         from ..models.unit_map import entry_for
         code = getattr(self.coord.local_fit, "model_code", None)
-        if self._support_cache is not None and self._support_cache[0] == code:
+        pana = getattr(self.coord, "panaproxy", None) is not None
+        if self._support_cache is not None and self._support_cache[0] == ((code, "PanaProxy") if pana else code):
             return self._support_cache[1]
-        st = steering_support(code, entry_for(code))
-        self._support_cache = (code, st)
+        st = steering_support(code, entry_for(code), pana)
+        self._support_cache = ((code, "PanaProxy") if pana else code, st)
         if st["state"] != self._support_logged:
             self._support_logged = st["state"]
             ent = getattr(self.coord, "_entities", {}).get("mode")   # the Mode select offers "on" only when steerable:

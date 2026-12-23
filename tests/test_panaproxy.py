@@ -1,0 +1,159 @@
+"""A PanaProxy instead of HeishaMon (#95; ha/panaproxy.py): its ESPHome entities matched by their firmware names (both
+unique id forms), whatever their entity ids; the entities with a value; hot water by its valve's "DHW Tank"; shadow only
+even in mode on with a Steerable Model. The states are an owner's list (#95, a K all-in-one), under other entity ids."""
+import asyncio, os, sys
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+import importlib
+import test_coordinator_smoke as T  # noqa: E402  (stand-in HA, the package as "wpo")
+D = importlib.import_module("wpo.ha.discovery")
+P = importlib.import_module("wpo.ha.panaproxy")
+
+NAMES = """sensor|Pump Flow|30.2|L/min
+sensor|Main Inlet Temperature|25.75|°C
+sensor|Main Outlet Temperature|27.25|°C
+sensor|Main Target Temperature|26.0|°C
+sensor|Compressor Frequency|20.0|Hz
+sensor|Outside Temperature|4.0|°C
+sensor|Outside Pipe Temperature|1.0|°C
+sensor|Heat Power Production|unknown|W
+sensor|Heat Power Production Extra|3142.0|W
+sensor|Heat Power Consumption|unknown|W
+sensor|Heat Power Consumption Extra|439.0|W
+sensor|DHW Power Production|unknown|W
+sensor|DHW Power Production Extra|0.0|W
+sensor|DHW Temperature|41.0|°C
+sensor|High Pressure|17.65|bar
+sensor|Internal Heater Capacity|9 kW|
+sensor|Three-way Valve State|Room|
+sensor|Heat Pump Model|unknown|
+sensor|Heating Mode|Comp. Curve|
+sensor|Sensor Settings Zone 1|Water Temperature|
+sensor|DHW Capacity Mode|Standard|
+sensor|Liquid Type|Water|
+sensor|Error|OK|
+binary_sensor|Defrosting|off|
+binary_sensor|Internal Heater|off|
+binary_sensor|DHW Installed|on|
+select|Operation Mode|Heat|
+select|Pump Flowrate Mode|DeltaT|
+number|Heat Request Zone 1|0.0|°C
+number|Heat Request Zone 2|0.0|°C
+number|Heat Target High Zone 1|29.0|°C
+number|Heat Target Low Zone 1|22.0|°C
+number|Heat Outside High Zone 1|15.0|°C
+number|Heat Outside Low Zone 1|-10.0|°C
+number|DHW Target Temperature|45.0|°C
+number|DHW Heat Delta|-2.0|°C
+number|Floor Heat Delta|2.0|°C
+number|Buffer Delta|8.0|°C
+number|Max Pump Duty|150.0|
+switch|Buffer Installed|off|
+switch|State|on|
+switch|Force DHW|off|
+switch|Alt External Sensor|off|"""
+
+
+def pana(form=3, entry="esp1"):
+    out = []
+    for i, line in enumerate(NAMES.splitlines()):
+        dom, name, state, unit = line.split("|")
+        typ = "text_sensor" if name in ("Three-way Valve State", "Error") else dom
+        uid = f"aabbccddeeff/7/{typ}/{name}" if form == 3 else f"aabbccddeeff-{typ}-{name.lower().replace(' ', '_')}@7"
+        out.append(D.Ent(f"{dom}.cellar_thing_{i}", "esphome", uid, attributes={"unit_of_measurement": unit} if unit else {},
+                         config_entry=entry, device_id="dev_hp", state=state))
+    return out
+
+
+def eid(ents, name):
+    return next(e.entity_id for e in ents if e.config_entry == "esp1" and P.name_of(e.unique_id) == name)
+
+
+other = [D.Ent("sensor.garden_temperature", "esphome", "112233445566-sensor-temperature", config_entry="esp0", device_id="g", state="4"),
+         D.Ent("switch.plug", "esphome", "112233445566/0/switch/State", config_entry="esp0", device_id="g", state="on")]
+heisha = [D.Ent("sensor.panasonic_heat_pump_main_main_outlet_temp", "aquarea", "x-TOP6", config_entry="hm", device_id="dev_hm", state="30")]
+
+for form in (1, 3):
+    ents = other + pana(form)
+    src, notes = D.discover(ents)
+    want = {"outlet": "main_outlet_temperature", "inlet": "main_inlet_temperature", "outdoor_hp": "outside_temperature",
+            "compressor_freq": "compressor_frequency", "three_way_valve": "three_way_valve_state", "defrost": "defrosting",
+            "heat_power": "heat_power_production_extra", "elec_power": "heat_power_consumption_extra",   # the plain ones are unknown
+            "water_target_set": "heat_request_zone_1", "tank_target": "dhw_target_temperature", "heatpump_switch": "state",
+            "operating_mode": "operation_mode", "dhw_installed": "dhw_installed", "pump_duty_set": "max_pump_duty"}
+    for key, name in want.items():
+        assert src.get(key) == eid(ents, name), (form, key, src.get(key))
+    assert notes["connection"] == P.LINK and notes["outlet"].startswith("PanaProxy: ")
+    assert not {"high_pressure", "heater_capacity", "room_heater_set"} & set(src)      # other units or meanings
+    x = P.extra(ents)
+    assert x["heating_mode"] == eid(ents, "heating_mode") and x["buffer_tank_delta"] == eid(ents, "buffer_delta")
+    assert x["z1_heat_curve_target_high_temp"] == eid(ents, "heat_target_high_zone_1")
+    assert D.heat_pump_devices(ents) == ["dev_hp"]
+# other ESPHome devices alone are no PanaProxy
+src, notes = D.discover(other)
+assert "outlet" not in src and "connection" not in notes and D.heat_pump_devices(other) == []
+# HeishaMon next to it: HeishaMon, unless the PanaProxy is the device picked in the setup
+both = other + pana() + heisha
+src, notes = D.discover(both)
+assert src["outlet"] == heisha[0].entity_id and "connection" not in notes and D.heat_pump_devices(both) == ["dev_hm"]
+src, notes = D.discover(both, {"esp1"})
+assert src["outlet"] == eid(both, "main_outlet_temperature") and notes["connection"] == P.LINK
+assert D.discover(both, {"hm"})[0]["outlet"] == heisha[0].entity_id
+assert P.device_ids(other + heisha) == [] and P.device_ids(both) == ["dev_hp"]      # the setup offers ESPHome devices only then
+# a HeishaMon home: the same sources with and without the other ESPHome devices
+assert D.discover(heisha + other)[0] == D.discover(heisha)[0]
+# firmware with names of its own, the entities chosen by hand: known as a PanaProxy too (so shadow only); with HeishaMon not
+own = [D.Ent("number.my_target", "esphome", "aabb/0/number/My Target", config_entry="e", device_id="d", state="30")]
+hass0, _c = T.setup(T.fc)
+keep = D.entities_from_hass
+for more, link in (([], P.LINK), (heisha, None)):
+    D.entities_from_hass = lambda h, more=more: own + more
+    assert D.resolve(hass0, {"water_target_set": "number.my_target"})[1].get("connection") == link
+D.entities_from_hass = keep
+print("the PanaProxy's entities found by their names ok")
+
+
+async def main():
+    hass, c = T.setup(T.fc)
+    ents = pana()
+    fr = c.frequency_report
+    fr._support_cache = None
+    entry_for = importlib.import_module("wpo.models.unit_map").entry_for
+    code = next(k for k in ("MDC05J3E5", "WDG07LE5") if (entry_for(k) or {}).get("state") == "steerable")
+    c.local_fit.model_code = code
+    c.settings["mode"] = "on"
+    assert fr.steering_support()["state"] == "steerable" and fr.steering_live()          # HeishaMon: steers
+    for e in ents:
+        hass.states.set(e.entity_id, e.state, e.attributes)
+    reg = {e.entity_id: e for e in ents}
+    CO = importlib.import_module("wpo.coordinator")
+    orig, D.entities_from_hass, CO.entities_from_hass = D.entities_from_hass, (lambda h: list(reg.values())), (lambda h: list(reg.values()))
+    try:
+        c.entry.options = {k: v for k, v in (c.entry.options or {}).items() if k in ("room", "price")}
+        c.refresh_sources()
+    finally:
+        D.entities_from_hass = CO.entities_from_hass = orig
+    assert c.panaproxy and c.sources["outlet"] == eid(ents, "main_outlet_temperature")
+    st = fr.steering_support()
+    assert st["state"] == "supported" and "PanaProxy" in st["reason"] and not fr.steering_live(), st
+    # the lookups by HeishaMon's names
+    assert c.heishamon.entity("heat_delta") == eid(ents, "floor_heat_delta")
+    assert c.live._zone1_mode() == "curve" and c.heishamon.buffer_seen == "ok"
+    # hot water by its valve's own word
+    valve = c.sources["three_way_valve"]
+    for state, tank in (("Room", False), ("DHW Tank", True)):
+        hass.states.set(valve, state)
+        c.live._measure()
+        assert c.live.dhw_now is tank, state
+    hass.states.set(valve, "Room")
+    # mode on: planned and shown, nothing sent
+    hass.services.calls.clear()
+    c.live.update_target()
+    await c.planner.async_replan()
+    c.live.update_target()
+    await asyncio.sleep(0)
+    writes = [x for x in hass.services.calls if x[2].get("entity_id") in reg]
+    assert c.planner.plan and c.planner.plan.ok and writes == [], (c.plan_message, writes)
+    print("PanaProxy: plans, nothing sent ok")
+
+
+asyncio.run(main())
