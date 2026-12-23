@@ -289,6 +289,10 @@
     "not_direct_mode": {
       "title": "HeishaOpt stuurt niet: zone 1 staat niet in direct mode",
       "description": "De modus staat op **on**, maar zone 1 van de warmtepomp volgt zijn eigen stooklijn (weersafhankelijke regeling). De watertemperatuur die HeishaOpt stuurt, wordt dan gelezen als een verschuiving van de stooklijn. Daarom stuurt HeishaOpt hem niet: de warmtepomp blijft zijn stooklijn volgen.\n\nZet zone 1 op **direct** mode in de instellingen van de warmtepomp zelf (op de afstandsbediening; je installateur kan helpen). HeishaOpt begint dan binnen een minuut vanzelf met sturen en deze melding verdwijnt. Als HeishaOpt later stopt, volgen de regels van HeishaOpt op HeishaMon de stooklijn in direct mode; je hoeft dus niets terug te zetten."
+    },
+    "buffer_delta_unknown": {
+      "title": "HeishaOpt: delta van het buffervat niet bekend",
+      "description": "Je warmtepomp is ingesteld met een buffervat. Hij telt dan de *delta van het buffervat* op bij elk watertemperatuurdoel, en HeishaOpt kan die delta niet lezen. Is die niet 0, dan maakt de warmtepomp het water te warm.\n\nOm dit op te lossen open je je warmtepomp in de HeishaMon-integratie (Instellingen → Apparaten & diensten) en schakel je de entiteit **Aquarea Buffer tank delta** (TOP113) in: die staat in Home Assistant standaard uit. HeishaOpt houdt daarna zelf rekening met de delta. Blijft de waarde onbekend, zet dan in HeishaMon de topicgroep voor buffer, zon en zwembad aan.\n\nGeen buffervat? Zet dan **Aquarea Buffer tank** (TOP99) uit."
     }
   },
   "selector": {

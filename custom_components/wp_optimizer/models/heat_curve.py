@@ -37,6 +37,7 @@ from .unit_view import cw                    # the heating liquid: kW per (l/min
 _H = CFG["heat_curve"]
 COLD_FLOOR_C = _H["cold_floor_c"]          # °C: the cold point never below this
 FLOOR_MARGIN_K = _H["floor_margin_k"]      # K above room + Heat_Delta
+WATER_MIN_C = 20.0                         # °C: the lowest water temperature the heat pump takes
 MIN_MOVE_K = _H["min_move_k"]              # K: a point is written only when it moves this much
 DEFAULT_HEAT_DELTA = _H["default_heat_delta_k"]   # K: Heat_Delta when HeishaMon does not report it
 DEFAULT_LPM = _H["default_flow_lpm"]       # l/min: the flow rate before one was seen while running
@@ -90,7 +91,7 @@ def needed_flow(t_out: float, heat_loss: float, gain: float, room: float, u: flo
 def compute(coldest: float | None, heat_loss: float, gain: float, room: float, u: float, n: float, lpm: float,
             heat_delta: float | None = None, water_offset: float = 0.0) -> Curve | None:
     """The curve for these House model values (None when they make no sense), its water points on the heat pump's raw
-    scale (+ water_offset, the water sensors' offset in K)."""
+    scale (+ water_offset: the water sensors' offset in K, minus the buffer delta the heat pump adds itself)."""
     if heat_loss is None or heat_loss <= 0 or u is None or u <= 0 or n is None or room is None:
         return None
     t_cold = max(COLD_FLOOR_C, float(coldest if coldest is not None else COLD_FLOOR_C))
@@ -98,14 +99,14 @@ def compute(coldest: float | None, heat_loss: float, gain: float, room: float, u
     f = lambda t: needed_flow(t, heat_loss, gain, room, u, n, lpm)
     w_cold = f(t_cold)
     wo = float(water_offset or 0.0)
-    target_high = float(round(floor + wo))
+    target_high = max(WATER_MIN_C, float(round(floor + wo)))
     if w_cold <= floor:                                       # mild house or climate: flat at the floor
         return Curve(float(math.floor(t_cold)), target_high, float(math.floor(t_cold)) + 1, target_high)
     lo, hi = t_cold, t_cold + 60.0                            # the needed flow falls as it gets warmer
     for _ in range(60):
         mid = (lo + hi) / 2
         lo, hi = (mid, hi) if f(mid) > floor else (lo, mid)
-    return Curve(float(math.floor(t_cold)), float(math.ceil(w_cold + wo - 1e-9)), float(round(hi)), target_high)
+    return Curve(float(math.floor(t_cold)), max(target_high, float(math.ceil(w_cold + wo - 1e-9))), float(round(hi)), target_high)
 
 
 def rules_points(heat_loss: float, gain: float, room: float, u: float, n: float, lpm: float,

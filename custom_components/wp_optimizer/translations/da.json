@@ -289,6 +289,10 @@
     "not_direct_mode": {
       "title": "HeishaOpt styrer ikke: zone 1 er ikke i direkte tilstand",
       "description": "Tilstanden er sat til **on**, men varmepumpens zone 1 følger sin egen varmekurve (vejrkompensering). I den tilstand opfattes den vandtemperatur, HeishaOpt sender, som en forskydning af kurven, så HeishaOpt sender den ikke: varmepumpen bliver ved med at følge sin kurve.\n\nSæt zone 1 til **direkte** tilstand i varmepumpens egne indstillinger (på dens fjernbetjening; din installatør kan hjælpe). HeishaOpt begynder selv at styre inden for et minut, og denne meddelelse forsvinder. Hvis HeishaOpt senere stopper, følger HeishaOpts regler til HeishaMon varmekurven i direkte tilstand, så intet skal stilles tilbage."
+    },
+    "buffer_delta_unknown": {
+      "title": "HeishaOpt: buffertankens delta er ukendt",
+      "description": "Din varmepumpe er sat op med en buffertank. Den lægger så *buffertankens delta* til hver ønsket vandtemperatur, og HeishaOpt kan ikke læse denne delta. Er den ikke 0, gør varmepumpen vandet for varmt.\n\nFor at løse det skal du åbne din varmepumpe i HeishaMon-integrationen (Indstillinger → Enheder og tjenester) og aktivere entiteten **Aquarea Buffer tank delta** (TOP113): Den er som standard deaktiveret i Home Assistant. HeishaOpt tager derefter selv højde for deltaen. Forbliver værdien ukendt, så slå emnegruppen for buffer, sol og pool til i HeishaMon.\n\nIngen buffertank? Så slå **Aquarea Buffer tank** (TOP99) fra."
     }
   },
   "selector": {

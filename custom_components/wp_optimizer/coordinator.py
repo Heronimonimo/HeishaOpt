@@ -182,6 +182,7 @@ class WpoCoordinator:
         self.live.controller = Controller()
         self.live.control_last: list = []                 # commands of the last decision (sent in mode on, else would-send)
         self.live._was_live = False
+        self.live._buffer_used = 0.0               # the buffer delta the water target was last sent with
         self.live.heat_power: float | None = None           # kW Heat power: all into the water incl. the tank, flow × ΔT corrected; < 0 in a defrost
         self.live.house_heat_power: float | None = None     # kW House heat power: into the house only (0 while heating the tank)
         self.live.hot_water_heat_power: float | None = None   # kW Hot water heat power: into the tank only

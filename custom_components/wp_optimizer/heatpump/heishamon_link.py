@@ -14,7 +14,12 @@ switched off when the integration unloads, when Home Assistant stops, and at sta
 
 Installer settings: without HeishaMon's "Installer settings" topic group (Advanced settings, off by default) TOP95
 (max pump duty), TOP108 (alternative sensor) and 32 more are never published, so the integration cannot confirm a
-command: it resends it three times and its switch shows only the last command."""
+command: it resends it three times and its switch shows only the last command.
+
+Buffer tank: with one installed (TOP99) the heat pump adds the buffer delta (TOP113) to the water target it is given and
+to its heating curve (#89: a curve at 27 °C, a delta of 5 K, 33 °C asked). HeishaOpt reckons with the water target the
+heat pump really follows: the delta is added where the target is read and taken off where it is written (heatpump/live.py),
+and taken off the heating curve and the fallback rules' curve (heat_curve_live.py)."""
 from __future__ import annotations
 
 from collections import deque
@@ -38,6 +43,7 @@ WRITE_SINKS = {"target": SRC_TARGET_SET, "alt": SRC_ALT, "pump": SRC_PUMP_DUTY, 
                "tank": SRC_TANK_TARGET, "force": SRC_FORCE_DHW}   # Plan hot water (ADR-0012 stage 4)
 INSTALLER_ITEMS = ("alt", "pump")      # of these, the ones HeishaMon confirms on an Installer settings topic (TOP108, TOP95)
 HOUR, DAY = 3600.0, 86400.0
+BUFFER_DELTA_MAX_K = 10.0                    # HeishaMon's range of the buffer tank delta (SET27: 0-10 K)
 
 
 class WriteCounter:
@@ -156,6 +162,9 @@ class HeishaMonLink(Part):
         self.retry_watch = RetryWatch()
         self.coord.alt_on_by_us = False            # the alternative sensor was switched on by HeishaOpt (stored)
         self.installer_problem: str | None = None
+        self._buffer_on = False                    # a buffer tank is installed (TOP99), as last seen
+        self._buffer_k: float | None = None        # its delta (TOP113), as last seen
+        self.buffer_seen = "ok"
 
     def to_dict(self) -> dict:
         ts = getattr(self.coord.live, "tank_steer", None)
@@ -223,6 +232,33 @@ class HeishaMonLink(Part):
             return None
         eid = f"{domain}.{tgt.split('.', 1)[1][:-len('z1_heat_request_temp')]}{suffix}"
         return eid if self.hass.states.get(eid) is not None else None
+
+    def buffer_delta(self) -> float:
+        """K the heat pump adds to the water target (and to its heating curve) for a buffer tank: TOP113 while a buffer
+        tank is installed (TOP99), else 0. The last known values count while HeishaMon is away. buffer_seen: "ok",
+        "wait" (the delta has an entity but no value yet) or "missing" (a buffer tank, but the delta has no entity: the
+        HeishaMon integration switches it off by default)."""
+        def state(suffix: str, *domains: str):
+            for dom in domains:
+                eid = self.entity(suffix, dom)
+                if eid:
+                    return str(self.hass.states.get(eid).state).lower()
+            return None
+        inst = state("buffer_installed", "switch", "binary_sensor")
+        if inst in ("on", "off"):
+            self._buffer_on = inst == "on"
+        if not self._buffer_on:
+            self.buffer_seen = "ok"
+            return 0.0
+        raw = state("buffer_tank_delta", "number", "sensor")
+        try:
+            k = float(raw)
+            if 0.0 <= k <= BUFFER_DELTA_MAX_K:              # False for nan
+                self._buffer_k = float(round(k))            # whole degrees, as the target
+        except (TypeError, ValueError):
+            pass
+        self.buffer_seen = "ok" if self._buffer_k is not None else "missing" if raw is None else "wait"
+        return self._buffer_k or 0.0
 
     def writes_info(self) -> dict:
         return {**self.writes.info(_time.time()), "installer_settings": self.installer_problem or "ok"}

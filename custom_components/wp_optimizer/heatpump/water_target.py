@@ -56,6 +56,7 @@ from .frequency_control import HZ_BAND, FreqEstimator, Model, hold_target
 from ..models.rounding import rnd
 
 
+DIRECT_MIN_C = 20.0                    # °C: the lowest direct water target the heat pump takes (SET5: 20 °C to its maximum)
 _T = CFG["target"]
 UP_BAND_MAX = _T["up_band_max"]        # Hz: the band to aim at a check (HZ_BAND, heatpump/frequency_control.py) going up at most this
 MIN_AIM_HZ = _T["min_aim_hz"]          # minimum load aims this far above the Model's minimum frequency
