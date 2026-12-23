@@ -92,6 +92,55 @@ assert "power limit" in ts.last.reason
 ts = TC.TankSteer()
 assert d(ts, t0, True, target=40.0, limit_w=1000, run_kw=1.2) == (FLOOR, None) and "waits" in ts.last.reason
 assert d(ts, t0 + 300, True, target=40.0, limit_w=1500, run_kw=1.2) == (NORMAL, None)            # the limit allows it
+# the calm start (#96): the target raised above the tank by the reheat delta and a margin, no Force DHW; down to the run's
+# own target once the run is on
+ts = TC.TankSteer()
+c8 = dict(tank=43.0, delta=-8.0)
+assert d(ts, t0, False, target=40.0, **c8) == (FLOOR, None)
+assert d(ts, t0 + 60, True, target=40.0, **c8) == (53.0, None) and "calm" in ts.last.reason            # 43 + 8 + 2
+assert d(ts, t0 + 90, True, target=53.0, **c8) == (53.0, None)
+assert d(ts, t0 + 150, True, target=53.0, valve_tank=True, **c8) == (53.0, None)                       # on the tank ...
+assert d(ts, t0 + 150 + TC.CALM_LOWER_S, True, target=53.0, valve_tank=True, **c8) == (NORMAL, None)   # ... down
+assert d(ts, t0 + 600, True, target=48.0, valve_tank=True, **{**c8, "tank": 47.5}) == (NORMAL, None) and ts.last.state == "run"
+assert d(ts, t0 + 700, False, target=48.0, valve_tank=True, **c8) == (NORMAL, None)                    # held: Minimum run time
+assert d(ts, t0 + 1500, True, target=48.0, **c8) == (FLOOR, None) and ts.calm_fails == ts.fails_today == 0
+assert not ts.force_ours
+# the plan drops the run before it is on the tank: the floor at once
+ts = TC.TankSteer()
+d(ts, t0, True, target=40.0, **c8)
+assert d(ts, t0 + 200, False, target=53.0, **c8) == (FLOOR, None)
+# hard stop while the target is raised: the floor at once; no plan: the Normal tank target
+ts = TC.TankSteer()
+d(ts, t0, True, target=40.0, room=20.5, hard_min=20.0, **c8)
+assert d(ts, t0 + 60, True, target=53.0, room=19.9, hard_min=20.0, **c8) == (FLOOR, None) and ts.calm is None
+ts = TC.TankSteer()
+d(ts, t0, True, target=40.0, **c8)
+assert d(ts, t0 + 60, None, target=53.0, **c8) == (NORMAL, None) and ts.calm is None
+ts = TC.TankSteer()
+d(ts, t0, True, target=40.0, **c8)
+assert d(ts, t0 + 60, True, enabled=False, target=53.0, **c8) == (NORMAL, None) and ts.calm is None     # switched off
+# it does not start by itself: Force DHW after CALM_WAIT_S, that run's Minimum run time from then; after two in a row at once
+ts = TC.TankSteer()
+now = t0
+for k in range(TC.CALM_FAIL_LIMIT):
+    d(ts, now, False, target=40.0, **c8)
+    assert d(ts, now + 60, True, target=40.0, **c8) == (53.0, None)
+    assert d(ts, now + 60 + TC.CALM_WAIT_S, True, target=53.0, **c8) == (NORMAL, True) and ts.calm_fails == k + 1
+    assert d(ts, now + 120 + TC.CALM_WAIT_S, True, target=48.0, valve_tank=True, force_on=False, **c8) == (NORMAL, None)
+    assert d(ts, now + 60 + MIN_RUN + 60, False, target=48.0, valve_tank=True, **c8) == (NORMAL, None)
+    assert d(ts, now + 60 + TC.CALM_WAIT_S + MIN_RUN, False, target=48.0, valve_tank=True, **c8) == (FLOOR, None)
+    now += 7200
+d(ts, now, False, target=40.0, **c8)
+assert d(ts, now + 60, True, target=48.0, **c8) == (NORMAL, True) and ts.fails_today == 0
+# a tank too warm to start below 55 °C, or one not known: Force DHW as before; without TOP22 its initial 8 K; a small delta
+for kw, want in ((dict(tank=46.0, delta=-8.0), 55.0), (dict(tank=47.0, delta=-8.0), None), (dict(tank=None), None),
+                 (dict(tank=44.0), 54.0), (dict(tank=50.0, delta=-2.0), 54.0), (dict(tank=41.0, delta=-3.0), 48.0)):
+    ts = TC.TankSteer()
+    assert d(ts, t0, True, target=48.0, **kw) == ((want, None) if want else (NORMAL, True)), kw
+# the heat pump heats the tank already: only the run's target
+ts = TC.TankSteer()
+assert d(ts, t0, True, target=40.0, valve_tank=True, **c8) == (NORMAL, None) and ts.calm is None
+assert d(ts, t0 + 60, True, target=48.0, valve_tank=True, **c8) == (NORMAL, None) and ts.last.state == "run"
 # runs that do not start: counted, the run ends with the floor; fail_limit of them block the day
 ts = TC.TankSteer()
 now = t0
@@ -190,7 +239,8 @@ def setup(tank=True, mode_state="Heat+DHW", switch=True):
         S.src = src
     st = hass.states
     if tank:
-        st.set("sensor.tank", 44.0); st.set("number.tank_target", 48.0); st.set("switch.force_dhw", "off")
+        st.set("sensor.tank", 47.5)                    # too warm for a calm start: Force DHW
+        st.set("number.tank_target", 48.0); st.set("switch.force_dhw", "off")
         st.set("select.operating_mode", mode_state); st.set("binary_sensor.dhw_installed", "on")
         c.local_fit.tank = tank_model()
     c.settings.update(mode="on", plan_hot_water=switch, control_target=False)
@@ -242,6 +292,21 @@ async def main():
     info = c.local_fit.tank_info()["steer"]
     assert info["switch"] and info["available"] and info["on"] and info["fails_today"] == 0 and not info["night_block"] and info["outside_run"] is None, info
     print("a planned run on the stand-in: floor, target, Force DHW once, reset once, floor ok")
+
+    # a calm start (#96): the raised target, the run's own once it is on the tank, the floor; Force DHW never sent
+    hass, c = setup()
+    val = lambda: [x[2]["value"] for x in tank_calls(hass) if x[0] == "number"]
+    await tick(hass, c, now, {**STEP, "tank": False}, **{"sensor.tank": 43.0})
+    await tick(hass, c, now + 60, STEP, **{"number.tank_target": 40.0})
+    assert val() == [40.0, 53.0], tank_calls(hass)
+    await tick(hass, c, now + 90, STEP, **{"number.tank_target": 53.0})
+    await tick(hass, c, now + 150, STEP, **{"sensor.valve": "Tank"})
+    await tick(hass, c, now + 300, STEP)
+    assert val() == [40.0, 53.0, 48.0], tank_calls(hass)
+    await tick(hass, c, now + 330, STEP, **{"number.tank_target": 48.0})
+    await tick(hass, c, now + 2400, {**STEP, "tank": False}, **{"sensor.tank": 47.0})
+    assert val() == [40.0, 53.0, 48.0, 40.0] and all(x[0] == "number" for x in tank_calls(hass)), tank_calls(hass)
+    print("a calm start on the stand-in: raised, lowered, floor, no Force DHW ok")
 
     # hard stop: the room below its hard minimum during a run: the floor at once
     hass, c = setup()

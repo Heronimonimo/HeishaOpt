@@ -21,7 +21,7 @@ from ..const import (SRC_ALT, SRC_DEFROST, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INL
                     SRC_ROOM, SRC_TANK_DELTA, SRC_TANK_RUN_MODE, SRC_TANK_TARGET, SRC_TANK_TEMP, SRC_TARGET_SET, SRC_VALVE,
                     SRC_FORCE_DHW, SRC_LIQUID, SRC_OPERATING_MODE)
 from .controller import ControlSettings, Controller, Now, Want, zone1_mode, zone1_sensor
-from .tank_control import START_WAIT_S as TANK_START_WAIT_S, TankNow, mode_has_dhw
+from .tank_control import CALM_WAIT_S as TANK_CALM_WAIT_S, START_WAIT_S as TANK_START_WAIT_S, TankNow, mode_has_dhw
 from ..models.defrost import OFFSET_MIN_H, heat_power_kw
 from .frequency_control import EARLY_MAX_S, MOVE_KINDS, early_lead_s, hz_for
 from .heater_control import BOOST_K as HEATER_BOOST_K, DEFAULT_KW as HEATER_DEFAULT_KW, OUTDOOR_FREE_C, OUTDOOR_FREE_TOL_K
@@ -748,10 +748,14 @@ class LiveControl(Part):
         n = TankNow(now=now, planned=planned, valve_tank=self.dhw_now, target=self.tank_target,
                     force_on=self._force_state(), room=_float(hass, src.get(SRC_ROOM)), hard_min=hard,
                     limit_w=self.coord.planner.power_limit_w(), run_kw=run_kw, day=lt.date().isoformat(), hour=lt.hour,
-                    defrost=self._defrost_state() is not False, run_end=(step or {}).get("tank_end"))
-        fails = ts.fails_today
+                    defrost=self._defrost_state() is not False, run_end=(step or {}).get("tank_end"),
+                    tank=self.tank_temp, delta=self.tank_delta)
+        fails, calm = ts.fails_today, ts.calm_fails
         w = ts.decide(n, enabled=enabled, floor=float(s["tank_floor"]), normal=float(s["tank_target_normal"]),
                       min_run_s=float(s["tank_min_run"]) * 60.0, top=s.get("tank_target_max"))
+        if ts.calm_fails > calm:
+            _LOGGER.info("Plan hot water: the heat pump did not start the planned Tank run by itself within %.0f min of the "
+                         "raised Tank target: Force DHW", TANK_CALM_WAIT_S / 60)
         if ts.fails_today > fails:
             # the next plan leaves the runs out while blocked (planner.tank_input)
             _LOGGER.warning("Plan hot water: a planned Tank run did not start (Force DHW sent, the three-way valve not on the "

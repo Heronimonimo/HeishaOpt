@@ -122,10 +122,16 @@ What it writes (only on a change, in whole degrees):
 
 - **Between planned runs** the Tank target (SET11) is the *Tank floor* (40 °C by default), so the heat pump's own
   reheat only starts when the tank falls the reheat delta (TOP22) below the floor.
-- **At a planned run** the Tank target is set to the run's planned end: the *Normal tank target* (48 °C), or higher up
-  to the *Maximum tank target* (53 °C) where the plan stores heat for dearer hours (*Tank preloading*), then *Force DHW* (SET10) is sent
-  once when the heat pump shows the new target (at the latest a minute later). If the unit keeps *Force DHW* set after
-  the run started or ended, HeishaOpt resets it once.
+- **A planned run starts calmly:** the Tank target goes up for a moment, to a little more than the tank plus the reheat
+  delta (TOP22) and at most 55 °C. The heat pump then starts the run by itself, at its normal compressor speed. Two
+  minutes after the three-way valve moved to the tank, the target goes down to the run's planned end: the *Normal tank
+  target* (48 °C), or higher up to the *Maximum tank target* (53 °C) where the plan stores heat for dearer hours (*Tank
+  preloading*).
+- **Only when that does not work, *Force DHW*** (SET10), with which some heat pumps run at full speed: when the tank is
+  too warm to start by itself (with a reheat delta of 8 K: above about 46 °C), or when the run has not started within
+  10 minutes. After two such runs in a row HeishaOpt uses *Force DHW* at once for the rest of the day. It is sent once,
+  when the heat pump shows the run's target (at the latest a minute later). If the unit keeps *Force DHW* set after the
+  run started or ended, HeishaOpt resets it once.
 - **The run ends** when the heat pump reaches that target, or earlier with the *Tank floor*: when the plan pauses it after
   the *Minimum run time*, at once when the room falls below its hard minimum, and at once when *Power limit now* falls
   below the run's electricity.
@@ -150,8 +156,8 @@ your duty). On an **L all-in-one**, its *Smart DHW* setting (customer menu; Heis
 heating from 20:00 to 05:00: turn it off, or planned runs at night will not start.
 
 !!! warning "First tests: please report"
-    Two things are not confirmed on a unit yet: whether *Force DHW* resets itself when the run ends (HeishaOpt resets
-    it once if not), and whether writing the *Tank floor* ends a running Tank run at once. If you try Plan hot water,
+    Three things are not confirmed on a unit with HeishaOpt yet: whether the calm start works on every Model, whether
+    *Force DHW* resets itself when the run ends (HeishaOpt resets it once if not), and whether writing the *Tank floor* ends a running Tank run at once. If you try Plan hot water,
     please report what your heat pump did (the *Heat pump* tab lists every command sent), with your Model, in an issue
     on GitHub.
 
