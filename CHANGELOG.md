@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2026.12.0b42] - 2026-12-23
+
+Fixes only. The main one is for heat pumps with a buffer tank. It also touches how every water target is sent, so please check that steering still works as usual. This is meant to be the last beta before the stable release. If you see anything odd, please report it.
+
 ### Fixed
 
 - **Water too hot with a buffer tank:** a heat pump set up with a buffer tank adds its *buffer tank delta* to the water target it is given, and to its heating curve (found with the readings of eriktheuns-debug, #89). HeishaOpt did not take that into account, so a heat pump it steers was asked for water that much too hot. It now takes the delta off the water target, the heating curve and the fallback curve in HeishaMon's rules. If the delta can't be read, a repair message explains which entity to enable: the HeishaMon integration has it disabled by default. After this update HeishaOpt can ask you to install the HeishaMon rules again if you have a buffer tank with a delta. Without a buffer tank nothing changes.
