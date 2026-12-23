@@ -164,7 +164,8 @@ between runs (DHW only)* (Settings → Advanced → *Hot-water tank*, off by def
   when HeishaOpt unloads; and after 15 minutes without a plan.
 - **It needs HeishaOpt's rules on HeishaMon**, with the step that puts the mode back when Home Assistant stops (after 3
   hours without a new water target, and only below 15 °C outdoors). Switch the setting on first, then install the rules
-  (Settings → Advanced → *HeishaMon*); until they are there a repair issue says so and nothing changes. When HeishaMon
+  (Settings → Advanced → *HeishaMon*); until they are there a repair issue says so and nothing changes. HeishaOpt has rules for the H, J and L monoblocs
+  and most T-CAP J and H monoblocs, not yet for the split J, the K and M, and the T-CAP splits (no defrost values known). When HeishaMon
   itself fails, nobody puts the mode back: the tank stays warm, but the house is not heated.
 - The hot-water card on *Now & plan* says what it does now, or why it can't.
 
