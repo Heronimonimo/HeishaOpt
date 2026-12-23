@@ -1,14 +1,17 @@
 """On/off settings of daily use (steering, hybrid available); the others are in the setup / Configure (step 8)."""
 from __future__ import annotations
 
+import time as _time
+
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.const import EntityCategory
+from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.restore_state import RestoreEntity
 
 from .plan import tariff
 from .const import ENTITY_KEYS, SWITCHES
-from .ha.entity import WpoEntity
+from .ha.entity import ATTR_WRITE_S, WpoEntity
 
 
 async def async_setup_entry(hass, entry, async_add_entities) -> None:
@@ -28,6 +31,8 @@ class Chosen:
 
 class WpoSwitch(WpoEntity, SwitchEntity, RestoreEntity):
     _attr_entity_category = EntityCategory.CONFIG
+    _shown: bool | None = None         # available as last written by _refresh, and when
+    _written: float = 0.0
 
     def __init__(self, coordinator, key, name, default, icon) -> None:
         super().__init__(coordinator, "switch", key, name)
@@ -44,6 +49,18 @@ class WpoSwitch(WpoEntity, SwitchEntity, RestoreEntity):
         v = kept if isinstance(kept, bool) else (last.state == "on") if last and last.state in ("on", "off") else self._default
         self.coordinator.set_setting(self.key, v, replan=False)
         self.coordinator.register_entity(self.key, self)
+        if self.key == "plan_hot_water":
+            self.async_on_remove(self.coordinator.add_listener(self._refresh))
+
+    @callback
+    def _refresh(self) -> None:
+        """Plan hot water with every reading: whether there is a tank is known only once HeishaMon's values are in. Written
+        once at the start, the switch stayed unavailable until someone touched it (#109), and a restart then lost the
+        choice. At once when it becomes (un)available, else its attributes at most every ATTR_WRITE_S."""
+        now, ok = _time.monotonic(), self.available
+        if ok != self._shown or now - self._written >= ATTR_WRITE_S:
+            self._shown, self._written = ok, now
+            self.async_write_ha_state()
 
     @property
     def extra_restore_state_data(self) -> Chosen:

@@ -8,7 +8,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Fixed
 
-- **Plan hot water switched off after an update** (reported by Coehinator on Tweakers): if HeishaMon's values were already gone when Home Assistant stopped, the switch was *unavailable* at that moment, and came back as off. HeishaOpt now remembers the choice itself. This works from the first restart after this update, so check the switch once after installing it.
+- **Plan hot water unavailable after a start, and switched off after an update** (reported by wouxy in #109 and by Coehinator on Tweakers): the switch showed its state once at the start, often before HeishaMon had said that there is a tank, and then stayed *unavailable* until someone touched it. A restart in that state brought it back as off. It now follows HeishaMon, and HeishaOpt remembers the choice itself. The choice is remembered from the first restart after this update, so check the switch once after installing it.
 - **No plan at all in a house with small radiators:** when the radiators can barely give off the heat pump's lowest output, the water can reach *Max flow temperature* before the minimum run time is over. The plan could then neither go on nor stop, and failed with *no feasible action*. It now stops the run there, as the heat pump itself does.
 
 ### Changed
