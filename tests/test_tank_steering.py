@@ -32,7 +32,10 @@ _mod("homeassistant.exceptions", HomeAssistantError=HomeAssistantError)
 _mod("homeassistant.helpers.device_registry", DeviceInfo=dict)
 if not hasattr(sys.modules.get("homeassistant.helpers.entity"), "Entity"):
     _mod("homeassistant.helpers.entity", Entity=type("Entity", (), {}))
-_mod("homeassistant.helpers.restore_state", RestoreEntity=type("RestoreEntity", (), {}))
+async def _added(self): return None
+
+
+_mod("homeassistant.helpers.restore_state", RestoreEntity=type("RestoreEntity", (), {"async_added_to_hass": _added}))
 _mod("homeassistant.components.switch", SwitchEntity=type("SwitchEntity", (), {}))
 if not hasattr(sys.modules.get("homeassistant.const"), "EntityCategory"):
     _mod("homeassistant.const", EntityCategory=types.SimpleNamespace(CONFIG="config", DIAGNOSTIC="diagnostic"))
@@ -282,6 +285,26 @@ async def main():
     else:
         raise AssertionError("not refused")
     assert not c.settings["plan_hot_water"]
+    # the choice after a restart: kept by itself, also when the switch was unavailable when Home Assistant stopped
+    async def restart(state, extra):
+        w = SW.WpoSwitch(c, "plan_hot_water", "Plan hot water", False, "mdi:x")
+        async def last():
+            return None if state is None else types.SimpleNamespace(state=state)
+        async def more():
+            return extra
+        w.async_get_last_state, w.async_get_last_extra_data = last, more
+        c.settings["plan_hot_water"] = None
+        await w.async_added_to_hass()
+        return c.settings["plan_hot_water"]
+    c.settings["plan_hot_water"] = True
+    kept_on = s.extra_restore_state_data
+    c.settings["plan_hot_water"] = False
+    kept_off = s.extra_restore_state_data
+    assert kept_on.as_dict() == {"on": True} and kept_off.as_dict() == {"on": False}
+    assert await restart("unavailable", kept_on) is True and await restart("unavailable", kept_off) is False
+    assert await restart("on", None) is True and await restart("off", None) is False      # saved by an older version
+    assert await restart("unavailable", None) is False and await restart(None, None) is False
+    c.settings["plan_hot_water"] = False
     # the reason in the log, once: a warning while Plan hot water is on
     import logging
     seen = []
