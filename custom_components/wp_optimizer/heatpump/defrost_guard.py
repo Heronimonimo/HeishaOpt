@@ -91,7 +91,7 @@ class DefrostGuard(Part):
         curve, known = self.coord.heat_curve.rules_curve()         # the fallback follows this curve, from the rules
         self._guard_rules = HR.generate(v, int(duty) if isinstance(duty, (int, float)) and duty > 0 else None,
                                         None if tank is None else float(tank), curve,
-                                        float(self.settings["flow_max"]), known)
+                                        float(self.settings["flow_max"]) - self.coord.heishamon.buffer_delta(), known)
         return self._guard_rules, None
 
     def _heishamon_config_urls(self) -> list[str]:

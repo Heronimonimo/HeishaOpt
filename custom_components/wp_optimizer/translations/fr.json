@@ -289,6 +289,10 @@
     "not_direct_mode": {
       "title": "HeishaOpt ne pilote pas : la zone 1 n'est pas en mode direct",
       "description": "Le mode est réglé sur **on**, mais la zone 1 de la pompe à chaleur suit sa propre courbe de chauffe (selon la température extérieure). Dans ce mode, la température d'eau envoyée par HeishaOpt est interprétée comme un décalage de la courbe, HeishaOpt ne l'envoie donc pas : la pompe à chaleur continue de suivre sa courbe.\n\nRéglez la zone 1 en mode **direct** dans les paramètres de la pompe à chaleur (sa télécommande ; votre installateur peut vous aider). HeishaOpt commence à piloter de lui-même en moins d'une minute, et ce message disparaît. Si HeishaOpt s'arrête plus tard, les règles de HeishaOpt pour HeishaMon suivent la courbe de chauffe en mode direct : il n'y a donc rien à remettre en arrière."
+    },
+    "buffer_delta_unknown": {
+      "title": "HeishaOpt : delta du ballon tampon inconnu",
+      "description": "Votre pompe à chaleur est configurée avec un ballon tampon. Elle ajoute alors le *delta du ballon tampon* à chaque consigne d'eau, et HeishaOpt ne peut pas lire ce delta. S'il n'est pas de 0, la pompe à chaleur chauffe trop l'eau.\n\nPour corriger cela, ouvrez votre pompe à chaleur dans l'intégration HeishaMon (Paramètres → Appareils et services) et activez l'entité **Aquarea Buffer tank delta** (TOP113) : elle est désactivée par défaut dans Home Assistant. HeishaOpt tient ensuite compte du delta de lui-même. Si la valeur reste inconnue, activez dans HeishaMon le groupe de topics pour tampon, solaire et piscine.\n\nPas de ballon tampon ? Désactivez alors **Aquarea Buffer tank** (TOP99)."
     }
   },
   "selector": {

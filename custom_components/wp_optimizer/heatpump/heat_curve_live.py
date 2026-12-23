@@ -38,14 +38,15 @@ class HeatCurveLive(Part):
         hd = _float(self.hass, hd_eid) if hd_eid else None
         coldest = self.coord.wx_hist.coldest() if getattr(self.coord, "wx_hist", None) else None
         room = float(self.settings.get("target_temp") or 21.0)
-        wo = self.coord.water_off()                    # the model's water is true; the heat pump holds its curve by its raw reading
+        buf = self.coord.heishamon.buffer_delta()      # the heat pump adds it to its curve's water
+        wo = self.coord.water_off() - buf              # the model's water is true; the heat pump holds its curve by its raw reading
         self.curve = HCV.compute(coldest, p.heat_loss, p.internal_heat_gain, room, p.emitter_u, p.emitter_n,
                                  self._curve_lpm or HCV.DEFAULT_LPM, hd, wo)
         self.info = {"curve": None if self.curve is None else self.curve.as_dict(), "coldest_outdoor": coldest,
                            "weather_history_days": rnd(self.coord.wx_hist.span_days(), "duration") if getattr(self.coord, "wx_hist", None) else 0,
                            "heat_delta": hd if hd is not None else f"{HCV.DEFAULT_HEAT_DELTA:g} (default)",
                            "flow_lpm": rnd(self._curve_lpm or HCV.DEFAULT_LPM, "flow_lpm"), "room": room,
-                           "water_offset_k": rnd(wo, "temperature")}
+                           "water_offset_k": rnd(wo + buf, "temperature"), "buffer_delta_k": buf}
         return self.curve
 
     def rules_curve(self) -> tuple[list | None, bool]:
@@ -63,7 +64,8 @@ class HeatCurveLive(Part):
         hd_eid = self.coord.heishamon.entity("heat_delta")
         return HCV.rules_points(p.heat_loss, p.internal_heat_gain, float(self.settings.get("target_temp") or 21.0),
                                 p.emitter_u, p.emitter_n, lpm or HCV.DEFAULT_LPM,
-                                _float(self.hass, hd_eid) if hd_eid else None, self.coord.water_off()), bool(lpm)
+                                _float(self.hass, hd_eid) if hd_eid else None,
+                                self.coord.water_off() - self.coord.heishamon.buffer_delta()), bool(lpm)
 
     async def async_update(self) -> dict:
         """After a House model fit: compute the curve and, in mode on, write the points that moved ≥ MIN_MOVE_K."""

@@ -289,6 +289,10 @@
     "not_direct_mode": {
       "title": "HeishaOpt does not steer: zone 1 is not in direct mode",
       "description": "Mode is set to **on**, but the heat pump's zone 1 follows its own heating curve (weather compensation). In that mode the water temperature HeishaOpt sends is read as a shift of the curve, so HeishaOpt does not send it: the heat pump keeps following its curve.\n\nSet zone 1 to **direct** mode in the heat pump's own settings (its remote control; your installer can help). HeishaOpt starts steering by itself within a minute, and this notice goes away. If HeishaOpt stops later, HeishaOpt's rules for HeishaMon follow the heating curve in direct mode, so nothing needs switching back."
+    },
+    "buffer_delta_unknown": {
+      "title": "HeishaOpt: buffer tank delta not known",
+      "description": "Your heat pump is set up with a buffer tank. It then adds its *buffer tank delta* to every water target, and HeishaOpt cannot read that delta. If it is not 0, the heat pump makes the water too hot.\n\nTo fix this, open your heat pump in the HeishaMon integration (Settings → Devices & services), and enable the entity **Aquarea Buffer tank delta** (TOP113): Home Assistant has it disabled by default. HeishaOpt then takes the delta into account by itself. If it stays unknown, switch on HeishaMon's topic group for buffer, solar and pool.\n\nNo buffer tank? Then switch off **Aquarea Buffer tank** (TOP99)."
     }
   },
   "selector": {

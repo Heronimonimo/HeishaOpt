@@ -289,6 +289,10 @@
     "not_direct_mode": {
       "title": "HeishaOpt steuert nicht: Zone 1 ist nicht im Direktmodus",
       "description": "Der Modus steht auf **on**, aber Zone 1 der Wärmepumpe folgt ihrer eigenen Heizkurve (witterungsgeführt). In diesem Modus gilt die Wassertemperatur, die HeishaOpt sendet, als Verschiebung der Kurve. HeishaOpt sendet sie deshalb nicht: Die Wärmepumpe folgt weiter ihrer Kurve.\n\nStelle Zone 1 in den Einstellungen der Wärmepumpe selbst auf den **Direktmodus** (an der Fernbedienung; dein Installateur kann helfen). HeishaOpt beginnt dann innerhalb einer Minute von selbst zu steuern, und dieser Hinweis verschwindet. Wenn HeishaOpt später ausfällt, folgen HeishaOpts Regeln für HeishaMon der Heizkurve im Direktmodus; du musst also nichts zurückstellen."
+    },
+    "buffer_delta_unknown": {
+      "title": "HeishaOpt: Delta des Pufferspeichers nicht bekannt",
+      "description": "Deine Wärmepumpe ist mit einem Pufferspeicher eingerichtet. Sie addiert dann das *Delta des Pufferspeichers* zu jeder Wasser-Solltemperatur, und HeishaOpt kann dieses Delta nicht lesen. Ist es nicht 0, macht die Wärmepumpe das Wasser zu warm.\n\nÖffne zur Behebung deine Wärmepumpe in der HeishaMon-Integration (Einstellungen → Geräte & Dienste) und aktiviere die Entität **Aquarea Buffer tank delta** (TOP113): Sie ist in Home Assistant standardmäßig deaktiviert. HeishaOpt berücksichtigt das Delta danach von selbst. Bleibt der Wert unbekannt, schalte in HeishaMon die Topic-Gruppe für Puffer, Solar und Pool ein.\n\nKein Pufferspeicher? Dann schalte **Aquarea Buffer tank** (TOP99) aus."
     }
   },
   "selector": {

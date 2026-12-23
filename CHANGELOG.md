@@ -8,6 +8,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Fixed
 
+- **Water too hot with a buffer tank:** a heat pump set up with a buffer tank adds its *buffer tank delta* to the water target it is given, and to its heating curve (found with the readings of eriktheuns-debug, #89). HeishaOpt did not take that into account, so a heat pump it steers was asked for water that much too hot. It now takes the delta off the water target, the heating curve and the fallback curve in HeishaMon's rules. If the delta can't be read, a repair message explains which entity to enable: the HeishaMon integration has it disabled by default. After this update HeishaOpt can ask you to install the HeishaMon rules again if you have a buffer tank with a delta. Without a buffer tank nothing changes.
 - **False alarm "HeishaMon Installer settings topics missing"** (reported by rvdgaag and Dylantje2 on Tweakers): one command that was not confirmed in 24 hours was enough for this repair message, even with those settings on. It no longer appears while HeishaMon publishes the alternative outdoor sensor (TOP108). Without that entity, only commands that need these settings count.
 
 ### Changed

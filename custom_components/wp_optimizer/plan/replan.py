@@ -23,7 +23,7 @@ from . import tank_plan
 from ..models.tank_model import run_mode_key
 from ..models.house_model import mass_step, qmin_at, smooth_irr, unit_air
 from .optimizer import qmax_step, Settings, _heat, optimise, saving_per_k_day
-from ..heatpump.water_target import TargetSettings, as_sent, planned_target
+from ..heatpump.water_target import DIRECT_MIN_C, TargetSettings, as_sent, planned_target
 from ..ha.states import _float, _running
 from ..models.rounding import rnd
 from ..part import Part
@@ -312,8 +312,10 @@ class Planner(Part):
 
     def target_settings(self) -> TargetSettings:
         s = self.settings
+        # the heat pump takes 20 °C or more and adds its buffer delta: with one, the lowest target it can follow is higher
+        t_low = max(float(s["target_low"]), DIRECT_MIN_C + self.coord.heishamon.buffer_delta())
         return TargetSettings(start_boost=s["start_boost"], soft_below=s["soft_below"], step_down=s["step_down"],
-                              minload_margin=s["minload_margin"], t_low=s["target_low"],
+                              minload_margin=s["minload_margin"], t_low=t_low,
                               t_high=s["flow_max"],
                               # frequency control (the select Control by was removed in 0.28); the water-temperature
                               # rules remain only for an install without a compressor-frequency source

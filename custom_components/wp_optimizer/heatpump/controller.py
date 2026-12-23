@@ -180,6 +180,11 @@ class Controller:
         self.paused.clear()
         return items
 
+    def forget(self, item: str) -> None:
+        """Our earlier commands of an item no longer count as the reference (its scale changed: the buffer delta)."""
+        self.sent.pop(item, None)
+        self.recent.pop(item, None)
+
     def _own_recent(self, now: float, item: str, value, cs: ControlSettings) -> bool:
         """A value we sent ourselves within the last own_recent_s (not the last one: that is no change)."""
         return any(v == value and now - t <= cs.own_recent_s for t, v in self.recent.get(item, ()))

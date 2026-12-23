@@ -29,7 +29,7 @@ HEATER_ON_KW = 0.5   # kW: a heater meter (or the total, compressor still) below
 from ..history.measured_history import source_kind
 from ..models.house_model import NoUnit, drop_step, heat_at, local_air, unit_air, water_reading, water_step, water_track
 from ..models.power_units import EnergyRate
-from .water_target import Decision, Live, TargetSettings, as_sent, decide
+from .water_target import DIRECT_MIN_C, Decision, Live, TargetSettings, as_sent, decide
 from ..ha.states import RUNNING_HZ, _float, _is_unknown, _running
 from ..models.fit import BOILER_ACTIVE_MIN
 from .pump_live import WATER_PUMP_MIN
@@ -222,7 +222,7 @@ class LiveControl(Part):
         steady_run = since is not None and (since >= CLOCK_SETTLE_MIN or (self._start_ts or 0) - self.coord._started < STARTED_RUNNING_S)
         hz1, hz30, hz_rate = self.coord.steer.estimate(
             now, freq, running, steady_run and not unsafe and not self.dhw_now,
-            lc.timestamp() if lc is not None else now, _float(hass, src.get(SRC_TARGET_SET)),
+            lc.timestamp() if lc is not None else now, self._target_followed(),
             _float(hass, src.get(SRC_OUTLET)), by_freq, mf_now, cap_now)
         step = self.coord.planner.current_step()
         self._learn_power(now, step, freq, hz1, hz_rate, running, unsafe, since)
@@ -240,7 +240,7 @@ class LiveControl(Part):
         o_lo, o_hi, o_rate = self.coord.steer.outlet_window(now, o_now)
         live = Live(outlet=o_now, running=running, freq=hz1, min_freq=self.coord.planner._min_freq(),
                     defrost=unsafe,                                    # unknown → leave the target alone
-                    current=_float(hass, src.get(SRC_TARGET_SET)), deep_ok=self.coord.steer.pulse.ok(now, ts),
+                    current=self._target_followed(), deep_ok=self.coord.steer.pulse.ok(now, ts),
                     hz_want=hz_want, hz_cap=hz_cap, freq_rate=hz_rate, prev_kind=self.coord.steer.kind, move_level=self.coord.steer.level,
                     model=self.coord.steer.fmodel, est=self.coord.steer.fest, sent=self.coord.steer.target_now, kind_age=now - self.coord.steer.kind_t,
                     clock=self.coord.steer.clock, now=now, outlet_lo=o_lo, outlet_hi=o_hi,
@@ -557,6 +557,11 @@ class LiveControl(Part):
         except Exception as err:  # noqa: BLE001 - a notice only: never break the control tick
             _LOGGER.debug("zone 1 issue %s: %s", key, err)
 
+    def _target_followed(self) -> float | None:
+        """The water target the heat pump follows: the one it was given + its buffer tank delta."""
+        v = _float(self.hass, self.coord.sources.get(SRC_TARGET_SET))
+        return None if v is None else v + self.coord.heishamon.buffer_delta()
+
     @callback
     def _control(self, now: float, step: dict | None) -> None:
         """Steer the heat pump (mode on) or record what would be sent (mode shadow)."""
@@ -572,15 +577,22 @@ class LiveControl(Part):
             self.coord.write_log.add(now, "steering", "on: steering the heat pump" if live else
                                      f"shadow: {self.coord.frequency_report.steering_support().get('state') or 'not steering'}")
         src, hass, s = self.coord.sources, self.hass, self.settings
+        buf = self.coord.heishamon.buffer_delta()    # the heat pump adds it to the target it is given
+        if buf != self._buffer_used:                 # its values all move by the change: not someone else's change
+            self._buffer_used = buf
+            self.controller.forget("target")
         items = tuple(k for k, key, sw in (("target", SRC_TARGET_SET, "control_target"), ("alt", SRC_ALT, "control_alt"))
                       if src.get(key) and s[sw])
         # zone 1 must be in direct mode: in curve mode the water target is a shift, so it is not sent (and said so)
         # and take a water temperature: on a room thermostat the target would be the wanted room temperature
         self.zone1 = self._zone1_room(now) or self._zone1_mode()
+        if self.coord.heishamon.buffer_seen == "wait" and now - self.coord._started < Z1_WAIT_S:
+            items = tuple(i for i in items if i != "target")      # the buffer delta is not read yet after a start
         if self.zone1 in ("curve", "room", "wait"):
             items = tuple(i for i in items if i != "target")
         self._zone1_issue("not_direct_mode", live and self.zone1 == "curve")
         self._zone1_issue("zone1_room_thermostat", live and self.zone1 == "room")
+        self._zone1_issue("buffer_delta_unknown", live and "target" in items and self.coord.heishamon.buffer_seen != "ok")
         if src.get(SRC_PUMP_DUTY) and self.coord.pump.pump_want is not None:
             items += ("pump",)                       # steering, or back to the user's duty after it
         if src.get(SRC_HP_SWITCH) and self.coord.pump.hp_want is not None:
@@ -593,7 +605,7 @@ class LiveControl(Part):
             items += ("tank", "force")
         hst = hass.states.get(src.get(SRC_HP_SWITCH) or "")
         pw = self.coord.pump.pump_want or (None, False, None)
-        cur = Now(target=_float(hass, src.get(SRC_TARGET_SET)),
+        cur = Now(target=self._target_followed(),
                   alt=None if self.coord.alt.state is None else self.coord.alt.state == "on",
                   defrosting=self._defrost_state() is not False,        # unknown: never force one
                   pump=self.coord.pump.duty_seen(now),          # a stale HeishaMon duty is not someone else's change
@@ -606,7 +618,7 @@ class LiveControl(Part):
                     hp_on=self.coord.pump.hp_want, heater_free=self.coord.heater.want if s.get("control_heater") else None,
                     heater_outdoor=self.heater_outdoor_want, tank_target=tw.target if tw else None,
                     force_dhw=tw.force if tw else None)
-        cs = ControlSettings(t_low=s["target_low"], flow_max=s["flow_max"], fallback_target=s["fallback_target"], items=items,
+        cs = ControlSettings(t_low=self.coord.planner.target_settings().t_low, flow_max=s["flow_max"], fallback_target=s["fallback_target"], items=items,
                              override_pause_s=60.0 * float(s.get("override_pause_min") or 60),
                              user_pump=getattr(self.coord.pump, "pump_base", None))
         cmds = self.controller.decide(now, want, cur, cs, dry=not live)
@@ -617,7 +629,7 @@ class LiveControl(Part):
             return
         for item, value in cmds:
             if item == "target":
-                call = ("number", "set_value", {"entity_id": src[SRC_TARGET_SET], "value": value})
+                call = ("number", "set_value", {"entity_id": src[SRC_TARGET_SET], "value": max(DIRECT_MIN_C, value - buf)})
             elif item == "alt":
                 call = ("switch", "turn_on" if value else "turn_off", {"entity_id": src[SRC_ALT]})
             elif item == "pump":

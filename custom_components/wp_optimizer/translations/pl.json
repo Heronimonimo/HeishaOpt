@@ -289,6 +289,10 @@
     "not_direct_mode": {
       "title": "HeishaOpt nie steruje: strefa 1 nie jest w trybie bezpośrednim",
       "description": "Tryb jest ustawiony na **on**, ale strefa 1 pompy ciepła pracuje według własnej krzywej grzewczej (regulacja pogodowa). W tym trybie temperatura wody wysyłana przez HeishaOpt jest odczytywana jako przesunięcie krzywej, więc HeishaOpt jej nie wysyła: pompa ciepła nadal pracuje według swojej krzywej.\n\nUstaw strefę 1 na tryb **bezpośredni** (direct) w ustawieniach samej pompy ciepła (na jej sterowniku; może w tym pomóc Twój instalator). HeishaOpt sam zacznie sterować w ciągu minuty, a to powiadomienie zniknie. Jeśli HeishaOpt później przestanie działać, reguły HeishaOpt dla HeishaMon realizują krzywą grzewczą w trybie bezpośrednim, więc niczego nie trzeba przełączać z powrotem."
+    },
+    "buffer_delta_unknown": {
+      "title": "HeishaOpt: nieznana delta bufora",
+      "description": "Twoja pompa ciepła jest skonfigurowana z buforem. Dodaje wtedy *deltę bufora* do każdej zadanej temperatury wody, a HeishaOpt nie może odczytać tej delty. Jeśli nie wynosi ona 0, pompa ciepła za mocno grzeje wodę.\n\nAby to naprawić, otwórz swoją pompę ciepła w integracji HeishaMon (Ustawienia → Urządzenia oraz usługi) i włącz encję **Aquarea Buffer tank delta** (TOP113): w Home Assistant jest ona domyślnie wyłączona. HeishaOpt sam uwzględni potem deltę. Jeśli wartość nadal jest nieznana, włącz w HeishaMon grupę tematów dla bufora, solarów i basenu.\n\nNie masz bufora? Wyłącz wtedy **Aquarea Buffer tank** (TOP99)."
     }
   },
   "selector": {
