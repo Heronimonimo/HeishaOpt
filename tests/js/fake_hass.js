@@ -235,6 +235,7 @@
       ['p_emitter_u', EU, 0, 5, 0.001, ''], ['p_emitter_n', EN, 1, 2, 0.05, ''], ['p_air_offset', 0.39, -5, 5, 0.01, 'K'], ['p_air_sun', 0.15, -5, 5, 0.01, 'K'], ['p_air_wind', -0.58, -5, 5, 0.01, 'K']])
       if (NUM_ENTITIES.includes(k)) set('number.wpo_' + k, v, { min: mn, max: mx, step: st, mode: 'box', unit_of_measurement: u || undefined });
       else if (k.startsWith('p_')) LEARNED[k.slice(2)] = v; else WS_SETTINGS[k] = v;
+    WS_SETTINGS.dhw_from = '00:00'; WS_SETTINGS.dhw_until = '00:00';
     for (const [k, v] of [['price_incl', 'off'], ['price_forecast', 'on'], ['fit_auto_apply', 'on'], ['control_target', 'on'], ['control_curve', 'on'], ['control_hp_off', 'on'], ['control_pump', 'on'],
       ['control_heater', 'off'], ['plan_hot_water', 'off'], ['use_alt', 'on'], ['control_alt', 'on'], ['correct_water_temps', 'on'], ['hybrid', opts.hybridSource ? 'on' : 'off'], ['hybrid_parallel', 'off'], ['hybrid_available', 'on'], ['hybrid_modulating', 'on']]) { if (SW_ENTITIES.includes(k)) set('switch.wpo_' + k, v); else WS_SETTINGS[k] = v === 'on'; }
     // step 8: the Model and the hybrid source are setup settings (Reconfigure), no entities

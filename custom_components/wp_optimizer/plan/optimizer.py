@@ -178,6 +178,13 @@ class TankIn:
     top: float | None = None         # °C: the Maximum tank target (a run ends there; None: the target, no preloading)
     fall2: list | None = None        # K per K above the target: the extra fall there (None: 0)
     pel2: list | None = None         # kW per K above the target: the run's extra electricity there (None: 0)
+    # the hot-water hours (tank_plan.run_hours; None: runs at any hour): per plan step whether a run may start in it and
+    # whether a run past its Minimum run time may go on in it. In the other steps only for a tank that would fall below
+    # the floor + rescue_k, and such a start counts as rescue_eur, so the plan doesn't let the tank run down for it
+    start_ok: list | None = None
+    go_ok: list | None = None
+    rescue_k: float = 0.5
+    rescue_eur: float = 0.0
 
     def __post_init__(self):
         if self.top is None or self.top < self.target:
@@ -805,8 +812,14 @@ def _make_options(p: Params, s: Settings, sp: _Space, vat, wtab):
             # when the heat pump ended it there): going on above it is the plan's choice, never forced
             house = rt == 0 or rt == TR - 1 or not can_run or y >= tk.target - tk.below_k or (hm is not None and t + d < hm)
             tkh = (False, y1, 0, 0.0, 0.0)
+            # outside the hot-water hours: only a tank about to fall below its floor (a run within its Minimum run
+            # time goes on)
+            late = 0.0
+            if tk.start_ok is not None and not (tk.start_ok[k] if rt == 0 else rt < TR - 1 or tk.go_ok[k]):
+                can_run = can_run and y1 < tk.floor + tk.rescue_k
+                late = tk.rescue_eur if rt == 0 else 0.0
         else:
-            can_run, y1, house, tkh = False, 0.0, True, None
+            can_run, y1, house, tkh, late = False, 0.0, True, None, 0.0
         for b in (blev if house else ()):
             mb2 = btrans(mb, b > 0)
             if mb2 is None:
@@ -870,7 +883,7 @@ def _make_options(p: Params, s: Settings, sp: _Space, vat, wtab):
                     if cache[key] is not None:
                         sp, W = cache[key]
                         # each run piece costs a valve switch like a start, and a start when the compressor was off
-                        v = sp[0] + sp[1] + vat_w(Vn, (m2 * MB + mb2) * TR + r2, W) + start_cost * sw
+                        v = sp[0] + sp[1] + vat_w(Vn, (m2 * MB + mb2) * TR + r2, W) + start_cost * sw + late
                         out.append((v, 0.0, b, m2, mb2, start, sp, (True, y2, r2, pel_t, frac)))
         return out
 
@@ -1059,7 +1072,7 @@ def _backward(sp: _Space, steps: list[Step], mnom: list, options, V_end) -> list
                         m2, start = trans(m, on)
                         if m2 is None or (on and b > 0 and not both):
                             continue
-                        lst.append((add((on, (m2 * MB + mb2) * TR, ridx(m2) if on else R, b)), 1.0 if start else 0.0, lock))
+                        lst.append((add((on, (m2 * MB + mb2) * TR, ridx(m2) if on else R, b)), 1.0 if start else 0.0, lock, None))
                 m2, start = trans(m, True)
                 if tk is not None and m2 is not None:
                     rn = rt + 1 if rt + 1 < TR - 1 else TR - 1
@@ -1067,7 +1080,8 @@ def _backward(sp: _Space, steps: list[Step], mnom: list, options, V_end) -> list
                         mb2 = btrans(mb, b > 0)
                         if mb2 is None or (b > 0 and not both):
                             continue
-                        lst.append((add(("tank", m2 * MB + mb2, rn, b)), (1.0 if start else 0.0) + (1.0 if rt == 0 else 0.0), False))
+                        lst.append((add(("tank", m2 * MB + mb2, rn, b)), (1.0 if start else 0.0) + (1.0 if rt == 0 else 0.0), False,
+                                    "start" if rt == 0 else None if lock else "go"))
                 allow.append(lst)
     groups: dict = {}                                  # (on, start-up step, source heat): its house actions, one stage for all
     for a, key in enumerate(acts):
@@ -1168,6 +1182,13 @@ def _backward(sp: _Space, steps: list[Step], mnom: list, options, V_end) -> list
                 if st.hmin is not None:
                     free = free | (t0 + DL[:, None] < st.hmin)[:, None, :]
                 held = np.where(free, 0.0, INF)        # added to a house action a run holds
+                late = {}                              # added to a Tank run outside the hot-water hours (options())
+                if tk.start_ok is not None:
+                    low = y1 < tk.floor + tk.rescue_k
+                    if not tk.start_ok[k]:
+                        late["start"] = np.where(low, tk.rescue_eur, INF)[None, :, None]
+                    if not tk.go_ok[k]:
+                        late["go"] = np.where(low, 0.0, INF)[None, :, None]
             AV = np.full((len(acts), ND, NT, P), INF)  # per action its value; INF: not feasible
             for (on, r, b), ids in groups.items():
                 if on and pr.qhi <= 0:
@@ -1220,8 +1241,10 @@ def _backward(sp: _Space, steps: list[Step], mnom: list, options, V_end) -> list
             sc = START_TIE_KWH * price
             Vk = np.full_like(V, INF)
             for sb, lst in enumerate(allow):
-                for a, starts, lock in lst:
+                for a, starts, lock, run in lst:
                     v = AV[a] + sc * starts if starts else AV[a]
+                    if run is not None and run in late:
+                        v = v + late[run]
                     np.minimum(Vk[sb], v + held if lock else v, out=Vk[sb])
             if tk is not None:
                 Vk += np.asarray(_tank_floor_pen(sp, st), float)[:, None]

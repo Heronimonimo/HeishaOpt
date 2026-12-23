@@ -1175,6 +1175,9 @@ SNAPSHOT["const.SWITCHES"]["tariff_offpeak_weekend"] = ("Two-rate tariff: Saturd
                                                         "mdi:calendar-weekend")
 SNAPSHOT["const.SWITCHES"]["tariff_offpeak_holidays"] = ("Two-rate tariff: public holidays off-peak all day", False,
                                                          "mdi:calendar-star")
+# 23 Dec 2026: the hot-water hours (#87)
+SNAPSHOT["const.TIMES"].update(dhw_from=("Hot water from (planned Tank runs only in these hours; the same time as until: any "
+                                         "hour)", "00:00"), dhw_until=("Hot water until", "00:00"))
 SNAPSHOT["const.TIMES"].update(tariff_offpeak_start=("Two-rate tariff: off-peak from", "23:00"),
                                tariff_offpeak_end=("Two-rate tariff: off-peak until", "07:00"),
                                tariff_offpeak2_start=("Two-rate tariff: second off-peak window from (the same time as "
@@ -1184,7 +1187,7 @@ TARIFF_KEYS = {"tariff", "tariff_price", "tariff_offpeak_price", "tariff_offpeak
                "tariff_offpeak_start", "tariff_offpeak_end", "tariff_offpeak2_start", "tariff_offpeak2_end"}
 # the config entry holds the setup and Configure settings (step 8); the tariff is part of the setup
 assert TARIFF_KEYS <= c.ENTRY_SETTING_KEYS == set(c.SETUP_KEYS) | set(c.OPTION_KEYS), c.ENTRY_SETTING_KEYS
-assert TARIFF_KEYS <= set(c.SETUP_KEYS) and c.NEVER_ENTITIES == TARIFF_KEYS
+assert TARIFF_KEYS <= set(c.SETUP_KEYS) and c.NEVER_ENTITIES == TARIFF_KEYS | {"dhw_from", "dhw_until"}
 
 # 11 Dec 2026: the glossary's "heat gain" in full (sun heat gain, internal heat gain and its daily profile)
 for _k in ("c1", "c2", "s1", "s2"):

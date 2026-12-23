@@ -11,6 +11,8 @@ model whose afternoon is cheap and warm.
 * Without the tank the plans are bit for bit those of the planner before the tank (fingerprints of the rounded plan
   rows from commit b8c7a5a), and the replan gives the optimiser no tank without a tank source, without a usable model
   and in mode on (stage 2 only shows the runs).
+* The hot-water hours (*Hot water from* / *Hot water until*, #87): runs only within them, also across midnight and with
+  cheap electricity outside them; outside them only for a tank at its floor; the same time in both: the plan as without.
 * The replan time with and without the tank on tests/test_coordinator_smoke's setup (printed)."""
 import asyncio, hashlib, importlib, math, os, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
@@ -297,6 +299,90 @@ same_as_reference("preloading (top 53 °C)", p, s, short,
                   TP.tank_input(tank_model(), short, p, t0=47.0, top=TOP, **args))
 same_as_reference("preloading, a unit-map run, a tank above the target", p, s, short,
                   TP.tank_input(tank_model(bands=(20.0,)), short, p, t0=50.5, top=TOP, **args))
+
+# ---------------------------------------------------------------- 8. the hot-water hours (#87; tank_plan.run_hours)
+from datetime import time as clock  # noqa: E402
+
+
+def tank_h(steps, hours=None, t0=46.0, n=30, model=None, **kw):
+    return TP.tank_input(model or tank_model(), steps, p, floor=FLOOR, target=TARGET, min_run_min=n, t0=t0, top=53.0,
+                         hours=hours, **kw)
+
+
+def hours_of(plan):
+    """[(start hour, end hour, lowest tank just before it)] of the planned runs, hours from the first midnight."""
+    out = []
+    for a, b in runs_of(plan):
+        before = plan.steps[a - 1]["tank_temp"] if a else None
+        out.append((a / 4, (b + 1) / 4, before))
+    return out
+
+
+# hours 1: which steps
+quarters = day()
+ok, go = TP.run_hours(quarters, "12:00", "16:00", 2)
+assert [k / 4 for k in range(96) if go[k]] == [12 + i / 4 for i in range(16)]
+assert [k / 4 for k in range(96) if ok[k]] == [12 + i / 4 for i in range(15)]          # 30 minutes fit until 15:30
+ok, go = TP.run_hours(quarters, clock(22, 0), clock(6, 0), 2)                                  # across midnight
+assert all(go[k] == (k < 24 or k >= 88) for k in range(96)) and not ok[23] and ok[22]
+assert TP.run_hours(quarters, "12:10", "13:05", 1)[1].index(True) == 49                      # 12:15, whole steps only
+assert sum(TP.run_hours(quarters, "12:10", "13:05", 1)[1]) == 3
+ok, go = TP.run_hours(quarters, "12:00", "12:30", 4)                                         # shorter than a run of an hour
+assert ok == go and sum(ok) == 2
+for same in (("00:00", "00:00"), ("12:00", "12:00"), (None, None), ("x", "12:00")):
+    assert TP.run_hours(quarters, *same, 2) is None
+print("the steps of the hours ok")
+
+# hours 2: runs only within them, the cheap hours outside
+nights = day(192, cheap=(1, 5), warm=(11, 18))                                            # cheap only in the first night
+free = O.optimise(p, s, nights, 21.0, False, tank=tank_h(nights))
+assert free.ok and any(a < 5 for a, _b, _y in hours_of(free)), hours_of(free)            # without the hours: at night
+for lo, hi, args in ((12, 16, ("12:00", "16:00")), (22, 30, ("22:00", "06:00"))):
+    tk = tank_h(nights, args)
+    pl = O.optimise(p, s, nights, 21.0, False, tank=tk)
+    assert pl.ok and pl.tank_runs > 0, pl.message
+    runs = hours_of(pl)
+    print(f"{args}: runs {runs}, tank min {min(r['tank_temp'] for r in pl.steps)}; €{pl.cost:.3f} (any hour €{free.cost:.3f})")
+    for a, b, _y in runs:
+        assert (lo <= a % 24 and b % 24 <= hi) if hi <= 24 else (a % 24 >= lo or b % 24 <= hi - 24), (args, runs)
+    assert min(r["tank_temp"] for r in pl.steps) >= FLOOR - 1e-6
+    assert pl.cost >= free.cost - 1e-6                                                    # a limit is never cheaper
+    check_runs(pl, tk, args)
+print("runs within the hours only ok")
+
+# hours 3: a tank that cannot wait
+cold = O.optimise(p, s, nights, 21.0, False, tank=tank_h(nights, ("12:00", "16:00"), t0=38.0))
+assert cold.ok and cold.steps[0]["tank"] and cold.steps[1]["tank"], hours_of(cold)       # below the floor now: at once
+first = hours_of(cold)[0]
+assert first[1] <= 1.0, first                                                            # ... for a short run only
+# a household that uses more than the tank holds: the runs outside the hours start with the tank at its floor
+heavy = tank_model()
+heavy.use_h = [0.6] * 24
+big = O.optimise(p, s, nights, 21.0, False, tank=tank_h(nights, ("12:00", "13:00"), model=heavy))
+late = [r for r in hours_of(big) if not 12 <= r[0] % 24 < 13]
+low = min(r["tank_temp"] for r in big.steps)
+print(f"heavy use, one hour a day: outside it {late}; tank min {low}")
+assert big.ok and late and all(y is None or y < FLOOR + 1.6 for _a, _b, y in late), late
+assert low > FLOOR - 1.5, low
+# enough in the tank until noon: no run in the cheap night before it, and none planned by letting the tank run down
+warm = O.optimise(p, s, nights, 21.0, False, tank=tank_h(nights, ("12:00", "16:00"), t0=45.0))
+assert all(12 <= a % 24 < 16 for a, _b, _y in hours_of(warm)), hours_of(warm)
+print("outside the hours only for the Tank floor ok")
+
+# hours 4: no hours: exactly the plan as before
+same_h = O.optimise(p, s, nights, 21.0, False, tank=tank_h(nights, ("00:00", "00:00")))
+assert same_h.steps == free.steps and same_h.cost == free.cost
+every = tank_h(nights, ("00:00", "23:59"))
+assert every.start_ok is not None                                                        # a limit, however long
+print("the same time in both: the plan as without the hours ok")
+
+# hours 5: numpy = the reference
+for name, kw in (("inside and outside", dict(hours=("01:00", "02:30"), t0=43.0)),
+                 ("the tank near its floor", dict(hours=("02:00", "03:00"), t0=40.6)),
+                 ("45-minute runs, a run in progress", dict(hours=("00:00", "00:30"), t0=41.0, n=45, running=True)),
+                 ("15-minute runs", dict(hours=("02:00", "03:00"), t0=40.3, n=15))):
+    same_as_reference(name, p, s, short, tank_h(short, **kw), on0="progress" in name)
+print("hot-water hours ok")
 
 # the replan: the optimiser gets a tank only with a tank source, a usable model and Plan hot water on (#109)
 async def replan(tank_source=True, model=True, mode=None, top100="Installed", hot=True):

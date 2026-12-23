@@ -153,7 +153,7 @@ ENTRY_SETTING_KEYS = frozenset((*SETUP_KEYS, *OPTION_KEYS))
 # settings that were never entities (added after step 8 started): not in REMOVED_ENTITIES
 NEVER_ENTITIES = frozenset(("tariff", "tariff_price", "tariff_offpeak_price", "tariff_offpeak_start", "tariff_offpeak_end",
                             "tariff_offpeak2_start", "tariff_offpeak2_end", "tariff_offpeak_weekend",
-                            "tariff_offpeak_holidays"))
+                            "tariff_offpeak_holidays", "dhw_from", "dhw_until"))
 
 
 def entry_setting_defaults() -> dict:

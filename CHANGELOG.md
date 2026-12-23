@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Added
+
+- **Hours for hot water** (#87): with *Plan hot water* on, *Hot water from* and *Hot water until* (Settings → Advanced → *Hot-water tank*) let you choose when planned runs may happen, for example 12:00 to 16:00. HeishaOpt picks the best moment within those hours. Outside them it plans a run only when the tank would fall below the *Tank floor*. Off by default: the same time in both means any hour.
+
 ### Fixed
 
 - **Plan hot water unavailable after a start, and switched off after an update** (reported by wouxy in #109 and by Coehinator on Tweakers): the switch showed its state once at the start, often before HeishaMon had said that there is a tank, and then stayed *unavailable* until someone touched it. A restart in that state brought it back as off. It now follows HeishaMon, and HeishaOpt remembers the choice itself. The choice is remembered from the first restart after this update, so check the switch once after installing it.

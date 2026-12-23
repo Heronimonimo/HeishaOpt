@@ -15,6 +15,10 @@ excess over its surroundings (ambient_c), (tank − ambient) / (target − ambie
 rises by the unit map's slope per K, relative to the map's value at the target. The tank is layered and the water
 leaving it is not measured: all of it is in the sensor's K (models/tank_model.py).
 
+Hot-water hours (#87): with *Hot water from* and *Hot water until* set, a run starts and goes on only within them
+(run_hours). Outside them the plan holds a run only for a tank that would fall below the Tank floor, for its Minimum run
+time, and never lets the tank run down to get one (rescue_eur).
+
 reheat_cost: the heat pump's own reheat over the same steps (a run whenever the tank falls the reheat delta below the
 Normal tank target, to the target), for the plan comparison's baseline (ADR-0012 stage 3)."""
 from __future__ import annotations
@@ -24,11 +28,14 @@ import math
 from ..config import CFG
 from ..models.house_model import local_hour, unit_air, unit_of
 from .optimizer import TankIn
+from .tariff import _minutes
 
 _T = CFG["tank"]
 NODE_K = _T["plan_node_k"]          # K: the plan's tank nodes between the floor and the target at most this far apart
 BELOW_K = _T["run_below_k"]         # K: a run starts or goes on only with the tank this far below the target
 WATER_K = _T["run_water_k"]         # K: the water a run heats with above the tank (the unit map's COP there)
+RESCUE_K = _T["rescue_k"]           # K: outside the hot-water hours a run only for a tank that would fall below the floor + this
+RESCUE_EUR = _T["rescue_eur"]       # €: what such a run counts extra in the plan's choice (not in its cost)
 AMBIENT_C = _T["ambient_c"]         # °C: the tank's surroundings (the standing loss above the Normal tank target)
 
 
@@ -44,10 +51,26 @@ def tank_nodes(floor: float, target: float, top: float | None = None) -> list[fl
     return out + [out[-1] + 1.0]
 
 
+def run_hours(steps: list, start, end, n: int) -> tuple[list, list] | None:
+    """(per step whether a run may start in it, whether a run may go on in it) for the hot-water hours from `start`
+    until `end` (local "HH:MM" or time; an end before the start crosses midnight), or None: the same time, no limit. A
+    run starts only where its Minimum run time (n steps) fits; hours shorter than that: in any step within them."""
+    m0, m1 = _minutes(start), _minutes(end)
+    if m0 is None or m1 is None or m0 == m1:
+        return None
+    length = (m1 - m0) % 1440
+    inside = [(local_hour(st.ts) * 60 - m0 + 1e-6) % 1440 + st.dt_h * 60 <= length + 1e-3 for st in steps]
+    if length < n * steps[0].dt_h * 60 - 1e-6:
+        return list(inside), inside
+    return [all(inside[k:k + n]) for k in range(len(inside))], inside
+
+
 def tank_input(model, steps: list, p, *, floor: float, target: float, min_run_min: float, t0: float | None,
-               running: bool = False, mode: str | None = None, top: float | None = None) -> TankIn | None:
+               running: bool = False, mode: str | None = None, top: float | None = None,
+               hours: tuple | None = None) -> TankIn | None:
     """The optimiser's tank input, or None when the plan cannot hold the tank: no usable model, no tank temperature
-    now, a target not above the floor, or no step where a run is known (no learned run and no unit-map value)."""
+    now, a target not above the floor, or no step where a run is known (no learned run and no unit-map value). hours:
+    the hot-water hours (from, until), see run_hours."""
     if model is None or not model.ready or t0 is None or not steps or target <= floor + 0.5:
         return None
     dt_min = steps[0].dt_h * 60.0
@@ -96,9 +119,11 @@ def tank_input(model, steps: list, p, *, floor: float, target: float, min_run_mi
         return None
     price = sum(st.price for st in steps) / len(steps)
     end_k = model.capacity * sum(per_k) / len(per_k) * price
+    ok = run_hours(steps, *hours, n) if hours is not None else None
     return TankIn(floor=float(floor), target=float(target), nodes=nodes, min_run_steps=n, t0=float(t0), fall=fall,
                   gain=gain, pel0=pel0, pel1=pel1, heat=heat, end_k=end_k, below_k=BELOW_K, run0=n if running else 0,
-                  top=top, fall2=fall2, pel2=pel2)
+                  top=top, fall2=fall2, pel2=pel2, start_ok=ok[0] if ok else None, go_ok=ok[1] if ok else None,
+                  rescue_k=RESCUE_K, rescue_eur=RESCUE_EUR)
 
 
 def reheat_cost(tank: TankIn, steps: list, delta: float, plan_end: float | None = None) -> float:
