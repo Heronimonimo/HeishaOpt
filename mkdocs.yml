@@ -120,6 +120,7 @@ nav:
       - Pump duty: pump-duty.md
       - How the Panasonic decides: panasonic-direct-mode.md
       - Rules for HeishaMon: heishamon-rules.md
+      - PanaProxy (experimental): panaproxy.md
   - Troubleshooting: troubleshooting.md
   - Reference:
       - Development: development.md

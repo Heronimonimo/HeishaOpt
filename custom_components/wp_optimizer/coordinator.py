@@ -26,14 +26,15 @@ from .models.capacity import AltDecider, AltState
 from .config import CFG
 from .const import (INTERNAL_SETTINGS, LEARNED_KEYS, NUMBERS, SELECTS, SRC_ALT, SRC_DEFROST, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_OUT_HP,
                     SRC_ERROR, SRC_MODEL, SRC_OUTLET, SRC_PIPE, SRC_PUMP, SRC_ROOM, SRC_VALVE, SWITCHES, TIMES,
-                    NO_REPLAN)
+                    NO_REPLAN, OPT_DEVICE)
 from .heatpump.controller import Controller
 from .models.defrost import DeltaTOffset
 from .heatpump.defrost_guard import DefrostGuard
 from .heatpump.elec_check import ElecCheck
 from .heatpump.rules_delivery import RulesCheck
 from .heatpump.model_bytes import ModelBytes
-from .ha.discovery import resolve
+from .ha import panaproxy
+from .ha.discovery import device_entries, entities_from_hass, resolve
 from .heatpump.errors import HeatPumpErrors
 from .heatpump.frequency_report import FrequencyReport
 from .ha.settings_migrate import coerce, entry_settings
@@ -177,6 +178,7 @@ class WpoCoordinator:
         self.t_mass: tuple | None = None             # (ts, building-mass temperature at ts): replan.update_mass
         self.mass_seeded = False                     # t_mass from the statistics or the store, not just the reading
         self._sources: dict | None = None
+        self.panaproxy: dict | None = None      # a PanaProxy instead of HeishaMon: its entities by HeishaMon name
         self.live._defrost_end: float | None = None
         self.live._was_defrost = False
         self.live.controller = Controller()
@@ -254,7 +256,11 @@ class WpoCoordinator:
 
     @callback
     def refresh_sources(self) -> None:
-        self._sources, self.source_notes = resolve(self.hass, dict(self.entry.options))
+        opts = dict(self.entry.options)
+        self._sources, self.source_notes = resolve(self.hass, opts)
+        # a PanaProxy instead of HeishaMon (shadow only): the entities the link looks up by name
+        self.panaproxy = (panaproxy.extra(entities_from_hass(self.hass), device_entries(self.hass, opts.get(OPT_DEVICE)))
+                          if self.source_notes.get("connection") == panaproxy.LINK else None)
         self.check_availability()
 
     @callback

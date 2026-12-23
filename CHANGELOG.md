@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Added
+
+- **Experimental: PanaProxy instead of HeishaMon, in shadow mode only** (#95): HeishaOpt finds a PanaProxy (IoTLabs, through ESPHome), learns from it and plans. It sends nothing to the heat pump, because there is no fallback yet for when Home Assistant stops. Nothing changes with HeishaMon.
+
 ## [2026.12.0b43] - 2026-12-23
 
 Plans are calculated much faster, above all with a hot-water tank, and now in a process of their own. This is meant to be the last beta before the stable release. If you see anything odd, please report it.

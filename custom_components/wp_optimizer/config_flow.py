@@ -34,7 +34,8 @@ from .const import (DOMAIN, ENTRY_VERSION, NAME, NUM_BY_KEY, OPT_DEVICE, OPT_SET
                     SELECTS, SRC_MODEL, SRC_PRICE, SRC_ROOM, SWITCHES)
 from .plan import tariff
 from .const import ORDER, SOURCE_KEYS, source_domain as _source_domain
-from .ha.discovery import entities_from_hass, heishamon_devices, resolve
+from .ha import panaproxy
+from .ha.discovery import entities_from_hass, heat_pump_devices, resolve
 from .heatpump.heishamon_rules import OPT_HOST
 from .ha.panel import OPT_HIDE_PANEL
 from .history import heat_meter
@@ -224,9 +225,18 @@ def welcome_text(level: str, panel: bool = True) -> str:
             f"[First days, going live and going back]({model_support.FIRST_DAYS})")
 
 
+def device_integrations(hass) -> tuple[str, ...]:
+    """The integrations whose devices the first screen offers: HeishaMon's; ESPHome only with a PanaProxy in it."""
+    try:
+        pana = panaproxy.device_ids(entities_from_hass(hass))
+    except Exception:  # noqa: BLE001 - no registry
+        pana = []
+    return HEISHAMON_INTEGRATIONS + ((panaproxy.PLATFORM,) if pana else ())
+
+
 def default_device(hass) -> str | None:
     try:
-        devs = heishamon_devices(entities_from_hass(hass))
+        devs = heat_pump_devices(entities_from_hass(hass))
     except Exception:  # noqa: BLE001 - no registry: no suggestion
         return None
     return devs[0] if devs else None
@@ -280,7 +290,7 @@ class SetupSteps:
         found, _ = resolve(self.hass, self._opts)
         fields: dict = {}
         fields[vol.Optional(OPT_DEVICE, **_suggest(dev))] = selector.DeviceSelector(selector.DeviceSelectorConfig(
-            filter=[{"integration": i} for i in HEISHAMON_INTEGRATIONS]))
+            filter=[{"integration": i} for i in device_integrations(self.hass)]))
         fields[vol.Required("hp_model", default=s["hp_model"])] = setting_selector("hp_model")
         fields[vol.Optional(SRC_ROOM, **_suggest(self._opts.get(SRC_ROOM) or found.get(SRC_ROOM)))] = _entity_selector(SRC_ROOM)
         fields[vol.Required("tariff", default=tariff_kind(self._opts))] = selector.SelectSelector(
