@@ -24,7 +24,8 @@ clock (CheckClock) is learned from the steps themselves: every step starts at a 
 first reading that leaves the level dates a check (EXEC_S earlier). Without a known clock the clock is learned
 when a move is needed: one aimed target, kept until a step shows (that finds the clock) while it is safe: up, below
 the fast route; down, inside the stop rule (at most STOP_GAP below the highest outlet; a deeper one at most FIND_S).
-A down search without a step means the heat pump goes no lower now: held there (FLOOR_SEEN_S). Nothing is written to
+A down search without a step means the heat pump goes no lower now: held there (FLOOR_SEEN_S; shortly after a start only
+START_SEEN_S: in its first minutes the heat pump does not react to a lower target at all). Nothing is written to
 find the clock while no move is needed.
 
 Pure Python, no Home Assistant imports: tested against a simulated heat pump (tests/test_checkctl.py).
@@ -51,6 +52,8 @@ STOP_GAP = _C["stop_gap"]                  # K: outlet − target above this for
 FLOOR_MISSES = _C["floor_misses"]          # down-aims to the minimum without a step: then the minimum is where it is
 FLOOR_SEARCH_S = _C["floor_search_s"]      # s: ... or one search out this long
 FLOOR_SEEN_S = _C["floor_seen_s"]          # s: that minimum holds this long
+START_PHASE_S = _C["start_phase_s"]        # s: found within this after a start ...
+START_SEEN_S = _C["start_seen_s"]          # ... it holds only this long (the heat pump does not react yet)
 DEEP_KEEP_S = _C["deep_keep_s"]            # s: to the minimum, a down-aim deeper than STOP_GAP stays at most this long
 KEEP_UP_MARGIN = _C["keep_up_margin"]      # K: a kept up-aim stays this far below FAST_GAP (at the lowest outlet)
 MAX_UP = _C["max_up"]                      # K: strongest aimed gap up (stays below FAST_GAP if the outlet reads 0.5 K lower)
@@ -189,6 +192,11 @@ class CheckClock:
         self.moving: Aim | None = None          # the last aim at a known check: kept between the checks of a move
         self.floor_miss = 0                     # down-aims to the minimum in a row that showed no step
         self.floor_seen: tuple[float, float] | None = None   # (frequency, time): the heat pump went no lower
+        self.started: float | None = None       # when the compressor started (None: stopped, or not known)
+
+    def run(self, started: float | None) -> None:
+        """The compressor started (its time) or stopped (None): a minimum seen in the run before says nothing now."""
+        self.started, self.floor_seen, self.floor_miss = started, None, 0
 
     def floor_missed(self, x: float, now: float) -> None:
         """A down-aim to the minimum showed no step: from FLOOR_MISSES in a row its minimum is the frequency now."""
@@ -197,12 +205,13 @@ class CheckClock:
             self.floor_seen, self.floor_miss = (x, now), 0
 
     def floor_now(self, floor: float | None, x: float, now: float) -> float | None:
-        """The minimum to steer to: the model's, or higher where the heat pump just went no lower (for FLOOR_SEEN_S,
+        """The minimum to steer to: the model's, or higher where the heat pump just went no lower (for FLOOR_SEEN_S, or START_SEEN_S in the start,
         and while the frequency stays there; the heat pump's minimum varies with its conditions)."""
         fs = self.floor_seen
         if fs is None:
             return floor
-        if now - fs[1] < FLOOR_SEEN_S and x >= fs[0] - LIMIT_HZ:
+        in_start = self.started is not None and fs[1] - self.started < START_PHASE_S
+        if now - fs[1] < (START_SEEN_S if in_start else FLOOR_SEEN_S) and x >= fs[0] - LIMIT_HZ:
             return fs[0] if floor is None else max(floor, fs[0])
         self.floor_seen = None
         return floor

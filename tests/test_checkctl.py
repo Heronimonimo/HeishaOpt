@@ -437,6 +437,54 @@ for seed in range(4):
         assert not hp.stopped and w <= 8, (seed, known, w, hp.stopped)
 print("minimum above the model's ok")
 
+
+class SlowStart(Panasonic):
+    """In the first minutes after a start it does not go below 33 Hz, whatever the target (#101, a J 5 kW)."""
+    deaf_s = 420.0
+    t = 0.0
+
+    def step(self, now, dt):
+        self.t = now
+        return super().step(now, dt)
+
+    def _clamp(self, v):
+        return min(self.cap, max(33.0 if self.t < self.deaf_s else self.min_hz, v))
+
+
+# asked for 22 Hz from the start: with the start known the heat pump is asked again every 5 minutes, not after half an hour
+for deaf, limit in ((420.0, 720), (900.0, 1200)):
+    for seed in range(4):
+        got = {}
+        for start in (0.0, None):
+            hp = SlowStart(33, 30.0, 30, phase=7.0 * seed, seed=seed)
+            hp.deaf_s = deaf
+            clk = CK.CheckClock()
+            clk.run(start)
+            log, ch, clk, mg = run(hp, lambda t: (normal(3.4), 22.0), 3600, clock=clk)
+            assert not hp.stopped and hp.fast_routes == 0
+            got[start] = (first_within(log, 22.0, 2.5), ch)
+        assert got[0.0][0] is not None and got[0.0][0] <= limit and got[0.0][0] < (got[None][0] or 9e9) - 300, (deaf, seed, got)
+        assert got[0.0][1] <= got[None][1] + 8, (deaf, seed, got)
+    print(f"no lower for {deaf / 60:.0f} min after a start: 22 Hz after {got[0.0][0] / 60:.0f} min (was {(got[None][0] or 0) / 60:.0f}), "
+          f"{got[0.0][1]} target changes in an hour (was {got[None][1]})")
+# a heat pump that really goes no lower: a few more tries in the first half hour, then every half hour as before
+c = CK.CheckClock(); c.run(0.0)
+c.floor_seen = (33.0, 90.0)
+assert c.floor_now(19.0, 33.0, 380.0) == 33.0 and c.floor_now(19.0, 33.0, 400.0) == 19.0 and c.floor_seen is None
+c.floor_seen = (33.0, 1900.0)
+assert c.floor_now(19.0, 33.0, 3600.0) == 33.0 and c.floor_now(19.0, 33.0, 3701.0) == 19.0
+c.floor_seen = (33.0, 4000.0); c.run(None)
+assert c.floor_seen is None and c.started is None                 # a stop: nothing of it in the next run
+# a heat pump that goes no lower than 33 Hz at all: the extra tries stay in the first half hour, and few
+hp = SlowStart(33, 30.0, 30, phase=7.0, seed=1)
+hp.deaf_s = 1e9
+clk = CK.CheckClock(); clk.run(0.0)
+log, ch, clk, mg = run(hp, lambda t: (normal(3.4), 22.0), 7200, clock=clk)
+late = sum(1 for a, b in zip(log, log[1:]) if a[0] >= 2400 and a[3] != b[3])
+print(f"never below 33 Hz: {ch} target changes in 2 hours, {late} of them after 40 minutes")
+assert not hp.stopped and ch <= 24 and late <= 8, (ch, late)
+print("the start phase ok")
+
 # the clock unknown and the heat pump not stepping (its own limit or logic, not known to us): the search target is not
 # written in and out every 90 s (19 Dec 2026, a 5H after two reloads: 30/32 °C five times in a minute). Dev before this:
 # 40 target changes in 30 minutes either way

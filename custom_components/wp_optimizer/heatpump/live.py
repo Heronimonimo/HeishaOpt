@@ -195,9 +195,11 @@ class LiveControl(Part):
         self._was_defrost = dfr
         if running and not self._was_running:
             self._start_ts = now
+            self.coord.steer.clock.run(now)
         if not running:
             if self._was_running:
                 self._stop_ts = now
+                self.coord.steer.clock.run(None)
             self._start_ts = None
         self._was_running = running
         self.coord.check_availability()

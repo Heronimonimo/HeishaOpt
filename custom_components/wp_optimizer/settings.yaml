@@ -359,6 +359,10 @@ check_control:
                                  # (or one search out this long, floor_search_s) the frequency now is taken as the
   floor_search_s: 150.0          # heat pump's own minimum (its minimum varies with the conditions; 19 Dec: a 5H held
   floor_seen_s: 1800.0           # 23 Hz and every check was aimed lower, 63 writes an hour) for this long, then tried again
+  start_phase_s: 1800.0          # s: a minimum found within this after a start is often only the start itself: in its first
+  start_seen_s: 300.0            # minutes the heat pump does not react to a lower target (#101, 23 Dec: a J 5 kW held at 33 Hz
+                                 # for half an hour after each start, 21 Hz within 10 minutes where it was asked again).
+                                 # So it holds only this long, then the heat pump is asked again
   deep_keep_s: 100.0             # s: on the way to the minimum, a down-aim deeper than stop_gap (no whole degree fits above
                                  # it) stays through two checks, at most this long: well inside the 3 minutes, half the writes
   keep_up_margin: 0.25           # K: a kept up-aim stays this far below fast_gap at the lowest outlet of the last minute
