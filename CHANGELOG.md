@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2026.12.0b41] - 2026-12-23
+
+One important fix: HeishaOpt did not remember the past sun, so the House model could not learn from it. This is meant to be the last beta before the stable release. If you see anything odd, please report it.
+
 ### Fixed
 
 - **Past sun missing, on the graph and in the House model:** Open-Meteo's sun was not stored in HeishaOpt's weather history, in every 2026.12.0 beta. The *Weather* tab therefore showed no past sun, and the nightly fit learned nothing about how much the sun warms your house. HeishaOpt now stores it, and fetches the sun of the last 92 days once after this update. The House model includes the sun from the next nightly fit (03:35), so your plans can change a little on sunny days.
