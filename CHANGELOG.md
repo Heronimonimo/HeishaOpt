@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Added
+
+- **Hours for hot water** (#87): with *Plan hot water* on, *Hot water from* and *Hot water until* (Settings → Advanced → *Hot-water tank*) let you choose when planned runs may happen, for example 12:00 to 16:00. HeishaOpt picks the best moment within those hours. Outside them it plans a run only when the tank would fall below the *Tank floor*. Off by default: the same time in both means any hour.
+
 ### Fixed
 
 - **Plan hot water switched off after an update** (reported by Coehinator on Tweakers): if HeishaMon's values were already gone when Home Assistant stopped, the switch was *unavailable* at that moment, and came back as off. HeishaOpt now remembers the choice itself. This works from the first restart after this update, so check the switch once after installing it.

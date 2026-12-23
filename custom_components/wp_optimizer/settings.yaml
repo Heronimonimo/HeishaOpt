@@ -538,6 +538,11 @@ tank:
                                  # 40/48 °C, a replan ~4x the time without a tank: 1.3 s vs 0.3 s
                                  # here; 1 K: 11 nodes, ~5.5x; tests/test_tank_plan.py)
   run_below_k: 0.5               # K: a planned run starts or goes on only with the tank this far below the target
+  # outside the hot-water hours (dhw_from, dhw_until; #87) a run only for a tank that would fall below the Tank floor
+  rescue_k: 0.5                  # K: ... + this (the tank is read in whole degrees)
+  rescue_eur: 2.0                # €: such a run counts this much extra in the plan's choice (not in its cost), so the plan
+                                 # heats the tank within the hours; against below_min_penalty: the tank falls some
+                                 # tenths of a degree below the floor before a run
   run_water_k: 5.0               # K: a run's water above the tank, for the unit map's COP where no run was learned
   # Tank preloading (ADR-0012 decision 11): above the Normal tank target nothing is learned yet, so the standing loss
   # there is the learned one (taken at the Normal tank target) scaled by the tank's excess over its surroundings
@@ -1417,6 +1422,14 @@ settings_times:
   day_start:
     name: "Day start"
     default: "06:00"
+  dhw_from:
+    place: "options"
+    name: "Hot water from (planned Tank runs only in these hours; the same time as until: any hour)"
+    default: "00:00"
+  dhw_until:
+    place: "options"
+    name: "Hot water until"
+    default: "00:00"
   tariff_offpeak_start:
     place: "setup"
     name: "Two-rate tariff: off-peak from"

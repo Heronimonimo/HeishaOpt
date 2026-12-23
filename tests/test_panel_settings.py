@@ -80,7 +80,8 @@ assert len(hass.config_entries.updates) == 2
 for k in K.OPTION_KEYS:
     if k == "use_alt":
         continue
-    v = K.NUM_BY_KEY[k].default if k in K.NUM_BY_KEY else K.SWITCHES[k][1] if k in K.SWITCHES else K.SELECTS[k][2]
+    v = K.NUM_BY_KEY[k].default if k in K.NUM_BY_KEY else K.SWITCHES[k][1] if k in K.SWITCHES \
+        else K.TIMES[k][1] if k in K.TIMES else K.SELECTS[k][2]
     assert run(PS.set_setting(hass, entry, k, v)) is None, k
 # setup values: set during setup, refused here (Reconfigure), nothing stored
 for k in ("markup", "tariff", "tariff_offpeak_start", "hp_model", "hybrid"):
