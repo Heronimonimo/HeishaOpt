@@ -132,8 +132,9 @@ What it writes (only on a change, in whole degrees):
 - **Only at certain hours:** set *Hot water from* and *Hot water until* (Settings → Advanced → *Hot-water tank*), for
   example 12:00 and 16:00, and the plan holds runs only between them, at the best moment there. Hours across midnight
   (22:00 to 06:00) work too; the same time in both (the default) means any hour. Outside them the plan holds a run only
-  when the tank would fall below the *Tank floor*, and then a short one. If that happens often, raise the *Maximum tank
-  target* or choose longer hours. Short hours can cost more: cheap hours outside them no longer count. The hours are for
+  when the tank would fall below the *Tank floor*, and then a short one; the hot-water card on *Now & plan* then says
+  when. If that happens often, raise the *Maximum tank target* or choose longer hours. Hours in which no full quarter
+  hour fits are refused. Short hours can cost more: cheap hours outside them no longer count. The hours are for
   the runs HeishaOpt plans: a sterilisation run follows the heat pump's own schedule, and so does its own reheat (far
   below the *Tank floor*, or when HeishaOpt hands the hot water back).
 - **A run that does not start** (the three-way valve not on the tank 10 minutes after *Force DHW*) is logged and

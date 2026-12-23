@@ -65,6 +65,28 @@ def run_hours(steps: list, start, end, n: int) -> tuple[list, list] | None:
     return [all(inside[k:k + n]) for k in range(len(inside))], inside
 
 
+def hours_fit(start, end, step_min: float = 15.0) -> bool:
+    """A plan step (a quarter hour) fits in the hot-water hours; else no planned run would ever fall in them."""
+    m0, m1 = _minutes(start), _minutes(end)
+    if m0 is None or m1 is None or m0 == m1:
+        return True                                    # no hours: any time
+    length = (m1 - m0) % 1440
+    return any((q * step_min - m0) % 1440 + step_min <= length for q in range(int(1440 / step_min)))
+
+
+def outside_run(rows: list, start, end, now: float) -> float | None:
+    """When the plan's first run outside the hot-water hours starts (a timestamp), None without one: the plan holds it
+    only to keep the tank above the Tank floor. A run that started within the hours, or before now, does not count."""
+    m0, m1 = _minutes(start), _minutes(end)
+    if m0 is None or m1 is None or m0 == m1:
+        return None
+    for k, r in enumerate(rows):
+        if r.get("tank") and not (k and rows[k - 1].get("tank")) and r["ts"] >= now \
+                and (local_hour(r["ts"]) * 60 - m0 + 1e-6) % 1440 >= (m1 - m0) % 1440:
+            return r["ts"]
+    return None
+
+
 def tank_input(model, steps: list, p, *, floor: float, target: float, min_run_min: float, t0: float | None,
                running: bool = False, mode: str | None = None, top: float | None = None,
                hours: tuple | None = None) -> TankIn | None:

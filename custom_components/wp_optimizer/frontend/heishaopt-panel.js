@@ -53,6 +53,8 @@
     'no weather forecast (current values held)', 'fixed tariff', 'tariff with two rates', 'price forecast unavailable',
     'off: no Model, no plan', 'selected by hand', 'auto: no model sensor configured', 'this heat pump (model unknown)',
     'no unit map loaded',
+    // a setting refused (ha/panel_settings.py)
+    'the hot-water hours are too short: no full quarter hour (such as 12:00 to 12:15) fits in them; the same time in both means any hour',
     // HeishaOpt's rules on HeishaMon (heatpump/rules_delivery.py)
     'Install the rules only with HeishaOpt in mode on (the fallback in them steers the heat pump when no new water target comes).',
     'Zone 1 runs on a room thermostat: the fallback in the rules would write a water temperature as the wanted room temperature. Set zone 1 to water temperature on the heat pump first.',
@@ -1548,7 +1550,7 @@
     async setOpt(type, data, label) {
       const place = type === 'set_setting' ? ((this.ws.setting_meta || {})[data.key] || {}).place : 'options';
       try { await this._hass.callWS(Object.assign({ type: 'wp_optimizer/' + type }, data)); }
-      catch (e) { this.toast(T('Not saved: ') + errText(e)); for (const b of this.blocks) b.update(); return; }
+      catch (e) { this.toast(T('Not saved: ') + msgT(errText(e))); for (const b of this.blocks) b.update(); return; }
       if (place === 'learned') {                          // no reload: a learned value is set at once
         this.toast(label || T('Saved'));
         clearTimeout(this._optT); this._optT = setTimeout(() => this.fetchPanelData().then(() => { for (const b of this.blocks) b.update(); }), 3000);
@@ -1706,7 +1708,7 @@
     const tkc = p.chartCard('tank', { note: 'Grey: the tank temperature (measured). Blue: the tank temperature the plan expects. Pink (right axis): the planned Tank runs, their electricity; also pink in the graph above. The plan heats the house or the tank in each step and warms the house before a run where that is cheaper. With *Plan hot water* on (mode on) HeishaOpt starts the runs; in mode shadow they are shown only. Off: the plan leaves the hot water out and the heat pump heats the tank by its own rules.' });
     tkc.classList.add('tank-plan');
     // Plan hot water's state in a card of its own: a graph card carries no paragraph under the graph (its text is behind the (i))
-    const tks = h('div', { class: 'card tank-steer' }, p.text(() => tankSteerText(p), 'note'));
+    const tks = h('div', { class: 'card tank-steer' }, p.text(() => tankSteerText(p), 'note'), p.text(() => tankOutsideText(p), 'note'));
     p.blocks.push({ update: () => { tkc.classList.toggle('hide', !p.ws.tank); tks.classList.toggle('hide', !p.ws.tank); } });
     pg.append(tkc, tks);
   }
@@ -1876,6 +1878,11 @@
     if (s.fails_today) out += T(' Planned runs that did not start today (Force DHW sent, the valve not on the tank within 10 minutes): ') + s.fails_today + (s.blocked ? T('; no more runs are planned today, the heat pump reheats by itself.') : '.');
     if (s.night_block && (s.fails || []).some((f) => f.night)) out += T(' An L all-in-one: its *Smart DHW* setting (customer menu) blocks tank heating from 20:00 to 05:00 and HeishaOpt cannot read it. Turn it off, or planned runs at night will not start.');
     return md(out);
+  }
+  // a run planned outside the hot-water hours (tank_plan.outside_run), on a line of its own
+  function tankOutsideText(p) {
+    const s = (p.ws.tank || {}).steer;
+    return s && s.outside_run ? md(T('**Outside the hours for hot water:** a run is planned at @1, to keep the tank above the Tank floor. If this happens often, choose longer hours or a higher Maximum tank target (Settings → Advanced → Hot-water tank).').split('@1').join(tf(s.outside_run, 'dhm'))) : '';
   }
   // the hot-water tank in the plan (ADR-0012), only with a tank (tankSettings)
   const TANK_ROWS = [{ section: 'Hot-water tank' }, { key: 'plan_hot_water', dom: 'switch', name: 'Plan hot water', tip: 'Mode on: HeishaOpt starts the planned Tank runs. At a planned run it sets the Normal tank target and then sends Force DHW once; between runs the Tank target is the Tank floor; it ends a run early with the Tank floor (the plan pauses it after the Minimum run time, the room below its hard minimum, a power limit below the run\'s electricity). It never changes the operating mode: only available when that includes hot water. Off (the default): the plan leaves the hot water out.' }, { key: 'tank_floor', dom: 'number', name: 'Tank floor', tip: 'The plan never lets the tank fall below it (a hard limit, like the room\'s).' },

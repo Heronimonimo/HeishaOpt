@@ -240,7 +240,7 @@ async def main():
     w = c.heishamon.writes.info(time.time())["per_item"]
     assert w.get("tank") == 3 and w.get("force") == 2, w
     info = c.local_fit.tank_info()["steer"]
-    assert info["switch"] and info["available"] and info["on"] and info["fails_today"] == 0 and not info["night_block"], info
+    assert info["switch"] and info["available"] and info["on"] and info["fails_today"] == 0 and not info["night_block"] and info["outside_run"] is None, info
     print("a planned run on the stand-in: floor, target, Force DHW once, reset once, floor ok")
 
     # hard stop: the room below its hard minimum during a run: the floor at once
