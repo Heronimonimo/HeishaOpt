@@ -98,7 +98,7 @@ class _Hass:
     def __init__(self, states): self.states = types.SimpleNamespace(get=states.get)
 coord = types.SimpleNamespace(hass=_Hass({"sensor.hp_model": _St("WH-SXC09H3E5 9 1ph T-CAP")}), entry=None,
                               settings={"hp_model": "auto", "mode": "shadow"}, sources={"model": "sensor.hp_model"},
-                              local_fit=types.SimpleNamespace(model_code=None), _entities={})
+                              local_fit=types.SimpleNamespace(model_code=None), _entities={}, connection=lambda: "HeishaMon")
 part = FR.FrequencyReport(coord)
 part._freq_report = dict(res, period_dates=("2021-01-01", "2026-12-10"))
 sp = part.support_panel()

@@ -262,6 +262,9 @@ def resolve(hass, options: dict) -> tuple[dict[str, str], dict[str, str]]:
     if "connection" not in notes and not any(e.platform in HEISHAMON_PLATFORMS for e in ents) \
             and any(e.entity_id == merged.get("water_target_set") and e.platform == panaproxy.PLATFORM for e in ents):
         notes["connection"] = panaproxy.LINK         # its entities chosen by hand (firmware with other names): shadow too
+    if "connection" not in notes and merged.get("outlet"):      # for the reports: where the readings come from
+        plat = next((e.platform for e in ents if e.entity_id == merged["outlet"]), "")
+        notes["connection"] = "HeishaMon" if plat in HEISHAMON_PLATFORMS else "other entities, chosen by hand"
     if merged.get(SRC_OUT_HP):                       # internal: the outdoor history is always the heat pump's own sensor
         merged[SRC_OUTDOOR] = merged[SRC_OUT_HP]
     tank_check(hass, merged, notes, {k for k, v in (options or {}).items() if v and k in known})

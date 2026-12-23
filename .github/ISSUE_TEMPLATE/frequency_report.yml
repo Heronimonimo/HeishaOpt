@@ -18,7 +18,7 @@ body:
         The report holds only, per 1 °C of your unit's own outdoor reading, the lowest and highest hourly mean
         frequency over whole running heating hours (hot water and the backup heater left out) and the hours behind each
         value; whether a tank is installed and how hot-water hours were left out (`hot_water`: by which signals, and how
-        many hours none of them covered); your Model, HeishaMon's model string (`top92`) and the unit codes in it; the HeishaOpt version. For a
+        many hours none of them covered); your Model, HeishaMon's model string (`top92`) and the unit codes in it; the HeishaOpt version and whether it reads HeishaMon or a PanaProxy (`connection`). For a
         Model HeishaOpt does not support yet `model` is null and the unit is named by `top92` and `unit_codes`.
         No location, no entity names, no time series. Please do not add personal data.
 

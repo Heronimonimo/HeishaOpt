@@ -26,6 +26,7 @@ def diagnostics(coord, entry) -> dict:
     fit = coord.local_fit.fit
     out.update({
         "loaded": True,
+        "connection": coord.connection(),          # HeishaMon or PanaProxy
         "model": coord.local_fit.model_code, "model_reason": coord.local_fit.model_reason, "support": _clean(support),
         "mode": coord.settings.get("mode"),
         "steering_live": coord.settings.get("mode") == "on" and support.get("state") == "steerable",

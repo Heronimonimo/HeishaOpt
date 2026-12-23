@@ -20,6 +20,7 @@ heishaopt_model_report: 1          # format version
 model: "MDC05J3E5"                 # the Model code (outdoor / monobloc unit)
 heishaopt_version: "2026.12.0b1"
 map_version: "2026.12.11-2"        # the unit map's version (Diagnostics)
+connection: "HeishaMon"            # where the readings come from: HeishaMon or PanaProxy (since 2026.12.0)
 electricity_mae_pct: 3.0           # the model's electricity at your measured heat: mean abs error, %
 electricity_bias_pct: 0.0          # ... and mean error, %
 heat_mae_pct: 2.0                  # the model's heat at your measured frequency: mean abs error, % (#67)
@@ -46,6 +47,7 @@ top92: "WH-SXC09H3E5 9 1ph T-CAP"              # HeishaMon's model string (its l
 unit_codes: ["WH-SXC09H3E5"]                   # the Panasonic unit codes in it
 hp_model_setting: "MDC05H3E5"                  # only when a Model was chosen by hand in the setup
 heishaopt_version: "2026.12.1"
+connection: "HeishaMon"
 period: ["2022-10-03", "2026-12-15"]           # first and last hour used
 running_hours: 412
 tank: true                                     # HeishaMon's DHW installed (TOP100), when known
