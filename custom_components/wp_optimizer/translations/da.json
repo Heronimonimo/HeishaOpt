@@ -292,7 +292,7 @@
     },
     "buffer_delta_unknown": {
       "title": "HeishaOpt: buffertankens delta er ukendt",
-      "description": "Din varmepumpe er sat op med en buffertank. Den lægger så *buffertankens delta* til hver ønsket vandtemperatur, og HeishaOpt kan ikke læse denne delta. Er den ikke 0, gør varmepumpen vandet for varmt.\n\nFor at løse det skal du åbne din varmepumpe i HeishaMon-integrationen (Indstillinger → Enheder og tjenester) og aktivere entiteten **Aquarea Buffer tank delta** (TOP113): Den er som standard deaktiveret i Home Assistant. HeishaOpt tager derefter selv højde for deltaen. Forbliver værdien ukendt, så slå emnegruppen for buffer, sol og pool til i HeishaMon.\n\nIngen buffertank? Så slå **Aquarea Buffer tank** (TOP99) fra."
+      "description": "Din varmepumpe er sat op med en buffertank. Den lægger så *buffertankens delta* til hver ønsket vandtemperatur, og HeishaOpt kan ikke læse denne delta. Er den ikke 0, er HeishaOpts ønskede vandtemperatur og foreslåede varmekurve for høje.\n\nFor at løse det skal du åbne din varmepumpe i HeishaMon-integrationen (Indstillinger → Enheder og tjenester) og aktivere entiteten **Aquarea Buffer tank delta** (TOP113): Den er som standard deaktiveret i Home Assistant. HeishaOpt tager derefter selv højde for deltaen. Forbliver værdien ukendt, så slå emnegruppen for buffer, sol og pool til i HeishaMon.\n\nIngen buffertank? Så slå **Aquarea Buffer tank** (TOP99) fra."
     }
   },
   "selector": {
