@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2026.12.0b45] - 2026-12-23
+
+This beta is mostly about hot water, for testing with *Plan hot water*: hours in which the tank may be heated, calmer runs without *Force DHW*, and, as a new option, the water pump stopped between runs. The last two are new and not tested on a heat pump yet, so please keep an eye on them and report what you see. Without a hot-water tank little changes.
+
 ### Added
 
 - **Stop the water pump between runs, also with a hot-water tank** (asked by ErikVers, Coehinator and tonny147): with *Stop the water pump between runs (DHW only)* on, HeishaOpt sets the heat pump to *DHW only* in every planned stop (as short as your *Min off time* allows), and puts your own mode back before the next heating. Off by default, only in mode `on`, and only with HeishaOpt's rules on HeishaMon: they put the mode back when Home Assistant stops. HeishaOpt has no rules yet for the split J, the K and M, and the T-CAP splits, so it does not work there. **New and not tested on a heat pump yet:** please watch the first days whether the heating comes back, and report what you see.
