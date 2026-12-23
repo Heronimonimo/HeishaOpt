@@ -160,7 +160,10 @@ class Pump(Part):
             self.pump_cal_msg = "needs the sources max pump duty, pump flow and pump speed (HeishaMon)"
             return
         if not self.coord.frequency_report.steering_live():
-            self.pump_cal_msg = "needs mode on: the calibration turns the compressor off itself"
+            mode = self.settings.get("mode")
+            self.pump_cal_msg = (f"not possible in mode {mode}: the calibration changes the pump speed, and HeishaOpt sends "
+                                 "nothing in this mode. You only need it to steer the pump, in mode on" if mode != "on" else
+                                 "not possible: HeishaOpt does not steer this heat pump yet, so it sends nothing to it")
             return
         self.pump_cal_asked, self._cal_asked_at = True, _time.time()
         self.pump_cal_msg = "turning the compressor off for the calibration (about 15 minutes in all)"
