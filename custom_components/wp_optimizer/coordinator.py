@@ -411,6 +411,7 @@ class WpoCoordinator:
         self._unsubs.clear()
         if self.planner._replan_timer:
             self.planner._replan_timer()
+        self.planner.process.stop()
         if self.live._pulse_timer:
             self.live._pulse_timer()
             self.live._pulse_timer = None

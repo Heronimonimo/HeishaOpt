@@ -22,7 +22,8 @@ from .inputs import build_steps, fill_irr_slow, parse_prices
 from . import tank_plan
 from ..models.tank_model import run_mode_key
 from ..models.house_model import mass_step, qmin_at, smooth_irr, unit_air
-from .optimizer import qmax_step, Settings, _heat, optimise, saving_per_k_day
+from .optimizer import qmax_step, Settings, _heat, saving_per_k_day
+from .plan_process import PlanProcess
 from ..heatpump.water_target import DIRECT_MIN_C, TargetSettings, as_sent, planned_target
 from ..ha.states import _float, _running
 from ..models.rounding import rnd
@@ -45,6 +46,10 @@ ELEC_SOURCES = {"electric_element", "airco"}  # ... these run on electricity (ea
 
 
 class Planner(Part):
+    def __init__(self, coord) -> None:
+        super().__init__(coord)
+        self.process = PlanProcess()             # the calculation outside Home Assistant's own process
+
     async def async_replan(self) -> None:
         if self.settings["mode"] == "off":
             self.coord.plan_message = "mode is off"
@@ -170,7 +175,7 @@ class Planner(Part):
             self.coord.plan_message = self.coord._restored_note() + "start-up: computing the first plan (2-5 min)"
             self.coord._notify()
         tank = self.tank_input(steps, p)
-        plan = await hass.async_add_executor_job(optimise, p, s, steps, start, on0, tm, b_on0, self.coord.live.drop,
+        plan = await hass.async_add_executor_job(self.process.run, p, s, steps, start, on0, tm, b_on0, self.coord.live.drop,
                                                  self.coord.live.water_x, hold, tank, self._run_steps(steps, on0))
         if tank is not None and plan.ok and plan.steps:
             # the plan comparison with hot water: the heat pump's own reheat (ADR-0012 stage 3)
@@ -204,7 +209,7 @@ class Planner(Part):
     def tank_input(self, steps: list, p):
         """The hot-water tank for the optimiser (plan/tank_plan.py; ADR-0012), None when the plan leaves it out: no tank
         (tank_present), no usable Tank model, no tank temperature now. Only with *Plan hot water* on: the tank makes a plan
-        about 9 times slower (#109: 19 minutes on a Home Assistant Green). In mode on only while it steers the
+        several times slower (#109). In mode on only while it steers the
         runs (heatpump/tank_control.py) and not blocked by runs that did not start today: without it a plan with runs
         would keep the house unheated through runs that do not happen. In shadow the runs are shown."""
         lf, lv = self.coord.local_fit, self.coord.live
