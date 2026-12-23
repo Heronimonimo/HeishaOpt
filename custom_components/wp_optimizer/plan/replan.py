@@ -321,7 +321,7 @@ class Planner(Part):
     def target_settings(self) -> TargetSettings:
         s = self.settings
         # the heat pump takes 20 °C or more and adds its buffer delta: with one, the lowest target it can follow is higher
-        t_low = max(float(s["target_low"]), DIRECT_MIN_C + self.coord.heishamon.buffer_delta())
+        t_low = max(float(s["target_low"]), DIRECT_MIN_C + self.coord.heishamon.buffer_offset())
         return TargetSettings(start_boost=s["start_boost"], soft_below=s["soft_below"], step_down=s["step_down"],
                               minload_margin=s["minload_margin"], t_low=t_low,
                               t_high=s["flow_max"],

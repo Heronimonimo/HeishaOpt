@@ -560,7 +560,7 @@ class LiveControl(Part):
     def _target_followed(self) -> float | None:
         """The water target the heat pump follows: the one it was given + its buffer tank delta."""
         v = _float(self.hass, self.coord.sources.get(SRC_TARGET_SET))
-        return None if v is None else v + self.coord.heishamon.buffer_delta()
+        return None if v is None else v + self.coord.heishamon.buffer_offset()
 
     @callback
     def _control(self, now: float, step: dict | None) -> None:
@@ -577,7 +577,7 @@ class LiveControl(Part):
             self.coord.write_log.add(now, "steering", "on: steering the heat pump" if live else
                                      f"shadow: {self.coord.frequency_report.steering_support().get('state') or 'not steering'}")
         src, hass, s = self.coord.sources, self.hass, self.settings
-        buf = self.coord.heishamon.buffer_delta()    # the heat pump adds it to the target it is given
+        buf = self.coord.heishamon.buffer_offset()    # the heat pump adds it to the target it is given
         if buf != self._buffer_used:                 # its values all move by the change: not someone else's change
             self._buffer_used = buf
             self.controller.forget("target")
@@ -586,13 +586,15 @@ class LiveControl(Part):
         # zone 1 must be in direct mode: in curve mode the water target is a shift, so it is not sent (and said so)
         # and take a water temperature: on a room thermostat the target would be the wanted room temperature
         self.zone1 = self._zone1_room(now) or self._zone1_mode()
-        if self.coord.heishamon.buffer_seen == "wait" and now - self.coord._started < Z1_WAIT_S:
+        waiting = self.coord.heishamon.buffer_seen == "wait" and now - self.coord._started < Z1_WAIT_S
+        if waiting:
             items = tuple(i for i in items if i != "target")      # the buffer delta is not read yet after a start
         if self.zone1 in ("curve", "room", "wait"):
             items = tuple(i for i in items if i != "target")
         self._zone1_issue("not_direct_mode", live and self.zone1 == "curve")
         self._zone1_issue("zone1_room_thermostat", live and self.zone1 == "room")
-        self._zone1_issue("buffer_delta_unknown", live and "target" in items and self.coord.heishamon.buffer_seen != "ok")
+        self._zone1_issue("buffer_delta_unknown", self.coord.heishamon.buffer_seen != "ok" and not waiting)      # also in
+        # shadow: the plan's water target and the suggested heating curve are off by the delta too
         if src.get(SRC_PUMP_DUTY) and self.coord.pump.pump_want is not None:
             items += ("pump",)                       # steering, or back to the user's duty after it
         if src.get(SRC_HP_SWITCH) and self.coord.pump.hp_want is not None:

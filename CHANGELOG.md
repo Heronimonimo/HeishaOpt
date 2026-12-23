@@ -10,6 +10,16 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 - **Experimental: PanaProxy instead of HeishaMon, in shadow mode only** (#95): HeishaOpt finds a PanaProxy (IoTLabs, through ESPHome), learns from it and plans. It sends nothing to the heat pump, because there is no fallback yet for when Home Assistant stops. Nothing changes with HeishaMon.
 
+### Fixed
+
+- **Water still 2 K too hot with a buffer tank:** on top of the *buffer tank delta*, the heat pump adds a fixed 2 K to its water target, as Panasonic's service manuals say (pointed out in the HeishaMon discussions). 2026.12.0b42 only took the delta off; HeishaOpt now takes off both. Without a buffer tank nothing changes.
+- **Buffer tank delta not known, also shown in shadow** (seen by eriktheuns-debug, #89): when the HeishaMon integration has the *Buffer tank delta* entity disabled, HeishaOpt silently reckoned with 0 in mode `shadow`, so the suggested heating curve was too high. The repair message that says which entity to enable now appears in `shadow` too.
+
+### Changed
+
+- **Frequency logs:** the first frequency report of a T-CAP H Super Quiet 9 kW (#107, WH-UQ09HE8) as round FR7 of the TCHS log: 5,285 hours, down to about 19.5 Hz from +2 °C. Readings only: the limits are not changed.
+- **Frequency logs:** a third owner's frequency report of the split J 5 kW (#110, WH-UD05JE5) as round FR4 of the JS5 log: 376 hours, with the first readings from 0 to +3 °C. All within the limits in use, which are not changed.
+
 ## [2026.12.0b43] - 2026-12-23
 
 Plans are calculated much faster, above all with a hot-water tank, and now in a process of their own. This is meant to be the last beta before the stable release. If you see anything odd, please report it.

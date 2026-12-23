@@ -292,7 +292,7 @@
     },
     "buffer_delta_unknown": {
       "title": "HeishaOpt: Delta des Pufferspeichers nicht bekannt",
-      "description": "Deine Wärmepumpe ist mit einem Pufferspeicher eingerichtet. Sie addiert dann das *Delta des Pufferspeichers* zu jeder Wasser-Solltemperatur, und HeishaOpt kann dieses Delta nicht lesen. Ist es nicht 0, macht die Wärmepumpe das Wasser zu warm.\n\nÖffne zur Behebung deine Wärmepumpe in der HeishaMon-Integration (Einstellungen → Geräte & Dienste) und aktiviere die Entität **Aquarea Buffer tank delta** (TOP113): Sie ist in Home Assistant standardmäßig deaktiviert. HeishaOpt berücksichtigt das Delta danach von selbst. Bleibt der Wert unbekannt, schalte in HeishaMon die Topic-Gruppe für Puffer, Solar und Pool ein.\n\nKein Pufferspeicher? Dann schalte **Aquarea Buffer tank** (TOP99) aus."
+      "description": "Deine Wärmepumpe ist mit einem Pufferspeicher eingerichtet. Sie addiert dann das *Delta des Pufferspeichers* zu jeder Wasser-Solltemperatur, und HeishaOpt kann dieses Delta nicht lesen. Ist es nicht 0, sind die Wasser-Solltemperatur und die vorgeschlagene Heizkurve von HeishaOpt zu hoch.\n\nÖffne zur Behebung deine Wärmepumpe in der HeishaMon-Integration (Einstellungen → Geräte & Dienste) und aktiviere die Entität **Aquarea Buffer tank delta** (TOP113): Sie ist in Home Assistant standardmäßig deaktiviert. HeishaOpt berücksichtigt das Delta danach von selbst. Bleibt der Wert unbekannt, schalte in HeishaMon die Topic-Gruppe für Puffer, Solar und Pool ein.\n\nKein Pufferspeicher? Dann schalte **Aquarea Buffer tank** (TOP99) aus."
     }
   },
   "selector": {

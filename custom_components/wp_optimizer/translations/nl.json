@@ -292,7 +292,7 @@
     },
     "buffer_delta_unknown": {
       "title": "HeishaOpt: delta van het buffervat niet bekend",
-      "description": "Je warmtepomp is ingesteld met een buffervat. Hij telt dan de *delta van het buffervat* op bij elk watertemperatuurdoel, en HeishaOpt kan die delta niet lezen. Is die niet 0, dan maakt de warmtepomp het water te warm.\n\nOm dit op te lossen open je je warmtepomp in de HeishaMon-integratie (Instellingen → Apparaten & diensten) en schakel je de entiteit **Aquarea Buffer tank delta** (TOP113) in: die staat in Home Assistant standaard uit. HeishaOpt houdt daarna zelf rekening met de delta. Blijft de waarde onbekend, zet dan in HeishaMon de topicgroep voor buffer, zon en zwembad aan.\n\nGeen buffervat? Zet dan **Aquarea Buffer tank** (TOP99) uit."
+      "description": "Je warmtepomp is ingesteld met een buffervat. Hij telt dan de *delta van het buffervat* op bij elk watertemperatuurdoel, en HeishaOpt kan die delta niet lezen. Is die niet 0, dan zijn het watertemperatuurdoel en de voorgestelde stooklijn van HeishaOpt te hoog.\n\nOm dit op te lossen open je je warmtepomp in de HeishaMon-integratie (Instellingen → Apparaten & diensten) en schakel je de entiteit **Aquarea Buffer tank delta** (TOP113) in: die staat in Home Assistant standaard uit. HeishaOpt houdt daarna zelf rekening met de delta. Blijft de waarde onbekend, zet dan in HeishaMon de topicgroep voor buffer, zon en zwembad aan.\n\nGeen buffervat? Zet dan **Aquarea Buffer tank** (TOP99) uit."
     }
   },
   "selector": {

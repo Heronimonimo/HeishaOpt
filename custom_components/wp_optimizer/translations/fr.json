@@ -292,7 +292,7 @@
     },
     "buffer_delta_unknown": {
       "title": "HeishaOpt : delta du ballon tampon inconnu",
-      "description": "Votre pompe à chaleur est configurée avec un ballon tampon. Elle ajoute alors le *delta du ballon tampon* à chaque consigne d'eau, et HeishaOpt ne peut pas lire ce delta. S'il n'est pas de 0, la pompe à chaleur chauffe trop l'eau.\n\nPour corriger cela, ouvrez votre pompe à chaleur dans l'intégration HeishaMon (Paramètres → Appareils et services) et activez l'entité **Aquarea Buffer tank delta** (TOP113) : elle est désactivée par défaut dans Home Assistant. HeishaOpt tient ensuite compte du delta de lui-même. Si la valeur reste inconnue, activez dans HeishaMon le groupe de topics pour tampon, solaire et piscine.\n\nPas de ballon tampon ? Désactivez alors **Aquarea Buffer tank** (TOP99)."
+      "description": "Votre pompe à chaleur est configurée avec un ballon tampon. Elle ajoute alors le *delta du ballon tampon* à chaque consigne d'eau, et HeishaOpt ne peut pas lire ce delta. S'il n'est pas de 0, la consigne d'eau et la courbe de chauffe proposées par HeishaOpt sont trop élevées.\n\nPour corriger cela, ouvrez votre pompe à chaleur dans l'intégration HeishaMon (Paramètres → Appareils et services) et activez l'entité **Aquarea Buffer tank delta** (TOP113) : elle est désactivée par défaut dans Home Assistant. HeishaOpt tient ensuite compte du delta de lui-même. Si la valeur reste inconnue, activez dans HeishaMon le groupe de topics pour tampon, solaire et piscine.\n\nPas de ballon tampon ? Désactivez alors **Aquarea Buffer tank** (TOP99)."
     }
   },
   "selector": {
