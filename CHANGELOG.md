@@ -17,6 +17,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Changed
 
+- **Min on time up to 240 minutes** (asked by TheAlBundy on Tweakers): it was 120 at most. A longer time gives fewer compressor starts in mild weather, for a slightly higher cost. With *Plan hot water* on, a plan then takes longer to calculate. The default stays 15 minutes.
 - **Pump calibration in `shadow`** (asked by Binifada, #112): the message now says why it doesn't start there, and that you only need the calibration to steer the pump in mode `on`.
 - **Reports say where the readings come from:** the frequency report, the model report and the diagnostics file now name HeishaMon or PanaProxy (`connection`). Nothing else in them changes.
 - **Frequency logs:** the first frequency report of the split H 12 kW (#111, WH-UD12HE5) as round FR3 of the HS12 log: 1,865 hours, with a minimum of about 22 Hz and up to 68.6 Hz at −3 °C. Readings only: the limits are not changed.
