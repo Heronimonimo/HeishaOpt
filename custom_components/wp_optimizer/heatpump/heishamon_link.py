@@ -36,6 +36,7 @@ INSTALLER_GRACE_S = _W["installer_grace_s"]  # after a start: HeishaMon publishe
 WRITE_SINKS = {"target": SRC_TARGET_SET, "alt": SRC_ALT, "pump": SRC_PUMP_DUTY, "hp": SRC_HP_SWITCH,
                "heater": SRC_HEATER_SET, "heater_outdoor": SRC_HEATER_OUTDOOR,
                "tank": SRC_TANK_TARGET, "force": SRC_FORCE_DHW}   # Plan hot water (ADR-0012 stage 4)
+INSTALLER_ITEMS = ("alt", "pump")      # of these, the ones HeishaMon confirms on an Installer settings topic (TOP108, TOP95)
 HOUR, DAY = 3600.0, 86400.0
 
 
@@ -110,7 +111,7 @@ class RetryWatch:
 
     def __init__(self) -> None:
         self.seen: dict = {}            # entity -> (retries, failed)
-        self.failed_ts: list[float] = []
+        self.failed: list[tuple[float, str]] = []        # (ts, entity) of the last 24 h
 
     def sample(self, now: float, eid: str, attrs: dict) -> int:
         """Resends since the last sample (0 the first time); failed commands are remembered for the health check."""
@@ -123,21 +124,26 @@ class RetryWatch:
         if last is None or r < last[0]:                  # first look, or the integration restarted (counters reset)
             return 0
         if f > last[1]:
-            self.failed_ts += [now] * (f - last[1])
-        self.failed_ts = [t for t in self.failed_ts if now - t <= DAY]
+            self.failed += [(now, eid)] * (f - last[1])
         return r - last[0]
+
+    def failed_24h(self, now: float, eids) -> int:
+        """Failed commands of these entities in the last 24 h."""
+        self.failed = [x for x in self.failed if now - x[0] <= DAY]
+        return sum(1 for _t, e in self.failed if e in eids)
 
 
 def installer_topics_missing(readonly_state: str | None, readonly_exists: bool, failed_24h: int,
                              since_start_s: float) -> str | None:
-    """Why HeishaMon's Installer settings topics look off (None: fine). The alternative sensor's read-only twin without
-    a state after the grace period, or commands the HeishaMon integration could not confirm."""
+    """Why HeishaMon's Installer settings topics look off (None: fine). The alternative sensor's read-only twin (TOP108)
+    decides: a state means the topics are on, whatever command got lost; none after the grace period means they are off.
+    Without that entity: commands that need these topics (INSTALLER_ITEMS) the HeishaMon integration could not confirm."""
     if since_start_s < INSTALLER_GRACE_S:
         return None
-    if readonly_exists and readonly_state not in ("on", "off"):
-        return "TOP108 (alternative outdoor sensor) is not published"
+    if readonly_exists:
+        return None if readonly_state in ("on", "off") else "TOP108 (alternative outdoor sensor) is not published"
     if failed_24h > 0:
-        return f"{failed_24h} commands in 24 h were not confirmed by the heat pump"
+        return f"{failed_24h} command{'' if failed_24h == 1 else 's'} in 24 h {'was' if failed_24h == 1 else 'were'} not confirmed by the heat pump"
     return None
 
 
@@ -198,7 +204,8 @@ class HeishaMonLink(Part):
         ro = self.coord.live._alt_readonly_id()
         rst = self.hass.states.get(ro) if ro else None
         problem = installer_topics_missing(None if rst is None else str(rst.state), rst is not None,
-                                           len(self.retry_watch.failed_ts), now - self.coord._started)
+                                           self.retry_watch.failed_24h(now, {raw.get(WRITE_SINKS[i]) for i in INSTALLER_ITEMS}),
+                                           now - self.coord._started)
         if problem != self.installer_problem:
             if problem:
                 ir.async_create_issue(self.hass, DOMAIN, "heishamon_installer_topics", is_fixable=True,

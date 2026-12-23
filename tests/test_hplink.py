@@ -34,13 +34,16 @@ print("write counter ok")
 r = H.RetryWatch()
 assert r.sample(0, "number.duty", {"retry_total_retries": 260, "retry_failed_commands": 85}) == 0     # first look
 assert r.sample(300, "number.duty", {"retry_total_retries": 263, "retry_failed_commands": 86}) == 3
-assert len(r.failed_ts) == 1
+assert r.failed_24h(300, {"number.duty"}) == 1 and r.failed_24h(300, {"number.z1_target"}) == 0    # per entity
+assert r.failed_24h(300 + 86401, {"number.duty"}) == 0                                               # kept 24 h
 assert r.sample(600, "number.duty", {"retry_total_retries": 1, "retry_failed_commands": 0}) == 0       # restarted
 assert r.sample(900, "number.duty", {}) == 0
 # the Installer-settings check
 assert H.installer_topics_missing(None, True, 0, 100) is None                     # grace after a start
 assert "TOP108" in H.installer_topics_missing("unavailable", True, 0, 3600)
-assert "not confirmed" in H.installer_topics_missing("off", True, 2, 3600)
+assert H.installer_topics_missing("off", True, 2, 3600) is None                    # TOP108 is there: the topics are on
+assert H.installer_topics_missing(None, False, 2, 3600) == "2 commands in 24 h were not confirmed by the heat pump"
+assert H.installer_topics_missing(None, False, 1, 3600) == "1 command in 24 h was not confirmed by the heat pump"
 assert H.installer_topics_missing("off", True, 0, 3600) is None and H.installer_topics_missing(None, False, 0, 3600) is None
 print("retry watch and Installer check ok")
 

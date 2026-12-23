@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Fixed
+
+- **False alarm "HeishaMon Installer settings topics missing"** (reported by rvdgaag and Dylantje2 on Tweakers): one command that was not confirmed in 24 hours was enough for this repair message, even with those settings on. It no longer appears while HeishaMon publishes the alternative outdoor sensor (TOP108). Without that entity, only commands that need these settings count.
+
 ### Changed
 
 - **Setup screens and repair messages in Dutch, German, French, Polish and Danish** (asked by Dylantje2 on Tweakers): until now only the panel was translated. They follow Home Assistant's own language. Some details filled in by HeishaOpt, such as the reason in a warning, are still in English.
