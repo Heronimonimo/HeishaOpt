@@ -145,7 +145,9 @@ plan:
                                  # short stop look slightly cheaper (the cooled water restarts at a lower flow); with a flat
                                  # price (fixed tariff) that alone gave stop/starts every ~2 h at minimum load
   terminal_hours: 6              # end-of-horizon shortfall is weighted as this many hours
-  search_tol_kw: 0.2             # kW: the continuous heat per state is searched to this precision
+  search_tol_kw: 0.2             # kW: the backward pass tries the heat in levels this far apart, the forward pass searches
+                                 # it to a quarter of this
+  search_levels_max: 41          # at most this many levels (a wide range: further apart)
   cop_q_points: 6                # the plan reads the COP between this many heats (minimum load … maximum) ...
   cop_flow_lo: 15                # ... and flows from this °C in 1 K steps (linear in between)
   water_nodes: [0, 5, 12, 24]         # K: the water's excess over the room at the plan's nodes (linear in between)
@@ -169,7 +171,7 @@ timing:
   first_run_s: 60                # s after start-up: the first fit and plan
   plan_save_s: 10                # s: a new plan is stored within this long (and at shutdown); after a restart the
                                  # stored plan steers until the first new plan, if it is not stale and covers now
-  replan_delay_s: 5              # s: a changed setting replans after this (several changes: one plan)
+  replan_delay_s: 2              # s: a changed setting replans after this (several changes: one plan)
   replan_catchup_s: 60           # s: replan anyway when the last plan is older than the replan interval + this
   store_save_s: 60               # s: delay of the store write at each tick (ΔT offset, capacity, bias, frequency model)
   store_save_fit_s: 5            # s: ... after Apply fit

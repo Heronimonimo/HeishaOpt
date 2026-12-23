@@ -6,7 +6,7 @@ Action : heat output per step: 0 or one of `levels` values between Q_min and Q_m
 Cost   : price · P_el · dt  +  comfort penalty  +  start penalty. Comfort: free inside the soft
          band; between a soft and a hard edge the penalty grows quadratically to its full slope
          (below_min_penalty) at the hard edge, and linearly beyond it (soft, always solvable).
-The backward pass runs in numpy (every state of a step at once, ~0.3 s for 100 steps); the forward pass and the
+The backward pass runs in numpy (every state of a step at once; ~0.5 s for 100 steps, ~2 s with a tank); the forward pass and the
 reference backward pass (_backward_py, for the tests) in pure Python.
 """
 from __future__ import annotations
@@ -35,7 +35,8 @@ GRID_STEP = _P["grid_step"]          # K
 TIE_BREAK = _P["tie_break"]          # €/kWh heat, makes equal-cost plans unique (prefers less heat)
 START_TIE_KWH = _P["start_tie_kwh"]  # kWh of electricity (at the step's price) per compressor start: prefers fewer starts
 TERMINAL_HOURS = _P["terminal_hours"]  # end-of-horizon shortfall is weighted as this many hours
-SEARCH_TOL = _P["search_tol_kw"]     # kW: the continuous heat is searched to this precision (the forward pass: a quarter)
+SEARCH_TOL = _P["search_tol_kw"]     # kW: the backward pass tries the heat in levels at most this far apart ...
+LEVELS_MAX = _P["search_levels_max"]  # ... at most this many; the forward pass searches it to a quarter of the tolerance
 COP_Q_POINTS = _P["cop_q_points"]    # the COP per step between this many heats from minimum load to maximum ...
 COP_FLOW_LO = _P["cop_flow_lo"]      # ... and flows from this (°C) in 1 K steps to the highest flow (linear between)
 WATER_NODES = _P["water_nodes"]      # K: the water's excess over the room at the plan's nodes (linear between)
@@ -374,6 +375,7 @@ def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m0
 
 
 INF = float("inf")
+BIG = 1e9                             # an impossible state's value in the arithmetic (INF · 0 would be no number)
 
 
 class _Space:
@@ -561,7 +563,7 @@ def _water_table(p: Params, s: Settings, steps: list[Step], blev: list[float]):
         e = (E0[ib] * (1 - fv) + E0[ib + 1] * fv) * (1 - fu) + (E1[ib] * (1 - fv) + E1[ib + 1] * fv) * fu
         return x2, e
 
-    wtab.tables = (WTX, WTE)                          # for the numpy pass (_wtab_np)
+    wtab.tables = (WTX, WTE)                          # for the numpy pass (_wtab_nodes)
     return wtab
 
 
@@ -705,10 +707,11 @@ def _make_options(p: Params, s: Settings, sp: _Space, vat, wtab):
         return cost, com, t2, (t + x2) - t2, d2, (flow_out, c, pel), bflow, qe
 
     def best_q(pr, r: int, t: float, x: float, d: float, Vn: list, base2: int, tol: float, b: float = 0.0,
-               memo: dict | None = None, yn: float = 0.0):
+               memo: dict | None = None, yn: float = 0.0, levels: bool = False):
         """The best continuous heat for staying / turning on into state base2 (with second-source heat b alongside):
         (value, q, stage) or None. memo: the stage results at this room, water and drop, shared by every target state
-        (a stage does not depend on it; every search starts at the same heats)."""
+        (a stage does not depend on it; every search starts at the same heats). levels: the best of _levels() and the
+        highest feasible heat instead of the search (the backward pass)."""
         qa, qb = pr.qlo, pr.qhi
         if qb <= 0:
             return None
@@ -732,6 +735,20 @@ def _make_options(p: Params, s: Settings, sp: _Space, vat, wtab):
             return sp[0] + sp[1] + vat_w(Vn, base2, W), sp
 
         va, spa = val(qa)
+        if levels:
+            best = None
+            top = _levels(qa, qb)
+            if len(top) > 1 and spa is not None and val(qb)[1] is None:
+                ok_, bad = qa, qb
+                for _ in range(8):
+                    mid = 0.5 * (ok_ + bad)
+                    ok_, bad = (ok_, mid) if val(mid)[1] is None else (mid, bad)
+                top.append(ok_)
+            for q in top:
+                v, sp_ = val(q)
+                if sp_ is not None and (best is None or v < best[0]):
+                    best = (v, q, sp_)
+            return best
         if qb - qa < tol:
             return (va, qa, spa) if spa is not None else None
         vb, spb = val(qb)
@@ -769,7 +786,7 @@ def _make_options(p: Params, s: Settings, sp: _Space, vat, wtab):
         return best
 
     def options(pr, k: int, m: int, mb: int, t: float, x: float, d: float, Vn: list, tol: float, cache: dict,
-                y: float = 0.0, rt: int = 0):
+                y: float = 0.0, rt: int = 0, levels: bool = False):
         """All allowed actions from timer state (m, mb) and run timer rt: [(value, q, b, m2, mb2, start, stage, tank)]."""
         out = []
         start_cost = START_TIE_KWH * pr.st.price
@@ -822,11 +839,11 @@ def _make_options(p: Params, s: Settings, sp: _Space, vat, wtab):
                     continue
                 key = ("both", m2, mb2, b, r)
                 if key not in cache:
-                    cache[key] = best_q(pr, r, t, x, d, Vn, (m2 * MB + mb2) * TR, tol, b, memo, y1)
+                    cache[key] = best_q(pr, r, t, x, d, Vn, (m2 * MB + mb2) * TR, tol, b, memo, y1, levels)
             else:
                 key = ("on", m2, mb2, r)
                 if key not in cache:
-                    cache[key] = best_q(pr, r, t, x, d, Vn, (m2 * MB + mb2) * TR, tol, 0.0, memo, y1)
+                    cache[key] = best_q(pr, r, t, x, d, Vn, (m2 * MB + mb2) * TR, tol, 0.0, memo, y1, levels)
             if cache[key] is not None:
                 # a start (only from off: m2 == noff) costs a little electricity, so a plan that only differs by an extra
                 # stop and start keeps running (the start's own loss; with a flat price the decisive tie-breaker)
@@ -872,7 +889,7 @@ def _backward_py(sp: _Space, steps: list[Step], mnom: list, options, V_end) -> l
     Vs[len(steps)] = V_end
     for k in range(len(steps) - 1, -1, -1):
         pr = _StepPre(p, s, sp.A, steps[k], mnom[k], sp.cop_memo)
-        Vn = Vs[k + 1]
+        Vn = [[min(v, BIG) for v in row] for row in Vs[k + 1]]
         Vk = [None] * NS
         fl = _tank_floor_pen(sp, steps[k])
         for jd in range(ND):
@@ -888,13 +905,13 @@ def _backward_py(sp: _Space, steps: list[Step], mnom: list, options, V_end) -> l
                         t = grid[i]
                         cache = {}
                         for m, mb, r, row in rows:
-                            opts = options(pr, k, m, mb, t, x, d, Vn, SEARCH_TOL, cache, y, r)
+                            opts = options(pr, k, m, mb, t, x, d, Vn, SEARCH_TOL, cache, y, r, True)
                             if opts:
                                 v = opts[0][0]
                                 for o in opts:
                                     if o[0] < v:
                                         v = o[0]
-                                row[i] = v
+                                row[i] = v if v < BIG / 1e3 else INF
                     if fl is not None:                 # the tank below its floor: the penalty for being there
                         for m, mb, r, row in rows:
                             row[:] = [v + fl[it] for v in row]
@@ -926,21 +943,24 @@ def _rise_np(p: Params):
     return rise
 
 
-def _wtab_np(wtab):
-    """_water_table's wtab over arrays: the same table, the same clamps and bilinear weights."""
+def _wtab_nodes(wtab, XN, G: int):
+    """_water_table's wtab over arrays for the plan's points, whose water excess is always a node (XN, each G points):
+    the table read at the nodes once, then linear in the heat (the same clamps and bilinear weights)."""
     WTX, WTE = (np.array(a) for a in wtab.tables)
     nX, nQ = WTX.shape[0] - 1, WTX.shape[1] - 1
+    u = np.clip(np.asarray(XN, float) / WT_X_STEP, 0.0, nX - 1e-9)
+    ia = np.minimum(u.astype(np.intp), nX - 1)
+    fu = (u - ia)[:, None]
+    tabs = [(T[ia] * (1 - fu) + T[ia + 1] * fu).ravel() for T in (WTX, WTE)]
+    row = np.repeat(np.arange(len(XN)) * (nQ + 1), G)
 
-    def ix(u, n):
-        u = np.where(u < 0, 0.0, np.where(u > n, n - 1e-9, u))
-        i = np.minimum(u.astype(np.intp), n - 1)
-        return i, u - i
-
-    def tab(x, q):
-        ia, fu = ix(x / WT_X_STEP, nX)
-        ib, fv = ix(q / WT_Q_STEP, nQ)
-        return [(T[ia, ib] * (1 - fv) + T[ia, ib + 1] * fv) * (1 - fu) + (T[ia + 1, ib] * (1 - fv) + T[ia + 1, ib + 1] * fv) * fu
-                for T in (WTX, WTE)]
+    def tab(q):
+        v = q / WT_Q_STEP
+        v = np.where(v < 0, 0.0, np.where(v > nQ, nQ - 1e-9, v))
+        ib = np.minimum(v.astype(np.intp), nQ - 1)
+        fv = v - ib
+        at = row + ib
+        return [T[at] * (1 - fv) + T[at + 1] * fv for T in tabs]
     return tab
 
 
@@ -964,50 +984,61 @@ def _soft_np(d, w: float):
     return np.where(d <= 0, 0.0, np.where(d <= w, d * d / (2 * w), d - w / 2))
 
 
-def _first_min(cands):
-    """The least of (values, allowed) candidates as options() and best_q pick it, elementwise: the first allowed,
-    replaced only by a smaller one (so a NaN from an infinite value times a zero weight behaves as in Python):
-    (value, any allowed); INF where none is."""
-    res, have = None, None
-    for v, ok in cands:
-        if res is None:
-            res, have = np.where(ok, v, INF), ok
-        else:
-            take = ok & (~have | (v < res))
-            res, have = np.where(take, v, res), have | ok
-    return res, have
+def _levels(qlo: float, qhi: float) -> list[float]:
+    """The heats the backward pass tries in a step: from minimum load to the maximum at most SEARCH_TOL apart (a wide
+    range: LEVELS_MAX of them)."""
+    if qhi - qlo < SEARCH_TOL:
+        return [qlo]
+    n = min(LEVELS_MAX, int(math.ceil((qhi - qlo) / SEARCH_TOL - 1e-9)) + 1)
+    return [qlo + (qhi - qlo) * j / (n - 1) for j in range(n)]
+
+
+class _Rows:
+    """A value array as options() reads it in the forward pass: rows as lists (single values faster than numpy's), made
+    when asked for (a step reads a few of the thousands); an impossible state is BIG, never INF (INF · 0 is no number)."""
+
+    def __init__(self, V):
+        self.V, self.rows = V, {}
+
+    def __getitem__(self, i: int) -> list:
+        row = self.rows.get(i)
+        if row is None:
+            row = self.rows[i] = np.minimum(self.V[i], BIG).tolist()
+        return row
 
 
 def _backward(sp: _Space, steps: list[Step], mnom: list, options, V_end) -> list:
-    """The backward pass in numpy: Vs[k] an array (state index × grid). The same rules and arithmetic as options()
-    (the reference: _backward_py), vectorised over every node of a step: a point per (action, drop, water excess,
-    room), each golden-section search of options() run for all points in lockstep. An action's value depends on its
-    target state and start-up step but not on the state it leaves: each distinct action is valued once, and every
-    timer state takes the least of the actions it allows (+ the start cost). The tank's temperature (TankIn) is one
-    more node axis (in NC, the point arrays and a dimension in vat()'s corners), its run timer part of the timer base;
-    a Tank run is one more action per (compressor target, next run timer, source heat): its next run timer is 0 where
-    the step reaches the target (per point), and a house action from a run within its Minimum run time is allowed
-    only where the run cannot go on or the room is below its hard minimum (per point)."""
+    """The backward pass in numpy: Vs[k] an array (state index × grid). The same rules and arithmetic as options() with
+    the heat in levels (the reference: _backward_py), over every node of a step at once.
+    What makes it fast (#109: 19 minutes a plan on a Home Assistant Green with a hot-water tank): in a step the next
+    room and water depend on the heat, the room and the water only, not on the tank, the drop or the timers. So the
+    physics are worked out once per (heat level, water node, room), and the next step's values are first interpolated
+    along the tank and the drop (one weight per node there), then read per level for every tank node, drop and target
+    state together, a whole row of them per point (the values are laid out point first, so a lookup copies one block of
+    memory). An action's value depends on its target state and start-up step but not on the state it leaves:
+    each distinct action is valued once, and every timer state takes the least of the actions it allows (+ the start
+    cost). A Tank run is one more action per (compressor target, next run timer, source heat): its next run timer is 0
+    where the step reaches the target (per tank node), and a house action from a run within its Minimum run time is
+    allowed only where the run cannot go on or the room is below its hard minimum."""
     p, s = sp.p, sp.s
     trans, btrans, ridx, factors = _timers(sp)
     M, MB, ND, NW, NS, G, R, A, blev, water = sp.M, sp.MB, sp.ND, sp.NW, sp.NS, sp.G, sp.R, sp.A, sp.blev, sp.water
-    NT, TR, NC, tk = sp.NT, sp.TR, sp.NC, sp.tank
-    fac = [factors(r) for r in range(R + 1)]
-    # point (jd, w, it, i) at ((jd · NW + w) · NT + it) · G + i: a state row's layout (drop × water excess × tank × room)
-    tP = np.tile(np.asarray(sp.grid, float), NC)
-    xP = np.tile(np.repeat(np.asarray(sp.XN, float), NT * G), ND)
-    dP = np.repeat(np.asarray(sp.DL, float), NW * NT * G)
-    yP = np.tile(np.repeat(np.asarray(sp.TN, float), G), ND * NW)
-    XNa, lo, pen_lo, GS = np.asarray(sp.XN, float), sp.lo, sp.pen_lo, GRID_STEP
-    TNa = np.asarray(sp.TN, float)
+    NT, TR, NB, tk = sp.NT, sp.TR, sp.NB, sp.tank
+    # a point is (water node w, room i) at w · G + i; the values here have the axes (timer base, drop, tank, point)
+    P = NW * G
+    t0, x0 = np.tile(np.asarray(sp.grid, float), NW), np.repeat(np.asarray(sp.XN, float), G)
+    DL, TN, XN = np.asarray(sp.DL, float), np.asarray(sp.TN, float), np.asarray(sp.XN, float)
+    lo, pen_lo, penalty = sp.lo, sp.pen_lo, s.below_min_penalty
     rise = _rise_np(p)
-    wtab = _wtab_np(sp.wtab) if water else None
-    source_room, flow_min, flow_max, bflow_max = s.source_room, s.flow_min, s.flow_max, s.boiler_flow_max
+    wtab = _wtab_nodes(sp.wtab, sp.XN, G) if water else None
+    source_room, flow_min, flow_max = s.source_room, s.flow_min, s.flow_max
     u, ninv = max(1e-6, p.emitter_u), 1.0 / max(0.5, p.emitter_n)
+    fac = [factors(r) for r in range(R + 1)]
 
     # the actions as options() lists them: house (on, target timer base, start-up step, source heat) and Tank runs
     # ("tank", compressor and source target, next run timer, source heat); per timer base ((m · MB + mb) · TR + r) its
-    # allowed ones with their start flag and whether a run within its Minimum run time holds it (lock)
+    # allowed ones with their start costs (1 a start, a Tank run's piece + 1: its valve switch) and whether a run
+    # within its Minimum run time holds it (lock)
     acts, key_of, allow = [], {}, []
 
     def add(key):
@@ -1015,6 +1046,7 @@ def _backward(sp: _Space, steps: list[Step], mnom: list, options, V_end) -> list
             key_of[key] = len(acts)
             acts.append(key)
         return key_of[key]
+    both = s.source_room or s.hybrid_parallel
     for m in range(M):
         for mb in range(MB):
             for rt in range(TR):
@@ -1025,48 +1057,52 @@ def _backward(sp: _Space, steps: list[Step], mnom: list, options, V_end) -> list
                         continue
                     for on in (False, True):
                         m2, start = trans(m, on)
-                        if m2 is None or (on and b > 0 and not (s.source_room or s.hybrid_parallel)):
+                        if m2 is None or (on and b > 0 and not both):
                             continue
-                        lst.append((add((on, (m2 * MB + mb2) * TR, ridx(m2) if on else R, b)), start, lock))
+                        lst.append((add((on, (m2 * MB + mb2) * TR, ridx(m2) if on else R, b)), 1.0 if start else 0.0, lock))
                 m2, start = trans(m, True)
                 if tk is not None and m2 is not None:
                     rn = rt + 1 if rt + 1 < TR - 1 else TR - 1
                     for b in blev:
                         mb2 = btrans(mb, b > 0)
-                        if mb2 is None or (b > 0 and not (s.source_room or s.hybrid_parallel)):
+                        if mb2 is None or (b > 0 and not both):
                             continue
                         lst.append((add(("tank", m2 * MB + mb2, rn, b)), (1.0 if start else 0.0) + (1.0 if rt == 0 else 0.0), False))
                 allow.append(lst)
-    NA, K = len(acts), max(1, max(len(a) for a in allow))
-    IDX = np.full((len(allow), K), NA)                 # padding: the last row, never allowed
-    STARTS = np.zeros((len(allow), K))               # start costs: 1 a start, a Tank run's piece + 1 (its valve switch)
-    LOCK = np.zeros((len(allow), K), bool)
-    for sb, lst in enumerate(allow):
-        for j, (a, st_, lk) in enumerate(lst):
-            IDX[sb, j], STARTS[sb, j], LOCK[sb, j] = a, st_, lk
-    on_ids = [a for a, key in enumerate(acts) if key[0] is True]
-    off_ids = [a for a, key in enumerate(acts) if key[0] is False]
+    groups: dict = {}                                  # (on, start-up step, source heat): its house actions, one stage for all
+    for a, key in enumerate(acts):
+        if key[0] != "tank":
+            groups.setdefault((key[0], key[2], key[3]), []).append(a)
     tank_ids = [a for a, key in enumerate(acts) if key[0] == "tank"]
-    Pn = len(tP)
-    rep = lambda v: np.repeat(np.asarray(v, float), Pn)
-    T_on, X_on = np.tile(tP, len(on_ids)), np.tile(xP, len(on_ids))
-    HF = rep([fac[acts[a][2]][0] for a in on_ids])
-    EF = rep([fac[acts[a][2]][1] for a in on_ids])
-    B_on = rep([acts[a][3] for a in on_ids])
-    BASE_on = np.repeat(np.array([acts[a][1] for a in on_ids], np.intp), Pn)
+
+    def tank_at(y):
+        """Per tank node its interpolation at the tank temperatures y: (node, fraction, penalty below the axis)."""
+        j = np.where(y <= TN[0], 0, np.clip(np.searchsorted(TN, y, side="right") - 1, 0, NT - 2))
+        f = np.where(y <= TN[0], 0.0, np.where(y >= TN[-1], 1.0, (y - TN[j]) / (TN[j + 1] - TN[j])))
+        return j, f[:, None], np.where(y <= TN[0], (TN[0] - y) * pen_lo, 0.0)[:, None]
+
+    def at_drop(W, d):
+        """The values at the drop d (one per drop node)."""
+        if ND == 1:
+            return W
+        y = np.clip(-d / A * (ND - 1), 0.0, ND - 1.0)
+        j = np.minimum(y.astype(np.intp), ND - 2)
+        f = (y - j)[:, None, None]
+        return W[:, j] * (1 - f) + W[:, j + 1] * f
 
     Vs = [None] * (len(steps) + 1)
     Vs[-1] = np.asarray(V_end, float)
+    V = Vs[-1].reshape(NB, ND, NW, NT, G).transpose(0, 1, 3, 2, 4).reshape(NB, ND, NT, P)
     with np.errstate(all="ignore"):
         for k in range(len(steps) - 1, -1, -1):
             pr = _StepPre(p, s, A, steps[k], mnom[k], sp.cop_memo)
             st = pr.st
-            dt, price, penalty = st.dt_h, st.price, s.below_min_penalty
-            Vf = Vs[k + 1].ravel()
+            dt, price = st.dt_h, st.price
+            V = np.minimum(V, BIG)
             COP = np.asarray(pr.cop)
             nq, nf = pr._nq, pr._nf
-            d_on = pr.d_on(dP) if ND > 1 else np.zeros(Pn)
-            d_off = pr.d_off(dP) if ND > 1 else d_on
+            d_on = pr.d_on(DL) if ND > 1 else np.zeros(1)
+            d_off = pr.d_off(DL) if ND > 1 else d_on
 
             def cop(q, f):                             # _StepPre.cop_at
                 y = np.clip((q - pr._q0) / pr._qspan * (nq - 1), 0.0, nq - 1.0)
@@ -1078,151 +1114,120 @@ def _backward(sp: _Space, steps: list[Step], mnom: list, options, V_end) -> list
                 return ((COP[iq, jf] * (1 - ff) + COP[iq, jf + 1] * ff) * (1 - fq)
                         + (COP[iq + 1, jf] * (1 - ff) + COP[iq + 1, jf + 1] * ff) * fq)
 
-            def vat(base, d, x, t, yt=None):           # _value_at: grid × drop × water × tank corners, zero weights skipped
-                xg = (t - lo) / GS
-                i = np.clip(np.floor(xg), 0, G - 2).astype(np.intp)
-                f = np.where(xg <= 0, 0.0, np.where(xg >= G - 1, 1.0, xg - i))
-                corners = [(base * NC, None)]
-                if ND > 1:
-                    y = np.clip(-d / A * (ND - 1), 0.0, ND - 1.0)
-                    j = np.minimum(y.astype(np.intp), ND - 2)
-                    corners = [(o + jj * (NW * NT), fr if wt is None else wt * fr) for o, wt in corners
-                               for jj, fr in ((j, 1.0 - (y - j)), (j + 1, y - j))]
-                if NW > 1:
-                    w = np.clip(np.searchsorted(XNa, x, side="right") - 1, 0, NW - 2)
-                    w = np.where(x <= 0, 0, w)
-                    fw = np.where(x <= 0, 0.0, np.where(x >= XNa[-1], 1.0, (x - XNa[w]) / (XNa[w + 1] - XNa[w])))
-                    corners = [(o + ww * NT, fr if wt is None else wt * fr) for o, wt in corners
-                               for ww, fr in ((w, 1.0 - fw), (w + 1, fw))]
-                if NT > 1:
-                    jt = np.clip(np.searchsorted(TNa, yt, side="right") - 1, 0, NT - 2)
-                    jt = np.where(yt <= TNa[0], 0, jt)
-                    ft = np.where(yt <= TNa[0], 0.0, np.where(yt >= TNa[-1], 1.0, (yt - TNa[jt]) / (TNa[jt + 1] - TNa[jt])))
-                    corners = [(o + tt, fr if wt is None else wt * fr) for o, wt in corners
-                               for tt, fr in ((jt, 1.0 - ft), (jt + 1, ft))]
-                v = None
-                for o, wt in corners:
-                    at = o * G + i
-                    term = Vf[at] * (1 - f) + Vf[at + 1] * f
-                    term = term if wt is None else np.where(wt != 0.0, wt * term, 0.0)
-                    v = term if v is None else v + term
-                v = v + np.where(xg <= 0, -xg * GS * pen_lo, 0.0)
-                return v if NT == 1 else v + np.where(yt <= TNa[0], (TNa[0] - yt) * pen_lo, 0.0)
-
-            def stage(q, t, x, d2, hf, ef, b, tpel=None):
-                """options().stage over arrays: (feasible, cost + comfort, next room, next drop, next water excess)."""
-                on = q > 0
+            def stage(q, on, r, b):
+                """options().stage for the heats q (levels × points) without the drop: (feasible, cost + tie-break, next
+                room, next water excess); a stop's own electricity is left out (off or a Tank run: added by the caller)."""
+                hf, ef = fac[r] if on else (1.0, 1.0)
                 qe = q * hf
                 b_room = b if source_room else 0.0
                 qin = qe + (b - b_room)
                 rs = rise(qin)
                 if water:
-                    x2, qroom = wtab(x, qin) if dt == sp.wt_dt else _water_step_np(p, x, qin, dt)
-                    flow_end, f_cop = t + x2 + rs, t + 0.5 * (x + x2) + rs
+                    x2, qroom = wtab(qin) if dt == sp.wt_dt else _water_step_np(p, x0, qin, dt)
+                    flow_end, f_cop = t0 + x2 + rs, t0 + 0.5 * (x0 + x2) + rs
                 else:
                     x2 = np.where(qin > 0, (np.maximum(0.0, qin) / u) ** ninv, 0.0)   # water_steady
                     qroom = qin
-                    flow_end = t + x2 + rs
+                    flow_end = t0 + x2 + rs
                     f_cop = np.where(flow_end >= flow_min, flow_end, flow_min)
-                ok = ~((qin > 0) & (flow_end > np.where((qin - qe > 0) & ~on, bflow_max, flow_max) + 1e-9))
-                pel = np.where(on, q / cop(q, f_cop) * ef + st.aux_on_kw,
-                               s.off_kw + st.aux_off_kw if tpel is None else tpel + st.aux_on_kw)
-                t2 = pr.a * t + pr.b * (qroom + b_room) + pr.c
-                tc = t2 + d2
-                cost = price * pel * dt + pr.src_eur * b * dt
-                com = penalty * (_soft_np(st.tmin - tc, pr.w_lo) + _soft_np(tc - st.tmax, pr.w_hi)) * dt \
-                    + TIE_BREAK * (qin + b_room) * dt
-                return ok, cost + com, t2, d2, (t + x2) - t2
+                top = s.boiler_flow_max if b - b_room > 0 and not on else flow_max
+                pel = q / cop(q, f_cop) * ef + st.aux_on_kw if on else 0.0
+                t2 = pr.a * t0 + pr.b * (qroom + b_room) + pr.c
+                return (~((qin > 0) & (flow_end > top + 1e-9)),
+                        price * pel * dt + pr.src_eur * b * dt + TIE_BREAK * (qin + b_room) * dt, t2, (t0 + x2) - t2)
 
-            def value(base, stg, yt=None):
-                ok, cc, t2, d2, xn = stg
-                return np.where(ok, cc + vat(base, d2, xn, t2, yt), INF), ok
+            def value(W, cost, t2, x2, d2):
+                """cost + the comfort + the next values W (point, action · drop · tank) at (t2, x2) for one heat level."""
+                xg = (t2 - lo) / GRID_STEP
+                i = np.clip(np.floor(xg), 0, G - 2).astype(np.intp)
+                f = np.where(xg <= 0, 0.0, np.where(xg >= G - 1, 1.0, xg - i))
+                tc = t2[:, None] + d2
+                cc = (cost + np.where(xg <= 0, -xg * GRID_STEP * pen_lo, 0.0))[:, None] \
+                    + penalty * (_soft_np(st.tmin - tc, pr.w_lo) + _soft_np(tc - st.tmax, pr.w_hi)) * dt
+                if NW > 1:
+                    w = np.where(x2 <= 0, 0, np.clip(np.searchsorted(XN, x2, side="right") - 1, 0, NW - 2))
+                    fw = np.where(x2 <= 0, 0.0, np.where(x2 >= XN[-1], 1.0, (x2 - XN[w]) / (XN[w + 1] - XN[w])))
+                    corners = ((0, (1 - f) * (1 - fw)), (1, f * (1 - fw)), (G, (1 - f) * fw), (G + 1, f * fw))
+                    i = w * G + i
+                else:
+                    corners = ((0, 1 - f), (1, f))
+                v = None
+                for off, wt in corners:
+                    term = W.take(i + off, axis=0)
+                    term *= wt[:, None]
+                    v = term if v is None else np.add(v, term, out=v)
+                v = v.reshape(P, -1, ND, NT)
+                v += cc[:, None, :, None]
+                return v.reshape(P, -1)
 
             if tk is not None:                         # options(): the tank's fall, whether a run may go on, the lock
-                y1 = yP - (tk.fall[k] + tk.fall2[k] * np.maximum(0.0, yP - tk.target))
-                gk = tk.gain[k]
-                can = (yP < tk.top - tk.below_k) if gk > 0 else np.zeros(Pn, bool)
-                free = ~can | (yP >= tk.target - tk.below_k)
+                y1 = TN - (tk.fall[k] + tk.fall2[k] * np.maximum(0.0, TN - tk.target))
+                gk, ty = tk.gain[k], tank_at(y1)
+                can = (TN < tk.top - tk.below_k) if gk > 0 else np.zeros(NT, bool)
+                free = (~can | (TN >= tk.target - tk.below_k))[None, :, None]
                 if st.hmin is not None:
-                    free = free | (tP + dP < st.hmin)
-            else:
-                y1 = None
-            AV = np.full((NA + 1, Pn), INF)            # per action its value (last row: padding, never allowed) ...
-            AOK = np.zeros((NA + 1, Pn), bool)         # ... and whether options() would list it (a feasible stage)
-            off_stage = {}
-            for a in off_ids:                          # heat pump off: one stage per source heat
-                _, base, _, b = acts[a]
-                if b not in off_stage:
-                    off_stage[b] = stage(np.zeros(Pn), tP, xP, d_off if b <= 0 else d_on, 1.0, 1.0, b)
-                AV[a], AOK[a] = value(base, off_stage[b], y1)
-            if tank_ids and gk > 0 and can.any():      # a Tank run: the house as off, the run's electricity, the tank
+                    free = free | (t0 + DL[:, None] < st.hmin)[:, None, :]
+                held = np.where(free, 0.0, INF)        # added to a house action a run holds
+            AV = np.full((len(acts), ND, NT, P), INF)  # per action its value; INF: not feasible
+            for (on, r, b), ids in groups.items():
+                if on and pr.qhi <= 0:
+                    continue
+                d2 = d_on if on or b > 0 else d_off
+                W = V[[acts[a][1] for a in ids]]
+                if tk is not None:
+                    j, f, below = ty
+                    W = W[:, :, j] * (1 - f) + W[:, :, j + 1] * f + below
+                W = at_drop(W, d2).reshape(-1, P).T.copy()
+                shape = (len(ids), ND, NT, P)
+                if not on:
+                    ok, cost, t2, x2 = stage(np.zeros(P), False, r, b)
+                    AV[ids] = value(W, np.where(ok, cost + price * (s.off_kw + st.aux_off_kw) * dt, BIG), t2, x2, d2).T.reshape(shape)
+                    continue
+                Q = np.repeat(np.array(_levels(pr.qlo, pr.qhi))[:, None], P, axis=1)
+                if len(Q) > 1:
+                    first, last = stage(Q[0], True, r, b)[0], stage(Q[-1], True, r, b)[0]
+                    part = first & ~last               # beyond the flow limit at full heat: also the highest feasible
+                    if part.any():
+                        ok_, bad = Q[0], Q[-1]
+                        for _ in range(8):
+                            mid = 0.5 * (ok_ + bad)
+                            fm = stage(mid, True, r, b)[0]
+                            ok_, bad = np.where(fm, mid, ok_), np.where(fm, bad, mid)
+                        Q = np.vstack([Q, np.where(part, ok_, Q[0])])
+                ok, cost, t2, x2 = stage(Q, True, r, b)
+                cost, best = np.where(ok, cost, BIG), None
+                for n in range(len(Q)):
+                    if ok[n].any():
+                        v = value(W, cost[n], t2[n], x2[n], d2)
+                        best = v if best is None else np.minimum(best, v, out=best)
+                if best is not None:
+                    AV[ids] = best.T.reshape(shape)
+            if tank_ids and can.any():                 # a Tank run: the house as off, the run's electricity, the tank
                 y2 = y1 + gk
                 reached = y2 >= tk.top
                 frac = np.where(reached, (tk.top - y1) / gk, 1.0)
-                y2 = np.where(reached, tk.top, y2)
-                tpel = (tk.pel0[k] + tk.pel1[k] * (yP - tk.target) + tk.pel2[k] * np.maximum(0.0, yP - tk.target)) * frac
-                tank_stage = {}
+                j, f, below = tank_at(np.where(reached, tk.top, y2))
+                tpel = (tk.pel0[k] + tk.pel1[k] * (TN - tk.target) + tk.pel2[k] * np.maximum(0.0, TN - tk.target)) * frac
+                run_cost = (price * (tpel + st.aux_on_kw) * dt)[:, None]
                 for a in tank_ids:
                     _, mm, rn, b = acts[a]
-                    if b not in tank_stage:
-                        tank_stage[b] = stage(np.zeros(Pn), tP, xP, d_off if b <= 0 else d_on, 1.0, 1.0, b, tpel)
-                    v, ok = value(np.where(reached, mm * TR, mm * TR + rn), tank_stage[b], y2)
-                    AV[a], AOK[a] = np.where(can, v, INF), ok & can
-            if on_ids and pr.qhi > 0:                  # heat pump on: options().best_q for every point
-                D_on = np.tile(d_on, len(on_ids))
-                Y_on = None if tk is None else np.tile(y1, len(on_ids))
-
-                def val(q, sel=slice(None)):
-                    return value(BASE_on[sel], stage(q, T_on[sel], X_on[sel], D_on[sel], HF[sel], EF[sel], B_on[sel]),
-                                 None if Y_on is None else Y_on[sel])
-
-                qlo, qhi = pr.qlo, pr.qhi
-                va, fa = val(np.full(len(T_on), qlo))
-                if qhi - qlo < SEARCH_TOL:
-                    von, fon = va, fa
-                else:
-                    qb = np.full(len(T_on), qhi)
-                    vb, fb = val(qb)
-                    nb = np.nonzero(fa & ~fb)[0]       # beyond the flow limit at full heat: the highest feasible
-                    if len(nb):
-                        ok_, bad = np.full(len(nb), qlo), np.full(len(nb), qhi)
-                        for _ in range(8):
-                            mid = 0.5 * (ok_ + bad)
-                            fm = val(mid, nb)[1]
-                            ok_, bad = np.where(fm, mid, ok_), np.where(fm, bad, mid)
-                        qb[nb] = ok_
-                        vb[nb], fb[nb] = val(ok_, nb)
-                    S = np.nonzero(fa)[0]              # the search where the minimum load is feasible
-                    a_, b_ = np.full(len(S), qlo), qb[S]
-                    g = 0.6180339887
-                    c1, c2 = b_ - g * (b_ - a_), a_ + g * (b_ - a_)
-                    (v1, f1), (v2, f2) = val(c1, S), val(c2, S)
-                    while True:
-                        act = (b_ - a_) > SEARCH_TOL
-                        if not act.any():
-                            break
-                        left = v1 <= v2
-                        na, nb_ = np.where(left, a_, c1), np.where(left, c2, b_)
-                        kc, kv, kf = np.where(left, c1, c2), np.where(left, v1, v2), np.where(left, f1, f2)
-                        nc = np.where(left, nb_ - g * (nb_ - na), na + g * (nb_ - na))
-                        nv, nf_ = val(nc, S)
-                        a_, b_ = np.where(act, na, a_), np.where(act, nb_, b_)
-                        c1, c2 = np.where(act, np.where(left, nc, kc), c1), np.where(act, np.where(left, kc, nc), c2)
-                        v1, v2 = np.where(act, np.where(left, nv, kv), v1), np.where(act, np.where(left, kv, nv), v2)
-                        f1, f2 = np.where(act, np.where(left, nf_, kf), f1), np.where(act, np.where(left, kf, nf_), f2)
-                    von, fon = vb.copy(), fb.copy()    # minimum load infeasible: the full heat alone (or nothing)
-                    von[S], fon[S] = _first_min(((va[S], fa[S]), (vb[S], fb[S]), (v1, f1), (v2, f2)))
-                AV[on_ids], AOK[on_ids] = von.reshape(len(on_ids), Pn), fon.reshape(len(on_ids), Pn)
+                    d2 = d_off if b <= 0 else d_on
+                    ok, cost, t2, x2 = stage(np.zeros(P), False, R, b)
+                    base = np.where(reached, mm * TR, mm * TR + rn)       # per tank node; (tank, drop, point) → (drop, tank, point)
+                    W = (V[base, :, j].transpose(1, 0, 2) * (1 - f) + V[base, :, j + 1].transpose(1, 0, 2) * f + below)[None]
+                    v = value(at_drop(W, d2).reshape(-1, P).T.copy(), np.where(ok, cost, BIG), t2, x2, d2).T.reshape(ND, NT, P) + run_cost
+                    AV[a] = np.where(can[:, None], v, INF)
             sc = START_TIE_KWH * price
-            if tk is None:
-                V = _first_min([(AV[IDX[:, j]] + np.where(STARTS[:, j], sc, 0.0)[:, None], AOK[IDX[:, j]])
-                                for j in range(IDX.shape[1])])[0]
-            else:
-                V = _first_min([(AV[IDX[:, j]] + (sc * STARTS[:, j])[:, None],
-                                 AOK[IDX[:, j]] & np.where(LOCK[:, j][:, None], free[None, :], True))
-                                for j in range(IDX.shape[1])])[0]
-                V = V + np.tile(np.repeat(np.asarray(_tank_floor_pen(sp, st), float), G), ND * NW)[None, :]
-            Vs[k] = V.reshape(NS, G)
+            Vk = np.full_like(V, INF)
+            for sb, lst in enumerate(allow):
+                for a, starts, lock in lst:
+                    v = AV[a] + sc * starts if starts else AV[a]
+                    np.minimum(Vk[sb], v + held if lock else v, out=Vk[sb])
+            if tk is not None:
+                Vk += np.asarray(_tank_floor_pen(sp, st), float)[:, None]
+            Vk[Vk >= BIG / 1e3] = INF
+            V = Vk
+            Vs[k] = V.reshape(NB, ND, NT, NW, G).transpose(0, 1, 3, 2, 4).reshape(NS, G)
     return Vs
 
 
@@ -1249,8 +1254,8 @@ def _forward(sp: _Space, steps: list[Step], Vs: list, options, t0: float, on0: b
     rows_out = []
     for k, st in enumerate(steps):
         pr = _StepPre(p, sp.s, sp.A, st, tm, sp.cop_memo)
-        Vn = Vs[k + 1]                                 # lists: options() reads single values (faster than numpy's)
-        opts = options(pr, k, m, mb, t, x, d, Vn.tolist() if isinstance(Vn, np.ndarray) else Vn, SEARCH_TOL / 4, {}, y, rt)
+        Vn = _Rows(np.asarray(Vs[k + 1], float))
+        opts = options(pr, k, m, mb, t, x, d, Vn, SEARCH_TOL / 4, {}, y, rt)
         if k == 0 and hold_first:
             # a plan made during a step that has begun keeps the heat pump on or off in it: a start or stop only on
             # the step's boundary (3 Dec 22:49: a first plan after a restart started a step half over: 4 min run)
@@ -1351,9 +1356,10 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
     """Dynamic programming over the room temperature (grid), the on/off timers (minimum on and off time, the
     start-up ramp: s.ramp[j] = (heat fraction, electricity fraction) in step j after a start), the boiler's timers
     (hybrid), the drop after the heat stops and the heating water (model.water_step: its excess over the room on
-    WATER_NODES). The heat pump's heat is continuous between its minimum load and its maximum: per state the best
-    heat is searched (golden section; the cost is convex in it: the electricity rises faster than the heat, the
-    comfort penalty is convex), so no fixed levels and no averaging afterwards. The value between grid points,
+    WATER_NODES). The heat pump's heat is continuous between its minimum load and its maximum: the
+    backward pass tries it in levels at most SEARCH_TOL apart (_levels), the forward pass then searches the best heat
+    (golden section; the cost is convex in it: the electricity rises faster than the heat, the comfort penalty is
+    convex), so the planned heat is not tied to levels and needs no averaging afterwards. The value between grid points,
     drop levels and water nodes is interpolated linearly. x0: the water excess now (None: steady for the heat now).
     tank: the hot-water tank (TankIn): its temperature one more state, a Tank run one more action (ADR-0012)."""
     if not steps:

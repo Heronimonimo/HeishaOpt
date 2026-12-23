@@ -1,8 +1,11 @@
 """Minimal stand-ins for the Home Assistant modules the coordinator imports, so its logic can be
 exercised outside HA. Only what the coordinator touches is implemented."""
+import os
 import sys
 import types
 from datetime import datetime, timedelta, timezone
+
+os.environ.setdefault("HEISHAOPT_PLAN_IN_THREAD", "1")      # no child process per plan (tests/test_plan_process.py has its own)
 
 
 def install():

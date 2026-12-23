@@ -112,7 +112,7 @@ With a hot-water tank and its Tank model learned, the plan decides when to heat 
 [How it works](how-it-works.md)). For that, switch on **Plan hot water**
 (`switch.wpo_plan_hot_water`, off by default; Settings → Advanced → *Hot-water tank*). In mode `on` HeishaOpt then
 starts the runs; in mode `shadow` they are shown only. Off, the plan leaves the hot water out. With the tank a plan
-takes much longer to calculate: on a slow machine, such as a Home Assistant Green, that can be 15 minutes or more.
+takes several times longer to calculate, which you notice most on a slow machine such as a Home Assistant Green.
 It can be switched on only with the tank sources found in HeishaMon (the tank temperature TOP10, the Tank target SET11, *Force
 DHW* SET10, the operating mode TOP4), with *DHW installed* (TOP100) on, a learned Tank model and an operating mode that
 includes hot water; otherwise the switch refuses with the reason, which is also on the tank card on *Now & plan* and in the Home Assistant log. HeishaOpt never changes the
