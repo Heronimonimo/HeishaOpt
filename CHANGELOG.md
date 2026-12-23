@@ -9,6 +9,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 ### Fixed
 
 - **Too fast for half an hour after a start** (found with PimButton's data, #101): in the first minutes after a start the heat pump does not react to a lower water target. HeishaOpt took that for its lowest frequency and only asked again after 30 minutes, so a J 5 kW ran at 33 Hz for half an hour, where 21 Hz was possible within 10 minutes. Shortly after a start it now asks again after 5 minutes.
+- **Water loop model graph out of proportion** (seen by TheAlBundy on Tweakers): the line always ran to 30 K, so with floor heating every reading sat in the bottom left corner. The graph now ends just past your own highest reading (10 K at least).
 
 ## [2026.12.0b45] - 2026-12-23
 
