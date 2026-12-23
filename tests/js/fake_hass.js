@@ -225,7 +225,7 @@
     for (const [k, v, mn, mx, st, u] of [['target_temp', TARGET, 15, 25, 0.25, '°C'], ['soft_band', SOFT, 0, 2, 0.05, 'K'], ['hard_band', HARD, 0, 3, 0.05, 'K'], ['night_reduction', NRED, 0, 5, 0.1, 'K'],
       ['night_transition_min', TRANS * 60, 0, 480, 15, 'min'], ['power_limit', 0, 0, 10000, 50, 'W'], ['power_limit_plan', 0, 0, 10000, 50, 'W'], ['hybrid_gas_price', 1.4, 0, 5, 0.01, '€'],
       ['markup', 0.02, 0, 1, 0.001, '€/kWh'], ['energy_tax', 0.0916, 0, 1, 0.0001, '€/kWh'], ['vat', 21, 0, 50, 1, '%'], ['flow_min', 20, 15, 40, 1, '°C'], ['flow_max', 45, 25, 60, 1, '°C'],
-      ['target_low', 20, 15, 40, 1, '°C'], ['fallback_target', 35, 20, 60, 1, '°C'], ['min_on', 15, 0, 120, 5, 'min'], ['min_off', 15, 0, 120, 5, 'min'], ['pump_min_flow', 10, 5, 30, 0.5, 'L/min'], ['pump_max_flow', 0, 0, 60, 0.5, 'L/min'],
+      ['target_low', 20, 15, 40, 1, '°C'], ['fallback_target', 35, 20, 60, 1, '°C'], ['min_on', 15, 0, 240, 5, 'min'], ['min_off', 15, 0, 120, 5, 'min'], ['pump_min_flow', 10, 5, 30, 0.5, 'L/min'], ['pump_max_flow', 0, 0, 60, 0.5, 'L/min'],
       ['tank_floor', 40, 40, 55, 1, '°C'], ['tank_target_normal', 48, 40, 60, 1, '°C'], ['tank_target_max', 53, 40, 55, 1, '°C'], ['tank_min_run', 30, 15, 120, 15, 'min'],
       ['pump_dt_k', 3.2, 1, 10, 0.1, 'K'], ['heater_kw', 0, 0, 9, 1, 'kW'], ['alt_offset_k', -6, -15, 5, 0.1, 'K'], ['alt_slope', -0.16, -1, 1, 0.01, 'K/K'], ['fit_days', 40, 7, 120, 1, 'd'],
       ['hybrid_boiler_min_kw', 4, 0, 50, 0.5, 'kW'], ['hybrid_boiler_max_kw', 20, 0, 50, 0.5, 'kW'], ['hybrid_min_on', 0, 0, 240, 5, 'min'], ['hybrid_min_off', 0, 0, 240, 5, 'min'],
