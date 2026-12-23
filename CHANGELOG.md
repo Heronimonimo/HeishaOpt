@@ -6,6 +6,11 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Fixed
+
+- **Water still 2 K too hot with a buffer tank:** on top of the *buffer tank delta*, the heat pump adds a fixed 2 K to its water target, as Panasonic's service manuals say (pointed out in the HeishaMon discussions). 2026.12.0b42 only took the delta off; HeishaOpt now takes off both. Without a buffer tank nothing changes.
+- **Buffer tank delta not known, also shown in shadow** (seen by eriktheuns-debug, #89): when the HeishaMon integration has the *Buffer tank delta* entity disabled, HeishaOpt silently reckoned with 0 in mode `shadow`, so the suggested heating curve was too high. The repair message that says which entity to enable now appears in `shadow` too.
+
 ### Changed
 
 - **Frequency logs:** the first frequency report of a T-CAP H Super Quiet 9 kW (#107, WH-UQ09HE8) as round FR7 of the TCHS log: 5,285 hours, down to about 19.5 Hz from +2 °C. Readings only: the limits are not changed.

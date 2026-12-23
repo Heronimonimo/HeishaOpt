@@ -410,7 +410,7 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
         WpoLiveSensor(c, "water_target", "Water target now (direct)", lambda c: c.steer.target_now, "°C",
                   "mdi:thermometer-water", lambda c: {"reason": c.steer.target_reason,
                                                       "command": "SetZ1HeatRequestTemperature (direct mode)",
-                                                      "buffer_delta_k": c.heishamon.buffer_delta(),
+                                                      "buffer_offset_k": c.heishamon.buffer_offset() if c.heishamon.buffer_seen == "ok" else None,
                                                       **c.live.target_info}),
         WpoSensor(c, "model_bias", "Model bias (unmodelled heat)", lambda c: _r(c.observer.bias_kw, "power_kw"), "kW",
                   "mdi:delta", lambda c: {"last_error_k": c.observer.last_error,

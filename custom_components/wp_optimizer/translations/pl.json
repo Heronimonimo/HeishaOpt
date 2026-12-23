@@ -292,7 +292,7 @@
     },
     "buffer_delta_unknown": {
       "title": "HeishaOpt: nieznana delta bufora",
-      "description": "Twoja pompa ciepła jest skonfigurowana z buforem. Dodaje wtedy *deltę bufora* do każdej zadanej temperatury wody, a HeishaOpt nie może odczytać tej delty. Jeśli nie wynosi ona 0, pompa ciepła za mocno grzeje wodę.\n\nAby to naprawić, otwórz swoją pompę ciepła w integracji HeishaMon (Ustawienia → Urządzenia oraz usługi) i włącz encję **Aquarea Buffer tank delta** (TOP113): w Home Assistant jest ona domyślnie wyłączona. HeishaOpt sam uwzględni potem deltę. Jeśli wartość nadal jest nieznana, włącz w HeishaMon grupę tematów dla bufora, solarów i basenu.\n\nNie masz bufora? Wyłącz wtedy **Aquarea Buffer tank** (TOP99)."
+      "description": "Twoja pompa ciepła jest skonfigurowana z buforem. Dodaje wtedy *deltę bufora* do każdej zadanej temperatury wody, a HeishaOpt nie może odczytać tej delty. Jeśli nie wynosi ona 0, zadana temperatura wody i proponowana krzywa grzewcza HeishaOpt są za wysokie.\n\nAby to naprawić, otwórz swoją pompę ciepła w integracji HeishaMon (Ustawienia → Urządzenia oraz usługi) i włącz encję **Aquarea Buffer tank delta** (TOP113): w Home Assistant jest ona domyślnie wyłączona. HeishaOpt sam uwzględni potem deltę. Jeśli wartość nadal jest nieznana, włącz w HeishaMon grupę tematów dla bufora, solarów i basenu.\n\nNie masz bufora? Wyłącz wtedy **Aquarea Buffer tank** (TOP99)."
     }
   },
   "selector": {
