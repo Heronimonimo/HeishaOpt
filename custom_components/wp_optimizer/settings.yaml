@@ -185,7 +185,8 @@ plan:
   search_levels_max: 41          # at most this many levels (a wide range: further apart)
   cop_q_points: 6                # the plan reads the COP between this many heats (minimum load … maximum) ...
   cop_flow_lo: 15                # ... and flows from this °C in 1 K steps (linear in between)
-  water_nodes: [0, 5, 12, 24]    # K: the water's excess over the room at the plan's nodes (linear in between); the hottest
+  water_nodes: [0, 2, 4, 6, 8, 12, 24]   # K: the water's excess over the room at the plan's nodes (linear in between: a run's
+                                 # first step aimed at the node at 5 of 0, 5, 12, 24, above minimum load, 24 Dec); the hottest
                                  # at most the warmest water Max flow temperature allows (optimizer._water_nodes, #101)
   water_top_min_k: 3             # K: ... but at least this
   water_shrink_k: 17             # K: with the hottest below this the nodes between shrink along
