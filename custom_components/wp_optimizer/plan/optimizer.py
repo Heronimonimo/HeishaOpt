@@ -18,7 +18,7 @@ import math
 import numpy as np
 
 from ..config import CFG, setting_default
-from ..models.house_model import (COP_RANGE, Params, water_mass, local_hour, unit_of, flow_for, hz_at, mass_step, water_delay_h, water_rise, qmin_at, room_step, sun_kw,
+from ..models.house_model import (COP_RANGE, Params, water_mass, local_hour, unit_of, flow_for, hz_at, mass_step, water_rise, qmin_at, room_step, sun_kw,
                     unit_air, water_steady, water_step, OFF_DROP_TAU_H, OFF_DROP_RECOVER_H, WATER_SUBSTEPS)
 from ..models.unit_view import cw                    # the heating liquid: kW per (l/min · K)
 from ..models.rounding import rnd
@@ -41,8 +41,7 @@ COP_Q_POINTS = _P["cop_q_points"]    # the COP per step between this many heats 
 COP_FLOW_LO = _P["cop_flow_lo"]      # ... and flows from this (°C) in 1 K steps to the highest flow (linear between)
 WATER_NODES = _P["water_nodes"]      # K: the water's excess over the room at the plan's nodes (linear between), the
 WATER_TOP_MIN = _P["water_top_min_k"]  # hottest at most what Max flow temperature allows, at least this (_water_nodes)
-WATER_SHRINK_K = _P["water_shrink_k"]  # K: with the hottest below this the nodes between shrink along
-HEAVY_STORE_H, HEAVY_STORE_NODES = _P["heavy_store_h"], _P["heavy_store_nodes"]   # a store slower than this (h): these nodes, × the hottest
+WATER_NEAR_K = _P["water_near_k"]    # K: a node nearer to the hottest than this is left out
 WT_X_STEP, WT_X_MAX, WT_Q_STEP = _P["water_table"]   # the water step's table: excess step and top (K), heat step (kW)
 GRID_BELOW = _P["grid_below_k"]      # K: the grid reaches this far below the lowest (hard) minimum ...
 GRID_ABOVE = _P["grid_above_k"]      # ... this far above the highest maximum ...
@@ -393,7 +392,7 @@ def _water_nodes(p: Params, s: Settings, steps: list[Step], room: float) -> list
     may be: one more step at minimum load from there, in the warmest room of the grid, still stays within Max flow
     temperature, so a run can go on at every node. Until b46 it was always 24 K: above a maximum of 40 °C, so no run
     could go on there within its minimum on time, and through the interpolation between the nodes every start was
-    impossible (#101). The nodes between shrink along once the hottest is below WATER_SHRINK_K."""
+    impossible (#101). The nodes above the hottest are left out."""
     q = max(qmin_at(p, unit_air(st), None, st.rh, st.t_reading) for st in steps)
     dt, top = max(st.dt_h for st in steps), s.flow_max - room - _rise_fn(p)(q)
     lo, hi = WATER_TOP_MIN, WATER_NODES[-1]
@@ -401,9 +400,7 @@ def _water_nodes(p: Params, s: Settings, steps: list[Step], room: float) -> list
         mid = 0.5 * (lo + hi)
         lo, hi = (mid, hi) if water_step(p, mid, q, dt)[0] <= top else (lo, mid)
     top_x = WATER_NODES[-1] if WATER_NODES[-1] - lo < 0.01 else lo
-    if water_delay_h(p) > HEAVY_STORE_H:               # a heavy floor: finer, and the most where it usually is
-        return [x * top_x for x in HEAVY_STORE_NODES]
-    return [x * min(1.0, top_x / WATER_SHRINK_K) for x in WATER_NODES[:-1]] + [top_x]
+    return [x for x in WATER_NODES if x <= top_x - WATER_NEAR_K] + [top_x]
 
 
 class _Space:
