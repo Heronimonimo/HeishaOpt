@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Changed
+
+- **Frequency logs:** two more days of the T-CAP H 9 kW from #93 (WH-UX09HE5) as round FR8 of the TCHS log: 45 runs at 6 to 11 °C, with the same stable minimum of 22 Hz. Readings only: the limits are not changed.
+
 ## [2026.12.0b47] - 2026-12-24
 
 An important fix: with a longer *Min on time*, HeishaOpt could plan no heating at all, even when the house was too cold. If you use a *Min on time* above 15 minutes with a *Max flow temperature* of 40 °C or lower, please update.
