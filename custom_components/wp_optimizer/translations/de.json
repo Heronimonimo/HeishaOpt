@@ -300,6 +300,14 @@
     "buffer_delta_unknown": {
       "title": "HeishaOpt: Delta des Pufferspeichers nicht bekannt",
       "description": "Deine Wärmepumpe ist mit einem Pufferspeicher eingerichtet. Sie addiert dann das *Delta des Pufferspeichers* zu jeder Wasser-Solltemperatur, und HeishaOpt kann dieses Delta nicht lesen. Ist es nicht 0, sind die Wasser-Solltemperatur und die vorgeschlagene Heizkurve von HeishaOpt zu hoch.\n\nÖffne zur Behebung deine Wärmepumpe in der HeishaMon-Integration (Einstellungen → Geräte & Dienste) und aktiviere die Entität **Aquarea Buffer tank delta** (TOP113): Sie ist in Home Assistant standardmäßig deaktiviert. HeishaOpt berücksichtigt das Delta danach von selbst. Bleibt der Wert unbekannt, schalte in HeishaMon die Topic-Gruppe für Puffer, Solar und Pool ein.\n\nKein Pufferspeicher? Dann schalte **Aquarea Buffer tank** (TOP99) aus."
+    },
+    "room_sensor_coarse": {
+      "title": "Die Schritte des Raumsensors sind zu grob",
+      "description": "Der Raumsensor `{sensor}` ändert sich in Schritten von etwa {step} °C. HeishaOpt lernt aus kleinen Änderungen, wie dein Haus Wärme speichert und verliert. Bei Schritten über 0,2 °C sieht jeder Sprung nach viel Wärme aus. Dadurch kann es dein Haus falsch oder gar nicht lernen, und der Plan stimmt möglicherweise nicht.\n\nVerwende einen Sensor mit Schritten von 0,1 °C oder kleiner und wähle ihn unter Einstellungen → Geräte & Dienste → HeishaOpt → Neu konfigurieren. HeishaOpt lernt dann nur aus dem Verlauf des neuen Sensors; gib ihm also ein paar Tage, wenn der Sensor neu ist. Dieser Hinweis verschwindet nach der nächsten nächtlichen Prüfung."
+    },
+    "room_sensor_slow": {
+      "title": "Der Raumsensor aktualisiert zu langsam",
+      "description": "Der Raumsensor `{sensor}` liefert fast nie innerhalb von {minutes} Minuten einen neuen Wert und überspringt dann Werte. HeishaOpt sieht dadurch zu spät, dass der Raum wärmer oder kälter wird, und lernt dein Haus weniger gut.\n\nPrüfe, ob der Sensor öfter melden kann, am besten alle paar Minuten oder bei jeder Änderung von 0,1 °C. Bei einem Batteriesensor ist das oft eine Einstellung in der App oder Integration. Wähle sonst einen anderen Sensor unter Einstellungen → Geräte & Dienste → HeishaOpt → Neu konfigurieren. Dieser Hinweis verschwindet nach der nächsten nächtlichen Prüfung."
     }
   },
   "selector": {

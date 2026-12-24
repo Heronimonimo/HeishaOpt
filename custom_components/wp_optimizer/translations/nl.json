@@ -300,6 +300,14 @@
     "buffer_delta_unknown": {
       "title": "HeishaOpt: delta van het buffervat niet bekend",
       "description": "Je warmtepomp is ingesteld met een buffervat. Hij telt dan de *delta van het buffervat* op bij elk watertemperatuurdoel, en HeishaOpt kan die delta niet lezen. Is die niet 0, dan zijn het watertemperatuurdoel en de voorgestelde stooklijn van HeishaOpt te hoog.\n\nOm dit op te lossen open je je warmtepomp in de HeishaMon-integratie (Instellingen → Apparaten & diensten) en schakel je de entiteit **Aquarea Buffer tank delta** (TOP113) in: die staat in Home Assistant standaard uit. HeishaOpt houdt daarna zelf rekening met de delta. Blijft de waarde onbekend, zet dan in HeishaMon de topicgroep voor buffer, zon en zwembad aan.\n\nGeen buffervat? Zet dan **Aquarea Buffer tank** (TOP99) uit."
+    },
+    "room_sensor_coarse": {
+      "title": "De stappen van de kamersensor zijn te grof",
+      "description": "De kamersensor `{sensor}` verandert in stappen van ongeveer {step} °C. HeishaOpt leert uit kleine veranderingen hoe je huis warmte opslaat en verliest. Bij stappen groter dan 0,2 °C lijkt elke sprong op veel warmte. Daardoor kan hij je huis verkeerd of helemaal niet leren, en kan het plan niet kloppen.\n\nGebruik een sensor met stappen van 0,1 °C of kleiner en kies die via Instellingen → Apparaten en diensten → HeishaOpt → Opnieuw configureren. HeishaOpt leert daarna alleen van de geschiedenis van de nieuwe sensor, dus geef het een paar dagen als de sensor nieuw is. Deze melding verdwijnt na de volgende nachtelijke controle."
+    },
+    "room_sensor_slow": {
+      "title": "De kamersensor werkt te traag bij",
+      "description": "De kamersensor `{sensor}` geeft bijna nooit binnen {minutes} minuten een nieuwe waarde en slaat dan waarden over. Daardoor ziet HeishaOpt te laat dat de kamer warmer of kouder wordt, en leert het je huis minder goed.\n\nKijk of de sensor vaker kan melden, het liefst elke paar minuten of bij elke verandering van 0,1 °C. Bij een sensor op batterijen is dat vaak een instelling in de app of integratie. Kies anders een andere sensor via Instellingen → Apparaten en diensten → HeishaOpt → Opnieuw configureren. Deze melding verdwijnt na de volgende nachtelijke controle."
     }
   },
   "selector": {

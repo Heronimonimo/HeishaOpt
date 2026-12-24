@@ -300,6 +300,14 @@
     "buffer_delta_unknown": {
       "title": "HeishaOpt: buffertankens delta er ukendt",
       "description": "Din varmepumpe er sat op med en buffertank. Den lægger så *buffertankens delta* til hver ønsket vandtemperatur, og HeishaOpt kan ikke læse denne delta. Er den ikke 0, er HeishaOpts ønskede vandtemperatur og foreslåede varmekurve for høje.\n\nFor at løse det skal du åbne din varmepumpe i HeishaMon-integrationen (Indstillinger → Enheder og tjenester) og aktivere entiteten **Aquarea Buffer tank delta** (TOP113): Den er som standard deaktiveret i Home Assistant. HeishaOpt tager derefter selv højde for deltaen. Forbliver værdien ukendt, så slå emnegruppen for buffer, sol og pool til i HeishaMon.\n\nIngen buffertank? Så slå **Aquarea Buffer tank** (TOP99) fra."
+    },
+    "room_sensor_coarse": {
+      "title": "Rumsensorens trin er for grove",
+      "description": "Rumsensoren `{sensor}` ændrer sig i trin på cirka {step} °C. HeishaOpt lærer af små ændringer, hvordan dit hus lagrer og mister varme. Ved trin over 0,2 °C ligner hvert spring en masse varme. Derfor kan den lære dit hus forkert eller slet ikke, og planen kan være forkert.\n\nBrug en sensor med trin på 0,1 °C eller mindre, og vælg den under Indstillinger → Enheder og tjenester → HeishaOpt → Genkonfigurer. HeishaOpt lærer derefter kun af den nye sensors historik, så giv den et par dage, hvis sensoren er ny. Denne meddelelse forsvinder efter den næste natlige kontrol."
+    },
+    "room_sensor_slow": {
+      "title": "Rumsensoren opdaterer for langsomt",
+      "description": "Rumsensoren `{sensor}` giver næsten aldrig en ny værdi inden for {minutes} minutter og springer så værdier over. HeishaOpt ser derfor for sent, at rummet bliver varmere eller koldere, og lærer dit hus mindre godt.\n\nSe, om sensoren kan melde oftere, helst med få minutters mellemrum eller ved hver ændring på 0,1 °C. For en batterisensor er det ofte en indstilling i dens app eller integration. Vælg ellers en anden sensor under Indstillinger → Enheder og tjenester → HeishaOpt → Genkonfigurer. Denne meddelelse forsvinder efter den næste natlige kontrol."
     }
   },
   "selector": {
