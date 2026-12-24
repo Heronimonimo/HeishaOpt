@@ -695,7 +695,8 @@ class LocalFit(Part):
         frequency limit of the expected heat-pump reading, without and with the alternative sensor (calm reference
         wind; the unit map's heat at that frequency), else the min/max output settings; and what the radiators give at the maximum
         water temperature. Below `short_below` (°C) the demand is more than the heat pump without the alternative
-        sensor gives over a day, below `short_below_alt` more than with it. Pure: runs in the executor
+        sensor gives over a day, or needs hotter water than Max flow temperature; below `short_below_alt` the same with
+        it; `short_below_hp`: by the heat pump alone (with the sensor when it is in use). Pure: runs in the executor
         (_balance_inputs gathers what it reads)."""
         p, s, tin, fs, learned, alt = inp["p"], inp["s"], inp["tin"], inp["fs"], inp["learned"], inp["alt"]
         alt_a, alt_b = inp["alt_ab"]
@@ -717,21 +718,31 @@ class LocalFit(Part):
                 return None if q is None else max(q, off or 0.0)
             return q
 
-        def crossing(on: bool, wind: float = WIND_REF, sun: float = 0.0) -> float | None:
+        def too_hot(q: float, room: float) -> bool:
+            """The emitters need hotter water than Max flow temperature for this heat."""
+            return p.emitter_u > 0 and q > 0 and flow_for(p, q, room) > s.flow_max + 1e-6
+
+        def crossing(on: bool, wind: float = WIND_REF, sun: float = 0.0, water: bool = True) -> float | None:
             prev = None
             for k in range(250, -301, -1):             # from +25 °C down to −30 °C in 0.1 K
                 t = k / 10.0
                 q = most(t, on)
                 if q is None:
                     return None
-                short = demand(t, wind, sun) > q
+                need = demand(t, wind, sun)
+                short = need > q or (water and too_hot(need, tin))
                 if short and prev is not None:
                     return rnd(t + 0.05, "temperature")
                 prev = t
                 if short:
                     return rnd(t, "temperature")
             return None
-        rad = p.emitter_u * max(0.0, s.flow_max - tin) ** p.emitter_n if p.emitter_u > 0 else None
+        rad = None
+        if p.emitter_u > 0:                            # the most the emitters give at Max flow temperature
+            rad, hi = 0.0, p.emitter_u * max(0.0, s.flow_max - tin) ** p.emitter_n
+            for _ in range(30):
+                mid = 0.5 * (rad + hi)
+                rad, hi = (rad, mid) if too_hot(mid, tin) else (mid, hi)
 
         def r(v):
             return None if v is None else rnd(v, "power_kw")
@@ -743,7 +754,7 @@ class LocalFit(Part):
             for k in range(100, 301):
                 room = k / 10.0
                 q = demand(t, wind, sun, room)
-                if p.emitter_u > 0 and q > 0 and flow_for(p, q, room) > s.flow_max + 1e-6:
+                if too_hot(q, room):
                     break
                 m = most(t, on, q, room)
                 if m is None:
@@ -760,6 +771,7 @@ class LocalFit(Part):
         return {"target": tin, "wind_kmh": [WIND_REF, wh], "sun_wm2": sh, "radiators_kw": r(rad), "flow_max": s.flow_max,
                 "capacity": "unit map" if learned else "settings",
                 "short_below": crossing(False), "short_below_alt": crossing(True) if alt else None,
+                "short_below_hp": crossing(alt, water=False),
                 "short_below_range": [crossing(False, 0.0, sh), crossing(False, wh)],
                 "short_below_alt_range": [crossing(True, 0.0, sh), crossing(True, wh)] if alt else None,
                 "points": pts,

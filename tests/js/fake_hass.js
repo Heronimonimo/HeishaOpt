@@ -155,7 +155,7 @@
     const most = (t, alt) => qAt(stepHz(alt ? readingOn(t) : t), t);
     const cross = (w, sun, alt) => { for (let t = 20; t >= -20; t -= 0.1) if (dem(t, w, sun) > most(t, alt)) return +t.toFixed(1); return null; };
     const hb = { target: TARGET, wind_kmh: [15, 30], sun_wm2: 80, flow_ref: 35, flow_max: 45, capacity: 'learned', climate_years: 30, points: [], max_room: [], climate: [],
-      radiators_kw: +(EU * Math.pow(45 - 3 - TARGET, EN)).toFixed(2), short_below: cross(15, 0, false), short_below_alt: cross(15, 0, true),
+      radiators_kw: +(EU * Math.pow(45 - 3 - TARGET, EN)).toFixed(2), short_below: cross(15, 0, false), short_below_alt: cross(15, 0, true), short_below_hp: cross(15, 0, true),
       short_below_range: [cross(5, 80, false), cross(30, 0, false)], short_below_alt_range: [cross(5, 80, true), cross(30, 0, true)] };
     for (let t = -20; t <= 20; t++) {
       hb.points.push([t, +dem(t, 15, 0).toFixed(2), +dem(t, 30, 0).toFixed(2), +most(t, false).toFixed(2), +most(t, true).toFixed(2), +dem(t, 5, 80).toFixed(2)]);

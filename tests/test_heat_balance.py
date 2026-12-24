@@ -20,8 +20,8 @@ assert lo is None or hi is None or lo <= hi, hb["short_below_range"]
 assert all(a[1] >= b[1] for a, b in zip(hb["points"], hb["points"][1:])), "demand falls as it gets warmer"
 # the maximum from the unit map (here the stand-in unit) or the settings
 assert hb["capacity"] in ("unit map", "settings")
-sb = hb["short_below"]
-if sb is not None:                                      # below it the demand is more than the maximum
+sb = hb["short_below_hp"]
+if sb is not None:                                      # below it the demand is more than the heat pump's maximum
     below = [x for x in hb["points"] if x[0] <= sb - 1]
     assert all(x[1] > x[3] for x in below), (sb, below[:3])
 print("heat balance ok", hb["capacity"], hb["short_below"])
@@ -38,6 +38,21 @@ for h in (hb,):
         x = min(mr, key=lambda r: abs(r[0] - sb))
         assert abs(x[1] - h["target"]) < 1.5, (sb, x, h["target"])
 print("max room ok", hb["max_room"][10], hb["max_room"][20])
+# Max flow temperature binds before the heat pump does (KweNi on Tweakers: "keeps up to -8 °C" over a graph that held
+# 15 °C there): the shortfall point counts it in and agrees with the warmest room it holds; the heat pump's own stays
+import importlib
+_M = importlib.import_module("wpo.models.house_model")
+inp = co.local_fit._balance_inputs(p)
+import dataclasses as _dc
+_need = max(0.5, (p.heat_loss + p.heat_loss_wind * hb["wind_kmh"][0]) * (tin - 2.0) - p.internal_heat_gain)    # the demand at +2 °C
+low = _M.flow_for(p, _need, tin)
+cool = co.local_fit._balance_calc({**inp, "s": _dc.replace(inp["s"], flow_max=low)})
+warm = co.local_fit._balance_calc({**inp, "s": _dc.replace(inp["s"], flow_max=60.0)})
+assert abs(cool["short_below"] - 2.0) < 0.3, (cool["short_below"], low)
+assert abs(next(r[1] for r in cool["max_room"] if r[0] == 2) - tin) <= 0.2, cool["max_room"][20:24]
+assert warm["short_below_hp"] == warm["short_below"] and (cool["short_below_hp"] is None or cool["short_below_hp"] < 1.0), (warm["short_below"], cool["short_below_hp"])
+assert abs(cool["radiators_kw"] - _need) < 0.02 and warm["radiators_kw"] > cool["radiators_kw"]
+print("max flow temperature in the shortfall ok", cool["short_below"], cool["short_below_hp"])
 
 # #80: the cache key is by value (the unit view is a new copy with every params(): its id never matched, so the
 # balance, seconds of work, ran with every sensor update)

@@ -15,6 +15,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Fixed
 
+- **"Keeps up to −8 °C" above a graph that said otherwise** (seen by KweNi on Tweakers): on *What it learned*, the text about how cold it may get only looked at the heat pump, while the graph of the warmest room also counted your *Max flow temperature*. Both now count it. When that maximum is what falls short first, the text says so, and up to which outdoor temperature the heat pump itself could keep up.
 - **Energy tax could not be changed** (#103, reported by Dylantje): with *Price already includes tax and VAT* and the price forecast both on, the forecast still used the markup, energy tax and VAT, but Reconfigure skipped them. It now asks them. Check your energy tax there when the rates change on 1 January.
 - **Wrong entity for the operating mode or the backup heater's capacity** (#103, reported by Dylantje): HeishaOpt could pick the *bivalent* operating mode, or the heat pump's own capacity.
 
