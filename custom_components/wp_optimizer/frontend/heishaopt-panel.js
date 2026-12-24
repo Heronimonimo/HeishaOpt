@@ -1967,7 +1967,7 @@ function freqStatus(s) {
     if (s.error) return T('Could not read the history: ') + s.error;
     return T('Not enough history yet: ') + (s.hours || 0) + ' of ' + s.min_hours + T(' whole running hours. Come back after a few cold days.');
   }
-  // Diagnostics for an issue (ha/diagnostics_export.py): the last 7 days in one file the user attaches to a Bug report
+  // Diagnostics for an issue (ha/diagnostics_export.py): the last 60 days per hour and 7 days in detail in one file the user attaches to a Bug report
   // by hand (GitHub takes no file through a new-issue link; nothing is sent anywhere else)
   async function packJson(obj) {
     const text = JSON.stringify(obj);
@@ -2008,7 +2008,7 @@ function freqStatus(s) {
         status.textContent = T('The diagnostics could not be collected: ') + errText(e);
       } finally { btn.removeAttribute('aria-busy'); }
     });
-    return card('Diagnostics for an issue', 'One file for a Bug report. Of the last 7 days: the 5-minute history of the sensors HeishaOpt reads, the changes of defrost, the three-way valve and the water target, the prices, the current plan, every value it sent (or would have sent, in shadow) with the second and the reason, its starts and pauses, and the diagnostics. Of the last 60 days, per hour: what HeishaOpt learns your house from (room and outdoor temperature, heat, electricity, and the sun and wind, rounded). GitHub takes no file through a link, so you attach it yourself; nothing is sent anywhere else. No location, no HeishaMon address, no entity names. GitHub issues are public: the room temperature and the energy use show when people are home, so look at the file first if that matters to you.',
+    return card('Diagnostics for an issue', 'One file for a Bug report, with the last 60 days of data. Per hour over those 60 days: what HeishaOpt learns your house from (room temperature, heat, electricity, and the outdoor temperature, sun and wind, rounded). In more detail over the last 7 days: the 5-minute history of the sensors HeishaOpt reads, the changes of defrost, the three-way valve and the water target, the prices, the current plan, every value it sent (or would have sent, in shadow) with the second and the reason, its starts and pauses, and the diagnostics. GitHub takes no file through a link, so you attach it yourself; nothing is sent anywhere else. No location, no HeishaMon address, no entity names. GitHub issues are public: the room temperature and the energy use show when people are home, so look at the file first if that matters to you.',
       btn, issue, status);
   }
   function buildContribute(p) {

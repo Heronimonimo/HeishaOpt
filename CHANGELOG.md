@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Changed
+
+- **Weather temperature in the diagnostics file:** the hourly history in *Download diagnostics for an issue* now also holds the outdoor temperature from Open-Meteo, in whole degrees. That is what HeishaOpt learns your house from; until now the file only had the heat pump's own reading, which is about 6 °C too low while the alternative outdoor sensor is on. The text on the *Contribute* tab now says first that the file covers 60 days.
+
 ## [2026.12.0b49] - 2026-12-24
 
 A small beta that helps to find out why HeishaOpt learns some houses wrongly. It warns you when your room sensor is not suitable, and the diagnostics file now holds more history. The plans and the steering don't change.

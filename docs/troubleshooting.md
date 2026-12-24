@@ -4,11 +4,11 @@ Common problems by what you see, then the fits' messages. Where to look first: `
 `no plan`, with the reasons in its attributes), `sensor.wpo_plan_status` (why there is no plan), `sensor.wpo_sources`
 (which entity each source uses) and Settings → Repairs. Still stuck: open a *Bug report* issue with the diagnostics
 (Settings → Devices & services → HeishaOpt → ⋮ → Download diagnostics). For a problem with the steering or the plan, the
-panel's Contribute → *Download diagnostics for an issue* is better: one file (`.json.gz`) with the last 7 days, the
+panel's Contribute → *Download diagnostics for an issue* is better: one file (`.json.gz`) with the last 60 days per hour and, of the last 7 days, the
 5-minute history of the sensors HeishaOpt reads, the state changes of defrost, the three-way valve, the water target
 and the switches, the prices it logged, the current plan, and every value it sent (or would have sent, in shadow) with
-the second and the reason, its starts and pauses. It also holds the last 60 days per hour of what the House model learns
-from: room and outdoor temperature, heat, electricity, and the sun and wind (rounded). The button then opens a prefilled *Bug report*; drag the file into *Diagnostics
+the second and the reason, its starts and pauses. The 60 days hold what the House model learns
+from: room temperature, heat, electricity, the heat pump's own outdoor reading, and the weather from Open-Meteo (temperature, sun and wind, rounded). The button then opens a prefilled *Bug report*; drag the file into *Diagnostics
 and log*. No location, no HeishaMon address, no entity names (each replaced by its role, such as `<room>`); GitHub issues are public, and the room temperature and
 energy use show when people are home, so look at the file first if that matters to you.
 

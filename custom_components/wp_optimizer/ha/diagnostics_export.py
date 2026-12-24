@@ -7,7 +7,7 @@ three-way valve, the water target sent, the switches), the prices HeishaOpt logg
 attaches it to the issue by hand: GitHub takes no file through a new-issue link, and nothing is sent anywhere else.
 
 Privacy (the issues are public): no location, no HeishaMon address or device, no entity ids: every entity id is
-replaced by its role (such as <outlet> or <room>), any other by <entity>; the hourly sun and wind are rounded
+replaced by its role (such as <outlet> or <room>), any other by <entity>; the hourly weather is rounded
 (WEATHER_STEP), so 60 days of them do not point to a place; the panel says before the download that room temperature and energy use show when people are
 home."""
 from __future__ import annotations
@@ -26,11 +26,13 @@ FORMAT = 1
 DAYS = 7
 STEP_S = 300                      # the Recorder's 5-minute statistics
 HOURLY_DAYS = 60                  # days of hourly rows: more than the House model's 40 heating days
-# the hourly columns: name in the file -> (row key of measured_history, decimals, what it is); the heat pump's own outdoor reading
-HOURLY = {"room": ("room", 2), "outdoor_hp": ("hp_out", 1), "heat_kw": ("q", 3), "house_heat_kw": ("q_house_kw", 3),
+# the hourly columns: name in the file -> (row key of measured_history, decimals, what it is); outdoor_hp is the heat pump's own
+# outdoor reading (some 6 K too low while the alternative outdoor sensor is on), outdoor_weather Open-Meteo's temperature,
+# which the House model learns from (empty where the weather history has none: the fit then takes the heat pump's)
+HOURLY = {"room": ("room", 2), "outdoor_hp": ("hp_out", 1), "outdoor_weather": ("out_weather", 0), "heat_kw": ("q", 3), "house_heat_kw": ("q_house_kw", 3),
           "elec_kw": ("pel", 3), "dhw_kw": ("dhw", 3), "outlet": ("flow", 2), "inlet": ("inlet", 2), "flow_lpm": ("lpm", 2),
           "hz": ("f", 1), "boiler_kw": ("boiler", 2), "sun_wm2": ("irr", 0), "wind_kmh": ("wind", 0)}
-WEATHER_STEP = {"sun_wm2": 20, "wind_kmh": 5}
+WEATHER_STEP = {"outdoor_weather": 1, "sun_wm2": 20, "wind_kmh": 5}
 # what the columns hold: a counter (a meter in kWh, operating hours; state_class total / total_increasing) as the change
 # per 5 minutes, all else as the 5-minute mean
 _COUNTER_UNITS = ("wh", "kwh", "mwh", "h", "m³", "m3")
@@ -89,7 +91,7 @@ def columns(sources: dict, stats: dict, start: float, end: float, units: dict, c
 
 
 def hourly_columns(rows: list[dict], house: dict | None = None) -> dict | None:
-    """The hourly rows (measured_history.fetch_rows, with the weather history's sun and wind) as columns (pure: the tests
+    """The hourly rows (measured_history.fetch_rows, with the weather history applied) as columns (pure: the tests
     use it). house: {ts: the house heat power, kW}. A column without a value is left out; None without rows."""
     if not rows:
         return None
@@ -116,6 +118,9 @@ async def _hourly(hass, coord) -> dict | None:
     def work():
         if wx is not None:
             wx.apply(rows, 3600.0)
+        for r in rows:
+            if "out_sensor" in r:                # the weather history covers this hour (else out is the heat pump's reading)
+                r["out_weather"] = r["out"]
         return hourly_columns(rows, {r["ts"]: r["q"] for r in house if r.get("q") is not None})
     return await hass.async_add_executor_job(work)
 
