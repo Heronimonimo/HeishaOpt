@@ -7,7 +7,7 @@ import math
 
 from ..config import CFG
 from .linalg import _ok, _pct, _solve_normal
-from .house_model import WATER_MASS_DEFAULT, Params, local_hour, mass_rows, mass_step, room_step, smooth_irr_rows
+from .house_model import WATER_MASS_DEFAULT, Params, local_hour, mass_rows, mass_step, room_step, smooth_irr_rows, water_delay_h
 from .rounding import rnd
 
 _FIT = CFG["fit"]
@@ -151,7 +151,7 @@ def last_heating_days(rows: list[dict], n: int | None) -> list[dict]:
     return [r for r in rows if int(r["ts"]) // 86400 in keep]
 
 
-def room_heat_series(rows: list[dict], p: Params | None, rows5: list[dict] | None = None) -> dict:
+def room_heat_series(rows: list[dict], p: Params | None, rows5: list[dict] | None = None, excess: dict | None = None) -> dict:
     """The heat into the room per hourly row (by ts), from the Water loop model's water node in every hour, heating
     or not: the measured house heat goes into the water (model.water_step, its capacity model.water_mass: the fitted
     one or the default), the emitters give emit(water − room) to the room, so after a stop the cooling water keeps
@@ -179,6 +179,7 @@ def room_heat_series(rows: list[dict], p: Params | None, rows5: list[dict] | Non
             continue
         if x is None:
             x = max(0.0, _water(p, r) - r["room"]) if _ok(r.get("flow"), r.get("room")) else water_steady(p, max(0.0, q))
+        x0 = x
         f = five.get(int(ts))
         if f and len(f) == 12:
             e = 0.0
@@ -188,6 +189,8 @@ def room_heat_series(rows: list[dict], p: Params | None, rows5: list[dict] | Non
             out[ts] = e
         else:
             x, out[ts] = water_step(p, x, max(0.0, q), 1.0)
+        if excess is not None:
+            excess[ts] = 0.5 * (x0 + x)                # the store's mean excess over the room in the hour
     return out
 
 
@@ -216,6 +219,42 @@ def _house_data(rows: list[dict], hd: set[int], tm: dict, rh: dict, specs: list[
     return HouseData(ts=np.array([float(r["ts"]) for r in rows]), **arr)
 
 
+class _Loop:
+    """The water's side of the joint fit (house_fit.fit_house): with trial values of the emitters' U, the store and its
+    resistance the heat into the room per hour (room_heat_series) and the error of the water's temperature in the hours of
+    steady heating. The water alone shows a radiator loop well and a heavy floor badly, the room the other way round: an
+    underfloor house (#118) learned a store of 5 kWh/K and 7 h from both, its room error 24 h ahead 0.31 -> 0.27 K; houses
+    with radiators keep the values of the water loop's own fit."""
+
+    def __init__(self, rows: list[dict], hd: set[int], p: Params, rows5: list[dict] | None, usable) -> None:
+        self.rows, self.p, self.rows5, self.usable = rows, p, rows5, usable
+        self.water = p.water_mass if p.water_mass > 0 else WATER_MASS_DEFAULT
+        self.normal = {k: (p.emitter_u if v[0] is None else v[0], v[1]) for k, v in _FIT["loop_normal"].items()}
+        lo = _FIT["loop_min_kw"]
+        self.at = []                                   # (row, its measured water, over the room, without the resistance)
+        still = Params(**{**p.as_dict(), "water_resistance": 0.0, "unit": None})
+        for k in range(1, len(rows)):
+            r, b = rows[k], rows[k - 1]
+            if (r["ts"] - b["ts"] == 3600 and _ok(r.get("q"), b.get("q"), r.get("flow"), r.get("room"), r.get("out")) and r["q"] >= lo
+                    and b["q"] >= lo and not (_ok(r.get("dhw")) and r["dhw"] > DHW_MAX_KW) and int(r["ts"]) // 86400 in hd
+                    and not (_ok(r.get("flow_min"), r.get("inlet")) and r["flow_min"] < r["inlet"] - 1.0)):
+                self.at.append((r, _water(still, r) - r["room"]))
+        self.enough = len(self.at) >= _FIT["loop_min_hours"]
+
+    def learned(self, v: dict) -> dict:
+        return {"emitter_u": v["emitter_u"], "water_mass": self.water + v["store_extra"], "water_resistance": v["water_resistance"]}
+
+    def params(self, v: dict) -> Params:
+        return Params(**{**self.p.as_dict(), "unit": None, **self.learned(v)})
+
+    def run(self, v: dict) -> tuple[list[float], list[float]]:
+        """(the emitters' heat per row, the water's errors in K) with these values."""
+        p, x = self.params(v), {}
+        rh = room_heat_series(self.rows, p, self.rows5, x)
+        return ([rh[r["ts"]] if u else 0.0 for r, u in zip(self.rows, self.usable)],
+                [x[r["ts"]] + p.water_resistance * r["q"] - w for r, w in self.at if r["ts"] in x])
+
+
 def _fit_house(rows: list[dict], p: Params, res: FitResult, msgs: list[str], tm: dict | None = None,
                rows5: list[dict] | None = None, others: list[dict] | None = None) -> None:
     """House, over the hours of heating days only (heating_days): house_fit.fit_house, eight values from a normal house
@@ -226,9 +265,11 @@ def _fit_house(rows: list[dict], p: Params, res: FitResult, msgs: list[str], tm:
     (a stove, an unmetered heater or airco) is learned as its kW while on, bounded to 0..MAX_KW (a value outside is fixed
     at the bound and the rest fitted again); a metered airco as a scale on its heat at the default COP curve
     (SCALE_RANGE). With fewer than MIN_ON_HOURS on-hours a source cannot be learned: the hours it was on are left out."""
+    import numpy as np
     from .house_fit import fit_house
     from .other_heat import GAIN_NORMAL_KW, SCALE_NORMAL
     hd = heating_days(rows)
+    p.water_resistance = 0.0                           # until the water loop is fitted along (_Loop)
     rh = room_heat_series(rows, p, rows5)              # the room heat from the water node, every hour (once)
     if tm is None:
         tm = dict(zip((r["ts"] for r in rows), mass_rows(rows)))
@@ -238,14 +279,21 @@ def _fit_house(rows: list[dict], p: Params, res: FitResult, msgs: list[str], tm:
     if not any(_ok(r.get("irr")) and r["irr"] > 0 for r in rows):   # no irradiance: leave the sun out
         fixed["sun"] = 0.0
     specs = _other_specs(rows, hd, others)
+    loop = None                                        # with an emitter law: the water loop fitted along (_Loop)
     hours, h, tried = 0, None, []
     for _attempt in range(1 + 2 * len(specs)):
         data = _house_data(rows, hd, tm, rh, specs)
         hours = res.hours_house = int(data.ok.sum())
         if hours < HOUSE_MIN_HOURS:
             break
+        if p.emitter_u > 0:
+            loop = _Loop(rows, hd, p, rows5, data.ok)
+            if loop.enough:
+                data.heat = data.heat - np.array([rh[r["ts"]] if u else 0.0 for r, u in zip(rows, data.ok)])   # the known sources
+            else:
+                loop = None
         h = fit_house(data, fixed, [GAIN_NORMAL_KW if sp["col"] == "gain" else SCALE_NORMAL
-                                    for sp in specs if sp["col"] in ("gain", "scale")])
+                                    for sp in specs if sp["col"] in ("gain", "scale")], loop)
         if h is None or not _other_bounds(specs, h.extra, h.extra_sd):
             break                                      # else a source fixed at its bound: fit the rest again
     diag = _house_diag(rows, hd, hours, tried)
@@ -272,6 +320,12 @@ def _fit_house(rows: list[dict], p: Params, res: FitResult, msgs: list[str], tm:
            "mass_coupling": v["mass_coupling"], "sun_heat_gain": 0.5 * v["sun"], "sun_heat_gain_slow": 0.5 * v["sun"],
            "internal_heat_gain": v["internal_heat_gain"], "internal_heat_gain_c1": v["wave_cos"],
            "internal_heat_gain_s1": v["wave_sin"], "internal_heat_gain_c2": 0.0, "internal_heat_gain_s2": 0.0}
+    if loop is not None:
+        out.update(loop.learned(v))
+        rh = room_heat_series(rows, loop.params(v), rows5)
+        msgs.append(f"water and house fitted together: store {out['water_mass']:.2f} kWh/K, resistance {v['water_resistance']:.2f} K/kW, "
+                    f"delay {water_delay_h(loop.params(v)):.1f} h")
+        res.stderr.update(emitter_u=e["emitter_u"], water_mass=e["store_extra"], water_resistance=e["water_resistance"])
     for k, x in out.items():
         setattr(p, k, x)
     res.params.update(out)
@@ -806,6 +860,7 @@ def fit_water_loop(rows5: list[dict], p: Params, n_default: float | None = None,
     "emitter_u_ok", "range", "range_from", "why", "emitter_n_fitted", "emitter_n_sd", "emitter_n_at_edge", "emitter_n_ok", "n_from",
     "n_scores", "rmse", "rmse_steady", "hours"}."""
     n_default = p.emitter_n if n_default is None else n_default
+    p = Params(**{**p.as_dict(), "unit": p.unit, "water_resistance": 0.0})   # the water as its own store: the joint fit's start (_Loop)
     ws = _FIT["water_loop_search"]
     q12 = p.emitter_u * 12.0 ** p.emitter_n if p.emitter_u > 0 else ws["start_u"] * 12.0 ** ws["start_n"]   # the search's centre
 

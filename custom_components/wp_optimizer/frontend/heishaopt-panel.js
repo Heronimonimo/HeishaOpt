@@ -1917,7 +1917,7 @@
   const LEARNED = [['House model', [['heat_loss', 'Heat loss', 'kW/K'], ['heat_loss_wind', 'Extra heat loss per km/h wind', 'kW/K/(km/h)'], ['thermal_mass', 'Thermal mass (room air and furnishings)', 'kWh/K'],
     ['mass_coupling', 'Building-mass coupling', 'kW/K'], ['internal_heat_gain', 'Internal heat gain', 'kW'], ['sun_heat_gain', 'Sun heat gain', 'kW/(W/m²)'], ['sun_heat_gain_slow', 'Delayed sun heat gain (3 h)', 'kW/(W/m²)'],
     ['internal_heat_gain_c1', 'Internal heat gains, daily profile (24 h cos)', 'kW'], ['internal_heat_gain_s1', '… (24 h sin)', 'kW'], ['internal_heat_gain_c2', '… (12 h cos)', 'kW'], ['internal_heat_gain_s2', '… (12 h sin)', 'kW']], 'fit_status'],
-    ['Water loop model', [['water_mass', 'Heating water heat capacity', 'kWh/K'], ['emitter_u', 'Emitter coefficient U', 'kW/K^n'], ['emitter_n', 'Emitter exponent n', ''], ['off_drop', 'Drop after the heat stops', 'K']], 'water_loop_model'],
+    ['Water loop model', [['water_mass', 'Heat store: the water and the floor', 'kWh/K'], ['water_resistance', 'Water temperature above the store', 'K/kW'], ['emitter_u', 'Emitter coefficient U', 'kW/K^n'], ['emitter_n', 'Emitter exponent n', ''], ['off_drop', 'Drop after the heat stops', 'K']], 'water_loop_model'],
     ['Air at the outdoor unit', [['air_offset', 'Offset to Open-Meteo', 'K'], ['air_sun', 'Change per 100 W/m² sun', 'K'], ['air_wind', 'Change per 10 km/h wind', 'K']], 'fit_status']];
   // Contribute: the ways a user helps HeishaOpt support more Models and model them better (GitHub issues the user reviews
   // and submits; only aggregates and local accuracy numbers, never raw data or a location)

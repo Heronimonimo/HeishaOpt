@@ -231,7 +231,7 @@
       ['hybrid_boiler_min_kw', 4, 0, 50, 0.5, 'kW'], ['hybrid_boiler_max_kw', 20, 0, 50, 0.5, 'kW'], ['hybrid_min_on', 0, 0, 240, 5, 'min'], ['hybrid_min_off', 0, 0, 240, 5, 'min'],
       ['hybrid_gas_kwh_m3', 9.77, 1, 15, 0.01, 'kWh'], ['hybrid_boiler_eff', 90, 50, 110, 1, '%'], ['hybrid_cop_7', 1, 1, 6, 0.1, ''], ['hybrid_cop_m7', 1, 1, 6, 0.1, ''], ['hybrid_boiler_flow_max', 60, 30, 80, 1, '°C'],
       ['p_heat_loss', HL, 0, 1, 0.001, 'kW/K'], ['p_heat_loss_wind', HLW, 0, 1, 0.0001, ''], ['p_thermal_mass', CAP, 0, 100, 0.1, 'kWh/K'], ['p_internal_heat_gain', GAIN, -5, 5, 0.01, 'kW'],
-      ['p_sun_heat_gain', GSUN, 0, 1, 0.001, ''], ['p_mass_coupling', 4.4, 0, 20, 0.01, ''], ['p_water_mass', 0.21, 0, 2, 0.01, ''], ['p_off_drop', 0.19, 0, 2, 0.01, 'K'],
+      ['p_sun_heat_gain', GSUN, 0, 1, 0.001, ''], ['p_mass_coupling', 4.4, 0, 20, 0.01, ''], ['p_water_mass', 0.21, 0, 50, 0.01, ''], ['p_water_resistance', 0.3, 0, 10, 0.001, 'K/kW'], ['p_off_drop', 0.19, 0, 2, 0.01, 'K'],
       ['p_emitter_u', EU, 0, 5, 0.001, ''], ['p_emitter_n', EN, 1, 2, 0.05, ''], ['p_air_offset', 0.39, -5, 5, 0.01, 'K'], ['p_air_sun', 0.15, -5, 5, 0.01, 'K'], ['p_air_wind', -0.58, -5, 5, 0.01, 'K']])
       if (NUM_ENTITIES.includes(k)) set('number.wpo_' + k, v, { min: mn, max: mx, step: st, mode: 'box', unit_of_measurement: u || undefined });
       else if (k.startsWith('p_')) LEARNED[k.slice(2)] = v; else WS_SETTINGS[k] = v;

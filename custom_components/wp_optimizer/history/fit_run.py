@@ -317,14 +317,16 @@ class LocalFit(Part):
                                                      self.coord.other_heat.sources())
         fit.water_loop = wl
         fit.message += "; " + wl_days
+        joint = "water_resistance" in fit.params       # the water and the house fitted together (fit._Loop): its U and store
         if wl.get("water_mass") is not None:
-            fit.params["water_mass"] = wl["water_mass"]
+            if not joint:
+                fit.params.update(water_mass=wl["water_mass"], water_resistance=0.0)
             fit.message += (f"; heating water {wl['water_mass']:.2f} kWh/K from {wl['hours']} h of heating "
                             f"(water error {wl['rmse_steady']} → {wl['rmse']} K)")
         else:
             fit.message += f"; heating water: {wl.get('hours', 0)} h of heating, too few (value in use kept)"
         if wl.get("emitter_u") is not None:
-            fit.params.update(emitter_u=wl["emitter_u"], emitter_n=wl["emitter_n"])
+            fit.params.update(emitter_u=fit.params["emitter_u"] if joint else wl["emitter_u"], emitter_n=wl["emitter_n"])
             fit.message += f"; emitters U {wl['emitter_u']:g} at n {wl['emitter_n']:g} ({wl.get('n_from')}{n_note})"
         else:
             fit.params.pop("emitter_u", None)

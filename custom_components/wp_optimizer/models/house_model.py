@@ -46,6 +46,7 @@ class Params:
     mass_coupling: float = _D["mass_coupling"]    # Hm, kW/K between the room air and the building mass (0: one node)
     off_drop: float = _D["off_drop"]              # K the room reading drops extra within ~1 h after the heat stops
     water_mass: float = _D["water_mass"]          # kWh/K: the heating water (and radiator steel); 0: no water node
+    water_resistance: float = _D["water_resistance"]   # K per kW: the water above its store (a floor's screed) per kW of heat (water_rise)
     internal_heat_gain_c1: float = _D["internal_heat_gain_c1"]                # kW: the internal heat gains' daily profile (internal_heat_gain_profile): 24 h cos ...
     internal_heat_gain_s1: float = _D["internal_heat_gain_s1"]                # ... 24 h sin
     internal_heat_gain_c2: float = _D["internal_heat_gain_c2"]                # ... 12 h cos
@@ -139,22 +140,31 @@ def outlet_rise(p: Params, q: float) -> float:
     return 0.5 * (d0 + (d1 - d0) * (q - q0) / (q1 - q0))
 
 
+def water_rise(p: Params, q: float) -> float:
+    """K the outlet reads above the store that warms the room while q kW goes into the water: half the heat pump's ΔT
+    (outlet_rise) and what the heat needs to get from the water into the store (water_resistance): about 0 with
+    radiators, where the water is the store, about 1 K per kW for a screed."""
+    return outlet_rise(p, q) + p.water_resistance * max(0.0, q)
+
+
 def water_reading(p: Params, outlet: float, inlet: float | None, q: float | None = None) -> float:
-    """The heating water's mean temperature (the water node) from the readings: with Params.loop_dt the mean of
-    outlet and inlet (the outlet less half the ΔT at heat q without an inlet reading), else the outlet."""
+    """The temperature of the store that warms the room (the water node) from the readings: with Params.loop_dt the mean
+    of outlet and inlet (the outlet less half the ΔT at heat q without an inlet reading), else the outlet; less what
+    heat q needs from the water into the store (water_resistance)."""
+    into = p.water_resistance * max(0.0, q or 0.0)
     if not p.loop_dt:
-        return outlet
+        return outlet - into
     if inlet is not None and math.isfinite(inlet):
-        return 0.5 * (outlet + inlet)
-    return outlet - outlet_rise(p, q or 0.0)
+        return 0.5 * (outlet + inlet) - into
+    return outlet - outlet_rise(p, q or 0.0) - into
 
 
 def flow_for(p: Params, q: float, t_room: float) -> float:
     """Flow (outlet) temperature needed to deliver q kW into the house: the water's mean the radiators need for
-    q, plus half the heat pump's ΔT (outlet_rise)."""
+    q, plus what the outlet is above it (water_rise)."""
     if q <= 0:
         return t_room
-    return t_room + (q / max(1e-6, p.emitter_u)) ** (1.0 / max(0.5, p.emitter_n)) + outlet_rise(p, q)
+    return t_room + (q / max(1e-6, p.emitter_u)) ** (1.0 / max(0.5, p.emitter_n)) + water_rise(p, q)
 
 
 QMIN_FLOOR_KW = _HP["qmin_floor_kw"]       # the minimum heat output is never taken below this
@@ -208,12 +218,12 @@ def water_track(p: Params, x: float | None, measured: float, q_in: float | None,
     """The live water excess (K) the plan starts from: carried on with the heat delivered (water_step) and moved to
     the measured excess with the time constant WATER_TRACK_H. The node is the water and what it heats (a floor's
     screed): after a start the water at the unit is hot long before that is, and after a stop cold before it, so the
-    reading alone is not the heat stored (#101). In steady heating both agree. No earlier value or unknown heat: the
-    reading."""
+    reading alone is not the heat stored (#101). In steady heating both agree. A store slower than WATER_TRACK_H moves at
+    its own pace (water_delay_h): its reading is less certain. No earlier value or unknown heat: the reading."""
     if x is None or q_in is None:
         return measured
     carried = water_step(p, x, max(0.0, q_in), dt_h)[0] if dt_h > 0 else x
-    return carried + (measured - carried) * (1.0 - math.exp(-max(0.0, dt_h) / WATER_TRACK_H))
+    return carried + (measured - carried) * (1.0 - math.exp(-max(0.0, dt_h) / max(WATER_TRACK_H, water_delay_h(p))))
 
 
 def mass_step(t_mass: float | None, t: float, dt_h: float, tau_h: float = MASS_TAU_H) -> float:
@@ -298,6 +308,18 @@ def water_mass(p: Params) -> float:
     """The water node's heat capacity in use (kWh/K): the fitted one, else the default (never 'the water follows at
     once': the house fit, the plan and the live node all carry the water the same way)."""
     return p.water_mass if p.water_mass > 0 else WATER_MASS_DEFAULT
+
+
+DELAY_AT_KW = 2.5                       # kW: the heat at which water_delay_h is given (mild winter weather)
+
+
+def water_delay_h(p: Params) -> float:
+    """h: how fast the store gives its heat to the room (its time constant at DELAY_AT_KW): about 0.5 with radiators,
+    several hours with a heavy floor."""
+    if p.emitter_u <= 0:
+        return 0.0
+    x = max(0.3, water_steady(p, DELAY_AT_KW))
+    return water_mass(p) / (p.emitter_n * p.emitter_u * x ** (p.emitter_n - 1.0))
 
 
 def water_step(p: Params, x: float, q_in: float, dt_h: float) -> tuple[float, float]:

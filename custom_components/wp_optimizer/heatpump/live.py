@@ -27,7 +27,7 @@ from .frequency_control import EARLY_MAX_S, MOVE_KINDS, early_lead_s, hz_for
 from .heater_control import BOOST_K as HEATER_BOOST_K, DEFAULT_KW as HEATER_DEFAULT_KW, OUTDOOR_FREE_C, OUTDOOR_FREE_TOL_K
 HEATER_ON_KW = 0.5   # kW: a heater meter (or the total, compressor still) below this: the heater is not running
 from ..history.measured_history import source_kind
-from ..models.house_model import NoUnit, drop_step, heat_at, local_air, unit_air, water_reading, water_step, water_track
+from ..models.house_model import NoUnit, drop_step, emit, heat_at, local_air, unit_air, water_delay_h, water_reading, water_step, water_track
 from ..models.power_units import EnergyRate
 from .water_target import DIRECT_MIN_C, Decision, Live, TargetSettings, as_sent, decide
 from ..ha.states import RUNNING_HZ, _float, _is_unknown, _running
@@ -51,6 +51,7 @@ COP_MIN_ELEC_KW = _LIVE["cop_min_elec_kw"]  # ... with a mean electricity above 
 COP_MAX = _LIVE["cop_max"]
    # kPa/Hz: the high pressure at another frequency
 DROP_OFF_KW = CFG["fit"]["heating_kw"]
+HEAVY_STORE_H = CFG["plan"]["heavy_store_h"]
 DROP_OFF_MIN = CFG["house"]["off_drop_live_min"]  # ... once it lasted this long (minutes: a defrost does not count)
 
 
@@ -175,6 +176,9 @@ class LiveControl(Part):
         # the Other heat sources' heat into the room (history/other_heat_live.py): with the heat pump's into the bias observer and
         # the room filter, so the bias does not learn it (the plan has it in its steps); unknown while on: a gap
         oh = self.coord.other_heat.sample(now, real)        # outdoor: Open-Meteo now (air_base)
+        p = self.coord.local_fit.params()
+        if all_heat is not None and self.water_x is not None and water_delay_h(p) > HEAVY_STORE_H:
+            all_heat += emit(p, self.water_x) - water_heat   # a heavy floor gives the room its heat hours later
         room_heat = None if all_heat is None or oh is None else all_heat + oh
         self.coord.observer.sample(now, room_heat, real)
         self.coord.room_filter.sample(now, room_heat, real)
