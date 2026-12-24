@@ -8,6 +8,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Changed
 
+- **Price forecast for 13 price zones** instead of only the Netherlands: *Plan past the last known price with a price forecast* now uses [EpexPredictor](https://github.com/b3nn0/EpexPredictor), an open-source project with a free server. It covers the Netherlands, Germany (with Luxembourg), Austria, Belgium, France, Spain, Portugal, Denmark (DK1, DK2) and Sweden (SE1 to SE4). The new setting *Price zone of the price forecast* follows your country in Home Assistant; in Denmark and Sweden, choose your zone under Reconfigure. Danish and Swedish kroner are converted with the European Central Bank's daily rate. It replaces stroomvoorspeller.nl: with the forecast already on in the Netherlands, you don't have to do anything.
 - **Frequency logs:** two more days of the T-CAP H 9 kW from #93 (WH-UX09HE5) as round FR8 of the TCHS log: 45 runs at 6 to 11 °C, with the same stable minimum of 22 Hz. Readings only: the limits are not changed.
 - **Emitter exponent with a heat meter** (#103, suggested by Dylantje): the nightly fit now also learns how your radiators or floor give off heat from the heat meter's temperatures, also with *Correct the water temperatures* off.
 - **Heat meter under Sources** (#103): Settings → Sources now shows the heat meter's sensors.

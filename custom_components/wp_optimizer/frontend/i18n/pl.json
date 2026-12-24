@@ -669,7 +669,7 @@
  "Plan cost (expected)": "Koszt planu (oczekiwany)",
  "Plan cost per day": "Koszt planu na dobę",
  "Plan hot water": "Planuj ciepłą wodę",
- "Plan past the last known price with a price forecast (NL)": "Planuj poza ostatnią znaną cenę na podstawie prognozy cen (NL)",
+ "Plan past the last known price with a price forecast": "Planuj poza ostatnią znaną cenę na podstawie prognozy cen",
  "Plan power limit (setting)": "Limit mocy planu (ustawienie)",
  "Plan power limit per step (setting and schedules)": "Limit mocy planu na krok (ustawienie i harmonogramy)",
  "Plan saving per day (expected)": "Oszczędność planu na dobę (oczekiwana)",
@@ -1290,5 +1290,8 @@
  "Heat meter: water flow": "Ciepłomierz: przepływ wody",
  "Heat meter: outlet temperature": "Ciepłomierz: temperatura zasilania",
  "Heat meter: inlet temperature": "Ciepłomierz: temperatura powrotu",
- "Heat meter: heat power": "Ciepłomierz: moc cieplna"
+ "Heat meter: heat power": "Ciepłomierz: moc cieplna",
+ "Price zone of the price forecast": "Strefa cenowa prognozy cen",
+ "auto: from the country set in Home Assistant. Denmark and Sweden have several zones: choose yours.": "auto: według kraju ustawionego w Home Assistant. Dania i Szwecja mają kilka stref: wybierz swoją.",
+ "price forecast needs a price zone (Reconfigure)": "prognoza cen wymaga strefy cenowej (Rekonfiguruj)"
 }

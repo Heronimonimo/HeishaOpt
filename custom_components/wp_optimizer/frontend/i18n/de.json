@@ -542,7 +542,7 @@
  "Plan cost (expected)": "Plankosten (erwartet)",
  "Plan cost per day": "Plankosten pro Tag",
  "Plan hot water": "Warmwasser planen",
- "Plan past the last known price with a price forecast (NL)": "Über den letzten bekannten Preis hinaus mit einer Preisprognose planen (NL)",
+ "Plan past the last known price with a price forecast": "Über den letzten bekannten Preis hinaus mit einer Preisprognose planen",
  "Plan power limit (setting)": "Leistungsbegrenzung für den Plan (Einstellung)",
  "Plan power limit per step (setting and schedules)": "Leistungsbegrenzung des Plans pro Schritt (Einstellung und Zeitpläne)",
  "Plan saving per day (expected)": "Einsparung des Plans pro Tag (erwartet)",
@@ -1290,5 +1290,8 @@
  "Heat meter: water flow": "Wärmemengenzähler: Durchfluss",
  "Heat meter: outlet temperature": "Wärmemengenzähler: Vorlauftemperatur",
  "Heat meter: inlet temperature": "Wärmemengenzähler: Rücklauftemperatur",
- "Heat meter: heat power": "Wärmemengenzähler: Wärmeleistung"
+ "Heat meter: heat power": "Wärmemengenzähler: Wärmeleistung",
+ "Price zone of the price forecast": "Preiszone der Preisprognose",
+ "auto: from the country set in Home Assistant. Denmark and Sweden have several zones: choose yours.": "auto: nach dem in Home Assistant eingestellten Land. Dänemark und Schweden haben mehrere Zonen: Wähle deine aus.",
+ "price forecast needs a price zone (Reconfigure)": "Preisprognose braucht eine Preiszone (Neu konfigurieren)"
 }

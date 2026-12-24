@@ -138,11 +138,13 @@
         "data": {
           "price": "Cena prądu z listą cen (automatycznie: Nord Pool, ENTSO-e, GE-Spot, EPEX Spot, Energi Data Service, ...)",
           "price_incl": "Cena zawiera już podatek i VAT",
-          "price_forecast": "Planuj poza ostatnią znaną cenę na podstawie prognozy cen (stroomvoorspeller.nl, NL)"
+          "price_forecast": "Planuj poza ostatnią znaną cenę na podstawie prognozy cen (EpexPredictor)",
+          "price_zone": "Strefa cenowa prognozy cen"
         },
         "data_description": {
           "price": "Czujnik z cenami na dziś i jutro w atrybutach. Czujnik własnej integracji Tibber nie zawiera listy cen: użyj Nord Pool lub ENTSO-e (cena spot Tibber podąża za rynkiem dnia następnego), a marżę Tibber podaj jako marżę sprzedawcy.",
-          "price_incl": "Wył.: następny krok dolicza marżę sprzedawcy, podatek energetyczny i VAT (domyślnie wartości holenderskie, zmień je odpowiednio do swojego kraju)."
+          "price_incl": "Wył.: następny krok dolicza marżę sprzedawcy, podatek energetyczny i VAT (domyślnie wartości holenderskie, zmień je odpowiednio do swojego kraju).",
+          "price_zone": "Automatycznie: według kraju ustawionego w Home Assistant. Dania i Szwecja mają kilka stref: wybierz swoją."
         }
       },
       "tariff_fixed": {
@@ -188,7 +190,8 @@
       "missing": "Nadal brakuje (wybierz poniżej): {missing}",
       "room_needed": "Wybierz czujnik temperatury w pomieszczeniu.",
       "meter_needed": "Wybierz przepływ wody oraz temperaturę zasilania i powrotu z ciepłomierza (lub odznacz ciepłomierz na pierwszym ekranie).",
-      "meter_flow_unit": "Jednostka tego czujnika nie jest jednostką przepływu wody (l/min, l/h, m³/h)."
+      "meter_flow_unit": "Jednostka tego czujnika nie jest jednostką przepływu wody (l/min, l/h, m³/h).",
+      "price_zone": "Prognoza cen wymaga strefy cenowej, a dla Twojego kraju nie można jej ustalić automatycznie. Wybierz swoją strefę albo wyłącz prognozę cen, jeśli Twojej nie ma na liście."
     }
   },
   "options": {
@@ -305,6 +308,24 @@
         "dynamic": "Dynamiczna (czujnik ceny, np. Nord Pool)",
         "fixed": "Stała: jedna cena za kWh",
         "two_rate": "Dwustrefowa: w szczycie i poza szczytem według godzin (np. normaal / dal)"
+      }
+    },
+    "price_zone": {
+      "options": {
+        "auto": "Automatycznie (według kraju w Home Assistant)",
+        "nl": "Holandia (NL)",
+        "de": "Niemcy i Luksemburg (DE)",
+        "at": "Austria (AT)",
+        "be": "Belgia (BE)",
+        "fr": "Francja (FR)",
+        "es": "Hiszpania (ES)",
+        "pt": "Portugalia (PT)",
+        "dk1": "Dania Zachodnia (DK1)",
+        "dk2": "Dania Wschodnia (DK2)",
+        "se1": "Szwecja Luleå (SE1)",
+        "se2": "Szwecja Sundsvall (SE2)",
+        "se3": "Szwecja Sztokholm (SE3)",
+        "se4": "Szwecja Malmö (SE4)"
       }
     }
   }

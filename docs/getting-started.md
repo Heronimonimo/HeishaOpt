@@ -136,6 +136,7 @@ Everything runs locally in Home Assistant. HeishaOpt sends out only:
 - your home location rounded to 0.1° (about 10 km) to api.open-meteo.com, for the weather (no other data, no key).
 
 It downloads your Model's unit map (once per version, from this repository) and, with the price forecast on, the
-forecast file from stroomvoorspeller.nl. The GitHub reports on the panel's *Contribute* tab are only sent when you
+forecast for your price zone from epexpredictor.batzill.com (and, without the euro, the exchange rates from
+www.ecb.europa.eu). The GitHub reports on the panel's *Contribute* tab are only sent when you
 submit them yourself. HeishaOpt keeps only its state in `.storage`, a local weather history and the last forecast; the
 models read Home Assistant's recorder statistics.

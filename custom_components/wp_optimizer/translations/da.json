@@ -138,11 +138,13 @@
         "data": {
           "price": "Elpris med prisliste (auto: Nord Pool, ENTSO-e, GE-Spot, EPEX Spot, Energi Data Service, ...)",
           "price_incl": "Prisen er allerede inkl. afgifter og moms",
-          "price_forecast": "Planlæg ud over den sidste kendte pris med en prisprognose (stroomvoorspeller.nl, NL)"
+          "price_forecast": "Planlæg ud over den sidste kendte pris med en prisprognose (EpexPredictor)",
+          "price_zone": "Prisområde for prisprognosen"
         },
         "data_description": {
           "price": "En sensor med priserne for i dag og i morgen i sine attributter. Tibbers egen integration har ingen prisliste i sin sensor: brug Nord Pool eller ENTSO-e (Tibbers spotpris følger day-ahead-markedet) med Tibbers tillæg som leverandørens tillæg.",
-          "price_incl": "Fra: Næste trin lægger leverandørens tillæg, elafgift og moms til (hollandske standardværdier, ret dem til dit land)."
+          "price_incl": "Fra: Næste trin lægger leverandørens tillæg, elafgift og moms til (hollandske standardværdier, ret dem til dit land).",
+          "price_zone": "Automatisk: ud fra det land, der er valgt i Home Assistant. Danmark og Sverige har flere prisområder: vælg dit."
         }
       },
       "tariff_fixed": {
@@ -188,7 +190,8 @@
       "missing": "Mangler stadig (vælg dem nedenfor): {missing}",
       "room_needed": "Vælg rumtemperatursensoren.",
       "meter_needed": "Vælg målerens vandflow samt frem- og returløbstemperatur (eller fjern fluebenet ved varmemåleren på første skærm).",
-      "meter_flow_unit": "Denne sensors enhed er ikke et vandflow (l/min, l/h, m³/h)."
+      "meter_flow_unit": "Denne sensors enhed er ikke et vandflow (l/min, l/h, m³/h).",
+      "price_zone": "Prisprognosen kræver et prisområde, og det kan ikke findes automatisk for dit land. Vælg dit prisområde, eller slå prisprognosen fra, hvis dit ikke er på listen."
     }
   },
   "options": {
@@ -305,6 +308,24 @@
         "dynamic": "Dynamisk (en prissensor, f.eks. Nord Pool)",
         "fixed": "Fast: én pris pr. kWh",
         "two_rate": "To-tarif: i og uden for spidslast efter klokken (f.eks. normaal / dal)"
+      }
+    },
+    "price_zone": {
+      "options": {
+        "auto": "Automatisk (ud fra dit land i Home Assistant)",
+        "nl": "Holland (NL)",
+        "de": "Tyskland og Luxembourg (DE)",
+        "at": "Østrig (AT)",
+        "be": "Belgien (BE)",
+        "fr": "Frankrig (FR)",
+        "es": "Spanien (ES)",
+        "pt": "Portugal (PT)",
+        "dk1": "Vestdanmark (DK1)",
+        "dk2": "Østdanmark (DK2)",
+        "se1": "Sverige Luleå (SE1)",
+        "se2": "Sverige Sundsvall (SE2)",
+        "se3": "Sverige Stockholm (SE3)",
+        "se4": "Sverige Malmö (SE4)"
       }
     }
   }

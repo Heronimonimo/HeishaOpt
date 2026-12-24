@@ -1,4 +1,4 @@
-"""Price forecast: parsing, level correction against known prices, extension past the last known price."""
+"""Price forecast (EpexPredictor): parsing, the price zone, the exchange rates, extension past the last known price."""
 import importlib, os, sys, types
 from datetime import datetime, timedelta, timezone
 PKG = os.path.join(os.path.dirname(__file__), "..", "custom_components", "wp_optimizer")
@@ -8,10 +8,19 @@ pfc = importlib.import_module("wpo.plan.price_forecast")
 
 tz = timezone(timedelta(hours=1))
 mid = datetime(2026, 12, 1, tzinfo=tz)
-data = {"unit": "EUR/MWh", "forecasts": [
-    {"time": (mid + timedelta(hours=h)).isoformat(), "predicted": 150.0 + h} for h in range(48)]}
+data = {"s": [int(mid.timestamp()) + i * 900 for i in range(192)], "t": [0.150 + (i // 4) / 1000 for i in range(192)]}
 fc = pfc.parse(data)
-assert len(fc) == 48 and abs(fc[0][2] - 0.150) < 1e-9 and fc[1][0] - fc[0][0] == 3600
+assert len(fc) == 192 and abs(fc[0][2] - 0.150) < 1e-9 and fc[0][1] == fc[1][0] == fc[0][0] + 900
+assert pfc.parse({}) == pfc.parse(None) == pfc.parse({"s": [1, 2], "t": [0.1]}) == [] and len(pfc.parse({"s": [900, 1800], "t": [None, 0.1]})) == 1
+
+# the zone: the chosen one; auto by Home Assistant's country; several or none there: not known
+assert pfc.ZONES == ("nl", "de", "at", "be", "fr", "es", "pt", "dk1", "dk2", "se1", "se2", "se3", "se4")
+assert pfc.zone_for("dk1", "NL") == "dk1" and pfc.zone_for("auto", "DE") == pfc.zone_for("auto", "LU") == "de"
+assert pfc.zone_for("auto", "DK") is None and pfc.zone_for("auto", "PL") is None and pfc.zone_for("auto", None) is None
+assert pfc.zone_for("auto", None, "Europe/Amsterdam") == "nl" and pfc.zone_for("auto", "PL", "Europe/Amsterdam") is None
+assert pfc.query("se3") == {"region": "SE3", "unit": "EUR_PER_KWH"}
+rates = pfc.parse_rates("<Cube time='2026-12-23'><Cube currency='DKK' rate='7.4756'/><Cube currency='SEK' rate='11.2235'/></Cube>")
+assert rates == {"DKK": 7.4756, "SEK": 11.2235} and pfc.parse_rates("") == {}
 
 # known: today in 15-min slots; the forecast covers today and tomorrow and is used as it is (an absolute
 # forecast, no level shift), only after the last known price
@@ -20,8 +29,13 @@ known = [(t0 + i * 900, t0 + (i + 1) * 900, 0.150 + (i // 4) / 1000 + 0.02) for 
 ext, known_end = pfc.extend(known, fc)
 assert known_end == t0 + 86400
 extra = ext[len(known):]
-assert len(extra) == 24 and extra[0][0] == known_end and abs(extra[0][2] - 0.174) < 1e-9, extra[0]
+assert len(extra) == 96 and extra[0][0] == known_end and abs(extra[0][2] - 0.174) < 1e-9, extra[0]
 assert pfc.extend([], fc) == ([], 0.0)
+# known prices per hour (an hourly contract): the forecast per hour too, the mean of its quarters
+known_h = [(t0 + i * 3600, t0 + (i + 1) * 3600, 0.2) for i in range(24)]
+wavy = [(s, e, 0.10 + 0.01 * (i % 4)) for i, (s, e, _) in enumerate(fc)]
+ext_h, _ = pfc.extend(known_h, wavy)
+assert len(ext_h) == 48 and ext_h[24][:2] == (t0 + 86400, t0 + 90000) and abs(ext_h[24][2] - 0.115) < 1e-9, ext_h[24]
 
 # a price sensor with taxes (*Price already includes tax and VAT* on): the forecast gets them too
 incl = lambda v: (v + 0.02 + 0.1016) * 1.21

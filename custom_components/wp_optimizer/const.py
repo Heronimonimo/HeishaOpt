@@ -151,7 +151,7 @@ def platform_of(key: str) -> str:
 # the settings kept in the config entry (setup and Configure; the entity platforms skip them)
 ENTRY_SETTING_KEYS = frozenset((*SETUP_KEYS, *OPTION_KEYS))
 # settings that were never entities (added after step 8 started): not in REMOVED_ENTITIES
-NEVER_ENTITIES = frozenset(("tariff", "tariff_price", "tariff_offpeak_price", "tariff_offpeak_start", "tariff_offpeak_end",
+NEVER_ENTITIES = frozenset(("price_zone", "tariff", "tariff_price", "tariff_offpeak_price", "tariff_offpeak_start", "tariff_offpeak_end",
                             "tariff_offpeak2_start", "tariff_offpeak2_end", "tariff_offpeak_weekend",
                             "tariff_offpeak_holidays", "dhw_from", "dhw_until",
                             "control_dhw_only"))

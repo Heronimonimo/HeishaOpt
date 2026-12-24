@@ -29,7 +29,9 @@ kept, and HeishaOpt reloads.
 **Then, per tariff:**
 
 - *Dynamic:* the price sensor (found automatically), *Price already includes tax and VAT* and *Plan past the last
-  known price with a price forecast* (NL, [stroomvoorspeller.nl](https://stroomvoorspeller.nl)).
+  known price with a price forecast* ([EpexPredictor](https://github.com/b3nn0/EpexPredictor)) with its *price zone*:
+  automatic from the country set in Home Assistant, or choose it. Denmark and Sweden have several zones, so choose yours
+  there. Zones: NL, DE (with Luxembourg), AT, BE, FR, ES, PT, DK1, DK2 and SE1-SE4.
 - *Fixed:* the price per kWh and *Price already includes tax and VAT*.
 - *Two-rate:* the normal (peak) and off-peak price, the off-peak hours in local time (crossing midnight is fine), an
   optional second off-peak window (e.g. French *heures creuses*), weekends and public holidays off-peak all day or
