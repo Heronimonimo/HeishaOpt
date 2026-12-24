@@ -941,13 +941,14 @@ def heat_scale(rows: list[dict], house_q: dict[int, float]) -> tuple[float, int]
 
 
 def scale_heat(rows: list[dict], house_q: dict[int, float], ratio: float) -> int:
-    """In place: the house heat power where recorded, else HeishaMon's heat × ratio. Returns the hours with house heat power."""
+    """In place: the house heat power where recorded, else HeishaMon's heat × ratio (a heat meter's
+    hours as measured). Returns the hours with house heat power."""
     n = 0
     for r in rows:
         nq = house_q.get(r["ts"])
         if _ok(nq):
             r["q"], n = nq, n + 1
-        elif _ok(r.get("q")):
+        elif _ok(r.get("q")) and not r.get("meter"):
             r["q"] = r["q"] * ratio
     return n
 

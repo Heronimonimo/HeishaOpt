@@ -118,6 +118,28 @@ async def main():
              "m_lpm": 12.0, "m_flow": 29.2, "m_inlet": 25.4}]
     c.correct_history(rows, house_since=0.0)
     assert rows[0]["q"] == 2.0 and rows[0]["flow"] == 29.2
+    # a meter added later (#118): the house heat recorded before it came from HeishaMon's sensors, so the meter's history
+    # goes first there, for the hourly fit rows and the 5-minute ones; after it the recorded heat is kept
+    assert HM.since(None, c.entry.options, 5000.0) == 5000.0                                  # just added, or not known since when
+    assert HM.since([4000.0, HM.sensors(c.entry.options)], c.entry.options, 9000.0) == 4000.0   # the same sensors: kept
+    assert HM.since([4000.0, ["sensor.old", "b", "c", None]], c.entry.options, 9000.0) == 9000.0   # another meter
+    assert c._stored()["meter_since"][1] == HM.sensors(c.entry.options) and c3._stored()["meter_since"] is None
+    c.meter_since, c.flow_corr_since = 10000.0, 0.0
+    mk = lambda ts, **k: {"ts": ts, "lpm": 15.0, "flow": 30.0, "inlet": 26.0, "q": 2.0, **k}
+    m = dict(m_lpm=12.0, m_flow=29.2, m_inlet=25.4)
+    qm = HM.heat_kw(12.0, 29.2, 25.4)
+    five = [mk(7200.0, q_house=True, **m), mk(10800.0, q_house=True, **m)]
+    c.correct_history(five, house_since=0.0)
+    assert abs(five[0]["q"] - qm) < 1e-9 and five[1]["q"] == 2.0, five
+    rows = [mk(3600.0), mk(7200.0, **m), mk(10800.0, **m)]
+    house = [{"ts": r["ts"], "q": q} for r, q in zip(rows, (2.2, 2.3, 2.9))]
+    _used, _ratio, hq = c.local_fit._hourly_heat({}, house, rows, [], None, None)
+    assert [round(r["q"], 3) for r in rows] == [2.2, round(qm, 3), 2.9] and set(hq) == {3600.0, 10800.0}, rows
+    FIT = importlib.import_module("wpo.models.fit")
+    rows = [{"ts": 1.0, "q": 2.0}, {"ts": 2.0, "q": 2.0, "meter": True}]
+    FIT.scale_heat(rows, {}, 1.1)                        # HeishaMon's ratio is not for the meter's hours
+    assert abs(rows[0]["q"] - 2.2) < 1e-9 and rows[1]["q"] == 2.0
+    c.meter_since = None
     # without the box the meter's columns are ignored
     rows = [{"ts": 7200.0, "lpm": 15.0, "flow": 30.0, "inlet": 26.0, "q": 4.0, "m_lpm": 12.0, "m_flow": 29.2, "m_inlet": 25.4}]
     c3.flow_zero.add_event(0.0, 1.13)

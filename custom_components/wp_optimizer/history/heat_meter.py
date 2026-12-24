@@ -53,6 +53,23 @@ def active(options: dict | None) -> bool:
     return bool(o.get(OPT_HEAT_METER)) and all(o.get(k) for k in METER_REQUIRED)
 
 
+def sensors(options: dict | None) -> list:
+    """The meter's entities, as stored with the time they were added."""
+    return [(options or {}).get(k) for k in METER_SOURCES]
+
+
+def since(stored, options: dict | None, now: float) -> float:
+    """From when HeishaOpt's own house heat is this meter's: the stored time while the sensors are the same, else now (the
+    meter just added, other sensors, or added before this was kept: the meter's own history then serves for all of it)."""
+    try:
+        ts, ids = stored
+        if list(ids) == sensors(options):
+            return float(ts)
+    except (TypeError, ValueError):
+        pass
+    return now
+
+
 def heat_kw(lpm: float | None, t_out: float | None, t_in: float | None) -> float | None:
     """Heat (kW) from flow (l/min) × cp × ΔT of the heating liquid (physics.cw), signed (negative in a defrost)."""
     if lpm is None or t_out is None or t_in is None:
@@ -104,7 +121,8 @@ def correct_meter_rows(rows: list[dict], house_since: float | None = None) -> in
     """History rows with the meter's statistics (m_lpm, m_flow, m_inlet; m_q optional): the meter's values replace the
     flow, the outlet, the inlet and the flow-based heat (its own heat where it has it), with no zero or offset
     correction; the lowest outlet (HeishaMon's) moves by that row's own raw − meter difference. Rows marked q_house
-    at or after house_since (the integration's own house heat, already from the meter) keep their heat. Marks the rows
+    at or after house_since (the integration's own house heat, already from the meter: coordinator.meter_house_since)
+    keep their heat. Marks the rows
     `meter`; returns how many. Rows without meter statistics are left for measured_history.correct_history_rows."""
     n = 0
     for r in rows:
