@@ -53,6 +53,27 @@ fit:
                                  # COP, emitter and start-up fits and of the observed heat output
   dhw_max_kw: 0.05               # kW: an hour with more hot-water heat than this is left out of every fit (also capacity)
   house_min_hours: 72            # usable hours needed for the house fit
+  house_loss_range: [0.02, 2.0]  # kW/K: a fitted heat loss outside this is not a house: the fit is not used
+  house_low_heat_r2: 0.2         # a house with little measured heat (diag_min_*) that the fit explains worse than this keeps the
+                                 # values in use: another source is heating it (the normal house alone would hide that)
+  # the House model's fit (models/house_fit.py): a normal house, [value, spread], that the measured days move. The spread
+  # is a factor (e^spread) for the ones that can only be positive, else in the value's own unit. Chosen on the
+  # diagnostics files of 10 houses (#118), tested on days left out of the fit; half or twice as strong tested about equal
+  house_normal:
+    heat_loss: [0.20, 0.6]       # kW/K without wind
+    thermal_mass: [12.0, 0.7]    # kWh/K: room air, furnishings and the surface of the walls
+    mass_coupling: [1.5, 0.9]    # kW/K between the room and the building mass
+    sun: [0.004, 0.8]            # kW per W/m2, half at once and half over sun_tau_h
+    wind: [0.004, 0.5]           # extra heat loss per km/h, a share of the heat loss (0.8 % asked too much heat on windy days)
+    internal_heat_gain: [0.4, 0.35]   # kW: people and appliances, the day's mean
+    wave_cos: [0.0, 0.2]         # kW: ... and their 24 h wave
+    wave_sin: [0.0, 0.2]
+  house_horizon_h: 24            # h ahead that each prediction runs
+  house_start_every_h: 3         # h between the predictions' starts
+  house_min_run_h: 6             # h: a prediction cut short by a gap before this is left out
+  house_readings_day: 6          # a day of predictions counts as this many independent readings ...
+  house_error_k: 0.25            # K: ... each this uncertain, against the normal house's spreads
+  house_large_error_k: 0.4       # K: a larger error counts in proportion instead of squared (a window open)
   validate_reset_h: 24           # h: the free-running validation simulation is reset to the measurement this often
                                  # (the fit error "24 h simulation", fit_max_rmse)
   # the air at the outdoor unit (model.local_air): the heat pump's own outdoor reading − the station, regressed on
@@ -120,7 +141,6 @@ house:
   off_drop_min_k: 0.05           # K: a smaller fitted drop is set to 0 (a house without one: the plan skips the state)
   off_drop_horizon_h: 3          # h: each block is followed this long from its start, past the restart
   fit_emitter_heat: true         # the house fit: while heating the room gets the radiators' output from the measured flow
-  fit_internal_heat_gain_profile: true  # the house fit: a daily profile of the internal heat gains (24 and 12 h harmonics)
   water_min_hours: 24            # h of heating in the 5-minute data needed to fit the water's heat capacity
   water_pump_min_lpm: 5          # l/min: live, the outlet reading is the house's water from this pump flow
   water_track_h: 2.0             # h: live, the plan's water follows the heat delivered (water_step) and moves to the measured
@@ -754,6 +774,8 @@ other_heat:
                                  # (12 h over a few evenings gives about ±0.3 kW); fewer: those hours are left out
   max_kw: 15.0                   # kW: a learned heat output is bounded to 0..this (a large wood stove gives ~10 kW)
   scale_range: [0.5, 1.6]        # an airco's fitted scale on its default COP curve, bounded
+  gain_normal_kw: [2.0, 3.0]     # kW: where the fit of a learned source starts, [value, spread]: a weak pull (house_fit.py)
+  scale_normal: [1.0, 0.3]       # ... and of an airco's scale
   decay_h_fuel: 1.5              # h: the plan lets a stove's heat fade with this time constant (its mass keeps giving
                                  # heat) from now while it is on, from when it went off after
   own_room_fade: 2.0             # × decay_h: after a source that heats only its own room (own_room) the House model fit
