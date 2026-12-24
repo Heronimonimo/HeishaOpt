@@ -117,7 +117,7 @@ Count (approved list): 1. Setup flow 19, 3. Entities 17, 2. Options flow 40 (of 
 | `room_filter` | Room temperature filter (share of the reading per 15 min; 1 = raw) | 0.5 | yes | Planning (expert) | – (no longer a setting) |
 | `terminal_below` | End of horizon allowed below target | 0.0 K | yes | Planning (expert) | – (no longer a setting) |
 | `flow_min` | Min flow temperature | 22 °C | yes | Water limits | Settings tab → Advanced |
-| `flow_max` | Max flow temperature | 40 °C |  | Water limits | Settings tab → Advanced |
+| `flow_max` | Max flow temperature | 45 °C |  | Water limits | Settings tab → Advanced |
 | `pump_min_flow` | Pump: minimum flow while running (steer pump duty) | 10 L/min | yes | Pump | Settings tab → Advanced |
 | `pump_max_flow` | Pump: maximum flow while heating (0: no limit; steer pump duty) | 0 (no limit) | yes | Pump | Settings tab → Advanced |
 | `pump_dt_k` | Pump: ΔT to aim for without a usable power curve (steer pump duty) | 3.2 K | yes | Pump | Settings tab → Advanced |

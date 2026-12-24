@@ -91,7 +91,7 @@ The hot-water settings (ADR-0012) are the three *Hot-water tank* rows under Adva
 | `fallback_target` | Fallback water target (mode on, no valid plan) | 35 °C |
 | `fit_auto_apply` | Apply fit automatically | true |
 | `fit_days` | Fit window: the last ... heating days (house and water loop) | 40 d |
-| `flow_max` | Max flow temperature | 40 °C |
+| `flow_max` | Max flow temperature | 45 °C |
 | `flow_min` | Min flow temperature | 22 °C |
 | `heater_kw` | Backup heater power (0: from HeishaMon TOP147 or the model code, e.g. WH-MDC05J3E5: 3 kW) | 0 kW |
 | `min_off` | Min off time | 15 min |

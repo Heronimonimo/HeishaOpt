@@ -39,7 +39,9 @@ SEARCH_TOL = _P["search_tol_kw"]     # kW: the backward pass tries the heat in l
 LEVELS_MAX = _P["search_levels_max"]  # ... at most this many; the forward pass searches it to a quarter of the tolerance
 COP_Q_POINTS = _P["cop_q_points"]    # the COP per step between this many heats from minimum load to maximum ...
 COP_FLOW_LO = _P["cop_flow_lo"]      # ... and flows from this (°C) in 1 K steps to the highest flow (linear between)
-WATER_NODES = _P["water_nodes"]      # K: the water's excess over the room at the plan's nodes (linear between)
+WATER_NODES = _P["water_nodes"]      # K: the water's excess over the room at the plan's nodes (linear between), the
+WATER_TOP_MIN = _P["water_top_min_k"]  # hottest at most what Max flow temperature allows, at least this (_water_nodes)
+WATER_SHRINK_K = _P["water_shrink_k"]  # K: with the hottest below this the nodes between shrink along
 WT_X_STEP, WT_X_MAX, WT_Q_STEP = _P["water_table"]   # the water step's table: excess step and top (K), heat step (kW)
 GRID_BELOW = _P["grid_below_k"]      # K: the grid reaches this far below the lowest (hard) minimum ...
 GRID_ABOVE = _P["grid_above_k"]      # ... this far above the highest maximum ...
@@ -385,6 +387,22 @@ INF = float("inf")
 BIG = 1e9                             # an impossible state's value in the arithmetic (INF · 0 would be no number)
 
 
+def _water_nodes(p: Params, s: Settings, steps: list[Step], room: float) -> list[float]:
+    """The plan's nodes of the water's excess over the room (K): WATER_NODES, but the hottest no warmer than the water
+    may be: one more step at minimum load from there, in the warmest room of the grid, still stays within Max flow
+    temperature, so a run can go on at every node. Until b46 it was always 24 K: above a maximum of 40 °C, so no run
+    could go on there within its minimum on time, and through the interpolation between the nodes every start was
+    impossible (#101). The nodes between shrink along once the hottest is below WATER_SHRINK_K."""
+    q = max(qmin_at(p, unit_air(st), None, st.rh, st.t_reading) for st in steps)
+    dt, top = max(st.dt_h for st in steps), s.flow_max - room - _rise_fn(p)(q)
+    lo, hi = WATER_TOP_MIN, WATER_NODES[-1]
+    for _ in range(20):
+        mid = 0.5 * (lo + hi)
+        lo, hi = (mid, hi) if water_step(p, mid, q, dt)[0] <= top else (lo, mid)
+    top_x = WATER_NODES[-1] if WATER_NODES[-1] - lo < 0.01 else lo
+    return [x * min(1.0, top_x / WATER_SHRINK_K) for x in WATER_NODES[:-1]] + [top_x]
+
+
 class _Space:
     """The plan's state space: the room grid, the heat pump's timer states (minimum off time, minimum on time and the
     start-up profile: s.ramp[j] = (heat fraction, electricity fraction) in step j after a start), the second heat
@@ -415,7 +433,7 @@ class _Space:
         self.ND = max(2, int(DROP_LEVELS)) if self.A > 0 else 1
         self.DL = [-self.A * j / (self.ND - 1) for j in range(self.ND)] if self.ND > 1 else [0.0]
         self.water = water_mass(p) > 0
-        self.XN = list(WATER_NODES) if self.water else [0.0]
+        self.XN = _water_nodes(p, s, steps, self.grid[-1]) if self.water else [0.0]
         self.NW = len(self.XN)
         self.tank = tank
         self.TN = [float(v) for v in tank.nodes] if tank is not None else [0.0]
