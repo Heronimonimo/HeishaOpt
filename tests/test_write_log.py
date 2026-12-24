@@ -96,6 +96,10 @@ assert hc["ts"] == [t0, t0 + 3600, t0 + 7200] and hc["room"] == [20.12, 21.12, 2
 assert hc["house_heat_kw"] == [2.5, None, 2.6] and hc["sun_wm2"] == [40, 40, 40] and hc["wind_kmh"] == [15, 15, 15], hc
 assert hc["outdoor_weather"] == [4, 3, 2] and hc["outdoor_hp"] == [5.0, 5.0, 5.0], hc
 assert "elec_kw" not in hc and "outlet" not in hc and X.hourly_columns([]) is None
+assert not any(k.startswith("meter_") for k in hc), hc                      # no heat meter: no columns for one
+hm = X.hourly_columns([{**hr[0], "m_q": 4.12345, "m_flow": 35.123, "m_inlet": 30.456, "m_lpm": 14.0}, hr[1]])
+assert hm["meter_heat_kw"] == [4.123, None] and hm["heat_kw"][0] == 2.346, hm    # beside HeishaMon's, not instead of it
+assert (hm["meter_outlet"][0], hm["meter_inlet"][0], hm["meter_lpm"][0]) == (35.12, 30.46, 14.0), hm
 import asyncio as _aio, types as _types, importlib as _imp
 MH = _imp.import_module("wpo.history.measured_history")
 asked = []
