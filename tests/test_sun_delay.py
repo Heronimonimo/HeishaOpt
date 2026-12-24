@@ -53,14 +53,16 @@ fp = fit.params
 print(f"fit: g {fp['sun_heat_gain']:.4f} (true 0.006)  gs {fp['sun_heat_gain_slow']:+.4f} (true -0.003)  "
       f"C {fp['thermal_mass']:.1f}  H {fp['heat_loss']:.3f}  rmse24h {fit.house_rmse_24h:.3f} K")
 assert fit.ok
-assert abs(fp["sun_heat_gain"] - 0.006) < 0.001 and abs(fp["sun_heat_gain_slow"] + 0.003) < 0.001
+# one sun gain, half at once and half delayed, never negative (a delayed gain below 0 is sun that cools): here the two
+# true gains together, 0.003
+assert fp["sun_heat_gain"] == fp["sun_heat_gain_slow"] > 0 and abs(2 * fp["sun_heat_gain"] - 0.003) < 0.0015, fp
 assert abs(fp["heat_loss"] - 0.17) < 0.02 and abs(fp["thermal_mass"] - 20) < 3
 assert "sun_heat_gain_slow" in fit.stderr
 
-# a house without the delayed term: the slow gain comes out near zero
+# a house without the delayed term: the same total
 plain = P(heat_loss=0.17, heat_loss_wind=0.0, thermal_mass=20.0, sun_heat_gain=0.004, internal_heat_gain=0.2)
 fit0 = F.fit_all(house(plain, seed=4), P())
-assert fit0.ok and abs(fit0.params["sun_heat_gain_slow"]) < 0.001 and abs(fit0.params["sun_heat_gain"] - 0.004) < 0.001
+assert fit0.ok and abs(fit0.params["sun_heat_gain_slow"] + fit0.params["sun_heat_gain"] - 0.004) < 0.001, fit0.params
 
 # no irradiance source at all: the house still fits, both sun gains 0
 fitn = F.fit_all(house(plain, sun=False, seed=5), P())

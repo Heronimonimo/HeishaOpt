@@ -1,5 +1,5 @@
 """The Local fit's maths on the measured history: the House model (models/house_model.py), the Water loop model
-(emitters, water mass), the start-up profile and the lowest steady frequency, over one window of heating days. Pure Python (no numpy)."""
+(emitters, water mass), the start-up profile and the lowest steady frequency, over one window of heating days. The House model's own maths (numpy) is in house_fit.py."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -100,6 +100,8 @@ HEAT_HOUR_KW = _FIT["heat_hour_kw"]        # ... an hour with at least this much
 HEATING_KW = _FIT["heating_kw"]            # less heat in an hour (5-min slot) is not heating: out of the other fits
 DHW_MAX_KW = _FIT["dhw_max_kw"]            # an hour with more hot-water heat is left out of every fit
 HOUSE_MIN_HOURS = _FIT["house_min_hours"]  # usable hours needed for the house fit
+HOUSE_LOW_HEAT_R2 = _FIT["house_low_heat_r2"]   # with little measured heat (the hint of _house_diag) R² must be at least this
+HOUSE_LOSS_RANGE = tuple(_FIT["house_loss_range"])   # kW/K: a heat loss outside is not a house: the fit is not used
 VALIDATE_RESET_H = _FIT["validate_reset_h"]  # the validation simulation is reset to the measurement this often
 
 
@@ -189,135 +191,97 @@ def room_heat_series(rows: list[dict], p: Params | None, rows5: list[dict] | Non
     return out
 
 
-def _profile_cols(ts: float) -> list[float]:
-    """The internal heat gains' daily profile (model.internal_heat_gain_profile) as regression columns, at the middle of the hour."""
-    if not HOUSE_GAIN_PROFILE:
-        return []
-    from .house_model import local_hour
-    a = 2.0 * math.pi * local_hour(ts + 1800) / 24.0
-    return [math.cos(a), math.sin(a), math.cos(2 * a), math.sin(2 * a)]
-
-
-def _house_xy(rows: list[dict], hd: set[int], sun: bool, tm: dict | None, p: Params | None = None,
-              rh: dict | None = None, specs: list[dict] | None = None):
-    """Regression rows: ΔT_k against the drivers. With tm (building-mass temperature by ts): q_k and the mass
-    term T_m − T; without: q_k and q_{k−1} (one node, the lag standing in for the mass). q: room_heat (the
-    radiators' output while heating, with p); the internal heat gains' daily profile as four more columns; then one
-    column per Other heat source the fit learns (specs: _other_specs), their known heat added to q."""
+def _house_data(rows: list[dict], hd: set[int], tm: dict, rh: dict, specs: list[dict] | None = None):
+    """The rows as house_fit.HouseData: the heat into the room (room_heat_series) with the known Other heat sources, one
+    column per learned one. An hour outside the heating days, without an input, heating without a flow reading (a gap)
+    or with an Other heat source on whose heat is unknown is not usable."""
+    import numpy as np
+    from .house_fit import HouseData
     slow = smooth_irr_rows(rows)
-    rh = room_heat_series(rows, p) if rh is None else rh
-    X, y = [], []
-    for k in range(1, len(rows) - 1):
-        r0, r1, rp = rows[k], rows[k + 1], rows[k - 1]
-        if r1["ts"] - r0["ts"] != 3600 or r0["ts"] - rp["ts"] != 3600:
-            continue
-        w = r0.get("wind") if _ok(r0.get("wind")) else 0.0
-        irr = r0.get("irr") if _ok(r0.get("irr")) else 0.0
-        if not _ok(r0["room"], r1["room"], r0["out"], r0["q"], rp["q"]) or int(r0["ts"]) // 86400 not in hd:
-            continue
-        third = None
-        if tm is not None:
-            third = tm.get(r0["ts"])
-            if third is None:
-                continue
-            third -= r0["room"]
-        qr = rh.get(r0["ts"])
-        if qr is None:                                 # heating without a flow reading: a gap
-            continue
-        known, cols, skip = _other_row(r0, specs)
-        if skip:                                       # an Other heat source on with its heat unknown: left out
-            continue
-        qr += known
-        d = r0["out"] - r0["room"]
-        X.append([d, w * d, qr, rp["q"] if tm is None else third] + ([irr, slow[k]] if sun else []) + [1.0]
-                 + _profile_cols(r0["ts"]) + cols)
-        y.append(r1["room"] - r0["room"])
-    return X, y
+    n_x = sum(1 for sp in specs or () if sp["col"] in ("gain", "scale"))
+    nan, col = math.nan, {k: [] for k in ("room", "out", "heat", "wind", "sun", "cos", "sin", "mass", "ok", "extra")}
+    for r, sl in zip(rows, slow):
+        known, cols, skip = _other_row(r, specs)
+        q, m = rh.get(r["ts"]), tm.get(r["ts"])
+        ok = _ok(r["room"], r["out"], r["q"]) and q is not None and not skip and int(r["ts"]) // 86400 in hd
+        a = 2.0 * math.pi * local_hour(r["ts"] + 1800) / 24.0
+        irr = r["irr"] if _ok(r.get("irr")) else 0.0
+        for k, v in (("room", r["room"] if _ok(r["room"]) else nan), ("out", r["out"] if _ok(r["out"]) else nan),
+                     ("heat", q + known if ok else nan), ("wind", r["wind"] if _ok(r.get("wind")) else 0.0),
+                     ("sun", 0.5 * (irr + sl)), ("cos", math.cos(a)), ("sin", math.sin(a)),
+                     ("mass", nan if m is None else m), ("ok", ok), ("extra", cols if ok else [0.0] * n_x)):
+            col[k].append(v)
+    arr = {k: np.array(v, dtype=bool if k == "ok" else float) for k, v in col.items()}
+    arr["extra"] = arr["extra"].reshape(len(rows), n_x)
+    return HouseData(ts=np.array([float(r["ts"]) for r in rows]), **arr)
 
 
 def _fit_house(rows: list[dict], p: Params, res: FitResult, msgs: list[str], tm: dict | None = None,
                rows5: list[dict] | None = None, others: list[dict] | None = None) -> None:
-    """House, over the hours of heating days only (heating_days):
-        ΔT_k = a1·(To−T) + a2·w·(To−T) + b·Q_k + m·(T_m − T) + c·I + cs·I_slow + d (+ g_i·on_i + s_j·b·Q_j)
-    with T_m the building mass (the room smoothed over MASS_TAU_H): C = 1/b, Hm = m·C. Tested walk-forward
-    (60 heating days, three periods) against the one-node fit with Q_{k−1}: the room error 24 h ahead 21-50 %
-    smaller, at every horizon better; the lag only mimicked the heat going into the walls. Without a usable
-    mass term (no tm, m ≤ 0) the one-node fit with Q_{k−1}, C = 1/(b0 + b1), Hm = 0.
+    """House, over the hours of heating days only (heating_days): house_fit.fit_house, eight values from a normal house
+    on predictions of a day (heat loss, the wind's share of it, the thermal mass of the room, the exchange with the
+    building mass, sun, the internal heat gains and their daily wave). tm: the building mass, the room smoothed over
+    MASS_TAU_H (None: made here).
     Other heat sources (others, models/other_heat.py): an electric heater with a power sensor adds its heat to Q; one without
-    (a stove, an unmetered heater or airco) gets a gain column on_i (its on share of the hour), its heat g_i·C kW
-    while on, bounded to 0..MAX_KW (a value outside is fixed at the bound and the rest fitted again); a metered airco
-    a column of its heat at the default COP curve, its coefficient ÷ b the scale on that curve (SCALE_RANGE). With
-    fewer than MIN_ON_HOURS on-hours a source cannot be learned: the hours it was on are left out."""
+    (a stove, an unmetered heater or airco) is learned as its kW while on, bounded to 0..MAX_KW (a value outside is fixed
+    at the bound and the rest fitted again); a metered airco as a scale on its heat at the default COP curve
+    (SCALE_RANGE). With fewer than MIN_ON_HOURS on-hours a source cannot be learned: the hours it was on are left out."""
+    from .house_fit import fit_house
+    from .other_heat import GAIN_NORMAL_KW, SCALE_NORMAL
     hd = heating_days(rows)
     rh = room_heat_series(rows, p, rows5)              # the room heat from the water node, every hour (once)
-    sun = any(_ok(r.get("irr")) and r["irr"] > 0 for r in rows)   # no irradiance: leave the sun out
-    specs0 = _other_specs(rows, hd, others)
-    tried = []                                        # why each form was rejected (for the status)
-    nprof = 4 if HOUSE_GAIN_PROFILE else 0
-    for mass in ((True, False) if tm is not None else (False,)):
-        specs = [dict(x) for x in specs0]
-        for _attempt in range(1 + 2 * len(specs)):
-            X, y = _house_xy(rows, hd, sun, tm if mass else None, p, rh, specs)
-            res.hours_house = len(X)
-            # an input with no history (a wind source without statistics: every reading 0) gives an all-zero column
-            # and no unique solution: leave such columns out, their coefficient 0
-            zero = [j for j in range(len(X[0])) if all(row[j] == 0.0 for row in X)] if X else []
-            Xu = [[v for j, v in enumerate(row) if j not in zero] for row in X] if zero else X
-            sol = _solve_normal(Xu, y) if len(X) >= HOUSE_MIN_HOURS else None
-            if sol is None:
-                if len(X) >= HOUSE_MIN_HOURS:
-                    tried.append(f"{'with building mass' if mass else 'one node'}: no unique solution (an input does not vary)")
-                break
-            coef, se, r2, _ = sol
-            for j in zero:                               # back to the full layout
-                coef, se = coef[:j] + [0.0] + coef[j:], se[:j] + [0.0] + se[j:]
-            if 1 in zero and not any(m.startswith("house: no wind") for m in msgs):
-                msgs.append("house: no wind readings, the wind term is left out")
-            if not sun:                                  # same layout as with the sun columns
-                coef, se = coef[:4] + [0.0, 0.0] + coef[4:], se[:4] + [0.0, 0.0] + se[4:]
-            prof = coef[7:11] if HOUSE_GAIN_PROFILE else [0.0, 0.0, 0.0, 0.0]
-            a1, a2, b0, b1, c, cs, d = coef[:7]
-            bsum = b0 if mass else b0 + b1
-            if bsum <= 0 or a1 <= 0 or (mass and b1 <= 0):
-                bad = ([f"heat → room {bsum:+.4f} K per kWh"] if bsum <= 0 else []) + \
-                      ([f"heat loss {a1:+.4f} K/h per K"] if a1 <= 0 else []) + \
-                      ([f"building-mass coupling {b1:+.4f}"] if mass and b1 <= 0 else [])
-                tried.append(f"{'with building mass' if mass else 'one node'}: {', '.join(bad)} (must be > 0)")
-                break
-            C = 1.0 / bsum
-            if _other_bounds(specs, coef[7 + nprof:], se[7 + nprof:], C, bsum):
-                continue                                 # a source fixed at its bound: fit the rest again
-            p.thermal_mass, p.heat_loss = C, a1 * C
-            p.heat_loss_wind, p.internal_heat_gain = a2 * C, d * C
-            p.sun_heat_gain, p.sun_heat_gain_slow = c * C, cs * C
-            p.mass_coupling = b1 * C if mass else 0.0
-            p.internal_heat_gain_c1, p.internal_heat_gain_s1, p.internal_heat_gain_c2, p.internal_heat_gain_s2 = (v * C for v in prof)
-            res.house_r2 = r2
-            res.stderr.update(heat_loss=se[0] * C, heat_loss_wind=se[1] * C,
-                              thermal_mass=C * C * (se[2] if mass else math.sqrt(se[2] ** 2 + se[3] ** 2)),
-                              internal_heat_gain=se[6] * C)
-            if mass:
-                res.stderr.update(mass_coupling=se[3] * C)
-            if sun:
-                res.stderr.update(sun_heat_gain=se[4] * C, sun_heat_gain_slow=se[5] * C)
-            res.params.update(heat_loss=p.heat_loss, heat_loss_wind=p.heat_loss_wind,
-                              thermal_mass=p.thermal_mass, mass_coupling=p.mass_coupling, sun_heat_gain=p.sun_heat_gain,
-                              sun_heat_gain_slow=p.sun_heat_gain_slow, internal_heat_gain=p.internal_heat_gain,
-                              internal_heat_gain_c1=p.internal_heat_gain_c1, internal_heat_gain_s1=p.internal_heat_gain_s1, internal_heat_gain_c2=p.internal_heat_gain_c2, internal_heat_gain_s2=p.internal_heat_gain_s2)
-            if not mass and tm is not None:
-                msgs.append("house: no building-mass term found (one node)")
-            res.other_heat = _other_report(specs, msgs)
-            res.house_rmse_24h, res.validation = _validate(rows, p, hd, tm if mass else None, rh, _as_known(specs))
-            return
-    res.other_heat = _other_report(specs0, [])
-    X, _ = _house_xy(rows, hd, sun, None, p, rh, specs0)
-    res.house_diag = _house_diag(rows, hd, X, tried)
-    if len(X) < HOUSE_MIN_HOURS:
-        msgs.append(f"house: too little data ({len(X)} usable hours, need {HOUSE_MIN_HOURS}); {res.house_diag['summary']}")
-    else:
-        msgs.append(f"house: no physical solution ({'; '.join(tried)}); {res.house_diag['summary']}"
-                    + (f"; {res.house_diag['hint']}" if res.house_diag.get("hint") else "")
-                    + "; see https://heronimonimo.github.io/HeishaOpt/troubleshooting/")
+    if tm is None:
+        tm = dict(zip((r["ts"] for r in rows), mass_rows(rows)))
+    fixed = {}
+    if not any(_ok(r.get("wind")) and r["wind"] > 0 for r in rows):
+        fixed["wind"] = 0.0
+    if not any(_ok(r.get("irr")) and r["irr"] > 0 for r in rows):   # no irradiance: leave the sun out
+        fixed["sun"] = 0.0
+    specs = _other_specs(rows, hd, others)
+    hours, h, tried = 0, None, []
+    for _attempt in range(1 + 2 * len(specs)):
+        data = _house_data(rows, hd, tm, rh, specs)
+        hours = res.hours_house = int(data.ok.sum())
+        if hours < HOUSE_MIN_HOURS:
+            break
+        h = fit_house(data, fixed, [GAIN_NORMAL_KW if sp["col"] == "gain" else SCALE_NORMAL
+                                    for sp in specs if sp["col"] in ("gain", "scale")])
+        if h is None or not _other_bounds(specs, h.extra, h.extra_sd):
+            break                                      # else a source fixed at its bound: fit the rest again
+    diag = _house_diag(rows, hd, hours, tried)
+    if h is not None and not HOUSE_LOSS_RANGE[0] <= h.value["heat_loss"] <= HOUSE_LOSS_RANGE[1]:
+        tried.append(f"heat loss {h.value['heat_loss']:.3f} kW/K, outside {HOUSE_LOSS_RANGE[0]:g}-{HOUSE_LOSS_RANGE[1]:g}")
+        h = None
+    if h is not None and diag.get("hint") and h.r2 < HOUSE_LOW_HEAT_R2:   # little measured heat, and it explains little
+        tried.append(f"little measured heat, and it does not explain the room temperature (R² {h.r2:.2f})")
+        h = None
+    if h is None:
+        res.other_heat = _other_report(specs, [])
+        res.house_diag = diag
+        if hours < HOUSE_MIN_HOURS:
+            msgs.append(f"house: too little data ({hours} usable hours, need {HOUSE_MIN_HOURS}); {diag['summary']}")
+        else:
+            msgs.append(f"house: no physical solution ({'; '.join(tried) or 'no uninterrupted hours'}); {diag['summary']}"
+                        + (f"; {diag['hint']}" if diag.get("hint") else "")
+                        + "; see https://heronimonimo.github.io/HeishaOpt/troubleshooting/")
+        return
+    if "wind" in fixed:
+        msgs.append("house: no wind readings, the wind term is left out")
+    v, e = h.value, h.sd
+    out = {"heat_loss": v["heat_loss"], "heat_loss_wind": v["heat_loss"] * v["wind"], "thermal_mass": v["thermal_mass"],
+           "mass_coupling": v["mass_coupling"], "sun_heat_gain": 0.5 * v["sun"], "sun_heat_gain_slow": 0.5 * v["sun"],
+           "internal_heat_gain": v["internal_heat_gain"], "internal_heat_gain_c1": v["wave_cos"],
+           "internal_heat_gain_s1": v["wave_sin"], "internal_heat_gain_c2": 0.0, "internal_heat_gain_s2": 0.0}
+    for k, x in out.items():
+        setattr(p, k, x)
+    res.params.update(out)
+    res.house_r2 = h.r2
+    res.stderr.update(heat_loss=e["heat_loss"], heat_loss_wind=v["heat_loss"] * e["wind"], thermal_mass=e["thermal_mass"],
+                      mass_coupling=e["mass_coupling"], internal_heat_gain=e["internal_heat_gain"])
+    if "sun" not in fixed:
+        res.stderr.update(sun_heat_gain=0.5 * e["sun"], sun_heat_gain_slow=0.5 * e["sun"])
+    res.other_heat = _other_report(specs, msgs)
+    res.house_rmse_24h, res.validation = _validate(rows, p, hd, tm, rh, _as_known(specs))
 
 
 def _other_specs(rows: list[dict], hd: set[int], others: list[dict] | None) -> list[dict]:
@@ -364,18 +328,18 @@ def _other_row(r: dict, specs: list[dict] | None) -> tuple[float, list[float], b
     return known, cols, False
 
 
-def _other_bounds(specs: list[dict], coef: list[float], se: list[float], C: float, bsum: float) -> bool:
-    """The learned sources' values from their coefficients (kW = g·C; scale = s ÷ b); one outside its bounds is fixed
+def _other_bounds(specs: list[dict], values: list[float], sds: list[float]) -> bool:
+    """The learned sources' values (kW, or the scale on the COP curve) into their specs; one outside its bounds is fixed
     at the bound (as known heat) and True asks for the fit again."""
     from .other_heat import MAX_KW, SCALE_RANGE
     j, changed = 0, False
     for sp in specs:
         if sp["col"] not in ("gain", "scale"):
             continue
-        v, e = (coef[j], se[j]) if j < len(coef) else (0.0, 0.0)
+        v, e = (values[j], sds[j]) if j < len(values) else (0.0, 0.0)
         j += 1
         if sp["col"] == "gain":
-            kw, sd = v * C, e * C
+            kw, sd = v, e
             if kw < 0 or kw > MAX_KW:
                 sp.update(col="known_gain", kw=0.0 if kw < 0 else MAX_KW, kw_sd=None,
                           note=f"fitted {kw:.2f} kW, outside 0-{MAX_KW:g}: fixed at {0.0 if kw < 0 else MAX_KW:g} kW")
@@ -383,7 +347,7 @@ def _other_bounds(specs: list[dict], coef: list[float], se: list[float], C: floa
             else:
                 sp.update(kw=kw, kw_sd=sd)
         else:
-            sc, sd = v / bsum, e / bsum
+            sc, sd = v, e
             if not SCALE_RANGE[0] <= sc <= SCALE_RANGE[1]:
                 b = min(SCALE_RANGE[1], max(SCALE_RANGE[0], sc))
                 sp.update(col="known", scale=b, scale_sd=None, note=f"fitted scale {sc:.2f}, outside "
@@ -439,7 +403,7 @@ def _other_report(specs: list[dict], msgs: list[str]) -> dict:
     return out
 
 
-def _house_diag(rows: list[dict], hd: set[int], X: list, tried: list[str]) -> dict:
+def _house_diag(rows: list[dict], hd: set[int], hours: int, tried: list[str]) -> dict:
     """What the house fit had to work with after filtering (for a rejected fit): hours, hours with heat, the
     ranges of room, outdoor and heat, and a hint when another heat source is likely (few heated hours while the
     room holds: a boiler on its own thermostat, a stove)."""
@@ -448,13 +412,13 @@ def _house_diag(rows: list[dict], hd: set[int], X: list, tried: list[str]) -> di
         v = [r[k] for r in use]
         return [rnd(min(v), "envelope"), rnd(max(v), "envelope")] if v else None
     heated = sum(1 for r in use if r["q"] >= HEATING_KW)
-    out = {"hours": len(X), "heating_days": len(hd), "hours_with_heat": heated, "room": rng("room"),
+    out = {"hours": hours, "heating_days": len(hd), "hours_with_heat": heated, "room": rng("room"),
            "outdoor": rng("out"), "heat": rng("q"), "rejected": tried}
     mean_q = sum(r["q"] for r in use) / len(use) if use else 0.0
     mean_dt = sum(r["room"] - r["out"] for r in use) / len(use) if use else 0.0
-    out["summary"] = (f"{len(X)} hours on {len(hd)} heating days, {heated} of them with heat; room "
+    out["summary"] = (f"{hours} hours on {len(hd)} heating days, {heated} of them with heat; room "
                       f"{out['room'][0]}–{out['room'][1]} °C, outdoor {out['outdoor'][0]}–{out['outdoor'][1]} °C, "
-                      f"heat {out['heat'][0]}–{out['heat'][1]} kW" if use else f"{len(X)} hours")
+                      f"heat {out['heat'][0]}–{out['heat'][1]} kW" if use else f"{hours} hours")
     if use and (heated < _FIT["diag_min_heated_share"] * len(use) or mean_q < _FIT["diag_min_heat_kw_per_k"] * max(1.0, mean_dt)):
         out["hint"] = ("few hours with measured heat while the house stays warm: is another heat source heating it "
                        "(a boiler on its own thermostat, a stove)? Link a stove, fireplace or room heater as an *Other "
@@ -526,7 +490,6 @@ def _validate(rows: list[dict], p: Params, days: set[int] | None = None, tm: dic
 
 
 HOUSE_EMITTER_HEAT = CFG["house"]["fit_emitter_heat"]   # the house fit takes the radiators' output while heating
-HOUSE_GAIN_PROFILE = CFG["house"]["fit_internal_heat_gain_profile"]   # ... and the internal heat gains' daily profile
 BOILER_ON_KW = CFG["hybrid"]["boiler_on_kw"]
 BOILER_ACTIVE_MIN = CFG["hybrid"]["active_min"]   # the source Second heat source active: above this the boiler counts as on
 

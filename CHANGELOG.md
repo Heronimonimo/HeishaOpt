@@ -6,8 +6,11 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+HeishaOpt learns your house in a new way, so the learned values and the plans can change after this update.
+
 ### Changed
 
+- **New way of learning your house** (#117, #118): HeishaOpt now starts from a normal house and moves away from it only as far as your own data shows, on predictions of a whole day instead of the change per hour. It learns 8 values instead of 11. Wind can only add heat loss and sun can only give heat, and there is a usable result after three complete days with heating. On the diagnostics files of 10 houses, on days it had not seen, it predicted the heat a house needs clearly better in one of the three houses with 60 days of history and about as well in the other two, and it gave a sensible result for every house. Thanks to everyone who shared a file.
 - **Weather temperature in the diagnostics file:** the hourly history in *Download diagnostics for an issue* now also holds the outdoor temperature from Open-Meteo, in whole degrees. That is what HeishaOpt learns your house from; until now the file only had the heat pump's own reading, which is about 6 °C too low while the alternative outdoor sensor is on. The text on the *Contribute* tab now says first that the file covers 60 days.
 
 ## [2026.12.0b49] - 2026-12-24

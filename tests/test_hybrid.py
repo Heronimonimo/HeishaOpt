@@ -95,6 +95,7 @@ res = F.FitResult()
 msgs = []
 F._fit_house(hrs, M.Params(), res, msgs)
 print("rejected house fit:", msgs[-1][:300])
+assert "heat_loss" not in res.params, res.params
 assert any("no physical solution" in m or "too little" in m for m in msgs) and res.house_diag.get("hours_with_heat") is not None
 assert "another heat source" in res.house_diag.get("hint", ""), res.house_diag
 print("boiler active and house diagnostics ok")

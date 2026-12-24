@@ -124,9 +124,9 @@ database. `sensor.wpo_health` shows the problem under *reduced* until a fit read
 
 ### *house: no physical solution*
 
-The house fit found a heat or loss coefficient of zero or below: the history does not show the room warming with
-the measured heat and cooling with the outdoor temperature. The message says which coefficient failed, how many
-hours were used, how many of them had heat, and the ranges of room, outdoor and heat
+The history does not look like a house warmed by the measured heat: there is little of it and it does not explain the
+room temperature, or the heat loss came out far outside what a house can have. HeishaOpt then keeps the values it had.
+The message says why, how many hours were used, how many of them had heat, and the ranges of room, outdoor and heat
 (`sensor.wpo_fit_status` → `house_diag`). Check, in this order:
 
 1. **Another heat source.** A gas boiler on its own thermostat (hybrid, or `shadow` mode), a stove, an electric
