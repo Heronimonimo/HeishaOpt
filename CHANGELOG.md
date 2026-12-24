@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2026.12.0b48] - 2026-12-24
+
+The price forecast now covers 13 price zones in 9 countries instead of only the Netherlands. This beta also has several fixes from your reports. If you use the price forecast with prices that already include tax, check your energy tax under Reconfigure before 1 January.
+
 ### Changed
 
 - **Price forecast for 13 price zones** instead of only the Netherlands: *Plan past the last known price with a price forecast* now uses [EpexPredictor](https://github.com/b3nn0/EpexPredictor), an open-source project with a free server. It covers the Netherlands, Germany (with Luxembourg), Austria, Belgium, France, Spain, Portugal, Denmark (DK1, DK2) and Sweden (SE1 to SE4). The new setting *Price zone of the price forecast* follows your country in Home Assistant; in Denmark and Sweden, choose your zone under Reconfigure. Danish and Swedish kroner are converted with the European Central Bank's daily rate. It replaces stroomvoorspeller.nl: with the forecast already on in the Netherlands, you don't have to do anything.
