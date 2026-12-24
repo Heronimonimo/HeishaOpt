@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2026.12.0b47] - 2026-12-24
+
+An important fix: with a longer *Min on time*, HeishaOpt could plan no heating at all, even when the house was too cold. If you use a *Min on time* above 15 minutes with a *Max flow temperature* of 40 °C or lower, please update.
+
 ### Changed
 
 - ***Max flow temperature* is 45 °C by default** in new installations (was 40 °C), so there is room for more heat on cold days. An existing installation keeps its own value. If your floor needs cooler water, set your own maximum on the panel under Settings → Advanced.
