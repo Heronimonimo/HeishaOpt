@@ -402,7 +402,7 @@ async def replan(tank_source=True, model=True, mode=None, top100="Installed", ho
     finally:
         S.src = src
     hass.states.set("sensor.tank", 44.0)
-    if top100 is not None:                             # a tank only when HeishaMon's DHW installed (TOP100) says so (#39)
+    if top100 is not None:                             # not a tank when HeishaMon's DHW installed (TOP100) says so (#39)
         hass.states.set("sensor.dhw_installed", top100)
     if model:
         c.local_fit.tank = tank_model()
@@ -429,11 +429,12 @@ async def replan(tank_source=True, model=True, mode=None, top100="Installed", ho
 
 async def main():
     base, tk0, _ = await replan(tank_source=False)
-    for kw in (dict(model=False), dict(mode="on"), dict(hot=False), dict(tank_source=False, model=True), dict(top100="Not installed"),
-               dict(top100="unknown"), dict(top100=None)):
+    for kw in (dict(model=False), dict(mode="on"), dict(hot=False), dict(tank_source=False, model=True), dict(top100="Not installed")):
         pl, tkx, _ = await replan(**kw)
         assert tkx is None and pl.steps == base.steps and pl.cost == base.cost, kw
     assert tk0 is None and all("tank" not in r for r in base.steps)
+    for top100 in ("unknown", None):                   # no value of TOP100, a real tank temperature: a tank (#120)
+        assert (await replan(top100=top100))[1] is not None, top100
     times = {False: [], True: []}
     for _ in range(2):                                 # interleaved: the machine's load hits both alike
         for with_tank in (False, True):
