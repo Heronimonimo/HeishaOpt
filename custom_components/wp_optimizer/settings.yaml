@@ -187,6 +187,10 @@ forecast:
   min_fetch_s: 60                # s: external forecasts are fetched at every plan, at most once a minute
   http_timeout_s: 20             # s: request timeout
   price_keep_h: 24               # h: the last price forecast is used this long when the site cannot be reached
+  price_fetch_h: 3               # h: the price forecast is fetched again after this long (a free server: fair use) ...
+  price_retry_s: 1800            # s: ... and after a failure after this long
+  rate_fetch_h: 24               # h: the euro's exchange rate (another currency than the euro) is fetched again after this long
+  rate_keep_d: 7                 # days: ... and the last one is used this long
   sky_keep_h: 30                 # h: Open-Meteo's weather code, rain, snow, clouds, visibility and snow depth per hour, kept for the
                                  # panel's weather drawing (Energy flows shows the last 24 hours)
   open_meteo_days: 3             # days of Open-Meteo forecast
@@ -1346,6 +1350,12 @@ settings_selects:
     options: ["dynamic", "fixed", "two_rate"]
     default: "dynamic"
     icon: "mdi:cash-multiple"
+  price_zone:
+    place: "setup"
+    name: "Price zone of the price forecast (auto: from Home Assistant's country)"
+    options: ["auto", "nl", "de", "at", "be", "fr", "es", "pt", "dk1", "dk2", "se1", "se2", "se3", "se4"]
+    default: "auto"
+    icon: "mdi:map-marker-radius"
   heating_liquid:
     place: "options"
     name: "Heating liquid (auto: HeishaMon TOP107 Liquid type; with glycol the heat from flow × ΔT is corrected by the Glycol share)"
@@ -1362,7 +1372,7 @@ settings_switches:
     icon: "mdi:cash-check"
   price_forecast:
     place: "setup"
-    name: "Plan past the last known price with a price forecast (stroomvoorspeller.nl, NL)"
+    name: "Plan past the last known price with a price forecast (EpexPredictor)"
     default: false
     icon: "mdi:crystal-ball"
   tariff_offpeak_weekend:

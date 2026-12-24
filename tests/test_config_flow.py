@@ -92,7 +92,7 @@ r = run(f.async_step_main({"heishamon_device": "dev_hm", "hp_model": "auto", "ro
                            "tariff": "dynamic", "advanced": False}))
 assert r["step_id"] == "tariff_dynamic", r
 dyn = flow_stub.fields(r)
-assert list(dyn) == ["price", "price_incl", "price_forecast"] and dyn["price"][1] == "sensor.nordpool" and dyn["price_incl"][0] is False
+assert list(dyn) == ["price", "price_incl", "price_forecast", "price_zone"] and dyn["price"][1] == "sensor.nordpool" and dyn["price_incl"][0] is False
 r = run(f.async_step_tariff_dynamic({"price": "sensor.nordpool", "price_incl": False, "price_forecast": False}))
 assert r["type"] == "form" and r["step_id"] == "prices", r
 assert list(flow_stub.fields(r)) == ["markup", "energy_tax", "vat"]
@@ -114,8 +114,10 @@ assert r["type"] == "create_entry" and r["options"]["settings"]["price_incl"] is
 # ... unless the price forecast is on: its prices are without tax (#103)
 f = flow(make_hass()); run(f.async_step_user())
 run(f.async_step_main({"room": "sensor.living_room_temperature", "hp_model": "auto", "tariff": "dynamic"}))
-r = run(f.async_step_tariff_dynamic({"price_incl": True, "price_forecast": True}))
-assert r["step_id"] == "prices", r
+r = run(f.async_step_tariff_dynamic({"price_incl": True, "price_forecast": True, "price_zone": "auto"}))
+assert r["step_id"] == "tariff_dynamic" and r["errors"] == {"price_zone": "price_zone"}, r    # no country: which zone?
+r = run(f.async_step_tariff_dynamic({"price_incl": True, "price_forecast": True, "price_zone": "dk1"}))
+assert r["step_id"] == "prices" and f._settings()["price_zone"] == "dk1", r
 r = run(f.async_step_prices({"markup": 0.02, "energy_tax": 0.09, "vat": 21}))
 assert r["type"] == "create_entry" and r["options"]["settings"]["energy_tax"] == 0.09, r
 assert r["options"]["settings"]["price_forecast"] is True

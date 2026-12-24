@@ -138,11 +138,13 @@
         "data": {
           "price": "Prix de l'électricité avec une liste de prix (auto : Nord Pool, ENTSO-e, GE-Spot, EPEX Spot, Energi Data Service, ...)",
           "price_incl": "Le prix inclut déjà les taxes et la TVA",
-          "price_forecast": "Planifier au-delà du dernier prix connu avec une prévision de prix (stroomvoorspeller.nl, NL)"
+          "price_forecast": "Planifier au-delà du dernier prix connu avec une prévision de prix (EpexPredictor)",
+          "price_zone": "Zone de prix de la prévision de prix"
         },
         "data_description": {
           "price": "Un capteur avec les prix du jour et du lendemain dans ses attributs. L'intégration Tibber n'a pas de liste de prix dans son capteur : utilisez Nord Pool ou ENTSO-e (le prix spot de Tibber suit le marché day-ahead), avec la marge de Tibber comme marge du fournisseur.",
-          "price_incl": "Désactivé : l'étape suivante ajoute la marge du fournisseur, la taxe sur l'énergie et la TVA (valeurs néerlandaises par défaut, à adapter à votre pays)."
+          "price_incl": "Désactivé : l'étape suivante ajoute la marge du fournisseur, la taxe sur l'énergie et la TVA (valeurs néerlandaises par défaut, à adapter à votre pays).",
+          "price_zone": "Automatique : d'après le pays défini dans Home Assistant. Le Danemark et la Suède ont plusieurs zones : choisissez la vôtre."
         }
       },
       "tariff_fixed": {
@@ -188,7 +190,8 @@
       "missing": "Il manque encore (à choisir ci-dessous) : {missing}",
       "room_needed": "Choisissez le capteur de température de la pièce.",
       "meter_needed": "Choisissez le débit d'eau et les températures de départ et de retour du compteur (ou décochez le compteur de chaleur sur le premier écran).",
-      "meter_flow_unit": "L'unité de ce capteur n'est pas un débit d'eau (l/min, l/h, m³/h)."
+      "meter_flow_unit": "L'unité de ce capteur n'est pas un débit d'eau (l/min, l/h, m³/h).",
+      "price_zone": "La prévision de prix a besoin d'une zone de prix, et aucune ne peut être déterminée automatiquement pour votre pays. Choisissez votre zone, ou désactivez la prévision de prix si la vôtre n'est pas dans la liste."
     }
   },
   "options": {
@@ -305,6 +308,24 @@
         "dynamic": "Dynamique (un capteur de prix, p. ex. Nord Pool)",
         "fixed": "Fixe : un seul prix par kWh",
         "two_rate": "Heures pleines/heures creuses : deux prix selon l'heure (p. ex. HP / HC)"
+      }
+    },
+    "price_zone": {
+      "options": {
+        "auto": "Automatique (d'après votre pays dans Home Assistant)",
+        "nl": "Pays-Bas (NL)",
+        "de": "Allemagne et Luxembourg (DE)",
+        "at": "Autriche (AT)",
+        "be": "Belgique (BE)",
+        "fr": "France (FR)",
+        "es": "Espagne (ES)",
+        "pt": "Portugal (PT)",
+        "dk1": "Danemark Ouest (DK1)",
+        "dk2": "Danemark Est (DK2)",
+        "se1": "Suède Luleå (SE1)",
+        "se2": "Suède Sundsvall (SE2)",
+        "se3": "Suède Stockholm (SE3)",
+        "se4": "Suède Malmö (SE4)"
       }
     }
   }

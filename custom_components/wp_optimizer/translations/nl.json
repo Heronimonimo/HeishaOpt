@@ -138,11 +138,13 @@
         "data": {
           "price": "Elektriciteitsprijs met prijslijst (automatisch: Nord Pool, ENTSO-e, GE-Spot, EPEX Spot, Energi Data Service, ...)",
           "price_incl": "Prijs is al inclusief belasting en btw",
-          "price_forecast": "Verder plannen dan de laatste bekende prijs met een prijsvoorspelling (stroomvoorspeller.nl, NL)"
+          "price_forecast": "Verder plannen dan de laatste bekende prijs met een prijsvoorspelling (EpexPredictor)",
+          "price_zone": "Prijszone van de prijsvoorspelling"
         },
         "data_description": {
           "price": "Een sensor met de prijzen van vandaag en morgen in de attributen. De eigen integratie van Tibber heeft geen prijslijst in de sensor: gebruik Nord Pool of ENTSO-e (de spotprijs van Tibber volgt de day-aheadmarkt) en vul de opslag van Tibber in als opslag leverancier.",
-          "price_incl": "Uit: de volgende stap telt de opslag van je leverancier, de energiebelasting en de btw erbij op (Nederlandse standaardwaarden, pas ze aan voor jouw land)."
+          "price_incl": "Uit: de volgende stap telt de opslag van je leverancier, de energiebelasting en de btw erbij op (Nederlandse standaardwaarden, pas ze aan voor jouw land).",
+          "price_zone": "Automatisch: op basis van het land dat in Home Assistant is ingesteld. Denemarken en Zweden hebben meerdere zones: kies de jouwe."
         }
       },
       "tariff_fixed": {
@@ -188,7 +190,8 @@
       "missing": "Ontbreekt nog (kies hieronder): {missing}",
       "room_needed": "Kies de sensor voor de ruimtetemperatuur.",
       "meter_needed": "Kies het waterdebiet en de aanvoer- en retourtemperatuur van de meter (of vink de warmtemeter uit op het eerste scherm).",
-      "meter_flow_unit": "De eenheid van deze sensor is geen waterdebiet (l/min, l/h, m³/h)."
+      "meter_flow_unit": "De eenheid van deze sensor is geen waterdebiet (l/min, l/h, m³/h).",
+      "price_zone": "De prijsvoorspelling heeft een prijszone nodig en voor jouw land is er niet automatisch één te bepalen. Kies je zone, of zet de prijsvoorspelling uit als de jouwe er niet bij staat."
     }
   },
   "options": {
@@ -305,6 +308,24 @@
         "dynamic": "Dynamisch (een prijssensor, bijv. Nord Pool)",
         "fixed": "Vast: één prijs per kWh",
         "two_rate": "Dubbel tarief: normaal en dal op vaste tijden"
+      }
+    },
+    "price_zone": {
+      "options": {
+        "auto": "Automatisch (op basis van je land in Home Assistant)",
+        "nl": "Nederland (NL)",
+        "de": "Duitsland en Luxemburg (DE)",
+        "at": "Oostenrijk (AT)",
+        "be": "België (BE)",
+        "fr": "Frankrijk (FR)",
+        "es": "Spanje (ES)",
+        "pt": "Portugal (PT)",
+        "dk1": "Denemarken West (DK1)",
+        "dk2": "Denemarken Oost (DK2)",
+        "se1": "Zweden Luleå (SE1)",
+        "se2": "Zweden Sundsvall (SE2)",
+        "se3": "Zweden Stockholm (SE3)",
+        "se4": "Zweden Malmö (SE4)"
       }
     }
   }

@@ -215,7 +215,10 @@ class WpoCoordinator:
         self._meters: dict[str, EnergyRate] = {}
         self._unavailable: dict[str, float] = {}
         self.forecast._weather_fallback: str | None = None
-        self.forecast._pfc: tuple | None = None                # (checked ts, hourly price forecast, ETag)
+        self.forecast._pfc: tuple | None = None                # (fetched ts, price forecast in €, zone)
+        self.forecast._pfc_try: dict = {}                      # zone: the last try
+        self.forecast._rates: tuple | None = None              # (fetched ts, {currency: per €})
+        self.forecast._rates_try = 0.0
         self.planner._price_note = ""
         self.forecast._om: tuple | None = None                 # (fetched ts, forecast, current) from Open-Meteo, stored
         self.forecast._clim: dict | None = None                # days per year per daily mean °C (history/climate.py), stored

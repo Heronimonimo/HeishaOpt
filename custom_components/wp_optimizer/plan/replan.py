@@ -14,7 +14,6 @@ from homeassistant.util import dt as dt_util
 from ..heatpump import power_limit_schedule
 from . import price_forecast
 from . import tariff
-from ..ha import currency as CUR
 from ..ha.price_source import price_attributes
 from ..config import CFG
 from ..const import PERIODS, SRC_FREQ, SRC_HEAT, SRC_PRICE, SRC_ROOM
@@ -114,14 +113,14 @@ class Planner(Part):
                 self.coord.plan_message = (f"no price list found in the attributes of {src[SRC_PRICE]}" if src.get(SRC_PRICE)
                                      else "no price sensor (dynamic tariff): set one, or a fixed or two-rate tariff")
                 return
-        if self.settings.get("price_forecast") and tariff.is_dynamic(self.settings) and CUR.code(self.hass) == "EUR":   # NL spot prices in €
-            pfc = await self.coord.forecast._price_forecast()
+        if self.settings.get("price_forecast") and tariff.is_dynamic(self.settings):
+            pfc, why = await self.coord.forecast._price_forecast()
             if pfc:
                 st = self.settings                 # the forecast is spot without taxes: to the known prices' basis
                 incl = (lambda v: (v + st["markup"] + st["energy_tax"]) * (1 + st["vat"] / 100.0)) if st.get("price_incl") else None
                 prices, known_end = price_forecast.extend(prices, pfc, incl)
             else:
-                self._price_note = ", price forecast unavailable"
+                self._price_note = f", {why}"
         steps = build_steps(now, self.settings, prices, fc, current, tz, PERIODS, known_end,
                             lead_s=getattr(self, "_slot_lead", None))
         self._slot_lead = None

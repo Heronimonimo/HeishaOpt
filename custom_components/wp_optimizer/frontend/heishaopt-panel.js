@@ -50,7 +50,7 @@
     'start-up: fitting the models (1-3 min), then the first new plan', 'start-up: computing the first plan (2-5 min)',
     'no outdoor temperature: Open-Meteo unreachable and the heat pump\'s outdoor sensor unavailable',
     'no outdoor temperature: set the home location in Home Assistant and the heat pump\'s outdoor sensor unavailable',
-    'no weather forecast (current values held)', 'fixed tariff', 'tariff with two rates', 'price forecast unavailable',
+    'no weather forecast (current values held)', 'fixed tariff', 'tariff with two rates', 'price forecast unavailable', 'price forecast needs a price zone (Reconfigure)',
     'off: no Model, no plan', 'selected by hand', 'auto: no model sensor configured', 'this heat pump (model unknown)',
     'no unit map loaded',
     // a setting refused (ha/panel_settings.py)
@@ -1755,7 +1755,7 @@
   }
   function buildCost(p) {
     const pg = p.$pages.cost;
-    pg.append(p.chartCard('price', { note: 'Grey: measured. Blue: the plan; dashed: a price forecast from [stroomvoorspeller.nl](https://stroomvoorspeller.nl), until the real prices are published. Green background: the cheapest third of the plan\'s hours, red: the dearest third. Shaded: when it ran (grey) and when the plan runs it (blue; orange at minimum load).' }));
+    pg.append(p.chartCard('price', { note: 'Grey: measured. Blue: the plan; dashed: a price forecast from [EpexPredictor](https://github.com/b3nn0/EpexPredictor), until the real prices are published. Green background: the cheapest third of the plan\'s hours, red: the dearest third. Shaded: when it ran (grey) and when the plan runs it (blue; orange at minimum load).' }));
     pg.append(p.chartCard('cost', { note: 'Grey: the measured electricity × the all-in price. Blue: the plan.' }));
     pg.append(h('div', { class: 'card' }, h('h2', {}, 'Costs & savings'), p.tiles([
       { label: 'Plan cost per day', icon: 'mdi:cash', value: () => money(p.sv(p.E('plan_cost')), ' '), eid: () => p.E('plan_cost') },
@@ -1848,7 +1848,8 @@
     { key: 'control_hp_off', dom: 'switch', name: 'Stop the heat pump and its pump in planned off steps', tip: 'Not with a hot-water tank.' }, { key: 'control_pump', dom: 'switch', info: (q) => q.attr('pump').duty_is_cap ? T('On the H series this probably has no effect: the heat pump sets the pump speed itself.') : null, name: 'Steer the pump duty (needs a pump calibration)', tip: 'Set the pump duty to the flow the plan needs. Needs a pump calibration (What it learned → Calibrate the pump).' },
     { key: 'control_heater', dom: 'switch', name: 'Steer the Backup heater (free only when the heat pump cannot keep up)', tip: 'On: HeishaOpt keeps the backup heater blocked and frees it only when the heat pump cannot keep up, within the power limit. Off: the heat pump\'s own settings decide, e.g. *Heater on outdoor temp* in HeishaMon (below that outdoor temperature the heat pump may use the heater).' }];
   const PRICE_ROWS = [{ key: 'price_incl', dom: 'switch', name: 'Price already includes tax and VAT', tip: 'On: the price sensor holds the all-in price already; markup, energy tax and VAT are not added.' }, { key: 'markup', dom: 'number', name: 'Supplier markup', tip: 'All-in price per kWh = (price + markup + energy tax) × (1 + VAT).' },
-    { key: 'energy_tax', dom: 'number', name: 'Energy tax', tip: 'Per kWh, before VAT.' }, { key: 'vat', dom: 'number', name: 'VAT', tip: 'On the price + markup + energy tax.' }, { key: 'price_forecast', dom: 'switch', name: 'Plan past the last known price with a price forecast (NL)', tip: 'Day-ahead prices come around 13:00; until then the plan continues with the hourly forecast of [stroomvoorspeller.nl](https://stroomvoorspeller.nl), dashed in the graphs.', when: (p) => p.tariffKind() === 'dynamic' }];
+    { key: 'energy_tax', dom: 'number', name: 'Energy tax', tip: 'Per kWh, before VAT.' }, { key: 'vat', dom: 'number', name: 'VAT', tip: 'On the price + markup + energy tax.' }, { key: 'price_forecast', dom: 'switch', name: 'Plan past the last known price with a price forecast', tip: 'Day-ahead prices come around 13:00; until then the plan continues with the forecast of [EpexPredictor](https://github.com/b3nn0/EpexPredictor), dashed in the graphs.', when: (p) => p.tariffKind() === 'dynamic' },
+    { key: 'price_zone', dom: 'select', name: 'Price zone of the price forecast', tip: 'auto: from the country set in Home Assistant. Denmark and Sweden have several zones: choose yours.', when: (p) => p.tariffKind() === 'dynamic' }];
   const HYBRID_SETUP_ROWS = [{ key: 'hybrid', dom: 'switch', name: 'Hybrid: a second heat source', tip: 'A second heat source the plan may use: a gas boiler, an electric element, a pellet stove or an airco.' }, { key: 'hybrid_source', dom: 'select', name: 'Kind (gas boiler, electric element, pellet stove, airco)' },
     { key: 'hybrid_modulating', dom: 'switch', name: 'Takes a level or water temperature (off: on/off)', tip: 'On: it takes a level or a water temperature. Off: on/off only, at its maximum.' }, { key: 'hybrid_boiler_min_kw', dom: 'number', name: 'Minimum output' },
     { key: 'hybrid_boiler_max_kw', dom: 'number', name: 'Maximum output' }, { key: 'hybrid_min_on', dom: 'number', name: 'Own minimum on time (0: as the heat pump)' },

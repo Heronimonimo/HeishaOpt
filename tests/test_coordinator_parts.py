@@ -266,31 +266,41 @@ async def forecast_tests():
     assert c.plan_message == "no outdoor temperature: Open-Meteo unreachable and the heat pump's outdoor sensor unavailable", c.plan_message
     print("forecast fallback ok")
 
-    # ------------------------------------------------------------ price forecast: cache, ETag, keep a day
+    # ------------------------------------------------------------ price forecast: fetched every few hours, kept a day
+    FC = importlib.import_module("wpo.plan.forecast")
     hass, c = coord()
-    data = {"unit": "EUR/MWh", "forecasts": [{"time": "2026-12-01T00:00:00+00:00", "predicted": 100.0},
-                                             {"time": "2026-12-01T01:00:00+00:00", "predicted": 120.0}]}
-    hass.session.queue.append(Resp(data=data, etag='"v1"'))
-    pfc = await c.forecast._price_forecast()
-    assert pfc == PFC.parse(data) and c.forecast._pfc[2] == '"v1"' and hass.session.calls[0][1]["headers"] == {}
-    assert await c.forecast._price_forecast() == pfc and len(hass.session.calls) == 1        # within a minute: cached
-    c.forecast._pfc = (c.forecast._pfc[0] - 120, c.forecast._pfc[1], c.forecast._pfc[2])
-    hass.session.queue.append(Resp(status=304))
-    t_before = c.forecast._pfc[0]
-    assert await c.forecast._price_forecast() == pfc and c.forecast._pfc[0] > t_before                # not modified: kept, re-checked
-    assert hass.session.calls[1][1]["headers"] == {"If-None-Match": '"v1"'}
-    c.forecast._pfc = (c.forecast._pfc[0] - 120, c.forecast._pfc[1], c.forecast._pfc[2])
+    hass.config.country, hass.config.currency = "NL", "EUR"
+    data = {"s": [3600, 4500], "t": [0.10, 0.12]}
+    hass.session.queue.append(Resp(data=data))
+    pfc, why = await c.forecast._price_forecast()
+    assert pfc == PFC.parse(data) and why is None and hass.session.calls[0][1]["params"]["region"] == "NL"
+    assert (await c.forecast._price_forecast())[0] == pfc and len(hass.session.calls) == 1      # within 3 h: kept
+
+    def age(s):
+        c.forecast._pfc = (c.forecast._pfc[0] - s, *c.forecast._pfc[1:])
+        c.forecast._pfc_try = {}
+    age(FC.PRICE_FC_FETCH_S)
     hass.session.queue.append(Resp(status=503))
-    assert await c.forecast._price_forecast() == pfc                                         # failed: the last one (< a day)
-    c.forecast._pfc = (c.forecast._pfc[0] - 86400, c.forecast._pfc[1], c.forecast._pfc[2])
+    assert (await c.forecast._price_forecast())[0] == pfc and len(hass.session.calls) == 2      # failed: the last one
+    assert (await c.forecast._price_forecast())[0] == pfc and len(hass.session.calls) == 2      # not tried at every plan
+    age(86400)
     hass.session.queue.append(RuntimeError("down"))
-    assert await c.forecast._price_forecast() is None                                        # older than a day: none
-    hass.session.queue.append(Resp(data={"forecasts": []}))
-    keep = c.forecast._pfc
-    assert await c.forecast._price_forecast() is None and c.forecast._pfc == keep                     # empty: none, cache untouched
-    hass, c = coord()
-    hass.session.queue.append(Resp(status=304))                                     # 304 without a cache: nothing parsed
-    assert await c.forecast._price_forecast() is None
+    assert await c.forecast._price_forecast() == (None, "price forecast unavailable")           # older than a day: none
+    c.forecast._pfc_try = {}
+    hass.session.queue.append(Resp(data={"s": [], "t": []}))
+    assert (await c.forecast._price_forecast())[0] is None                                      # empty: none
+    # another zone: its own forecast, never the other's; in kroner by the ECB's rate, without a rate none
+    c.settings["price_zone"], hass.config.currency = "dk1", "DKK"
+    n = len(hass.session.calls)
+    hass.session.queue += [Resp(data=data), RuntimeError("down")]
+    assert await c.forecast._price_forecast() == (None, "price forecast unavailable") and len(hass.session.calls) == n + 2
+    c.forecast._rates, c.forecast._rates_try = (c.forecast._pfc[0], {"DKK": 7.5}), 0.0
+    pfc, why = await c.forecast._price_forecast()
+    assert why is None and abs(pfc[0][2] - 0.75) < 1e-9 and len(hass.session.calls) == n + 2, pfc
+    # a country without a zone, or with several: said, nothing fetched
+    c.settings["price_zone"], hass.config.country = "auto", "DK"
+    assert await c.forecast._price_forecast() == (None, "price forecast needs a price zone (Reconfigure)")
+    assert len(hass.session.calls) == n + 2
     print("price forecast cache ok")
 
 

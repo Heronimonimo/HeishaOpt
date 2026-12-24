@@ -36,7 +36,7 @@ setting's explanation behind its (i):
 |---|---|
 | Mode (open) | `mode` (also in the top bar); the action *Plan again now* |
 | Comfort (open) | `target_temp`, `soft_band`, `hard_band`, `night_reduction`, `day_start`, `night_start`, `night_transition_min` |
-| Costs and tariff | read-only (setup): `tariff` and its `tariff_*` values, `price_incl`, `markup`, `energy_tax`, `vat`, `price_forecast` |
+| Costs and tariff | read-only (setup): `tariff` and its `tariff_*` values, `price_incl`, `markup`, `energy_tax`, `vat`, `price_forecast`, `price_zone` |
 | Power limits | `power_limit`, `power_limit_plan`, the Power limit schedules (edited here) |
 | Steering (mode on) | `control_target`, `control_curve`, `control_hp_off`, `control_pump`, `control_heater` |
 | Second heat source | `hybrid_available`, `hybrid_gas_price`; read-only (setup): `hybrid` and the other `hybrid_*` values |
@@ -79,7 +79,8 @@ Count (approved list): 1. Setup flow 19, 3. Entities 17, 2. Options flow 40 (of 
 | `hp_model` | Heat pump model | auto | yes | Heat pump (Model from HeishaMon, confirm) | Setup (Reconfigure); shown read-only |
 | `hybrid_source` | Hybrid: the second heat source | gas_boiler |  | Second heat source | Setup (Reconfigure); shown read-only |
 | `price_incl` | Price already includes tax and VAT | false |  | Prices | Setup (Reconfigure); shown read-only |
-| `price_forecast` | Plan past the last known price with a price forecast (stroomvoorspeller.nl, NL) | false |  | Prices | Setup (Reconfigure); shown read-only |
+| `price_forecast` | Plan past the last known price with a price forecast (EpexPredictor) | false |  | Prices | Setup (Reconfigure); shown read-only |
+| `price_zone` | Price zone of the price forecast (auto: from Home Assistant's country) | auto |  | Prices | Setup (Reconfigure); shown read-only |
 | `hybrid` | Hybrid: a second heat source (gas boiler, electric element, pellet stove, airco) | false |  | Second heat source | Setup (Reconfigure); shown read-only |
 | `hybrid_parallel` | Hybrid: heat pump and a water-circuit source may run at the same time (a room source always may) | false |  | Second heat source | Setup (Reconfigure); shown read-only |
 | `hybrid_modulating` | Hybrid: the second heat source takes a level or water temperature (off: on/off only, at its maximum) | true |  | Second heat source | Setup (Reconfigure); shown read-only |

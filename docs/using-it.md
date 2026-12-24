@@ -66,9 +66,11 @@ it chase noise.
 - **Tariff:** *dynamic*, *fixed* or *two-rate*, chosen in the setup ([setup](setup.md#the-setup-and-reconfigure)). With
   a fixed tariff the plan uses as little electricity as the comfort band allows, and the Costs tab shows the measured
   saving in kWh first.
-- **Price forecast (NL):** day-ahead prices are published around 13:00, so in the morning the plan reaches only to
-  midnight. *Plan past the last known price with a price forecast* continues it with the hourly forecast of
-  [stroomvoorspeller.nl](https://stroomvoorspeller.nl). Estimated prices are dashed in the panel and replaced when the
+- **Price forecast:** day-ahead prices are published around 13:00, so in the morning the plan reaches only to
+  midnight. *Plan past the last known price with a price forecast* continues it with the forecast of
+  [EpexPredictor](https://github.com/b3nn0/EpexPredictor), an open-source project with a free server, for your price
+  zone (NL, DE, AT, BE, FR, ES, PT, DK1, DK2, SE1-SE4). It is fetched every 3 hours. Its prices are in euros; with another
+  currency in Home Assistant they are converted with the European Central Bank's daily rate. Estimated prices are dashed in the panel and replaced when the
   real ones arrive.
 - **Weather:** [Open-Meteo](https://open-meteo.com) for your home location (free, no key): 3 days of hourly
   temperature, wind, sun and humidity, fetched at every plan. HeishaOpt also keeps a local history of Open-Meteo's

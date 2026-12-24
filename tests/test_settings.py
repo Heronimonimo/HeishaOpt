@@ -634,8 +634,7 @@ SNAPSHOT = {'fit_run.FIT_FETCH_DAYS': 400,
                                        'weather',
                                        'mdi:weather-partly-cloudy')},
  'const.SWITCHES': {'price_incl': ('Price already includes tax and VAT', False, 'mdi:cash-check'),
-                    'price_forecast': ('Plan past the last known price with a price forecast (stroomvoorspeller.nl, '
-                                       'NL)',
+                    'price_forecast': ('Plan past the last known price with a price forecast (EpexPredictor)',
                                        False,
                                        'mdi:crystal-ball'),
                     'fit_auto_apply': ('Apply fit automatically', True, 'mdi:auto-fix'),
@@ -763,6 +762,10 @@ LIFTED = {'fit.HEATING_KW': 0.3,
  'coordinator.HISTORY_SAVE_S': 3600,
  'forecast.HTTP_TIMEOUT_S': 20,
  'forecast.PRICE_FC_KEEP_S': 86400,
+ 'forecast.PRICE_FC_FETCH_S': 10800,
+ 'forecast.PRICE_FC_RETRY_S': 1800,
+ 'forecast.RATE_FETCH_S': 86400,
+ 'forecast.RATE_KEEP_S': 604800,
  'replan.MIN_PLAN_STEPS': 4,
  'replan.QMIN_FALLBACK_T_OUT': 5.0,
  'observer.BIAS_KEEP_H': 12,
@@ -1183,11 +1186,16 @@ SNAPSHOT["const.TIMES"].update(tariff_offpeak_start=("Two-rate tariff: off-peak 
                                tariff_offpeak2_start=("Two-rate tariff: second off-peak window from (the same time as "
                                                       "until: none)", "00:00"),
                                tariff_offpeak2_end=("Two-rate tariff: second off-peak window until", "00:00"))
+# 2026.12: the price forecast's zone (EpexPredictor)
+SNAPSHOT["const.SELECTS"]["price_zone"] = (
+    "Price zone of the price forecast (auto: from Home Assistant's country)",
+    ["auto", "nl", "de", "at", "be", "fr", "es", "pt", "dk1", "dk2", "se1", "se2", "se3", "se4"], "auto",
+    "mdi:map-marker-radius")
 TARIFF_KEYS = {"tariff", "tariff_price", "tariff_offpeak_price", "tariff_offpeak_weekend", "tariff_offpeak_holidays",
                "tariff_offpeak_start", "tariff_offpeak_end", "tariff_offpeak2_start", "tariff_offpeak2_end"}
 # the config entry holds the setup and Configure settings (step 8); the tariff is part of the setup
 assert TARIFF_KEYS <= c.ENTRY_SETTING_KEYS == set(c.SETUP_KEYS) | set(c.OPTION_KEYS), c.ENTRY_SETTING_KEYS
-assert TARIFF_KEYS <= set(c.SETUP_KEYS) and c.NEVER_ENTITIES == TARIFF_KEYS | {"dhw_from", "dhw_until", "control_dhw_only"}
+assert TARIFF_KEYS <= set(c.SETUP_KEYS) and c.NEVER_ENTITIES == TARIFF_KEYS | {"dhw_from", "dhw_until", "control_dhw_only", "price_zone"}
 
 # 11 Dec 2026: the glossary's "heat gain" in full (sun heat gain, internal heat gain and its daily profile)
 for _k in ("c1", "c2", "s1", "s2"):

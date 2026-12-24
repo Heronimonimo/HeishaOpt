@@ -21,7 +21,7 @@ The tab is a column of fold-outs, each setting's explanation behind its (i):
 |---|---|
 | Mode (open) | `mode` (also in the top bar); the action *Plan again now* |
 | Comfort (open) | `target_temp`, `soft_band`, `hard_band`, `night_reduction`, `day_start`, `night_start`, `night_transition_min` |
-| Costs and tariff | read-only (setup): `tariff` and its `tariff_*` values, `price_incl`, `markup`, `energy_tax`, `vat`, `price_forecast` |
+| Costs and tariff | read-only (setup): `tariff` and its `tariff_*` values, `price_incl`, `markup`, `energy_tax`, `vat`, `price_forecast`, `price_zone` |
 | Power limits | `power_limit`, `power_limit_plan`, the Power limit schedules (edited here) |
 | Steering (mode on) | `control_target`, `control_curve`, `control_hp_off`, `control_pump`, `control_heater` (`plan_hot_water`: under Advanced → *Hot-water tank*) |
 | Second heat source | `hybrid_available`, `hybrid_gas_price`; read-only (setup): `hybrid` and the other `hybrid_*` values |
@@ -53,7 +53,8 @@ The hot-water settings (ADR-0012) are the three *Hot-water tank* rows under Adva
 | `hybrid_source` | Hybrid: the second heat source | gas_boiler |
 | `hybrid` | Hybrid: a second heat source (gas boiler, electric element, pellet stove, airco) | false |
 | `markup` | Supplier markup | 0.02 €/kWh |
-| `price_forecast` | Plan past the last known price with a price forecast (stroomvoorspeller.nl, NL) | false |
+| `price_forecast` | Plan past the last known price with a price forecast (EpexPredictor) | false |
+| `price_zone` | Price zone of the price forecast (auto: from Home Assistant's country) | auto |
 | `price_incl` | Price already includes tax and VAT | false |
 | `vat` | VAT | 21 % |
 

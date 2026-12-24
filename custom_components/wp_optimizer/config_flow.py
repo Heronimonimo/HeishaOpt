@@ -32,7 +32,7 @@ from homeassistant.helpers import selector
 
 from .const import (DOMAIN, ENTRY_VERSION, NAME, NUM_BY_KEY, OPT_DEVICE, OPT_SETTINGS, REQUIRED_SOURCES,
                     SELECTS, SRC_MODEL, SRC_PRICE, SRC_ROOM, SWITCHES)
-from .plan import tariff
+from .plan import price_forecast, tariff
 from .const import ORDER, SOURCE_KEYS, source_domain as _source_domain
 from .ha import panaproxy
 from .ha.discovery import entities_from_hass, heat_pump_devices, resolve
@@ -48,7 +48,7 @@ from .models.other_heat import OPT_KEY as OPT_HEAT_SOURCES, clean_sources as _cl
 
 # the setup's settings per step (settings_placement: "setup")
 MAIN_SETTINGS = ("hp_model",)
-DYNAMIC_SETTINGS = ("price_incl", "price_forecast")   # tariff "dynamic": with the price sensor
+DYNAMIC_SETTINGS = ("price_incl", "price_forecast", "price_zone")   # tariff "dynamic": with the price sensor
 PRICE_SETTINGS = ("markup", "energy_tax", "vat")
 SOURCES_SETTINGS = ()
 
@@ -85,6 +85,7 @@ def _entity_selector(key: str):
 
 
 CURRENCY_SIGNS = CUR.SIGNS
+TRANSLATED_SELECTS = ("price_zone",)       # their options have names in the translations ("selector")
 
 
 def currency_sign(hass) -> str:
@@ -105,7 +106,8 @@ def setting_selector(key: str, currency: str | None = None):
         return selector.NumberSelector(selector.NumberSelectorConfig(**cfg))
     if key in SELECTS:
         return selector.SelectSelector(selector.SelectSelectorConfig(
-            options=list(SELECTS[key][1]), mode=selector.SelectSelectorMode.DROPDOWN))
+            options=list(SELECTS[key][1]), mode=selector.SelectSelectorMode.DROPDOWN,
+            **({"translation_key": key} if key in TRANSLATED_SELECTS else {})))
     if key in SWITCHES:
         return selector.BooleanSelector()
     raise KeyError(key)
@@ -322,10 +324,15 @@ class SetupSteps:
 
     async def async_step_tariff_dynamic(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Dynamic tariff: the price sensor (found automatically), whether it includes tax, the price forecast."""
-        s = self._settings()
+        s, errors = self._settings(), {}
         if user_input is not None:
             self._set_source(SRC_PRICE, user_input.get(SRC_PRICE))
             _take_settings(DYNAMIC_SETTINGS, user_input, s)
+            cfg = self.hass.config
+            if s["price_forecast"] and price_forecast.zone_for(s["price_zone"], getattr(cfg, "country", None),
+                                                               str(getattr(cfg, "time_zone", None) or "")) is None:
+                errors["price_zone"] = "price_zone"        # no zone for the country, or several: it must be chosen
+        if user_input is not None and not errors:
             self._put_settings(s)
             # the forecast's prices are without tax, so they need the price parts too (plan/replan.py)
             self._queue = self._after_tariff(not s["price_incl"] or bool(s["price_forecast"])) + self._queue
@@ -334,7 +341,7 @@ class SetupSteps:
         fields = {vol.Optional(SRC_PRICE, **_suggest(self._opts.get(SRC_PRICE) or found.get(SRC_PRICE))):
                   _entity_selector(SRC_PRICE)}
         fields.update(_setting_fields(DYNAMIC_SETTINGS, s))
-        return self.async_show_form(step_id="tariff_dynamic", data_schema=vol.Schema(fields),
+        return self.async_show_form(step_id="tariff_dynamic", data_schema=vol.Schema(fields), errors=errors,
                                     description_placeholders={"currency": currency_sign(self.hass)})
 
     async def _tariff_step(self, kind: str, user_input) -> ConfigFlowResult:

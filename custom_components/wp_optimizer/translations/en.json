@@ -138,11 +138,13 @@
         "data": {
           "price": "Electricity price with a price list (auto: Nord Pool, ENTSO-e, GE-Spot, EPEX Spot, Energi Data Service, ...)",
           "price_incl": "Price already includes tax and VAT",
-          "price_forecast": "Plan past the last known price with a price forecast (stroomvoorspeller.nl, NL)"
+          "price_forecast": "Plan past the last known price with a price forecast (EpexPredictor)",
+          "price_zone": "Price zone of the price forecast"
         },
         "data_description": {
           "price": "A sensor with today's and tomorrow's prices in its attributes. Tibber's own integration has no price list in its sensor: use Nord Pool or ENTSO-e (Tibber's spot price follows the day-ahead market) with Tibber's markup as the supplier markup.",
-          "price_incl": "Off: the next step adds the supplier markup, energy tax and VAT (Dutch defaults, change them for your country)."
+          "price_incl": "Off: the next step adds the supplier markup, energy tax and VAT (Dutch defaults, change them for your country).",
+          "price_zone": "Automatic: from the country set in Home Assistant. Denmark and Sweden have several zones: choose yours."
         }
       },
       "tariff_fixed": {
@@ -188,7 +190,8 @@
       "missing": "Still missing (pick them below): {missing}",
       "room_needed": "Pick the room temperature sensor.",
       "meter_needed": "Pick the meter's water flow, outlet and inlet temperature (or untick the heat meter on the first screen).",
-      "meter_flow_unit": "This sensor's unit is not a water flow (l/min, l/h, m³/h)."
+      "meter_flow_unit": "This sensor's unit is not a water flow (l/min, l/h, m³/h).",
+      "price_zone": "The price forecast needs a price zone and none fits your country automatically. Choose your zone, or switch the price forecast off if yours is not in the list."
     }
   },
   "options": {
@@ -305,6 +308,24 @@
         "dynamic": "Dynamic (a price sensor, e.g. Nord Pool)",
         "fixed": "Fixed: one price per kWh",
         "two_rate": "Two-rate: peak and off-peak by the clock (e.g. normaal / dal)"
+      }
+    },
+    "price_zone": {
+      "options": {
+        "auto": "Automatic (from your country in Home Assistant)",
+        "nl": "Netherlands (NL)",
+        "de": "Germany and Luxembourg (DE)",
+        "at": "Austria (AT)",
+        "be": "Belgium (BE)",
+        "fr": "France (FR)",
+        "es": "Spain (ES)",
+        "pt": "Portugal (PT)",
+        "dk1": "Denmark West (DK1)",
+        "dk2": "Denmark East (DK2)",
+        "se1": "Sweden Luleå (SE1)",
+        "se2": "Sweden Sundsvall (SE2)",
+        "se3": "Sweden Stockholm (SE3)",
+        "se4": "Sweden Malmö (SE4)"
       }
     }
   }

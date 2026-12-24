@@ -14,6 +14,7 @@ from . import open_meteo
 from . import price_forecast
 from ..config import CFG
 from ..const import DOMAIN, SRC_OUT_HP
+from ..ha import currency as CUR
 from ..ha.states import _float
 from ..part import Part
 
@@ -23,6 +24,10 @@ _FC = CFG["forecast"]
 MIN_FETCH_S = _FC["min_fetch_s"]            # external forecasts are fetched at every plan, at most once a minute
 HTTP_TIMEOUT_S = _FC["http_timeout_s"]
 PRICE_FC_KEEP_S = _FC["price_keep_h"] * 3600  # the last price forecast is used this long when the site is unreachable
+PRICE_FC_FETCH_S = _FC["price_fetch_h"] * 3600   # the price forecast is fetched again after this long ...
+PRICE_FC_RETRY_S = _FC["price_retry_s"]          # ... and after a failure (also of the exchange rate) after this long
+RATE_FETCH_S = _FC["rate_fetch_h"] * 3600        # the exchange rate is fetched again after this long ...
+RATE_KEEP_S = _FC["rate_keep_d"] * 86400         # ... and the last one used this long
 SKY_KEEP_S = _FC["sky_keep_h"] * 3600      # the weather of each hour for the panel's drawing is kept this long
 NO_FORECAST_ISSUE = "no_weather_forecast"  # repair issue: Open-Meteo unreachable and its last forecast used up
 
@@ -36,29 +41,48 @@ class Forecast(Part):
         return lambda url, **kw: async_get_clientsession(self.hass).get(
             url, **kw, timeout=aiohttp.ClientTimeout(total=HTTP_TIMEOUT_S))
 
-    async def _price_forecast(self) -> list | None:
-        """Price forecast, checked at every plan with a conditional request (only downloaded when it
-        changed); the last one is kept up to a day if the site cannot be reached."""
-        now = _time.time()
-        if self._pfc and now - self._pfc[0] < MIN_FETCH_S:   # several replans in a row (settings changes)
-            return self._pfc[1]
-        get = self._http_get()
-        headers = {"If-None-Match": self._pfc[2]} if self._pfc and self._pfc[2] else {}
-        try:
-            async with get(price_forecast.URL, headers=headers) as r:
-                if r.status == 304 and self._pfc:
-                    self._pfc = (now, self._pfc[1], self._pfc[2])
-                    return self._pfc[1]
-                r.raise_for_status()
-                fc = price_forecast.parse(await r.json(content_type=None))
-                etag = r.headers.get("ETag")
-        except Exception as err:  # noqa: BLE001 - plan up to the last known price
-            _LOGGER.warning("Price forecast failed: %s", err)
-            return self._pfc[1] if self._pfc and now - self._pfc[0] < PRICE_FC_KEEP_S else None
-        if not fc:
-            return None
-        self._pfc = (now, fc, etag)
-        return fc
+    async def _price_forecast(self) -> tuple[list | None, str | None]:
+        """(price forecast in Home Assistant's currency without taxes, None) or (None, why not). Fetched every
+        PRICE_FC_FETCH_S (one person's free server: fair use), after a failure again after PRICE_FC_RETRY_S; the last
+        one is used up to PRICE_FC_KEEP_S."""
+        cfg = self.hass.config
+        zone = price_forecast.zone_for(self.settings.get("price_zone"), getattr(cfg, "country", None),
+                                       str(getattr(cfg, "time_zone", None) or ""))
+        if zone is None:
+            return None, "price forecast needs a price zone (Reconfigure)"
+        now, kept = _time.time(), self._pfc if self._pfc and self._pfc[2] == zone else None
+        if (kept is None or now - kept[0] >= PRICE_FC_FETCH_S) and now - self._pfc_try.get(zone, 0.0) >= PRICE_FC_RETRY_S:
+            self._pfc_try[zone] = now
+            try:
+                async with self._http_get()(price_forecast.URL, params=price_forecast.query(zone)) as r:
+                    r.raise_for_status()
+                    fc = price_forecast.parse(await r.json(content_type=None))
+                if fc:
+                    self._pfc = kept = (now, fc, zone)
+            except Exception as err:  # noqa: BLE001 - plan on the last forecast, else up to the last known price
+                _LOGGER.warning("Price forecast failed: %s", err)
+        rate = await self._euro_rate(now)
+        if kept is None or now - kept[0] >= PRICE_FC_KEEP_S or rate is None:
+            return None, "price forecast unavailable"
+        return kept[1] if rate == 1.0 else [(s, e, v * rate) for s, e, v in kept[1]], None
+
+    async def _euro_rate(self, now: float) -> float | None:
+        """Home Assistant's currency per euro: the European Central Bank's reference rate, fetched once a day and kept
+        RATE_KEEP_S; None: not known."""
+        cur = CUR.code(self.hass)
+        if cur == "EUR":
+            return 1.0
+        if (not self._rates or now - self._rates[0] >= RATE_FETCH_S) and now - self._rates_try >= PRICE_FC_RETRY_S:
+            self._rates_try = now
+            try:
+                async with self._http_get()(price_forecast.RATES_URL) as r:
+                    r.raise_for_status()
+                    rates = price_forecast.parse_rates(await r.text())
+                if rates:
+                    self._rates = (now, rates)
+            except Exception as err:  # noqa: BLE001 - the last rates, else no price forecast
+                _LOGGER.warning("Exchange rate failed: %s", err)
+        return self._rates[1].get(cur) if self._rates and now - self._rates[0] < RATE_KEEP_S else None
 
     def _horizon_s(self) -> float:
         return float((getattr(self.coord, "settings", None) or {}).get("horizon_h", 48)) * 3600
