@@ -82,6 +82,8 @@ HP_RULES: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "heater_hours": (("TOP90",), (r"room_heater_operations_hours", r"electric_heater_operating_time_for_room")),
 }
 EXCLUDE = re.compile(r"(target|pipe|_total|request|setpoint|_max|_min)")
+# entities that a rule must not take although the topic id or the name fits (#103)
+HP_NOT = {"operating_mode": re.compile(r"bivalent"), "heater_capacity": re.compile(r"heat_?pump_capacity$")}
 # the entity domains each source takes (default: sensor), in the order they are preferred
 HP_DOMAINS = {"defrost": ("switch", "sensor", "binary_sensor"), "alt_sensor": ("switch",),
               "water_target_set": ("number",), "pump_duty_set": ("number",),
@@ -142,6 +144,8 @@ def find_heat_pump(ents: list[Ent], entries: set[str] | None = None) -> dict[str
     for key, (tops, pats) in HP_RULES.items():
         domain = HP_DOMAINS.get(key, ("sensor",))
         cands = [e for e in hp if e.entity_id.split(".")[0] in domain]
+        if key in HP_NOT:
+            cands = [e for e in cands if not HP_NOT[key].search(_object_id(e.entity_id))]
         if key in DOMAIN_FIRST:
             cands.sort(key=lambda e: domain.index(e.entity_id.split(".")[0]))
         # every match, in order (its topic id first, then the name patterns); of those, the first that is enabled and has

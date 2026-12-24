@@ -30,6 +30,7 @@ SAMPLE_S = _C["sample_s"]
 WINDOW_S = _C["window_h"] * 3600
 MIN_SAMPLES = _C["min_samples"]
 STEADY_K = _C["steady_k"]
+FIT_N_SHARE = _C["fit_n_share"]
 
 # l/min per unit of the flow sensor (its unit_of_measurement); unknown: None (the flow is not used)
 FLOW_UNITS = {"l/min": 1.0, "L/min": 1.0, "l/h": 1 / 60, "L/h": 1 / 60, "m³/h": 1000 / 60, "m3/h": 1000 / 60,

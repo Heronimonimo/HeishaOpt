@@ -300,7 +300,7 @@ class LocalFit(Part):
         # first the Water loop model (fit_water_loop: the water's capacity, the emitter law's U and n together),
         # then the House model with its room heat from the water node (the bootstrap: the measured heat until
         # the emitter law is usable)
-        n_type, fit_n, n_note = self.emitter_n_choice()
+        n_type, fit_n, n_note = self.emitter_n_choice(rows5h)
         wl = await job(fit_water_loop, rows5h, p_in, n_type, fit_n, house_known(p_in))
         if wl.get("water_mass") is not None:
             p_in.water_mass = wl["water_mass"]
@@ -834,14 +834,18 @@ class LocalFit(Part):
             st.hz_lim = hz_on if q_on is not None and q_on > q_off else hz_off
             st.hz_lim_off = hz_off if has_alt else None
 
-    def emitter_n_choice(self) -> tuple[float, bool, str]:
+    def emitter_n_choice(self, rows: list[dict] | None = None) -> tuple[float, bool, str]:
         """The emitter exponent until the Water loop model fits it to ± 0.1, and whether it may fit it: the emitter
         type is fitted, not asked (the setting *Emitter type* that pinned it was removed in step 7): the last certain
-        fit, else the neutral start 1.2; n is fitted only on corrected water temperatures. (n_default, fit_n, note)"""
+        fit, else the neutral start 1.2; n is fitted only on water temperatures that are
+        right: corrected ones, or a heat meter's own (#103) where nearly all the rows are the meter's: before it the
+        rows are HeishaMon's, uncorrected with the correction off. (n_default, fit_n, note)"""
         from ..models.fit import EMITTER_N_START
         h = getattr(self, "water_loop", None) or {}
         last = h.get("emitter_n_fitted") if h.get("emitter_n_ok") else None
         n0, src = (float(last), "the last certain fit") if last is not None else (EMITTER_N_START, "the start value")
-        if not (self.settings.get("correct_water_temps") and self.coord.watercal.days):
+        metered = (self.coord.meter_on and bool(rows)
+                   and sum(1 for r in rows if r.get("meter")) >= heat_meter.FIT_N_SHARE * len(rows))
+        if not metered and not (self.settings.get("correct_water_temps") and self.coord.watercal.days):
             return n0, False, f"; {src}: n not fitted, the water temperatures are not corrected"
         return n0, True, f"; else {src}"

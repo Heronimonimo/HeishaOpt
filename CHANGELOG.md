@@ -9,6 +9,13 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 ### Changed
 
 - **Frequency logs:** two more days of the T-CAP H 9 kW from #93 (WH-UX09HE5) as round FR8 of the TCHS log: 45 runs at 6 to 11 °C, with the same stable minimum of 22 Hz. Readings only: the limits are not changed.
+- **Emitter exponent with a heat meter** (#103, suggested by Dylantje): the nightly fit now also learns how your radiators or floor give off heat from the heat meter's temperatures, also with *Correct the water temperatures* off.
+- **Heat meter under Sources** (#103): Settings → Sources now shows the heat meter's sensors.
+
+### Fixed
+
+- **Energy tax could not be changed** (#103, reported by Dylantje): with *Price already includes tax and VAT* and the price forecast both on, the forecast still used the markup, energy tax and VAT, but Reconfigure skipped them. It now asks them. Check your energy tax there when the rates change on 1 January.
+- **Wrong entity for the operating mode or the backup heater's capacity** (#103, reported by Dylantje): HeishaOpt could pick the *bivalent* operating mode, or the heat pump's own capacity.
 
 ## [2026.12.0b47] - 2026-12-24
 

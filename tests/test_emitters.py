@@ -143,4 +143,12 @@ assert c.local_fit.emitter_n_choice()[:2] == (1.2, True)
 c.settings["correct_water_temps"] = False
 n, fit_n, why = c.local_fit.emitter_n_choice()
 assert n == 1.2 and not fit_n and "not corrected" in why, why
+# a heat meter's own temperatures are right too (#103): fitted on them, once nearly all the rows are the meter's
+met = [{"meter": True}] * 95 + [{}] * 5
+assert c.local_fit.emitter_n_choice(met)[1] is False             # the box unticked: rows alone say nothing
+c.meter_on = True
+assert c.local_fit.emitter_n_choice(met)[:2] == (1.2, True)
+assert c.local_fit.emitter_n_choice(met[:50] + [{}] * 50)[1] is False    # half of them HeishaMon's, uncorrected
+assert c.local_fit.emitter_n_choice([])[1] is False and c.local_fit.emitter_n_choice()[1] is False
+c.meter_on = False
 print("emitter exponent choice ok")

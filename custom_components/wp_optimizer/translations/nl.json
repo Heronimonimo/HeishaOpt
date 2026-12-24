@@ -30,7 +30,7 @@
       },
       "prices": {
         "title": "Prijsopbouw",
-        "description": "De all-in prijs per kWh = (prijs + opslag + energiebelasting) × (1 + btw), in {currency}, de valuta die in Home Assistant is ingesteld. Standaard staan hier **Nederlandse waarden (2026)**: pas ze aan voor jouw land en leverancier.",
+        "description": "De all-in prijs per kWh = (prijs + opslag + energiebelasting) × (1 + btw), in {currency}, de valuta die in Home Assistant is ingesteld. Standaard staan hier **Nederlandse waarden (2026)**: pas ze aan voor jouw land en leverancier. Staat *Prijs is al inclusief belasting en btw* aan, dan gelden ze alleen voor de prijsvoorspelling.",
         "data": {
           "markup": "Opslag leverancier per kWh",
           "energy_tax": "Energiebelasting per kWh",
