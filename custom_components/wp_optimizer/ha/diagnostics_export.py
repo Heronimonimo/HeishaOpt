@@ -28,9 +28,12 @@ STEP_S = 300                      # the Recorder's 5-minute statistics
 HOURLY_DAYS = 60                  # days of hourly rows: more than the House model's 40 heating days
 # the hourly columns: name in the file -> (row key of measured_history, decimals, what it is); outdoor_hp is the heat pump's own
 # outdoor reading (some 6 K too low while the alternative outdoor sensor is on), outdoor_weather Open-Meteo's temperature,
-# which the House model learns from (empty where the weather history has none: the fit then takes the heat pump's)
+# which the House model learns from (empty where the weather history has none: the fit then takes the heat pump's);
+# heat_kw, outlet, inlet and flow_lpm are always HeishaMon's, meter_* the heat meter's (history/heat_meter.py), which the fit
+# takes instead where it has them; without a meter those columns are left out
 HOURLY = {"room": ("room", 2), "outdoor_hp": ("hp_out", 1), "outdoor_weather": ("out_weather", 0), "heat_kw": ("q", 3), "house_heat_kw": ("q_house_kw", 3),
           "elec_kw": ("pel", 3), "dhw_kw": ("dhw", 3), "outlet": ("flow", 2), "inlet": ("inlet", 2), "flow_lpm": ("lpm", 2),
+          "meter_heat_kw": ("m_q", 3), "meter_outlet": ("m_flow", 2), "meter_inlet": ("m_inlet", 2), "meter_lpm": ("m_lpm", 2),
           "hz": ("f", 1), "boiler_kw": ("boiler", 2), "sun_wm2": ("irr", 0), "wind_kmh": ("wind", 0)}
 WEATHER_STEP = {"outdoor_weather": 1, "sun_wm2": 20, "wind_kmh": 5}
 # what the columns hold: a counter (a meter in kWh, operating hours; state_class total / total_increasing) as the change

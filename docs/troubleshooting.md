@@ -8,7 +8,7 @@ panel's Contribute → *Download diagnostics for an issue* is better: one file (
 5-minute history of the sensors HeishaOpt reads, the state changes of defrost, the three-way valve, the water target
 and the switches, the prices it logged, the current plan, and every value it sent (or would have sent, in shadow) with
 the second and the reason, its starts and pauses. The 60 days hold what the House model learns
-from: room temperature, heat, electricity, the heat pump's own outdoor reading, and the weather from Open-Meteo (temperature, sun and wind, rounded). The button then opens a prefilled *Bug report*; drag the file into *Diagnostics
+from: room temperature, heat (also a heat meter's, if you have one), electricity, the heat pump's own outdoor reading, and the weather from Open-Meteo (temperature, sun and wind, rounded). The button then opens a prefilled *Bug report*; drag the file into *Diagnostics
 and log*. No location, no HeishaMon address, no entity names (each replaced by its role, such as `<room>`); GitHub issues are public, and the room temperature and
 energy use show when people are home, so look at the file first if that matters to you.
 
