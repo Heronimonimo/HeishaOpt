@@ -228,8 +228,9 @@ print("numpy backward pass = pure-Python reference on the tank path ok")
 
 # ---------------------------------------------------------------- 6. without the tank: the plans as before it
 # fingerprints of the rounded rows (q_set, q, t_room, p_el, cost per step) and the totals, from the planner before the
-# tank (commit b8c7a5a); "drop" renewed on 23 Dec 2026, when the backward pass went from a search to heat levels
-GOLD = {"mild": "bc095876835f", "drop": "5471e279fa42"}
+# tank (commit b8c7a5a); "drop" renewed on 23 Dec 2026, when the backward pass went from a search to heat levels, "mild"
+# on 24 Dec 2026, when the COP was cut off at 12 instead of 8
+GOLD = {"mild": "40957ce0a458", "drop": "5471e279fa42"}
 
 
 def fingerprint(pl):
