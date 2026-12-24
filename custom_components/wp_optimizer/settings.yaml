@@ -77,7 +77,9 @@ fit:
     water_resistance: [0.3, 1.2] # K per kW
   loop_min_kw: 0.8               # kW: hours with at least this heat (and the hour before) compare the water's temperature
   loop_min_hours: 48             # ... and at least this many of them, else the water loop's own fit is used as it is
-  loop_error_k: 0.8              # K: the water's error per reading, against house_error_k of the room (as many a day)
+  loop_error_k: 2.0              # K: the water's error per reading, against house_error_k of the room (as many a day). Its
+                                 # readings are within ~0.8 K, but a change in them (a pump speed, a sensor's offset) looked
+                                 # like a floor: at 0.8 a house with radiators got a store of 1.1-1.8 kWh/K, at 2 0.7-1.4
   loop_large_error_k: 1.5        # K: a larger water error counts in proportion
   house_horizon_h: 24            # h ahead that each prediction runs
   house_start_every_h: 3         # h between the predictions' starts
