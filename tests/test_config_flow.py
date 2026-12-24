@@ -103,7 +103,7 @@ assert opts["room"] == "sensor.living_room_temperature" and opts["price"] == "se
 assert opts["settings"]["tariff"] == "dynamic"
 st = opts["settings"]
 assert set(st) == set(C.SETUP_KEYS) | set(C.OPTION_KEYS), set(st) ^ (set(C.SETUP_KEYS) | set(C.OPTION_KEYS))
-assert st["markup"] == 0.03 and st["energy_tax"] == 0.11 and st["price_incl"] is False and st["flow_max"] == 40
+assert st["markup"] == 0.03 and st["energy_tax"] == 0.11 and st["price_incl"] is False and st["flow_max"] == 45
 print("fresh install ok:", sorted(k for k in opts if k != "settings"))
 
 # price including tax: no prices step

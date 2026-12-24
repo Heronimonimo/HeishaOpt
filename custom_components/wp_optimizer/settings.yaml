@@ -150,7 +150,10 @@ plan:
   search_levels_max: 41          # at most this many levels (a wide range: further apart)
   cop_q_points: 6                # the plan reads the COP between this many heats (minimum load … maximum) ...
   cop_flow_lo: 15                # ... and flows from this °C in 1 K steps (linear in between)
-  water_nodes: [0, 5, 12, 24]         # K: the water's excess over the room at the plan's nodes (linear in between)
+  water_nodes: [0, 5, 12, 24]    # K: the water's excess over the room at the plan's nodes (linear in between); the hottest
+                                 # at most the warmest water Max flow temperature allows (optimizer._water_nodes, #101)
+  water_top_min_k: 3             # K: ... but at least this
+  water_shrink_k: 17             # K: with the hottest below this the nodes between shrink along
   water_table: [0.25, 40, 0.1]   # the water step per plan: a table over excess (step, top, K) and heat (step, kW)
   grid_below_k: 1.5              # K: the grid reaches this far below the lowest (hard) minimum ...
   grid_above_k: 1.0              # K: ... and this far above the highest maximum
@@ -858,7 +861,7 @@ settings_numbers:
     max: 60
     step: 0.5
     unit: "°C"
-    default: 40
+    default: 45
     icon: "mdi:thermometer-water"
   glycol_pct:
     place: "options"

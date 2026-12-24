@@ -6,6 +6,14 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Changed
+
+- ***Max flow temperature* is 45 °C by default** in new installations (was 40 °C), so there is room for more heat on cold days. An existing installation keeps its own value. If your floor needs cooler water, set your own maximum on the panel under Settings → Advanced.
+
+### Fixed
+
+- **No heating planned in a house that is too cold** (reported by PimButton, #101): with a longer *Min on time* (60 minutes in the report) and *Max flow temperature* at 40 °C (the default until now), the plan could rule out every start and leave the heat pump off for two days, even with the room below its minimum. The plan works out the best choice at a few water temperatures, and the hottest of them was above that maximum. That counted against every run, although the water would have stayed well below it. The hottest one now follows your *Max flow temperature*.
+
 ## [2026.12.0b46] - 2026-12-23
 
 A small beta with two fixes. The heat pump now slows down sooner after a start: until now HeishaOpt could leave it at a high frequency for half an hour. This matters most in mild weather, when the runs are short.

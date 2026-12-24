@@ -53,6 +53,9 @@ CASES = [
     ("drop levels", params(off_drop=0.25), O.Settings(**base), steps(swing, t_out=4.0), 21.0, True, dict(d0=-0.1)),
     ("tight emitters", params(emitter_u=0.06), O.Settings(flow_max=33, min_on_steps=2, min_off_steps=1),
      steps(swing, t_out=-3.0), 20.8, True, {}),
+    ("low flow limit, long min on (#101)", params(emitter_u=0.177, emitter_n=1.2, water_mass=0.68,
+     unit=DefaultUnit(qmin=3.7, qmin_out=0.0, hz_kw0=0.0975, hz_kw1=0.004, hz_c=0.49, cop_part=0.2)),
+     O.Settings(flow_max=40, min_on_steps=4, min_off_steps=4), steps(swing, t_out=10.0), 19.2, False, {}),
     ("power limit", params(), O.Settings(**base),
      steps(swing, t_out=-2.0, qmax=[0.0 if 10 <= k < 14 else 3.5 if k % 2 else None for k in range(48)]), 21.0, False, {}),
     ("start-up ramp, loop dT, unit heaters", params(loop_dt=[[2.0, 3.0], [6.0, 5.0]]),
@@ -130,4 +133,11 @@ assert any(x["start_ramp"] for x in plans["start-up ramp, loop dT, unit heaters"
 assert any(x["drop"] < 0 for x in plans["drop levels"].steps)
 assert any(x["q_set"] > 0 and x["flow"] >= 32.5 for x in plans["tight emitters"].steps)
 assert all(x["q_set"] == 0 for x in plans["power limit"].steps[10:14])
+# #101: a room below its minimum is heated at once, though 24 K above the room is above Max flow temperature
+cold = plans["low flow limit, long min on (#101)"].steps
+assert cold[0]["q_set"] > 0 and max(x["flow"] or 0 for x in cold) < 39, [(x["q_set"], x["flow"]) for x in cold[:8]]
+p_, s_ = params(emitter_u=0.177, emitter_n=1.2, water_mass=0.68), O.Settings
+nodes = {fm: O._water_nodes(p_, s_(flow_max=fm), steps(swing, t_out=10.0), 22.5) for fm in (25, 30, 40, 45, 60)}
+assert nodes[60] == list(O.WATER_NODES) and 16 < nodes[40][-1] < 18.5 and nodes[25][-1] >= O.WATER_TOP_MIN, nodes
+assert all(a < b for n in nodes.values() for a, b in zip(n, n[1:])), nodes
 print("numpy backward pass = pure-Python reference ok")
