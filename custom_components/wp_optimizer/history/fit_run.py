@@ -220,7 +220,8 @@ class LocalFit(Part):
             await job(self.coord.watercal.estimate, rows5)
         wc = self.coord.water_correction()
         if self.coord.meter_on:                       # a heat meter's rows: its values, not corrected (history/heat_meter.py)
-            await job(heat_meter.correct_meter_rows, rows5, self.coord.flow_corr_since)
+            await job(heat_meter.correct_meter_rows, rows5,
+                      self.coord.meter_house_since(self.coord.flow_corr_since))
         await job(correct_history_rows, rows5, None, wc)
         await self.coord.pump.async_fit_pump_passive(rows5)       # the pump's electricity from the history (ADR-0010)
         # 3. the hourly rows: flow and water in one (the house heat power recorded since the live flow correction
@@ -257,6 +258,11 @@ class LocalFit(Part):
         ratio = 1.0
         house_q = {r["ts"]: r["q"] for r in house_rows if r.get("q") is not None}
         n = self.coord.correct_history(rows, self.coord.flow_corr_since)
+        ms = self.coord.meter_since
+        if ms is not None:                             # recorded before the heat meter was added: the meter's history instead
+            for r in rows:
+                if r.get("meter") and r["ts"] < ms:
+                    house_q.pop(r["ts"], None)
         if house_q:
             # one scale for the whole window: the house heat power where recorded, before it HeishaMon's heat × the
             # ratio of the two over the hours with both (HeishaMon's own heat reads a few % low)

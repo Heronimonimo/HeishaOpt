@@ -209,6 +209,7 @@ class WpoCoordinator:
         self.liquid = Liquid()                         # water or glycol: the factor on every flow × ΔT (history/liquid.py)
         self.meter_on = heat_meter.active(getattr(entry, "options", None))   # *I have a heat meter* (history/heat_meter.py)
         self.meter_offset = heat_meter.MeterOffset()   # HeishaMon's raw outlet − the meter's: the raw scale for every write
+        self.meter_since: float | None = None          # from when the live heat is this meter's (heat_meter.since)
         self.unit_map._unit_init()                      # the unit map, the outdoor offset and the live comparison (heatpump/unit_live.py)
         self.local_fit.water_loop: dict | None = None            # the Water loop model's last fit (fitting: fit_water_loop)
         self.local_fit.tank: TankModel | None = None             # the tank model's last fit (models/tank_model.py; ADR-0012)
@@ -476,9 +477,16 @@ class WpoCoordinator:
         flow and the flow-based heat, the water sensors' offset of each row's day on outlet, inlet and lowest outlet
         (with *Correct the water temperatures* on)."""
         self.liquid.rescale_rows(rows)             # the own house heat recorded with another liquid factor
-        n_meter = heat_meter.correct_meter_rows(rows, house_since) if self.meter_on else 0   # the meter's rows first
+        n_meter = heat_meter.correct_meter_rows(rows, self.meter_house_since(house_since)) if self.meter_on else 0   # the meter's rows first
         return {**correct_history_rows(rows, self.flow_zero, self.water_correction(), house_since=house_since),
                 "meter": n_meter}
+
+    def meter_house_since(self, house_since: float | None) -> float | None:
+        """From when the own house heat is the meter's: before the meter was added it came from HeishaMon's sensors
+        (Dylantje, 24 Dec 2026: 26 % below the meter), so there the meter's own history goes first."""
+        if house_since is None or self.meter_since is None:
+            return house_since
+        return max(house_since, self.meter_since)
 
     def water_correction(self):
         """The WaterCal to correct history rows with, or None (*Correct the water temperatures* off, or not estimated)."""
@@ -519,7 +527,8 @@ class WpoCoordinator:
                 "errors": self.errors.to_dict(), "alt_offset": self.alt_offset.to_dict(),
                 "untested_ack": sorted(self.frequency_report.untested_ack or ()),
                 "first_start": self.first_start, "fit_applied_at": self.local_fit.fit_applied_at,
-                "meter_offset": self.meter_offset.to_list()}
+                "meter_offset": self.meter_offset.to_list(),
+                "meter_since": [self.meter_since, heat_meter.sensors(self.entry.options)] if self.meter_on else None}
 
     def learned_load(self, stored: dict | None) -> None:
         """The learned model values (p_*) from the store; before step 8 they were number entities: their old values
@@ -627,6 +636,7 @@ class WpoCoordinator:
             self.local_fit.water_loop = wl
         self.local_fit.tank = TankModel.from_dict(data.get("tank"))
         self.meter_offset.load(data.get("meter_offset"))
+        self.meter_since = heat_meter.since(data.get("meter_since"), self.entry.options, _time.time()) if self.meter_on else None
         self.liquid.load(data.get("liquid"))
         v = data.get("flow_corr_since")
         self.flow_corr_since = float(v) if isinstance(v, (int, float)) else _time.time()
