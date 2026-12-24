@@ -34,7 +34,7 @@ from .heatpump.elec_check import ElecCheck
 from .heatpump.rules_delivery import RulesCheck
 from .heatpump.model_bytes import ModelBytes
 from .ha import panaproxy
-from .ha.discovery import device_entries, entities_from_hass, resolve
+from .ha.discovery import TANK_BY_TEMP, device_entries, entities_from_hass, resolve
 from .heatpump.errors import HeatPumpErrors
 from .heatpump.frequency_report import FrequencyReport
 from .ha.settings_migrate import coerce, entry_settings
@@ -263,7 +263,7 @@ class WpoCoordinator:
     @callback
     def refresh_sources(self) -> None:
         opts = dict(self.entry.options)
-        self._sources, self.source_notes = resolve(self.hass, opts)
+        self._sources, self.source_notes = resolve(self.hass, opts, TANK_BY_TEMP in (getattr(self, "source_notes", None) or {}))
         # a PanaProxy instead of HeishaMon (shadow only): the entities the link looks up by name
         self.panaproxy = (panaproxy.extra(entities_from_hass(self.hass), device_entries(self.hass, opts.get(OPT_DEVICE)))
                           if self.source_notes.get("connection") == panaproxy.LINK else None)

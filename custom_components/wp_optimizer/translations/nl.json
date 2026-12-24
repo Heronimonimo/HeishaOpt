@@ -68,7 +68,7 @@
           "pump_speed": "Pomptoerental in rpm (automatisch: HeishaMon; voor de pompkalibratie)",
           "pump_mode": "Pompdebietmodus (automatisch: HeishaMon SET42 / TOP106, J-serie: DeltaT of Maximum flow; pompkalibratie en pompsturing vereisen Maximum flow)",
           "heatpump_switch": "Aan/uit-schakelaar warmtepomp (automatisch: HeishaMon SET1; gaat uit in geplande uit-stappen, modus on)",
-          "dhw_installed": "Warmwaterboiler aanwezig (automatisch: HeishaMon TOP100 DHW installed; alleen een boiler als er Installed staat, dus schakel die entiteit in HA in als je een boiler hebt; met een boiler wordt de warmtepomp nooit uitgezet)",
+          "dhw_installed": "Warmwaterboiler aanwezig (automatisch: HeishaMon TOP100 DHW installed; een boiler als er Installed staat, of als HeishaMon hem niet doorgeeft maar de boilertemperatuur wel echt is; schakel die entiteit in HA in als je een boiler hebt; met een boiler wordt de warmtepomp nooit uitgezet)",
           "liquid_type": "Verwarmingsvloeistof (automatisch: HeishaMon TOP107 Liquid type, Water of Glycol; bij glycol wordt de warmte uit debiet × ΔT gecorrigeerd)",
           "ext_heater_on": "Extern element aan (automatisch: HeishaMon TOP61 External heater state; zichtbaar in Energiestromen)",
           "sterilization": "Sterilisatie van de boiler actief (automatisch: HeishaMon TOP69 Sterilization state; zichtbaar in Energiestromen)",

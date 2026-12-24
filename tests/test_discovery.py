@@ -131,4 +131,17 @@ assert not D.tank_check(_Hass({}), src, notes, set()) and "not found or disabled
 src, notes = dict(found), {}                                                                   # set by the user: kept
 assert not D.tank_check(_Hass({}), src, notes, {"tank_temp"}) and src["tank_temp"] and "tank_temp" not in notes
 assert D.installed(_St("Installed")) and not D.installed(_St("Not installed")) and not D.installed(None)
+# no value of TOP100 (#120, a 9 kW K): a real tank temperature tells; not with the entity disabled in HA (#39)
+T_ = "sensor.hm_dhw_temp"
+gone = {k: v for k, v in found.items() if k != "dhw_installed"}
+for src0, states, note, had, tank in (
+        (gone, {T_: _St("46.0")}, "not found in HeishaMon", False, True),
+        (found, {T_: _St("46.0"), "sensor.hm_dhw_installed": _St("unknown")}, "HeishaMon: x", False, True),
+        (found, {T_: _St("46.0"), "sensor.hm_dhw_installed": _St("Not installed")}, "HeishaMon: x", True, False),
+        (gone, {T_: _St("46.0")}, "HeishaMon: x is disabled in HA: enable it to use it", False, False),
+        (gone, {T_: _St("-128")}, "not found in HeishaMon", False, False), (gone, {T_: _St("unknown")}, "", False, False),
+        (gone, {T_: _St("unavailable")}, "not found in HeishaMon", True, True)):        # it was one: a dropped reading
+    src, notes = dict(src0), {"dhw_installed": note}
+    assert D.tank_check(_Hass(states), src, notes, set(), had) is tank and ("tank_temp" in src) is tank, (states, note, had)
+    assert (D.TANK_BY_TEMP in notes) is tank, notes
 print("discovery tests ok")

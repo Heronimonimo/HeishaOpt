@@ -68,7 +68,7 @@
           "pump_speed": "Pumpens omdrejningstal i rpm (auto: HeishaMon; til pumpekalibreringen)",
           "pump_mode": "Tilstand for pumpens vandflow (auto: HeishaMon SET42 / TOP106, J-serien: DeltaT eller Maximum flow; pumpekalibreringen og -styringen kræver Maximum flow)",
           "heatpump_switch": "Varmepumpens tænd/sluk-kontakt (auto: HeishaMon SET1; slås fra i trin, hvor varmepumpen er planlagt slukket, tilstand on)",
-          "dhw_installed": "Varmtvandsbeholder installeret (auto: HeishaMon TOP100 DHW installed; der regnes kun med en beholder, når den viser Installed, så aktivér entiteten i HA, hvis du har en beholder; med en beholder slukkes varmepumpen aldrig)",
+          "dhw_installed": "Varmtvandsbeholder installeret (auto: HeishaMon TOP100 DHW installed; der regnes med en beholder, når den viser Installed, eller når HeishaMon ikke giver værdien, men beholdertemperaturen er reel; aktivér entiteten i HA, hvis du har en beholder; med en beholder slukkes varmepumpen aldrig)",
           "liquid_type": "Varmevæske (auto: HeishaMon TOP107 Liquid type, Water eller Glycol; med glykol korrigeres varmen fra vandflow × ΔT)",
           "ext_heater_on": "Eksternt varmelegeme tændt (auto: HeishaMon TOP61 External heater state; vises i Energistrømme)",
           "sterilization": "Sterilisering af beholderen i gang (auto: HeishaMon TOP69 Sterilization state; vises i Energistrømme)",

@@ -227,18 +227,45 @@ NO_TANK = ("not used: no hot-water tank. HeishaOpt sees a tank only when HeishaM
            "Installed{why}; with a tank on the heat pump, enable that entity in Home Assistant")
 
 
+TANK_BY_TEMP = "tank"         # the note with a tank known by its temperature only (tank_by_temp)
+
+
 def installed(state) -> bool:
-    """HeishaMon's DHW installed (TOP100) says Installed: the one rule for a hot-water tank on the heat pump (owner,
-    21 Dec 2026, #39). Not installed, unknown, a disabled entity or none at all: no tank."""
+    """HeishaMon's DHW installed (TOP100) says Installed: the rule for a hot-water tank on the heat pump (owner,
+    21 Dec 2026, #39); without a value of it the tank temperature tells (tank_by_temp, owner, 24 Dec 2026)."""
     return state is not None and str(getattr(state, "state", state)).strip().lower() in ("on", "true", "1", "yes", "installed")
 
 
-def tank_check(hass, src: dict, notes: dict, chosen: set) -> bool:
-    """Whether there is a tank (installed); without one the tank sources discovery found are dropped, so they are not
-    filled in again in the setup (#39); the ones the user set stay (and stay unused)."""
+TANK_TEMP_C = (5.0, 85.0)     # °C: a tank temperature that can be one (HeishaMon gives -128 for a field the heat pump lacks)
+
+
+def says(state) -> bool:
+    """DHW installed (TOP100) has a value, whatever it is."""
+    return state is not None and str(getattr(state, "state", state)).strip().lower() not in ("", "none", "unknown", "unavailable")
+
+
+def tank_by_temp(hass, src: dict, notes: dict, st) -> bool:
+    """A tank although HeishaMon gives no DHW installed (TOP100; a 9 kW K, #120): the tank temperature is a real one.
+    Not when that entity is disabled in Home Assistant: enabling it tells (#39: a tank drawn in a house without one)."""
+    if hass is None or says(st) or "is disabled in HA" in notes.get("dhw_installed", ""):
+        return False
+    t = hass.states.get(src.get("tank_temp") or "")
+    try:
+        return TANK_TEMP_C[0] <= float(t.state) <= TANK_TEMP_C[1]
+    except (AttributeError, TypeError, ValueError):
+        return False
+
+
+def tank_check(hass, src: dict, notes: dict, chosen: set, had: bool = False) -> bool:
+    """Whether there is a tank (installed, else tank_by_temp; had: it was one by its temperature before, kept while TOP100
+    says nothing, so a dropped reading does not take the tank away); without one the tank sources discovery found are
+    dropped, so they are not filled in again in the setup (#39); the ones the user set stay (and stay unused)."""
     eid = src.get("dhw_installed")
     st = hass.states.get(eid) if eid and hass is not None else None
     if installed(st):
+        return True
+    if tank_by_temp(hass, src, notes, st) or (had and src.get("tank_temp") and not says(st)):
+        notes[TANK_BY_TEMP] = "HeishaMon gives no DHW installed (TOP100); the tank temperature is a real one, so there is a tank"
         return True
     why = (": it says " + str(st.state) if st is not None and str(st.state).lower() not in ("unknown", "unavailable")
            else ": it is not available yet" if eid else ": it is not found or disabled in HA")
@@ -250,7 +277,7 @@ def tank_check(hass, src: dict, notes: dict, chosen: set) -> bool:
     return False
 
 
-def resolve(hass, options: dict) -> tuple[dict[str, str], dict[str, str]]:
+def resolve(hass, options: dict, had_tank: bool = False) -> tuple[dict[str, str], dict[str, str]]:
     """Configured sources win; empty ones are filled by discovery (HeishaMon's from the device picked in the setup,
     options["heishamon_device"]). Returns (sources, notes)."""
     ents = entities_from_hass(hass)
@@ -271,7 +298,7 @@ def resolve(hass, options: dict) -> tuple[dict[str, str], dict[str, str]]:
         notes["connection"] = "HeishaMon" if plat in HEISHAMON_PLATFORMS else "other entities, chosen by hand"
     if merged.get(SRC_OUT_HP):                       # internal: the outdoor history is always the heat pump's own sensor
         merged[SRC_OUTDOOR] = merged[SRC_OUT_HP]
-    tank_check(hass, merged, notes, {k for k, v in (options or {}).items() if v and k in known})
+    tank_check(hass, merged, notes, {k for k, v in (options or {}).items() if v and k in known}, had_tank)
     return merged, notes
 
 
