@@ -9,6 +9,14 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 ### Changed
 
 - **One report about your heat pump instead of two:** *Report model accuracy* and *Share frequency data* on the *Contribute* tab are now one button, *Share heat pump data*. It opens one GitHub issue with how far HeishaOpt's map is off for your unit and your compressor's frequency limits. The panel shows which of the two are ready, and why one is missing. The button entity *Report model accuracy* is now called *Share heat pump data* and does the same.
+- **Short runs start at minimum power again:** the plan reckoned with a few water temperatures only, and aimed the first quarter of an hour of a run at one of them. It now uses a finer grid, the same for every house, also with a heavy floor. In tests most plans became a little cheaper or more comfortable, with fewer starts in mild weather. A plan takes about twice as long to compute as in b50.
+- **COP in mild weather:** HeishaOpt cut the COP off at 8, so in mild weather more power looked free to the plan. The limit is now 12, for every model.
+- **A hot-water tank without *DHW installed* (TOP100)** (#120): some heat pumps do not give that value. HeishaOpt now also sees a tank when the tank temperature is a real one. *Not installed*, or the entity disabled in Home Assistant, still means no tank.
+
+### Fixed
+
+- **Heat meter added later** (#118): HeishaOpt kept using the heat it had recorded itself before the meter was added, which came from HeishaMon and was 26 % too low in one house. It now uses the meter's own history there.
+- **Frequency data:** the first reports of a 12 kW M series (#122) and a 7 kW H split (#123) are in the frequency log.
 
 ## [2026.12.0b50] - 2026-12-24
 
