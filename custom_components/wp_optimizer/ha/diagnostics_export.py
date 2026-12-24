@@ -2,11 +2,13 @@
 Download diagnostics has (diagnostics.py) plus the last 7 days: the Recorder's 5-minute statistics of the sources HeishaOpt
 reads (a counter as its change per 5 minutes), the state history of the sources without statistics (defrost, the
 three-way valve, the water target sent, the switches), the prices HeishaOpt logged, the write log
-(history/write_log.py), the current plan and the steering's state now. The panel packs it (.json.gz) and the user
+(history/write_log.py), the current plan and the steering's state now; and per hour the last
+60 days of what the House model learns from (HOURLY: a fit can be repeated on it, #117). The panel packs it (.json.gz) and the user
 attaches it to the issue by hand: GitHub takes no file through a new-issue link, and nothing is sent anywhere else.
 
 Privacy (the issues are public): no location, no HeishaMon address or device, no entity ids: every entity id is
-replaced by its role (such as <outlet> or <room>), any other by <entity>; the panel says before the download that room temperature and energy use show when people are
+replaced by its role (such as <outlet> or <room>), any other by <entity>; the hourly sun and wind are rounded
+(WEATHER_STEP), so 60 days of them do not point to a place; the panel says before the download that room temperature and energy use show when people are
 home."""
 from __future__ import annotations
 
@@ -23,6 +25,12 @@ _LOGGER = logging.getLogger(__name__)
 FORMAT = 1
 DAYS = 7
 STEP_S = 300                      # the Recorder's 5-minute statistics
+HOURLY_DAYS = 60                  # days of hourly rows: more than the House model's 40 heating days
+# the hourly columns: name in the file -> (row key of measured_history, decimals, what it is); the heat pump's own outdoor reading
+HOURLY = {"room": ("room", 2), "outdoor_hp": ("hp_out", 1), "heat_kw": ("q", 3), "house_heat_kw": ("q_house_kw", 3),
+          "elec_kw": ("pel", 3), "dhw_kw": ("dhw", 3), "outlet": ("flow", 2), "inlet": ("inlet", 2), "flow_lpm": ("lpm", 2),
+          "hz": ("f", 1), "boiler_kw": ("boiler", 2), "sun_wm2": ("irr", 0), "wind_kmh": ("wind", 0)}
+WEATHER_STEP = {"sun_wm2": 20, "wind_kmh": 5}
 # what the columns hold: a counter (a meter in kWh, operating hours; state_class total / total_increasing) as the change
 # per 5 minutes, all else as the 5-minute mean
 _COUNTER_UNITS = ("wh", "kwh", "mwh", "h", "m³", "m3")
@@ -78,6 +86,38 @@ def columns(sources: dict, stats: dict, start: float, end: float, units: dict, c
             out["units"][role] = unit
             out["kind"][role] = "change" if meter else "mean"
     return out
+
+
+def hourly_columns(rows: list[dict], house: dict | None = None) -> dict | None:
+    """The hourly rows (measured_history.fetch_rows, with the weather history's sun and wind) as columns (pure: the tests
+    use it). house: {ts: the house heat power, kW}. A column without a value is left out; None without rows."""
+    if not rows:
+        return None
+    out: dict = {"ts": [int(r["ts"]) for r in rows]}
+    for name, (key, nd) in HOURLY.items():
+        col = [(house or {}).get(r["ts"]) if key == "q_house_kw" else r.get(key) for r in rows]
+        step = WEATHER_STEP.get(name)
+        col = [None if not isinstance(v, (int, float)) or v != v else
+               int(step * round(v / step)) if step else float(f"{v:.{nd}f}") for v in col]
+        if any(v is not None for v in col):
+            out[name] = col
+    return out
+
+
+async def _hourly(hass, coord) -> dict | None:
+    """The last HOURLY_DAYS of hourly rows as columns."""
+    from ..const import SRC_HEAT
+    from ..history.measured_history import HOUSE_HEAT_POWER_ENTITY, fetch_rows
+    src = dict(coord.sources or {})
+    rows, _ = await fetch_rows(hass, src, HOURLY_DAYS)
+    house, _ = await fetch_rows(hass, {SRC_HEAT: HOUSE_HEAT_POWER_ENTITY}, HOURLY_DAYS)
+    wx = getattr(coord, "wx_hist", None)
+
+    def work():
+        if wx is not None:
+            wx.apply(rows, 3600.0)
+        return hourly_columns(rows, {r["ts"]: r["q"] for r in house if r.get("q") is not None})
+    return await hass.async_add_executor_job(work)
 
 
 def redact(obj, roles: dict):
@@ -174,6 +214,11 @@ async def async_build(hass, entry) -> dict:
         _LOGGER.warning("Diagnostics for an issue: the 5-minute statistics could not be read: %s", err)
         out["series"] = None
         out["series_error"] = str(err)
+    try:                                       # the hours the House model learns from
+        out["hourly"] = await _hourly(hass, coord)
+    except Exception as err:  # noqa: BLE001
+        _LOGGER.warning("Diagnostics for an issue: the hourly statistics could not be read: %s", err)
+        out["hourly"], out["hourly_error"] = None, str(err)
     # the state history of the sources without 5-minute statistics: defrost, the three-way valve, the water target sent,
     # the switches and selects (as [seconds from the start, state] changes)
     from ..history.measured_history import fetch_states

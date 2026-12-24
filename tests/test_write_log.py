@@ -88,3 +88,37 @@ assert sc == [[10.0, "on"], [70.0, 31.0], [100.0, "off"]]
 pc = X.plan_columns([{"ts": 1.0, "price": 0.21234567, "mode": "normal", "x": [1]}, {"ts": 2.0, "price": 0.3, "mode": "off"}])
 assert pc == {"mode": ["normal", "off"], "price": [0.21235, 0.3], "ts": [1.0, 2.0]} and X.plan_columns([]) is None
 print("states and plan columns ok")
+
+# ---- the hourly history (#117): what the House model learns from, the sun and wind rounded so they show no place
+hr = [{"ts": t0 + 3600 * i, "room": 20.123 + i, "hp_out": 5.04, "q": 2.34567, "irr": 47.0 + i, "wind": 13.4, "pel": None} for i in range(3)]
+hc = X.hourly_columns(hr, {t0: 2.5, t0 + 7200: 2.6})
+assert hc["ts"] == [t0, t0 + 3600, t0 + 7200] and hc["room"] == [20.12, 21.12, 22.12] and hc["heat_kw"][0] == 2.346, hc
+assert hc["house_heat_kw"] == [2.5, None, 2.6] and hc["sun_wm2"] == [40, 40, 40] and hc["wind_kmh"] == [15, 15, 15], hc
+assert "elec_kw" not in hc and "outlet" not in hc and X.hourly_columns([]) is None
+import asyncio as _aio, types as _types, importlib as _imp
+MH = _imp.import_module("wpo.history.measured_history")
+asked = []
+
+
+async def _rows(hass, src, days, report=None):
+    asked.append((sorted(src), days))
+    return ([{"ts": t0, "q": 2.5}] if len(src) == 1 else [dict(r) for r in hr[:2]]), []
+
+
+class _Wx:
+    def apply(self, rows, step):
+        for r in rows:
+            r["irr"], r["wind"] = 100.0, 21.0
+
+
+class _Hass:
+    async def async_add_executor_job(self, f, *a):
+        return f(*a)
+_was, MH.fetch_rows = MH.fetch_rows, _rows
+try:
+    got = _aio.run(X._hourly(_Hass(), _types.SimpleNamespace(sources={"room": "sensor.r", "outlet": "sensor.o"}, wx_hist=_Wx())))
+finally:
+    MH.fetch_rows = _was
+assert got["sun_wm2"] == [100, 100] and got["wind_kmh"] == [20, 20] and got["house_heat_kw"] == [2.5, None], got
+assert [d for _, d in asked] == [X.HOURLY_DAYS] * 2 and X.HOURLY_DAYS >= 60, asked
+print("hourly history ok")

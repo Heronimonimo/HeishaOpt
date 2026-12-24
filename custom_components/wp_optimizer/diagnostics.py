@@ -14,6 +14,11 @@ def _clean(v):
     return v if isinstance(v, (int, float, str, bool)) or v is None else str(v)
 
 
+def _finite(v):
+    """A number a JSON file can hold; None for infinite or not a number."""
+    return float(f"{v:.4g}") if isinstance(v, (int, float)) and abs(v) < 1e9 else None
+
+
 def diagnostics(coord, entry) -> dict:
     """The diagnostics of the running coordinator (pure: also used by the tests)."""
     from .ha.panel import _version
@@ -34,7 +39,10 @@ def diagnostics(coord, entry) -> dict:
         "plan_message": coord.plan_message,
         "fit": {"message": getattr(fit, "message", None), "ok": getattr(fit, "ok", None),
                 "fitted_at": coord.local_fit.fit_at.isoformat() if coord.local_fit.fit_at else None,
-                "applied_at": coord.local_fit.fit_applied_at},
+                "applied_at": coord.local_fit.fit_applied_at,
+                # how many usable hours the House model had, its error over 24 h and its parameters' standard errors
+                "hours_house": getattr(fit, "hours_house", None), "rmse_24h": _finite(getattr(fit, "house_rmse_24h", None)),
+                "stderr": {k: _finite(v) for k, v in (getattr(fit, "stderr", None) or {}).items()}},
         "first_start": coord.first_start,
         "unit_map": _clean(coord.unit_map.unit_map_info()),
         "tank": _clean(coord.local_fit.tank_info()),   # None without a hot-water tank (ADR-0012)

@@ -1982,12 +1982,12 @@ function freqStatus(s) {
   function diagCard(p, card) {
     const status = h('div', { class: 'note', style: 'margin-top:6px' });
     const issue = h('a', { class: 'chipbtn hide', target: '_blank', rel: 'noopener', title: 'Opens a Bug report with the version, Model, mode and health filled in; attach the downloaded file there' }, 'Open a Bug report');
-    const btn = h('a', { class: 'chipbtn', href: '#', title: 'Collects the last 7 days and saves them as one file on this device' }, 'Download diagnostics for an issue');
+    const btn = h('a', { class: 'chipbtn', href: '#', title: 'Collects your history and saves it as one file on this device' }, 'Download diagnostics for an issue');
     btn.addEventListener('click', async (ev) => {
       ev.preventDefault();
       if (btn.getAttribute('aria-busy') === 'true') return;
       btn.setAttribute('aria-busy', 'true');
-      status.textContent = T('Collecting the last 7 days…');
+      status.textContent = T('Collecting your history…');
       try {
         const d = await p._hass.callWS({ type: 'wp_optimizer/diagnostics_export' });
         const { blob, ext } = await packJson(d);
@@ -2008,7 +2008,7 @@ function freqStatus(s) {
         status.textContent = T('The diagnostics could not be collected: ') + errText(e);
       } finally { btn.removeAttribute('aria-busy'); }
     });
-    return card('Diagnostics for an issue', 'One file with the last 7 days for a Bug report: the 5-minute history of the sensors HeishaOpt reads, the changes of defrost, the three-way valve and the water target, the prices, the current plan, every value it sent (or would have sent, in shadow) with the second and the reason, its starts and pauses, and the diagnostics. GitHub takes no file through a link, so you attach it yourself; nothing is sent anywhere else. No location, no HeishaMon address, no entity names. GitHub issues are public: the room temperature and the energy use show when people are home, so look at the file first if that matters to you.',
+    return card('Diagnostics for an issue', 'One file for a Bug report. Of the last 7 days: the 5-minute history of the sensors HeishaOpt reads, the changes of defrost, the three-way valve and the water target, the prices, the current plan, every value it sent (or would have sent, in shadow) with the second and the reason, its starts and pauses, and the diagnostics. Of the last 60 days, per hour: what HeishaOpt learns your house from (room and outdoor temperature, heat, electricity, and the sun and wind, rounded). GitHub takes no file through a link, so you attach it yourself; nothing is sent anywhere else. No location, no HeishaMon address, no entity names. GitHub issues are public: the room temperature and the energy use show when people are home, so look at the file first if that matters to you.',
       btn, issue, status);
   }
   function buildContribute(p) {

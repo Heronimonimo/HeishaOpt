@@ -59,3 +59,9 @@ assert c4.local_fit.tank.ok and c4.local_fit.tank.capacity == 0.25, c4.local_fit
 h3.states.set("binary_sensor.hp_dhw_installed", "off")          # HeishaMon says no tank: nothing about it
 assert c4.local_fit.tank_info() is None and not c4.local_fit.tank_sourced()
 print("tank store and inertness ok")
+
+# the fit's usable hours, error and standard errors (#117); nothing a JSON file cannot hold
+import math as _m
+_DG = importlib.import_module("wpo.diagnostics")
+assert _DG._finite(_m.inf) is None and _DG._finite(_m.nan) is None and _DG._finite(None) is None and _DG._finite(0.123456) == 0.1235
+print("diagnostics numbers ok")
