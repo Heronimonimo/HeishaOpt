@@ -69,6 +69,10 @@ CASES = [
      steps([1.0 if k % 12 < 6 else 0.2 for k in range(48)], t_out=-1.0), 20.7, False, {}),
     ("electric room source, own timers", params(), O.Settings(**base, **airco),
      steps(swing, t_out=[-4.0 + k * 0.25 for k in range(48)]), 20.6, True, {}),
+    ("heavy floor, resistance to it", params(emitter_u=0.21, emitter_n=1.5, water_mass=5.3, water_resistance=1.0, thermal_mass=6.5,
+     mass_coupling=1.5, loop_dt=[[2.0, 3.0], [6.0, 5.0]]), O.Settings(**base), steps(swing, t_out=3.0), 21.0, True, dict(m0=20.9, x0=4.0)),
+    ("heavy floor, tight flow, gas boiler, drop", params(emitter_u=0.21, emitter_n=1.5, water_mass=3.0, water_resistance=1.0, off_drop=0.2),
+     O.Settings(**{**base, "flow_max": 31}, **gas), steps([1.0 if k % 12 < 6 else 0.2 for k in range(24)], t_out=-4.0), 20.8, False, {}),
     ("mixed step lengths", params(), O.Settings(**base), steps(swing[:40], t_out=3.0, dt=[0.25] * 32 + [0.5] * 8),
      21.0, False, {}),
 ]

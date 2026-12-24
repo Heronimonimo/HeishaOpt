@@ -28,6 +28,8 @@ MIN_RUN_H = _C["house_min_run_h"]
 READINGS_DAY = _C["house_readings_day"]
 ERROR_K = _C["house_error_k"]
 LARGE_ERROR_K = _C["house_large_error_k"]
+LOOP_ERROR_K = _C["loop_error_k"]
+LOOP_LARGE_ERROR_K = _C["loop_large_error_k"]
 _STEP = 1e-3                    # of a spread: the finite difference of the Jacobian
 _ITERATIONS = 40
 
@@ -94,15 +96,18 @@ def _predict(d: HouseData, k: np.ndarray, v: dict, extra) -> np.ndarray:
     return out
 
 
-def fit_house(d: HouseData, fixed: dict | None = None, extra_normal: list | None = None) -> HouseFit | None:
+def fit_house(d: HouseData, fixed: dict | None = None, extra_normal: list | None = None, loop=None) -> HouseFit | None:
     """The house from its hours; None without a usable prediction. fixed: parameters not fitted (wind 0 without wind
-    readings). extra_normal: per learned Other heat source (its usual value, spread)."""
+    readings). extra_normal: per learned Other heat source (its usual value, spread). loop: the water loop fitted along
+    (fit._Loop: normal, run(values) -> (heat per row, the water's errors)); d.heat then holds the known sources only."""
     fixed, extra_normal = dict(fixed or {}), list(extra_normal or [])
     d = HouseData(**{**d.__dict__, "out": np.nan_to_num(d.out), "heat": np.nan_to_num(d.heat)})
     k, use = _runs(d)
     if not len(k):
         return None
-    names = [n for n in NORMAL if n not in fixed]
+    normal = {**NORMAL, **(loop.normal if loop else {})}
+    names = [n for n in normal if n not in fixed]
+    ran: dict = {}                                     # the water loop's runs, per values: the house's steps reuse them
     ne = len(extra_normal)
     y = d.room[np.minimum(k[:, None] + 1 + np.arange(HORIZON_H), len(d.ts) - 1)]
     y = np.where(use, y, 0.0)
@@ -112,16 +117,31 @@ def fit_house(d: HouseData, fixed: dict | None = None, extra_normal: list | None
     def values(x) -> tuple[dict, list]:
         v = dict(fixed)
         for n, z in zip(names, x):
-            m, s = NORMAL[n]
-            v[n] = m * math.exp(s * z) if n in FACTOR else m + s * z
+            m, s = normal[n]
+            v[n] = m * math.exp(s * z) if n in FACTOR or n not in NORMAL else m + s * z
         return v, [m + s * z for (m, s), z in zip(extra_normal, x[len(names):])]
 
+    def data_of(v) -> tuple[HouseData, np.ndarray]:
+        if loop is None:
+            return d, np.zeros(0)
+        key = tuple(v[n] for n in loop.normal)
+        if key not in ran:
+            heat, water = loop.run(v)
+            ran[key] = (HouseData(**{**d.__dict__, "heat": d.heat + np.array(heat)}), np.array(water))
+        return ran[key]
+
     def residuals(x) -> np.ndarray:
+        v, more = values(x)
+        dv, water = data_of(v)
         with np.errstate(all="ignore"):
-            e = np.where(use, _predict(d, k, *values(x)) - y, 0.0)
+            e = np.where(use, _predict(dv, k, v, more) - y, 0.0)
         e = np.clip(np.nan_to_num(e, nan=1e3, posinf=1e3, neginf=-1e3), -1e3, 1e3) / LARGE_ERROR_K
         a = np.abs(e)                       # a large error (a window open, a party) counts in proportion, not squared
         e = np.where(a > 1.0, np.sign(e) * np.sqrt(np.maximum(2.0 * a - 1.0, 1.0)), e) * LARGE_ERROR_K * w
+        if len(water):
+            a = np.abs(water) / LOOP_LARGE_ERROR_K
+            water = np.where(a > 1.0, np.sign(water) * np.sqrt(np.maximum(2.0 * a - 1.0, 1.0)), water / LOOP_LARGE_ERROR_K) * LOOP_LARGE_ERROR_K
+            return np.concatenate([e.ravel(), water * math.sqrt(READINGS_DAY / 24.0) / LOOP_ERROR_K, x])
         return np.concatenate([e.ravel(), x])
 
     size = len(names) + ne
@@ -149,8 +169,8 @@ def fit_house(d: HouseData, fixed: dict | None = None, extra_normal: list | None
     v, extra = values(x)
     sd = {n: 0.0 for n in fixed}
     for n, s in zip(names, sdx):
-        sd[n] = float(s) * NORMAL[n][1] * (v[n] if n in FACTOR else 1.0)
-    p = _predict(d, k, v, extra)
+        sd[n] = float(s) * normal[n][1] * (v[n] if n in FACTOR or n not in NORMAL else 1.0)
+    p = _predict(data_of(v)[0], k, v, extra)
     sse = float((((p - y) ** 2)[use]).sum())
     sst = float((((d.room[k][:, None] - y) ** 2)[use]).sum())
     return HouseFit({n: float(z) for n, z in v.items()}, sd, [float(z) for z in extra],

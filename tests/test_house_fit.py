@@ -87,6 +87,46 @@ for j in range(24):
     m = M.mass_step(m, t, 1.0)
     assert abs(t - got[j]) < 1e-9, (j, t, got[j])
 
+# the water and the house fitted together (fit._Loop): a heavy floor's store is found, radiators keep the water's own
+def loop_rows(p, days=40, seed=2):
+    """A house whose emitters' heat goes through p's store (water_step), the outlet and inlet read as the heat pump would."""
+    random.seed(seed)
+    out, t, tm, x = [], 20.8, 20.8, M.water_steady(p, 3.0)
+    t0 = 1_700_000_000 // 86400 * 86400
+    for h in range(24 * days):
+        to = 4 + 3 * math.sin((h % 24 - 9) / 24 * 2 * math.pi) + 4 * math.sin(h / 60) + random.gauss(0, 0.3)
+        q = 0.0 if (h // 5) % 4 == 0 and t > 20.4 else max(0.0, min(7.0, 0.3 * (21 - to) + 1.5 * (20.9 - t)))
+        x2, e = M.water_step(p, x, q, 1.0)
+        mean = t + 0.5 * (x + x2) + p.water_resistance * q + random.gauss(0, 0.2)
+        out.append(dict(ts=t0 + 3600 * h, room=round(t + random.gauss(0, 0.02), 2), out=to, wind=10.0, irr=0.0, q=q, pel=q / 4,
+                        dhw=0.0, flow=mean + M.outlet_rise(p, q), inlet=mean - M.outlet_rise(p, q)))
+        tn = M.room_step(p, t, e, to, 10.0, 0.0, 1.0, 0.0, tm, M.local_hour(t0 + 3600 * h + 1800))
+        tm, t, x = M.mass_step(tm, tn, 1.0), tn, x2
+    return out
+
+
+dts = [[2.0, 3.0], [6.0, 5.0]]
+floor = M.Params(**{**true.as_dict(), "thermal_mass": 8.0, "emitter_u": 0.25, "emitter_n": 1.2, "water_mass": 4.0,
+                    "water_resistance": 1.0, "loop_dt": dts})
+rad = M.Params(**{**floor.as_dict(), "water_mass": 0.25, "water_resistance": 0.0})
+start = dict(emitter_u=0.22, emitter_n=1.2, water_mass=0.25, loop_dt=dts)      # what the Water loop model's own fit gives
+got = {}
+for name, pt in (("floor", floor), ("radiators", rad)):
+    rj = F.fit_all(loop_rows(pt), M.Params(**start), emitters_ok=True)
+    got[name] = pj = M.Params(**{**start, **rj.params})
+    print(f"{name}: store {pj.water_mass:.2f} (true {pt.water_mass}), resistance {pj.water_resistance:.2f}, U {pj.emitter_u:.3f}, "
+          f"delay {M.water_delay_h(pj):.1f} h (true {M.water_delay_h(pt):.1f}), 24 h {rj.house_rmse_24h:.3f} K")
+    assert rj.ok and "fitted together" in rj.message and rj.house_rmse_24h < 0.1, rj.message
+    assert {"emitter_u", "water_mass", "water_resistance"} <= set(rj.stderr), rj.stderr
+assert abs(got["floor"].water_mass - 4.0) < 1.0 and abs(got["floor"].water_resistance - 1.0) < 0.3, got["floor"]
+assert 0.25 <= got["radiators"].water_mass < 0.6 and got["radiators"].water_resistance < 0.3, got["radiators"]
+# without an emitter law, or with too few hours of heating: the water loop's own values, no joint fit
+assert "water_mass" not in F.fit_all(loop_rows(rad), M.Params(**start), emitters_ok=False).params
+# the outlet and what is read back from it agree, with the resistance
+for q in (0.0, 1.5, 4.0):
+    fl = M.flow_for(floor, q, 21.0)
+    assert q == 0 or abs(M.water_reading(floor, fl, None, q) - 21.0 - M.water_steady(floor, q)) < 1e-9, (q, fl)
+
 t0 = time.perf_counter()
 fit(rows_of(true, 60))
 assert time.perf_counter() - t0 < 5.0

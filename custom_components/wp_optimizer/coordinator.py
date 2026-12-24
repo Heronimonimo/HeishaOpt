@@ -508,7 +508,7 @@ class WpoCoordinator:
                 "bias": {"kw": self.observer.bias_kw, "history": self.observer.history, "ts": _time.time()},
                 **self.steer.to_dict(),
                 "t_mass": list(self.t_mass) if self.t_mass else None, "pump": self.pump._pump_stored(),
-                "drop": [self.live.drop, self.live._drop_ts], "pmin_kw": self.plimit.pmin_kw,
+                "drop": [self.live.drop, self.live._drop_ts], "water": [self.live.water_x, self.live._water_ts], "pmin_kw": self.plimit.pmin_kw,
                 "heater_outdoor_user": self.live.heater_outdoor_user,
                 "flow_zero": [list(e) for e in self.flow_zero.events[-CFG["flow_zero"]["max_events"]:]], "flow_corr_since": self.flow_corr_since, "liquid": self.liquid.to_dict(),
                 "watercal": [list(d) for d in self.watercal.days[-60:]], "heat_counters": self.heat_counters.to_list(),
@@ -636,6 +636,12 @@ class WpoCoordinator:
             dv, dts = data.get("drop") or (0.0, None)
             if dts is not None and _time.time() - float(dts) < 6 * 3600:
                 self.live.drop = min(0.0, float(dv))
+        except (TypeError, ValueError):
+            pass
+        try:                                           # the heat in the water and the floor: one reading does not show a floor's
+            wx, wts = data.get("water") or (None, None)
+            if wx is not None and wts is not None and 0 <= _time.time() - float(wts) < MASS_INIT_H * 3600:
+                self.live.water_x, self.live._water_ts = max(0.0, float(wx)), float(wts)
         except (TypeError, ValueError):
             pass
         hd = getattr(self.hass, "data", None)

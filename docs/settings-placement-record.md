@@ -170,6 +170,7 @@ Count (approved list): 1. Setup flow 19, 3. Entities 17, 2. Options flow 40 (of 
 | `p_internal_heat_gain_c2` | Model internal heat gains, daily profile (12 h cos) | kW |  | House model | Settings tab → Learned values |
 | `p_internal_heat_gain_s2` | Model internal heat gains, daily profile (12 h sin) | kW |  | House model | Settings tab → Learned values |
 | `p_water_mass` | Water loop model: water heat capacity | kWh/K |  | Water loop model | Settings tab → Learned values |
+| `p_water_resistance` | Water loop model: resistance between the water and its store | K/kW |  | Water loop model | Settings tab → Learned values |
 | `p_off_drop` | Water loop model: drop after the heat stops | K |  | Water loop model | Settings tab → Learned values |
 | `p_internal_heat_gain` | Model internal gain | kW |  | House model | Settings tab → Learned values |
 | `p_air_offset` | Air at the outdoor unit: offset to the station | K |  | Outdoor unit air | Settings tab → Learned values |

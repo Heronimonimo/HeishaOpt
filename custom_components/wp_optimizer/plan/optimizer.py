@@ -18,7 +18,7 @@ import math
 import numpy as np
 
 from ..config import CFG, setting_default
-from ..models.house_model import (COP_RANGE, Params, water_mass, local_hour, unit_of, flow_for, hz_at, mass_step, outlet_rise, qmin_at, room_step, sun_kw,
+from ..models.house_model import (COP_RANGE, Params, water_mass, local_hour, unit_of, flow_for, hz_at, mass_step, water_delay_h, water_rise, qmin_at, room_step, sun_kw,
                     unit_air, water_steady, water_step, OFF_DROP_TAU_H, OFF_DROP_RECOVER_H, WATER_SUBSTEPS)
 from ..models.unit_view import cw                    # the heating liquid: kW per (l/min · K)
 from ..models.rounding import rnd
@@ -42,6 +42,7 @@ COP_FLOW_LO = _P["cop_flow_lo"]      # ... and flows from this (°C) in 1 K step
 WATER_NODES = _P["water_nodes"]      # K: the water's excess over the room at the plan's nodes (linear between), the
 WATER_TOP_MIN = _P["water_top_min_k"]  # hottest at most what Max flow temperature allows, at least this (_water_nodes)
 WATER_SHRINK_K = _P["water_shrink_k"]  # K: with the hottest below this the nodes between shrink along
+HEAVY_STORE_H, HEAVY_STORE_NODES = _P["heavy_store_h"], _P["heavy_store_nodes"]   # a store slower than this (h): these nodes, × the hottest
 WT_X_STEP, WT_X_MAX, WT_Q_STEP = _P["water_table"]   # the water step's table: excess step and top (K), heat step (kW)
 GRID_BELOW = _P["grid_below_k"]      # K: the grid reaches this far below the lowest (hard) minimum ...
 GRID_ABOVE = _P["grid_above_k"]      # ... this far above the highest maximum ...
@@ -304,7 +305,7 @@ def pump_choice(p: Params, s: Settings, q: float, flow: float, t_out: float, rh:
     u = _unit(p, s)
     if not s.pump_flows or q <= 0 or not hasattr(u, "pump_kw"):
         return None
-    mean = flow - outlet_rise(p, q)
+    mean = flow - water_rise(p, q)
     out_at = lambda lpm: mean + q / (cw() * max(0.5, lpm)) / 2.0
     # the best flow changes slowly with the conditions: chosen once per rounded condition (heat 0.1 kW, water and
     # outdoor 0.5 K, humidity 5 %) and kept for the plan (Settings is made per plan); the electricity is then
@@ -400,6 +401,8 @@ def _water_nodes(p: Params, s: Settings, steps: list[Step], room: float) -> list
         mid = 0.5 * (lo + hi)
         lo, hi = (mid, hi) if water_step(p, mid, q, dt)[0] <= top else (lo, mid)
     top_x = WATER_NODES[-1] if WATER_NODES[-1] - lo < 0.01 else lo
+    if water_delay_h(p) > HEAVY_STORE_H:               # a heavy floor: finer, and the most where it usually is
+        return [x * top_x for x in HEAVY_STORE_NODES]
     return [x * min(1.0, top_x / WATER_SHRINK_K) for x in WATER_NODES[:-1]] + [top_x]
 
 
@@ -650,11 +653,11 @@ class _StepPre:
 
 
 def _rise_fn(p: Params):
-    """house_model.outlet_rise for one plan, its table's heats bound once (the same arithmetic, without the key
+    """house_model.water_rise for one plan, its table's heats bound once (the same arithmetic, without the key
     function bisect would call on every comparison)."""
-    t = p.loop_dt
+    t, res = p.loop_dt, p.water_resistance
     if not t:
-        return lambda q: 0.0
+        return (lambda q: res * q if q > 0 else 0.0) if res else (lambda q: 0.0)
     keys = [r[0] for r in t]
     (qa, da), (qz, dz) = t[0], t[-1]
     bl = bisect.bisect_left
@@ -663,12 +666,12 @@ def _rise_fn(p: Params):
         if q <= 0:
             return 0.0
         if q <= qa:
-            return 0.5 * da * q / qa if qa > 0 else 0.5 * da
+            return (0.5 * da * q / qa if qa > 0 else 0.5 * da) + res * q
         if q >= qz:
-            return 0.5 * dz * q / qz
+            return 0.5 * dz * q / qz + res * q
         i = bl(keys, q)
         (q0, d0), (q1, d1) = t[i - 1], t[i]
-        return 0.5 * (d0 + (d1 - d0) * (q - q0) / (q1 - q0))
+        return 0.5 * (d0 + (d1 - d0) * (q - q0) / (q1 - q0)) + res * q
     return rise
 
 
@@ -961,16 +964,16 @@ def _tank_floor_pen(sp: _Space, st: Step) -> list | None:
 
 def _rise_np(p: Params):
     """_rise_fn over arrays (the same branches; between the table's heats np.interp)."""
-    t = p.loop_dt
+    t, res = p.loop_dt, p.water_resistance
     if not t:
-        return lambda q: np.zeros_like(q)
+        return lambda q: res * np.maximum(q, 0.0)
     keys, ds = np.array([r[0] for r in t], float), np.array([r[1] for r in t], float)
     (qa, da), (qz, dz) = t[0], t[-1]
 
     def rise(q):
         out = np.where(q >= qz, 0.5 * dz * q / qz, 0.5 * np.interp(q, keys, ds))
         out = np.where(q <= qa, 0.5 * da * q / qa if qa > 0 else 0.5 * da, out)
-        return np.where(q <= 0, 0.0, out)
+        return np.where(q <= 0, 0.0, out + res * q)
     return rise
 
 
@@ -1337,7 +1340,7 @@ def _plan_from(p: Params, s: Settings, sp: _Space, rows_out: list) -> Plan:
             "ts": st.ts, "t_room": rnd(t2 + d2, "temperature"), "drop": rnd(d2, "temperature"), "tmin": st.tmin, "target": st.target, "tmax": st.tmax,
             "hmin": st.hmin, "hmax": st.hmax,
             "q": rnd(qe, "power_kw"), "q_set": rnd(q, "power_kw"), "flow": rnd(f, "temperature") if q > 0 and f is not None else None,
-            "water": rnd(t2 + x2, "temperature"),
+            "water": rnd(t2 + x2 + p.water_resistance * qe, "temperature"),
             "mode": "off" if q <= 0 else ("low" if _is_low(p, s, st, q) else "normal"),
             "cop": rnd(qe / pel, "cop") if q > 0 and pel > 0 else None, "start_ramp": q > 0 and r < R,
             "p_el": rnd(pel, "power_kw"), "price": rnd(st.price, "price"), "price_est": st.price_est, "cost": rnd(el + gas, "money"), "t_out": rnd(st.t_out, "temperature"),
