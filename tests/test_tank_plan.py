@@ -107,9 +107,13 @@ print(f"runs at {hours} h; tank {plan.steps[0]['tank_temp']} -> min {min(r['tank
       f"{plan.tank_heat_kwh:.2f} kWh heat, {plan.tank_runs} runs); plan €{plan.cost:.3f} (without the tank "
       f"€{plain.cost:.3f}); {t_plain:.2f} s -> {t_tank:.2f} s")
 # every run in the warm afternoon, most of the runs' electricity in its cheap hours (a last top-up may follow them)
-assert runs and all(11.0 <= h < 18.0 for h in hours), hours
+# but for a run in the horizon's last hour: it costs what the end value of a full tank is worth (a tie, also with water nodes
+# every 0.25 K)
+day_h = [h for h in hours if h < 23.0]
+assert runs and day_h and all(11.0 <= h < 18.0 for h in day_h), hours
 cheap_kwh = sum(r["tank_pel"] * 0.25 for r in plan.steps if r["tank"] and r["price"] < 0.1)
-assert cheap_kwh >= 0.75 * plan.tank_el_kwh, (cheap_kwh, plan.tank_el_kwh)
+day_kwh = sum(r["tank_pel"] * 0.25 for r in plan.steps[:92] if r["tank"])
+assert cheap_kwh >= 0.75 * day_kwh, (cheap_kwh, day_kwh)
 check_runs(plan, tk, "afternoon")
 assert all("tank" not in r for r in plain.steps)
 assert plan.tank_runs == len(runs) and plan.tank_cost > 0 and plan.tank_heat_kwh > 0
@@ -230,7 +234,7 @@ print("numpy backward pass = pure-Python reference on the tank path ok")
 # fingerprints of the rounded rows (q_set, q, t_room, p_el, cost per step) and the totals, from the planner before the
 # tank (commit b8c7a5a); "drop" renewed on 23 Dec 2026, when the backward pass went from a search to heat levels, "mild"
 # on 24 Dec 2026, when the COP was cut off at 12 instead of 8; both that day again for the closer water nodes
-GOLD = {"mild": "b4b289b13e6a", "drop": "229ce22bfbaf"}
+GOLD = {"mild": "2c4a163105f1", "drop": "15324001f3d6"}
 
 
 def fingerprint(pl):

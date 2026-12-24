@@ -185,16 +185,13 @@ plan:
   search_levels_max: 41          # at most this many levels (a wide range: further apart)
   cop_q_points: 6                # the plan reads the COP between this many heats (minimum load … maximum) ...
   cop_flow_lo: 15                # ... and flows from this °C in 1 K steps (linear in between)
-  water_nodes: [0, 2, 4, 6, 8, 12, 24]   # K: the water's excess over the room at the plan's nodes (linear in between: a run's
-                                 # first step aimed at the node at 5 of 0, 5, 12, 24, above minimum load, 24 Dec); the hottest
-                                 # at most the warmest water Max flow temperature allows (optimizer._water_nodes, #101)
+  water_nodes: [0, 1, 2, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 10, 12, 14, 16, 19, 24]   # K: the water's excess over the
+                                 # room at the plan's nodes (linear in between), one grid for every house; the hottest at most the warmest
+                                 # water Max flow temperature allows (optimizer._water_nodes, #101). Close where the water of a short run
+                                 # and a heavy floor usually are: a run's first step aimed at the node at 5 of 0, 5, 12, 24, above minimum
+                                 # load, and a heavy floor moves tenths of a K a step (every 2 K: 3-5 % dearer there; 24 Dec)
   water_top_min_k: 3             # K: ... but at least this
-  water_shrink_k: 17             # K: with the hottest below this the nodes between shrink along
-  heavy_store_h: 3.0             # h: a store slower than this (house_model.water_delay_h: a heavy floor) gets ...
-  heavy_store_nodes: [0, 0.056, 0.113, 0.169, 0.225, 0.282, 0.338, 0.395, 0.451, 0.507, 0.564, 0.62, 0.8, 1]   # ... these
-                                 # nodes, as shares of the hottest: it moves a few tenths of a K a step, and nodes far apart
-                                 # blur that into heating too much (simulated for days: 4 nodes 7-9 % dearer; these within
-                                 # 1-3 % of 56 nodes, at 1.3 x the time of a plan; closer together at the cool end: dearer)
+  water_near_k: 0.5              # K: a node nearer to the hottest than this is left out
   water_table: [0.25, 40, 0.1]   # the water step per plan: a table over excess (step, top, K) and heat (step, kW)
   grid_below_k: 1.5              # K: the grid reaches this far below the lowest (hard) minimum ...
   grid_above_k: 1.0              # K: ... and this far above the highest maximum

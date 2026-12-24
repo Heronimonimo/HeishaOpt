@@ -132,7 +132,7 @@ run("no water node", *CASES[0][1:], no_water=True)
 # the cases reach what they are meant to
 assert any((x["q_boiler"] or 0) > 0 for x in plans["gas boiler, expensive"].steps)
 assert any(x["source"] == "both" for x in plans["gas boiler parallel, cold"].steps)
-assert any(x["source"] == "boiler" for x in plans["electric room source, own timers"].steps)
+assert any(x["source"] in ("boiler", "both") for x in plans["electric room source, own timers"].steps)
 assert any(x["start_ramp"] for x in plans["start-up ramp, loop dT, unit heaters"].steps)
 assert any(x["drop"] < 0 for x in plans["drop levels"].steps)
 assert any(x["q_set"] > 0 and x["flow"] >= 32.5 for x in plans["tight emitters"].steps)

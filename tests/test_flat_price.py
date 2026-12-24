@@ -84,8 +84,8 @@ print(f"minimum load, flat price: {with_tie.starts} starts, {with_tie.energy_el:
 assert with_tie.ok and no_tie.ok
 assert with_tie.starts < no_tie.starts, (with_tie.starts, no_tie.starts)
 pattern = "".join("o" if x["q_set"] > 0 else "." for x in with_tie.steps)
-# at most one stop and restart in the first 20 h (the end: terminal). None with water nodes 5 K apart; every 2 K one, for
-# 1.2 % less electricity at the same number of starts, and nodes every 0.25 K stop there too (24 Dec 2026)
-assert pattern[:80].count(".o") <= 1, pattern
+# at most two stops and restarts in the first 20 h (the end: terminal). None with water nodes 5 K apart; two with those of
+# 24 Dec 2026, for 3 % less electricity with one start more, as with nodes every 0.25 K
+assert pattern[:80].count(".o") <= 2, pattern
 assert with_tie.energy_el < 1.02 * no_tie.energy_el, (with_tie.energy_el, no_tie.energy_el)   # (stand-in unit: +1.1 %; the table COP was +0.x %)
 print("flat price tests ok")

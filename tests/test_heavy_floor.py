@@ -1,5 +1,5 @@
-"""A heavy floor live (p_water_mass, p_water_resistance): the room filter and the bias observer get the heat the floor gives,
-not the heat pump's, and the plan starts from the live store. Run: python tests/test_heavy_floor.py"""
+"""The water and the floor live (p_water_mass, p_water_resistance): the room filter and the bias observer get the heat they give
+off, not the heat pump's, with radiators as with a heavy floor, and the plan starts from the live store. Run: python tests/test_heavy_floor.py"""
 import asyncio, importlib, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import test_coordinator_smoke as T  # noqa: E402  (stand-in HA, the package as "wpo")
@@ -31,7 +31,7 @@ async def main(mass, res):
 p, kw, x, heat, plan = asyncio.run(main(5.0, 1.0))
 assert M.water_delay_h(p) > 3 and x is not None and abs(kw - M.emit(p, x)) < 1e-6, (kw, x, heat)
 pr, kwr, xr, heatr, planr = asyncio.run(main(0.25, 0.0))
-assert M.water_delay_h(pr) < 1 and abs(kwr - heatr) < 1e-6, (kwr, heatr)          # radiators: the heat pump's, as before
+assert M.water_delay_h(pr) < 1 and abs(kwr - M.emit(pr, xr)) < 1e-6, (kwr, xr)       # radiators: the same rule, no split
 assert x < xr or heat <= 0, (x, xr)                                                # the store is cooler than its water
 on = [s for s in plan.steps if s["q"] > 0]
 assert all(s["water"] <= s["flow"] + 1e-6 for s in on), "the water's mean above the outlet"
