@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2026.12.0b49] - 2026-12-24
+
+A small beta that helps to find out why HeishaOpt learns some houses wrongly. It warns you when your room sensor is not suitable, and the diagnostics file now holds more history. The plans and the steering don't change.
+
 ### Added
 
 - **Warning about an unsuitable room sensor:** HeishaOpt learns your house from small changes in the room temperature. If the sensor changes in steps larger than 0.2 °C, or hardly ever updates within 45 minutes and then skips values, a message under Settings → Repairs says so and what to do. It checks this after a start and every night.
