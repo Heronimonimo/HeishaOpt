@@ -2286,6 +2286,8 @@ function freqStatus(s) {
     let s = T('Over a day at ') + hb.target + ' °C' + (alt ? T(', with the alternative outdoor sensor') : '') + ': ';
     s += sb != null ? T('the heat pump falls short below **') + sb + T(' °C** outdoors on a typical day') + (rg ? ' (' + rg[1] + T(' °C on a windy grey day, ') + (rg[0] != null ? rg[0] + ' °C' : 'never') + T(' on a calm sunny day)') : '') + (alt && hb.short_below != null ? '; without the alternative sensor below ' + hb.short_below + ' °C' : '') + '.' : T('the heat pump keeps up at every outdoor temperature down to −30 °C.');
     s += T(' (Typical day: no sun, ') + Math.round(hb.wind_kmh[0]) + T(' km/h wind; the band runs from a calm day with ') + Math.round(hb.sun_wm2 || 80) + T(' W/m² sun to ') + Math.round(hb.wind_kmh[1]) + T(' km/h wind without sun.)');
+    const hp = hb.short_below_hp;            // the heat pump alone: the water's maximum is what falls short first
+    if (sb != null && hp !== undefined && (hp == null || hp < sb - 0.05)) s += T(' The limit is *Max flow temperature* (') + Math.round(hb.flow_max) + T(' °C): with hotter water the heat pump itself ') + (hp == null ? T('keeps up at every outdoor temperature down to −30 °C') : T('keeps up to ') + hp + ' °C') + T('. Raise it only if your floor or radiators allow it.');
     if (hb.radiators_kw != null && sb != null) s += T(' The emitters give at most ') + hb.radiators_kw + ' kW at ' + Math.round(hb.flow_max) + T(' °C water.');
     return md(s);
   }

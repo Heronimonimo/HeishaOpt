@@ -1293,5 +1293,10 @@
  "Heat meter: heat power": "Ciepłomierz: moc cieplna",
  "Price zone of the price forecast": "Strefa cenowa prognozy cen",
  "auto: from the country set in Home Assistant. Denmark and Sweden have several zones: choose yours.": "auto: według kraju ustawionego w Home Assistant. Dania i Szwecja mają kilka stref: wybierz swoją.",
- "price forecast needs a price zone (Reconfigure)": "prognoza cen wymaga strefy cenowej (Rekonfiguruj)"
+ "price forecast needs a price zone (Reconfigure)": "prognoza cen wymaga strefy cenowej (Rekonfiguruj)",
+ "The limit is *Max flow temperature* (": "Ograniczeniem jest *Maks. temperatura zasilania* (",
+ "°C): with hotter water the heat pump itself": "°C): z cieplejszą wodą sama pompa ciepła",
+ "keeps up at every outdoor temperature down to −30 °C": "nadąża przy każdej temperaturze zewnętrznej do −30 °C",
+ "keeps up to": "nadąża do",
+ ". Raise it only if your floor or radiators allow it.": ". Zwiększ ją tylko wtedy, gdy podłoga lub grzejniki na to pozwalają."
 }

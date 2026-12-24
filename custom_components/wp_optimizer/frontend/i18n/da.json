@@ -1293,5 +1293,10 @@
  "Heat meter: heat power": "Varmemåler: varmeeffekt",
  "Price zone of the price forecast": "Prisområde for prisprognosen",
  "auto: from the country set in Home Assistant. Denmark and Sweden have several zones: choose yours.": "auto: ud fra det land, der er valgt i Home Assistant. Danmark og Sverige har flere prisområder: vælg dit.",
- "price forecast needs a price zone (Reconfigure)": "prisprognosen kræver et prisområde (Genkonfigurer)"
+ "price forecast needs a price zone (Reconfigure)": "prisprognosen kræver et prisområde (Genkonfigurer)",
+ "The limit is *Max flow temperature* (": "Begrænsningen er *Maks. fremløbstemperatur* (",
+ "°C): with hotter water the heat pump itself": "°C): med varmere vand",
+ "keeps up at every outdoor temperature down to −30 °C": "kan varmepumpen selv følge med ved enhver udetemperatur ned til −30 °C",
+ "keeps up to": "kan varmepumpen selv følge med ned til",
+ ". Raise it only if your floor or radiators allow it.": ". Hæv den kun, hvis dit gulv eller dine radiatorer kan tåle det."
 }

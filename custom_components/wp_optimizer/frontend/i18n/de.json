@@ -1293,5 +1293,10 @@
  "Heat meter: heat power": "Wärmemengenzähler: Wärmeleistung",
  "Price zone of the price forecast": "Preiszone der Preisprognose",
  "auto: from the country set in Home Assistant. Denmark and Sweden have several zones: choose yours.": "auto: nach dem in Home Assistant eingestellten Land. Dänemark und Schweden haben mehrere Zonen: Wähle deine aus.",
- "price forecast needs a price zone (Reconfigure)": "Preisprognose braucht eine Preiszone (Neu konfigurieren)"
+ "price forecast needs a price zone (Reconfigure)": "Preisprognose braucht eine Preiszone (Neu konfigurieren)",
+ "The limit is *Max flow temperature* (": "Die Grenze ist die *Max. Vorlauftemperatur* (",
+ "°C): with hotter water the heat pump itself": "°C): Mit wärmerem Wasser",
+ "keeps up at every outdoor temperature down to −30 °C": "reicht die Wärmepumpe selbst bei jeder Außentemperatur bis −30 °C",
+ "keeps up to": "reicht die Wärmepumpe selbst bis",
+ ". Raise it only if your floor or radiators allow it.": ". Erhöhe sie nur, wenn dein Boden oder deine Heizkörper das vertragen."
 }
