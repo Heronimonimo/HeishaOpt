@@ -1,5 +1,5 @@
-name: Model report
-description: Report how well HeishaOpt's unit map fits your heat pump (local accuracy numbers only)
+name: Model report (HeishaOpt 2026.12.0b50 and older)
+description: Newer versions use the Heat pump report. Report how well HeishaOpt's unit map fits your heat pump (local accuracy numbers only)
 title: "Model report: <Model code>"
 labels: ["model-report"]
 body:

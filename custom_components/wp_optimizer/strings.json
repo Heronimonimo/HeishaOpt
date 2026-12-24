@@ -212,7 +212,7 @@
     },
     "limits_not_verified": {
       "title": "HeishaOpt runs in shadow mode: frequency limits not verified",
-      "description": "Mode is set to **on**, but HeishaOpt does not steer {model}: {reason}. HeishaOpt steers only a Model whose minimum and maximum compressor frequency are verified, so it keeps planning and shows what it would send (shadow mode) without writing to the heat pump.\n\nYou can help verify them: the HeishaOpt panel offers **Share frequency data**, a prefilled GitHub issue with only the lowest and highest hourly frequency per 1 °C of your unit's own outdoor reading (you review and submit it yourself). Steering is enabled in an update once the limits are verified. [Supported Models]({docs})"
+      "description": "Mode is set to **on**, but HeishaOpt does not steer {model}: {reason}. HeishaOpt steers only a Model whose minimum and maximum compressor frequency are verified, so it keeps planning and shows what it would send (shadow mode) without writing to the heat pump.\n\nYou can help verify them: the HeishaOpt panel offers **Share heat pump data**, a prefilled GitHub issue with only the lowest and highest hourly frequency per 1 °C of your unit's own outdoor reading (you review and submit it yourself). Steering is enabled in an update once the limits are verified. [Supported Models]({docs})"
     },
     "entities_replaced": {
       "title": "HeishaOpt entities replaced",
@@ -280,7 +280,7 @@
         "step": {
           "confirm": {
             "title": "Mode on for a Model not yet tried on a real install",
-            "description": "Mode is **on**: HeishaOpt now steers {model}. Its minimum and maximum compressor frequency are verified, but no user has run this Model in mode on yet (no accepted Model report from a user's own unit), so it may behave differently from what the plan expects.\n\nWatch the room temperature and the panel's Steering log closely the first days, install HeishaOpt's HeishaMon fallback rules now if you have not (panel → Settings → Advanced → HeishaMon), and switch back to **shadow** if anything looks wrong (the heat pump keeps the last water target and the heating curve HeishaOpt wrote: see the First days page). A Model report from the panel (*Contribute* → *Report model accuracy*) helps the next user.\n\nSubmit to confirm you have read this; it is not shown again for {model}."
+            "description": "Mode is **on**: HeishaOpt now steers {model}. Its minimum and maximum compressor frequency are verified, but no user has run this Model in mode on yet (no accepted Model report from a user's own unit), so it may behave differently from what the plan expects.\n\nWatch the room temperature and the panel's Steering log closely the first days, install HeishaOpt's HeishaMon fallback rules now if you have not (panel → Settings → Advanced → HeishaMon), and switch back to **shadow** if anything looks wrong (the heat pump keeps the last water target and the heating curve HeishaOpt wrote: see the First days page). Sharing your heat pump's data from the panel (*Contribute* → *Share heat pump data*) helps the next user.\n\nSubmit to confirm you have read this; it is not shown again for {model}."
           }
         }
       }

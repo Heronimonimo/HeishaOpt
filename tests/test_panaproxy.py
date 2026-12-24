@@ -141,10 +141,15 @@ async def main():
     assert '\nconnection: "PanaProxy"\n' in MR.model_report(c)["yaml"]
     fr._freq_report = {"hours": 100, "bins": []}
     fr._freq_report_at = 1e18
-    assert '\nconnection: "PanaProxy"\n' in fr.support_panel()["yaml"]
+    assert '\nconnection: "PanaProxy"\n' in fr.support_panel()["text"]
     UR = importlib.import_module("tools.modelbuild.user_reports")                      # our tool that reads them
     got = UR.from_issue({"number": 1, "labels": [], "body": "```yaml\n" + MR.model_report(c)["yaml"] + "```"})
     assert got["connection"] == "PanaProxy", got
+    # a Heat pump report: found beside the frequency limits, in either order; without the accuracy part: none
+    m, f = "```yaml\n" + MR.model_report(c)["yaml"] + "```", fr.support_panel()["text"]
+    for body in ("### Report\n\n" + m + "\n\n" + f, f + "\n\n" + m):
+        assert UR.from_issue({"number": 1, "labels": [{"name": "accepted"}], "body": body}) == {**got, "accepted": True}, body
+    assert UR.from_issue({"number": 1, "labels": [], "body": f}) is None
     # the lookups by HeishaMon's names
     assert c.heishamon.entity("heat_delta") == eid(ents, "floor_heat_delta")
     assert c.live._zone1_mode() == "curve" and c.heishamon.buffer_seen == "ok"

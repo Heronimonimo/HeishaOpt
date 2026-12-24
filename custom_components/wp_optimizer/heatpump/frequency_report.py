@@ -15,7 +15,7 @@ a hot-water run goes to the unit's top frequency in any weather, so an unfiltere
 and highest hourly mean frequency and how many hours lay within near_hz of them (a level held for hours is a limit; a
 single hour may be demand). A defrost lasts minutes, so it barely moves an hourly mean. Only these aggregates, the
 unit (the Model; for an unsupported one HeishaMon's model string and the unit codes in it) and the HeishaOpt version
-go into the prefilled GitHub issue (form frequency_report.yml); the user reviews and submits it on GitHub, nothing is
+go into the prefilled GitHub issue (form heat_pump_report.yml, with the Model's accuracy numbers in the same report); the user reviews and submits it on GitHub, nothing is
 sent automatically. Pure Python except the part's fetch."""
 from __future__ import annotations
 
@@ -157,7 +157,7 @@ def report(model_code: str | None, version: str | None, res: dict, period_dates:
 def title(rep: dict) -> str:
     """The issue title: the Model, else the first unit code HeishaMon reports, else its model string."""
     name = rep.get("model") or (rep.get("unit_codes") or [None])[0] or rep.get("hp_model_setting") or rep.get("top92")
-    return "Frequency report: " + (str(name)[:40] if name else "unknown Model")
+    return "Heat pump report: " + (str(name)[:40] if name else "unknown Model")
 
 
 def to_yaml(rep: dict) -> str:
@@ -200,14 +200,18 @@ def to_yaml(rep: dict) -> str:
 MAX_URL = 8000      # GitHub refuses longer /issues/new links (~8 KB); one line per 1 °C stays far below it
 
 
-def issue_url(rep: dict) -> str:
-    """The prefilled issue (form frequency_report.yml, field `report`). Over MAX_URL (cannot happen with one line per
+def report_text(rep: dict | None, model_yaml: str | None = None) -> str:
+    """The form's *Report* field: the Model's accuracy numbers (ha/model_report.py) and the frequency limits, each in its
+    own ```yaml block (tools/modelbuild/user_reports.py finds its own by the first key); either may be missing."""
+    return "\n\n".join("```yaml\n" + y + "```" for y in (model_yaml, to_yaml(rep) if rep else None) if y)
+
+
+def issue_url(rep: dict, model_yaml: str | None = None) -> str:
+    """The prefilled issue (form heat_pump_report.yml, field `report`; model_yaml: the accuracy numbers with it). Over MAX_URL (cannot happen with one line per
     1 °C, a defence) the bins with the fewest hours are dropped first, so the link still opens."""
     rep = dict(rep)
     while True:
-        body = "```yaml\n" + to_yaml(rep) + "```"
-        q = urlencode({"template": "frequency_report.yml", "labels": "frequency-report", "title": title(rep),
-                       "report": body})
+        q = urlencode({"template": "heat_pump_report.yml", "title": title(rep), "report": report_text(rep, model_yaml)})
         url = f"{REPO}/issues/new?{q}"
         if len(url) <= MAX_URL or not rep["bins"]:
             return url
@@ -381,8 +385,9 @@ class FrequencyReport(Part):
             return "no_sensor"
         return "no_state" if self._model_raw() is None else "not_recognised"
 
-    def support_panel(self) -> dict:
-        """The panel's box: the gate, the report's numbers and the prefilled issue link (None below min_hours)."""
+    def support_panel(self, model_yaml: str | None = None) -> dict:
+        """The panel's box: the gate, the report's numbers and the prefilled issue link (None below min_hours), with the
+        Model's accuracy numbers (model_yaml) in the same issue."""
         from .unit_live import _integration_version
         st = self.steering_support()
         res = self._freq_report or {}
@@ -402,6 +407,6 @@ class FrequencyReport(Part):
         if res.get("hours", 0) >= MIN_HOURS:          # every state: a Steerable Model's report checks its limits
             rep = report(out["model"], _integration_version(), res, res.get("period_dates"), raw,
                          self.settings.get("hp_model"), out["model_status"], self._tank(), self.coord.connection())
-            out["url"] = issue_url(rep)
-            out["yaml"] = to_yaml(rep)
+            out["url"] = issue_url(rep, model_yaml)
+            out["text"] = report_text(rep, model_yaml)
         return out

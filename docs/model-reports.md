@@ -1,9 +1,17 @@
 # Model reports: how to help
 
-[Supported Models](supported-models.md) lists every Model HeishaMon supports with what is known about it. Two kinds of
-report from users fill it in: a **Model report** (how well the unit map matches your heat pump; an accepted report that
-does not contradict the map gives the Model its *User validated* checkmark) and a **Frequency report** (the compressor's
-frequency limits, which a Model needs before HeishaOpt steers it).
+[Supported Models](supported-models.md) lists every Model HeishaMon supports with what is known about it. Users fill it in
+with a **Heat pump report**: one button, *Share heat pump data* on the panel's *Contribute* tab, and one GitHub issue
+with two parts:
+
+1. **How far the map is off** (the *accuracy part*): how well the unit map matches your heat pump. An accepted report that
+   does not contradict the map gives the Model its *User validated* checkmark. It needs a day of heating and a Model
+   that has a map.
+2. **Frequency limits** (the *frequency part*): the compressor's lowest and highest frequency at each outdoor temperature,
+   which a Model needs before HeishaOpt steers it. It comes from your history, once that holds 50 running hours.
+
+The report has the parts your install has; the panel says which, and why one is missing. Until 2026.12.0b50 these were two
+separate reports, the *Model report* and the *Frequency report*; those are still read.
 
 A report *contradicts* the map when its electricity bias is beyond ±`reports.demote_bias_pct` %
 (`tools/modelbuild/config/base.yaml`), or the defrost behaviour contradicts the deice rule; it then does not validate
@@ -12,8 +20,8 @@ the way to get them in (and your Model steered) is a Frequency report.
 
 ## Model reports
 
-A report is a GitHub issue from the **Model report** form (label `model-report`). HeishaOpt will fill it in for you
-(*Report model accuracy*); you review it and submit it yourself. It holds one YAML block:
+The accuracy part is one YAML block in the GitHub issue (form **Heat pump report**, field *Report*). HeishaOpt fills it in;
+you review the issue and submit it yourself:
 
 ```yaml
 heishaopt_model_report: 1          # format version
@@ -30,15 +38,15 @@ note: "short, no personal data"    # optional
 ```
 
 Only these fields are kept (a report from an older version may still carry `frequency_limits`, learned on site; they are
-read as before, but new reports leave them out). No location, no entity names, no raw data. A maintainer accepts a report with the label
-`accepted`; the workflow *User model reports* then updates `tools/modelbuild/config/user_reports.yaml` (issue number,
+read as before, but new reports leave them out). No location, no entity names, no raw data. A maintainer accepts this part with the label
+`accepted` (it does not verify the frequency limits: those are verified in the Model file); the workflow *User model reports* then updates `tools/modelbuild/config/user_reports.yaml` (issue number,
 Model, version and the numbers; no author) and [Supported Models](supported-models.md).
 
 ## Steering needs verified frequency limits (ADR-0009, ADR-0011)
 
-HeishaOpt steers a heat pump (mode on) only when it is *Steerable*: in HeishaOpt's Model catalogue (a unit map ships for it) with its minimum and maximum compressor frequency verified at every point of the Series grid. HeishaOpt does not learn the limits from your history; it uses the table it ships with. Otherwise it runs in shadow mode and the panel asks for a *Frequency report*: per 1 °C of the unit's own outdoor reading the lowest and highest hourly mean frequency over whole running heating hours, from the recorder's hourly statistics, opened as a prefilled GitHub issue (label `frequency-report`; the panel's *Share frequency data*, once the history holds `frequency_report.min_hours` such hours) that the user reviews and submits. Accepted reports that agree become the Model file's limits, with the issues as their source. A heat pump with neither a Panasonic table nor KEYMARK data (no Model file) is unsupported.
+HeishaOpt steers a heat pump (mode on) only when it is *Steerable*: in HeishaOpt's Model catalogue (a unit map ships for it) with its minimum and maximum compressor frequency verified at every point of the Series grid. HeishaOpt does not learn the limits from your history; it uses the table it ships with. Otherwise it runs in shadow mode and the panel asks for a *Frequency report*: per 1 °C of the unit's own outdoor reading the lowest and highest hourly mean frequency over whole running heating hours, from the recorder's hourly statistics, in the prefilled Heat pump report (label `frequency-report`; the panel's *Share heat pump data*, once the history holds `frequency_report.min_hours` such hours) that the user reviews and submits. Accepted reports that agree become the Model file's limits, with the issues as their source. A heat pump with neither a Panasonic table nor KEYMARK data (no Model file) is unsupported.
 
-The panel builds the report from your recorder (*Share frequency data*, in the notice at the top or under *Contribute*, for every Model) and opens the form with it filled in. A Frequency report holds one YAML block (form *Frequency report*, field *Report*):
+The panel builds the report from your recorder (*Share heat pump data*, in the notice at the top or under *Contribute*, for every Model) and opens the form with it filled in. The frequency part is its own YAML block in the same *Report* field:
 
 ```yaml
 heishaopt_frequency_report: 1                  # format version

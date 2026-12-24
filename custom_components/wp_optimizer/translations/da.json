@@ -212,7 +212,7 @@
     },
     "limits_not_verified": {
       "title": "HeishaOpt kører i shadow-tilstand: frekvensgrænserne er ikke verificeret",
-      "description": "Tilstanden er sat til **on**, men HeishaOpt styrer ikke {model}: {reason}. HeishaOpt styrer kun en model, hvis laveste og højeste kompressorfrekvens er verificeret, så den planlægger fortsat og viser, hvad den ville sende (shadow-tilstand), uden at skrive til varmepumpen.\n\nDu kan hjælpe med at verificere dem: I HeishaOpt-panelet finder du **Del frekvensdata**, et forudfyldt GitHub-issue med kun den laveste og højeste timefrekvens pr. 1 °C af enhedens egen udemåling (du gennemser og indsender det selv). Styringen aktiveres i en opdatering, når grænserne er verificeret. [Understøttede modeller]({docs})"
+      "description": "Tilstanden er sat til **on**, men HeishaOpt styrer ikke {model}: {reason}. HeishaOpt styrer kun en model, hvis laveste og højeste kompressorfrekvens er verificeret, så den planlægger fortsat og viser, hvad den ville sende (shadow-tilstand), uden at skrive til varmepumpen.\n\nDu kan hjælpe med at verificere dem: I HeishaOpt-panelet finder du **Del varmepumpedata**, et forudfyldt GitHub-issue med kun den laveste og højeste timefrekvens pr. 1 °C af enhedens egen udemåling (du gennemser og indsender det selv). Styringen aktiveres i en opdatering, når grænserne er verificeret. [Understøttede modeller]({docs})"
     },
     "entities_replaced": {
       "title": "HeishaOpt-entiteter erstattet",
@@ -280,7 +280,7 @@
         "step": {
           "confirm": {
             "title": "Tilstand on for en model, der endnu ikke er prøvet på en rigtig installation",
-            "description": "Tilstanden er **on**: HeishaOpt styrer nu {model}. Modellens laveste og højeste kompressorfrekvens er verificeret, men ingen bruger har kørt den i tilstanden on endnu (ingen godkendt modelrapport fra en brugers egen enhed), så den kan opføre sig anderledes, end planen forventer.\n\nHold nøje øje med rumtemperaturen og panelets styringslog de første dage, installér HeishaOpts nødregler på HeishaMon nu, hvis du ikke har gjort det (panelet → Indstillinger → Avanceret → HeishaMon), og skift tilbage til **shadow**, hvis noget ser forkert ud (varmepumpen beholder den seneste ønskede vandtemperatur og den varmekurve, HeishaOpt har skrevet: se siden First days). En modelrapport fra panelet (*Bidrag* → *Rapportér modellens nøjagtighed*) hjælper den næste bruger.\n\nVælg Indsend for at bekræfte, at du har læst dette; det vises ikke igen for {model}."
+            "description": "Tilstanden er **on**: HeishaOpt styrer nu {model}. Modellens laveste og højeste kompressorfrekvens er verificeret, men ingen bruger har kørt den i tilstanden on endnu (ingen godkendt modelrapport fra en brugers egen enhed), så den kan opføre sig anderledes, end planen forventer.\n\nHold nøje øje med rumtemperaturen og panelets styringslog de første dage, installér HeishaOpts nødregler på HeishaMon nu, hvis du ikke har gjort det (panelet → Indstillinger → Avanceret → HeishaMon), og skift tilbage til **shadow**, hvis noget ser forkert ud (varmepumpen beholder den seneste ønskede vandtemperatur og den varmekurve, HeishaOpt har skrevet: se siden First days). At dele data fra din varmepumpe via panelet (*Bidrag* → *Del varmepumpedata*) hjælper den næste bruger.\n\nVælg Indsend for at bekræfte, at du har læst dette; det vises ikke igen for {model}."
           }
         }
       }

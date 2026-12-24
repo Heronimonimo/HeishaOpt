@@ -42,7 +42,7 @@ pump you have* or *HeishaOpt does not support … yet*.
   States). HeishaOpt picks the Model up as soon as it is reported. Your Model may well be supported: if it is in the
   [Supported Models](supported-models.md), choose it by hand under Reconfigure → *Model* and you get a plan at once.
 - **Not supported:** there is no unit map for this Model yet, so there is no plan and no steering
-  ([Supported Models](supported-models.md)). The panel's *Share frequency data* (once your history holds enough running
+  ([Supported Models](supported-models.md)). The panel's *Share heat pump data* (once your history holds enough running
   hours) is how a Model gets supported ([how to help](model-reports.md)).
 - **Supported, shadow only:** a Model with a unit map but without verified frequency limits plans in `shadow`; `on` is
   not offered (next).

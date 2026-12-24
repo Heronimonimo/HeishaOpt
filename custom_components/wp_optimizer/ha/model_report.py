@@ -1,7 +1,9 @@
-"""Report model accuracy (step 8, docs/model-reports.md "Model reports"): a prefilled GitHub issue from the *Model
-report* form (.github/ISSUE_TEMPLATE/model_report.yml, label model-report) with only the local accuracy numbers, the
-Model and the HeishaOpt version: no location, no entity names, no raw data. Opt-in: HeishaOpt only builds the link;
-the user opens it, reviews the text and submits the issue on GitHub. Pure Python except where noted."""
+"""The Heat pump report (docs/model-reports.md): one prefilled GitHub issue (.github/ISSUE_TEMPLATE/heat_pump_report.yml)
+with two parts, each there once the install has it: how far the unit map is off here (this module: the Model, the version
+and the accuracy numbers of the last day) and the compressor's frequency limits from the history
+(heatpump/frequency_report.py). No location, no entity names, no raw data. Opt-in: HeishaOpt only builds the link; the
+user opens it, reviews the text and submits the issue on GitHub. Until 2026.12.0b50 these were two buttons and two issues,
+and the second was often never sent. Pure Python except where noted."""
 from __future__ import annotations
 from ..models.model_support import REPO
 
@@ -46,16 +48,33 @@ def to_yaml(rep: dict) -> str:
 
 
 def issue_url(rep: dict) -> str:
-    """The new-issue link with the Model report form prefilled (GitHub fills an issue form's field from the query
-    parameter named by its id: `report`)."""
-    body = "```yaml\n" + to_yaml(rep) + "```"
-    q = urlencode({"template": "model_report.yml", "labels": "model-report",
-                   "title": f"Model report: {rep.get('model') or 'unknown'}", "report": body})
+    """The new-issue link with the Heat pump report form prefilled with this part only (GitHub fills an issue form's field
+    from the query parameter named by its id: `report`)."""
+    q = urlencode({"template": "heat_pump_report.yml", "title": f"Heat pump report: {rep.get('model') or 'unknown'}",
+                   "report": "```yaml\n" + to_yaml(rep) + "```"})
     return f"{REPO}/issues/new?{q}"
 
 
+def usable(rep: dict) -> bool:
+    """A known Model and at least one accuracy number: without them this part says nothing."""
+    return rep.get("model") not in (None, "unknown") and any(rep.get(k) is not None for k in ("electricity_bias_pct", "heat_bias_pct"))
+
+
+def heat_pump_report(c) -> dict:
+    """The report of the running coordinator c: {"url", "text" (the form's Report field), "model", "frequency" (which parts it
+    has), "support" (frequency_report.support_panel)}; url and text None while neither part is there."""
+    m = model_report(c)
+    y = m["yaml"] if usable(m["report"]) else None
+    s = c.frequency_report.support_panel(y)
+    if s.get("url"):
+        url, text = s["url"], s["text"]
+    else:
+        url, text = (m["url"], "```yaml\n" + y + "```") if y else (None, None)
+    return {"url": url, "text": text, "model": bool(y), "frequency": bool(s.get("url")), "support": s}
+
+
 def model_report(c) -> dict:
-    """The Model report of the running coordinator c: {"report", "yaml", "url"} (the clock only from Home Assistant)."""
+    """The accuracy part of the running coordinator c: {"report", "yaml", "url"} (the clock only from Home Assistant)."""
     import time as _time
     from ..heatpump.unit_live import _integration_version
     from ..models.unit_map import entry_for

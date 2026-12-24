@@ -1,5 +1,5 @@
-name: Frequency report
-description: Share your heat pump's compressor frequency limits so HeishaOpt can steer your Model (aggregates only)
+name: Frequency report (HeishaOpt 2026.12.0b50 and older)
+description: Newer versions use the Heat pump report. Share your heat pump's compressor frequency limits so HeishaOpt can steer your Model (aggregates only)
 title: "Frequency report: <Model code or HeishaMon model>"
 labels: ["frequency-report"]
 body:

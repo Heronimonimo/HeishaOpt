@@ -334,7 +334,7 @@ f = flow(make_hass(model="WH-SDC09H3E8 9 3ph HP")); run(f.async_step_user())
 r = run(f.async_step_main({"room": "sensor.living_room_temperature", "hp_model": "auto", "tariff": "fixed"}))
 assert r["type"] == "menu" and r["step_id"] == "model_check" and r["menu_options"] == ["model_continue", "main"], r
 w = r["description_placeholders"]["warning"]
-assert "not supported yet" in w and "no plan" in w and "Share frequency data" in w and "heronimonimo.github.io" in w, w
+assert "not supported yet" in w and "no plan" in w and "Share heat pump data" in w and "heronimonimo.github.io" in w, w
 assert run(f.async_step_main())["step_id"] == "main"                                           # back
 r = run(f.async_step_main({"room": "sensor.living_room_temperature", "hp_model": "auto", "tariff": "fixed"}))
 r = run(f.async_step_model_continue())

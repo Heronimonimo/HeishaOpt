@@ -3,9 +3,9 @@ An accepted report that does not contradict the map gives the Model its "User va
 docs/supported-models.md (support_table.py); a report that shows the map is off (base.yaml reports: demote_bias_pct)
 does not validate it.
 
-Source: GitHub issues with the label `model-report` (form .github/ISSUE_TEMPLATE/model_report.yml), whose body holds
-one YAML block (```yaml ... ```) in the format below (docs/model-reports.md). The integration will prefill it
-("Report model accuracy"); the user reviews and submits. Only local accuracy numbers, the Model, the HeishaOpt version
+Source: GitHub issues with the label `model-report` (form .github/ISSUE_TEMPLATE/heat_pump_report.yml; model_report.yml
+up to 2026.12.0b50), whose body holds one YAML block (```yaml ... ```) in the format below (docs/model-reports.md). The integration will prefill it
+("Share heat pump data"); the user reviews and submits. Only local accuracy numbers, the Model, the HeishaOpt version
 and learned limits: no location, no entity names, no raw data. A maintainer accepts a report by adding the label
 `accepted`.
 
@@ -70,7 +70,9 @@ def thresholds() -> dict:
 
 def from_issue(issue: dict) -> dict | None:
     """One report from an issue (number, body, labels): the YAML block, validated and reduced to the known fields."""
-    m = re.search(r'```ya?ml\s*\n(.*?)```', issue.get('body') or '', re.S)
+    # a Heat pump report holds two blocks, this one and the frequency limits (heishaopt_frequency_report), in any order
+    m = next((x for x in re.finditer(r'```ya?ml\s*\n(.*?)```', issue.get('body') or '', re.S)
+              if re.search(r'^\s*heishaopt_model_report\s*:', x.group(1), re.M)), None)
     if not m:
         return None
     try:

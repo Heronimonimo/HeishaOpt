@@ -1419,18 +1419,18 @@
       const unknown = s.state !== 'supported' && !s.model && why;
       const t = unknown
         ? T('**HeishaOpt does not know which heat pump you have.** ') + why + T(' Until it knows, it makes no plan. If your Model is in the list of [supported Models](https://heronimonimo.github.io/HeishaOpt/supported-models/), choose it by hand: Settings → Devices & services → HeishaOpt → Reconfigure → *Model*.\n\n')
-          + T('Not in the list? Your Home Assistant history probably holds its frequency limits. **Share frequency data** prepares a GitHub issue with only the lowest and highest hourly frequency per 1 °C of your unit\'s own outdoor reading and how many hours each value rests on: no location, names or time series. Add your Model in its Notes, as HeishaOpt could not read it. You review it and submit it yourself on GitHub; nothing is sent automatically.')
+          + T('Not in the list? Your Home Assistant history probably holds its frequency limits. **Share heat pump data** prepares a GitHub issue with only the lowest and highest hourly frequency per 1 °C of your unit\'s own outdoor reading and how many hours each value rests on: no location, names or time series. Add your Model in its Notes, as HeishaOpt could not read it. You review it and submit it yourself on GitHub; nothing is sent automatically.')
         : (s.state === 'supported'
         ? T('**HeishaOpt does not steer ') + model + T(' yet.** It plans for this Model and shows what it would send (shadow mode), but its minimum and maximum compressor frequency are not verified yet, so it does not write to the heat pump.\n\n')
         : T('**HeishaOpt does not support ') + model + T(' yet.** It has no unit map for this Model, so it makes no plan and does not steer. A Model is supported once its unit map is built from public data (Heat Pump KEYMARK points, Panasonic tables) and its compressor frequency limits are known.\n\n')) +
-        T('Your Home Assistant history probably holds the frequency limits. **Share frequency data** prepares a GitHub issue with only the lowest and highest hourly frequency per 1 °C of your unit\'s own outdoor reading, how many hours each value rests on, your Model as HeishaMon reports it and the HeishaOpt version: no location, names or time series. You review it and submit it yourself on GitHub; nothing is sent automatically. Once enough reports agree, steering is enabled for your Model in an update.');   // through T: it stayed English in the Dutch and German panel (18 Dec 2026)
+        T('Your Home Assistant history probably holds the frequency limits. **Share heat pump data** prepares a GitHub issue with only the lowest and highest hourly frequency per 1 °C of your unit\'s own outdoor reading, how many hours each value rests on, how far the unit map is off for your unit (if there is a map), your Model as HeishaMon reports it and the HeishaOpt version: no location, names or time series. You review it and submit it yourself on GitHub; nothing is sent automatically. Once enough reports agree, steering is enabled for your Model in an update.');   // through T: it stayed English in the Dutch and German panel (18 Dec 2026)
       const status = freqStatus(s);
       const hide = (days) => { LS.set('supportHideUntil', Date.now() + days * 86400000); this.renderBanners(); };
       const btns = [];
       // the box shows only for a Model that is not supported; the link exists once the history holds enough whole
       // running hours (support_panel: url None below min_hours, or while the sensors are missing or the read failed)
-      if (s.url) btns.push(h('a', { class: 'chipbtn', href: s.url, target: '_blank', rel: 'noopener', title: 'Opens a prefilled GitHub issue; you review and submit it yourself', onclick: () => setTimeout(() => hide(90), 500) }, 'Share frequency data'));
-      if (s.url && s.yaml) btns.push(freqCopy(this, () => this.ws.support, null));
+      if (s.url) btns.push(h('a', { class: 'chipbtn', href: s.url, target: '_blank', rel: 'noopener', title: 'Opens a prefilled GitHub issue; you review and submit it yourself', onclick: () => setTimeout(() => hide(90), 500) }, 'Share heat pump data'));
+      if (s.url && s.text) btns.push(freqCopy(this, () => this.ws.support, null));
       btns.push(h('button', { class: 'chipbtn', onclick: () => hide(30) }, 'Not now'));
       return h('div', { class: 'banner info support' }, h('ha-icon', { icon: 'mdi:sine-wave' }),
         h('div', {}, h('span', { html: md(t) }), status ? h('div', { class: 'note', html: md(status) }) : null,
@@ -1931,8 +1931,8 @@ const FREQ_APP_NOTE = 'Opened in the GitHub app, the form comes up empty: the ap
 function freqCopy(p, s, box) {
   return h('button', { class: 'chipbtn freqcopy', title: 'Copies the report for the form\'s Report field', onclick: () => {
     const x = s();
-    if (!x || !x.yaml) return;
-    const text = '```yaml\n' + x.yaml + '```';
+    if (!x || !x.text) return;
+    const text = x.text;
     copyText(p, text, 'Report copied', () => {
       // copying blocked here too: the report to select and copy by hand (the notice at the top has no box: say so)
       if (!box) { p.toast(T('Copying is blocked in this browser')); return; }
@@ -2018,28 +2018,28 @@ function freqStatus(s) {
       h('div', { class: 'chips kofi', style: 'margin-top:8px;align-items:center;gap:8px' },
         h('a', { class: 'chipbtn', href: 'https://ko-fi.com/heronimonimo', target: '_blank', rel: 'noopener', style: 'background:#FF5E5B;border-color:#FF5E5B;color:#fff', title: 'Opens HeishaOpt’s Ko-fi page' }, '☕ Buy me a coffee'),
         h('span', { class: 'note' }, 'HeishaOpt is free and stays free. If it saves you money, a coffee is welcome; never expected.'))));
-    const rep = h('a', { class: 'chipbtn', target: '_blank', rel: 'noopener', title: 'Opens a prefilled GitHub issue (Model report) with only the local accuracy numbers, the Model and the HeishaOpt version; you review and submit it yourself' }, 'Report model accuracy');
-    p.blocks.push({ update: () => { const x = p.ws.model_report; if (x && x.url) rep.href = x.url; else rep.removeAttribute('href'); rep.classList.toggle('hide', !(x && x.url)); } });
-    const freq = h('a', { class: 'chipbtn', target: '_blank', rel: 'noopener', title: 'The lowest and highest hourly compressor frequency per 1 °C of your unit’s outdoor reading' }, 'Share frequency data');
+    // one report (ha/model_report.heat_pump_report): how far the map is off and the frequency limits, whichever the install has.
+    // Without either the button opens nothing (it used to open the empty form, which looked like a prefill that failed)
+    const freq = h('a', { class: 'chipbtn', target: '_blank', rel: 'noopener', title: 'Opens a prefilled GitHub issue; you review and submit it yourself' }, 'Share heat pump data');
     const freqNote = h('div', { class: 'note', style: 'margin-top:6px' });
     const freqApp = h('div', { class: 'note', style: 'margin-top:6px', html: md(T(FREQ_APP_NOTE)) });
     const freqBox = h('textarea', { class: 'hide freqtext', readonly: '', rows: 8, style: 'width:100%;margin-top:6px;font-family:monospace;font-size:12px' });
-    const freqCp = freqCopy(p, () => p.ws.support, freqBox);
-    // every Model state has a report once the history allows it (a Steerable Model's checks its verified limits); until
-    // then the button opens nothing (it used to open the empty form, which looked like a prefill that failed) and the
-    // note says why
-    p.blocks.push({ update: () => { const x = p.ws.support;
-      if (x && x.url) { freq.href = x.url; freq.removeAttribute('disabled'); freq.removeAttribute('aria-disabled'); }
+    const freqCp = freqCopy(p, () => p.ws.report, freqBox);
+    const parts = h('div', { class: 'note', style: 'margin-top:6px' });
+    p.blocks.push({ update: () => { const x = p.ws.report, sup = p.ws.support, ok = !!(x && x.url);
+      if (ok) { freq.href = x.url; freq.removeAttribute('disabled'); freq.removeAttribute('aria-disabled'); }
       else { freq.removeAttribute('href'); freq.setAttribute('disabled', ''); freq.setAttribute('aria-disabled', 'true'); }
-      freqNote.textContent = freqStatus(x) || '';
-      const ok = !!(x && x.url && x.yaml); freqCp.classList.toggle('hide', !ok); freqApp.classList.toggle('hide', !ok); } });
+      const li = (on, name, why) => h('div', {}, (on ? '✓ ' : '– ') + name + (on || !why ? '' : ': ' + why));
+      swap(parts, li(x && x.model, T('How far the map is off for your unit'), T('not yet, it needs a day of heating and a Model with a map')),
+        li(x && x.frequency, T('Lowest and highest compressor frequency'), x && x.frequency ? null : freqStatus(sup)));
+      freqNote.textContent = (x && x.frequency && freqStatus(sup)) || '';
+      freqCp.classList.toggle('hide', !(ok && x.text)); freqApp.classList.toggle('hide', !(ok && x.text)); } });
     pg.append(h('div', { class: 'grid2' },
-      card('Your Model: model accuracy', () => md(T('The Model and how well HeishaOpt knows it') + (supportBadge(p) || T(': not known yet')) + T('. A report of your local accuracy helps it become *verified by users*.')), rep),
-      card('Frequency limits', 'Your history holds the lowest and highest compressor frequency your unit runs at each outdoor temperature. Sharing them lets HeishaOpt steer your Model (or check its limits). The button opens a GitHub issue filled in from your history; you review and submit it yourself.', freqNote, freqApp, freq, freqCp, freqBox),
-      card('Hardware data', 'A correction of a value in the hardware files (with its source): the *Hardware data* issue form. Frequency limits go through *Share frequency data* above.',
+      card('Your heat pump\'s data', () => md(T('The Model and how well HeishaOpt knows it') + (supportBadge(p) || T(': not known yet')) + T('. Share how it does at your home, in one report with two parts. The first helps your Model become *verified by users*; the second lets HeishaOpt steer it, or checks its limits. The button opens a GitHub issue filled in from your own history; you review and submit it yourself.')), parts, freqNote, freqApp, freq, freqCp, freqBox),
+      card('Hardware data', 'A correction of a value in the hardware files (with its source): the *Hardware data* issue form. Frequency limits go through *Share heat pump data* above.',
         link(REPO + '/issues/new?template=hardware_data.yml', 'Hardware data form')),
-      card('A Model that is not supported yet', 'The list of HeishaMon Models and what is known about each. A Model gets supported once its unit map can be built from public data and its frequency limits are known: share your frequency data above and ask for it.',
-        link(DOCS + 'supported-models/', 'Supported Models'), link(REPO + '/issues/new?template=frequency_report.yml', 'Ask for my Model')),
+      card('A Model that is not supported yet', 'The list of HeishaMon Models and what is known about each. A Model gets supported once its unit map can be built from public data and its frequency limits are known: share your heat pump data above and ask for it.',
+        link(DOCS + 'supported-models/', 'Supported Models'), link(REPO + '/issues/new?template=heat_pump_report.yml', 'Ask for my Model')),
       card('Report a problem', T('Something wrong or unclear? First look at *Troubleshooting*. Then open an issue (the *Bug report* form) with what you saw, the HeishaOpt version (') + (p.ws.version || '?') + T('), the state of sensor.wpo_health and, if you can, the diagnostics (Settings → Devices & services → HeishaOpt → ⋮ → Download diagnostics).'),
         link(REPO + '/issues/new/choose', 'Open an issue'), link(REPO + '/issues', 'Known issues'), link(DOCS + 'troubleshooting/', 'Troubleshooting')),
       diagCard(p, card)));
@@ -2453,7 +2453,7 @@ function freqStatus(s) {
       shift: (air) => a + b * (air - off) - off };                                  // reading − air with the sensor on
   }
   const FREQ_LIMITS = { title: 'Frequency limits per outdoor air (Hz)', h: 240, empty: 'No Frequency limits known for this Model.',
-    note: 'The heat pump limits its frequency by its own outdoor reading. With the alternative outdoor sensor on, that reading is lower than the air (reading = T + offset + slope·T, settings *Alternative sensor: offset* and *slope*), so the same step holds up to warmer air. Everything here is drawn against the real air at the unit. Grey steps: the frequency steps without the sensor (reading ≈ the air); orange dashed: the same steps with the sensor on, at the air where its reading crosses each step. From the Reference table (by the reading, sensor off): maximum (blue), minimum (orange) and Minimum stable frequency (dashed); the dot colour says where a value came from (dark: Model file, blue-green: Series file, yellow: interpolated). They come only from the table shipped with HeishaOpt; the points below never change them (share them with a frequency report). Points: the highest frequency measured per hour (last 30 days), grey with the sensor off, orange with it on (judged per hour from the unit\'s reading against the air; no reading: counted as off).',
+    note: 'The heat pump limits its frequency by its own outdoor reading. With the alternative outdoor sensor on, that reading is lower than the air (reading = T + offset + slope·T, settings *Alternative sensor: offset* and *slope*), so the same step holds up to warmer air. Everything here is drawn against the real air at the unit. Grey steps: the frequency steps without the sensor (reading ≈ the air); orange dashed: the same steps with the sensor on, at the air where its reading crosses each step. From the Reference table (by the reading, sensor off): maximum (blue), minimum (orange) and Minimum stable frequency (dashed); the dot colour says where a value came from (dark: Model file, blue-green: Series file, yellow: interpolated). They come only from the table shipped with HeishaOpt; the points below never change them (share them with *Share heat pump data*). Points: the highest frequency measured per hour (last 30 days), grey with the sensor off, orange with it on (judged per hour from the unit\'s reading against the air; no reading: counted as off).',
     data: async (p) => {
       const a = p.attr('model'), lim = a.frequency_limits || [], steps = a.frequency_steps || [], alt = altReading(p);
       const sets = [], series = [];

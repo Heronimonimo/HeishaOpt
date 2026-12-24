@@ -5,13 +5,13 @@
 Every heat pump Model HeishaMon supports (43), one row per outdoor / monobloc unit, in three tiers:
 
 - **Steers** (8): Models with verified frequency limits (Steerable): MDC05H3E5, MDC05J3E5, MDC07J3E5, MDC09J3E5, UDZ05KE5, WDG05LE5, WDG07LE5, WDG09LE5.
-- **Plans, doesn't steer yet** (27): Models with a unit map but no verified limits (Supported, shadow mode): MDC07H3E5, MDC09H3E5, UD12HE5, UD12HE8, UQ09HE8, UQ12HE8, UQ16HE8, UX09HE5, UX09HE8, MXC12H9E8, UX12HE5, UX12HE8, UX16HE8, UD03JE5, UD05JE5, UD07JE5, UD09JE5, MXC09J3E5, MXC09J3E8, MXC12J6E5, MXC12J9E8, MXC16J9E8, UDZ07KE5, UDZ09KE5, UXZ09KE8, UXZ12KE5, UXZ12KE8. Steering needs verified limits: a [frequency report](https://github.com/Heronimonimo/HeishaOpt/issues/new?template=frequency_report.yml) from the panel helps verify them.
+- **Plans, doesn't steer yet** (27): Models with a unit map but no verified limits (Supported, shadow mode): MDC07H3E5, MDC09H3E5, UD12HE5, UD12HE8, UQ09HE8, UQ12HE8, UQ16HE8, UX09HE5, UX09HE8, MXC12H9E8, UX12HE5, UX12HE8, UX16HE8, UD03JE5, UD05JE5, UD07JE5, UD09JE5, MXC09J3E5, MXC09J3E8, MXC12J6E5, MXC12J9E8, MXC16J9E8, UDZ07KE5, UDZ09KE5, UXZ09KE8, UXZ12KE5, UXZ12KE8. Steering needs verified limits: a [Heat pump report](https://github.com/Heronimonimo/HeishaOpt/issues/new?template=heat_pump_report.yml) from the panel helps verify them.
 - **Other Models** (8): no unit map yet, so HeishaOpt installs but makes no plan; [help add yours](model-reports.md).
 
 Each Model with a Model file links to its page: its state, frequency limits, unit map and fit ([Unit maps per Model](models/index.md)).
 
 - **HeishaOpt**: a Supported Model, in HeishaOpt's Model catalogue (a unit map ships for it): HeishaOpt plans for it and shows what it would send (shadow mode).
-- **Steerable**: its minimum and maximum compressor frequency are verified (Verified limits), so HeishaOpt may steer it (mode on). A Supported Model runs in shadow mode until then: a *Frequency report* from the panel helps verify them.
+- **Steerable**: its minimum and maximum compressor frequency are verified (Verified limits), so HeishaOpt may steer it (mode on). A Supported Model runs in shadow mode until then: a *Heat pump report* from the panel helps verify them.
 - **Panasonic**: Panasonic capacity-table points (`tools/modelbuild/hw/data/panasonic`).
 - **KEYMARK**: HP KEYMARK certified data (`tools/modelbuild/hw/data/keymark`).
 - **Freq. limits**: the maximum compressor frequency per outdoor temperature is known (verified, proposed or fitted).
