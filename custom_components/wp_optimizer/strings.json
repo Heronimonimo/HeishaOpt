@@ -300,6 +300,14 @@
     "buffer_delta_unknown": {
       "title": "HeishaOpt: buffer tank delta not known",
       "description": "Your heat pump is set up with a buffer tank. It then adds its *buffer tank delta* to every water target, and HeishaOpt cannot read that delta. If it is not 0, HeishaOpt's water target and suggested heating curve are too high.\n\nTo fix this, open your heat pump in the HeishaMon integration (Settings → Devices & services), and enable the entity **Aquarea Buffer tank delta** (TOP113): Home Assistant has it disabled by default. HeishaOpt then takes the delta into account by itself. If it stays unknown, switch on HeishaMon's topic group for buffer, solar and pool.\n\nNo buffer tank? Then switch off **Aquarea Buffer tank** (TOP99)."
+    },
+    "room_sensor_coarse": {
+      "title": "The room sensor's steps are too coarse",
+      "description": "The room sensor `{sensor}` changes in steps of about {step} °C. HeishaOpt learns from small changes how your house stores and loses heat. With steps above 0.2 °C, every jump looks like a lot of heat, so it can learn your house wrongly or not at all, and the plan can be off.\n\nUse a sensor with steps of 0.1 °C or smaller, and choose it under Settings → Devices & services → HeishaOpt → Reconfigure. HeishaOpt then learns only from the new sensor's history, so give it a few days if the sensor is new. This notice goes away after the next nightly check."
+    },
+    "room_sensor_slow": {
+      "title": "The room sensor updates too slowly",
+      "description": "The room sensor `{sensor}` hardly ever gives a new value within {minutes} minutes, and then jumps over values. HeishaOpt therefore sees too late that the room gets warmer or colder, and learns your house less well.\n\nCheck whether the sensor can report more often, preferably every few minutes or at every change of 0.1 °C. With a battery sensor this is often a setting in its app or integration. Otherwise, choose another sensor under Settings → Devices & services → HeishaOpt → Reconfigure. This notice goes away after the next nightly check."
     }
   },
   "selector": {

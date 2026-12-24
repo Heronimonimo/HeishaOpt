@@ -6,6 +6,14 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Added
+
+- **Warning about an unsuitable room sensor:** HeishaOpt learns your house from small changes in the room temperature. If the sensor changes in steps larger than 0.2 °C, or hardly ever updates within 45 minutes and then skips values, a message under Settings → Repairs says so and what to do. It checks this after a start and every night.
+
+### Changed
+
+- **Longer history in the diagnostics file** (#117): *Download diagnostics for an issue* now also holds the last 60 days per hour of what HeishaOpt learns your house from: room and outdoor temperature, heat, electricity, and the sun and wind. It also says how many hours the House model could use. The sun and wind are rounded, so they don't give away where you live.
+
 ## [2026.12.0b48] - 2026-12-24
 
 The price forecast now covers 13 price zones in 9 countries instead of only the Netherlands. This beta also has several fixes from your reports. If you use the price forecast with prices that already include tax, check your energy tax under Reconfigure before 1 January.

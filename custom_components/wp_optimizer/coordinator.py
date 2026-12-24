@@ -46,7 +46,7 @@ from .heatpump.heater_control import HeaterDecider
 from .history.other_heat_live import OtherHeat
 from .models.alt_offset import AltOffset
 from .history.measured_history import FlowZero, HeatCounters, WaterCal, correct_history_rows
-from .history import heat_meter
+from .history import heat_meter, room_sensor
 from .history.liquid import Liquid
 from .history.write_log import SAVE_S as WRITE_LOG_SAVE_S, WriteLog
 from .heatpump.heat_curve_live import HeatCurveLive
@@ -444,6 +444,7 @@ class WpoCoordinator:
     async def _first(self, _now=None) -> None:
         if await self.local_fit.async_reuse_fit():     # a recent fit on the same inputs: no new one (#80)
             await self.planner.async_replan()
+            await room_sensor.async_check(self)
             return
         if self.planner.plan is None or self.planner.plan_restored:
             self.plan_message = (self._restored_note() + "start-up: fitting the models (1-3 min), then the first "
@@ -451,10 +452,12 @@ class WpoCoordinator:
             self._notify()
         await self.local_fit.async_fit(apply=False)
         await self.planner.async_replan()
+        await room_sensor.async_check(self)
 
     async def _nightly_fit(self, _now=None) -> None:
         """The daily fit (applied when *Apply fit automatically* is on and it is good enough, then a new plan)."""
         await self.local_fit.async_fit(apply=None)
+        await room_sensor.async_check(self)
 
     def water_off(self, now: float | None = None) -> float:
         """K to subtract from an inlet/outlet reading for the models (the sensors' absolute offset, measured_history.WaterCal); 0

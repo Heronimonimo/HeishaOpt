@@ -18,7 +18,10 @@ kept, and HeishaOpt reloads.
   *Back* to pick another, or *Continue anyway* (for example to share your unit's frequency data from the panel, which
   is how a Model gets supported).
 - **Room temperature (comfort reference):** one sensor or an average of the main rooms. Required. For an average, make
-  a *Combine the state of several sensors* helper (Settings → Devices & services → Helpers) with type *mean*.
+  a *Combine the state of several sensors* helper (Settings → Devices & services → Helpers) with type *mean*. Use sensors
+  with steps of 0.1 °C that report every few minutes or at every change. A thermostat in whole or half degrees, or a
+  sensor that updates once an hour, is not good enough to learn your house from: HeishaOpt warns about it under
+  Settings → Repairs.
 - **Electricity tariff:** *dynamic*, *fixed* or *two-rate*.
 - **I have a second heat source** → the step *Second heat source (hybrid)* ([Hybrid](hybrid.md)).
 - **I have a heat meter** → the step *Heat meter* ([below](#heat-meter)). Unticking it later drops its sensors.

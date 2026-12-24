@@ -539,6 +539,15 @@ statistics:
   history_max_gap_s: 600         # s: a longer gap between samples is not integrated (HA was down)
   dhw_on_kw: 0.3                 # kW of hot-water heat in a 5-minute slot: the slot counts as hot water
 
+# ---------------------------------------------------------------- the room sensor's quality (history/room_sensor.py)
+room_sensor:
+  window_days: 3                 # d of its state history looked at, after a start and every night
+  step_max_k: 0.2                # K: larger steps are too coarse to learn the house from (whole or half degrees)
+  min_changes: 4                 # changes in the window needed to say anything
+  slow_min: 45                   # min: too slow when it hardly ever changes sooner than this after the last change ...
+  slow_min_changes: 10           # ... over at least this many changes ...
+  skip_share: 0.25               # ... and this share of them skips values (a steady room moves by the smallest step)
+
 # ---------------------------------------------------------------- the hot-water tank model (models/tank_model.py; ADR-0012)
 # Learned in the Local fit from the 5-minute statistics of the tank temperature (TOP10), the hot-water heat (TOP40) and
 # the outdoor temperature: outside Tank runs the tank falls by a standing loss and by use per hour of the day; a run

@@ -300,6 +300,14 @@
     "buffer_delta_unknown": {
       "title": "HeishaOpt: nieznana delta bufora",
       "description": "Twoja pompa ciepła jest skonfigurowana z buforem. Dodaje wtedy *deltę bufora* do każdej zadanej temperatury wody, a HeishaOpt nie może odczytać tej delty. Jeśli nie wynosi ona 0, zadana temperatura wody i proponowana krzywa grzewcza HeishaOpt są za wysokie.\n\nAby to naprawić, otwórz swoją pompę ciepła w integracji HeishaMon (Ustawienia → Urządzenia oraz usługi) i włącz encję **Aquarea Buffer tank delta** (TOP113): w Home Assistant jest ona domyślnie wyłączona. HeishaOpt sam uwzględni potem deltę. Jeśli wartość nadal jest nieznana, włącz w HeishaMon grupę tematów dla bufora, solarów i basenu.\n\nNie masz bufora? Wyłącz wtedy **Aquarea Buffer tank** (TOP99)."
+    },
+    "room_sensor_coarse": {
+      "title": "Czujnik temperatury w pomieszczeniu ma zbyt duże kroki",
+      "description": "Czujnik `{sensor}` zmienia się co około {step} °C. HeishaOpt uczy się na podstawie małych zmian, jak Twój dom magazynuje i traci ciepło. Przy krokach większych niż 0,2 °C każdy skok wygląda jak duża ilość ciepła, więc może nauczyć się domu błędnie lub wcale, a plan może być nietrafiony.\n\nUżyj czujnika o krokach 0,1 °C lub mniejszych i wybierz go w Ustawienia → Urządzenia i usługi → HeishaOpt → Rekonfiguruj. HeishaOpt uczy się wtedy tylko z historii nowego czujnika, więc daj mu kilka dni, jeśli czujnik jest nowy. To powiadomienie zniknie po następnej nocnej kontroli."
+    },
+    "room_sensor_slow": {
+      "title": "Czujnik temperatury w pomieszczeniu aktualizuje się zbyt wolno",
+      "description": "Czujnik `{sensor}` prawie nigdy nie podaje nowej wartości w ciągu {minutes} minut, a potem przeskakuje wartości. HeishaOpt zbyt późno widzi więc, że w pomieszczeniu robi się cieplej lub chłodniej, i gorzej uczy się Twojego domu.\n\nSprawdź, czy czujnik może raportować częściej, najlepiej co kilka minut lub przy każdej zmianie o 0,1 °C. W czujniku na baterie to często ustawienie w aplikacji lub integracji. W przeciwnym razie wybierz inny czujnik w Ustawienia → Urządzenia i usługi → HeishaOpt → Rekonfiguruj. To powiadomienie zniknie po następnej nocnej kontroli."
     }
   },
   "selector": {

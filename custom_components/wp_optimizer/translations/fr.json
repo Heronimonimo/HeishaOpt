@@ -300,6 +300,14 @@
     "buffer_delta_unknown": {
       "title": "HeishaOpt : delta du ballon tampon inconnu",
       "description": "Votre pompe à chaleur est configurée avec un ballon tampon. Elle ajoute alors le *delta du ballon tampon* à chaque consigne d'eau, et HeishaOpt ne peut pas lire ce delta. S'il n'est pas de 0, la consigne d'eau et la courbe de chauffe proposées par HeishaOpt sont trop élevées.\n\nPour corriger cela, ouvrez votre pompe à chaleur dans l'intégration HeishaMon (Paramètres → Appareils et services) et activez l'entité **Aquarea Buffer tank delta** (TOP113) : elle est désactivée par défaut dans Home Assistant. HeishaOpt tient ensuite compte du delta de lui-même. Si la valeur reste inconnue, activez dans HeishaMon le groupe de topics pour tampon, solaire et piscine.\n\nPas de ballon tampon ? Désactivez alors **Aquarea Buffer tank** (TOP99)."
+    },
+    "room_sensor_coarse": {
+      "title": "Les pas du capteur de température intérieure sont trop grands",
+      "description": "Le capteur `{sensor}` change par pas d'environ {step} °C. HeishaOpt apprend à partir de petites variations comment votre maison stocke et perd la chaleur. Avec des pas de plus de 0,2 °C, chaque saut ressemble à beaucoup de chaleur : il peut mal apprendre votre maison, ou pas du tout, et le plan peut être faux.\n\nUtilisez un capteur avec des pas de 0,1 °C ou moins et choisissez-le sous Paramètres → Appareils et services → HeishaOpt → Reconfigurer. HeishaOpt n'apprend alors que de l'historique du nouveau capteur ; laissez-lui quelques jours si le capteur est neuf. Cet avis disparaît après le prochain contrôle nocturne."
+    },
+    "room_sensor_slow": {
+      "title": "Le capteur de température intérieure se met à jour trop lentement",
+      "description": "Le capteur `{sensor}` ne donne presque jamais de nouvelle valeur en moins de {minutes} minutes, et saute alors des valeurs. HeishaOpt voit donc trop tard que la pièce se réchauffe ou se refroidit, et apprend moins bien votre maison.\n\nVérifiez si le capteur peut envoyer ses mesures plus souvent, de préférence toutes les quelques minutes ou à chaque variation de 0,1 °C. Pour un capteur à piles, c'est souvent un réglage dans son application ou son intégration. Sinon, choisissez un autre capteur sous Paramètres → Appareils et services → HeishaOpt → Reconfigurer. Cet avis disparaît après le prochain contrôle nocturne."
     }
   },
   "selector": {
