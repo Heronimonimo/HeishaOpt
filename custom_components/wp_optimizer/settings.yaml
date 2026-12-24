@@ -132,7 +132,9 @@ fit:
 
 # ---------------------------------------------------------------- heat pump model (models/house_model.py)
 heat_pump:
-  model_cop_range: [1.0, 8.0]    # the fitted COP model is clamped to this
+  model_cop_range: [1.0, 12.0]   # a COP from the unit map is clamped to this, for every Model; the top: above what the
+                                 # maps give at minimum load, 15 °C outdoor and 24 °C water (underfloor heating; 10.4 at
+                                 # most). At 8 the plan saw no difference between minimum and higher power in mild weather
   qmin_floor_kw: 0.2             # kW: the minimum heat output is never taken below this
   # temperature shape of the table COP (model.base_cop): above the anchor the table is read at the anchor and
   # scaled by exp(slope·(t_eff − anchor)); the table's 7 and 25 °C rows are rating / summer full-load points

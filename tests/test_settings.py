@@ -1283,6 +1283,8 @@ ns = {**names, "sig": sig}
 for _k in [k for k in LIFTED if k.startswith(("fit.COP_", "fit.CT_", "fit.HZ_", "powermodel.", "fit.AIR_MIN_ON"))
            or k in ("fit.QMIN_TOL_KW", "live.PRESSURE_PER_HZ_KPA")]:
     del LIFTED[_k]
+# after 2026.12.0b50: the COP is cut off at 12, not 8: in mild weather more power looked free to the plan
+LIFTED["house_model.COP_RANGE"] = (1.0, 12.0)
 # step 7 write reduction: wider frequency bands, the hold kept over a wider range of the outlet
 LIFTED["water_target.UP_BAND_MAX"] = 2.5
 LIFTED["frequency_control.HZ_BAND"] = 2.5
