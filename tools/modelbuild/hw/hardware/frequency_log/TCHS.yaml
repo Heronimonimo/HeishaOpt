@@ -25,6 +25,9 @@ rounds:
   - id: "FR7"
     date: "2026-12-23"
     note: "user frequency report (#107, bemonitor): the first of a T-CAP H Super Quiet 9 kW 3-phase, WH-SQC09H3E8 + WH-UQ09HE8 (Model from TOP92), on 2026.12.0b39, 5285 running hours from the HeishaOpt panel's Share frequency data. No hot-water hours could be told apart (asked on #107), so a highest value may be a tank run. Lowest hourly means 19.4-19.6 Hz from +2 to +12 °C, far below the Proposal's 35 Hz at +2 °C, 24-24.9 at 0/+1, 32.7 at -1, 35.4 at -2; highest 48.6 at -2, 47.6 at -1 (as the UX09HE8 of round FR3), 46-47.4 from 0 to +2, 45.8 at +4, 35.5 at +6 and falling. Bins under 5 hours left out. Readings only: the limits are not changed"
+  - id: "FR8"
+    date: "2026-12-24"
+    note: "user history file (#93, eriktheuns-debug): the FR4 unit (WH-UX09HE5 + WH-SXC09H3E5, 100 l parallel buffer) again, the raw Home Assistant history that follows on FR6, 22 Dec 13:00 to 24 Dec 09:12 2026, heating only (operating mode Heat only, valve on Room), 6-11 °C outdoor. Read per minute with each run's first and last 6 minutes left out: 45 runs of 12-71 min (median 27), 734 stable minutes; the lowest is 22 Hz in every outdoor bin, as in FR4 and FR6, the highest 23-25 Hz (low demand, not a maximum). Every start but one passed 28-35 Hz in its first minutes and was at 22-25 Hz after 5 minutes. No hours at 10 °C (the reading went from 9 to 11). Readings only: the limits are not changed"
 proposals:
   - model: "UQ09HE8"
     date: "2026-12-16"
@@ -1743,3 +1746,123 @@ readings:
     status: "verified"
     round: "FR7"
     summary: "HeishaOpt frequency report (owner's HeishaMon, 2024-09-12..2026-12-22): highest hourly mean 26.5 Hz over 5 whole running heating hours at 14 °C (1 h near it); the maximum is at least this"
+  - model: "UX09HE5"
+    size_kw: 9
+    kind: "min"
+    hz: 22
+    outdoor_c: 6
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/93"
+    who: "eriktheuns-debug"
+    date: "2026-12-24"
+    status: "verified"
+    round: "FR8"
+    summary: "Owner's HeishaMon history per minute (22-24 Dec 2026, heating only, first and last 6 min of each run left out, outdoor = the unit's Outdoor Ambient): lowest 22 Hz over 173 stable minutes at 6 °C (median 24)"
+  - model: "UX09HE5"
+    size_kw: 9
+    kind: "run"
+    hz: 25
+    outdoor_c: 6
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/93"
+    who: "eriktheuns-debug"
+    date: "2026-12-24"
+    status: "verified"
+    round: "FR8"
+    summary: "Owner's HeishaMon history per minute (22-24 Dec 2026, heating only, first and last 6 min of each run left out, outdoor = the unit's Outdoor Ambient): highest 25 Hz over 173 stable minutes at 6 °C (median 24); low demand, so not the maximum"
+  - model: "UX09HE5"
+    size_kw: 9
+    kind: "min"
+    hz: 22
+    outdoor_c: 7
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/93"
+    who: "eriktheuns-debug"
+    date: "2026-12-24"
+    status: "verified"
+    round: "FR8"
+    summary: "Owner's HeishaMon history per minute (22-24 Dec 2026, heating only, first and last 6 min of each run left out, outdoor = the unit's Outdoor Ambient): lowest 22 Hz over 83 stable minutes at 7 °C (median 24)"
+  - model: "UX09HE5"
+    size_kw: 9
+    kind: "run"
+    hz: 25
+    outdoor_c: 7
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/93"
+    who: "eriktheuns-debug"
+    date: "2026-12-24"
+    status: "verified"
+    round: "FR8"
+    summary: "Owner's HeishaMon history per minute (22-24 Dec 2026, heating only, first and last 6 min of each run left out, outdoor = the unit's Outdoor Ambient): highest 25 Hz over 83 stable minutes at 7 °C (median 24); low demand, so not the maximum"
+  - model: "UX09HE5"
+    size_kw: 9
+    kind: "min"
+    hz: 22
+    outdoor_c: 8
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/93"
+    who: "eriktheuns-debug"
+    date: "2026-12-24"
+    status: "verified"
+    round: "FR8"
+    summary: "Owner's HeishaMon history per minute (22-24 Dec 2026, heating only, first and last 6 min of each run left out, outdoor = the unit's Outdoor Ambient): lowest 22 Hz over 262 stable minutes at 8 °C (median 24)"
+  - model: "UX09HE5"
+    size_kw: 9
+    kind: "run"
+    hz: 25
+    outdoor_c: 8
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/93"
+    who: "eriktheuns-debug"
+    date: "2026-12-24"
+    status: "verified"
+    round: "FR8"
+    summary: "Owner's HeishaMon history per minute (22-24 Dec 2026, heating only, first and last 6 min of each run left out, outdoor = the unit's Outdoor Ambient): highest 25 Hz over 262 stable minutes at 8 °C (median 24); low demand, so not the maximum"
+  - model: "UX09HE5"
+    size_kw: 9
+    kind: "min"
+    hz: 22
+    outdoor_c: 9
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/93"
+    who: "eriktheuns-debug"
+    date: "2026-12-24"
+    status: "verified"
+    round: "FR8"
+    summary: "Owner's HeishaMon history per minute (22-24 Dec 2026, heating only, first and last 6 min of each run left out, outdoor = the unit's Outdoor Ambient): lowest 22 Hz over 108 stable minutes at 9 °C (median 24)"
+  - model: "UX09HE5"
+    size_kw: 9
+    kind: "run"
+    hz: 25
+    outdoor_c: 9
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/93"
+    who: "eriktheuns-debug"
+    date: "2026-12-24"
+    status: "verified"
+    round: "FR8"
+    summary: "Owner's HeishaMon history per minute (22-24 Dec 2026, heating only, first and last 6 min of each run left out, outdoor = the unit's Outdoor Ambient): highest 25 Hz over 108 stable minutes at 9 °C (median 24); low demand, so not the maximum"
+  - model: "UX09HE5"
+    size_kw: 9
+    kind: "min"
+    hz: 22
+    outdoor_c: 11
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/93"
+    who: "eriktheuns-debug"
+    date: "2026-12-24"
+    status: "verified"
+    round: "FR8"
+    summary: "Owner's HeishaMon history per minute (22-24 Dec 2026, heating only, first and last 6 min of each run left out, outdoor = the unit's Outdoor Ambient): lowest 22 Hz over 108 stable minutes at 11 °C (median 23)"
+  - model: "UX09HE5"
+    size_kw: 9
+    kind: "run"
+    hz: 23
+    outdoor_c: 11
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/93"
+    who: "eriktheuns-debug"
+    date: "2026-12-24"
+    status: "verified"
+    round: "FR8"
+    summary: "Owner's HeishaMon history per minute (22-24 Dec 2026, heating only, first and last 6 min of each run left out, outdoor = the unit's Outdoor Ambient): highest 23 Hz over 108 stable minutes at 11 °C (median 23); low demand, so not the maximum"
