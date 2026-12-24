@@ -20,7 +20,7 @@ import logging
 import os
 
 from ..const import DOMAIN, NAME
-from .model_report import model_report
+from .model_report import heat_pump_report
 from . import currency as CUR
 
 _LOGGER = logging.getLogger(__name__)
@@ -247,21 +247,18 @@ def panel_data(hass, entry) -> dict:
         saving = t.panel() if t is not None else None
     except Exception:  # noqa: BLE001 - the panel works without it
         saving = None
-    report = None
+    report = support = None
     if coord is not None:
-        try:                                  # the prefilled Model report (opened only when the user clicks)
-            r = model_report(coord)
-            report = {"url": r["url"], "report": r["report"]}
+        try:                                  # the prefilled Heat pump report (opened only when the user clicks) and the
+            r = heat_pump_report(coord)       # steering gate: steering needs a Steerable Model (heatpump/frequency_report.py)
+            support = r.pop("support")
+            report = r
         except Exception:  # noqa: BLE001 - the panel works without it
-            report = None
-    support = None
-    if coord is not None:
-        try:                                  # steering needs a Steerable Model (heatpump/frequency_report.py)
-            support = coord.frequency_report.support_panel()
-            # every state: a Steerable Model's report checks its verified limits (Contribute → Share frequency data)
+            report = support = None
+        try:                                  # every state: a Steerable Model's report checks its verified limits
             hass.async_create_task(coord.frequency_report.async_frequency_report())   # refreshed at most daily
         except Exception:  # noqa: BLE001 - the panel works without it
-            support = None
+            pass
     guard = None
     if coord is not None:
         try:                                  # the defrost guard's status and the rules to paste (heatpump/defrost_guard.py)
@@ -286,7 +283,7 @@ def panel_data(hass, entry) -> dict:
         except Exception:  # noqa: BLE001
             hot_water = None
     return {"version": _version(), "entry_id": entry.entry_id, "sources": sources, "entities": ents,
-            "model_report": report,
+            "report": report,
             # the steering gate and the request for frequency data (the box at the top; heatpump/frequency_report.py)
             "support": support,
             "attributes": attrs, "settings": settings, "learned": learned,

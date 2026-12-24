@@ -1,6 +1,7 @@
 """Steering needs the Model's verified frequency limits (heatpump/frequency_report.py, ADR-0009, ADR-0011): the gate per
 Model, the hourly aggregation of the recorder's statistics and the prefilled issue link."""
 import importlib, os, sys, types
+import re
 from urllib.parse import parse_qs, urlparse
 PKG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules.setdefault("wpo", pkg)
@@ -48,8 +49,8 @@ assert "ts" not in y and "entity" not in y
 url = FR.issue_url(rep)
 q = parse_qs(urlparse(url).query)
 assert url.startswith("https://github.com/Heronimonimo/HeishaOpt/issues/new?")
-assert q["template"] == ["frequency_report.yml"] and q["labels"] == ["frequency-report"]
-assert q["title"] == ["Frequency report: UDZ05KE5"] and q["report"][0].startswith("```yaml\n") and len(url) < 8000
+assert q["template"] == ["heat_pump_report.yml"] and "labels" not in q      # the form sets its labels
+assert q["title"] == ["Heat pump report: UDZ05KE5"] and q["report"][0].startswith("```yaml\n") and len(url) < 8000
 # a long history stays a short link (one line per 1 C)
 big = FR.hourly_limits([{"ts": i * H, "f": 30.0 + (i % 40), "fmin": 20.0, "hp_out": -20 + (i % 41)} for i in range(40000)], 15.0)
 assert len(FR.issue_url(FR.report("M", "v", big, None))) < 8000
@@ -63,23 +64,23 @@ y = FR.to_yaml(rep)
 assert "unknown" not in y and 'model: null' in y and 'top92: "WH-SXC09H3E5 9 1ph T-CAP"' in y, y
 assert 'unit_codes: ["WH-SXC09H3E5"]' in y and "hp_model_setting" not in y, y
 q = parse_qs(urlparse(FR.issue_url(rep)).query)
-assert q["title"] == ["Frequency report: WH-SXC09H3E5"] and 'unit_codes: ["WH-SXC09H3E5"]' in q["report"][0], q
+assert q["title"] == ["Heat pump report: WH-SXC09H3E5"] and 'unit_codes: ["WH-SXC09H3E5"]' in q["report"][0], q
 # the 10-byte signature alone: the bytes go in as they are (the maintainer looks them up in heishamon_models.yaml)
 rep = FR.report(None, "2026.12.1", res, None, "E2 CF 0D 77 09 12 D0 0B 05 11")
 y = FR.to_yaml(rep)
 assert 'top92: "E2 CF 0D 77 09 12 D0 0B 05 11"' in y and "unit_codes: []" in y and "model: null" in y, y
-assert parse_qs(urlparse(FR.issue_url(rep)).query)["title"] == ["Frequency report: E2 CF 0D 77 09 12 D0 0B 05 11"]
+assert parse_qs(urlparse(FR.issue_url(rep)).query)["title"] == ["Heat pump report: E2 CF 0D 77 09 12 D0 0B 05 11"]
 # a hand-chosen Model that is not in the manifest (any more) goes along; auto / none do not
 assert 'hp_model_setting: "MDC05H3E5"' in FR.to_yaml(FR.report(None, "v", res, None, None, "MDC05H3E5"))
 assert parse_qs(urlparse(FR.issue_url(FR.report(None, "v", res, None, None, "none"))).query)["title"] == \
-    ["Frequency report: unknown Model"]
-# the form's field: the link fills the form's `report` textarea (.github/ISSUE_TEMPLATE/frequency_report.yml)
-FORM = open(os.path.join(PKG, "..", "..", ".github", "ISSUE_TEMPLATE", "frequency_report.yml"), encoding="utf-8").read()
-assert "id: report" in FORM and "frequency-report" in FORM and "top92" in FORM and "unit_codes" in FORM
+    ["Heat pump report: unknown Model"]
+# the form's field: the link fills the form's `report` textarea (.github/ISSUE_TEMPLATE/heat_pump_report.yml)
+FORM = open(os.path.join(PKG, "..", "..", ".github", "ISSUE_TEMPLATE", "heat_pump_report.yml"), encoding="utf-8").read()
+assert "id: report" in FORM and 'labels: ["model-report", "frequency-report"]' in FORM and "top92" in FORM and "unit_codes" in FORM
 # no default text in that field: GitHub may show it instead of the link's report (18 Dec 2026: the form opened
 # without the data)
 FIELD = FORM[FORM.index("id: report"):]
-assert "value:" not in FIELD[:FIELD.index("  - type:")], "frequency_report.yml: the report field has a default value"
+assert "value:" not in FIELD[:FIELD.index("  - type:")], "heat_pump_report.yml: the report field has a default value"
 # the worst case stays a link GitHub opens: -30..20 C, big counts, the longest model string; a defence drops the bins
 # with the fewest hours when a link would still be too long
 wide = [{"outdoor_c": t, "hours": 99999, "min_hz": 18.5, "max_hz": 120.5, "near_min_hours": 99999, "near_max_hours": 99999}
@@ -103,22 +104,30 @@ part = FR.FrequencyReport(coord)
 part._freq_report = dict(res, period_dates=("2021-01-01", "2026-12-10"))
 sp = part.support_panel()
 assert sp["state"] == FR.UNSUPPORTED and sp["url"] and sp["units"] == ["WH-SXC09H3E5"] and sp["top92"].startswith("WH-SX")
-assert 'top92: "WH-SXC09H3E5 9 1ph T-CAP"' in sp["yaml"] and "unknown" not in sp["yaml"].split("heishaopt_version")[0]
-assert "sensor.hp_model" not in sp["url"] and "sensor.hp_model" not in sp["yaml"]
+assert 'top92: "WH-SXC09H3E5 9 1ph T-CAP"' in sp["text"] and "unknown" not in sp["text"].split("heishaopt_version")[0]
+assert "sensor.hp_model" not in sp["url"] and "sensor.hp_model" not in sp["text"]
 part._freq_report = {"hours": FR.MIN_HOURS - 1, "bins": [], "period": None}
 assert part.support_panel()["url"] is None                    # below min_hours: no link yet (the panel says why)
 # no Model: the box and the report say why (#16 came with model, top92 and unit_codes all empty), never the sensor's name
-assert sp["model_status"] == "not_recognised" and 'model_status: "not_recognised"' in sp["yaml"]
+assert sp["model_status"] == "not_recognised" and 'model_status: "not_recognised"' in sp["text"]
 part._freq_report = dict(res, period_dates=("2021-01-01", "2026-12-10"))
 coord.sources = {}
 sp2 = part.support_panel()
-assert sp2["model_status"] == "no_sensor" and 'model_status: "no_sensor"' in sp2["yaml"] and sp2["top92"] is None, sp2["yaml"]
+assert sp2["model_status"] == "no_sensor" and 'model_status: "no_sensor"' in sp2["text"] and sp2["top92"] is None, sp2["text"]
 coord.sources = {"model": "sensor.hp_model"}; part.hass = coord.hass = _Hass({"sensor.hp_model": _St("unavailable")})
 assert part.support_panel()["model_status"] == "no_state"
 coord.settings.update(hp_model="MDC05H3E5"); coord.local_fit.model_code = "MDC05H3E5"
 sp3 = part.support_panel()
-assert sp3["model_status"] == "by_hand" and "model_status" not in sp3["yaml"]      # a Model: no reason needed
+assert sp3["model_status"] == "by_hand" and "model_status" not in sp3["text"]      # a Model: no reason needed
 coord.settings.update(hp_model="auto"); coord.local_fit.model_code = None
+# one report with two parts: the Model's accuracy numbers go into the same issue, each part in its own block
+acc = 'heishaopt_model_report: 1\nmodel: "UDZ05KE5"\nelectricity_bias_pct: -7.81\n'
+two = part.support_panel(acc)
+blocks = re.findall(r"```yaml\n(.*?)```", two["text"], re.S)
+assert len(blocks) == 2 and blocks[0] == acc and blocks[1].startswith("heishaopt_frequency_report: 1"), two["text"]
+assert parse_qs(urlparse(two["url"]).query)["report"] == [two["text"]] and FR.report_text(None, acc) == "```yaml\n" + acc + "```"
+url = FR.issue_url(FR.report(None, "v", {"hours": 1, "bins": huge}, None), acc)      # too long: only frequency lines are dropped
+assert len(url) <= FR.MAX_URL and acc in parse_qs(urlparse(url).query)["report"][0]
 print("frequency report ok")
 
 # hot water (#20): any signal with a value leaves the hour out; an hour none of them covers stays in and is counted

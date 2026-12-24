@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Changed
+
+- **One report about your heat pump instead of two:** *Report model accuracy* and *Share frequency data* on the *Contribute* tab are now one button, *Share heat pump data*. It opens one GitHub issue with how far HeishaOpt's map is off for your unit and your compressor's frequency limits. The panel shows which of the two are ready, and why one is missing. The button entity *Report model accuracy* is now called *Share heat pump data* and does the same.
+
 ## [2026.12.0b50] - 2026-12-24
 
 HeishaOpt learns your house in a new way, and it now recognises a heavy underfloor heating. The first start after this update does one full fit. After that the learned values, the plans and the heating curve that HeishaOpt sets can change, so keep an eye on your room temperature for the first days. Please report it when it gets too warm or too cold, preferably with a new diagnostics file in #118.

@@ -7,7 +7,7 @@ Where each part of the integration (`custom_components/wp_optimizer/`) lives: on
 What Home Assistant loads by fixed name (setup, config flow, repairs, the entity platforms), the coordinator that owns every part, the settings (settings.yaml via config.py) and the constants.
 
 - `__init__.py`: HeishaOpt (heat pump optimiser): fits the House and Water loop models on recorder statistics and plans the heating against prices and the weather forecast.
-- `button.py`: Buttons: fit now, apply fit, replan now, calibrate the pump, the pump's max duty mode, report model accuracy, resume steering.
+- `button.py`: Buttons: fit now, apply fit, replan now, calibrate the pump, the pump's max duty mode, share heat pump data, resume steering.
 - `config.py`: The tunable values and the setting definitions, from settings.yaml (next to this file).
 - `config_flow.py`: Setup, Reconfigure and Configure (step 8, docs/settings-placement.md).
 - `const.py`: Constants and the single list of all settings (one entity each).
@@ -116,7 +116,7 @@ Other Home Assistant glue: the panel, discovery, the settings migration, the ent
 - `ha/discovery.py`: Find the source entities automatically.
 - `ha/energy_flow.py`: The panel's energy-flow schematic (frontend: the Energy flows card on Now & plan): per hour of the last 24 h and the plan's next hours, and now, the heat pump's split (heat = electricity + air) and the house's energy balance from the fitted House model (models/energy_balance.py), sent with panel_data as `energy_flow`.
 - `ha/entity.py`: Common base entity.
-- `ha/model_report.py`: Report model accuracy (step 8, docs/model-reports.md "Model reports"): a prefilled GitHub issue from the *Model report* form (.github/ISSUE_TEMPLATE/model_report.yml, label model-report) with only the local accuracy numbers, the Model and the HeishaOpt version: no location, no entity names, no raw data.
+- `ha/model_report.py`: The Heat pump report (docs/model-reports.md): one prefilled GitHub issue (.github/ISSUE_TEMPLATE/heat_pump_report.yml) with two parts, each there once the install has it: how far the unit map is off here (this module: the Model, the version and the accuracy numbers of the last day) and the compressor's frequency limits from the history (heatpump/frequency_report.py).
 - `ha/panaproxy.py`: PanaProxy (IoTLabs; an ESPHome device on the heat pump's CN-CNT connector) as the way to the heat pump instead of HeishaMon (#95).
 - `ha/panel.py`: The HeishaOpt sidebar panel: a web component served by the integration itself (frontend/), so it works on every Home Assistant install type without pasting a dashboard or installing HACS cards.
 - `ha/panel_settings.py`: The panel's Settings tab is where every setting is edited, except what the setup sets (Reconfigure: the HeishaMon device, the Model, the room, the tariff with its prices or price sensor, the sources, HeishaMon's address, the hybrid, the other heat sources; the panel shows those read-only).

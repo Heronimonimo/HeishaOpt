@@ -349,7 +349,7 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   check(hass.calls.some((c) => c[2] && c[2].action === 'rules_install' && c[2].overwrite === false) && /Installed/.test(adv.textContent), 'rules: installed after the confirmation');
   check(!/Configure → HeishaMon|Configure \(options\)/.test(root.textContent), 'no pointers to Configure for settings');
   p.showTab('contribute'); await sleep(200);
-  check(/Report model accuracy/.test(root.textContent) && /Share frequency data/.test(root.textContent) && /Hardware data form/.test(root.textContent) && !/Export hardware data/.test(root.textContent) && /Open an issue/.test(root.textContent), 'contribute tab');
+  check(/How far the map is off for your unit/.test(root.textContent) && /Share heat pump data/.test(root.textContent) && /Hardware data form/.test(root.textContent) && !/Export hardware data/.test(root.textContent) && /Open an issue/.test(root.textContent), 'contribute tab');
   // the time under the cursor next to the window's time
   p.hoverTime(Date.parse('2026-12-12T10:15:00Z') / 1000);
   check(/\d\d:\d\d/.test(root.querySelector('.zoom .hover').textContent), 'hovered time shown next to the window');
@@ -511,32 +511,38 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   const ban = root.querySelector('.banner.error');
   check(ban && /Heat pump error H62/.test(ban.textContent) && /Water flow switch/.test(ban.textContent) && /first seen/.test(ban.textContent), 'heat pump error: the banner at the top');
   // an unsupported Model (heatpump/frequency_report.py support_panel): the box at the top names the unit by HeishaMon's
-  // model string and asks for its frequency data; Share frequency data once the history gives the link
-  const shareBtn = () => { const b = root.querySelector('.banner.support'); return b && [...b.querySelectorAll('a.chipbtn')].find((a) => a.textContent === 'Share frequency data'); };
+  // model string and asks for its frequency data; Share heat pump data once the history gives the link
+  const shareBtn = () => { const b = root.querySelector('.banner.support'); return b && [...b.querySelectorAll('a.chipbtn')].find((a) => a.textContent === 'Share heat pump data'); };
   p.ws.support = { state: 'unsupported', reason: 'no unit map', model: null, top92: 'WH-SXC09H3E5 9 1ph T-CAP', units: ['WH-SXC09H3E5'], hours: 12, min_hours: 50, ready: true, missing: null, error: null, url: null, bins: 3 };
   p.renderBanners(); await sleep(50);
   let supb = root.querySelector('.banner.support');
   check(supb && /does not support WH-SXC09H3E5 yet/.test(supb.textContent) && /12 of 50 whole running hours/.test(supb.textContent) && !shareBtn(), 'unsupported Model: the box names the unit, no Share button below min_hours');
-  p.ws.support = Object.assign({}, p.ws.support, { hours: 400, bins: 30, url: 'https://github.com/Heronimonimo/HeishaOpt/issues/new?template=frequency_report.yml&labels=frequency-report&title=Frequency+report%3A+WH-SXC09H3E5&report=%60%60%60yaml' });
+  p.ws.support = Object.assign({}, p.ws.support, { hours: 400, bins: 30, url: 'https://github.com/Heronimonimo/HeishaOpt/issues/new?template=heat_pump_report.yml&title=Heat+pump+report%3A+WH-SXC09H3E5&report=%60%60%60yaml' });
   p.renderBanners(); await sleep(50);
-  check(shareBtn() && /issues\/new\?template=frequency_report\.yml/.test(shareBtn().href) && !/Not enough history/.test(root.querySelector('.banner.support').textContent), 'unsupported Model: Share frequency data opens the prefilled issue');
+  check(shareBtn() && /issues\/new\?template=heat_pump_report\.yml/.test(shareBtn().href) && !/Not enough history/.test(root.querySelector('.banner.support').textContent), 'unsupported Model: Share heat pump data opens the prefilled issue');
   check(!root.querySelector('.banner.support .freqcopy'), 'unsupported Model: no Copy report without the report text');
-  p.ws.support = Object.assign({}, p.ws.support, { yaml: 'heishaopt_frequency_report: 1\nmodel: null\n' });
+  p.ws.support = Object.assign({}, p.ws.support, { text: '```yaml\nheishaopt_frequency_report: 1\nmodel: null\n```' });
   p.renderBanners(); await sleep(50);
   check(root.querySelector('.banner.support .freqcopy') && /GitHub app/.test(root.querySelector('.banner.support').textContent), 'unsupported Model: Copy report and the GitHub-app note with the report');
   p.ws.support = { state: 'steerable', model: 'MDC05J3E5', hours: 12, min_hours: 50, ready: true, missing: null, error: null, url: null, bins: 3 };
+  p.ws.report = { url: null, text: null, model: false, frequency: false };
   p.renderBanners(); for (const b of p.blocks) b.update(); await sleep(50);
   check(!root.querySelector('.banner.support') && /12 of 50 whole running hours/.test(root.textContent), 'Steerable Model: no notice; Contribute says why there is no report yet');
   // Contribute's button opens nothing until the report is there (it opened the empty form, 18 Dec 2026) ...
-  const cfreq = () => [...p.$pages.contribute.querySelectorAll('a.chipbtn')].find((a) => a.textContent === 'Share frequency data');
-  check(cfreq() && !cfreq().hasAttribute('href') && cfreq().hasAttribute('disabled'), 'Contribute: Share frequency data disabled without a report');
-  p.ws.support = Object.assign({}, p.ws.support, { hours: 400, url: 'https://github.com/Heronimonimo/HeishaOpt/issues/new?template=frequency_report.yml&report=x' });
+  const cfreq = () => [...p.$pages.contribute.querySelectorAll('a.chipbtn')].find((a) => a.textContent === 'Share heat pump data');
+  check(cfreq() && !cfreq().hasAttribute('href') && cfreq().hasAttribute('disabled'), 'Contribute: Share heat pump data disabled without a report');
+  // the accuracy part alone already opens a report; the panel says why the frequency part is not in it yet
+  p.ws.report = { url: 'https://github.com/Heronimonimo/HeishaOpt/issues/new?template=heat_pump_report.yml&report=m', text: null, model: true, frequency: false };
+  for (const b of p.blocks) b.update(); await sleep(50);
+  check(cfreq().getAttribute('href') === p.ws.report.url && /✓ How far the map is off/.test(p.$pages.contribute.textContent) && /– Lowest and highest compressor frequency: Not enough history yet: 12 of 50/.test(p.$pages.contribute.textContent), 'Contribute: one part is enough, the other says why it is missing');
+  p.ws.support = Object.assign({}, p.ws.support, { hours: 400, url: 'x' });
+  p.ws.report = { url: 'https://github.com/Heronimonimo/HeishaOpt/issues/new?template=heat_pump_report.yml&report=x', text: null, model: true, frequency: true };
   for (const b of p.blocks) b.update(); await sleep(50);
   const ccopy = () => p.$pages.contribute.querySelector('.freqcopy');
   check(ccopy() && ccopy().classList.contains('hide'), 'Contribute: Copy report hidden without a report');
-  p.ws.support = Object.assign({}, p.ws.support, { yaml: 'heishaopt_frequency_report: 1\n' });
+  p.ws.report = Object.assign({}, p.ws.report, { text: '```yaml\nheishaopt_frequency_report: 1\n```' });
   for (const b of p.blocks) b.update(); await sleep(50);
-  check(cfreq().getAttribute('href') === p.ws.support.url && !cfreq().hasAttribute('disabled'), 'Contribute: ... and opens the prefilled link once it is');
+  check(cfreq().getAttribute('href') === p.ws.report.url && !cfreq().hasAttribute('disabled'), 'Contribute: ... and opens the prefilled link once it is');
   check(!ccopy().classList.contains('hide') && /GitHub app/.test(p.$pages.contribute.textContent), 'Contribute: Copy report and the GitHub-app note with the report');
   let copied = null; const clip = globalThis.navigator && navigator.clipboard;
   if (clip) { const w = clip.writeText; clip.writeText = (t) => { copied = t; return Promise.resolve(); }; ccopy().click(); await sleep(20); clip.writeText = w;
@@ -552,7 +558,7 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
     check(!box.classList.contains('hide') && box.value === '```yaml\nheishaopt_frequency_report: 1\n```', 'Contribute: copying refused, the report shows in a box to copy by hand');
     // the notice at the top has no box: refused there, a message says so (it stayed silent, 18 Dec 2026)
     p.ws.support = { state: 'unsupported', reason: 'no unit map', model: null, top92: 'WH-SXC09H3E5', units: ['WH-SXC09H3E5'], hours: 400, min_hours: 50, ready: true, missing: null, error: null, bins: 3,
-      url: 'https://github.com/Heronimonimo/HeishaOpt/issues/new?template=frequency_report.yml&report=x', yaml: 'heishaopt_frequency_report: 1\n' };
+      url: 'https://github.com/Heronimonimo/HeishaOpt/issues/new?template=heat_pump_report.yml&report=x', text: '```yaml\nheishaopt_frequency_report: 1\n```' };
     p.renderBanners(); await sleep(50);
     const bcopy = root.querySelector('.banner.support .freqcopy'); const tw = p.toast; let said = null;
     p.toast = (m) => { said = m; }; doc.execCommand = () => false;
@@ -616,8 +622,8 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   check(![...p.$pages.learned.querySelectorAll('.srow')].some((r) => /Learn now|Plan again now|Calibrate the pump/.test(r.textContent)), 'What it learned: no action buttons');
   check(/Learn now and the other actions: Settings → Learned values/.test(p.$pages.learned.textContent), 'What it learned: a pointer to the actions');
   p.showTab('learned'); await sleep(300);
-  const repl = [...root.querySelectorAll('a.chipbtn')].find((a) => a.textContent === 'Report model accuracy');
-  check(repl && /issues\/new\?template=model_report\.yml/.test(repl.href) && /SDC0709J3E5: supported \(validated on users' units\), map 2026\.12\.11-2/.test(root.textContent), 'Your Model: support badge and the Report model accuracy link');
+  const repl = [...root.querySelectorAll('a.chipbtn')].find((a) => a.textContent === 'Share heat pump data');
+  check(repl && /issues\/new\?template=heat_pump_report\.yml/.test(repl.href) && /SDC0709J3E5: supported \(validated on users' units\), map 2026\.12\.11-2/.test(root.textContent), 'Your Model: support badge and the Share heat pump data link');
   p.showTab('settings'); await sleep(100);
   const lsel = root.querySelector('select[aria-label="Language"]');
   check(lsel && [...lsel.options].map((o) => o.value).join() === ',en,nl,de,fr,pl,da' && /As Home Assistant \(English\)/.test(lsel.options[0].textContent), 'Settings: the language (As Home Assistant, English, Nederlands, Deutsch, Français, Polski, Dansk)');

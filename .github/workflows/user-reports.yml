@@ -1,4 +1,4 @@
-# Model reports (issues labelled model-report) → tools/modelbuild/config/user_reports.yaml and the generated
+# Heat pump reports, their accuracy part (issues labelled model-report) → tools/modelbuild/config/user_reports.yaml and the generated
 # docs/supported-models.md (support_table.py), committed to dev. Only accepted reports count (label
 # "accepted"); the parsed entries are anonymised (issue number, Model, version, numbers; no author, no free text but
 # the report's own short note). An accepted report that agrees with the map makes the Model User validated.

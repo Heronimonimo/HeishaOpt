@@ -1,0 +1,38 @@
+name: Heat pump report
+description: "Share how HeishaOpt's map fits your heat pump and its compressor frequency limits, so HeishaOpt can steer your Model (aggregates only)"
+title: "Heat pump report: <Model code or HeishaMon model>"
+labels: ["model-report", "frequency-report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you! This is one report with two parts, each in its own block; one of them may be missing:
+
+        - **How far the map is off** (`heishaopt_model_report`): the unit map's electricity and heat against what your heat
+          pump did in the last day. An accepted report that agrees with the map makes your Model *User validated*.
+        - **Frequency limits** (`heishaopt_frequency_report`): the compressor's lowest and highest frequency at each outdoor
+          temperature. HeishaOpt steers a Model only when these are verified (until then it runs in shadow mode).
+
+        **The easy way:** in the HeishaOpt panel, open *Contribute* (or the notice at the top) and click
+        **Share heat pump data**: this form opens filled in from your own Home Assistant history. You review it and submit it
+        yourself. It works for every Model, also one that HeishaOpt steers already (your report then checks its limits).
+
+        The report holds only the numbers you see below, your Model and the HeishaOpt version: no location, no entity names, no
+        time series. The frequencies are hourly means over whole running heating hours, per 1 °C of your unit's own outdoor
+        reading (hot water and the backup heater left out), with the hours behind each value. For a Model HeishaOpt does not
+        support yet `model` is null and the unit is named by `top92` and `unit_codes`. Please do not add personal data.
+
+        For maintainers: the label `accepted` counts the first part; frequency limits are verified in the Model file, with this
+        issue as their source.
+  - type: textarea
+    id: report
+    attributes:
+      label: Report
+      description: Filled in by the panel's Share heat pump data. Empty? The GitHub app ignores the filled-in report; open the link in a browser, or use the panel's Copy report and paste it here. Keep the ```yaml fences. bins rows are [outdoor_c, hours, min_hz, max_hz, near_min_hours, near_max_hours]. Opened by hand without HeishaOpt? Write a ```yaml block with the keys heishaopt_frequency_report (1), model, top92 and unit_codes (your outdoor and indoor unit codes) and describe what you saw in the notes.
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes (optional)
+      description: Anything unusual, e.g. an alternative outdoor sensor, a changed heating curve, a quiet mode or a frequency cap set in the installer menu, a buffer tank, a second heat source. No personal data.

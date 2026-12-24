@@ -9,6 +9,6 @@ HeishaOpt steers (mode *on*) only a **Steerable** Model: one whose minimum and m
 Your Model is not there yet? The panel's *Contribute* tab shares the frequency data that a new Model needs; see:
 
 - **[Supported Models](supported-models.md):** every Model HeishaMon supports, with a checkmark for HeishaOpt support, steering (Steerable), Panasonic data, KEYMARK data, frequency limits, OEM validation and user validation.
-- **[Model reports: how to help](model-reports.md)** with a Model report or a Frequency report.
+- **[Model reports: how to help](model-reports.md)** with a Heat pump report.
 - **[Units of the model build](units.md):** the public metered systems looked at for the fit, and whether each is used.
 - How the maps are built: the [model build](https://github.com/Heronimonimo/HeishaOpt/blob/dev/tools/modelbuild/README.md).

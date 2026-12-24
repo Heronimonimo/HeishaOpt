@@ -199,14 +199,14 @@ def model_warning(info: dict) -> str:
     if lvl == "supported":
         return (f"**{name} runs in shadow mode only.** HeishaOpt plans for it and shows what it would send, but it does "
                 "not steer it (mode on is not offered) until its minimum and maximum compressor frequency are verified. "
-                "After some cold days the panel's *Share frequency data* helps verify them. " + links)
+                "After some cold days the panel's *Share heat pump data* helps verify them. " + links)
     if lvl == "unknown":
         return ("**HeishaMon reports no Model yet.** Is the HeishaMon integration set up and the heat pump connected? "
                 "Without a known Model HeishaOpt makes no plan and does not steer. Go back and pick your Model, or "
                 "continue: HeishaOpt picks it up as soon as HeishaMon reports it. " + links)
     return (f"**{name} is not supported yet.** HeishaOpt has no unit map for this Model, so it makes **no plan** and "
             "**never steers** it; most of the panel stays empty. You can still continue, for example to share your "
-            "unit's frequency data from the panel (*Contribute* → *Share frequency data*) once your history holds "
+            "unit's frequency data from the panel (*Contribute* → *Share heat pump data*) once your history holds "
             "enough running hours: that is how a Model gets supported. " + links)
 
 

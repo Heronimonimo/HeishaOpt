@@ -28,7 +28,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.join(HERE, '..', '..')
 DOC = os.path.join(REPO, 'docs', 'supported-models.md')
 YES, NO = '✅', '—'
-REPORT_URL = 'https://github.com/Heronimonimo/HeishaOpt/issues/new?template=frequency_report.yml'
+REPORT_URL = 'https://github.com/Heronimonimo/HeishaOpt/issues/new?template=heat_pump_report.yml'
 COLS = ('HeishaOpt', 'Steerable', 'Panasonic', 'KEYMARK', 'Freq. limits', 'OEM validated', 'User validated')
 
 
@@ -79,14 +79,14 @@ def render(rs: list[dict]) -> str:
              f'- **Plans, doesn\'t steer yet** ({len(plans)}): Models with a unit map but no verified limits '
              '(Supported, shadow mode): ' + (', '.join(plans) + '.' if plans else
                                             'none yet; more Models follow with the next unit maps.')
-             + f' Steering needs verified limits: a [frequency report]({REPORT_URL}) from the panel helps verify them.',
+             + f' Steering needs verified limits: a [Heat pump report]({REPORT_URL}) from the panel helps verify them.',
              f'- **Other Models** ({len(rs) - n}): no unit map yet, so HeishaOpt installs but makes no plan; [help add yours](model-reports.md).', '',
              'Each Model with a Model file links to its page: its state, frequency limits, unit map and fit '
              '([Unit maps per Model](models/index.md)).', '',
              '- **HeishaOpt**: a Supported Model, in HeishaOpt\'s Model catalogue (a unit map ships for it): '
              'HeishaOpt plans for it and shows what it would send (shadow mode).',
              '- **Steerable**: its minimum and maximum compressor frequency are verified (Verified limits), so '
-             'HeishaOpt may steer it (mode on). A Supported Model runs in shadow mode until then: a *Frequency report* '
+             'HeishaOpt may steer it (mode on). A Supported Model runs in shadow mode until then: a *Heat pump report* '
              'from the panel helps verify them.',
              '- **Panasonic**: Panasonic capacity-table points (`tools/modelbuild/hw/data/panasonic`).',
              '- **KEYMARK**: HP KEYMARK certified data (`tools/modelbuild/hw/data/keymark`).',

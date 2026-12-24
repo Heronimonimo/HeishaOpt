@@ -347,8 +347,8 @@ is gone or outdated the boost is switched off at once with a repair issue. The s
 ## Sharing your heat pump's frequency limits and hardware data
 
 HeishaOpt does not learn the compressor's frequency limits from your history: it uses the table it ships with, and
-steers a Model only once its limits there are verified. To get your Model's limits in, send a **Frequency report**:
-*Share frequency data* on the panel's *Contribute* tab opens a prefilled GitHub issue with only the lowest and highest
-hourly frequency per 1 °C of your unit's own outdoor reading (no time series, no location, no entity names); you
-review and submit it. The *Contribute* tab also opens a prefilled *Model report* ([Model reports](model-reports.md)).
+steers a Model only once its limits there are verified. To get your Model's limits in, send a **Heat pump report**:
+*Share heat pump data* on the panel's *Contribute* tab opens a prefilled GitHub issue with only the lowest and highest
+hourly frequency per 1 °C of your unit's own outdoor reading and how far the unit map is off for your unit (no time series,
+no location, no entity names); you review and submit it ([Model reports](model-reports.md)).
 A correction of a value in the hardware files goes through the **Hardware data** issue form.

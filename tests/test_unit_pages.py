@@ -64,7 +64,7 @@ assert jp.count('class="unit-chart"') == 5                     # limits, COP and
 assert '??? note "Fitted parameter values' in jp and '(../unit-model.md#p-fs)' in jp and '(../unit-model.md#p-r0)' in jp
 assert 'fs_MDC09J3E5' not in jp                                 # another Model's own parameter stays out
 mp = open(os.path.join(OUT, f'{M}.md'), encoding='utf-8').read()
-assert '!!! warning "Unsupported"' in mp and 'frequency_report.yml' in mp and '**not fitted**' in mp
+assert '!!! warning "Unsupported"' in mp and 'heat_pump_report.yml' in mp and '**not fitted**' in mp
 assert 'Fitted parameter values' not in mp and 'Not fitted in this source' in mp
 
 # placeholders: a page per Model file; the hook's nav section lists them all
