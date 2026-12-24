@@ -68,7 +68,7 @@
           "pump_speed": "Pumpendrehzahl in U/min (auto: HeishaMon; für die Pumpenkalibrierung)",
           "pump_mode": "Pumpen-Durchflussmodus (auto: HeishaMon SET42 / TOP106, J-Serie: DeltaT oder Maximum flow; Pumpenkalibrierung und -steuerung brauchen Maximum flow)",
           "heatpump_switch": "Ein/Aus-Schalter der Wärmepumpe (auto: HeishaMon SET1; wird in geplanten Aus-Schritten ausgeschaltet, Modus on)",
-          "dhw_installed": "Warmwasserspeicher vorhanden (auto: HeishaMon TOP100 DHW installed; ein Speicher gilt nur bei Installed als vorhanden, aktiviere diese Entität in HA also, wenn du einen hast; mit Speicher wird die Wärmepumpe nie ausgeschaltet)",
+          "dhw_installed": "Warmwasserspeicher vorhanden (auto: HeishaMon TOP100 DHW installed; ein Speicher gilt als vorhanden bei Installed, oder wenn HeishaMon den Wert nicht liefert, die Speichertemperatur aber plausibel ist; aktiviere diese Entität in HA, wenn du einen hast; mit Speicher wird die Wärmepumpe nie ausgeschaltet)",
           "liquid_type": "Heizflüssigkeit (auto: HeishaMon TOP107 Liquid type, Water oder Glycol; bei Glykol wird die Wärme aus Durchfluss × ΔT korrigiert)",
           "ext_heater_on": "Externer Heizstab an (auto: HeishaMon TOP61 External heater state; wird in Energieflüsse angezeigt)",
           "sterilization": "Speichersterilisation läuft (auto: HeishaMon TOP69 Sterilization state; wird in Energieflüsse angezeigt)",

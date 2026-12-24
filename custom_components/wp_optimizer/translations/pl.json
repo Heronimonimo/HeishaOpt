@@ -68,7 +68,7 @@
           "pump_speed": "Prędkość pompy obiegowej w obr./min (automatycznie: HeishaMon; do kalibracji pompy)",
           "pump_mode": "Tryb przepływu pompy (automatycznie: HeishaMon SET42 / TOP106, seria J: DeltaT lub Maximum flow; kalibracja pompy i sterowanie nią wymagają Maximum flow)",
           "heatpump_switch": "Włącznik pompy ciepła (automatycznie: HeishaMon SET1; wyłączany w planowanych krokach postoju, tryb on)",
-          "dhw_installed": "Zasobnik CWU zainstalowany (automatycznie: HeishaMon TOP100 DHW installed; zasobnik jest uwzględniany tylko przy wartości Installed, więc jeśli go masz, włącz tę encję w HA; przy zasobniku pompa ciepła nigdy nie jest wyłączana)",
+          "dhw_installed": "Zasobnik CWU zainstalowany (automatycznie: HeishaMon TOP100 DHW installed; zasobnik jest uwzględniany przy wartości Installed albo gdy HeishaMon jej nie podaje, a temperatura zasobnika jest prawdziwa; jeśli go masz, włącz tę encję w HA; przy zasobniku pompa ciepła nigdy nie jest wyłączana)",
           "liquid_type": "Czynnik grzewczy (automatycznie: HeishaMon TOP107 Liquid type, Water lub Glycol; przy glikolu ciepło z przepływu × ΔT jest korygowane)",
           "ext_heater_on": "Grzałka zewnętrzna włączona (automatycznie: HeishaMon TOP61 External heater state; widoczna w Przepływach energii)",
           "sterilization": "Trwa sterylizacja zasobnika (automatycznie: HeishaMon TOP69 Sterilization state; widoczna w Przepływach energii)",

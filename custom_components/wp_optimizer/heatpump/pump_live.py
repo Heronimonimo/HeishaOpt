@@ -391,10 +391,11 @@ class Pump(Part):
         return True
 
     def tank_installed(self) -> bool:
-        """A hot-water tank on the heat pump: HeishaMon's DHW installed (TOP100) says Installed. Not installed, unknown,
-        disabled or no such entity: no tank (owner, 21 Dec 2026, #39; ha/discovery.installed)."""
-        from ..ha.discovery import installed
-        return installed(self.hass.states.get(self.coord.sources.get(SRC_DHW_INSTALLED) or ""))
+        """A hot-water tank on the heat pump: HeishaMon's DHW installed (TOP100) says Installed; without a
+        value of it, a real tank temperature (ha/discovery.installed, tank_by_temp). Else no tank."""
+        from ..ha.discovery import TANK_BY_TEMP, installed, says
+        st = self.hass.states.get(self.coord.sources.get(SRC_DHW_INSTALLED) or "")
+        return installed(st) if says(st) else TANK_BY_TEMP in (getattr(self.coord, "source_notes", None) or {})
 
     def hp_stop_active(self) -> bool:
         """The stop in off steps applies (for the plan's off-step electricity too)."""

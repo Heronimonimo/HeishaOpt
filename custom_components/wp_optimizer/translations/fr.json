@@ -68,7 +68,7 @@
           "pump_speed": "Vitesse de la pompe en tr/min (auto : HeishaMon ; pour l'étalonnage de la pompe)",
           "pump_mode": "Mode de débit de la pompe (auto : HeishaMon SET42 / TOP106, série J : DeltaT ou débit maximal ; l'étalonnage et le pilotage de la pompe nécessitent le débit maximal)",
           "heatpump_switch": "Interrupteur marche/arrêt de la pompe à chaleur (auto : HeishaMon SET1 ; éteint pendant les pas d'arrêt planifiés, en mode on)",
-          "dhw_installed": "Ballon d'eau chaude installé (auto : HeishaMon TOP100 DHW installed ; un ballon n'est pris en compte que si la valeur est Installed : si vous en avez un, activez donc cette entité dans HA ; avec un ballon, la pompe à chaleur n'est jamais éteinte)",
+          "dhw_installed": "Ballon d'eau chaude installé (auto : HeishaMon TOP100 DHW installed ; un ballon est pris en compte si la valeur est Installed, ou si HeishaMon ne la fournit pas mais que la température du ballon est réelle ; si vous en avez un, activez cette entité dans HA ; avec un ballon, la pompe à chaleur n'est jamais éteinte)",
           "liquid_type": "Fluide caloporteur (auto : HeishaMon TOP107 Liquid type, Water ou Glycol ; avec du glycol, la chaleur calculée par débit × ΔT est corrigée)",
           "ext_heater_on": "Résistance externe en marche (auto : HeishaMon TOP61 External heater state ; affichée dans Flux d'énergie)",
           "sterilization": "Stérilisation du ballon en cours (auto : HeishaMon TOP69 Sterilization state ; affichée dans Flux d'énergie)",
