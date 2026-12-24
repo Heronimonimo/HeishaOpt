@@ -30,7 +30,7 @@
       },
       "prices": {
         "title": "Price parts",
-        "description": "The all-in price per kWh = (price + markup + energy tax) × (1 + VAT), in {currency}, the currency set in Home Assistant. The defaults are **Dutch values (2026)**: change them for your country and supplier.",
+        "description": "The all-in price per kWh = (price + markup + energy tax) × (1 + VAT), in {currency}, the currency set in Home Assistant. The defaults are **Dutch values (2026)**: change them for your country and supplier. With *Price already includes tax and VAT* on, they are only used for the price forecast.",
         "data": {
           "markup": "Supplier markup per kWh",
           "energy_tax": "Energy tax per kWh",

@@ -109,8 +109,15 @@ print("fresh install ok:", sorted(k for k in opts if k != "settings"))
 # price including tax: no prices step
 f = flow(make_hass()); run(f.async_step_user())
 run(f.async_step_main({"room": "sensor.living_room_temperature", "hp_model": "auto", "tariff": "dynamic"}))
-r = run(f.async_step_tariff_dynamic({"price_incl": True, "price_forecast": True}))
+r = run(f.async_step_tariff_dynamic({"price_incl": True, "price_forecast": False}))
 assert r["type"] == "create_entry" and r["options"]["settings"]["price_incl"] is True, r
+# ... unless the price forecast is on: its prices are without tax (#103)
+f = flow(make_hass()); run(f.async_step_user())
+run(f.async_step_main({"room": "sensor.living_room_temperature", "hp_model": "auto", "tariff": "dynamic"}))
+r = run(f.async_step_tariff_dynamic({"price_incl": True, "price_forecast": True}))
+assert r["step_id"] == "prices", r
+r = run(f.async_step_prices({"markup": 0.02, "energy_tax": 0.09, "vat": 21}))
+assert r["type"] == "create_entry" and r["options"]["settings"]["energy_tax"] == 0.09, r
 assert r["options"]["settings"]["price_forecast"] is True
 
 # a fixed tariff: one price, no price sensor needed (none found here either)
@@ -144,7 +151,7 @@ assert r["step_id"] == "sources", r
 f = flow(make_hass()); run(f.async_step_user())
 run(f.async_step_main({"room": "sensor.living_room_temperature", "hp_model": "MDC07J3E5", "tariff": "dynamic", "advanced": True,
                        "hybrid": True}))
-r = run(f.async_step_tariff_dynamic({"price_incl": True, "price_forecast": True}))
+r = run(f.async_step_tariff_dynamic({"price_incl": True, "price_forecast": False}))
 assert r["step_id"] == "sources", r
 srcf = flow_stub.fields(r)
 assert "outlet" in srcf and srcf["outlet"][1] == "sensor.panasonic_heat_pump_main_main_outlet_temp"
@@ -160,7 +167,7 @@ r = run(f.async_step_other_heat({"heat_sources": [{"name": "Stove", "on_entity":
 assert r["type"] == "create_entry", r
 assert [e["name"] for e in r["options"]["heat_sources"]] == ["Stove"], r["options"]["heat_sources"]
 o = r["options"]
-assert o["outlet"] == "sensor.other_outlet" and o["settings"]["hp_model"] == "MDC07J3E5" and o["settings"]["price_forecast"] is True
+assert o["outlet"] == "sensor.other_outlet" and o["settings"]["hp_model"] == "MDC07J3E5" and o["settings"]["price_forecast"] is False
 assert o["settings"]["hybrid"] is True and o["settings"]["hybrid_source"] == "pellet_stove" and o["settings"]["hybrid_boiler_max_kw"] == 12
 assert "price_incl" in o["settings"] and "markup" in o["settings"] and o["boiler_active"] == "binary_sensor.flame"
 assert o["heat_meter"] is False and not set(CF.heat_meter.METER_SOURCES) & set(o)

@@ -135,6 +135,10 @@ info = {x["key"]: x for x in v["source_info"]}
 assert info["room"]["required"] and info["room"]["domains"] == ["sensor"] and info["outdoor_hp"]["required"]
 assert not {"weather", "outdoor", "wind", "irradiance", "humidity"} & set(info), "no weather sources (Open-Meteo only)"
 assert all(x["label"] for x in v["source_info"])
+assert v["heat_meter"] is None                                 # only with the box ticked and its sensors set
+assert PS.options_view(types.SimpleNamespace(options={"heat_meter": True, "meter_flow": "sensor.f", "meter_outlet": "sensor.o",
+                                                      "meter_inlet": "sensor.i"}))["heat_meter"] == {
+    "meter_flow": "sensor.f", "meter_outlet": "sensor.o", "meter_inlet": "sensor.i"}
 # options stored before (by the old options flow) keep working: read as they are, untouched by a new change
 hass, entry = fresh()
 entry.options = {K.OPT_SETTINGS: {"markup": 0.03, "flow_max": 48.0}, SCHED: [{"entity_id": "schedule.cooking", "kw": 1.0}],

@@ -30,7 +30,7 @@
       },
       "prices": {
         "title": "Składniki ceny",
-        "description": "Cena całkowita za kWh = (cena + marża + podatek energetyczny) × (1 + VAT), w walucie {currency} ustawionej w Home Assistant. Domyślnie wpisane są **wartości holenderskie (2026)**: zmień je odpowiednio do swojego kraju i sprzedawcy.",
+        "description": "Cena całkowita za kWh = (cena + marża + podatek energetyczny) × (1 + VAT), w walucie {currency} ustawionej w Home Assistant. Domyślnie wpisane są **wartości holenderskie (2026)**: zmień je odpowiednio do swojego kraju i sprzedawcy. Gdy opcja *Cena zawiera już podatek i VAT* jest włączona, służą one tylko do prognozy cen.",
         "data": {
           "markup": "Marża sprzedawcy za kWh",
           "energy_tax": "Podatek energetyczny za kWh",

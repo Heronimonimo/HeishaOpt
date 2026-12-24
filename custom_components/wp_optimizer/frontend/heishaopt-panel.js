@@ -1600,7 +1600,9 @@
         const o = self.ws.options || {}, own = o.sources || {}, used = self.ws.sources || {}, dv = (self._hass.devices || {})[o.device];
         swap(el, row(o.device_label || T('HeishaMon device'), o.device ? (dv && (dv.name_by_user || dv.name)) || o.device : 'auto'),
           row('HeishaMon address', o.host || T('from the HeishaMon device')),
-          ...(o.source_info || []).map((si) => row(si.label.replace(/ \(.*$/, '') + (si.required ? ' *' : ''), own[si.key] || (used[si.key] ? 'auto: ' + used[si.key] : 'none'), si.label)));
+          ...(o.source_info || []).map((si) => row(si.label.replace(/ \(.*$/, '') + (si.required ? ' *' : ''), own[si.key] || (used[si.key] ? 'auto: ' + used[si.key] : 'none'), si.label)),
+          ...(o.heat_meter ? [['meter_flow', T('Heat meter: water flow')], ['meter_outlet', T('Heat meter: outlet temperature')], ['meter_inlet', T('Heat meter: inlet temperature')], ['meter_heat', T('Heat meter: heat power')]]
+            .map(([k, name]) => row(name, o.heat_meter[k] || 'none')) : []));
       } };
       this.blocks.push(b); b.update();
       return h('div', {}, h('div', { class: 'note' }, 'auto: found automatically. * needed.'), el);

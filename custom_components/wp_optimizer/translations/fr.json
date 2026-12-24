@@ -30,7 +30,7 @@
       },
       "prices": {
         "title": "Composantes du prix",
-        "description": "Le prix tout compris par kWh = (prix + marge + taxe sur l'énergie) × (1 + TVA), en {currency}, la devise définie dans Home Assistant. Les valeurs par défaut sont des **valeurs néerlandaises (2026)** : adaptez-les à votre pays et à votre fournisseur.",
+        "description": "Le prix tout compris par kWh = (prix + marge + taxe sur l'énergie) × (1 + TVA), en {currency}, la devise définie dans Home Assistant. Les valeurs par défaut sont des **valeurs néerlandaises (2026)** : adaptez-les à votre pays et à votre fournisseur. Si *Le prix inclut déjà les taxes et la TVA* est activé, elles ne servent que pour la prévision de prix.",
         "data": {
           "markup": "Marge du fournisseur par kWh",
           "energy_tax": "Taxe sur l'énergie par kWh",

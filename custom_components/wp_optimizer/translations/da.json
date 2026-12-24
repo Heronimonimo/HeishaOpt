@@ -30,7 +30,7 @@
       },
       "prices": {
         "title": "Prisens dele",
-        "description": "Den samlede pris pr. kWh = (pris + tillæg + elafgift) × (1 + moms), i {currency}, den valuta, der er valgt i Home Assistant. Standardværdierne er **hollandske værdier (2026)**: ret dem til dit land og din leverandør.",
+        "description": "Den samlede pris pr. kWh = (pris + tillæg + elafgift) × (1 + moms), i {currency}, den valuta, der er valgt i Home Assistant. Standardværdierne er **hollandske værdier (2026)**: ret dem til dit land og din leverandør. Når *Prisen er allerede inkl. afgifter og moms* er slået til, bruges de kun til prisprognosen.",
         "data": {
           "markup": "Leverandørens tillæg pr. kWh",
           "energy_tax": "Elafgift pr. kWh",

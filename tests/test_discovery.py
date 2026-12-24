@@ -75,6 +75,16 @@ assert src2.get("three_way_valve") == "sensor.panasonic_heat_pump_main_threeway_
 assert "dhw_installed" not in src2 and "disabled in HA" in notes2["dhw_installed"], notes2.get("dhw_installed")
 assert src2.get("outlet") == "sensor.panasonic_heat_pump_main_main_outlet_temp", src2      # none working: still picked
 
+# the bivalent operating mode and the heat pump's own capacity are other values, whatever their topic id (#103)
+hp3 = [E("sensor.panasonic_heat_pump_main_bivalent_operating_mode", "aquarea", "e-TOP4"),
+       E("sensor.panasonic_heat_pump_main_heat_pump_capacity", "aquarea", "e-TOP147")]
+src3, _ = D.discover(hp3)
+assert "operating_mode" not in src3 and "heater_capacity" not in src3, src3
+src3, _ = D.discover(hp3 + [E("select.panasonic_heat_pump_main_operating_mode_state", "aquarea", "e-SET9"),
+                            E("sensor.panasonic_heat_pump_main_internal_heater_capacity", "aquarea", "f-TOP147")])
+assert src3["operating_mode"] == "select.panasonic_heat_pump_main_operating_mode_state", src3
+assert src3["heater_capacity"] == "sensor.panasonic_heat_pump_main_internal_heater_capacity", src3
+
 # the HeishaMon device's entries (#55): config_entry_id on HA 2026.12+, without touching the deprecated config_entries
 class _NewDev:
     config_entry_id = "e1"

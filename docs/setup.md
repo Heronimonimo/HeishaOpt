@@ -35,9 +35,9 @@ kept, and HeishaOpt reloads.
   optional second off-peak window (e.g. French *heures creuses*), weekends and public holidays off-peak all day or
   not (the holidays of the country set in Home Assistant), and *Price already includes tax and VAT*.
 - *Price already includes tax and VAT* is on by default for a fixed or two-rate tariff (a contract price is usually
-  all-in) and off for a dynamic one (spot prices are without tax). With it off, a *Price parts* step asks the
-  *Supplier markup*, *Energy tax* and *VAT*. The defaults are **Dutch values (2026)**: 0.02 per kWh, 0.0916 per kWh and
-  21 %; change them for your country. All-in price = (price + markup + energy tax) × (1 + VAT), in the currency set in
+  all-in) and off for a dynamic one (spot prices are without tax). With it off, or with the price forecast on (its
+  prices are without tax), a *Price parts* step asks the *Supplier markup*, *Energy tax* and *VAT*. The defaults are
+  **Dutch values (2026)**: 0.02 per kWh, 0.0916 per kWh and 21 %; change them for your country. All-in price = (price + markup + energy tax) × (1 + VAT), in the currency set in
   Home Assistant (Settings → System → General → Currency): the panel, the entities and the forms show that currency
   (£ and pence for GBP), nothing is converted.
 
@@ -182,7 +182,8 @@ from it.
 
 Only with *I have a heat meter* ticked. If a (MID) heat meter measures the heating water, pick its **water flow**
 (l/min, l/h or m³/h), **outlet (flow) temperature** and **inlet (return) temperature**, and its **heat power** if it
-gives one (else the heat is flow × ΔT).
+gives one (else the heat is flow × ΔT). Two accurate temperature sensors on the supply and return pipe, with
+HeishaMon's own pump flow as the water flow, work too: useful when one of the heat pump's water sensors reads wrong.
 
 - **The meter is the measured truth.** Its readings replace HeishaMon's: the *Corrected flow temperature*, *Corrected
   return temperature* and *Corrected flow rate* sensors and the heat power show the meter's values, without HeishaMon's
@@ -190,7 +191,8 @@ gives one (else the heat is flow × ΔT).
 - **The heat pump still controls on its own sensors.** HeishaOpt learns the difference between HeishaMon's outlet and
   the meter's while both run (the median of up to 48 h) and adds it to every water temperature it sends. Until about
   30 minutes of parallel readings are in, HeishaMon's own correction is used.
-- **The fits** take the meter's statistics where it has them, HeishaMon's corrected values before that.
+- **The fits** take the meter's statistics where it has them, HeishaMon's corrected values before that. The emitter
+  exponent is fitted on the meter's temperatures too, also with *Correct the water temperatures* off.
 
 ## The panel's Settings tab
 

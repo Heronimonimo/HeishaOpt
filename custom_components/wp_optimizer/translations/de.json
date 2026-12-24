@@ -30,7 +30,7 @@
       },
       "prices": {
         "title": "Preisbestandteile",
-        "description": "Der Endpreis pro kWh = (Preis + Aufschlag + Energiesteuer) × (1 + MwSt.), in {currency}, der in Home Assistant eingestellten Währung. Die Vorgaben sind **niederländische Werte (2026)**: Passe sie an dein Land und deinen Lieferanten an.",
+        "description": "Der Endpreis pro kWh = (Preis + Aufschlag + Energiesteuer) × (1 + MwSt.), in {currency}, der in Home Assistant eingestellten Währung. Die Vorgaben sind **niederländische Werte (2026)**: Passe sie an dein Land und deinen Lieferanten an. Ist *Preis enthält bereits Steuern und MwSt.* eingeschaltet, gelten sie nur für die Preisprognose.",
         "data": {
           "markup": "Lieferantenaufschlag pro kWh",
           "energy_tax": "Energiesteuer pro kWh",

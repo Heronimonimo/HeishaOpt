@@ -698,6 +698,8 @@ heat_meter:
   window_h: 48                   # h: the raw-scale offset is the median of the samples of this many hours
   min_samples: 30                # samples before the learned offset is used (before: HeishaMon's own correction)
   steady_k: 0.3                  # K: the meter's outlet moved less than this since the last reading (no transient)
+  fit_n_share: 0.9               # the emitter exponent is fitted on the meter's temperatures once they are at least this share
+                                 # of the Water loop fit's rows (history/fit_run.emitter_n_choice)
 # ---------------------------------------------------------------- HeishaMon web access (heatpump/heishamon_web.py, heatpump/rules_delivery.py)
 heishamon_web:
   timeout_s: 10                  # s: one HeishaMon web request (heatpump/heishamon_web.py)

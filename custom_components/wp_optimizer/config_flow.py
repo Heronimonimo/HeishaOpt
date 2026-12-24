@@ -327,7 +327,8 @@ class SetupSteps:
             self._set_source(SRC_PRICE, user_input.get(SRC_PRICE))
             _take_settings(DYNAMIC_SETTINGS, user_input, s)
             self._put_settings(s)
-            self._queue = self._after_tariff(not s["price_incl"]) + self._queue
+            # the forecast's prices are without tax, so they need the price parts too (plan/replan.py)
+            self._queue = self._after_tariff(not s["price_incl"] or bool(s["price_forecast"])) + self._queue
             return await self._next()
         found, _ = resolve(self.hass, self._opts)
         fields = {vol.Optional(SRC_PRICE, **_suggest(self._opts.get(SRC_PRICE) or found.get(SRC_PRICE))):
