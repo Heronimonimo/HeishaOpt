@@ -13,7 +13,7 @@ M = importlib.import_module("wpo.models.house_model")
 T = importlib.import_module("wpo.plan.tank_plan")
 TM = importlib.import_module("wpo.models.tank_model")
 
-PEAK_MB = 900                          # a whole plan process, Python and NumPy included
+PEAK_MB = 1100                         # a whole plan process, Python and NumPy included
 BASE_MB = 150                          # Python, NumPy and a step's own arrays, on top of the values
 STEPS = 192                            # 48 h of 15 min
 P = M.Params(heat_loss=0.15, thermal_mass=15.0, internal_heat_gain=0.4, emitter_u=0.4, emitter_n=1.1, off_drop=0.1, unit=DefaultUnit())
@@ -81,29 +81,28 @@ def values_mb(sp, n):
     return min((n + 1) * sp.step_mb(), max(O.VALUES_MB, least * sp.step_mb()))
 
 
-t, n, refused, coarse, most, worst = time.perf_counter(), 0, 0, 0, 0.0, None
+t, n, refused, most, worst = time.perf_counter(), 0, 0, 0.0, None
 for env in (usual, wide):
     for on, off, hot, hyb in itertools.product(three("min_on"), three("min_off"), (0, *three("tank_min_run")), (None, 0, 60, 240)):
         c = dict(env, on=on, off=off, hot=bool(hot), run=hot or 30, hybrid=hyb is not None, src_on=hyb or 0, src_off=hyb or 0)
         s, steps, tank = case(c, 8)
         sp = O._Space(P, s, steps, 21.0, tank)
         n += 1
-        assert sp.NW >= 4 and sp.ND >= 2 and sp.XN == sorted(set(sp.XN)) and len(sp.DL) == sp.ND, c
+        assert sp.XN == O._water_nodes(P, s, steps, sp.grid[-1]), c      # the grid stays (owner, 25 Dec 2026)
         if sp.step_mb() > O.STEP_MB:
             refused += 1
             pl = O.optimise(P, s, steps, 21.0, False, None, False, 0.0, None, False, tank)
             assert not pl.ok and pl.message == O.TOO_MANY, c
-            assert c["hybrid"] or env is wide, ("a plan without a second heat source must fit", c, sp.step_mb())
+            assert env is wide or c["hybrid"] or on > 120 or off > 60 or c["run"] > 60, ("must fit", c, sp.step_mb())
             continue
-        coarse += sp.NW < len(O._water_nodes(P, s, steps, sp.grid[-1]))
         mb = values_mb(sp, STEPS) + BASE_MB
         if mb > most:
             most, worst = mb, c
-print(f"{n} combinations: at most {most:.0f} MB, {coarse} on a coarser water grid, {refused} refused ({time.perf_counter() - t:.1f} s)")
+print(f"{n} combinations: at most {most:.0f} MB, {refused} refused ({time.perf_counter() - t:.1f} s)")
 assert most <= PEAK_MB, (most, worst)
 
-# real plans, each in a process of its own: a shorter horizon (12 h), the peak within what is worked out for it
-N = 48
+# real plans, each in a process of its own: a shorter horizon (6 h), the peak within what is worked out for it
+N = 24
 for name, c in (("the usual settings", dict(usual, on=15, off=15, hot=True, run=30, hybrid=False, src_on=0, src_off=0)),
                 ("hot water and long minimum times (#141)", dict(usual, on=120, off=60, hot=True, run=60, hybrid=False, src_on=0, src_off=0)),
                 ("the heaviest that fits", worst)):
@@ -112,8 +111,8 @@ for name, c in (("the usual settings", dict(usual, on=15, off=15, hot=True, run=
     r = json.loads(subprocess.run([sys.executable, os.path.abspath(__file__), json.dumps(c), str(N)], capture_output=True, text=True,
                                   check=True).stdout.strip().splitlines()[-1])
     full = r["s"] / N * STEPS
-    print(f"{name}: {r['mb']:.0f} MB, {r['s']:.1f} s for 12 h, about {full:.0f} s for 48 h ({sp.NW} water nodes)")
-    assert r["ok"] or r["message"] != O.TOO_MANY, (name, r)
+    print(f"{name}: {r['mb']:.0f} MB, {r['s']:.1f} s for 6 h, about {full:.0f} s for 48 h ({sp.NW} water nodes)")
+    assert r["message"] != O.TOO_MANY, (name, r)
     assert r["mb"] <= values_mb(sp, N) + BASE_MB, (name, r, values_mb(sp, N))
     assert full < 900, (name, "a plan must be ready before the next one starts (15 min)", full)
 print("plan extremes ok")

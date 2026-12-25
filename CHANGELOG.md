@@ -8,7 +8,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Changed
 
-- **A limit on how large a plan can get** (#141): long minimum times for the heat pump, hot water and a second heat source multiply each other. Such a plan now uses a coarser water temperature grid. If it is still too large, HeishaOpt makes no plan and asks you to choose shorter minimum times. A new test runs through the most extreme settings before every release.
+- **A limit on how large a plan can get** (#141): long minimum times for the heat pump, hot water and a second heat source multiply each other. If a plan gets too large for that reason, HeishaOpt makes no plan and asks you to choose shorter minimum times. A new test runs through the most extreme settings with every change.
 
 ## [2026.12.0b54] - 2026-12-25
 
