@@ -39,7 +39,7 @@ class AltOffset:
         self.in_use: tuple[float, float] | None = None   # (offset at 0 °C, slope) adopted
         self.seen = False                        # an offset was measured: the sensor is a boost
         self.fitted: dict | None = None          # the last fit (for the attributes)
-        self._off: tuple[float, float] | None = None   # (ts, reading) last without the sensor
+        self._off: list[tuple[float, float]] = []   # (ts, reading) without the sensor, the last DROP_WINDOW_S
         self._drops = 0                          # readings in a row that show the drop
         self._h: float | None = None
         self._acc = [0, 0, 0.0, 0.0]              # samples, samples on, Σ real (on), Σ diff (on)
@@ -59,18 +59,22 @@ class AltOffset:
             self._acc[3] += reading - real
 
     def _switched(self, now: float, state: str, reading: float, real: float) -> None:
-        """The drop when the sensor is switched on: a boost, seen at once."""
+        """The drop when the sensor is switched on: a boost, seen at once. Against the highest reading of the last minutes
+        without it: the lower reading may come in just before the switch's state does."""
+        self._off = [(t, r) for t, r in self._off if 0 <= now - t <= DROP_WINDOW_S]
         if state == "off":
-            self._off, self._drops = (now, reading), 0
+            self._off.append((now, reading))
+            self._drops = 0
             return
-        if self.seen or self._off is None or now - self._off[0] > DROP_WINDOW_S:
+        if self.seen or not self._off:
             return
-        drop = reading - self._off[1] <= -DROP_K and reading - real <= -DROP_BELOW_K
+        before = max(r for _, r in self._off)
+        drop = reading - before <= -DROP_K and reading - real <= -DROP_BELOW_K
         self._drops = self._drops + 1 if drop else 0
         if self._drops >= DROP_SAMPLES:
             self.seen, self.hours = True, []              # the hours before it were a normal sensor's
             self.in_use = (rnd(reading - real - NTC_SLOPE * real, "temperature"), NTC_SLOPE)
-            self.fitted = {"hours": 0, "why": f"the reading dropped {self._off[1] - reading:g} K when the sensor was switched on"}
+            self.fitted = {"hours": 0, "why": f"the reading dropped {before - reading:g} K when the sensor was switched on"}
 
     def _close(self) -> None:
         n, n_on, s_real, s_diff = self._acc

@@ -72,6 +72,10 @@ q = switch(-2.0)
 assert q.seen and q.params(0.0, 0.0)[2] == "learned" and abs(q.in_use[0] + q.in_use[1] * 5.0 + 7.0) < 0.1, q.in_use
 feed(q, 2600, [-7.0] * 2)
 assert q.seen and len(q.hours) == 1 and abs(q.in_use[0] + 6.2) < 0.1, (q.hours, q.in_use)   # kept while the hours come in
+r = A.AltOffset()                                             # the lower reading just before the switch's state
+for k, (st, x) in enumerate([("off", 6.0), ("off", 6.0), ("off", -2.0), ("on", -2.0), ("on", -2.0)]):
+    r.sample(9e6 + 60 * k, st, x, 5.0)
+assert r.seen
 assert not switch(5.0).seen and not switch(6.0).seen           # a normal sensor
 assert not switch(5.0, off_reading=10.0).seen                  # ... in the shade, the heat pump's own in the sun
 assert not switch(-2.0, wait_min=30).seen                      # too long after the last reading without it: the hours tell
