@@ -68,7 +68,33 @@
     'Rules running (rules/state): no',
     'Rules running (rules/state): not seen (no MQTT in Home Assistant?)',
     'HeishaMon kept other rules (it falls back to its old rules when new ones do not parse; see its log)',
-    'HeishaMon reports no rules running (rules/state 0)'];
+    'HeishaMon reports no rules running (rules/state 0)',
+    // the steering's reasons and its list (heatpump/water_target.py, check_control.py, controller.py), why a day is not
+    // compared (history/saving.py) and the last fit (history/fit_run.py, models/fit.py)
+    T('minimum'),
+    'planned off',
+    'minimum load: just below outlet',
+    'minimum load: step-down pause at the hold',
+    'stepping down to minimum load',
+    'start: outlet + boost',
+    'just started: waiting for the frequency, the target stays',
+    'defrost (or defrost state unknown): leave the target unchanged',
+    'outlet temperature unavailable',
+    'heartbeat (kept)',
+    'no valid plan: fallback target',
+    'pause ended by you (Resume steering)',
+    'Heater on outdoor temp',
+    'Tank target',
+    'Force DHW',
+    'switch on',
+    'switch off (planned off)',
+    'backup heater free',
+    'backup heater blocked',
+    'Force DHW reset',
+    'the second heat source ran (not compared)',
+    'too little heating outside hot water to check the model',
+    'air at the unit: too few hours, the values in use are kept',
+    'house: no wind readings, the wind term is left out'];
   const MSG_PAT = [
     [/^plan stale or missing: ([\s\S]*)$/, 'plan stale or missing: @1'],
     [/^restored plan from (\d\d:\d\d) in use; ([\s\S]*)$/, 'restored plan from @1 in use; @2'],
@@ -106,6 +132,66 @@
     [/^(water readings .+); a change on (\d+) day\(s\)$/, '@1; a change on @2 day(s)'],
     [/^water readings (\S+) K against the exchanger sensor \((\d+) periods of circulation over (\d+) days\)$/, 'water readings @1 K against the exchanger sensor (@2 periods of circulation over @3 days)'],
     [/^inlet and outlet read (\S+) K against the exchanger sensor: .+ offset by (\S+) K \(the same amount.+$/, 'inlet and outlet read @1 K against the exchanger sensor: in the heat pump\'s maintenance menu (Back + Confirm + Right, 5 s → Sensor setup) lower both the inlet\'s and the outlet\'s offset by @2 K (the same amount, so ΔT and the heat stay right); it changes the heat pump\'s own control, so afterwards press Fit now and Apply'],
+    [/^Heater on outdoor temp \(try (\d+): not taken by the heat pump, the next try in (\d+) h\)$/, 'Heater on outdoor temp (try @1: not taken by the heat pump, the next try in @2 h)'],
+    [/^(rising|lowering) to (.+?): finding the check clock$/, 'to @2: the moment of the next check is not known yet'],
+    // the steering's reasons and its list, the days not compared and the last fit (see MSG_FIXED); the wrappers first
+    [/^([\s\S]+); kept: the outlet within (\S+) K of it$/, '@1; kept: the outlet within @2 K of it'],
+    [/^([\s\S]+); backup heater wanted: target outlet \+ (\S+) K to start it$/, '@1; backup heater wanted: target outlet + @2 K to start it'],
+    [/^([\s\S]+) \(early for (\d\d:\d\d)\)$/, '@1 (early for @2)'],
+    [/^([\s\S]+); pulled back to (\S+) K \(the outlet fell fast\)$/, '@1; pulled back to @2 K (the outlet fell fast)'],
+    [/^([\s\S]+); pulled back to (\S+) K \(the outlet rose fast\)$/, '@1; pulled back to @2 K (the outlet rose fast)'],
+    [/^start ramp: at the outlet.s hold \(([\s\S]+): ([\d.]+)\)$/, 'start ramp: just below the outlet (@1: @2)'],
+    [/^warm-up after a start: at least (\S+) °C \(([\s\S]+): ([\d.]+)\)$/, 'warm-up after a start: at least @1 °C (@2: @3)'],
+    [/^min on time: (\d+) min more at minimum load: ([\s\S]+)$/, 'min on time: @1 min more at minimum load: @2'],
+    [/^min off time: (\d+) min more off: ([\s\S]+)$/, 'min off time: @1 min more off: @2'],
+    [/^pump calibration: ([\s\S]+)$/, 'pump calibration: @1'],
+    [/^test (\d+) Hz: ([\s\S]+)$/, 'test @1 Hz: @2'],
+    [/^power limit (\d+) W: below the minimum load.s (\d+) W, off: ([\s\S]+)$/, 'power limit @1 W: below the minimum load\'s @2 W, off: @3'],
+    [/^start: outlet \+ boost \(kept within (\S+) K\)$/, 'start: outlet + boost (kept within @1 K)'],
+    [/^planned flow ([\d.]+)$/, 'planned flow @1'],
+    [/^step-down pause at the hold \(planned flow ([\d.]+)\)$/, 'step-down pause just below the outlet (planned flow @1)'],
+    [/^stepping down to planned flow ([\d.]+)$/, 'stepping down to planned flow @1'],
+    [/^at minimum frequency: just below outlet \(planned flow ([\d.]+)\)$/, 'at minimum frequency: just below outlet (planned flow @1)'],
+    [/^rising to (.+?): next check in (\d+) s(?: \(aim kept\))?$/, 'rising to @1: next check in @2 s'],
+    [/^rising to (.+?): (\S+) K at the check \(expect (\S+) Hz\)$/, 'rising to @1: @2 K at the check (expect @3 Hz)'],
+    [/^rising to (.+?): (\S+) K until the next check \(finding the check clock\)$/, 'rising to @1: @2 K until the next check (finding its moment)'],
+    [/^rising to (.+?): a rest at the hold \(stop rule\)$/, 'rising to @1: a short rest just below the outlet, so it does not stop'],
+    [/^lowering to (.+?): next check in (\d+) s(?: \(aim kept\))?$/, 'lowering to @1: next check in @2 s'],
+    [/^lowering to (.+?): (\S+) K at the check \(expect (\S+) Hz\)$/, 'lowering to @1: @2 K at the check (expect @3 Hz)'],
+    [/^lowering to (.+?): (\S+) K until the next check \(finding the check clock\)$/, 'lowering to @1: @2 K until the next check (finding its moment)'],
+    [/^lowering to (.+?): a rest at the hold \(stop rule\)$/, 'lowering to @1: a short rest just below the outlet, so it does not stop'],
+    [/^holding (.+?): step under way$/, 'holding @1: step under way'],
+    [/^holding (.+?): the heat pump goes no lower than (\d+) Hz now$/, 'holding @1: the heat pump goes no lower than @2 Hz now'],
+    [/^holding (.+?) \(no target fits\)$/, 'holding @1 (no target fits)'],
+    [/^holding ([^:()]+)$/, 'holding @1'],
+    [/^heartbeat: unchanged for (\d+) min \(the HeishaMon fallback rules wait for 180 min\)$/, 'heartbeat: unchanged for @1 min, so a small change to show HeishaMon that HeishaOpt still runs'],
+    [/^shows (\S+), an earlier value of ours \(not someone else: not paused\)$/, 'shows @1, an earlier value of HeishaOpt itself (not paused)'],
+    [/^set to (\S+) by the fallback rules \(not paused\)$/, 'set to @1 by the fallback rules (not paused)'],
+    [/^changed by someone else to (\S+): paused for (\S+) min$/, 'changed by someone else to @1: paused for @2 min'],
+    [/^only (\d+) % of the day measured$/, 'only @1 % of the day measured'],
+    [/^no price for (\d\d:\d\d)$/, 'no price for @1'],
+    [/^model and meter disagree \(measured ÷ modelled electricity ([\d.]+)\)$/, 'model and meter disagree (measured ÷ modelled electricity @1)'],
+    [/^computation failed: ([\s\S]*)$/, 'computation failed: @1'],
+    [/^water and house fitted together: store (\S+) kWh\/K, resistance (\S+) K\/kW, delay (\S+) h$/, 'water and house fitted together: store @1 kWh/K, resistance @2 K/kW, delay @3 h'],
+    [/^start profile: (\d+) clean starts in the 5-minute data \(need (\d+)\)$/, 'start profile: @1 clean starts in the 5-minute data (need @2)'],
+    [/^water loop on (\d+) days of 5-minute statistics$/, 'water loop on @1 days of 5-minute statistics'],
+    [/^heating water (\S+) kWh\/K from (\S+) h of heating \(water error (\S+) → (\S+) K\)$/, 'heating water @1 kWh/K from @2 h of heating (water error @3 → @4 K)'],
+    [/^heating water: (\S+) h of heating, too few \(value in use kept\)$/, 'heating water: @1 h of heating, too few (value in use kept)'],
+    [/^emitters U (\S+) at n (\S+) \((fitted, ± \S+) \(leave one day out\); else (.+)\)$/, 'emitters U @1 at n @2 (@3)'],
+    [/^emitters U (\S+) at n (\S+) \((.+)\)$/, 'emitters U @1 at n @2 (n not certain yet)'],
+    [/^fitted, ± (\S+)$/, 'fitted, ± @1'],
+    [/^emitter law not used \((.*)\): the House model on the measured heat$/, 'emitter law not used (@1): the House model on the measured heat'],
+    [/^heat measured with house heat power \((\d+) h\), before that HeishaMon × (\S+) \(ratio from (\d+) h with both\)$/, 'heat measured by HeishaOpt (@1 h), before that HeishaMon × @2 (ratio from @3 h with both)'],
+    [/^heat measured with heishamon$/, 'heat measured with HeishaMon'],
+    [/^water temperatures corrected by (\S+) K in (\d+) h \(sensor offset\)$/, 'water temperatures corrected by @1 K in @2 h (sensor offset)'],
+    [/^flow, water and heat from the heat meter in (\d+) h$/, 'flow, water and heat from the heat meter in @1 h'],
+    [/^flow corrected for the flow sensor.s zero in (\d+) h \(now (\S+) l\/min\)$/, 'flow corrected for the flow sensor\'s zero in @1 h (now @2 l/min)'],
+    [/^(\d+) hours with the boiler on left out$/, '@1 hours with the boiler on left out'],
+    [/^weather from Open-Meteo.s history in (\d+) of (\d+) h$/, 'weather from Open-Meteo\'s history in @1 of @2 h'],
+    [/^drop after the heat stops (\S+) K from (\d+) off blocks in (\S+) d of 5-minute data \(error (\S+) → (\S+) K\)$/, 'drop after the heat stops @1 K from @2 stops in @3 days (error @4 → @5 K)'],
+    [/^drop after the heat stops: (\d+) off blocks, too few \(value in use kept\)$/, 'drop after the heat stops: @1 stops, too few (value in use kept)'],
+    [/^house: too little data \((\d+) usable hours, need (\d+)\)$/, 'house: too little data (@1 usable hours, need @2)'],
+    [/^tank model: (\d+) Tank runs in (\d+) days$/, 'tank model: @1 Tank runs in @2 days'],
   ];
   const msgT = (m) => {
     if (typeof m !== 'string' || !m) return m;
@@ -125,6 +211,17 @@
   // why a call failed, as text: an Error, Home Assistant's {code, message}, or its lost connection {error: {message}}
   const errText = (e) => { const x = e && e.error && typeof e.error === 'object' ? e.error : e; return String(x && (x.message || x.code) || (typeof x === 'object' ? 'unknown error' : x)); };
   const msgLinesT = (m) => String(m || '').split('\n').map((x) => x.startsWith('- ') ? '- ' + msgT(x.slice(2)) : msgT(x)).join('\n');
+  // the last fit's message: its parts, split at '; ' outside brackets, each on its own
+  const fitT = (m) => {
+    const out = []; let depth = 0, from = 0;
+    const x = String(m || '');
+    for (let i = 0; i < x.length; i++) {
+      if (x[i] === '(') depth++;
+      else if (x[i] === ')') depth--;
+      else if (x[i] === ';' && x[i + 1] === ' ' && depth <= 0) { out.push(x.slice(from, i)); from = i + 2; }
+    }
+    return out.concat(x.slice(from)).map(msgT).join('; ');
+  };
   // sensor.wpo_health's state: ok / degraded / no plan
   const HEALTH_TXT = { ok: 'OK', degraded: 'Reduced', 'no plan': 'No plan' };
   const healthT = (v) => T(HEALTH_TXT[v] || v);
@@ -2153,7 +2250,7 @@ function freqStatus(s) {
     const sch = p.attr('power_limit_hz').schedules || [];
     let st = '';
     if (sch.length) {
-      st = T('\n**Power limit schedules:** ') + sch.map((x) => x.entity_id + ' ≤ ' + fx(x.kw, 1) + ' kW' + (x.on === true ? T(' (**on now**)') : x.on === false ? T(' (off now)') : '') + (x.note ? ' · *' + x.note + '*' : '')).join('; ') + '. Each plan step takes the lowest limit of the plan\'s limit and every schedule on in that step (the thick purple line in the graph); live, a schedule counts while it is on.';
+      st = T('\n**Power limit schedules:** ') + sch.map((x) => x.entity_id + ' ≤ ' + fx(x.kw, 1) + ' kW' + (x.on === true ? T(' (**on now**)') : x.on === false ? T(' (off now)') : '') + (x.note ? ' · *' + x.note + '*' : '')).join('; ') + T('. Each plan step takes the lowest limit of the plan\'s limit and every schedule on in that step (the thick purple line in the graph); live, a schedule counts while it is on.');
       const bl = (p.attr('plan_heat').plan || []).filter((r) => (r.limit_by || []).some((b) => b !== 'plan'));
       if (bl.length) st += T(' In this plan the schedules set the limit from ') + tf(isoS(bl[0].start), 'dhm') + ' (' + fx(bl.length / 4, 1) + T(' h in all).');
     }
@@ -2175,7 +2272,7 @@ function freqStatus(s) {
     const words = { aimup: '⬆️ Speeding up at this check', aimdown: '⬇️ Slowing down at this check', await: '⏳ Waiting for the next check', fhold: '⏺️ Holding the frequency', minhold: '⏺️ Holding minimum load', start: '▶️ Starting', off: '⏹️ Planned off', none: 'No change' };
     const ck = a.check_clock || {};
     return md(T('**Frequency control:** the compressor is steered to the planned output.\nWanted **') + n1(a.freq_wanted) + T(' Hz** · estimate **') + n1(a.freq_estimate) + ' ± ' + n1(a.freq_estimate_sd) + T(' Hz** · reading ') + n1(a.compressor_freq, 0) + ' Hz' + (a.freq_cap ? T(' · limit ') + n1(a.freq_cap, 0) + ' Hz' : '') +
-      '\n' + T(words[a.decision] || a.decision || '') + T(' · water target ') + ((p.st(p.E('water_target')) || {}).state || '–') + ' °C, ' + (p.waterCorr() != null ? p.waterLabel('flow') + ' ' + n1(p.sv(p.E('corrected_flow_temperature'))) + T(' °C (the steering compares the target with the raw HeishaMon outlet, ') + n1(a.outlet) + ' °C)' : T('outlet (raw HeishaMon) ') + n1(a.outlet) + ' °C') + ' · *' + (a.reason || '') + '*' +
+      '\n' + T(words[a.decision] || a.decision || '') + T(' · water target ') + ((p.st(p.E('water_target')) || {}).state || '–') + ' °C, ' + (p.waterCorr() != null ? p.waterLabel('flow') + ' ' + n1(p.sv(p.E('corrected_flow_temperature'))) + T(' °C (the steering compares the target with the raw HeishaMon outlet, ') + n1(a.outlet) + ' °C)' : T('outlet (raw HeishaMon) ') + n1(a.outlet) + ' °C') + ' · *' + msgT(a.reason || '') + '*' +
       T('\nThe heat pump checks its target once a minute: ') + (ck.known ? T('next check **') + ck.next_check + '** (in ' + ck.seconds_to_check + T(' s), learned from ') + ck.steps_seen + T(' steps') : T('*check moment not known yet* (found from the next step)')) + '.');
   }
   // why the steering is paused, for the Steering chip: which item someone else changed, to what, and until when
@@ -2189,17 +2286,17 @@ function freqStatus(s) {
     return T('Steering: paused') + (parts.length ? ' — ' + parts.join('; ') + T('. Another automation, a HeishaMon rule or a change on the heat pump itself? Then HeishaOpt waits @1 min before it steers that again (Resume steering ends it now).').split('@1').join(String(num(mins) || 60)) : '');
   }
   function steeringText(p) {
-    const s = p.st(p.E('steering')) || {}, a = s.attributes || {}, names = { target: 'Water temperature', alt: 'Alternative outdoor sensor', defrost: 'Defrost', pump: 'Pump', curve: 'Heating curve' };
+    const s = p.st(p.E('steering')) || {}, a = s.attributes || {}, names = { target: 'Water temperature', alt: 'Alternative outdoor sensor', defrost: 'Defrost', pump: 'Pump', curve: 'Heating curve', hp: 'Heat pump', heater: 'Backup heater', tank: 'Hot water', force: 'Hot water', heater_outdoor: 'Backup heater' };
     let t = s.state === 'off' ? T('The optimiser is **off**: it does not plan or send anything.') : s.state === 'shadow' ? T('**Shadow mode:** nothing is sent to the heat pump. The list shows what *would* be sent.')
       : /direct mode/.test(s.state || '') ? T('**Not steering the water temperature:** zone 1 follows the heat pump\'s own heating curve. In that mode the water temperature is a shift of the curve, so HeishaOpt does not send it. Set zone 1 to **direct** mode in the heat pump\'s own settings; HeishaOpt starts steering by itself within a minute.')
       : /room thermostat/.test(s.state || '') ? T('**Not steering the water temperature:** zone 1 runs on a room thermostat. The value HeishaOpt sends would then be the wanted room temperature, so HeishaOpt does not send it. Set zone 1 to **water temperature** and **direct** mode in the heat pump\'s own settings; HeishaOpt starts steering by itself within a minute.')
       : s.state === 'paused' ? T('**Paused:** someone else changed a value, so the optimiser waits.') : T('**Steering is on:** the optimiser sends these values to the heat pump.');
-    t += T('\nWater temperature now: **') + ((p.st(p.E('water_target')) || {}).state || '–') + ' °C** (' + (p.attr('water_target').reason || '') + ').';
-    for (const [k, v] of Object.entries(a.paused_until || {})) t += '\n⏸️ ' + (names[k] || k) + T(' paused until ') + tf(isoS(v), 'hm') + '.';
+    t += T('\nWater temperature now: **') + ((p.st(p.E('water_target')) || {}).state || '–') + ' °C** (' + msgT(p.attr('water_target').reason || '') + ').';
+    for (const [k, v] of Object.entries(a.paused_until || {})) t += '\n⏸️ ' + T(names[k] || k) + T(' paused until ') + tf(isoS(v), 'hm') + '.';
     const log = (a.log || []).slice(0, 10);
     let html = md(t) + '<ul>';
-    for (const e of log) html += '<li><b>' + esc(tf(isoS(e.ts), 'dhm')) + '</b> · ' + esc(names[e.item] || e.item) + ': ' + esc(e.item === 'target' && e.action === 'set' ? T('set to ') + Math.round(e.value) + ' °C' : e.item === 'alt' ? 'switched ' + e.action : e.action) + (e.dry_run ? ' <i>(dry run)</i>' : '') + '</li>';
-    if (!log.length) html += '<li><i>Nothing sent yet.</i></li>';
+    for (const e of log) html += '<li><b>' + esc(tf(isoS(e.ts), 'dhm')) + '</b> · ' + esc(T(names[e.item] || e.item)) + ': ' + esc(e.item === 'target' && e.action === 'set' ? T('set to ') + Math.round(e.value) + ' °C' : e.item === 'alt' && (e.action === 'on' || e.action === 'off') ? T(e.action === 'on' ? 'switched on' : 'switched off') : e.item === 'pump' && e.action === 'set' ? T('set to ') + e.value : msgT(e.action)) + (e.dry_run ? ' <i>' + esc(T('(dry run)')) + '</i>' : '') + '</li>';
+    if (!log.length) html += '<li><i>' + esc(T('Nothing sent yet.')) + '</i></li>';
     return html + '</ul>';
   }
   function sensorsText(p) {
@@ -2241,7 +2338,7 @@ function freqStatus(s) {
     const peak = () => { const u = tk().use_h || []; let b = 0; for (let i = 1; i < u.length; i++) if (u[i] > u[b]) b = i; return b; };
     return [
       { label: 'Last fit', icon: 'mdi:chart-bell-curve', value: () => ((p.st(fe()) || {}).state || '–') + (f().fitted_at ? ' · ' + ago(isoS(f().fitted_at)) : ''), eid: fe,
-        tip: () => md(T('The last fit of the House and Water loop models from your history: ') + ((p.st(fe()) || {}).state || '–') + (f().fitted_at ? ', ' + ago(isoS(f().fitted_at)) : '') + ' (' + (f().hours_house || '–') + T(' hours of data).') + (f().message ? '\n*' + f().message + '*' : '') + (pv(p, 'heat_loss') == null ? T('\nNo learned house values yet (they appear after the first fit).') : '')) },
+        tip: () => md(T('The last fit of the House and Water loop models from your history: ') + ((p.st(fe()) || {}).state || '–') + (f().fitted_at ? ', ' + ago(isoS(f().fitted_at)) : '') + ' (' + (f().hours_house || '–') + T(' hours of data).') + (f().message ? '\n*' + fitT(f().message) + '*' : '') + (pv(p, 'heat_loss') == null ? T('\nNo learned house values yet (they appear after the first fit).') : '')) },
       { label: 'Model error (24 h)', icon: 'mdi:target', value: () => fmtU(p.sv(p.E('fit_rmse')), 'K'), eid: () => p.E('fit_rmse'),
         tip: 'How far the House model is typically off over 24 h: the room simulated freely from the measured heat and weather, against the room sensor, after each fit.' },
       { label: 'Model bias', icon: 'mdi:tune-variant', value: () => fmtU(p.sv(p.E('model_bias')), 'kW'), eid: () => p.E('model_bias'),
@@ -2284,7 +2381,7 @@ function freqStatus(s) {
     const hb = p.attr('fit_status').heat_balance; if (!hb) return md('*No fit yet.*');
     const alt = hb.short_below_alt_range != null, sb = alt ? hb.short_below_alt : hb.short_below, rg = alt ? hb.short_below_alt_range : hb.short_below_range;
     let s = T('Over a day at ') + hb.target + ' °C' + (alt ? T(', with the alternative outdoor sensor') : '') + ': ';
-    s += sb != null ? T('the heat pump falls short below **') + sb + T(' °C** outdoors on a typical day') + (rg ? ' (' + rg[1] + T(' °C on a windy grey day, ') + (rg[0] != null ? rg[0] + ' °C' : 'never') + T(' on a calm sunny day)') : '') + (alt && hb.short_below != null ? '; without the alternative sensor below ' + hb.short_below + ' °C' : '') + '.' : T('the heat pump keeps up at every outdoor temperature down to −30 °C.');
+    s += sb != null ? T('the heat pump falls short below **') + sb + T(' °C** outdoors on a typical day') + (rg ? ' (' + rg[1] + T(' °C on a windy grey day, ') + (rg[0] != null ? rg[0] + ' °C' : 'never') + T(' on a calm sunny day)') : '') + (alt && hb.short_below != null ? T('; without the alternative sensor below ') + hb.short_below + ' °C' : '') + '.' : T('the heat pump keeps up at every outdoor temperature down to −30 °C.');
     s += T(' (Typical day: no sun, ') + Math.round(hb.wind_kmh[0]) + T(' km/h wind; the band runs from a calm day with ') + Math.round(hb.sun_wm2 || 80) + T(' W/m² sun to ') + Math.round(hb.wind_kmh[1]) + T(' km/h wind without sun.)');
     const hp = hb.short_below_hp;            // the heat pump alone: the water's maximum is what falls short first
     if (sb != null && hp !== undefined && (hp == null || hp < sb - 0.05)) s += T(' The limit is *Max flow temperature* (') + Math.round(hb.flow_max) + T(' °C): with hotter water the heat pump itself ') + (hp == null ? T('keeps up at every outdoor temperature down to −30 °C') : T('keeps up to ') + hp + ' °C') + T('. Raise it only if your floor or radiators allow it.');
@@ -2305,7 +2402,7 @@ function freqStatus(s) {
   }
   function activityText(p) {
     const at = p.attr('activity'), a = at.fit || {}, c = at.pump_calibration || {};
-    let s = a.state === 'running' ? T('**Learning…** since ') + tf(isoS(a.started), 'hm') + '; a second press is refused until it is done.' : a.finished ? T('Last learned ') + tf(isoS(a.finished), 'dmhm') + ' in ' + Math.round(a.duration_s || 0) + ' s: ' + String(a.result || '').slice(0, 120) : '';
+    let s = a.state === 'running' ? T('**Learning…** since ') + tf(isoS(a.started), 'hm') + T('; a second press is refused until it is done.') : a.finished ? T('Last learned ') + tf(isoS(a.finished), 'dmhm') + ' in ' + Math.round(a.duration_s || 0) + ' s: ' + String(a.result || '').slice(0, 120) : '';
     const nostat = /no statistics for: ([^;]+)/.exec(String(a.result || '') + ' ' + String((p.attr('fit_status') || {}).message || ''));
     if (nostat) s += T('\n**⚠ No history for: **') + nostat[1].trim() + T('. Home Assistant keeps no statistics for these sensors, so HeishaOpt cannot learn from them. See Settings → Repairs for the fix.');
     if (c.state === 'running') s += T('\n**Pump calibration running:** ') + c.message; else if (c.state === 'requested') s += T('\n**Pump calibration requested:** ') + c.message; else if (c.message) s += T('\nPump calibration: ') + msgT(c.message);
@@ -2553,7 +2650,7 @@ function freqStatus(s) {
         const k = key(isoS(d.date + 'T12:00:00Z')); if (k < first) continue;
         if (!agg.has(k)) agg.set(k, { house: 0, hw: 0, el: 0, cost: 0, pc: [], ps: [] });
         const a = agg.get(k); a.sv = a.sv || 0; a.svk = a.svk || 0; a.nOk = a.nOk || 0; a.miss = a.miss || [];
-        if (d.status === 'missing') a.miss.push(d.date.slice(5) + ': ' + d.reason); else { a.sv += d.saving || 0; a.svk += savingKwh(d) || 0; a.nOk++; }
+        if (d.status === 'missing') a.miss.push(d.date.slice(5) + ': ' + msgT(d.reason)); else { a.sv += d.saving || 0; a.svk += savingKwh(d) || 0; a.nOk++; }
       }
     }
     const ks = [...agg.keys()].sort(), x = ks.map((k) => isoS(k + 'T00:00:00Z') - tzOffset(isoS(k + 'T00:00:00Z'))), A = ks.map((k) => agg.get(k));
@@ -2572,7 +2669,7 @@ function freqStatus(s) {
       series: [{ label: 'Electricity cost', unit: '€', color: p.theme.meas, bars: sz, area: 0.85, width: 0, values: A.map((a) => a.el > 0 ? a.cost : null), fmt: (v) => money(v, ' ') },
         { label: 'Plan cost (expected)', unit: '€', color: PAL.plan, width: 2, values: A.map((a) => { const m = mean(a.pc); return m == null ? null : m * nd(); }), fmt: (v) => money(v, ' '), spanGaps: true },
         { label: 'Measured saving vs plain thermostat', unit: '€', color: PAL.wanted, bars: sz * 0.45, area: 0.9, width: 0, values: A.map((a) => a.nOk ? a.sv : null),
-          fmt: (v, i) => money(v, ' ') + (A[i] && A[i].svk != null ? ', ' + fx(A[i].svk, 1) + ' kWh' : '') + (A[i] && A[i].miss && A[i].miss.length ? ' (' + A[i].nOk + ' day' + (A[i].nOk === 1 ? '' : 's') + ' compared, ' + A[i].miss.length + ' not)' : '') },
+          fmt: (v, i) => money(v, ' ') + (A[i] && A[i].svk != null ? ', ' + fx(A[i].svk, 1) + ' kWh' : '') + (A[i] && A[i].miss && A[i].miss.length ? T(' (@1 days compared, @2 not)').split('@1').join(String(A[i].nOk)).split('@2').join(String(A[i].miss.length)) : '') },
         { label: 'Not compared (data missing)', unit: '€', color: PAL.cap, points: true, size: 3.5, values: A.map((a) => a.miss && a.miss.length ? 0 : null),
           fmt: (v, i) => (A[i].miss || []).join('; ') || '–' },
         { label: 'Measured saving, cumulative', unit: '€ total', color: PAL.wanted, width: 2, spanGaps: true, values: (() => { let c = 0, any = false; return A.map((a) => { if (a.nOk) { c += a.sv; any = true; } return any ? c : null; }); })(), fmt: (v) => money(v, ' ') }] };
@@ -2889,7 +2986,7 @@ function freqStatus(s) {
       // the power limit at the electricity while one is in force (now: the live limit, schedules included; plan: the plan\'s per hour)
       const plT = sv('text', { x: O(262, 340)[0], y: O(0, 340)[1], class: 'ef-sub' });
       const plG = tipOn(sv('g', { class: 'ef-b ef-plim' }, plT), 'plim', (f) => ({ v: f.p_limit ? '≤ ' + EF_KW(f.p_limit) : null,
-        src: f.kind === 'plan' ? T('The plan\'s power limit in this hour (setting and schedules): the heat pump\'s electricity stays under it.') : T('The power limit in force now (setting and schedules)') + (f.p_capped ? T(': it limits the compressor now.') : '; it does not limit the compressor now.') }));
+        src: f.kind === 'plan' ? T('The plan\'s power limit in this hour (setting and schedules): the heat pump\'s electricity stays under it.') : T('The power limit in force now (setting and schedules)') + (f.p_capped ? T(': it limits the compressor now.') : T('; it does not limit the compressor now.')) }));
       lay.labels.append(plG);
       ups.push((f) => { const on = num(f.p_limit) > 0; plG.style.display = on ? '' : 'none'; if (on) plT.textContent = L('Limit') + ' ' + EF_KW(f.p_limit) + (f.p_capped ? ' · ' + L('limiting') : ''); });
 
@@ -3039,7 +3136,7 @@ function freqStatus(s) {
       const pmp = sv('g', { class: 'ef-part' }, sv('circle', { cx: pumpAt[0], cy: pumpAt[1], r: 12 }), imp);
       P.append(tipOn(pmp, 'lpm', (f) => ({ v: fmtUD(f.lpm, 'l/min'), src: 'The circulation pump.' })));
       const wsrc = (f, what) => f.kind === 'plan' ? T('Planned.') : (f.kind === 'measured' ? T('The hourly mean of ') : T('Measured now: ')) + (W() ? T('the heat meter\'s ') + T(what) : p.waterLabel(what).toLowerCase()) + '.';
-      box(...bxFlow, W() ? T('Flow (meter)') : T('Flow'), 'flow', (f) => fmtUD(f.flow, '°C'), { sub: (f) => f.flow != null && f.ret != null ? T('spread') + ' ' + fxD(f.flow - f.ret, 1) + ' K' : '', swatch: C.heat,
+      box(...bxFlow, W() ? T('Flow temperature (meter)') : T('Flow'), 'flow', (f) => fmtUD(f.flow, '°C'), { sub: (f) => f.flow != null && f.ret != null ? T('spread') + ' ' + fxD(f.flow - f.ret, 1) + ' K' : '', swatch: C.heat,
         tip: (f) => ({ v: fmtUD(f.flow, '°C'), src: wsrc(f, 'flow temperature') + (f.flow != null && f.ret != null ? T(' Spread (flow − return): ') + fxD(f.flow - f.ret, 1) + ' K.' : '') }) });
       box(...bxRet, W() ? T('Return (meter)') : T('Return'), 'ret', (f) => fmtUD(f.ret, '°C'), { swatch: C.air, tip: (f) => ({ v: fmtUD(f.ret, '°C'), src: wsrc(f, 'return temperature') }) });
       box(...bxLpm, W() ? T('Flow rate (meter)') : T('Pump flow'), 'lpm', (f) => fmtUD(f.lpm, 'l/min'), { tip: (f) => ({ v: fmtUD(f.lpm, 'l/min'), src: f.kind === 'plan' ? T('The flow the pump steering is expected to set.') : wsrc(f, 'flow rate') }) });

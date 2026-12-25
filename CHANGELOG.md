@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Fixed
+
+- **English texts in the panel:** with the panel in Dutch, German, French, Polish or Danish, these were still in English: why the water temperature changes, the list of what was sent, why a day was not compared, the details of the last fit, and texts with a link in them, such as the explanation of the price graph. With a heat meter, the flow temperature was also labelled as the flow rate in Dutch, German and French. Thanks to Dylantje2 for the list!
+
 ## [2026.12.0b51] - 2026-12-25
 
 Better plans for short runs and for heavy floors, plus fixes for heat meters and for heat pumps that don't tell whether there is a hot-water tank. The first start after this update does one full fit, and a new plan takes about twice as long to compute as in b50. Merry Christmas!

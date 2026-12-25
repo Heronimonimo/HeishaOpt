@@ -18,7 +18,7 @@ I18N = os.path.join(ROOT, "custom_components", "wp_optimizer", "frontend", "i18n
 LANGS = ("nl", "de", "fr", "pl", "da")
 
 _LIT = re.compile(r"'((?:[^'\\\n]|\\.)*)'")
-_CODE = re.compile(r"[<>{}]|=>|===|;\s*$|^\s*;|https?:|mdi:|var\(|\.js\b|\.json\b|^[a-z_]+\.[a-z_]|^[A-Z]:\w|^#|^\.|^--")
+_CODE = re.compile(r"[<>{}]|=>|===|;\s*$|^\s*;(?! [a-z]{2})|https?:|mdi:|var\(|\.js\b|\.json\b|^[a-z_]+\.[a-z_]|^[A-Z]:\w|^#|^\.(?! [A-Z])|^--")
 
 
 def _unescape(t: str) -> str:
@@ -33,7 +33,7 @@ def is_text(t: str) -> bool:
         return False
     if re.match(r"^[A-Z][a-z]+[A-Z][A-Za-z]*$", t.strip()):                   # key names (ArrowRight), CamelCase
         return False
-    if _CODE.search(t.replace("{src}", "")):
+    if _CODE.search(re.sub(r"\]\(https?://[^)\s]+\)", "]", t.replace("{src}", ""))):   # a link in a text is no code
         return False
     return " " in t.strip() or re.match(r"\s*[A-Z][a-z]", t) is not None
 
