@@ -94,8 +94,8 @@ compressor_datasheet:
     value: 11.0
     source: "TRIAL (25 Dec 2026, not accepted): Panasonic Industry model page 5RD132XBA21 (sister type of the 5RD132XBE21, 13.20 cm3, R410A): suction 18 C, taken as P-JIS"
   liquid_c:
-    value: 55.0
-    source: "TRIAL (25 Dec 2026, not accepted): Panasonic Industry model page 5RD132XBA21 (sister type of the 5RD132XBE21, 13.20 cm3, R410A): taken as P-JIS"
+    value: 54.5
+    source: "TRIAL (25 Dec 2026, not accepted): Panasonic Industry model page 5RD132XBA21 (sister type of the 5RD132XBE21, 13.20 cm3, R410A): taken as P-JIS; 0.5 K below 55 C (CoolProp has no two-phase R410A input)"
   rps:
     value: 57.5
     source: "TRIAL (25 Dec 2026, not accepted): Panasonic Industry model page 5RD132XBA21 (sister type of the 5RD132XBE21, 13.20 cm3, R410A): not stated for N-JIS: an assumption"
