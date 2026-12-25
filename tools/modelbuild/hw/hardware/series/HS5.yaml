@@ -9,6 +9,20 @@ refrigerant:
 compressor:
   value: "Panasonic 5RD132XBE21 rotary, 13.2 cm3"
   source: "Panasonic service manual PAPAMY1703036CE (WH-SDC0x / WH-UD03/05/07/09HE5-1, 2017) p.241 (parts list); WH-UD03HE5 without -1: manualslib.com 2396974 p.214; displacement decoded from the part number (<refrigerant digit><family>D<cm3 x 10>, as 9JD420 = 42.0 cm3)"
+operating_range:
+  heating:
+    outdoor_c:
+      min: -20
+      max: 35
+      source: "Panasonic catalogue Aquarea 2019/2020 p.24 (https://cdn.hausfabrik.at/cache/documents/product/produktenblatt-11434.pdf): Betriebsbereich Außentemperatur -20 / +35 °C (WH-UD03/05HE5-1)"
+    outlet_c:
+      min: 20
+      max: 55
+      source: "Panasonic catalogue Aquarea 2019/2020 p.24 (https://cdn.hausfabrik.at/cache/documents/product/produktenblatt-11434.pdf): Wasseraustritt heating 20 / 55 °C"
+    flow_lpm:
+      min: 7
+      max: 17
+      source: "minimum: a stand-in, the H monobloc's 7 l/min (series/H.yaml); maximum: none published, so the J's rule (owner): the largest Model's rated flow (UD05HE5 14.3 l/min) x about 1.2"
 frequency_grid_outdoor_c: [-20, -15, -10, -7, -2, 2, 7, 12, 15, 20]
 constants:
   compressor_displacement_m3:

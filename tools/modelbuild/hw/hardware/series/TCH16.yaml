@@ -12,6 +12,20 @@ refrigerant:
 compressor:
   value: "Panasonic 5JD650XBA22 twin rotary, 65.0 cm3 (from the part code)"
   source: "Panasonic service manual PAPAMY1803051CE (T-CAP Mono bloc WH-MXC09H3E8 / WH-MXC12H9E8 / WH-MXC16H9E8, 2018) p.224 (parts list, ref. 2); p.12: rated output 4.60 kW"
+operating_range:
+  heating:
+    outdoor_c:
+      min: -20
+      max: 35
+      source: "Panasonic catalogue Aquarea Luft-/Wasser-Wärmepumpen 2019/2020 (Generation H, p.29: https://cdn.hausfabrik.at/cache/documents/product/produktenblatt-11434.pdf): Betriebsbereich Außentemperatur -20 / +35 °C (WH-MXC16H9E8)"
+    outlet_c:
+      min: 25
+      max: 55
+      source: "as series/TCH.yaml (the 9/12 kW): 25 / 55 °C (planning manual 2018 p.28); the catalogue 2019/2020 p.29 states 20 / 60 °C, not taken: no table or test point above 55 °C"
+    flow_lpm:
+      min: 11
+      max: 55
+      source: "minimum: as series/TCH.yaml (H62 below 11 l/min on twin-fan units); maximum: none published, so the J's rule (owner): the rated flow (45.9 l/min) x about 1.2"
 frequency_grid_outdoor_c: [-20, -15, -10, -7, -2, 2, 7, 12, 15, 20]
 constants:
   compressor_displacement_m3:

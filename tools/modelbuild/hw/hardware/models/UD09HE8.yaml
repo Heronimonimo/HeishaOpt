@@ -2,7 +2,7 @@
 # Contribute a missing value with the "Hardware data" issue form or a pull request (sources required).
 model: "WH-UD09HE8"
 code: "UD09HE8"
-series: "HS12"
+series: "HS9"
 capacity_kw:
   value: 9
   source: "model code"
@@ -28,6 +28,19 @@ pump:
   max_flow_l_per_min:
     value: null
     note: "the pump curve is in history/measured_history.py / a measured curve (docs/pump-duty.md)"
+  # EN 14511 (ADR-0010): the Internal pump share of a tested point is computed from these two at the rated flow
+  rated_flow_lpm:
+    value: 25.8
+    source: "Panasonic catalogue Aquarea Luft-/Wasser-Wärmepumpen 2019/2020 (Generation H, p.25: https://cdn.hausfabrik.at/cache/documents/product/produktenblatt-11434.pdf): Wasservolumenstrom (A7/W35) 25,8 l/min (WH-SDC09H3E8)"
+  internal_pressure_drop_kpa:
+    value: 30.0
+    source: "stand-in: the T-CAP H split 9 kW's value at the same rated flow (models/UX09HE8.yaml, manualslib.com/manual/2396964 p.9); not looked up for this Model (25 Dec 2026)"
+# The Electronics (ADR-0010 amendment, 17 Dec 2026): no HP KEYMARK certificate lists this Model, so its standby power
+# is a stand-in from its generation's certificates, marked low confidence.
+standby_power_w:
+  value: 12
+  confidence: "low"
+  source: "stand-in (ADR-0010 amendment, as the H monobloc): every H-generation Panasonic unit with an HP KEYMARK certificate declares P_SB 12 W (subtypes 4129 and 4133 and the 12/16 kW and T-CAP splits; hplib's KEYMARK database, FZJ-IEK3-VSA/hplib)"
 max_input_kw:
   value: 5.85
   source: "Service manual WH-ADC0916H9E8 manualslib 2320418 p.3 (Power Supply 1: 3ph/8.8 A/5.85 kW). Planning manual p.22 says 7.5 A; SDC09H3E8 service manual p.6 reads 13.1 A/8.85 kW (probably mis-parsed) (frequency research FR1)"

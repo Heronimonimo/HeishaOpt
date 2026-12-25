@@ -9,80 +9,80 @@ rounds:
     note: "research round FR2 (17 Dec 2026): H monobloc and K splits, the maximum frequency above all; H readings are search snippets only (haustechnikdialog.de 403, Tweakers not readable), K two verified (HeishaMon issue 370); the owner kept the fitted maxima for the H (17 Dec 2026)"
   - id: "FR3"
     date: "2026-12-24"
-    note: "user frequency report (#123, hemertje): the first of a split H 7 kW, indoor unit WH-SDC07H3E5-1 (Model from TOP92, which names only the indoor unit; the outdoor unit asked on #123, taken as WH-UD07HE5), on 2026.12.0b50, 530 running hours with 129 hot-water hours left out by heat power and tank temperature. The minimum is 19.5 Hz from +2 to +13 °C, 10-33 hours near it from +3 to +10 °C: above the 17 Hz of the Proposal, which no 7 kW report supported. Higher below +2 °C with few hours: demand. Highest 54.5 Hz at +2 °C (one hour near it). Bins under 5 hours left out. Readings only: the limits are not changed"
+    note: "user frequency report (#123, hemertje): the first of a split H 7 kW, indoor unit WH-SDC07H3E5-1 (Model from TOP92, which names only the indoor unit; the outdoor unit WH-UD07HE5-1 confirmed on #123, 25 Dec 2026), on 2026.12.0b50, 530 running hours with 129 hot-water hours left out by heat power and tank temperature. The minimum is 19.5 Hz from +2 to +13 °C, 10-33 hours near it from +3 to +10 °C: above the 17 Hz of the Proposal, which no 7 kW report supported. Higher below +2 °C with few hours: demand. Highest 54.5 Hz at +2 °C (one hour near it). Bins under 5 hours left out. Readings only: the limits are not changed"
 proposals:
   - model: "UD07HE5"
-    date: "2026-12-11"
-    note: "the limits of models/UD07HE5.yaml before ADR-0011 (moved unchanged on 2026-12-16; date: the last change of those rows)"
+    date: "2026-12-25"
+    note: "minimum 19.5 Hz from the first report of this Model (#123, round FR3; the outdoor unit confirmed by the owner on #123); before: 17 Hz from 5 kW reports. The maximum is not known: fitted (round R1)"
     frequency_limits:
       - outdoor_c: -20
-        min_hz: 17.0
+        min_hz: 19.5
         max_hz: null
         min_stable_hz: null
-        source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
+        source: "minimum: https://github.com/Heronimonimo/HeishaOpt/issues/123 (round FR3: one owner's WH-SDC07H3E5-1 / WH-UD07HE5-1, 530 running hours, hourly means): 19.4-19.5 Hz from +2 to +13 °C; taken as constant over the outdoor range (below +2 °C the load kept it higher)"
         confidence: "low"
         note: "maximum not known yet (learned at runtime; contributions welcome)"
       - outdoor_c: -15
-        min_hz: 17.0
+        min_hz: 19.5
         max_hz: null
         min_stable_hz: null
-        source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
+        source: "minimum: https://github.com/Heronimonimo/HeishaOpt/issues/123 (round FR3: one owner's WH-SDC07H3E5-1 / WH-UD07HE5-1, 530 running hours, hourly means): 19.4-19.5 Hz from +2 to +13 °C; taken as constant over the outdoor range (below +2 °C the load kept it higher)"
         confidence: "low"
         note: "maximum not known yet (learned at runtime; contributions welcome)"
       - outdoor_c: -10
-        min_hz: 17.0
+        min_hz: 19.5
         max_hz: null
         min_stable_hz: null
-        source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
+        source: "minimum: https://github.com/Heronimonimo/HeishaOpt/issues/123 (round FR3: one owner's WH-SDC07H3E5-1 / WH-UD07HE5-1, 530 running hours, hourly means): 19.4-19.5 Hz from +2 to +13 °C; taken as constant over the outdoor range (below +2 °C the load kept it higher)"
         confidence: "low"
         note: "maximum not known yet (learned at runtime; contributions welcome)"
       - outdoor_c: -7
-        min_hz: 17.0
+        min_hz: 19.5
         max_hz: null
         min_stable_hz: null
-        source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
+        source: "minimum: https://github.com/Heronimonimo/HeishaOpt/issues/123 (round FR3: one owner's WH-SDC07H3E5-1 / WH-UD07HE5-1, 530 running hours, hourly means): 19.4-19.5 Hz from +2 to +13 °C; taken as constant over the outdoor range (below +2 °C the load kept it higher)"
         confidence: "low"
         note: "maximum not known yet (learned at runtime; contributions welcome)"
       - outdoor_c: -2
-        min_hz: 17.0
+        min_hz: 19.5
         max_hz: null
         min_stable_hz: null
-        source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
+        source: "minimum: https://github.com/Heronimonimo/HeishaOpt/issues/123 (round FR3: one owner's WH-SDC07H3E5-1 / WH-UD07HE5-1, 530 running hours, hourly means): 19.4-19.5 Hz from +2 to +13 °C; taken as constant over the outdoor range (below +2 °C the load kept it higher)"
         confidence: "low"
         note: "maximum not known yet (learned at runtime; contributions welcome)"
       - outdoor_c: 2
-        min_hz: 17.0
+        min_hz: 19.5
         max_hz: null
         min_stable_hz: null
-        source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
+        source: "minimum: https://github.com/Heronimonimo/HeishaOpt/issues/123 (round FR3: one owner's WH-SDC07H3E5-1 / WH-UD07HE5-1, 530 running hours, hourly means): 19.4-19.5 Hz from +2 to +13 °C; taken as constant over the outdoor range (below +2 °C the load kept it higher)"
         confidence: "low"
         note: "maximum not known yet (learned at runtime; contributions welcome)"
       - outdoor_c: 7
-        min_hz: 17.0
+        min_hz: 19.5
         max_hz: null
         min_stable_hz: null
-        source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
+        source: "minimum: https://github.com/Heronimonimo/HeishaOpt/issues/123 (round FR3: one owner's WH-SDC07H3E5-1 / WH-UD07HE5-1, 530 running hours, hourly means): 19.4-19.5 Hz from +2 to +13 °C; taken as constant over the outdoor range (below +2 °C the load kept it higher)"
         confidence: "low"
         note: "maximum not known yet (learned at runtime; contributions welcome)"
       - outdoor_c: 12
-        min_hz: 17.0
+        min_hz: 19.5
         max_hz: null
         min_stable_hz: null
-        source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
+        source: "minimum: https://github.com/Heronimonimo/HeishaOpt/issues/123 (round FR3: one owner's WH-SDC07H3E5-1 / WH-UD07HE5-1, 530 running hours, hourly means): 19.4-19.5 Hz from +2 to +13 °C; taken as constant over the outdoor range (below +2 °C the load kept it higher)"
         confidence: "low"
         note: "maximum not known yet (learned at runtime; contributions welcome)"
       - outdoor_c: 15
-        min_hz: 17.0
+        min_hz: 19.5
         max_hz: null
         min_stable_hz: null
-        source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
+        source: "minimum: https://github.com/Heronimonimo/HeishaOpt/issues/123 (round FR3: one owner's WH-SDC07H3E5-1 / WH-UD07HE5-1, 530 running hours, hourly means): 19.4-19.5 Hz from +2 to +13 °C; taken as constant over the outdoor range (below +2 °C the load kept it higher)"
         confidence: "low"
         note: "maximum not known yet (learned at runtime; contributions welcome)"
       - outdoor_c: 20
-        min_hz: 17.0
+        min_hz: 19.5
         max_hz: null
         min_stable_hz: null
-        source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
+        source: "minimum: https://github.com/Heronimonimo/HeishaOpt/issues/123 (round FR3: one owner's WH-SDC07H3E5-1 / WH-UD07HE5-1, 530 running hours, hourly means): 19.4-19.5 Hz from +2 to +13 °C; taken as constant over the outdoor range (below +2 °C the load kept it higher)"
         confidence: "low"
         note: "maximum not known yet (learned at runtime; contributions welcome)"
   - model: "UD09HE5"

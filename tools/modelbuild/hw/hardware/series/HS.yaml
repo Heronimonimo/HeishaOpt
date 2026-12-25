@@ -9,6 +9,20 @@ refrigerant:
 compressor:
   value: "Panasonic 5KD240XCC21 twin rotary, 24.0 cm3 (as the H monobloc 7/9)"
   source: "Panasonic service manual PAPAMY1703036CE (WH-SDC0x / WH-UD03/05/07/09HE5-1, 2017) p.246 (parts list); WH-UD07HE5 without -1: manualslib.com 2478522 p.218; displacement decoded from the part number (<refrigerant digit><family>D<cm3 x 10>, as 9JD420 = 42.0 cm3)"
+operating_range:
+  heating:
+    outdoor_c:
+      min: -20
+      max: 35
+      source: "Panasonic service manual PAPAMY1603036CE (WH-SDC07H3E5 / WH-UD07HE5, 2016; manualslib.com 2478522) p.8: Operation Range, Outdoor Ambient, heating -20 to 35 °C; Panasonic Aquarea Planning & Installation Manual 2018 (manualslib.com 1869838) p.24: the same (-1 variant)"
+    outlet_c:
+      min: 20
+      max: 55
+      source: "Panasonic service manual PAPAMY1603036CE (WH-SDC07H3E5 / WH-UD07HE5, 2016; manualslib.com 2478522) p.8: Operation Range, Water Outlet, heating 20 to 55 °C (Panasonic Aquarea Planning & Installation Manual 2018 (manualslib.com 1869838) p.24: 25 to 55 °C for the -1 variant)"
+    flow_lpm:
+      min: 7
+      max: 31
+      source: "minimum: a stand-in, the H monobloc's 7 l/min (series/H.yaml; the split's manual gives no threshold for H62, p.160); maximum: none published, so the J's rule (owner): the largest Model's rated flow (UD09HE5 25.8 l/min) x about 1.2"
 frequency_grid_outdoor_c: [-20, -15, -10, -7, -2, 2, 7, 12, 15, 20]
 constants:
   compressor_displacement_m3:

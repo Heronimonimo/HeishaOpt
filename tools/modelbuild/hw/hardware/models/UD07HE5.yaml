@@ -19,7 +19,7 @@ constants:
     source: "Panasonic service manual PAPAMY1703036CE (WH-SDC0x / WH-UD03/05/07/09HE5-1, 2017) p.12-13: 46.0 m3/min at 570 rpm heating; scaled to 520 rpm"
 keymark_certificates:
   value: null
-  note: "no HP KEYMARK certificate found"
+  note: "no HP KEYMARK certificate found (hplib's KEYMARK database searched again 25 Dec 2026); tested EN 14511 points in hw/data/tested"
 own_fit: []
 reference_table:
   value: "UD07HE5"
@@ -28,6 +28,25 @@ pump:
   max_flow_l_per_min:
     value: null
     note: "the pump curve is in history/measured_history.py / a measured curve (docs/pump-duty.md)"
+  # EN 14511 (ADR-0010): the Internal pump share of a tested point is computed from these two at the rated flow
+  rated_flow_lpm:
+    value: 20.1
+    source: "Panasonic service manual PAPAMY1603036CE (WH-SDC07H3E5 / WH-UD07HE5, 2016; manualslib.com 2478522) p.9: Water Flow Rate heating 20.1 l/min (LWT 35 °C, ΔT 5 K); Panasonic Aquarea Planning & Installation Manual 2018 (manualslib.com 1869838) p.24: 20.1 l/min (WH-SDC07H3E5-1)"
+  internal_pressure_drop_kpa:
+    value: 17.0
+    source: "stand-in: the split J's value at the same rated flow (models/UD07JE5.yaml, PAPAMY1905037CE p.72); not found for this Model (25 Dec 2026)"
+  motor_input_w:
+    value: 48
+    source: "Panasonic service manual PAPAMY1603036CE (WH-SDC07H3E5 / WH-UD07HE5, 2016; manualslib.com 2478522) p.9: DC Motor, Input Power 48 W (read from the page text; WH-SDC07H3E5)"
+# The Electronics (ADR-0010 amendment, 17 Dec 2026): no HP KEYMARK certificate lists this Model, so its standby power
+# is a stand-in from its generation's certificates, marked low confidence.
+standby_power_w:
+  value: 12
+  confidence: "low"
+  source: "stand-in (ADR-0010 amendment, as the H monobloc): every H-generation Panasonic unit with an HP KEYMARK certificate declares P_SB 12 W (subtypes 4129 and 4133 and the 12/16 kW and T-CAP splits; hplib's KEYMARK database, FZJ-IEK3-VSA/hplib); this Model is not in that database (searched 25 Dec 2026)"
+max_input_kw:
+  value: 4.59
+  source: "Panasonic service manual PAPAMY1603036CE (WH-SDC07H3E5 / WH-UD07HE5, 2016; manualslib.com 2478522) p.8: Power Supply 1, Max. Input Power 4.59k"
 max_current_a:
   value: 21.0
   source: "manualslib 1869838 p.22 (frequency research FR1)"

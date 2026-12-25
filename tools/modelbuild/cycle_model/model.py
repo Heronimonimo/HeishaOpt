@@ -1404,7 +1404,8 @@ def main():
     if 'hzs' in free:
         raise SystemExit('--free hzs: the fitted flow scale was removed (owner, 15 Dec 2026): the flow is displacement '
                          '× the Series\' rps per Hz')
-    free |= {f'fm_{m}_{b_}' for m in OPT['fit_max_models'] for b_ in 'cmw'}
+    held = {kv.split('=')[0].strip() for kv in a.fix.split(',') if '=' in kv}          # a band held by --fix stays held
+    free |= {f'fm_{m}_{b_}' for m in OPT['fit_max_models'] for b_ in 'cmw'} - held
     if a.model_offset:
         free |= {'off_' + m for m in models[1:]}
     if a.model_fan:

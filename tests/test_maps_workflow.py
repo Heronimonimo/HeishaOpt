@@ -25,8 +25,8 @@ print("maps block ok")
 # ---- check_model: the shipped J Models are ready; a Model without a fitted parameter set is not, and says why
 for c in shipped:
     assert CM.ready(c), (c, [x for x in CM.check(c) if not x[1]])
-rows = {k: (ok, d) for k, ok, d in CM.check("MXC16H9E8")}       # a Series without a fitted set
-assert not CM.ready("MXC16H9E8") and not rows["fitted"][0] and rows["fitted"][1].startswith("new Series") and "--round" in rows["fitted"][1]
+rows = {k: (ok, d) for k, ok, d in CM.check("WXG12ME8")}       # a Series without a fitted set
+assert not CM.ready("WXG12ME8") and not rows["fitted"][0] and rows["fitted"][1].startswith("new Series") and "--round" in rows["fitted"][1]
 assert CM.check("NOSUCH1")[0][:2] == ("model file", False)
 # the fitted set is the current Fit round's set of the Series (ADR-0011), and the current round is consistent
 from tools.modelbuild import current as CUR
@@ -35,7 +35,7 @@ assert CUR.current()["round"] == "R1" and CUR.current()["variant"] == "B2" and n
 HC = core.load_module("hardware_config")
 assert not any("params_set" in s for s in HC.load_series().values())    # the current set is the round's, not the Series file's
 _cov = sum(len(CUR.set_models(p)) for p in CUR.sets().values())
-assert _cov == 40, _cov                                                 # the current round covers every Fittable Model
+assert _cov == 46, _cov                                                 # the current round covers every Fittable Model
 assert all(CM.ready(c) for c in shipped), [c for c in shipped if not CM.ready(c)]   # every shipped Model is ready
 print("check_model ok")
 
