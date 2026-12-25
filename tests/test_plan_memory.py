@@ -68,17 +68,19 @@ for tk in (None, tank):
 O.VALUES_MB = MB
 print("the plan: the same with fewer values kept ok")
 
-# 3. in half precision (float32) the plan costs the same to a tenth of a cent, with the same starts
-assert O.REAL is np.float32
-for tk in (None, tank):
-    for shift in (0, 20, 45):
-        st = [replace(x, price=0.25 + 0.1 * math.sin((k + shift) / 9)) for k, x in enumerate(steps)]
-        pl = {}
-        for real in (np.float32, np.float64):
-            O.REAL = real
-            pl[real] = O.optimise(p, O.Settings(flow_max=45, min_on_steps=4, min_off_steps=2), st, 20.8, False, None, False, 0.0, None,
-                                  False, tk)
-        a, b = pl.values()
-        assert a.ok and abs(a.cost - b.cost) < 1e-3 and (a.starts, a.tank_runs) == (b.starts, b.tank_runs), (a.cost, b.cost, shift)
-O.REAL = np.float32
-print("the plan in float32: the same cost and starts ok")
+# 3. in half precision (float32) the plan costs the same to a tenth of a cent, with the same starts. Shown once (25 Dec 2026);
+#    not in every run (owner): run this file with --float32 after a change to the backward pass's arithmetic
+if "--float32" in sys.argv:
+    assert O.REAL is np.float32
+    for tk in (None, tank):
+        for shift in (0, 20, 45):
+            st = [replace(x, price=0.25 + 0.1 * math.sin((k + shift) / 9)) for k, x in enumerate(steps)]
+            pl = {}
+            for real in (np.float32, np.float64):
+                O.REAL = real
+                pl[real] = O.optimise(p, O.Settings(flow_max=45, min_on_steps=4, min_off_steps=2), st, 20.8, False, None, False, 0.0, None,
+                                      False, tk)
+            a, b = pl.values()
+            assert a.ok and abs(a.cost - b.cost) < 1e-3 and (a.starts, a.tank_runs) == (b.starts, b.tank_runs), (a.cost, b.cost, shift)
+    O.REAL = np.float32
+    print("the plan in float32: the same cost and starts ok")
