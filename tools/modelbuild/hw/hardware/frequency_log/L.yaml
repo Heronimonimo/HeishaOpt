@@ -16,6 +16,9 @@ rounds:
   - id: "FR3"
     date: "2026-12-22"
     note: "user frequency report (#90, mibo-wb-gh): an L 7 kW monoblock WH-WDG07LE5 with an ADC0509L3E5AN all-in-one indoor unit (185 l tank), underfloor heating and radiators in two zones, on 2026.12.0b34, 760 running hours with 8 hot-water hours left out, from the HeishaOpt panel's Share frequency data; bins under 5 hours left out. The minimum is flat at 19.4-19.6 Hz from 0 to +13 °C, as FR2 and the limits; below 0 °C the lowest hourly mean rises to 33.3 Hz at -6 °C, which may be the house's demand. The highest hourly mean is 48.5 Hz at -5 °C, far under the maximum in use, so it says nothing about the maximum. Readings only: the limits are not changed"
+  - id: "FR4"
+    date: "2026-12-25"
+    note: "user frequency report (#125, jackschlimm): an L 7 kW monoblock WH-WDG07LE5, on 2026.12.0b42, 1258 running hours with 304 hot-water hours left out by heat power and tank temperature. The minimum is 19.5 Hz from -3 to +16 °C, as FR2, FR3 and the limits, and 25.3-25.5 Hz from -4 to -6 °C (2 hours near it in each bin), as the limits step to 25 Hz at -4 °C and colder: the first hourly means of a user report that show it. -7 °C and colder have under 5 hours. Highest 65 Hz at -4 and 61 Hz at -5 °C (one hour near each). Bins under 5 hours left out. Readings only: the limits are not changed"
 readings:
   - model: "WDG05LE5"
     size_kw: null
