@@ -1,6 +1,7 @@
 """The alternative outdoor sensor's reading, learned. The sensor counts as a normal outdoor sensor (it reads the real
 temperature: no boost, no defrost guard) until an offset is seen (owner, 25 Dec 2026; #118: a normal sensor was taken
-for a boost): the last hours with it on read SEEN_K or more below the real temperature, or the user filled in an offset.
+for a boost): the reading drops when it is switched on (DROP_K, within minutes), or, for a sensor that was on already,
+its last hours read SEEN_K or more below the real temperature; or the user filled in an offset.
 A seen offset is only dropped after a day of hours without one (CLEAR_K). Then, with the sensor on, the heat pump reads T + offset + slope × T
 (T the real outdoor temperature). Each hour with the sensor judged on (capacity.AltState) for nearly all of it gives
 one point (the hour's mean real temperature, the hour's mean reading − real); a straight line through them is the
@@ -26,6 +27,8 @@ OFFSET_RANGE = tuple(_C["offset_range_k"])
 SLOPE_RANGE = tuple(_C["slope_range"])
 SEEN_K = _C["seen_k"]                # K below the real temperature: an offset, so a boost
 SEEN_HOURS, SEEN_OF = _C["seen_hours"], _C["seen_of"]   # ... the median of the last SEEN_OF hours, SEEN_HOURS at least
+DROP_K, DROP_BELOW_K = _C["drop_k"], _C["drop_below_k"]   # K: the drop at switching on, and how far below the real temperature
+DROP_WINDOW_S, DROP_SAMPLES = _C["drop_window_s"], _C["drop_samples"]
 CLEAR_K = _C["clear_k"]              # K: less than this over the last MIN_HOURS hours: a normal sensor (again)
 NTC_SLOPE = _C["ntc_slope"]          # K/K: the slope until enough hours give it
 
@@ -36,6 +39,8 @@ class AltOffset:
         self.in_use: tuple[float, float] | None = None   # (offset at 0 °C, slope) adopted
         self.seen = False                        # an offset was measured: the sensor is a boost
         self.fitted: dict | None = None          # the last fit (for the attributes)
+        self._off: list[tuple[float, float]] = []   # (ts, reading) without the sensor, the last DROP_WINDOW_S
+        self._drops = 0                          # readings in a row that show the drop
         self._h: float | None = None
         self._acc = [0, 0, 0.0, 0.0]              # samples, samples on, Σ real (on), Σ diff (on)
 
@@ -46,11 +51,30 @@ class AltOffset:
         self._h = h
         if state not in ("on", "off") or reading is None or real is None:
             return
+        self._switched(now, state, reading, real)
         self._acc[0] += 1
         if state == "on":
             self._acc[1] += 1
             self._acc[2] += real
             self._acc[3] += reading - real
+
+    def _switched(self, now: float, state: str, reading: float, real: float) -> None:
+        """The drop when the sensor is switched on: a boost, seen at once. Against the highest reading of the last minutes
+        without it: the lower reading may come in just before the switch's state does."""
+        self._off = [(t, r) for t, r in self._off if 0 <= now - t <= DROP_WINDOW_S]
+        if state == "off":
+            self._off.append((now, reading))
+            self._drops = 0
+            return
+        if self.seen or not self._off:
+            return
+        before = max(r for _, r in self._off)
+        drop = reading - before <= -DROP_K and reading - real <= -DROP_BELOW_K
+        self._drops = self._drops + 1 if drop else 0
+        if self._drops >= DROP_SAMPLES:
+            self.seen, self.hours = True, []              # the hours before it were a normal sensor's
+            self.in_use = (rnd(reading - real - NTC_SLOPE * real, "temperature"), NTC_SLOPE)
+            self.fitted = {"hours": 0, "why": f"the reading dropped {before - reading:g} K when the sensor was switched on"}
 
     def _close(self) -> None:
         n, n_on, s_real, s_diff = self._acc
