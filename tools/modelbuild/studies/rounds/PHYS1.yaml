@@ -1,0 +1,26 @@
+# Round PHYS1 (26 Dec 2026, owner): trial maps of the 5 kW H and the L Series with the physical cycle model
+# (cycle_model/physical.py), fitted to the shared house measurements, the KEYMARK certificates and Panasonic's tables.
+# NOT published.
+round: "PHYS1"
+props: "coolprop"
+note: "PHYS1: trial maps of the 5 kW H and the L Series with the physical cycle model; nothing published."
+series: "H5"
+rows: 0
+outer: 1
+jobs:
+  - name: "PHYS1-H5"
+    module: "build_maps"
+    units: [0]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/params/phys_h5.json --models MDC05H3E5 --map-version 2026.12.26-901"
+    extra: ""
+  - name: "PHYS1-L"
+    module: "build_maps"
+    units: [0]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/params/phys_l.json --models WDG05LE5,WDG07LE5,WDG09LE5 --map-version 2026.12.26-901"
+    extra: ""

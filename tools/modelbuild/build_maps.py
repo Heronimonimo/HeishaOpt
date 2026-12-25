@@ -39,6 +39,7 @@ from . import aux_loads as AUX
 from . import core
 from . import limits as LIM
 from .cycle_model import model as M
+from .cycle_model import physical as PHYS
 
 _CFG = core.load_module('config')
 MF = core.load_module('models.map_file')               # the map format, its column rules and its lookup (the integration's)
@@ -97,12 +98,17 @@ def axes_for(model: str, cfg: dict, round_name: str | None = None) -> tuple[dict
 # ------------------------------------------------------------------------------------------------ the model
 _PAR = None
 _COP_CAP = None
+_PHYS = None                          # a physical set (cycle_model/physical.py), solved a slab at a time
 
 
 def _init(params_path: str, cop_cap: float | None = None, model: str | None = None) -> None:
     """This process's solver: the parameter set with the options it was fitted with, the COP cap and the Model's
     Series (refrigerant, displacement, fan)."""
-    global _PAR, _COP_CAP
+    global _PAR, _COP_CAP, _PHYS
+    _COP_CAP, _PHYS = cop_cap, None
+    if PHYS.is_physical(params_path):
+        _PHYS, _PAR = PHYS.load(params_path), {'dheat': 1}      # its defrosts are heat lost
+        return
     _PAR = M.load_params(params_path)
     if abs(_PAR.get('hzs', 1.0) - 1.0) > 1e-9:      # the fitted flow scale was removed (owner, 15 Dec 2026)
         raise SystemExit(f'{params_path}: fitted with hzs {_PAR["hzs"]:.3f}, which the model no longer has: refit it')
@@ -115,6 +121,8 @@ def _init(params_path: str, cop_cap: float | None = None, model: str | None = No
 
 def point(model: str, hz: float, air: float, ret: float, rh: float, lpm: float) -> tuple[float, float]:
     """(heat kW, Map electricity kW) at a frequency, the air, the return water, humidity % and flow; NaN: none."""
+    if _PHYS:
+        return PHYS.grid(_PHYS, model, [hz], air, [ret], rh / 100.0, lpm, _COP_CAP)[ret, hz]
     q = max(0.3, hz * 0.13)
     try:
         for _ in range(12):
@@ -149,6 +157,9 @@ def _slab(job, solve, rets, hzs, plim) -> list[float]:
     """All return × Hz columns of one (rh, lpm, air)."""
     rh, lpm, air = job
     out: list[float] = []
+    if _PHYS and getattr(solve, 'func', None) is point:           # the whole slab at once
+        slab = PHYS.grid(_PHYS, solve.args[0], hzs, air, rets, rh / 100.0, lpm, _COP_CAP)
+        solve = lambda hz, _air, ret, _rh, _lpm: slab[ret, hz]
     for ret in rets:
         out += MF.column(hzs, lambda hz: solve(hz, air, ret, rh, lpm), plim)
     return out
@@ -200,7 +211,7 @@ def build(model: str, a, cfg: dict) -> dict:
     label = (core.load_module('hardware_config').top92_labels(model) or [mf['model']])[0]
     head = {'format': MF.FORMAT, 'name': label, 'model': mf['model'], 'code': model, 'series': mf['series'],
             'map_version': a.map_version, 'built_at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
-            'source': {'params': os.path.relpath(a.params, ROOT), 'study': 'simple_v9d',
+            'source': {'params': os.path.relpath(a.params, ROOT), 'study': 'physical' if _PHYS else 'simple_v9d',
                        'maps_config_version': cfg.get('version')},
             'order': order, 'axes': ax, 'values': ['heat_kw', 'elec_kw'],
             'elec': ('Map electricity: compressor with inverter + outdoor fan, defrosts on average in the heat; no '
