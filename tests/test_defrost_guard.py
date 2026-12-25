@@ -191,6 +191,7 @@ async def gate():
     assert ("wp_optimizer", "alt_sensor_no_defrost_guard") in ir.DELETED
     info = c.defrost_guard.guard_info()
     assert info["status"] == "ok" and info["rules_found"] == want.marker and info["heishamon"] == "http://192.0.2.10"
+    c.settings["use_alt"] = True                       # (what the switch does once it is allowed)
     assert c.defrost_guard.guard_panel()["rules"] == want.text
     # outdated after an offset change
     c.settings["alt_offset_k"] = -5.0
@@ -216,7 +217,7 @@ async def gate():
 
     # while on: the guard disappears → the boost off, HeishaMon's alternative sensor back, the repair issue
     hass, c = coord()
-    want, _ = c.defrost_guard.guard_rules()
+    want, _ = c.defrost_guard.guard_rules(guard=True)
     c.defrost_guard._rules_get.page = page_of(want.text)
     c.settings["use_alt"] = True
     hass.states.set("switch.alt", "on")
@@ -273,6 +274,55 @@ async def gate():
 
 
 asyncio.run(gate())
+
+
+# ---- the guard is only in the rules with the boost (owner, 25 Dec 2026): without it the fallback alone, for every Model (#126)
+async def optional():
+    names = lambda t: [n for n, _b in HR._blocks(HR.tokens(t))[0]]
+    for model in ("MDC05J3E5", "UDZ05KE5", "WDG07LE5"):
+        hass, c = coord(page_of(""), model=model)
+        r, why = c.defrost_guard.guard_rules()
+        assert r is not None and why is None, (model, why)
+        n = names(r.text)
+        assert "deice" not in n and "@defrosting_state" not in n and "@setforcedefrost" not in r.text.lower(), n
+        assert {"system#boot", "timer=91", "timer=92", "timer=93", "curvetarget", "@z1_heat_request_temp"} <= set(n), n
+        assert HR.MARKER.match(n[0]) and HR.check(r.text, r).ok and HR.curve_fallback(r.text, r) is None
+        assert c.defrost_guard.guard_panel()["rules"] == r.text
+    # a K has no guard: the boost stays refused, and its rules stay the fallback
+    hass, c = coord(page_of(""), model="UDZ05KE5")
+    assert "not known" in await c.defrost_guard.async_use_alt_gate() and c.defrost_guard.guard["status"] == "unavailable"
+    assert "deice" not in names(c.defrost_guard.guard_rules()[0].text)
+    # a J: the refused boost asks for the rules with the guard (to paste or install), then it is allowed
+    hass, c = coord(model="MDC05J3E5")
+    plain, _ = c.defrost_guard.guard_rules()
+    c.defrost_guard._rules_get.page = page_of(plain.text)
+    msg = await c.defrost_guard.async_use_alt_gate()
+    assert c.defrost_guard.guard["status"] == "outdated" and "'on deice' is missing" in msg, msg
+    full, _ = c.defrost_guard.guard_rules()
+    assert "deice" in names(full.text) and full.marker != plain.marker and c.defrost_guard.guard_panel()["rules"] == full.text
+    c.defrost_guard._rules_get.page = page_of(full.text)
+    assert await c.defrost_guard.async_use_alt_gate() is None
+    # rules from before, with the guard, are as good without the boost: another offset or slope in them too
+    want, _ = c.defrost_guard.guard_rules()
+    assert not want.has_guard and HR.check(full.text, want).ok, HR.check(full.text, want).text()
+    v, _ = HR.guard_values("MDC05J3E5", J, -5.0, -0.1)
+    assert HR.check(HR.generate(v, 94).text, want).ok
+    # ... but not none, an edited fallback, or an old version
+    assert HR.check(mine, want).status == "missing" and "fallback" in HR.check(mine, want).text()
+    assert HR.check(plain.text.replace("#quiet = #quiet + 1", "#quiet = #quiet + 2"), want).status == "outdated"
+    assert HR.check(plain.text.replace("#quietLimit = 180", "#quietLimit = 999"), want).status == "outdated"
+    assert HR.check(plain.text.replace("heishaopt_r%d_" % HR.VERSION, "heishaopt_r%d_" % (HR.VERSION - 1)), want).status == "outdated"
+    # the marker does not change with the alternative sensor's line: nothing to install again
+    c.settings["alt_offset_k"] = -4.0
+    assert c.defrost_guard.guard_rules()[0].marker == want.marker
+    # DHW only between runs: its step counts in both
+    a = HR.generate(HR.fallback_values("MDC05J3E5", -6.0, -0.16)[0], 94, 48.0, None, 45, mode_normal=4, guard=False)
+    b = HR.generate(HR.guard_values("MDC05J3E5", J, -6.0, -0.16)[0], 94, 48.0, None, 45, mode_normal=4)
+    assert all(HR.mode_fallback(x.text, y) is None for x in (a, b) for y in (a, b))
+    print("the guard only with the boost; the fallback for every Model; rules from before stay good")
+
+
+asyncio.run(optional())
 
 
 # ---- the switch: refused with a HomeAssistantError, stays off

@@ -8,7 +8,7 @@ HeishaOpt's rules run on HeishaMon itself (its rules engine), so that the safety
   heating curve by itself. Without it, a heat pump in direct mode keeps
   the last water target for as long as HeishaOpt is gone. Install the rules right after you switch to `on` ([First
   days](first-days.md#ready-for-on)); in `shadow` no water targets come, so the fallback would take over;
-- the **defrost guard**, needed for the expert alternative-sensor boost: it forces a defrost at the real outdoor
+- the **defrost guard**, only in the rules when you use the expert alternative-sensor boost: it forces a defrost at the real outdoor
   temperature behind the lowered reading.
 
 <figure class="hd">
@@ -27,6 +27,12 @@ Your rules are generated from your Model (its defrost condition from the service
 - the service `wp_optimizer.heishamon_rules` (Developer tools → Actions, *Return response*): `rules`, `marker`, and
   the last read-only `check`;
 - the repair issue *Alternative-sensor boost: no matching defrost guard on HeishaMon*.
+
+**With or without the defrost guard:** without the boost the rules hold only the fallback, so every heat pump HeishaOpt
+steers can have them, also a K Series, whose defrost condition is not known. To use the boost, switch *Use the alternative
+outdoor sensor* on: HeishaOpt says that the guard is missing, and from then on the rules in the panel (and *Install on
+HeishaMon*) hold it. Install them and switch the boost on again. Rules that already hold the guard stay good without the
+boost; there is no need to install them again.
 
 ## What they look like (template)
 
@@ -48,7 +54,7 @@ on calcReal then ... end                   // the real outdoor temperature behin
 on @Z1_Heat_Request_Temp then ... end      // a new water target from HeishaOpt resets the fallback
 on @Defrosting_State then ... end
 on timer=91 then ... end                   // every minute: the defrost guard, the dead-man timer
-on deice then ... end                      // your Model's deice line, @SetForceDefrost
+on deice then ... end                      // only with the boost: your Model's deice line, @SetForceDefrost
 on timer=92 .. timer=95 then ... end       // the fallback: alternative sensor back, heat pump on, pump duty, curve
 on curveTarget then ... end                // HeishaOpt's heating curve for your house, as numbers
 on timer=96 then ... end                   // with a hot-water tank: the Normal tank target back (@SetDHWTemp)
@@ -89,8 +95,7 @@ no new water target comes from HeishaOpt). Never automatic. HeishaOpt:
 - When you switch the boost on, after every start and daily at 04:17 while it is on: the defrost guard must match
   (`heatpump/defrost_guard.py`), else the boost stays or goes off.
 - After every start and daily at 04:23: HeishaMon's rules are read (never written). Repairs:
-  - *HeishaOpt's rules on HeishaMon are out of date*: the defrost guard differs (with the boost off; with it on the
-    guard's own issue applies), or the fallback's heating curve does: the rules are from before 2026.12.0b33, or their
+  - *HeishaOpt's rules on HeishaMon are out of date*: the fallback was edited or is from an older version, or the fallback's heating curve differs: the rules are from before 2026.12.0b33, or their
     water is 2 K or more from HeishaOpt's curve now (a different room target, or a House model that learned more);
   - *HeishaMon rules write what HeishaOpt steers*: blocks of your own that write the water target
     (`@SetZ1HeatRequestTemperature`), heat pump on/off (`@SetHeatpump`), pump duty (`@SetMaxPumpDuty`), the

@@ -6,8 +6,13 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Changed
+
+- **Fallback rules for every heat pump** (#126): HeishaOpt's rules on HeishaMon now hold only the fallback, which takes over with your heating curve when Home Assistant is gone for 3 hours. The defrost guard is added only when you want to use the alternative outdoor sensor boost. Until now a heat pump without known defrost values, such as the 5 kW K, got no rules at all, and so no fallback. If you already have the rules installed, they stay good and you don't need to do anything.
+
 ### Fixed
 
+- **Starts in *Plan cost*** (#64): the attribute `starts` counted the whole plan of 48 hours, while the kWh next to it are per day. It is per day now, and so is `comfort_kh_below_target`; `starts_in_plan` has the number for the whole plan.
 - **English texts in the panel:** with the panel in Dutch, German, French, Polish or Danish, these were still in English: why the water temperature changes, the list of what was sent, why a day was not compared, the details of the last fit, and texts with a link in them, such as the explanation of the price graph. With a heat meter, the flow temperature was also labelled as the flow rate in Dutch, German and French. Thanks to Dylantje2 for the list!
 
 ## [2026.12.0b51] - 2026-12-25

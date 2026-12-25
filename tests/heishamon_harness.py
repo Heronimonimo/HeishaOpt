@@ -232,4 +232,22 @@ for name, (mode, vals, body) in MODE_SCEN.items():
     if rc:
         fails += 1
         print(out[-3000:])
+# the fallback alone, without the defrost guard (no alternative-sensor boost; a K has no deice line, #126): it parses, the
+# same dead-man and DHW-only scenarios, and it never forces a defrost
+v, _why = HR.fallback_values("UDZ05KE5", -6.0, -0.16)
+K = HR.generate(v, 94, curve=CURVE, w_max=42, guard=False).text
+KM = HR.generate(v, 94, curve=CURVE, w_max=42, tank_normal=48.0, mode_normal=4, guard=False).text
+for text in (K, KM, HR.generate(v, None, curve=CURVE, w_max=42, guard=False).text):
+    rc, out = run(text)
+    print(f"{'ok  ' if rc == 0 else 'FAIL'} parse the fallback alone")
+    fails += rc != 0
+only = [("dead-man", K, PRE.format(**SCEN[n][0]) + SCEN[n][1], n) for n in SCEN if n.startswith("dead-man")]
+only += [("DHW only", KM, MODE_PRE.format(mode=m, **vals) + body, n) for n, (m, vals, body) in MODE_SCEN.items()]
+only += [("no defrost", K, PRE.format(alt=1, out=-6, pipe=-20, target=28) + "\nadv 7200\nexpectnone\n", "pipe far below the line")]
+for kind, text, body, name in only:
+    rc, out = run(text, body)
+    print(f"{'ok  ' if rc == 0 else 'FAIL'} scenario fallback alone, {kind}: {name}")
+    if rc:
+        fails += 1
+        print(out[-3000:])
 sys.exit(1 if fails else 0)

@@ -38,13 +38,13 @@ ISSUE = "alt_sensor_no_defrost_guard"
 OPT_HOST = HR.OPT_HOST
 # what the user does, per status
 ACTION = {
-    "missing": "Paste HeishaOpt's rules (in this repair issue, and in the HeishaOpt panel → Settings → Advanced) into "
+    "missing": "Paste HeishaOpt's rules with the defrost guard (in this repair issue, and in the HeishaOpt panel → Settings → Advanced) into "
                "HeishaMon (its web page → Rules), press Save Rules (or let HeishaOpt install them: the same place, "
                "Install on HeishaMon), then switch "
                "*Use the alternative outdoor sensor* on again. Other rules of your own can stay; HeishaOpt's use "
                "timers 91-95.",
     "outdated": "Replace HeishaOpt's part of HeishaMon's rules (from the block `on heishaopt_r…` to the block "
-                "`on curveTarget`) with HeishaOpt's current rules (in this repair issue, and in the HeishaOpt panel → "
+                "`on curveTarget`) with HeishaOpt's rules with the defrost guard (in this repair issue, and in the HeishaOpt panel → "
                 "Settings → advanced; HeishaMon's web page → Rules, Save Rules), then switch *Use "
                 "the alternative outdoor sensor* on again.",
     "unreachable": "Check that HeishaMon answers at {url} (its web page → Rules), or set its address under Settings → "
@@ -65,15 +65,19 @@ class DefrostGuard(Part):
                             "host": None, "host_from": None, "marker": None, "marker_found": None, "refused": None,
                             "boost_off": None}
         self._guard_rules: HR.Rules | None = None
+        self._boost_asked = False       # the boost was refused for its guard: the rules to install hold it from then on
         self._guard_lock = asyncio.Lock()
         self._guard_retry = None
         self._guard_soon = None
         self._rules_get = None          # tests: async (url) -> page text; else the shared HeishaMon client (_rules_http_get)
 
     # ------------------------------------------------------------------------------------------- inputs of the check
-    def guard_rules(self) -> tuple[HR.Rules | None, str | None]:
-        """The rules HeishaOpt wants on HeishaMon now (this Model's deice values, the current offset and slope), or
-        why there are none."""
+    def guard_rules(self, guard: bool | None = None) -> tuple[HR.Rules | None, str | None]:
+        """The rules HeishaOpt wants on HeishaMon now, or why there are none. guard: with the defrost guard (this Model's
+        deice values, the current offset and slope); None: only when the alternative-sensor boost is on, or was just
+        refused because its guard is not there (owner, 25 Dec 2026). Without it: the fallback alone, for every Model."""
+        if guard is None:
+            guard = bool(self.settings.get("use_alt")) or self._boost_asked
         try:
             self.coord.local_fit.resolve_model()
         except Exception:  # noqa: BLE001 - the stored table key is used then
@@ -81,7 +85,7 @@ class DefrostGuard(Part):
         code = getattr(self.coord.local_fit, "model_code", None)
         cond = (MF.entry_for(code) or {}).get("deice")      # the manifest: the service manual's defrost condition
         a, b, _src = self.coord.live.alt_params()                  # learned, else the settings (a learned change: rules outdated)
-        v, why = HR.guard_values(code, cond, a, b)
+        v, why = HR.guard_values(code, cond, a, b) if guard else HR.fallback_values(code, a, b)
         if v is None:
             return None, why
         duty = getattr(self.coord.pump, "pump_base", None)
@@ -89,12 +93,14 @@ class DefrostGuard(Part):
         tank = (self.settings.get("tank_target_normal") if (self.coord.sources or {}).get(SRC_TANK_TARGET)
                 and self.coord.local_fit.tank_present() else None)
         curve, known = self.coord.heat_curve.rules_curve()         # the fallback follows this curve, from the rules
-        self._guard_rules = HR.generate(v, int(duty) if isinstance(duty, (int, float)) and duty > 0 else None,
-                                        None if tank is None else float(tank), curve,
-                                        float(self.settings["flow_max"]) - self.coord.heishamon.buffer_offset(), known,
-                                        self.coord.live.park.normal if self.settings.get("control_dhw_only")
-                                        and self.coord.local_fit.tank_present() else None)
-        return self._guard_rules, None
+        rules = HR.generate(v, int(duty) if isinstance(duty, (int, float)) and duty > 0 else None,
+                            None if tank is None else float(tank), curve,
+                            float(self.settings["flow_max"]) - self.coord.heishamon.buffer_offset(), known,
+                            self.coord.live.park.normal if self.settings.get("control_dhw_only")
+                            and self.coord.local_fit.tank_present() else None, guard=guard)
+        if guard:
+            self._guard_rules = rules
+        return rules, None
 
     def _heishamon_config_urls(self) -> list[str]:
         """The configuration URLs of the HeishaMon devices behind the heat-pump sources (device registry)."""
@@ -140,7 +146,7 @@ class DefrostGuard(Part):
         """Check HeishaMon's rules now; the result in self.guard (status ok / outdated / missing / unreachable /
         unknown / unavailable)."""
         async with self._guard_lock:
-            want, no_rules = self.guard_rules()
+            want, no_rules = self.guard_rules(guard=True)
             g = self.guard
             g.update(checked_at=_time.time(), check_why=why, marker=want.marker if want else None, marker_found=None)
             if want is None:
@@ -188,6 +194,7 @@ class DefrostGuard(Part):
     async def async_use_alt_gate(self) -> str | None:
         """Before switching the boost on: None when allowed, else the message why not (the repair issue is raised)."""
         await self.async_guard_check("switching the boost on")
+        self._boost_asked = self.guard["status"] not in ("ok", "unavailable")
         if self.guard["status"] == "ok":
             self.guard.update(fails=0, refused=None)
             self._guard_clear()
@@ -311,10 +318,8 @@ class DefrostGuard(Part):
 
     def guard_panel(self) -> dict:
         """guard_info plus the rules to paste (the panel's copy box)."""
-        r = self._guard_rules
-        if r is None:
-            try:
-                r, _ = self.guard_rules()
-            except Exception:  # noqa: BLE001 - the panel shows the status only
-                r = None
+        try:
+            r, _ = self.guard_rules()
+        except Exception:  # noqa: BLE001 - the panel shows the status only
+            r = None
         return {**self.guard_info(), "rules": r.text if r else None, "marker": r.marker if r else None}
