@@ -805,7 +805,7 @@ other_heat:
   warm_tau_h: [0.25, 24.0]       # h: the cooling time constant learned from the sensor, bounded (a heavy tile stove ~20 h)
   warm_tau_pairs: 6              # cooling hours needed to learn it (fewer: decay_h_fuel)
   tail_min: 0.05                 # a cooling source below this share of its heat counts as cold
-  unknown_min_known_h: 168       # known hours needed before the hours without a known on / off are left out of the fit
+  unknown_min_known_h: 168       # known hours that must remain before the hours without a known on / off are left out of the fit
   own_room_fade: 2.0             # × decay_h: after a source that heats only its own room (own_room) the House model fit
                                  # leaves out this many fade time constants more (the warm room cooling back)
   decay_h_electric: 0.25         # h: the same for an electric heater or an airco (stops at once; within one step)
