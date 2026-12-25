@@ -220,6 +220,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.services.async_register(DOMAIN, "heishamon_rules", rules, supports_response=SupportsResponse.ONLY)
     entry.async_on_unload(coord.stop)
     entry.async_on_unload(entry.add_update_listener(_reload))
+    from .ha import reload_soon
+    entry.async_on_unload(lambda: reload_soon.cancel(coord))
     from .ha.panel import async_setup_panel
     await async_setup_panel(hass, entry)
     from .history.saving import async_setup_saving
@@ -231,6 +233,10 @@ async def _reload(hass: HomeAssistant, entry: ConfigEntry) -> None:
     coord = getattr(entry, "runtime_data", None)
     if coord is not None and getattr(coord, "skip_reload", False):
         coord.skip_reload = False                    # HeishaOpt wrote a setting it already applied (persist_option_setting)
+        return
+    from .ha import reload_soon
+    if coord is not None and reload_soon.take(coord):    # the panel's Settings tab: one reload after the last change
+        reload_soon.schedule(hass, entry, coord)
         return
     await hass.config_entries.async_reload(entry.entry_id)
 

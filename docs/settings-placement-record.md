@@ -25,7 +25,7 @@ HeishaMon setup and installing HeishaOpt's rules: *Advanced* → *HeishaMon*). *
 only *Hide the HeishaOpt panel in the sidebar*, so a hidden panel can be brought back; the panel has the same switch.
 The panel writes through the websocket commands `wp_optimizer/set_setting`, `wp_optimizer/set_list` and
 `wp_optimizer/heishamon` (admin only, checked against settings.yaml's ranges and options as the options flow was); a
-change to an advanced setting, a schedule or the panel switch reloads HeishaOpt (the panel shows *reloading…*), a
+change to an advanced setting, a schedule or the panel switch reloads HeishaOpt (once, about 10 s after the last change; the panel says so), a
 learned value is set at once. Options stored by the earlier Configure steps keep working as they are.
 
 **In the panel** (since the panel-comfort change, December 2026) every setting, entities included, is on the

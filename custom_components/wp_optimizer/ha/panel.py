@@ -189,6 +189,7 @@ def entity_ids(hass, entry) -> dict[str, str]:
 
 def panel_data(hass, entry) -> dict:
     """What the panel needs beyond hass.states: sources, entity ids, and the attributes of PANEL_ATTR_KEYS."""
+    from . import reload_soon
     coord = getattr(entry, "runtime_data", None)
     sources = dict(getattr(coord, "sources", None) or {}) if coord is not None else {}
     ents = entity_ids(hass, entry)
@@ -201,12 +202,15 @@ def panel_data(hass, entry) -> dict:
     settings, learned = {}, {}
     if coord is not None:
         from ..const import LEARNED_KEYS, OPTION_KEYS, SETUP_KEYS
+        from .settings_migrate import entry_settings
         for k in ("mode", "target_temp", *SETUP_KEYS, *OPTION_KEYS, *LEARNED_KEYS):   # the values the Settings tab edits
             try:
                 v = coord.settings.get(k)
                 settings[k] = v if isinstance(v, (int, float, str, bool)) or v is None else str(v)
             except Exception:  # noqa: BLE001
                 pass
+        if reload_soon.pending(coord):               # changed, the reload still to come: show what was saved
+            settings.update({k: v for k, v in entry_settings(entry.options).items() if k in OPTION_KEYS})
         settings[OPT_HIDE_PANEL] = bool((entry.options or {}).get(OPT_HIDE_PANEL))
         for k in LEARNED_KEYS:                       # the learned values (no entities since step 8)
             v = coord.settings.get(k)
@@ -287,6 +291,7 @@ def panel_data(hass, entry) -> dict:
             # the steering gate and the request for frequency data (the box at the top; heatpump/frequency_report.py)
             "support": support,
             "attributes": attrs, "settings": settings, "learned": learned,
+            "reload_pending": reload_soon.pending(coord),   # a change is saved, the reload follows (ha/reload_soon.py)
             # the Settings tab's editors (ha/panel_settings.py): the controls per setting and the entry's own choices
             "setting_meta": _meta(), "options": _options(entry),
             # the tariff (tariff.panel_info): kind, all-in prices, off-peak windows, weekend and holidays

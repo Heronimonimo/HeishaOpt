@@ -327,10 +327,15 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   // an advanced setting: wp_optimizer/set_setting, then "reloading…" until panel_data answers again
   const fm = srows().find((r) => /Highest flow temperature/.test(r.textContent)), fi = fm && fm.querySelector('input[type=number]');
   check(!!fi, 'advanced setting (flow_max) is editable');
+  const ws0 = p._hass.callWS, until = Date.now() + 2500;   // the reload waits a while after the last change (ha/reload_soon.py)
+  p._hass.callWS = async (m) => { const d = await ws0.call(p._hass, m); return m.type === 'wp_optimizer/panel_data' && Date.now() < until ? Object.assign({}, d, { reload_pending: true }) : d; };
   if (fi) { fi.value = '50'; fi.dispatchEvent(new w.Event('change')); await sleep(100); }
   check(hass.calls.some((c) => c[0] === 'ws' && c[1] === 'wp_optimizer/set_setting' && c[2].key === 'flow_max' && c[2].value === 50), 'flow_max writes wp_optimizer/set_setting');
-  check(!p.$reload.classList.contains('hide') && /reloading/.test(p.$reload.textContent), 'an advanced change: "reloading…" shown');
-  await sleep(7600);
+  check(!p.$reload.classList.contains('hide') && /reloads in a few seconds/.test(p.$reload.textContent) && p.ws.settings.flow_max === 50, 'an advanced change: saved, the reload announced');
+  await sleep(4500);
+  check(!p.$reload.classList.contains('hide') && /is reloading/.test(p.$reload.textContent), 'the wait over: "reloading…" shown');
+  await sleep(6500);
+  p._hass.callWS = ws0;
   check(p.$reload.classList.contains('hide'), '"reloading…" gone once panel_data answers again');
   // a learned value: set at once, no reload
   const hl = srows().find((r) => r.closest('details.sset[data-sec=learned]') && r.querySelector('input[type=number]'));
