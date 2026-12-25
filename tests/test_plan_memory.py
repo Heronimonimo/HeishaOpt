@@ -17,7 +17,7 @@ for n in (1, 5, 48, 96, 192, 200):
     for room in (2, 8, 30, 60, 500):
         calls, most = [0], [0]
 
-        def step(k, v):
+        def step(k, v, *_areas):
             calls[0] += 1
             return v * 1.01 + k
 
@@ -45,7 +45,7 @@ nb, nw, nt, g = 6, 3, 4, 5
 a = rng.random((nb, nw, nt, g)).astype(np.float32)
 a[2], a[5, :, 1], a[3, :, 2] = a[0], a[4, :, 1], np.inf
 a[1, :, 3] = np.inf
-v = O._Values(1, a.reshape(-1, g), lambda k, x: x, (nb, nw, nt, g))
+v = O._Values(1, a.reshape(-1, g), lambda k, x, *_areas: x, (nb, nw, nt, g))
 assert np.array_equal(v[0], a.reshape(-1, g)) and np.array_equal(v[1], a.reshape(-1, g))
 assert len(v.kept[0][1]) == nb * nt - nt - 1 - 1, len(v.kept[0][1])
 print("equal blocks kept once ok")

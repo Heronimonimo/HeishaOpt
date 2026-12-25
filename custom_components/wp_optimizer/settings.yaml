@@ -193,7 +193,7 @@ plan:
   water_top_min_k: 3             # K: ... but at least this
   water_near_k: 0.5              # K: a node nearer to the hottest than this is left out
   water_table: [0.25, 40, 0.1]   # the water step per plan: a table over excess (step, top, K) and heat (step, kW)
-  values_mb: 128                # MB: the values a plan keeps in memory; the rest it works out again (optimizer._Values, #141)
+  values_mb: 64                 # MB: the values a plan keeps in memory; the rest it works out again (optimizer._Values, #141)
   step_mb: 16                   # MB: the most one step's values may take; above it no plan (optimizer._optimise, #141; its time counts too)
   grid_below_k: 1.5              # K: the grid reaches this far below the lowest (hard) minimum ...
   grid_above_k: 1.0              # K: ... and this far above the highest maximum
