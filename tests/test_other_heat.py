@@ -231,7 +231,7 @@ assert oh.warm["stove"] is None and "heating only its own room left out" in note
 # ... and with only a part of the time known, the rest is left out too
 oh, new, note = stove_rows(rr, False, 336, own_room=True)
 assert sum(bool(r.get("other_unknown")) for r in new) == 624, note
-assert not any(r.get("other_unknown") for r in stove_rows(rr, False, 180, own_room=True)[1])    # too little would remain
+assert not any(r.get("other_unknown") for r in stove_rows(rr, False, 130, own_room=True)[1])    # too little would remain
 # a sensor without enough history, or one that never gets warm: no share
 assert OH.warm_learn({h * 3600: 50.0 for h in range(20)}, {h * 3600: 20.0 for h in range(20)}) is None
 assert OH.warm_learn({h * 3600: 21.0 + h % 2 for h in range(200)}, {h * 3600: 20.0 for h in range(200)}) is None

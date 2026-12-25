@@ -27,6 +27,7 @@ from ..models.other_heat import (BACKFILL_DAYS, DECAY_H, OPT_KEY, UNKNOWN_MIN_KN
                         heat_now, hourly_from_timeline, is_on, own_room_now, parse_sources, plan_heat, power_kw, row_values,
                         tail, temp_c, warm_learn, warm_share)
 from ..config import CFG
+from ..models.fit import heating_days
 from ..models.rounding import rnd
 
 _LOGGER = logging.getLogger(__name__.rsplit(".", 2)[0] + ".coordinator")
@@ -293,7 +294,8 @@ class OtherHeat:
                 self._add_tail(rows, s)
         # hours in which a source that was on now and then is not known: not used for the house (with enough hours known)
         ids = [s["id"] for s in srcs if was_on[s["id"]] and n[s["id"]] + own_n[s["id"]] >= UNKNOWN_MIN_KNOWN_H]
-        use = [r for r in rows if r.get("q") is not None and r.get("room") is not None] if ids else []
+        hd = heating_days(rows) if ids else ()         # only what the house model's fit uses (fit.heating_days)
+        use = [r for r in rows if int(r["ts"]) // 86400 in hd and r.get("q") is not None and r.get("room") is not None]
         out = [r for r in use if any(i not in (r.get("other") or {}) for i in ids)]
         left = len(out) if len(use) - len(out) >= UNKNOWN_MIN_KNOWN_H else 0      # else too little would remain: all used
         for r in out if left else ():

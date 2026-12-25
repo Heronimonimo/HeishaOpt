@@ -304,7 +304,7 @@ within the range it can take; a flue pipe cools much faster than the stove. Heis
 hot by itself (after 72 hours of history); the threshold then only says when the stove shows as on.
 
 Without a temperature sensor a stove counts as fully on or off, with a fixed fade-out of about 1.5 hours. HeishaOpt
-leaves hours in which it doesn't know whether a source was on out of the house model, once it knows a week of it.
+leaves hours in which it doesn't know whether a source was on out of the house model, once it knows enough days (at least five).
 
 **A stove that heats only its own room.** By default a burning stove's heat counts for the whole house: the living
 room gets warm, the plan sees free heat and the heat pump backs off or stops, and with the doors shut the rest of the
