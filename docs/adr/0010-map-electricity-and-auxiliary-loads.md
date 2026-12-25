@@ -65,7 +65,7 @@ Owner's decision of 17 Dec 2026, for the H generation monobloc 5/7/9 kW (WH-MDC0
 
 Such a map rests on a handful of tested points and the tables: lower confidence than a KEYMARK one, and its Model stays *Supported* (shadow mode) until its frequency limits are verified (ADR-0011). Rejected: fitting the Panasonic tables' electricity (their basis is not stated, the reason above), and leaving these Models unsupported until an owner's measurements arrive.
 
-*25 Dec 2026:* the H generation split 7/9 kW (WH-UD07/09HE5, Series HS) follows the same rule: the BAFA list carries its W35 values, and hplib's KEYMARK database does not list it.
+*25 Dec 2026:* the H generation splits 3/5/7/9 kW (WH-UD03/05/07/09HE5), the 3-phase split 9 kW (WH-UD09HE8) and the T-CAP monobloc 16 kW (WH-MXC16H9E8) follow the same rule: no certificate lists them and the BAFA list (14 Dec 2020) carries their W35 values. The T-CAP monobloc has only two such points; its cycle parameters are those of its KEYMARK-listed split sister with the same compressor.
 
 ## Considered Options
 

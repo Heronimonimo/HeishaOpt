@@ -1,15 +1,32 @@
-# Round MAPS12 (25 Dec 2026, owner: "Prepare 7H for shadow mode"): unit map 2026.12.25-1, format 2, for the H generation
-# split 7 kW (WH-UD07HE5 with WH-SDC07H3E5) from Fit round R1/B2's HS set (r2_hs: tested EN 14511 points and the
-# Panasonic tables, ADR-0010 amendment), with the proposed minimum (19.5 Hz, user report #123) and the fitted maximum.
+# Round MAPS12 (25 Dec 2026, owner: "Get these points in our dataset and generate maps for all models it covers"): unit
+# maps 2026.12.25-1, format 2, for every Model with test values in the BAFA list or the Panasonic catalogue 2019/2020
+# that had no map: the H splits 3/5/7/9 kW, the 3-phase H splits 9 and 16 kW and the T-CAP H monobloc 16 kW, from Fit
+# round R1/B2 (tested EN 14511 points, ADR-0010 amendment; the UD16HE8 from its KEYMARK certificate).
 # The other Models keep their maps.
 # BUILD ONLY: publishing is a separate run (publish_run) after the owner's review.
 round: "MAPS12"
 props: "coolprop"
-note: "MAPS12 (25 Dec 2026): map 2026.12.25-1 (format 2) for the UD07HE5 of Fit round R1/B2, built, not published."
+note: "MAPS12 (25 Dec 2026): maps 2026.12.25-1 (format 2) for seven R410A H Models of Fit round R1/B2, built, not published."
 series: "HS"
 rows: 0
 outer: 1
 jobs:
+  - name: "MAPS12-UD03HE5"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/rounds/R1/params/B2/HS5.json --models UD03HE5 --map-version 2026.12.25-1"
+    extra: ""
+  - name: "MAPS12-UD05HE5"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/rounds/R1/params/B2/HS5.json --models UD05HE5 --map-version 2026.12.25-1"
+    extra: ""
   - name: "MAPS12-UD07HE5"
     module: "build_maps"
     units: [159]
@@ -17,4 +34,36 @@ jobs:
     python: "3.12"
     rows: 0
     flags: "--params tools/modelbuild/rounds/R1/params/B2/HS.json --models UD07HE5 --map-version 2026.12.25-1"
+    extra: ""
+  - name: "MAPS12-UD09HE5"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/rounds/R1/params/B2/HS.json --models UD09HE5 --map-version 2026.12.25-1"
+    extra: ""
+  - name: "MAPS12-UD09HE8"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/rounds/R1/params/B2/HS9.json --models UD09HE8 --map-version 2026.12.25-1"
+    extra: ""
+  - name: "MAPS12-UD16HE8"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/rounds/R1/params/B/HS12.json --models UD16HE8 --map-version 2026.12.25-1"
+    extra: ""
+  - name: "MAPS12-MXC16H9E8"
+    module: "build_maps"
+    units: [159]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/rounds/R1/params/B2/TCH16.json --models MXC16H9E8 --map-version 2026.12.25-1"
     extra: ""

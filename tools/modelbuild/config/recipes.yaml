@@ -31,6 +31,8 @@ models:
   H5: ["MDC05H3E5"]
   HS: ["UD07HE5", "UD09HE5"]
   HS12: ["UD12HE5", "UD12HE8", "UD16HE5", "UD16HE8"]
+  HS9: ["UD09HE8"]
+  HS5: ["UD05HE5", "UD03HE5"]
   J: ["MDC05J3E5", "MDC07J3E5", "MDC09J3E5"]
   JS: ["UD09JE5", "UD07JE5"]
   JS5: ["UD05JE5", "UD03JE5"]
@@ -40,6 +42,7 @@ models:
   TC: ["MXC12J9E8", "MXC09J3E8", "MXC09J3E5", "MXC12J6E5"]
   TC16: ["MXC16J9E8"]
   TCH: ["MXC09H3E8", "MXC12H9E8"]
+  TCH16: ["MXC16H9E8"]
   TCHS: ["UX09HE5", "UX09HE8", "UX12HE5", "UX12HE8", "UQ09HE8", "UQ12HE8"]
   TCHS16: ["UQ16HE8", "UX16HE8"]
   TCK: ["UXZ09KE5", "UXZ09KE8", "UXZ12KE5", "UXZ12KE8"]
@@ -160,6 +163,26 @@ recipes:
     options:
       km_fix: false
       fan_tie: 0.0
+  tchs16_transfer:
+    base: "r0_j"
+    note: "The T-CAP H monobloc 16 kW (25 Dec 2026): the parameters of the KEYMARK-fitted split sister with the same compressor (R1/B set TCHS16), all fixed, on the monobloc's own hardware; nothing is fitted. Its two BAFA part-load points do not identify a fit (a free one ends at its bounds, 14 % off the capacity table; this one 6.6 %)."
+    sources: "all"
+    free: []
+    fix:
+      fw: 3.0
+      d: 0.2045
+      cv: 0.029443831008597286
+      e0: 0.8206555008120104
+      e1: 0.2028152637436124
+      g: 0.9164293258581897
+      r0: 3.4804369312027985
+      ks: 0.000000028907
+    options:
+      km_fix: false
+      fan_tie: 0.0
+      max_steps: "grid"
+      skip_low_maxhz: true
+      max_ceiling: false
   r0_fitmax:
     base: "r0_j"
     note: "The split J and K recipe (rounds NH1 and UB1, sets nh1_js5, nh1_k, ub1_js): all sources, ks, r0, kw and t0 free, the maximum fitted, the Panasonic full-load cells below it pinned at it."

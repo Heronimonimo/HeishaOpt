@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Added
+
+- **Seven more H Series (R410A) heat pumps prepared for shadow mode:** the splits of 3, 5, 7 and 9 kW (WH-UD03/05/07/09HE5), the three-phase splits of 9 and 16 kW (WH-UD09HE8, WH-UD16HE8) and the T-CAP monobloc of 16 kW (WH-MXC16H9E8). Their calculation now rests on test values from the BAFA list and Panasonic's catalogue. They become available once their maps are published.
+
 ### Changed
 
 - **A stove counts as on sooner:** a temperature sensor on a stove now counts as on above 30 °C instead of 40 °C, because a heavy stove's outside may never get warmer than about 40 °C (reported by Kempenaer on Tweakers). Did you fill in your own threshold? Then that one stays.

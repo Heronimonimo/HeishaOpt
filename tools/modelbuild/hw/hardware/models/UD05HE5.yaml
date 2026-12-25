@@ -28,6 +28,19 @@ pump:
   max_flow_l_per_min:
     value: null
     note: "the pump curve is in history/measured_history.py / a measured curve (docs/pump-duty.md)"
+  # EN 14511 (ADR-0010): the Internal pump share of a tested point is computed from these two at the rated flow
+  rated_flow_lpm:
+    value: 14.3
+    source: "Panasonic catalogue Aquarea Luft-/Wasser-Wärmepumpen 2019/2020 (Generation H, p.24: https://cdn.hausfabrik.at/cache/documents/product/produktenblatt-11434.pdf): Wasservolumenstrom (A7/W35) 14,3 l/min (WH-SDC05H3E5-1)"
+  internal_pressure_drop_kpa:
+    value: 10.0
+    source: "stand-in: the split J's value at the same rated flow (models/UD05JE5.yaml, PAPAMY1905037CE p.72); not found for this Model (25 Dec 2026)"
+# The Electronics (ADR-0010 amendment, 17 Dec 2026): no HP KEYMARK certificate lists this Model, so its standby power
+# is a stand-in from its generation's certificates, marked low confidence.
+standby_power_w:
+  value: 12
+  confidence: "low"
+  source: "stand-in (ADR-0010 amendment, as the H monobloc): every H-generation Panasonic unit with an HP KEYMARK certificate declares P_SB 12 W (subtypes 4129 and 4133 and the 12/16 kW and T-CAP splits; hplib's KEYMARK database, FZJ-IEK3-VSA/hplib)"
 max_current_a:
   value: 12.0
   source: "manualslib 1869838 p.22 (frequency research FR1)"

@@ -12,79 +12,69 @@ rounds:
     note: "user frequency data (#86, Roel-GH): an H Series 3 kW split WH-SDC03H3E5-1-W + WH-UD03HE5, used for hot water only, one hot-water run of 189 minutes at 7 °C outdoor from a per-minute CSV. The frequency is flat in steps that rise with the water outlet: 41.5, 45.5, 47.5, 50.5 and 53.5 Hz. No heating data, so nothing about the heating minimum or maximum. Readings only: the limits are not changed"
 proposals:
   - model: "UD03HE5"
-    date: "2026-12-11"
-    note: "the limits of models/UD03HE5.yaml before ADR-0011 (moved unchanged on 2026-12-16; date: the last change of those rows)"
+    date: "2026-12-25"
+    note: "maximum from -2 °C up added on 25 Dec 2026 (its table holds 3.2 kW everywhere, so a fit cannot find the maximum: it gave 41 Hz, below what the tested points need); below -2 °C the 81 Hz the same fit gave from its table cells below 3.2 kW. The minimum as before (models/UD03HE5.yaml before ADR-0011)"
     frequency_limits:
       - outdoor_c: -20
         min_hz: 18.0
-        max_hz: null
+        max_hz: 81.0
         min_stable_hz: null
-        source: "minimum: as the UD05HE5 (the same outdoor unit family, 1.20 kg): one measured owner report of the 5 kW (photovoltaikforum.com thread 164577 p.294, p.303), 18 Hz"
+        source: "minimum: as the UD05HE5 (the same outdoor unit family, 1.20 kg): one measured owner report of the 5 kW (photovoltaikforum.com thread 164577 p.294, p.303), 18 Hz; maximum: 81 Hz, fitted on its three table cells below 3.2 kW at -15 °C (first fit of r2_hs5, 25 Dec 2026)"
         confidence: "low"
-        note: "maximum not known yet (learned at runtime; contributions welcome)"
       - outdoor_c: -15
         min_hz: 18.0
-        max_hz: null
+        max_hz: 81.0
         min_stable_hz: null
-        source: "minimum: as the UD05HE5 (the same outdoor unit family, 1.20 kg): one measured owner report of the 5 kW (photovoltaikforum.com thread 164577 p.294, p.303), 18 Hz"
+        source: "minimum: as the UD05HE5 (the same outdoor unit family, 1.20 kg): one measured owner report of the 5 kW (photovoltaikforum.com thread 164577 p.294, p.303), 18 Hz; maximum: 81 Hz, fitted on its three table cells below 3.2 kW at -15 °C (first fit of r2_hs5, 25 Dec 2026)"
         confidence: "low"
-        note: "maximum not known yet (learned at runtime; contributions welcome)"
       - outdoor_c: -10
         min_hz: 18.0
-        max_hz: null
+        max_hz: 81.0
         min_stable_hz: null
-        source: "minimum: as the UD05HE5 (the same outdoor unit family, 1.20 kg): one measured owner report of the 5 kW (photovoltaikforum.com thread 164577 p.294, p.303), 18 Hz"
+        source: "minimum: as the UD05HE5 (the same outdoor unit family, 1.20 kg): one measured owner report of the 5 kW (photovoltaikforum.com thread 164577 p.294, p.303), 18 Hz; maximum: 81 Hz, fitted on its three table cells below 3.2 kW at -15 °C (first fit of r2_hs5, 25 Dec 2026)"
         confidence: "low"
-        note: "maximum not known yet (learned at runtime; contributions welcome)"
       - outdoor_c: -7
         min_hz: 18.0
-        max_hz: null
+        max_hz: 81.0
         min_stable_hz: null
-        source: "minimum: as the UD05HE5 (the same outdoor unit family, 1.20 kg): one measured owner report of the 5 kW (photovoltaikforum.com thread 164577 p.294, p.303), 18 Hz"
+        source: "minimum: as the UD05HE5 (the same outdoor unit family, 1.20 kg): one measured owner report of the 5 kW (photovoltaikforum.com thread 164577 p.294, p.303), 18 Hz; maximum: 81 Hz, fitted on its three table cells below 3.2 kW at -15 °C (first fit of r2_hs5, 25 Dec 2026)"
         confidence: "low"
-        note: "maximum not known yet (learned at runtime; contributions welcome)"
       - outdoor_c: -2
         min_hz: 18.0
-        max_hz: null
+        max_hz: 59.0
         min_stable_hz: null
-        source: "minimum: as the UD05HE5 (the same outdoor unit family, 1.20 kg): one measured owner report of the 5 kW (photovoltaikforum.com thread 164577 p.294, p.303), 18 Hz"
+        source: "minimum: as the UD05HE5 (the same outdoor unit family, 1.20 kg): one measured owner report of the 5 kW (photovoltaikforum.com thread 164577 p.294, p.303), 18 Hz; maximum: at least 59 Hz, the frequency the fitted cycle (r2_hs5) needs for the tested 3.29 kW at A2/W35; the only readings are 41.5-53.5 Hz in one hot-water run at 7 °C (#86, round FR2)"
         confidence: "low"
-        note: "maximum not known yet (learned at runtime; contributions welcome)"
       - outdoor_c: 2
         min_hz: 18.0
-        max_hz: null
+        max_hz: 59.0
         min_stable_hz: null
-        source: "minimum: as the UD05HE5 (the same outdoor unit family, 1.20 kg): one measured owner report of the 5 kW (photovoltaikforum.com thread 164577 p.294, p.303), 18 Hz"
+        source: "minimum: as the UD05HE5 (the same outdoor unit family, 1.20 kg): one measured owner report of the 5 kW (photovoltaikforum.com thread 164577 p.294, p.303), 18 Hz; maximum: at least 59 Hz, the frequency the fitted cycle (r2_hs5) needs for the tested 3.29 kW at A2/W35; the only readings are 41.5-53.5 Hz in one hot-water run at 7 °C (#86, round FR2)"
         confidence: "low"
-        note: "maximum not known yet (learned at runtime; contributions welcome)"
       - outdoor_c: 7
         min_hz: 18.0
-        max_hz: null
+        max_hz: 59.0
         min_stable_hz: null
-        source: "minimum: as the UD05HE5 (the same outdoor unit family, 1.20 kg): one measured owner report of the 5 kW (photovoltaikforum.com thread 164577 p.294, p.303), 18 Hz"
+        source: "minimum: as the UD05HE5 (the same outdoor unit family, 1.20 kg): one measured owner report of the 5 kW (photovoltaikforum.com thread 164577 p.294, p.303), 18 Hz; maximum: at least 59 Hz, the frequency the fitted cycle (r2_hs5) needs for the tested 3.29 kW at A2/W35; the only readings are 41.5-53.5 Hz in one hot-water run at 7 °C (#86, round FR2)"
         confidence: "low"
-        note: "maximum not known yet (learned at runtime; contributions welcome)"
       - outdoor_c: 12
         min_hz: 18.0
-        max_hz: null
+        max_hz: 59.0
         min_stable_hz: null
-        source: "minimum: as the UD05HE5 (the same outdoor unit family, 1.20 kg): one measured owner report of the 5 kW (photovoltaikforum.com thread 164577 p.294, p.303), 18 Hz"
+        source: "minimum: as the UD05HE5 (the same outdoor unit family, 1.20 kg): one measured owner report of the 5 kW (photovoltaikforum.com thread 164577 p.294, p.303), 18 Hz; maximum: at least 59 Hz, the frequency the fitted cycle (r2_hs5) needs for the tested 3.29 kW at A2/W35; the only readings are 41.5-53.5 Hz in one hot-water run at 7 °C (#86, round FR2)"
         confidence: "low"
-        note: "maximum not known yet (learned at runtime; contributions welcome)"
       - outdoor_c: 15
         min_hz: 18.0
-        max_hz: null
+        max_hz: 59.0
         min_stable_hz: null
-        source: "minimum: as the UD05HE5 (the same outdoor unit family, 1.20 kg): one measured owner report of the 5 kW (photovoltaikforum.com thread 164577 p.294, p.303), 18 Hz"
+        source: "minimum: as the UD05HE5 (the same outdoor unit family, 1.20 kg): one measured owner report of the 5 kW (photovoltaikforum.com thread 164577 p.294, p.303), 18 Hz; maximum: at least 59 Hz, the frequency the fitted cycle (r2_hs5) needs for the tested 3.29 kW at A2/W35; the only readings are 41.5-53.5 Hz in one hot-water run at 7 °C (#86, round FR2)"
         confidence: "low"
-        note: "maximum not known yet (learned at runtime; contributions welcome)"
       - outdoor_c: 20
         min_hz: 18.0
-        max_hz: null
+        max_hz: 59.0
         min_stable_hz: null
-        source: "minimum: as the UD05HE5 (the same outdoor unit family, 1.20 kg): one measured owner report of the 5 kW (photovoltaikforum.com thread 164577 p.294, p.303), 18 Hz"
+        source: "minimum: as the UD05HE5 (the same outdoor unit family, 1.20 kg): one measured owner report of the 5 kW (photovoltaikforum.com thread 164577 p.294, p.303), 18 Hz; maximum: at least 59 Hz, the frequency the fitted cycle (r2_hs5) needs for the tested 3.29 kW at A2/W35; the only readings are 41.5-53.5 Hz in one hot-water run at 7 °C (#86, round FR2)"
         confidence: "low"
-        note: "maximum not known yet (learned at runtime; contributions welcome)"
   - model: "UD05HE5"
     date: "2026-12-11"
     note: "the limits of models/UD05HE5.yaml before ADR-0011 (moved unchanged on 2026-12-16; date: the last change of those rows)"

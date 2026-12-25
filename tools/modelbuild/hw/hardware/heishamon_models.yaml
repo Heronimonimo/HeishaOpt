@@ -2072,6 +2072,12 @@ aliases:
   - model: "MXC16H9E8"
     codes: ["MXC16H9E8"]
     source: "model code (not in HeishaMon's model table yet)"
+  - model: "UD03HE5"
+    codes: ["UD03HE5"]
+    source: "not in HeishaMon's model table yet (HeatPumpType.md @ 09e40df, 12 Nov 2026, checked 16 Dec 2026): recognised by this code in the model string, else chosen by hand; HeishaMon has its 5 kW sibling with the indoor unit WH-SDC05H3E5"
+  - model: "UD16HE8"
+    codes: ["UD16HE8"]
+    source: "not in HeishaMon's model table yet (HeatPumpType.md @ 09e40df, 12 Nov 2026, checked 16 Dec 2026): recognised by this code in the model string, else chosen by hand; HeishaMon has its 9 and 12 kW siblings WH-SDC09H3E8 / WH-SDC12H9E8"
   - model: "UD16HE5"
     codes: ["UD16HE5"]
     source: "not in HeishaMon's model table yet (HeatPumpType.md @ 09e40df, 12 Nov 2026, checked 16 Dec 2026; no owner has published its TOP92 bytes: HeishaMon issues and discussions searched): recognised by this code in the model string, else chosen by hand; HeishaMon has the same indoor unit WH-ADC1216H6E5 with the WH-UD12HE5 (#25, #33); as the MXC12H6E5 in models/MXC12H9E8.yaml"

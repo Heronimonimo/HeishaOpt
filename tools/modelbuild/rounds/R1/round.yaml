@@ -405,7 +405,7 @@ variants:
   - name: "B"
     recipe: "per Series"
     note: "the per-Series recipes of the R0 sets (r0_j, r0_l, r0_fitmax, r0_keymark), refitted on today's points and limits"
-    partial: true  # before the HS Series (25 Dec 2026: in variant B2 only)
+    partial: true  # before the HS, HS5, HS9 and TCH16 Series (25 Dec 2026: in variant B2 only)
     sets:
       - series: "H"
         params: "params/B/H.json"
@@ -550,7 +550,7 @@ variants:
         max_hz_w: 77.5
   - name: "B2"
     recipe: "per Series"
-    note: "B with the H5 set refitted on the verified MDC05H3E5 limits (owner, 18 Dec 2026: user report #16; min 17.5 Hz, max 94 / 84.5 / 63.5 Hz): the same recipe (r0_fitmax), which fits no maximum once it is verified; the other Series' sets are B's; HS (the split 7/9 kW) added 25 Dec 2026"
+    note: "B with the H5 set refitted on the verified MDC05H3E5 limits (owner, 18 Dec 2026: user report #16; min 17.5 Hz, max 94 / 84.5 / 63.5 Hz): the same recipe (r0_fitmax), which fits no maximum once it is verified; the other Series' sets are B's; HS, HS5, HS9 and TCH16 (the splits 3-9 kW, the 3-phase split 9 kW, the T-CAP monobloc 16 kW) added 25 Dec 2026"
     sets:
       - series: "H"
         params: "params/B/H.json"
@@ -570,6 +570,18 @@ variants:
         flags: "--models UD07HE5,UD09HE5 --sources all --free ks,r0,kw,t0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --fit-max-models UD07HE5,UD09HE5 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps grid --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
         fit_seconds: 159.4
         fit_name: "r2_hs"
+      - series: "HS5"
+        params: "params/B2/HS5.json"
+        recipe: "r0_fitmax"
+        flags: "--models UD05HE5,UD03HE5 --sources all --free ks,r0,kw,t0 --fix fw=3.0,d=0.2045,fm_UD05HE5_w=79.0 --cv-range 0.01,0.045 --fit-max-models UD05HE5 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps grid --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 120.4
+        fit_name: "r2_hs5"
+      - series: "HS9"
+        params: "params/B2/HS9.json"
+        recipe: "r0_fitmax"
+        flags: "--models UD09HE8 --sources all --free ks,r0,kw,t0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --fit-max-models UD09HE8 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps grid --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 48.0
+        fit_name: "r2_hs9"
       - series: "HS12"
         params: "params/B/HS12.json"
         recipe: "r0_keymark"
@@ -630,6 +642,12 @@ variants:
         flags: "--models MXC09H3E8,MXC12H9E8 --sources keymark --free ks,r0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps grid --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
         fit_seconds: 50.2
         fit_name: "r1b_tch"
+      - series: "TCH16"
+        params: "params/B2/TCH16.json"
+        recipe: "tchs16_transfer"
+        flags: "--models MXC16H9E8 --sources all --fix fw=3.0,d=0.2045,cv=0.029443831008597286,e0=0.8206555008120104,e1=0.2028152637436124,g=0.9164293258581897,r0=3.4804369312027985,ks=2.8907e-08 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps grid --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 12.0
+        fit_name: "r2_tch16"
       - series: "TCHS"
         params: "params/B/TCHS.json"
         recipe: "r0_keymark"
@@ -659,6 +677,16 @@ variants:
         max_hz_c: 67.5
         max_hz_m: 59.5
         max_hz_w: 59.5
+      - model: "UD05HE5"
+        series: "HS5"
+        max_hz_c: 86.0
+        max_hz_m: 79.0
+        max_hz_w: 79.0
+      - model: "UD09HE8"
+        series: "HS9"
+        max_hz_c: 61.5
+        max_hz_m: 61.5
+        max_hz_w: 61.5
       - model: "UD07HE5"
         series: "HS"
         max_hz_c: 55.0
