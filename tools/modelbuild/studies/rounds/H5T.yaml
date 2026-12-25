@@ -1,0 +1,25 @@
+# Trial H5T (25 Dec 2026, owner): the MDC05H3E5 refitted with an effective compressor volume of 0.90 x the part code's.
+# A: the R1/B2 recipe; F: the maximum frequency fitted instead of read (a check against the measured 84.5 Hz). NOT published.
+round: "H5T"
+props: "coolprop"
+note: "H5T: trial refit of the MDC05H3E5, compressor volume x 0.90; nothing published."
+series: "H5"
+rows: 0
+outer: 1
+jobs:
+  - name: "H5T-A90"
+    module: "cycle_model.model"
+    units: [0]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05H3E5 --sources all --free ks,r0,kw,t0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps grid --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+    extra: ""
+  - name: "H5T-F90"
+    module: "cycle_model.model"
+    units: [0]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05H3E5 --sources all --free ks,r0,kw,t0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps grid --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000 --fit-max-models MDC05H3E5"
+    extra: ""
