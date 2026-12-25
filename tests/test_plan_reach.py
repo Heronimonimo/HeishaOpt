@@ -64,12 +64,22 @@ for i in range(N):
 print(f"only the states a plan can get to: the same plan, {N} cases ({ok} with a plan), {WHOLE[0]} times everything after all")
 assert ok > .7 * N and WHOLE[0] <= .15 * N, (ok, WHOLE)
 
-# an area that is too small is noticed, and the plan is still right
-after, WHOLE[0] = O._Reach.after, 0
-O._Reach.after = lambda self, pr, ta, tb, xa, xb: (ta, tb, xa, xb)      # "nothing changes in a step"
+# areas that are too small (as if nothing changed in a step) are noticed, and the plan is still right
+areas, after, WHOLE[0] = O._Reach.areas, O._Reach.after, 0
+
+
+def small(self, *a):
+    O._Reach.after = lambda self, pr, ta, tb, xa, xb: (ta, tb, xa, xb)
+    try:
+        return areas(self, *a)
+    finally:
+        O._Reach.after = after
+
+
+O._Reach.areas = small
 for i in range(min(N, 5)):
     a = case(random.Random(i))
     assert plan(a, True) == plan(a, False), i
-O._Reach.after, O.VALUES_MB, O.reach = after, MB, True
+O._Reach.areas, O.VALUES_MB, O.reach = areas, MB, True
 assert WHOLE[0] >= 3, WHOLE
 print("an area too small: everything worked out, the same plan ok")

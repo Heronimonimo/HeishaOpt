@@ -95,7 +95,7 @@ def run(name, p, s, st, t0, on0, kw, no_water=False):
     stats = {"diff": 0.0, "mism": 0, "t_np": 0.0, "t_py": 0.0, "states": None}
     ref = []                                           # the reference values per backward pass, for the second plan
 
-    def both(sp, steps_, mnom, options, V_end):
+    def both(sp, steps_, mnom, options, V_end, _origin=None):
         t = time.perf_counter()
         Vn = NP_BACKWARD(sp, steps_, mnom, options, V_end)
         stats["t_np"] += time.perf_counter() - t
