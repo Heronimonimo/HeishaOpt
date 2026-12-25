@@ -274,6 +274,17 @@
       "title": "HeishaMon-regels schrijven wat HeishaOpt stuurt",
       "description": "Deze blokken in de regels van HeishaMon (niet van HeishaOpt) schrijven opdrachten die HeishaOpt ook stuurt, dus ze werken elkaar tegen:\n\n{blocks}\n\nHaal die opdrachten uit de regels, of laat HeishaOpt in modus shadow staan. HeishaOpt leest de regels van HeishaMon alleen uit (dagelijks) en wijzigt ze nooit uit zichzelf."
     },
+    "no_safety_net": {
+      "title": "HeishaOpt draait zonder vangnet",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "HeishaOpt draait zonder vangnet",
+            "description": "HeishaOpt stuurt je warmtepomp, maar de terugvalregels staan niet op HeishaMon.\n\n**Als Home Assistant of HeishaOpt stopt, neemt niets het over.** De warmtepomp houdt het laatste watertemperatuurdoel, wat voor weer het ook wordt, en als hij uit was, blijft hij uit. Je huis kan koud worden, bijvoorbeeld als je weg bent.\n\n**Zo draaien doe je op eigen risico. De makers van HeishaOpt zijn niet aansprakelijk voor schade of kosten.**\n\nWil je het vangnet wel, installeer dan de regels: HeishaOpt-paneel → Instellingen → Geavanceerd → HeishaMon.\n\nKlik op Verzend om te bevestigen dat je dit hebt gelezen en het risico accepteert. Je ziet dit niet opnieuw, tenzij de regels er hebben gestaan en later weg zijn."
+          }
+        }
+      }
+    },
     "untested_model_on": {
       "title": "HeishaOpt stuurt {model}, een Model dat nog niet in de praktijk is getest",
       "fix_flow": {

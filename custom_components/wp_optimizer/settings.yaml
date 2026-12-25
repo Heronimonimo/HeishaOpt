@@ -766,6 +766,7 @@ heishamon_web:
   timeout_s: 10                  # s: one HeishaMon web request (heatpump/heishamon_web.py)
   save_retry_wait_s: 3           # s: after a POST /savesettings that failed: wait, read back, post once more if still off
   rules_start_delay_s: 300       # s: the first read-only check after a start
+  no_net_delay_s: 900            # s: mode on this long without the fallback rules on HeishaMon: the repair issue no_safety_net
   rules_apply_wait_s: 4          # s: HeishaMon parses saved rules on its next loop (timerqueue 0 s); then read back
   rules_state_wait_s: 3          # s: wait for the retained rules/state message
 # ---------------------------------------------------------------- test mode (heatpump/test_mode.py)

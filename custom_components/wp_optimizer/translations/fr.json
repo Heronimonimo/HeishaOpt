@@ -274,6 +274,17 @@
       "title": "Des règles HeishaMon écrivent ce que HeishaOpt pilote",
       "description": "Ces blocs des règles de HeishaMon (pas ceux de HeishaOpt) écrivent des commandes que HeishaOpt pilote ; ils se contrarient donc :\n\n{blocks}\n\nSupprimez ces commandes des règles, ou laissez HeishaOpt en mode shadow. HeishaOpt lit seulement les règles de HeishaMon (chaque jour) et ne les modifie jamais de lui-même."
     },
+    "no_safety_net": {
+      "title": "HeishaOpt fonctionne sans filet de sécurité",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "HeishaOpt fonctionne sans filet de sécurité",
+            "description": "HeishaOpt pilote votre pompe à chaleur, mais ses règles de secours ne sont pas sur HeishaMon.\n\n**Si Home Assistant ou HeishaOpt s'arrête, rien ne prend le relais.** La pompe à chaleur garde la dernière consigne d'eau, quel que soit le temps, et si elle était arrêtée, elle le reste. Votre maison peut se refroidir, par exemple pendant votre absence.\n\n**Vous l'utilisez ainsi à vos propres risques. Les auteurs de HeishaOpt déclinent toute responsabilité en cas de dommages ou de frais.**\n\nPour avoir ce filet de sécurité, installez les règles : panneau HeishaOpt → Paramètres → Avancé → HeishaMon.\n\nValidez pour confirmer que vous avez lu ceci et que vous acceptez le risque. Ce message ne s'affichera plus, sauf si les règles ont été installées puis disparaissent."
+          }
+        }
+      }
+    },
     "untested_model_on": {
       "title": "HeishaOpt pilote {model}, un Modèle pas encore essayé sur une installation réelle",
       "fix_flow": {

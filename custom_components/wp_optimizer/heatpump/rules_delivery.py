@@ -15,7 +15,10 @@ duty; with the alternative-sensor boost also the defrost guard with this Model's
   write commands HeishaOpt steers (they would fight over the heat pump). With *Plan hot water* on (ADR-0012 stage 4)
   the Tank target (SetDHWTemp) and Force DHW (SetForceDHW) count as steered too, and HeishaOpt's rules without the
   fallback's Normal tank target step raise their own issue. Out of date is also a fallback without HeishaOpt's heating
-  curve (HR.curve_fallback), with the boost on too: the guard's check does not look at the fallback."""
+  curve (HR.curve_fallback), with the boost on too: the guard's check does not look at the fallback.
+* No safety net (owner, 25 Dec 2026): steering is allowed without HeishaOpt's rules on HeishaMon, at the user's own risk,
+  but the user must know. Mode on without them raises a repair issue the user confirms once (repairs.py; stored). Rules
+  seen there clear it and the confirmation, so rules that are gone later warn again."""
 from __future__ import annotations
 
 from ..config import CFG
@@ -32,7 +35,9 @@ ISSUE_OUTDATED = "heishamon_rules_outdated"
 ISSUE_CONFLICT = "heishamon_rules_conflict"
 ISSUE_TANK = "heishamon_rules_tank"
 ISSUE_MODE = "heishamon_rules_mode"
+ISSUE_NO_NET = "no_safety_net"
 START_DELAY_S = CFG["heishamon_web"]["rules_start_delay_s"]   # s: the first read-only check after a start
+NO_NET_DELAY_S = CFG["heishamon_web"]["no_net_delay_s"]     # s: after mode on, time to install the rules before the warning
 CHECK_HOUR, CHECK_MINUTE = 4, 23
 APPLY_WAIT_S = CFG["heishamon_web"]["rules_apply_wait_s"]   # s: HeishaMon parses saved rules on its next loop (timerqueue 0 s); then read back
 STATE_WAIT_S = CFG["heishamon_web"]["rules_state_wait_s"]   # s: wait for the retained rules/state message
@@ -195,6 +200,50 @@ class RulesCheck:
         self._factory = client_factory or RulesClient
         self.state: dict = {}
         self.mode_why: str | None = "HeishaMon's rules are not checked yet"   # why the mode step is not there; None: it is
+        self.live = False               # HeishaOpt steers now (mode_tick)
+        self.no_net_ack = False         # the user confirmed running without the fallback rules (stored)
+        self._net_timer = None
+
+    def mode_tick(self, live: bool) -> None:
+        """Every control tick: steering started → a check after NO_NET_DELAY_S; stopped → the warning goes."""
+        if live == self.live:
+            return
+        self.live = live
+        self._net_cancel()
+        if not live:
+            from homeassistant.helpers import issue_registry as ir
+            from ..const import DOMAIN
+            ir.async_delete_issue(self.hass, DOMAIN, ISSUE_NO_NET)
+            return
+        from homeassistant.helpers.event import async_call_later
+
+        async def _run(_now=None) -> None:
+            self._net_timer = None
+            await self._safe_check("mode on")
+        self._net_timer = async_call_later(self.hass, NO_NET_DELAY_S, _run)
+
+    def _net_cancel(self) -> None:
+        if self._net_timer:
+            self._net_timer()
+        self._net_timer = None
+
+    def _no_net_issue(self, there: bool) -> None:
+        """The rules were read: HeishaOpt's are there (any version) or not."""
+        from homeassistant.helpers import issue_registry as ir
+        from ..const import DOMAIN
+        if there:
+            self.no_net_ack = False
+        if there or not self.live or self.no_net_ack:
+            ir.async_delete_issue(self.hass, DOMAIN, ISSUE_NO_NET)
+            return
+        ir.async_create_issue(self.hass, DOMAIN, ISSUE_NO_NET, is_fixable=True, is_persistent=False,
+                              severity=ir.IssueSeverity.WARNING, translation_key=ISSUE_NO_NET)
+
+    async def _safe_check(self, why: str) -> None:
+        try:
+            await self.check(why)
+        except Exception as err:  # noqa: BLE001 - a check never breaks the integration
+            _LOGGER.debug("HeishaMon rules check failed: %s", err)
 
     def client(self, host: str):
         return self._factory(self.hass, host)
@@ -226,6 +275,7 @@ class RulesCheck:
                     "status": "unavailable", "reason": no_rules}
             else:
                 a = analyse(text, want, tank, mode)
+                self._no_net_issue(bool(a["markers"]))
             # DHW only between runs: only with the step that puts the operating mode back (kept while unreachable)
             self.mode_why = ((no_rules or "no rules for this heat pump") if want is None
                              else HR.mode_fallback(text, want) or ("rules of your own write the operating mode" if any(
@@ -270,14 +320,12 @@ class RulesCheck:
         """The check after a start (START_DELAY_S) and daily at CHECK_HOUR:CHECK_MINUTE."""
         from homeassistant.helpers.event import async_call_later, async_track_time_change
 
-        async def _run(_now=None, why="start-up") -> None:
-            try:
-                await self.check(why)
-            except Exception as err:  # noqa: BLE001 - a check never breaks the integration
-                _LOGGER.debug("HeishaMon rules check failed: %s", err)
+        async def _run(_now=None) -> None:
+            await self._safe_check("start-up")
 
         async def _daily(_now=None) -> None:
-            await _run(why="daily check")
+            await self._safe_check("daily check")
+        unsubs.append(self._net_cancel)
         unsubs.append(async_call_later(self.hass, START_DELAY_S, _run))
         unsubs.append(async_track_time_change(self.hass, _daily, hour=CHECK_HOUR, minute=CHECK_MINUTE, second=0))
 

@@ -274,6 +274,17 @@
       "title": "HeishaMon-Regeln schreiben, was HeishaOpt steuert",
       "description": "Diese Blöcke in HeishaMons Regeln (nicht von HeishaOpt) schreiben Befehle, die HeishaOpt steuert, sodass beide gegeneinander arbeiten:\n\n{blocks}\n\nEntferne diese Befehle aus den Regeln oder lass HeishaOpt im Modus shadow. HeishaOpt liest HeishaMons Regeln nur (täglich) und ändert sie nie von sich aus."
     },
+    "no_safety_net": {
+      "title": "HeishaOpt läuft ohne Sicherheitsnetz",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "HeishaOpt läuft ohne Sicherheitsnetz",
+            "description": "HeishaOpt steuert deine Wärmepumpe, aber die Rückfallregeln sind nicht auf HeishaMon.\n\n**Wenn Home Assistant oder HeishaOpt ausfällt, übernimmt nichts.** Die Wärmepumpe behält den letzten Wasser-Sollwert, egal wie das Wetter wird, und wenn sie aus war, bleibt sie aus. Dein Haus kann auskühlen, zum Beispiel wenn du nicht da bist.\n\n**Der Betrieb so erfolgt auf eigenes Risiko. Die Entwickler von HeishaOpt übernehmen keine Haftung für Schäden oder Kosten.**\n\nFür das Sicherheitsnetz installiere die Regeln: HeishaOpt-Panel → Einstellungen → Erweitert → HeishaMon.\n\nBestätige mit Absenden, dass du dies gelesen hast und das Risiko akzeptierst. Es wird nicht noch einmal angezeigt, außer wenn die Regeln installiert waren und später fehlen."
+          }
+        }
+      }
+    },
     "untested_model_on": {
       "title": "HeishaOpt steuert {model}, ein noch nicht in einer echten Installation erprobtes Modell",
       "fix_flow": {

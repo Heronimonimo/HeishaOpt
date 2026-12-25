@@ -94,7 +94,11 @@ no new water target comes from HeishaOpt). Never automatic. HeishaOpt:
 
 - When you switch the boost on, after every start and daily at 04:17 while it is on: the defrost guard must match
   (`heatpump/defrost_guard.py`), else the boost stays or goes off.
-- After every start and daily at 04:23: HeishaMon's rules are read (never written). Repairs:
+- After every start, 15 minutes after HeishaOpt starts steering and daily at 04:23: HeishaMon's rules are read (never
+  written). Repairs:
+  - *HeishaOpt runs without a safety net*: HeishaOpt steers, but none of its rules are on HeishaMon. You can run it that
+    way, **at your own risk**: if Home Assistant or HeishaOpt stops, nothing takes over, and your house can get cold. Confirm
+    it once; it comes back only if the rules were installed and are gone later;
   - *HeishaOpt's rules on HeishaMon are out of date*: the fallback was edited or is from an older version, or the fallback's heating curve differs: the rules are from before 2026.12.0b33, or their
     water is 2 K or more from HeishaOpt's curve now (a different room target, or a House model that learned more);
   - *HeishaMon rules write what HeishaOpt steers*: blocks of your own that write the water target

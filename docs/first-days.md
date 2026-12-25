@@ -68,6 +68,9 @@ Switch the Mode to `on` when all of these hold:
 --8<-- "images/diagrams/safety-net.svg"
 </figure>
 
+You can go without them, for example when your HeishaMon board can't run rules, but **only at your own risk**: if Home
+Assistant or HeishaOpt stops, nothing takes over and your house can get cold. A repair notice asks you to confirm that.
+
 In `on`, watch the room and the steering log closely the first days.
 
 ## Going back to shadow or off

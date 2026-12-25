@@ -274,6 +274,17 @@
       "title": "HeishaMon rules write what HeishaOpt steers",
       "description": "These blocks in HeishaMon's rules (not HeishaOpt's) write commands HeishaOpt steers, so they work against each other:\n\n{blocks}\n\nRemove those commands from the rules, or keep HeishaOpt in mode shadow. HeishaOpt only reads HeishaMon's rules (daily) and never changes them on its own."
     },
+    "no_safety_net": {
+      "title": "HeishaOpt runs without a safety net",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "HeishaOpt runs without a safety net",
+            "description": "HeishaOpt steers your heat pump, but its fallback rules are not on HeishaMon.\n\n**If Home Assistant or HeishaOpt stops, nothing takes over.** The heat pump keeps its last water target, whatever the weather does, and if it was off, it stays off. Your house can get cold, for example while you're away.\n\n**You run it this way at your own risk. The makers of HeishaOpt accept no liability for any damage or costs.**\n\nTo get the safety net, install the rules: HeishaOpt panel → Settings → Advanced → HeishaMon.\n\nSubmit to confirm you have read this and accept the risk. It is not shown again, unless the rules were installed and are gone later."
+          }
+        }
+      }
+    },
     "untested_model_on": {
       "title": "HeishaOpt steers {model}, a Model not yet tried on a real install",
       "fix_flow": {
