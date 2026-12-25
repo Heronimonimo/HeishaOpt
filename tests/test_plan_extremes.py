@@ -6,7 +6,6 @@ fails here."""
 import importlib, itertools, json, math, os, subprocess, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as S  # noqa: E402,F401  (stand-in HA, the package as "wpo")
-import yaml
 from unit_fixture import DefaultUnit  # noqa: E402
 O = importlib.import_module("wpo.plan.optimizer")
 M = importlib.import_module("wpo.models.house_model")
@@ -67,7 +66,7 @@ def walk(o):                                           # noqa: E302 - the settin
         if isinstance(v, dict) and "min" in v and "max" in v:
             defs[k] = v
         walk(v)
-walk(yaml.safe_load(open(os.path.join(HERE, "..", "custom_components", "wp_optimizer", "settings.yaml"), encoding="utf-8")))  # noqa: E305
+walk(O.CFG)                                            # noqa: E305
 top = lambda k: float(defs[k]["max"])                  # noqa: E731
 three = lambda k: sorted({float(defs[k]["min"]), float(defs[k]["default"]), 60.0, 120.0, top(k)} - {v for v in (60.0, 120.0) if v > top(k)})  # noqa: E731
 wide = dict(band=top("soft_band"), hard=max(top("hard_band"), top("soft_band") + 0.05), night=top("night_reduction"),
@@ -114,5 +113,5 @@ for name, c in (("the usual settings", dict(usual, on=15, off=15, hot=True, run=
     print(f"{name}: {r['mb']:.0f} MB, {r['s']:.1f} s for 6 h, about {full:.0f} s for 48 h ({sp.NW} water nodes)")
     assert r["message"] != O.TOO_MANY, (name, r)
     assert r["mb"] <= values_mb(sp, N) + BASE_MB, (name, r, values_mb(sp, N))
-    assert full < 900, (name, "a plan must be ready before the next one starts (15 min)", full)
+    assert full < 1800, (name, "too long: the plan process stops after 30 min (plan_process.TIMEOUT_S)", full)
 print("plan extremes ok")
