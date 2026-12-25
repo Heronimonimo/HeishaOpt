@@ -191,4 +191,39 @@ class Down(FakeHM):
 c = Checker(Down())
 assert run(c.check("daily check"))["status"] == "unreachable" and not IR.issues
 print("read-only check ok")
+
+# ---- no safety net: steering without HeishaOpt's rules warns once, at the user's own risk
+IR.issues.clear()
+timers = []
+EV = sys.modules.setdefault("homeassistant.helpers.event", types.ModuleType("homeassistant.helpers.event"))
+EV.async_call_later = lambda h, s, f: (timers.append([s, f]), lambda: timers.clear())[1]
+hm = FakeHM(MINE.replace("@SetZ1HeatRequestTemperature = 30;", ""))      # rules of the user's own, none of HeishaOpt's
+c = Checker(hm)
+run(c.check("start-up"))
+assert "no_safety_net" not in IR.issues                                   # shadow: nothing to warn about
+c.mode_tick(True)
+c.mode_tick(True)                                                         # every tick: one timer
+assert [x[0] for x in timers] == [RD.NO_NET_DELAY_S] and "no_safety_net" not in IR.issues      # time to install them
+run(timers[0][1]())
+assert IR.issues["no_safety_net"]["is_fixable"] and "data" not in IR.issues["no_safety_net"]
+c.mode_tick(False)
+assert "no_safety_net" not in IR.issues                                   # shadow again: gone
+timers.clear()
+c.mode_tick(True)
+c.mode_tick(False)
+assert not timers                                                         # off before the delay: not checked
+c.mode_tick(True)
+c.no_net_ack = True                                                       # confirmed (repairs.py): not raised again
+run(c.check("daily check"))
+assert "no_safety_net" not in IR.issues and c.no_net_ack
+hm.rules = old.text                                                       # HeishaOpt's rules, an older version: a net
+run(c.check("daily check"))
+assert "no_safety_net" not in IR.issues and not c.no_net_ack
+hm.rules = ""                                                             # gone later: warned again
+run(c.check("daily check"))
+assert "no_safety_net" in IR.issues
+c.client = lambda host: Down()                                            # unreachable: not known, so nothing changes
+run(c.check("daily check"))
+assert "no_safety_net" in IR.issues
+print("no safety net ok")
 print("rules delivery tests ok")

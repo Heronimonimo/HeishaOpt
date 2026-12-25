@@ -575,6 +575,7 @@ class LiveControl(Part):
         """Steer the heat pump (mode on) or record what would be sent (mode shadow)."""
         mode = self.settings["mode"]
         live = self.coord.frequency_report.steering_live()   # mode on and the Model Steerable (else shadow); raises or
+        self.coord.rules.mode_tick(live)
         self._park_update(now, step, live)
         tw = self._tank_update(now, live)                    # clears the "limits not verified" repair issue
         if mode == "off":

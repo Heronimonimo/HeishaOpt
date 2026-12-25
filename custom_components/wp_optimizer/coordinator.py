@@ -525,7 +525,7 @@ class WpoCoordinator:
                 "hplink": self.heishamon.to_dict(), "dhw_only": self.live.park.to_dict(), "other_heat": self.other_heat.to_dict(),
                 "learned": {k: self.settings[k] for k in LEARNED_KEYS if k in self.settings},
                 "errors": self.errors.to_dict(), "alt_offset": self.alt_offset.to_dict(),
-                "untested_ack": sorted(self.frequency_report.untested_ack or ()),
+                "untested_ack": sorted(self.frequency_report.untested_ack or ()), "no_net_ack": self.rules.no_net_ack,
                 "first_start": self.first_start, "fit_applied_at": self.local_fit.fit_applied_at,
                 "meter_offset": self.meter_offset.to_list(),
                 "meter_since": [self.meter_since, heat_meter.sensors(self.entry.options)] if self.meter_on else None}
@@ -603,6 +603,7 @@ class WpoCoordinator:
         data = await self._store.async_load() or {}
         self.learned_load(data.get("learned"))
         self.frequency_report.untested_ack = {c for c in data.get("untested_ack") or [] if isinstance(c, str)}
+        self.rules.no_net_ack = data.get("no_net_ack") is True
         # the first days (ha/panel.py first_days_notice): a store without the mark is an install from before it, which
         # is past its first days; a new install starts the clock now
         v, fa = data.get("first_start"), data.get("fit_applied_at")

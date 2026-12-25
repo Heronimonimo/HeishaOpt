@@ -274,6 +274,17 @@
       "title": "Reguły HeishaMon zapisują to, czym steruje HeishaOpt",
       "description": "Te bloki w regułach HeishaMon (niepochodzące z HeishaOpt) zapisują polecenia, którymi steruje HeishaOpt, więc działają przeciwko sobie:\n\n{blocks}\n\nUsuń te polecenia z reguł lub pozostaw HeishaOpt w trybie shadow. HeishaOpt tylko odczytuje reguły HeishaMon (codziennie) i nigdy sam ich nie zmienia."
     },
+    "no_safety_net": {
+      "title": "HeishaOpt działa bez zabezpieczenia",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "HeishaOpt działa bez zabezpieczenia",
+            "description": "HeishaOpt steruje pompą ciepła, ale w HeishaMon nie ma jego reguł awaryjnych.\n\n**Jeśli Home Assistant lub HeishaOpt przestanie działać, nic nie przejmie sterowania.** Pompa ciepła zachowa ostatnią zadaną temperaturę wody bez względu na pogodę, a jeśli była wyłączona, pozostanie wyłączona. Dom może się wychłodzić, na przykład podczas nieobecności domowników.\n\n**Używasz go w ten sposób na własne ryzyko. Twórcy HeishaOpt nie ponoszą odpowiedzialności za szkody ani koszty.**\n\nAby mieć to zabezpieczenie, zainstaluj reguły: panel HeishaOpt → Ustawienia → Zaawansowane → HeishaMon.\n\nKliknij Zatwierdź, aby potwierdzić przeczytanie i akceptację ryzyka. Komunikat nie pojawi się ponownie, chyba że reguły były zainstalowane, a później znikną."
+          }
+        }
+      }
+    },
     "untested_model_on": {
       "title": "HeishaOpt steruje modelem {model}, jeszcze niewypróbowanym w prawdziwej instalacji",
       "fix_flow": {

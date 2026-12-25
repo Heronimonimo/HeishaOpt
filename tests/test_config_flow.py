@@ -413,6 +413,8 @@ assert all("{currency}" in cs[k]["description"] for k in ("prices", "tariff_fixe
 assert "{docs}" in cs["hybrid"]["description"]
 u = S["issues"]["untested_model_on"]
 assert "{model}" in u["title"] and "{model}" in u["fix_flow"]["step"]["confirm"]["description"] and "description" not in u
+n = S["issues"]["no_safety_net"]
+assert "own risk" in n["fix_flow"]["step"]["confirm"]["description"] and "description" not in n
 # every number setting's form field builds as Home Assistant takes it (#14: energy_tax's step 0.0001 failed the
 # Price parts step with a bare 400; flow_stub's NumberSelectorConfig checks HA's rule, step >= 0.001 or "any")
 for k in CF.NUM_BY_KEY:

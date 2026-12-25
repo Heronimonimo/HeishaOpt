@@ -274,6 +274,17 @@
       "title": "HeishaMons regler skriver til det, HeishaOpt styrer",
       "description": "Disse blokke i HeishaMons regler (ikke HeishaOpts) skriver kommandoer, som HeishaOpt styrer, så de modarbejder hinanden:\n\n{blocks}\n\nFjern kommandoerne fra reglerne, eller lad HeishaOpt blive i tilstanden shadow. HeishaOpt læser kun HeishaMons regler (dagligt) og ændrer dem aldrig af sig selv."
     },
+    "no_safety_net": {
+      "title": "HeishaOpt kører uden sikkerhedsnet",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "HeishaOpt kører uden sikkerhedsnet",
+            "description": "HeishaOpt styrer din varmepumpe, men nødreglerne ligger ikke på HeishaMon.\n\n**Hvis Home Assistant eller HeishaOpt stopper, er der intet, der tager over.** Varmepumpen beholder den seneste ønskede vandtemperatur, uanset vejret, og hvis den var slukket, forbliver den slukket. Dit hus kan blive koldt, for eksempel mens du er væk.\n\n**Du kører sådan på eget ansvar. Udviklerne af HeishaOpt påtager sig intet ansvar for skader eller udgifter.**\n\nVil du have sikkerhedsnettet, så installér reglerne: HeishaOpt-panelet → Indstillinger → Avanceret → HeishaMon.\n\nVælg Indsend for at bekræfte, at du har læst dette og accepterer risikoen. Det vises ikke igen, medmindre reglerne har været installeret og senere mangler."
+          }
+        }
+      }
+    },
     "untested_model_on": {
       "title": "HeishaOpt styrer {model}, en model, der endnu ikke er prøvet på en rigtig installation",
       "fix_flow": {

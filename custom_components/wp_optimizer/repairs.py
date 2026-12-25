@@ -1,6 +1,7 @@
 """Fixable repair issues: heishamon_installer_topics offers the HeishaMon setup (heishamon_web.py: turn on Installer settings
 and Publish rule executions on HeishaMon, after a confirmation); untested_model_on is confirmed once per Model (mode on
 for a Steerable Model not yet tried on a user's unit: heatpump/frequency_report.py), and the confirmation is stored;
+no_safety_net too (mode on without the fallback rules on HeishaMon, at the user's own risk: heatpump/rules_delivery.py);
 every other fixable issue just confirms."""
 from __future__ import annotations
 
@@ -56,9 +57,28 @@ class UntestedModelAck(RepairsFlow):
         return self.async_show_form(step_id="confirm", description_placeholders={"model": f"WH-{self._model}"})
 
 
+class NoSafetyNetAck(RepairsFlow):
+    """"I understand": running without the fallback rules is stored as read, until the rules have been there."""
+
+    async def async_step_init(self, user_input=None):
+        return await self.async_step_confirm()
+
+    async def async_step_confirm(self, user_input=None):
+        if user_input is not None:
+            entry = next(iter(self.hass.config_entries.async_entries(DOMAIN)), None)
+            coord = getattr(entry, "runtime_data", None) if entry is not None else None
+            if coord is not None:
+                coord.rules.no_net_ack = True
+                coord._store.async_delay_save(coord._stored, 1.0)
+            return self.async_create_entry(data={})
+        return self.async_show_form(step_id="confirm")
+
+
 async def async_create_fix_flow(hass, issue_id: str, data: dict | None) -> RepairsFlow:
     if issue_id == "heishamon_installer_topics":
         return HeishaMonSetupRepair(str((data or {}).get("problem") or ""))
     if issue_id == "untested_model_on":
         return UntestedModelAck(str((data or {}).get("model") or ""))
+    if issue_id == "no_safety_net":
+        return NoSafetyNetAck()
     return ConfirmRepairFlow()
