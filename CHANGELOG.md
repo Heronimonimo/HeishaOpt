@@ -10,6 +10,8 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 - **Seven more H Series (R410A) heat pumps in shadow mode:** the splits of 3, 5, 7 and 9 kW (WH-UD03/05/07/09HE5), the three-phase splits of 9 and 16 kW (WH-UD09HE8, WH-UD16HE8) and the T-CAP monobloc of 16 kW (WH-MXC16H9E8). Their maps rest on test values from the BAFA list and Panasonic's catalogue, and for the WH-UD16HE8 on its KEYMARK certificate. HeishaOpt shows its plan but does not control these heat pumps yet. The T-CAP 16 kW map is the least certain: its maximum heat is about a quarter too low.
 
+- **Hardware data for four more K Series heat pumps** (model build only, no maps yet): the three-phase splits of 9, 12 and 16 kW (WH-UDZ09/12/16KE8) and the T-CAP of 16 kW (WH-UXZ16KE8), from Panasonic's service manuals. The three-phase T-CAP K of 9 and 12 kW now have their own fan, water flow, pressure drop and current limit instead of values taken from the single-phase version; their maps are unchanged.
+
 ### Changed
 
 - **A stove counts as on sooner:** a temperature sensor on a stove now counts as on above 30 °C instead of 40 °C, because a heavy stove's outside may never get warmer than about 40 °C (reported by Kempenaer on Tweakers). Did you fill in your own threshold? Then that one stays.

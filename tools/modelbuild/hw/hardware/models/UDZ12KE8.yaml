@@ -1,0 +1,46 @@
+# A Model file (ADR-0001, ADR-0004): every value with its source; an unknown value is null with a note.
+# Contribute a missing value with the "Hardware data" issue form or a pull request (sources required).
+model: "WH-UDZ12KE8"
+code: "UDZ12KE8"
+series: "K12"
+capacity_kw:
+  value: 12
+  source: "model code"
+fan_rated_rpm:
+  value: 510.0
+  source: "Panasonic service manual PAPAMY2404043CE (WH-ADC0912K9E8 / ADC16K9E8 + WH-UDZ09/12/16KE8, 2024) p.17: heating 490 (top) / 530 (bottom) rpm, the mean"
+backup_heater:
+  stages_kw:
+    value: null
+    note: "in the indoor unit (split): its code is not part of the outdoor model"
+constants:
+  coil_airflow_520rpm_m3_per_s:
+    value: 1.2915
+    source: "Panasonic service manual PAPAMY2404043CE (WH-ADC0912K9E8 / ADC16K9E8 + WH-UDZ09/12/16KE8, 2024) p.16: 76.0 m3/min heating at 490 / 530 rpm; scaled to 520 rpm"
+keymark_certificates:
+  value: ["011-1W1108"]
+  source: "heatpumpkeymark.com, holder Panasonic Marketing Europe GmbH (16 Dec 2026)"
+own_fit: []
+reference_table:
+  value: "UDZ12KE8"
+  source: "service-manual capacity table in table_points below (Panasonic service manual PAPAMY2404043CE (WH-ADC0912K9E8 / ADC16K9E8 + WH-UDZ09/12/16KE8, 2024) p.284)"
+pump:
+  max_flow_l_per_min:
+    value: null
+    note: "the pump curve is in history/measured_history.py / a measured curve (docs/pump-duty.md)"
+  # EN 14511 (ADR-0010): the Internal pump share of a KEYMARK point is computed from these two at the rated flow
+  rated_flow_lpm:
+    value: 34.4
+    source: "Panasonic service manual PAPAMY2404043CE (WH-ADC0912K9E8 / ADC16K9E8 + WH-UDZ09/12/16KE8, 2024) p.18: Water Flow Rate, heating 34.4 l/min"
+  internal_pressure_drop_kpa:
+    value: 55.0
+    source: "Panasonic service manual PAPAMY2404043CE (WH-ADC0912K9E8 / ADC16K9E8 + WH-UDZ09/12/16KE8, 2024) p.18: Internal Pressure Differential, heating 55.0 kPa"
+max_input_kw:
+  value: 7.6
+  source: "Panasonic service manual PAPAMY2404043CE (WH-ADC0912K9E8 / ADC16K9E8 + WH-UDZ09/12/16KE8, 2024) p.17: Power Supply 1 Max. Input Power 7.60 kW (3-phase)"
+max_current_a:
+  value: 11.8
+  source: "Panasonic service manual PAPAMY2404043CE (WH-ADC0912K9E8 / ADC16K9E8 + WH-UDZ09/12/16KE8, 2024) p.17: Power Supply 1 Max. Current 11.8 A (3-phase, per phase)"
+current_limit_a:
+  value: 10.8
+  source: "Panasonic service manual PAPAMY2404043CE (WH-ADC0912K9E8 / ADC16K9E8 + WH-UDZ09/12/16KE8, 2024) p.190 §15.1.3 Total Running Current Control, heating: X = 10.8 A (above it the compressor frequency is lowered)"
