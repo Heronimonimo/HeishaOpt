@@ -293,7 +293,7 @@ class OtherHeat:
                 self._add_tail(rows, s)
         # hours in which a source that was on now and then is not known: not used for the house (with enough hours known)
         ids = [s["id"] for s in srcs if was_on[s["id"]] and n[s["id"]] + own_n[s["id"]] >= UNKNOWN_MIN_KNOWN_H]
-        use = [r for r in rows if r.get("q") is not None] if ids else []
+        use = [r for r in rows if r.get("q") is not None and r.get("room") is not None] if ids else []
         out = [r for r in use if any(i not in (r.get("other") or {}) for i in ids)]
         left = len(out) if len(use) - len(out) >= UNKNOWN_MIN_KNOWN_H else 0      # else too little would remain: all used
         for r in out if left else ():
