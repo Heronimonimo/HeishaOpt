@@ -9,6 +9,10 @@ alternative sensor back and follows HeishaOpt's heating curve (its points are in
 pump's own curve values hold the water target, #52) when HeishaOpt falls silent (and, with a tank, sets the Normal
 tank target back: *Plan hot water* may have left the Tank floor). HeishaOpt never steers defrosts.
 
+The guard is only in the rules when the boost is wanted (owner, 25 Dec 2026; generate's ``guard``): without the boost
+they hold the fallback alone, so a Model without a known deice line (the K, #126) has its fallback too. Rules with the
+guard are as good without the boost: the guard acts only while the alternative sensor is on.
+
 * ``generate``: the rules text (template v1 of 9 Dec 2026) with this Model's deice values and the user's offset and
   slope, headed by a version block ``on heishaopt_r<version>_<hash> then`` (HeishaMon's rules have no comments; an
   uncalled function is the marker). The hash covers the defrost guard only (``GUARD_BLOCKS`` and the guard's lines
@@ -46,6 +50,8 @@ OPT_HOST = "heishamon_host"                # options flow: HeishaMon's address (
 MARKER = re.compile(r"heishaopt_r(\d+)_([0-9a-f]{8})\Z")
 # the blocks the defrost guard needs (with the guard's lines in System#Boot): their text makes the hash
 GUARD_BLOCKS = ("calcreal", "@defrosting_state", f"timer={T0}", "deice")
+GUARD_ONLY = ("deice", "@defrosting_state")    # ... of which only the guard needs these
+GUARD_VARS = ("#runMin", "#dfLock", "#pipeMin")  # and its counters in System#Boot
 KEYWORDS = {"on", "then", "end", "if", "else", "elseif", "null"}
 FUNCTIONS = {"settimer", "isset", "min", "max", "round", "floor", "ceil", "coalesce", "print", "concat", "gpio"}
 
@@ -73,6 +79,15 @@ def guard_values(model: str | None, cond: dict | None, offset: float, slope: flo
             "pipe_below_min": float(cond.get("pipe_below_min") or 3),
             "auto_force_after_h": cond.get("auto_force_after_h"),
             "auto_force_below_c": cond.get("auto_force_below_outdoor_c")}, None
+
+
+def fallback_values(model: str | None, offset: float, slope: float) -> tuple[dict | None, str | None]:
+    """(values, None) for the rules without the defrost guard: any known Model (its deice line is not needed)."""
+    if not model:
+        return None, "the heat pump's Model is not known (HeishaMon's model sensor, or Settings → Heat pump model)"
+    if abs(1.0 + float(slope)) < _R["slope_tol"]:
+        slope = 0.0                    # (only for a reading of the alternative sensor, which the fallback puts back first)
+    return {"model": model, "offset": float(offset), "slope": float(slope)}, None
 
 
 def _n(x: float, nd: int = 4) -> str:
@@ -113,12 +128,14 @@ class Rules:
     guard: dict = field(default_factory=dict)        # normalized guard block → its text (for the check)
     boot_guard: dict = field(default_factory=dict)   # normalized guard statement in System#Boot → its readable form
     values: dict = field(default_factory=dict)
+    has_guard: bool = True     # False: the fallback alone (guard, boot_guard: what the check holds against it)
+    ticks: tuple = ()          # the minute block with and without the guard: the fallback in it is the same
 
 
 def generate(v: dict, user_duty: int | None = None, tank_normal: float | None = None,
              curve: list | None = None, w_max: float | None = None, curve_known: bool = True,
-             mode_normal: int | None = None) -> Rules:
-    """The rules for these guard values (guard_values) and the user's pump duty (the dead-man fallback puts it back;
+             mode_normal: int | None = None, guard: bool = True) -> Rules:
+    """The rules for these guard values (guard_values; guard False: the fallback alone, for fallback_values) and the user's pump duty (the dead-man fallback puts it back;
     None: that step is left out); tank_normal: the Normal tank target the fallback sets back (ADR-0012 stage 4, a tank
     with its Tank target source; None: no tank step, the rules as without a tank); curve: the fallback's water per
     outdoor temperature (heat_curve.rules_points; None: flat at the *Fallback water target*), never above w_max (*Max
@@ -128,8 +145,8 @@ def generate(v: dict, user_duty: int | None = None, tank_normal: float | None = 
     top = float(setting_default("flow_max") if w_max is None else w_max)
     t = [T0 + k for k in range(7)]     # tick, alternative sensor back, heat pump on, pump duty, curve target, tank, mode
     lock = _n(LOCK_MIN)
-    boot_guard = [f"#altA = {_n(v['offset'])};", f"#altB = {_n(v['slope'])};", "#runMin = 0;", "#dfLock = 0;",
-                  "#pipeMin = 0;", f"setTimer({t[0]}, {TICK_S});"]
+    boot_guard = ([f"#altA = {_n(v['offset'])};", f"#altB = {_n(v['slope'])};"]
+                  + (["#runMin = 0;", "#dfLock = 0;", "#pipeMin = 0;"] if guard else []) + [f"setTimer({t[0]}, {TICK_S});"])
     boot = (["on System#Boot then"] + ["   " + s for s in boot_guard[:2]]
             + ([f"   #userDuty = {int(user_duty)};"] if user_duty is not None else [])
             + [f"   #quietLimit = {DEADMAN_MIN};", "   #quiet = 0;", "   #fallback = 0;", "   #ruleTarget = -100;"]
@@ -155,10 +172,11 @@ def generate(v: dict, user_duty: int | None = None, tank_normal: float | None = 
                "      #pipeMin = 0;",
                "   end",
                "end"]
-    tick = [f"on timer={t[0]} then",
-            f"   setTimer({t[0]}, {TICK_S});",
-            "   calcReal();",
-            "   #quiet = #quiet + 1;",
+    tick_a = [f"on timer={t[0]} then",
+              f"   setTimer({t[0]}, {TICK_S});",
+              "   calcReal();",
+              "   #quiet = #quiet + 1;"]
+    tick_g = [
             "   if #dfLock > 0 then",
             "      #dfLock = #dfLock - 1;",
             "   end",
@@ -171,7 +189,8 @@ def generate(v: dict, user_duty: int | None = None, tank_normal: float | None = 
             "         end",
             "      end",
             "   end",
-            "   deice();",
+            "   deice();"]
+    tick_b = [
             "   if #quiet >= #quietLimit then",
             "      if #fallback == 0 then",
             "         #fallback = 1;",
@@ -183,9 +202,11 @@ def generate(v: dict, user_duty: int | None = None, tank_normal: float | None = 
             "      end",
             "   end",
             "end"]
+    tick = tick_a + (tick_g if guard else []) + tick_b
     ind = " " * 21
-    force = [f"{ind}if #runMin > {_n(v['min_heating_min'])} then",
-             f"{ind}   if #pipeMin >= {_n(v['pipe_below_min'])} then",
+    gv = v if guard else {"min_heating_min": 0, "pipe_below_min": 0, "line": [[0.0, 0.0]]}     # (unused without the guard)
+    force = [f"{ind}if #runMin > {_n(gv['min_heating_min'])} then",
+             f"{ind}   if #pipeMin >= {_n(gv['pipe_below_min'])} then",
              f"{ind}      #dfLock = {lock};",
              f"{ind}      #pipeMin = 0;",
              f"{ind}      @SetForceDefrost = 1;",
@@ -206,7 +227,7 @@ def generate(v: dict, user_duty: int | None = None, tank_normal: float | None = 
               "            if @Defrosting_State == 0 then",
               "               if @Compressor_Freq > 0 then",
               "                  if #dfLock == 0 then"]
-             + _line_lines(v["line"], ind)
+             + _line_lines(gv["line"], ind)
              + [f"{ind}if @Outside_Pipe_Temp < $line then",
                 f"{ind}   #pipeMin = #pipeMin + 1;",
                 f"{ind}else",
@@ -276,15 +297,20 @@ def generate(v: dict, user_duty: int | None = None, tank_normal: float | None = 
                       "      end",
                       "   end",
                       "end"])
-    blocks = [boot, calc, target, dfstate, tick, deice] + fb + [curve_block]
-    guard = {}
+    blocks = [boot, calc, target] + ([dfstate, tick, deice] if guard else [tick]) + fb + [curve_block]
+    parts = {}
     for b in blocks:
         name, body = _parse_one("\n".join(b))
         if name in GUARD_BLOCKS:
-            guard[name] = body
-    bg = {normalize(s): s for s in boot_guard}
-    digest = hashlib.sha256(("\n".join([f"v{VERSION}"] + [guard[k] for k in GUARD_BLOCKS] + list(bg))).encode()
-                            ).hexdigest()[:8]
+            parts[name] = body
+    ticks = tuple(_parse_one("\n".join(tick_a + g + tick_b))[1] for g in (tick_g, []))     # with and without the guard
+    if guard:
+        bg = {normalize(s): s for s in boot_guard}
+        stamp = [f"v{VERSION}"] + [parts[k] for k in GUARD_BLOCKS] + list(bg)
+    else:                              # the alternative sensor's line is not held against them: the fallback puts it back
+        bg = {normalize(s): s for s in [f"#quietLimit = {DEADMAN_MIN};", boot_guard[-1]]}
+        stamp = [f"v{VERSION} fallback"] + list(parts.values()) + list(bg)
+    digest = hashlib.sha256("\n".join(stamp).encode()).hexdigest()[:8]
     marker = f"heishaopt_r{VERSION}_{digest}"
     head = [f"on {marker} then", "   #hoRules = 1;", "end"]
     text = "\n\n".join("\n".join(b) for b in [head] + blocks) + "\n"
@@ -293,7 +319,8 @@ def generate(v: dict, user_duty: int | None = None, tank_normal: float | None = 
         vals["tank_normal"] = float(round(float(tank_normal)))
     if mode_normal is not None:
         vals["mode_normal"] = int(mode_normal)
-    return Rules(text=text, marker=marker, digest=digest, version=VERSION, guard=guard, boot_guard=bg, values=vals)
+    return Rules(text=text, marker=marker, digest=digest, version=VERSION, guard=parts, boot_guard=bg, values=vals,
+                 has_guard=guard, ticks=ticks)
 
 
 TANK_BLOCK = f"timer={T0 + 5}"         # the fallback's Normal tank target step (normalized block name)
@@ -325,8 +352,10 @@ def mode_fallback(text: str | None, want: Rules) -> str | None:
     chain = ["system#boot", f"timer={T0}", f"timer={T0 + 1}", f"timer={T0 + 2}", f"timer={T0 + 4}", f"timer={T0 + 6}", "@z1_heat_request_temp"]
     if f"timer={T0 + 3}" in wb:
         chain.append(f"timer={T0 + 3}")
-    strip = lambda b: re.sub(r"#(userDuty|altA|altB) = [^;]*;", "", b or "")
-    bad = [n for n in chain if strip(have.get(n)) != strip(wb.get(n))]
+    # the guard's counters and minute lines may be there or not: the fallback is the same
+    strip = lambda b: " ".join(re.sub(r"#(userDuty|altA|altB|runMin|dfLock|pipeMin) = [^;]*;", "", b or "").split())
+    bad = [n for n in chain if strip(have.get(n)) != strip(wb.get(n))
+           and not (n == f"timer={T0}" and have.get(n) in want.ticks)]
     return f"the fallback's steps are not the current ones ({', '.join('on ' + n for n in bad)})" if bad else None
 
 
@@ -481,13 +510,14 @@ class GuardCheck:
     reasons: list[str] = field(default_factory=list)
     marker_found: str | None = None
     parse_problem: str | None = None
+    what: str = "the defrost guard"
 
     @property
     def ok(self) -> bool:
         return self.status == "ok"
 
     def text(self) -> str:
-        return "; ".join(self.reasons) if self.reasons else "the defrost guard matches"
+        return "; ".join(self.reasons) if self.reasons else f"{self.what} matches"
 
 
 def _boot_value(stmts: list[str], var: str) -> str | None:
@@ -498,13 +528,43 @@ def _boot_value(stmts: list[str], var: str) -> str | None:
     return None
 
 
+def _check_fallback(names: dict, markers: list[str], problem: str | None, want: Rules) -> GuardCheck:
+    """check for rules without the guard: HeishaOpt's fallback runs, from these rules or from older ones with a guard."""
+    what, found = "the fallback", markers[0] if markers else None
+    if not markers:
+        why = "HeishaMon's rules hold no fallback of HeishaOpt (no heishaopt_r… version block)"
+        return GuardCheck("missing", [why + (f"; the rules could not be read completely: {problem}" if problem else "")],
+                          None, problem, what)
+    reasons = []
+    if len(markers) > 1:
+        reasons.append(f"more than one HeishaOpt version block ({', '.join(markers)})")
+    elif int(MARKER.match(found).group(1)) != want.version:
+        reasons.append(f"rules version r{MARKER.match(found).group(1)}, this HeishaOpt makes r{want.version}")
+    for b, body in want.guard.items():
+        have = names.get(b) or []
+        if len(have) != 1:
+            reasons.append(f"block 'on {b}' is missing" if not have else f"block 'on {b}' is there {len(have)} times")
+        elif have[0] not in (want.ticks if b == f"timer={T0}" else (body,)):
+            reasons.append(f"block 'on {b}': edited")
+    boot = names.get("system#boot") or []
+    have = {s.strip() + " ;" for s in (boot[0] if len(boot) == 1 else "").split(";") if s.strip()}
+    reasons += ["System#Boot is there more than once"] if len(boot) > 1 else [
+        f"System#Boot lacks '{readable}'" for norm, readable in want.boot_guard.items() if norm not in have]
+    if problem:
+        reasons.append(f"the rules could not be read completely ({problem})")
+    return GuardCheck("outdated" if reasons else "ok", reasons, found, problem, what)
+
+
 def check(text: str | None, want: Rules) -> GuardCheck:
-    """Does this rules text (from HeishaMon) hold the defrost guard as generated now (want)?"""
+    """Does this rules text (from HeishaMon) hold the defrost guard as generated now (want)? For rules without the guard
+    (has_guard False): does HeishaOpt's fallback run there?"""
     blocks, problem = _blocks(tokens(text or ""))
     names: dict[str, list[str]] = {}
     for n, body in blocks:
         names.setdefault(n, []).append(body)
     markers = [n for n in names if MARKER.match(n)]
+    if not want.has_guard:
+        return _check_fallback(names, markers, problem, want)
     found = markers[0] if markers else None
     if "deice" not in names and not markers:
         why = "HeishaMon's rules hold no defrost guard (no 'on deice' block)"

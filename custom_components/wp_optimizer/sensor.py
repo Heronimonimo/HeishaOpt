@@ -239,10 +239,11 @@ def _cost_attrs(c) -> dict:
     if not p:
         return {}
     f = _per_day(p)
-    return {"per": "24 h (plan totals scaled to a day)", "plan_hours": _r(_hours(p), "duration"),
+    return {"per": "24 h (plan totals scaled to a day; starts_in_plan and tank_runs count the whole plan)", "plan_hours": _r(_hours(p), "duration"),
             "baseline_cost": _r(p.baseline_cost * f, "money"), "saving": _r((p.baseline_cost - p.cost) * f, "money"),
             "heat_kwh": _r(p.energy_heat * f, "energy_kwh"), "electricity_kwh": _r(p.energy_el * f, "energy_kwh"),
-            "starts": p.starts, "comfort_kh_below_target": _r(p.comfort_kh_below, "temperature"),
+            "starts": _r(p.starts * f, "duration"), "starts_in_plan": p.starts,
+            "comfort_kh_below_target": _r(p.comfort_kh_below * f, "temperature"),
             **({"gas_m3": _r(p.gas_m3 * f, "gas_m3"), "gas_cost": _r(p.gas_cost * f, "money"), "electricity_cost": _r((p.cost - p.gas_cost) * f, "money")}
                if c.settings.get("hybrid") else {}),
             # the planned Tank runs (ADR-0012; included in the totals above), only when the plan holds the tank

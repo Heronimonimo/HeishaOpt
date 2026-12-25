@@ -1,7 +1,7 @@
 """HeishaOpt's rules on HeishaMon: delivery and a read-only conflict check (refactor step 8).
 
-The rules text comes from heishamon_rules.generate (via the coordinator's guard_rules: this Model's deice values, the
-user's alternative-sensor offset and slope and pump duty). This module never generates rules itself.
+The rules text comes from heishamon_rules.generate (via the coordinator's guard_rules: the fallback, with the user's pump
+duty; with the alternative-sensor boost also the defrost guard with this Model's deice values, the offset and slope). This module never generates rules itself.
 
 * Delivery: the panel's Settings → Advanced → *HeishaMon rules* shows them to copy and paste; the service ``wp_optimizer.heishamon_rules``
   returns them; docs/heishamon-rules.md explains the blocks.
@@ -62,7 +62,8 @@ def analyse(text: str | None, want: HR.Rules, tank: bool = False, mode: bool = F
     steered = {**STEERED, **(STEERED_TANK if tank else {}), **(STEERED_MODE if mode else {})}
     blocks, problem = HR._blocks(HR.tokens(text or ""))
     markers = [n for n, _b in blocks if HR.MARKER.match(n)]
-    own = own_names(want) if markers else set()        # without a version block nothing there is HeishaOpt's
+    # without a version block nothing there is HeishaOpt's; rules from before may hold the guard, now only with the boost
+    own = own_names(want) | set(HR.GUARD_ONLY) if markers else set()
     foreign = [n for n, _b in blocks if n not in own and not HR.MARKER.match(n)]
     conflicts = []
     for n, body in blocks:
