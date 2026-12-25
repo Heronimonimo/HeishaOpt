@@ -1157,7 +1157,8 @@ for _k, _v in c.INTERNAL_SETTINGS.items():
     assert _k in _internal and _internal[_k] == _v and type(_internal[_k]) is type(_v), (_k, _v, _internal.get(_k))
 assert set(_internal) - set(c.INTERNAL_SETTINGS) == {"test_target", "test_max_min", "test_freq", "test_mode",
                                                      "forecast_source", "heat_source", "emitter_type",
-                                                     "series_shadow", "simple_model"}, _internal   # (maps only: both gone)
+                                                     "series_shadow", "simple_model",                      # (maps only: both gone)
+                                                     "fit_max_rmse"}, _internal                            # (no error limit any more)
 _nums[:] = [n for n in _nums if n["key"] not in _gone]
 for _sec in ("const.SELECTS", "const.SWITCHES"):
     SNAPSHOT[_sec] = {k: v for k, v in SNAPSHOT[_sec].items() if k not in _gone}

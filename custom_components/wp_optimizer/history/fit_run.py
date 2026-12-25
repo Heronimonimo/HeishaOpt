@@ -98,7 +98,7 @@ class LocalFit(Part):
 
     async def _async_fit(self, apply: bool | None) -> None:
         """The Local fit: the measured history fetched and corrected, the hourly rows completed, then the Water loop
-        model, the House model and the drop after the heat stops; applied when good enough (and asked)."""
+        model, the House model and the drop after the heat stops; applied when it learned a house (and asked)."""
         self._fit_tried = _time.time()
         try:
             src, house_rows, rows, rows5, wc = await self._fit_history()
@@ -378,7 +378,8 @@ class LocalFit(Part):
             fit.message += f"; drop after the heat stops: {od['blocks']} off blocks, too few (value in use kept)"
 
     async def _fit_finish(self, fit, apply: bool | None) -> None:
-        """Store the fit, apply it when good enough (and asked), then replan and set the heating curve."""
+        """Store the fit, apply it (when asked and it learned a house), then replan and set the heating curve. Its 24 h error
+        is no limit: on held-out days even a rough fit predicted the room better than the default house (4 houses)."""
         if self.fit_missing:
             # first in the message: at its end the panel cut it off (#43: a room sensor without statistics, 0 hours)
             fit.message = "no statistics for: " + ", ".join(self.fit_missing) + "; " + fit.message
@@ -390,11 +391,9 @@ class LocalFit(Part):
         await self._store_fit(short)
         if apply is None:                              # a fit from a shortened period is applied only by hand
             apply = bool(self.settings["fit_auto_apply"]) and not short
-        good = fit.ok and math.isfinite(fit.house_rmse_24h) and fit.house_rmse_24h <= self.settings["fit_max_rmse"]
-        if apply and good:
-            self.apply_fit()
+        applied = bool(apply) and self.apply_fit()
         self.coord._notify()
-        if apply and good:
+        if applied:
             await self.coord.planner.async_replan()
             try:                                       # the heat pump's own heating curve from the new House model
                 await self.coord.heat_curve.async_update()

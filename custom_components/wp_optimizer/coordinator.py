@@ -456,7 +456,7 @@ class WpoCoordinator:
         await room_sensor.async_check(self)
 
     async def _nightly_fit(self, _now=None) -> None:
-        """The daily fit (applied when *Apply fit automatically* is on and it is good enough, then a new plan)."""
+        """The daily fit (applied when *Apply fit automatically* is on and it learned a house, then a new plan)."""
         await self.local_fit.async_fit(apply=None)
         await room_sensor.async_check(self)
 
