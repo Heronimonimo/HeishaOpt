@@ -1,0 +1,25 @@
+# Trial maps of H5T (25 Dec 2026, owner), compressor volume x 0.88: R the refitted set, K the current set (R1/B2) with only
+# the volume changed. BUILD ONLY, for a comparison; not to be published.
+round: "H5TM"
+props: "coolprop"
+note: "H5TM: trial maps of the MDC05H3E5, compressor volume x 0.88; nothing published."
+series: "H5"
+rows: 0
+outer: 1
+jobs:
+  - name: "H5TM-R88"
+    module: "build_maps"
+    units: [0]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/params/h5t_a88.json --models MDC05H3E5 --map-version 2026.12.25-88"
+    extra: ""
+  - name: "H5TM-K88"
+    module: "build_maps"
+    units: [0]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/rounds/R1/params/B2/H5.json --models MDC05H3E5 --map-version 2026.12.25-88"
+    extra: ""
