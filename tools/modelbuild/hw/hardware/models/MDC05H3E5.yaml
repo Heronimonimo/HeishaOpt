@@ -83,6 +83,7 @@ frequency_max_steps:
   # max_hz (flat between the steps); the grid rows above follow from it. Heating only. The steps at Panasonic's
   # step points -4 and +4 C (owner 18 Dec 2026; were -3 and +6): the 92 / 87.5 Hz hours at -4 / -3 C are hourly means
   # of a reading that flips between bins, and +5 / +6 C already stayed below the 84.5 Hz plateau (71.4 / 66.6 Hz).
+  # The step at +9 C (owner 25 Dec 2026), as on the 9 kW J and the 7 and 9 kW L.
   - up_to_c: -4
     max_hz: 94.0
     confidence: "low"
@@ -93,11 +94,16 @@ frequency_max_steps:
     confidence: "high"
     verified: "2026-12-18"
     source: "https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3): a plateau of 84.6 Hz (whole-Hz readings of a 84.5 Hz cap) at -2..+4 °C, up to 41 hours per bin at it; lower at +5 (71.4) and +6 (66.6) °C; verified by the owner 18 Dec 2026 (proposal 2026-12-18, Frequency log H5; the reporter confirmed an MDC05H3E5 monobloc)"
-  - up_to_c: null
+  - up_to_c: 9
     max_hz: 63.5
-    confidence: "low"
+    confidence: "medium"
     verified: "2026-12-18"
-    source: "https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3): 63.6 Hz at +7 and +8 °C; possibly the load rather than a cap; no cap seen above +9 °C (the lower hourly means there follow the load); the R1 fit's warm band (56.5 Hz) is too low here; verified by the owner 18 Dec 2026 (proposal 2026-12-18, Frequency log H5; the reporter confirmed an MDC05H3E5 monobloc)"
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3): 63.6 Hz at +7 and +8 °C; a second unit holds 61.6 Hz from +6 to +9 °C (https://github.com/Heronimonimo/HeishaOpt/issues/94, round FR6; 38 h near it); the R1 fit's warm band (56.5 Hz) is too low here; verified by the owner 18 Dec 2026 (proposal 2026-12-18, Frequency log H5; the reporter confirmed an MDC05H3E5 monobloc)"
+  - up_to_c: null
+    max_hz: 54.5
+    confidence: "medium"
+    verified: "2026-12-25"
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/94 (Frequency log H5, round FR6: a second owner's MDC05H3E5, 2520 running hours, hourly means per 1 °C): the highest hourly mean is 54.6 Hz in all six bins from +12 to +17 °C (22 h near it), so a cap of 54.5 Hz (Panasonic limits are often .5 values); 57.5 / 55.3 Hz at +10 / +11 °C are hourly means of a reading that flips across +9 °C, Panasonic's step point (the 9 kW J, the 7 and 9 kW L); the first unit (round FR5) stays at or below 54.6 Hz from +10 °C; one house; verified by the owner 25 Dec 2026"
 own_fit: []
 reference_table:
   value: "MDC05H3E5"

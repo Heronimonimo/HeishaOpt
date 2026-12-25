@@ -16,6 +16,8 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Changed
 
+- **Lower maximum in mild weather for the 5 kW H monobloc (WH-MDC05H3E5):** above +9 °C outside the plan now counts on at most 54.5 Hz instead of 63.5 Hz, about 4.8 kW of heat. ErikVers' heat pump never ran faster than that from +12 to +17 °C, and Panasonic's other heat pumps change their maximum at +9 °C too.
+
 - **A stove counts as on sooner:** a temperature sensor on a stove now counts as on above 30 °C instead of 40 °C, because a heavy stove's outside may never get warmer than about 40 °C (reported by Kempenaer on Tweakers). Did you fill in your own threshold? Then that one stays.
 
 ## [2026.12.0b53] - 2026-12-25

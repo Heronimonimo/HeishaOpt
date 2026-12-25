@@ -816,7 +816,7 @@
       "max_hz": 63.5,
       "min_stable_hz": null,
       "min_hz_confidence": "high",
-      "max_hz_confidence": "low",
+      "max_hz_confidence": "medium",
       "origin": {
        "min_hz": {
         "origin": "verified",
@@ -832,10 +832,10 @@
      {
       "outdoor_c": 12,
       "min_hz": 17.5,
-      "max_hz": 63.5,
+      "max_hz": 54.5,
       "min_stable_hz": null,
       "min_hz_confidence": "high",
-      "max_hz_confidence": "low",
+      "max_hz_confidence": "medium",
       "origin": {
        "min_hz": {
         "origin": "verified",
@@ -843,7 +843,7 @@
        },
        "max_hz": {
         "origin": "verified",
-        "date": "2026-12-18"
+        "date": "2026-12-25"
        },
        "min_stable_hz": null
       }
@@ -851,10 +851,10 @@
      {
       "outdoor_c": 15,
       "min_hz": 17.5,
-      "max_hz": 63.5,
+      "max_hz": 54.5,
       "min_stable_hz": null,
       "min_hz_confidence": "high",
-      "max_hz_confidence": "low",
+      "max_hz_confidence": "medium",
       "origin": {
        "min_hz": {
         "origin": "verified",
@@ -862,7 +862,7 @@
        },
        "max_hz": {
         "origin": "verified",
-        "date": "2026-12-18"
+        "date": "2026-12-25"
        },
        "min_stable_hz": null
       }
@@ -870,10 +870,10 @@
      {
       "outdoor_c": 20,
       "min_hz": 17.5,
-      "max_hz": 63.5,
+      "max_hz": 54.5,
       "min_stable_hz": null,
       "min_hz_confidence": "high",
-      "max_hz_confidence": "low",
+      "max_hz_confidence": "medium",
       "origin": {
        "min_hz": {
         "origin": "verified",
@@ -881,7 +881,7 @@
        },
        "max_hz": {
         "origin": "verified",
-        "date": "2026-12-18"
+        "date": "2026-12-25"
        },
        "min_stable_hz": null
       }
@@ -908,12 +908,21 @@
       }
      },
      {
-      "up_to_c": null,
+      "up_to_c": 9,
       "max_hz": 63.5,
-      "confidence": "low",
+      "confidence": "medium",
       "origin": {
        "origin": "verified",
        "date": "2026-12-18"
+      }
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 54.5,
+      "confidence": "medium",
+      "origin": {
+       "origin": "verified",
+       "date": "2026-12-25"
       }
      }
     ],
