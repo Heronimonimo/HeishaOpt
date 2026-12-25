@@ -25,7 +25,7 @@ assert at(j5, -2)["min_hz_confidence"] == "high" and at(j5, -2)["max_hz_confiden
 # the maximum lives only in the steps (owner, 21 Dec 2026): each row's is its step's, with the step's origin and confidence
 h5 = LIM.resolve("MDC05H3E5")
 assert at(h5, -7)["max_hz"] == 94.0 and at(h5, -7)["max_hz_confidence"] == "low"        # the step up to -4 °C
-assert at(h5, -2)["max_hz"] == 84.5 and at(h5, 7)["max_hz"] == 63.5
+assert at(h5, -2)["max_hz"] == 84.5 and at(h5, 7)["max_hz"] == 63.5 and at(h5, 12)["max_hz"] == 54.5
 assert all(at(h5, t)["origin"]["max_hz"] == V("2026-12-18") for t in (-20, -2, 2, 7, 20))
 j9 = LIM.resolve("MDC09J3E5")
 assert at(j9, -2)["max_hz"] == 76.5 and at(j9, -2)["origin"]["max_hz"] == V("2026-12-20")   # the 76.5 Hz step (#53)
