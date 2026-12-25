@@ -633,7 +633,7 @@ class LocalFit(Part):
         u = p.unit
         unit = None if u is None else (repr(u.key()), repr(getattr(u, "limits", None)), repr(getattr(u, "steps", None)),
                                        round(float(getattr(u, "lpm", 0.0) or 0.0), 1))
-        return (id(self.fit), self.fit_at, self.settings.get("target_temp"), unit, bool(self.coord.sources.get(SRC_ALT)),
+        return (id(self.fit), self.fit_at, self.settings.get("target_temp"), unit, self._alt_boost(),
                 id(getattr(getattr(self.coord, "forecast", None), "_clim", None)))
 
     def heat_balance(self) -> dict | None:
@@ -689,7 +689,7 @@ class LocalFit(Part):
             return None
         fs = self.freq_steps()
         learned = bool(p.unit is not None and fs and self.coord.sources.get(SRC_OUT_HP))
-        alt = learned and bool(self.coord.sources.get(SRC_ALT))       # the switch is a source only with use_alt on
+        alt = learned and self._alt_boost()       # the switch is a source only with use_alt on
         a, b, _ = self.coord.live.alt_params() if alt else (0.0, 0.0, None)
         return {"p": p, "s": s, "tin": float(self.settings["target_temp"]), "fs": fs, "learned": learned, "alt": alt,
                 "alt_ab": (a, b), "clim": getattr(getattr(self.coord, "forecast", None), "_clim", None)}
@@ -801,7 +801,7 @@ class LocalFit(Part):
         a source, i.e. *Use the alternative outdoor sensor* on) T + offset + slope·T (live.alt_expect: learned, else
         the settings). Without a learned shift (the defaults 0) the reading is the forecast itself."""
         p = self.params()
-        has_alt = bool(self.coord.sources.get(SRC_ALT))
+        has_alt = self._alt_boost()
         aux = self.coord.unit_map.aux_loads() if hasattr(self.coord.unit_map, "aux_loads") else None
         for st in steps:
             st.t_air_unit = st.t_reading = st.t_out + local_air(p, st.irr, st.wind)
@@ -809,6 +809,10 @@ class LocalFit(Part):
             if aux is not None:                       # the Unit heaters (ADR-0010)
                 st.aux_on_kw = aux.heaters_kw(st.t_air_unit, True).kw
                 st.aux_off_kw = aux.heaters_kw(st.t_air_unit, False).kw
+
+    def _alt_boost(self) -> bool:
+        """The alternative sensor is in use (a source only with use_alt on) and reads with an offset."""
+        return bool(self.coord.sources.get(SRC_ALT)) and self.coord.live.alt_boost()
 
     def _set_capacity(self, steps: list) -> None:
         """Maximum output per step: the unit map's heat at the frequency limit at the expected heat-pump reading
@@ -819,7 +823,7 @@ class LocalFit(Part):
         p = self.params()
         if not (p.unit is not None and fs and self.coord.sources.get(SRC_OUT_HP)):
             return
-        has_alt = bool(self.coord.sources.get(SRC_ALT))
+        has_alt = self._alt_boost()
         flow_max, flow_min = float(self.settings["flow_max"]), float(self.settings["flow_min"])
         unit = unit_of(p)
 

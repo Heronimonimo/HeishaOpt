@@ -1119,8 +1119,8 @@ SNAPSHOT["const.SELECTS"]["forecast_source"] = (*SNAPSHOT["const.SELECTS"]["fore
 SNAPSHOT["water_target.TargetSettings()"]["hz_band"] = 2.5            # write reduction: wider bands (up_band_max 2.5)
 _i = next(i for i, n in enumerate(_nums) if n["key"] == "fallback_target") + 1
 _nums[_i:_i] = [_num("alt_offset_k", "Alternative sensor: reading offset at 0 °C (reading = T + offset + slope × T)", -15, 5,
-                     0.1, "K", -6.0, "mdi:thermometer-chevron-down"),
-                _num("alt_slope", "Alternative sensor: slope of the offset per K outdoor", -1, 1, 0.01, "K/K", -0.16,
+                     0.1, "K", 0.0, "mdi:thermometer-chevron-down"),        # (0: a normal sensor until an offset is seen, #118)
+                _num("alt_slope", "Alternative sensor: slope of the offset per K outdoor", -1, 1, 0.01, "K/K", 0.0,
                      "mdi:thermometer-chevron-down")]
 SNAPSHOT["const.EXPERT"] = sorted(SNAPSHOT["const.EXPERT"] + ["alt_offset_k", "alt_slope"])
 

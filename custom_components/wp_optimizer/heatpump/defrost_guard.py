@@ -11,6 +11,8 @@ and the current alternative-sensor offset and slope (heatpump/heishamon_rules.py
   alternative sensor back to normal through the HeishaMon integration's switch), logged, and the repair issue raised.
   HeishaMon unreachable: a warning (the repair issue) and a retry after an hour; after FAIL_LIMIT failed checks in a
   row the boost is switched off.
+* All of this only for a sensor that reads with an offset (live.alt_boost: measured, or filled in). Until one is seen
+  the sensor counts as a normal outdoor sensor: no guard asked, nothing switched. Seen while on: checked at once.
 * HeishaOpt never writes to HeishaMon's rules here, and never steers defrosts."""
 from __future__ import annotations
 
@@ -77,7 +79,7 @@ class DefrostGuard(Part):
         deice values, the current offset and slope); None: only when the alternative-sensor boost is on, or was just
         refused because its guard is not there (owner, 25 Dec 2026). Without it: the fallback alone, for every Model."""
         if guard is None:
-            guard = bool(self.settings.get("use_alt")) or self._boost_asked
+            guard = (bool(self.settings.get("use_alt")) or self._boost_asked) and self.coord.live.alt_boost()
         try:
             self.coord.local_fit.resolve_model()
         except Exception:  # noqa: BLE001 - the stored table key is used then
@@ -97,7 +99,7 @@ class DefrostGuard(Part):
                             None if tank is None else float(tank), curve,
                             float(self.settings["flow_max"]) - self.coord.heishamon.buffer_offset(), known,
                             self.coord.live.park.normal if self.settings.get("control_dhw_only")
-                            and self.coord.local_fit.tank_present() else None, guard=guard)
+                            and self.coord.local_fit.tank_present() else None, guard=guard, alt_back=self.coord.live.alt_boost())
         if guard:
             self._guard_rules = rules
         return rules, None
@@ -170,6 +172,15 @@ class DefrostGuard(Part):
             g.update(status=res.status, reason=res.text(), marker_found=res.marker_found)
             return g
 
+    def _guard_not_needed(self) -> bool:
+        """The sensor has no offset: a normal outdoor sensor, so no guard (and no repair issue about one)."""
+        if self.coord.live.alt_boost():
+            return False
+        self.guard.update(status="normal", reason="no offset seen: the alternative sensor counts as a normal outdoor "
+                          "sensor", fails=0, refused=None, marker=None, marker_found=None)
+        self._guard_clear()
+        return True
+
     def _guard_message(self) -> str:
         g = self.guard
         return (f"{g.get('reason')}. " + ACTION.get(g.get("status"), "").format(url=g.get("host") or "?")).strip()
@@ -193,6 +204,9 @@ class DefrostGuard(Part):
 
     async def async_use_alt_gate(self) -> str | None:
         """Before switching the boost on: None when allowed, else the message why not (the repair issue is raised)."""
+        if self._guard_not_needed():
+            self.coord._notify()
+            return None
         await self.async_guard_check("switching the boost on")
         self._boost_asked = self.guard["status"] not in ("ok", "unavailable")
         if self.guard["status"] == "ok":
@@ -238,7 +252,7 @@ class DefrostGuard(Part):
         if self._guard_retry and why != "retry":
             self._guard_retry()                    # this check replaces the pending retry
         self._guard_retry = None
-        if not self.settings.get("use_alt"):
+        if not self.settings.get("use_alt") or self._guard_not_needed():
             return
         g = await self.async_guard_check(why)
         st = g["status"]
@@ -262,6 +276,7 @@ class DefrostGuard(Part):
                 self._schedule_retry()
         else:                                     # missing, outdated, unknown address, no deice line: off at once
             self._guard_issue("error")
+            self._boost_asked = st != "unavailable"    # the rules to install hold the guard
             await self.async_boost_off(f"{why}: {g['reason']}")
         self.coord._notify()
 

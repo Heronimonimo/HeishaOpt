@@ -159,7 +159,7 @@ class FakeHttp:
 def coord(page=None, exc=None, host="192.0.2.10", model="MDC05J3E5"):
     hass, c = T.setup(T.fc)
     c.entry.options = {**c.entry.options, **({"heishamon_host": host} if host else {})}
-    c.settings["hp_model"] = model
+    c.settings.update(hp_model=model, alt_offset_k=-6.0, alt_slope=-0.16)   # a boost: its offset filled in
     c.defrost_guard._rules_get = FakeHttp(page, exc)
     c._sources = {**c.sources, "alt_sensor": "switch.alt"}
     hass.states.set("switch.alt", "off")
@@ -172,6 +172,45 @@ def page_of(text):
 
 def issues():
     return [i for i in ir.ISSUES if i[1] == "alt_sensor_no_defrost_guard"]
+
+
+async def normal_sensor():
+    """A sensor without an offset is a normal outdoor sensor (#118): no guard, never switched, until an offset is seen."""
+    ir.ISSUES.clear()
+    for model in ("MDC05J3E5", "UDZ05KE5"):                # also a Model without a known deice line
+        hass, c = coord(page_of(mine), model=model)
+        c.settings.update(alt_offset_k=0.0, alt_slope=0.0)
+        assert await c.defrost_guard.async_use_alt_gate() is None and c.defrost_guard.guard["status"] == "normal"
+        c.settings["use_alt"] = True
+        hass.states.set("switch.alt", "on")
+        await c.defrost_guard.async_guard_periodic("daily check")
+        assert c.settings["use_alt"] and not hass.services.calls and not issues() and not c.defrost_guard._rules_get.urls
+        r, _ = c.defrost_guard.guard_rules()
+        assert not r.has_guard and "setaltexternalsensor" not in r.text.lower() and HR.check(r.text, r).ok
+    # its fallback leaves the sensor on; installed rules that switch it off are as good for the other checks
+    v, _ = HR.fallback_values("MDC05J3E5", 0.0, 0.0)
+    a, b = (HR.generate(v, 94, 48.0, None, 45, mode_normal=4, guard=False, alt_back=x) for x in (True, False))
+    assert "@SetAltExternalSensor" in a.text and "@SetAltExternalSensor" not in b.text and a.marker == b.marker
+    assert HR.mode_fallback(a.text, b) is None and HR.mode_fallback(b.text, a) is None
+    # an offset is seen while it is on: the guard is asked for, and without it the boost and the sensor go off
+    hass, c = coord(page_of(mine))
+    c.settings.update(alt_offset_k=0.0, alt_slope=0.0, use_alt=True)
+    hass.states.set("switch.alt", "on")
+    for h in range(5):
+        for k in range(60):
+            c.alt_offset.sample(3600.0 * (1000 + h) + 60 * k, "on", -4.0, 2.0)
+    assert c.live.alt_boost() and c.live.alt_params()[2] == "learned"
+    await c.defrost_guard.async_guard_periodic("offset or slope changed")
+    assert not c.settings["use_alt"] and issues() and hass.services.calls[-1] == ("switch", "turn_off", {"entity_id": "switch.alt"})
+    assert c.defrost_guard.guard_rules()[0].has_guard          # the rules to install hold the guard
+    # the old default, stored with the boost off, said nothing about the sensor: dropped once
+    K = sys.modules["wpo.const"]
+    old = {"settings": {"alt_offset_k": -6.0, "alt_slope": -0.16, "use_alt": False, "min_on": 60}}
+    new = K.forget_alt_default(old)
+    assert new["settings"] == {"alt_offset_k": 0.0, "alt_slope": 0.0, "use_alt": False, "min_on": 60} and K.forget_alt_default(new) is None
+    for keep in ({"use_alt": True}, {"alt_offset_k": -5.0}):
+        st = {**old["settings"], **keep}
+        assert K.forget_alt_default({"settings": st})["settings"] == st
 
 
 async def gate():
@@ -273,6 +312,7 @@ async def gate():
     print("while on: off when the guard disappears, unreachable only after 3 checks in a row")
 
 
+asyncio.run(normal_sensor())
 asyncio.run(gate())
 
 

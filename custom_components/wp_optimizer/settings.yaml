@@ -699,6 +699,11 @@ unit_map:
   download_timeout_s: 120         # s: downloading a unit map
 alt_learn:                       # models/alt_offset.py: the alternative sensor's reading learned (offset + slope × T)
   keep_days: 120                 # days of hours with the sensor on kept
+  seen_k: 3.5                    # K below the real temperature: the sensor has an offset, so it is a boost (they read 4-7 K low)
+  seen_hours: 3                  # ... with at least this many hours with the sensor on
+  seen_of: 6                     # ... the median over at most this many of the last ones
+  clear_k: 1.5                   # K: a day of hours (min_hours) with less: a normal outdoor sensor (again)
+  ntc_slope: -0.16               # K/K: the slope until the line is learned (an NTC 3950)
   min_hours: 24                  # hours with the sensor on before the line is used
   min_span_k: 4.0                # K of outdoor temperature those hours must span
   on_share: 0.9                  # an hour counts when the sensor was on for this share of it
@@ -1112,7 +1117,7 @@ settings_numbers:
     max: 5
     step: 0.1
     unit: "K"
-    default: -6.0
+    default: 0.0
     icon: "mdi:thermometer-chevron-down"
     expert: true
   alt_slope:
@@ -1122,7 +1127,7 @@ settings_numbers:
     max: 1
     step: 0.01
     unit: "K/K"
-    default: -0.16
+    default: 0.0
     icon: "mdi:thermometer-chevron-down"
     expert: true
   min_on:

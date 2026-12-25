@@ -9,6 +9,8 @@ alternative sensor back and follows HeishaOpt's heating curve (its points are in
 pump's own curve values hold the water target, #52) when HeishaOpt falls silent (and, with a tank, sets the Normal
 tank target back: *Plan hot water* may have left the Tank floor). HeishaOpt never steers defrosts.
 
+A sensor without an offset is a normal outdoor sensor (models/alt_offset.py): no guard, and the fallback leaves it on.
+
 The guard is only in the rules when the boost is wanted (owner, 25 Dec 2026; generate's ``guard``): without the boost
 they hold the fallback alone, so a Model without a known deice line (the K, #126) has its fallback too. Rules with the
 guard are as good without the boost: the guard acts only while the alternative sensor is on.
@@ -129,17 +131,19 @@ class Rules:
     boot_guard: dict = field(default_factory=dict)   # normalized guard statement in System#Boot → its readable form
     values: dict = field(default_factory=dict)
     has_guard: bool = True     # False: the fallback alone (guard, boot_guard: what the check holds against it)
+    firsts: tuple = ()         # the fallback's first step with and without switching the alternative sensor off: both good
     ticks: tuple = ()          # the minute block with and without the guard: the fallback in it is the same
 
 
 def generate(v: dict, user_duty: int | None = None, tank_normal: float | None = None,
              curve: list | None = None, w_max: float | None = None, curve_known: bool = True,
-             mode_normal: int | None = None, guard: bool = True) -> Rules:
+             mode_normal: int | None = None, guard: bool = True, alt_back: bool = True) -> Rules:
     """The rules for these guard values (guard_values; guard False: the fallback alone, for fallback_values) and the user's pump duty (the dead-man fallback puts it back;
     None: that step is left out); tank_normal: the Normal tank target the fallback sets back (ADR-0012 stage 4, a tank
     with its Tank target source; None: no tank step, the rules as without a tank); curve: the fallback's water per
     outdoor temperature (heat_curve.rules_points; None: flat at the *Fallback water target*), never above w_max (*Max
     flow temperature*); curve_known False: a guess, not held against installed rules (curve_fallback).
+    alt_back: the fallback switches the alternative sensor off (not a normal outdoor sensor: that one stays on).
     mode_normal: the operating mode (4 or 6) the fallback puts back from DHW only (dhw_only.py; None: no such step)."""
     pts = [(float(x), float(y)) for x, y in curve] if curve else [(0.0, float(setting_default("fallback_target")))]
     top = float(setting_default("flow_max") if w_max is None else w_max)
@@ -236,12 +240,9 @@ def generate(v: dict, user_duty: int | None = None, tank_normal: float | None = 
              + force + auto
              + ["                  end", "               end", "            end", "         end", "      end", "   end",
                 "end"])
-    fb = [[f"on timer={t[1]} then",
-           "   if @Alt_External_Sensor == 1 then",
-           "      @SetAltExternalSensor = 0;",
-           "   end",
-           f"   setTimer({t[2]}, {STEP_GAP_S});",
-           "end"],
+    alt_off = ["   if @Alt_External_Sensor == 1 then", "      @SetAltExternalSensor = 0;", "   end"]
+    first = [[f"on timer={t[1]} then"] + a + [f"   setTimer({t[2]}, {STEP_GAP_S});", "end"] for a in (alt_off, [])]
+    fb = [first[0 if alt_back else 1],
           [f"on timer={t[2]} then",
            "   if @Heatpump_State == 0 then",
            "      @SetHeatpump = 1;",
@@ -304,6 +305,7 @@ def generate(v: dict, user_duty: int | None = None, tank_normal: float | None = 
         if name in GUARD_BLOCKS:
             parts[name] = body
     ticks = tuple(_parse_one("\n".join(tick_a + g + tick_b))[1] for g in (tick_g, []))     # with and without the guard
+    firsts = tuple(_parse_one("\n".join(b))[1] for b in first)
     if guard:
         bg = {normalize(s): s for s in boot_guard}
         stamp = [f"v{VERSION}"] + [parts[k] for k in GUARD_BLOCKS] + list(bg)
@@ -320,7 +322,7 @@ def generate(v: dict, user_duty: int | None = None, tank_normal: float | None = 
     if mode_normal is not None:
         vals["mode_normal"] = int(mode_normal)
     return Rules(text=text, marker=marker, digest=digest, version=VERSION, guard=parts, boot_guard=bg, values=vals,
-                 has_guard=guard, ticks=ticks)
+                 has_guard=guard, ticks=ticks, firsts=firsts)
 
 
 TANK_BLOCK = f"timer={T0 + 5}"         # the fallback's Normal tank target step (normalized block name)
@@ -355,7 +357,8 @@ def mode_fallback(text: str | None, want: Rules) -> str | None:
     # the guard's counters and minute lines may be there or not: the fallback is the same
     strip = lambda b: " ".join(re.sub(r"#(userDuty|altA|altB|runMin|dfLock|pipeMin) = [^;]*;", "", b or "").split())
     bad = [n for n in chain if strip(have.get(n)) != strip(wb.get(n))
-           and not (n == f"timer={T0}" and have.get(n) in want.ticks)]
+           and not (n == f"timer={T0}" and have.get(n) in want.ticks)
+           and not (n == f"timer={T0 + 1}" and have.get(n) in want.firsts)]
     return f"the fallback's steps are not the current ones ({', '.join('on ' + n for n in bad)})" if bad else None
 
 

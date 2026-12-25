@@ -1964,7 +1964,7 @@
     { key: 'pump_max_duty_mode', when: pumpDeltaT, dom: 'button', name: 'Switch the pump to maximum duty mode', confirm: 'Switch HeishaMon\'s pump flow rate mode from ΔT to maximum duty? The pump then always runs at the max pump duty, also when HeishaOpt is off or paused; set it back on the heat pump or in HeishaMon (SetPumpFlowrateMode).', tip: 'HeishaMon reports the pump flow rate mode (TOP106) as ΔT: the unit then runs the pump itself and the max pump duty only caps it, so the calibration and *Steer the pump duty* cannot set the flow.' },
     { section: 'Backup heater' }, { key: 'heater_kw', dom: 'number', name: 'Backup heater power (0: from HeishaMon or the model code)', tip: '0: the capacity set on the heat pump (HeishaMon TOP147), else the Model\'s.' },
     { section: 'Alternative outdoor sensor' }, { key: 'use_alt', dom: 'switch', name: 'Use the alternative outdoor sensor (see README)', tip: 'An NTC on the heat pump\'s alternative outdoor input reads about 4–5 K low, which unlocks higher frequency steps at a lower COP. At your own risk (README).' }, { key: 'control_alt', when: altOn, dom: 'switch', name: 'Steer the alternative outdoor sensor', tip: 'Let HeishaOpt switch the alternative sensor on and off in mode on; needs the defrost guard on HeishaMon.' },
-    { key: 'alt_offset_k', when: altOn, dom: 'number', name: 'Reading offset at 0 °C', tip: 'Learned: how far the alternative sensor reads from the real outdoor temperature at 0 °C (its reading = T + offset + slope × T). Used only with the alternative sensor on.' }, { key: 'alt_slope', when: altOn, dom: 'number', name: 'Offset slope per K outdoor', tip: 'Learned: how the offset changes per degree outdoor (its reading = T + offset + slope × T). Used only with the alternative sensor on.' }];
+    { key: 'alt_offset_k', when: altOn, dom: 'number', name: 'Reading offset at 0 °C', tip: 'Learned: how far the alternative sensor reads from the real outdoor temperature at 0 °C (its reading = T + offset + slope × T). Used only with the alternative sensor on. 0: it counts as a normal outdoor sensor until HeishaOpt measures an offset.' }, { key: 'alt_slope', when: altOn, dom: 'number', name: 'Offset slope per K outdoor', tip: 'Learned: how the offset changes per degree outdoor (its reading = T + offset + slope × T). Used only with the alternative sensor on.' }];
   // *Plan hot water* (ADR-0012 stage 4; panel_data tank.steer): switched on or off, available or why not, what it does
   // now, runs that did not start today; the L all-in-one's Smart DHW night block when runs at night did not start
   function tankSteerText(p) {
@@ -2200,7 +2200,7 @@ function freqStatus(s) {
   }
 
   // the alternative-sensor boost's defrost guard on HeishaMon (heatpump/defrost_guard.py): status, last check, the rules to paste
-  const GUARD_WORDS = { ok: '✅ in place', outdated: '⚠️ outdated', missing: '⛔ missing', unreachable: '⚠️ HeishaMon not reachable', unknown: '❔ not known', unavailable: '⛔ not available for this Model' };
+  const GUARD_WORDS = { ok: '✅ in place', outdated: '⚠️ outdated', missing: '⛔ missing', unreachable: '⚠️ HeishaMon not reachable', unknown: '❔ not known', unavailable: '⛔ not available for this Model', normal: '✅ not needed' };
   function guardOf(p) { return Object.assign({}, (p.ws || {}).defrost_guard || {}, p.attr('alt_sensor').defrost_guard || {}); }
   function guardText(p) {
     const g = guardOf(p), at = isoS(g.checked_at), off = g.boost_switched_off;

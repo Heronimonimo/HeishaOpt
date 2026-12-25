@@ -22,10 +22,10 @@ class Unit:                                        # heat 0.15 kW/Hz at any air 
         return 0.15 * hz
 
 
-def stub(p, alt=False):
+def stub(p, alt=False, boost=True):
     class C:
         _set_capacity = F.LocalFit._set_capacity
-        _set_readings = F.LocalFit._set_readings
+        _set_readings, _alt_boost = F.LocalFit._set_readings, F.LocalFit._alt_boost
         sources = {F.SRC_OUT_HP: "sensor.hp_out", **({F.SRC_ALT: "switch.alt"} if alt else {})}
         settings = {"flow_max": 45.0, "flow_min": 22.0}
 
@@ -34,6 +34,9 @@ def stub(p, alt=False):
 
         def params(self):
             return p
+
+        def alt_boost(self):                       # live.alt_boost: the sensor reads with an offset
+            return boost
 
         def alt_expect(self, t):                   # live.alt_expect: T − 6 − 0.16·T
             return cap.alt_reading(t, -6.0, -0.16)
@@ -72,6 +75,9 @@ stub(params(0.0), alt=True)._set_capacity([st])
 assert abs(st.t_reading_alt - (4.0 - 6.0 - 0.64)) < 1e-9, st.t_reading_alt
 assert st.hz_lim_off == 30.0 and st.hz_lim == 40.0, (st.hz_lim_off, st.hz_lim)
 assert abs(st.qmax_off - 4.5) < 1e-9 and abs(st.qmax - 6.0) < 1e-9 and opt.alt_needed(opt.Settings(), st, 5.0) is True
+st = step()                                         # a normal outdoor sensor (no offset seen, #118): nothing to gain
+stub(params(0.0), alt=True, boost=False)._set_capacity([st])
+assert st.t_reading_alt is None and st.hz_lim == 30.0 and st.qmax_off is None, (st.t_reading_alt, st.hz_lim)
 st = step()                                         # with the shift the reading off is already in the 40 Hz step
 stub(params(-5.0), alt=True)._set_capacity([st])
 assert st.hz_lim_off == 40.0 and st.qmax_off == st.qmax and opt.alt_needed(opt.Settings(), st, 5.0) is False

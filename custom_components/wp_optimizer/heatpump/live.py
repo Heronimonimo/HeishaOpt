@@ -131,18 +131,20 @@ class LiveControl(Part):
         self.tank_delta = _float(hass, src.get(SRC_TANK_DELTA))      # the reheat delta (TOP22; HeishaMon: negative)
         mst = hass.states.get(src.get(SRC_TANK_RUN_MODE) or "")   # read only (ADR-0012 decision 10)
         self.tank_run_mode = None if mst is None or _is_unknown(mst) else str(mst.state)
-        ast = hass.states.get(src.get(SRC_ALT) or "")
+        ast = hass.states.get((self.coord._sources or {}).get(SRC_ALT) or "")
         self.alt_reported = ("on" if str(ast.state).lower() == "on" else "off") if ast is not None and ast.state not in (
             "unknown", "unavailable") else None
         reading = _float(hass, src.get(SRC_OUT_HP))
         om = self.coord.forecast.om_now(now) if hasattr(self.coord.forecast, "om_now") else None
         real, irr_now, wind_now = self.air_base(om)
-        if src.get(SRC_ALT):                      # the two readings expected now (fitted on the window, with sun and wind)
-            p = self.coord.local_fit.params()
+        if (self.coord._sources or {}).get(SRC_ALT):   # also with the boost off: whether the sensor reads with an offset
+            p, boost = self.coord.local_fit.params(), self.alt_boost()   # the two readings expected (fitted, sun and wind)
             self.coord.alt.update(reading, real, {"off": local_air(p, irr_now, wind_now),
-                                            "on": self.alt_expect(real) - real if real is not None else 0.0},
+                                            "on": None if not boost else self.alt_expect(real) - real if real is not None else 0.0},
                             self.alt_top108() or self.alt_reported, now=now, trusted=self.alt_top108() is not None)
             self.coord.alt_offset.sample(now, self.coord.alt.state, reading, real)   # the reading with the sensor on, learned
+            if self.alt_boost() and not boost:         # an offset is seen: from now on the boost needs its guard
+                self.coord.defrost_guard.guard_settings_changed()
         self.outdoor_air = self.outdoor_air_now(om)
         self.heat_power = total                    # Heat power: all heat into the water, the tank included (signed)
         self.house_heat_power = None if total is None else (0.0 if self.dhw_now else total)      # into the house
@@ -918,6 +920,10 @@ class LiveControl(Part):
             self.alt_want = None
             self.coord.alt_decider.reason = "no advice: needs the switch and the heat pump's reading as sources, the frequency steps and a plan"
             return
+        if not self.alt_boost():                       # a normal outdoor sensor: nothing to switch
+            self.alt_want, self.alt_needs = None, []
+            self.coord.alt_decider.reason = "no offset seen: it counts as a normal outdoor sensor, so there is nothing to switch"
+            return
         p = self.coord.local_fit.params()
         cur = None if self.coord.alt.state not in ("on", "off") else self.coord.alt.state == "on"
         reading = _float(hass, src.get(SRC_OUT_HP))
@@ -944,9 +950,14 @@ class LiveControl(Part):
         self.alt_needs = needs
 
     def alt_params(self) -> tuple[float, float, str]:
-        """(offset at 0 °C, slope, 'learned' / 'settings'): the alternative sensor's reading T + offset + slope × T,
+        """(offset at 0 °C, slope, 'learned' / 'settings' / 'normal'): the alternative sensor's reading T + offset + slope × T,
         learned once enough hours with it on are seen (models/alt_offset.py), else the settings'."""
         return self.coord.alt_offset.params(float(self.settings["alt_offset_k"]), float(self.settings["alt_slope"]))
+
+    def alt_boost(self) -> bool:
+        """The alternative sensor reads with an offset (measured, or filled in): a boost, which needs the defrost guard.
+        False: it counts as a normal outdoor sensor (models/alt_offset.py)."""
+        return self.alt_params()[2] != "normal"
 
     def alt_expect(self, t_real: float | None) -> float | None:
         """The heat pump's outdoor reading with the alternative sensor on at a real outdoor temperature

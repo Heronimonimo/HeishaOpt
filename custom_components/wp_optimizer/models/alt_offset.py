@@ -1,12 +1,17 @@
-"""The alternative outdoor sensor's reading, learned: with the sensor on, the heat pump reads T + offset + slope × T
+"""The alternative outdoor sensor's reading, learned. The sensor counts as a normal outdoor sensor (it reads the real
+temperature: no boost, no defrost guard) until an offset is seen (owner, 25 Dec 2026; #118: a normal sensor was taken
+for a boost): the last hours with it on read SEEN_K or more below the real temperature, or the user filled in an offset.
+A seen offset is only dropped after a day of hours without one (CLEAR_K). Then, with the sensor on, the heat pump reads T + offset + slope × T
 (T the real outdoor temperature). Each hour with the sensor judged on (capacity.AltState) for nearly all of it gives
 one point (the hour's mean real temperature, the hour's mean reading − real); a straight line through them is the
 learned offset and slope. It is used once there are ALT_MIN_HOURS such hours over at least ALT_MIN_SPAN_K of outdoor
 temperature, and only replaces the value in use when it moved by more than ALT_ADOPT_K (at 0 °C or at −10 °C): the
 same values are written into HeishaMon's defrost-guard rules, so every change asks for the rules to be sent again.
-Until then the settings' offset and slope (the panel's Settings → Advanced) are used. Pure logic; the coordinator samples
+Until then the median offset with an NTC's usual slope, or the settings' values (the panel's Settings → Advanced). Pure logic; the coordinator samples
 and stores it."""
 from __future__ import annotations
+
+from statistics import median
 
 from ..config import CFG
 from .rounding import rnd
@@ -19,12 +24,17 @@ ON_SHARE = _C["on_share"]            # an hour counts when the sensor was on for
 ADOPT_K = _C["adopt_k"]              # K: a new line replaces the one in use only when it differs this much
 OFFSET_RANGE = tuple(_C["offset_range_k"])
 SLOPE_RANGE = tuple(_C["slope_range"])
+SEEN_K = _C["seen_k"]                # K below the real temperature: an offset, so a boost
+SEEN_HOURS, SEEN_OF = _C["seen_hours"], _C["seen_of"]   # ... the median of the last SEEN_OF hours, SEEN_HOURS at least
+CLEAR_K = _C["clear_k"]              # K: less than this over the last MIN_HOURS hours: a normal sensor (again)
+NTC_SLOPE = _C["ntc_slope"]          # K/K: the slope until enough hours give it
 
 
 class AltOffset:
     def __init__(self) -> None:
         self.hours: list[list[float]] = []       # [hour start ts, mean real °C, mean reading − real K]
         self.in_use: tuple[float, float] | None = None   # (offset at 0 °C, slope) adopted
+        self.seen = False                        # an offset was measured: the sensor is a boost
         self.fitted: dict | None = None          # the last fit (for the attributes)
         self._h: float | None = None
         self._acc = [0, 0, 0.0, 0.0]              # samples, samples on, Σ real (on), Σ diff (on)
@@ -48,12 +58,33 @@ class AltOffset:
             self.hours.append([self._h, rnd(s_real / n_on, "temperature"), rnd(s_diff / n_on, "temperature")])
             cut = self._h - KEEP_DAYS * 86400
             self.hours = [x for x in self.hours if x[0] >= cut]
+            self._judge()
             self.refit()
         self._acc = [0, 0, 0.0, 0.0]
+
+    def _judge(self) -> None:
+        """Whether the sensor reads with an offset (seen), from the last hours with it on."""
+        d = [x[2] for x in self.hours]
+        if not self.seen and len(d) >= SEEN_HOURS and median(d[-SEEN_OF:]) <= -SEEN_K:
+            self.seen, self.in_use = True, None
+            k = next((i for i in range(len(d), 0, -1) if d[i - 1] > -CLEAR_K), 0)
+            self.hours = self.hours[k:] or self.hours[-1:]      # not the hours of a normal sensor before it
+        elif self.seen and self._normal():
+            self.seen, self.in_use = False, None
+            self.hours = self.hours[-MIN_HOURS:]
+
+    def _normal(self) -> bool:
+        """The last MIN_HOURS hours with the sensor on show no offset."""
+        return len(self.hours) >= MIN_HOURS and median(x[2] for x in self.hours[-MIN_HOURS:]) > -CLEAR_K
 
     def refit(self, adopt: bool = True) -> None:
         """A straight line diff = a + b·T through the hours; adopted (adopt) with the hysteresis ADOPT_K."""
         pts = [(t, d) for _, t, d in self.hours]
+        if not self.seen:
+            self.fitted = {"hours": len(pts), "why": "no offset seen: a normal outdoor sensor"}
+            return
+        if adopt and self.in_use is None:                   # until the line: the median offset, an NTC's usual slope
+            self.in_use = (rnd(median(d - NTC_SLOPE * t for t, d in pts), "temperature"), NTC_SLOPE)
         if len(pts) < MIN_HOURS:
             self.fitted = {"hours": len(pts), "why": f"{len(pts)} of {MIN_HOURS} hours with the sensor on"}
             return
@@ -72,13 +103,17 @@ class AltOffset:
             self.in_use = (rnd(a, "temperature"), rnd(b, "ratio"))
 
     def params(self, offset_k: float, slope: float) -> tuple[float, float, str]:
-        """(offset at 0 °C, slope, where from): the learned line in use, else the settings' values."""
-        if self.in_use is not None:
+        """(offset at 0 °C, slope, where from): the learned line in use, else the settings' values when they are a
+        boost's and the hours do not show otherwise, else "normal": no offset."""
+        if self.seen and self.in_use is not None:
             return self.in_use[0], self.in_use[1], "learned"
-        return offset_k, slope, "settings"
+        if offset_k <= -CLEAR_K and not self._normal():
+            return offset_k, slope, "settings"
+        return 0.0, 0.0, "normal"
 
     def to_dict(self) -> dict:
-        return {"hours": self.hours, "in_use": list(self.in_use) if self.in_use else None}
+        return {"hours": self.hours, "in_use": list(self.in_use) if self.in_use else None,
+                "seen": self.seen}
 
     def load(self, d: dict | None) -> None:
         if not isinstance(d, dict):
@@ -86,5 +121,10 @@ class AltOffset:
         self.hours = [list(x) for x in d.get("hours") or [] if isinstance(x, (list, tuple)) and len(x) == 3]
         iu = d.get("in_use")
         self.in_use = (float(iu[0]), float(iu[1])) if isinstance(iu, (list, tuple)) and len(iu) == 2 else None
+        # a store from before "seen": the line in use tells it
+        self.seen = bool(d.get("seen", self.in_use is not None and self.in_use[0] <= -CLEAR_K))
+        if not self.seen:
+            self.in_use = None
         if self.hours:
-            self.refit(adopt=False)                     # the line in use stays what the rules were made with
+            self._judge()
+            self.refit(adopt=self.in_use is None)                     # the line in use stays what the rules were made with

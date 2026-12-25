@@ -6,7 +6,8 @@ pkg = types.ModuleType("wpo"); pkg.__path__ = [os.path.join(HERE, "..", "custom_
 A = importlib.import_module("wpo.models.alt_offset")
 
 a = A.AltOffset()
-assert a.params(-6.0, -0.16) == (-6.0, -0.16, "settings")
+assert a.params(-6.0, -0.16) == (-6.0, -0.16, "settings")            # filled in: a boost
+assert a.params(0.0, 0.0) == (0.0, 0.0, "normal")                    # nothing known: a normal outdoor sensor
 true_a, true_b = -4.5, -0.1
 
 
@@ -18,7 +19,8 @@ def hours(start_h, n, temps, on=True, a_=true_a, b_=true_b):
 
 
 hours(1000, 30, [2.0, 2.5, 3.0])                              # 30 h but only 1 K of span: not used yet
-assert a.in_use is None and "span" in a.fitted["why"], a.fitted
+assert "span" in a.fitted["why"] and a.in_use[1] == A.NTC_SLOPE, a.fitted   # an offset is seen: its median until the line
+assert abs(a.in_use[0] + a.in_use[1] * 2.5 - (true_a + true_b * 2.5)) < 0.1 and a.params(0.0, 0.0)[2] == "learned"
 hours(1030, 20, [-4.0, 0.0, 4.0])                             # now the span: learned
 assert a.in_use and abs(a.in_use[0] - true_a) < 0.05 and abs(a.in_use[1] - true_b) < 0.01, a.in_use
 used = a.in_use
@@ -32,4 +34,29 @@ n = len(a.hours)
 b = A.AltOffset(); b.load(a.to_dict())
 assert b.in_use == a.in_use and len(b.hours) == n
 b.load({"hours": "x", "in_use": [1]})                         # an odd store: ignored
+# a normal sensor on the alternative input (#118): never a boost, also with a poor forecast for two hours or sun on it
+def feed(o, start_h, diffs, t=8.0):
+    for h, d in enumerate(diffs):
+        for k in range(60):
+            o.sample((start_h + h) * 3600 + k * 60, "on", t + (h % 5) + d, t + (h % 5))
+
+
+c = A.AltOffset()
+feed(c, 2000, [0.2, -0.3] * 20 + [-4.0, -4.0] + [3.0] * 4 + [0.1] * 6 + [0.0])
+assert not c.seen and c.in_use is None and c.params(0.0, 0.0)[2] == "normal", c.fitted
+assert c.params(-6.0, -0.16)[2] == "normal"                   # a day of hours says otherwise than the setting
+# ... replaced by a boost NTC: seen within hours, without the normal hours in its line
+feed(c, 2100, [-7.0] * 5)
+assert c.seen and c.params(0.0, 0.0)[2] == "learned" and all(x[2] < -5 for x in c.hours), (c.seen, c.in_use)
+d = A.AltOffset(); d.load(c.to_dict())
+assert d.seen and d.in_use == c.in_use
+feed(c, 2200, [-1.0] * 5)                                     # some sunny hours: still a boost
+assert c.seen
+feed(c, 2300, [0.0] * 26)                                     # a day without an offset: normal again
+assert not c.seen and c.params(0.0, 0.0)[2] == "normal"
+old = {k: v for k, v in a.to_dict().items() if k != "seen"}   # a store from before: its learned line tells it
+d = A.AltOffset(); d.load(old)
+assert d.seen and d.in_use == a.in_use
+d.load({"hours": [], "in_use": [-0.2, 0.01]})
+assert not d.seen and d.params(0.0, 0.0)[2] == "normal"
 print("alt offset learning ok")
