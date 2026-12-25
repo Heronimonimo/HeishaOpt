@@ -405,6 +405,7 @@ variants:
   - name: "B"
     recipe: "per Series"
     note: "the per-Series recipes of the R0 sets (r0_j, r0_l, r0_fitmax, r0_keymark), refitted on today's points and limits"
+    partial: true  # before the HS Series (25 Dec 2026: in variant B2 only)
     sets:
       - series: "H"
         params: "params/B/H.json"
@@ -549,7 +550,7 @@ variants:
         max_hz_w: 77.5
   - name: "B2"
     recipe: "per Series"
-    note: "B with the H5 set refitted on the verified MDC05H3E5 limits (owner, 18 Dec 2026: user report #16; min 17.5 Hz, max 94 / 84.5 / 63.5 Hz): the same recipe (r0_fitmax), which fits no maximum once it is verified; the other Series' sets are B's"
+    note: "B with the H5 set refitted on the verified MDC05H3E5 limits (owner, 18 Dec 2026: user report #16; min 17.5 Hz, max 94 / 84.5 / 63.5 Hz): the same recipe (r0_fitmax), which fits no maximum once it is verified; the other Series' sets are B's; HS (the split 7/9 kW) added 25 Dec 2026"
     sets:
       - series: "H"
         params: "params/B/H.json"
@@ -563,6 +564,12 @@ variants:
         flags: "--models MDC05H3E5 --sources all --free ks,r0,kw,t0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps grid --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
         fit_seconds: 29.2
         fit_name: "r2s_h5g"
+      - series: "HS"
+        params: "params/B2/HS.json"
+        recipe: "r0_fitmax"
+        flags: "--models UD07HE5,UD09HE5 --sources all --free ks,r0,kw,t0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --fit-max-models UD07HE5,UD09HE5 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps grid --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000"
+        fit_seconds: 159.4
+        fit_name: "r2_hs"
       - series: "HS12"
         params: "params/B/HS12.json"
         recipe: "r0_keymark"
@@ -652,6 +659,16 @@ variants:
         max_hz_c: 67.5
         max_hz_m: 59.5
         max_hz_w: 59.5
+      - model: "UD07HE5"
+        series: "HS"
+        max_hz_c: 55.0
+        max_hz_m: 55.0
+        max_hz_w: 55.0
+      - model: "UD09HE5"
+        series: "HS"
+        max_hz_c: 62.0
+        max_hz_m: 58.0
+        max_hz_w: 58.0
       - model: "UD03JE5"
         series: "JS5"
         max_hz_c: 70.0

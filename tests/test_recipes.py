@@ -10,7 +10,7 @@ CFG = core.load_module("config")
 doc = RC.load()
 assert RC.check(doc) == [], RC.check(doc)
 assert CFG.parse(open(RC.PATH, encoding="utf-8").read()) == CFG.load(RC.PATH)       # inside the YAML subset
-assert len(RC.all_series(doc)) == 15 and sum(len(v) for v in doc["models"].values()) == 40   # the Fittable Models (H, H5: 17 Dec 2026)
+assert len(RC.all_series(doc)) == 16 and sum(len(v) for v in doc["models"].values()) == 42   # the Fittable Models (HS: 25 Dec 2026)
 
 
 def norm(line):
@@ -101,9 +101,10 @@ try:
     shutil.copy(os.path.join(old[0], "R0", "params", "L.json"), os.path.join(CUR.ROUNDS, "RX", "params", "LT", "L.json"))
     for s in ("H", "H5"):                    # the Series fitted after R0 (17 Dec 2026): from R1/B
         shutil.copy(os.path.join(old[0], "R1", "params", "B", f"{s}.json"), os.path.join(CUR.ROUNDS, "RX", "params", "A", f"{s}.json"))
+    shutil.copy(os.path.join(old[0], "R1", "params", "B2", "HS.json"), os.path.join(CUR.ROUNDS, "RX", "params", "A", "HS.json"))
     rx = {"name": "RX", "kind": "fitted", "date": "2026-12-17", "variants": [
         {"name": "A", "recipe": "shared", "sets": [{"series": s, "params": f"params/A/{s}.json", "recipe": "shared"}
-                                                   for s in [x["series"] for x in r0["sets"]] + ["H", "H5"]],
+                                                   for s in [x["series"] for x in r0["sets"]] + ["H", "H5", "HS"]],
          "fitted_max": r0["fitted_max"] + r1h},
         {"name": "LT", "recipe": "r0_l+tilt_ua", "partial": True,
          "sets": [{"series": "L", "params": "params/LT/L.json", "recipe": "r0_l+tilt_ua"}]}]}
@@ -113,7 +114,7 @@ try:
         f.write(CFG.dump({"round": "R0", "variant": "", "date": "2026-12-16", "why": "test"}))
     assert CUR.variants("RX") == ["A", "LT"] and CUR.variants("R0") == []
     assert CUR.default_variant("RX") == "A" and CUR.resolve_spec("RX") == "RX/A" and CUR.resolve_spec("R0") == "R0"
-    assert set(CUR.sets("RX")) == set(CUR.sets("RX/A")) and len(CUR.sets("RX/A")) == 15
+    assert set(CUR.sets("RX")) == set(CUR.sets("RX/A")) and len(CUR.sets("RX/A")) == 16
     assert list(CUR.sets("RX/LT")) == ["L"] and os.path.normpath(CUR.sets("RX/LT")["L"]).endswith(os.path.join("LT", "L.json"))
     assert {k: v for k, v in CUR.fitted_maxima("RX/A").items() if v["series"] not in ("H", "H5")} == CUR.fitted_maxima("R0") and CUR.fitted_maxima("RX/LT") == {}
     assert CUR.check() == [], CUR.check()

@@ -1,5 +1,5 @@
 """Tested EN 14511 points and the Electronics stand-in (ADR-0010 amendment, 17 Dec 2026): a Model no KEYMARK
-certificate lists (the H monobloc) gets its tested points from hw/data/tested and a low-confidence standby stand-in;
+certificate lists (the H monobloc 5/7/9 kW, the H split 7/9 kW) gets its tested points from hw/data/tested and a low-confidence standby stand-in;
 a Model with a certificate keeps the certificate's P_SB; a Model with neither is still refused."""
 import os
 import sys
@@ -11,7 +11,7 @@ HC = core.load_module("hardware_config")
 from tools.modelbuild import aux_loads as AUX  # noqa: E402
 
 models = HC.load_models()
-for code in ("MDC05H3E5", "MDC07H3E5", "MDC09H3E5"):
+for code in ("MDC05H3E5", "MDC07H3E5", "MDC09H3E5", "UD07HE5", "UD09HE5"):
     tp = models[code]["table_points"]
     tested = [s for s in tp["sources"] if s["kind"] == "tested"]
     pts = [p for p in tp["points"] if p["src"] == "tested"]

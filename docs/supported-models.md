@@ -56,8 +56,8 @@ Each Model with a Model file links to its page: its state, frequency limits, uni
 | [UXZ12KE5](models/UXZ12KE5.md) | K (T-CAP) | 12 | split | ✅ | — | ✅ | ✅ | ✅ | — | — |
 | [UXZ12KE8](models/UXZ12KE8.md) | K (T-CAP) | 12 | split | ✅ | — | ✅ | ✅ | ✅ | — | — |
 | [UD05HE5](models/UD05HE5.md) | H | 5 | split | — | — | ✅ | — | — | — | — |
-| [UD07HE5](models/UD07HE5.md) | H | 7 | split | — | — | ✅ | — | — | — | — |
-| [UD09HE5](models/UD09HE5.md) | H | 9 | split | — | — | ✅ | — | — | — | — |
+| [UD07HE5](models/UD07HE5.md) | H | 7 | split | — | — | ✅ | — | ✅ | — | — |
+| [UD09HE5](models/UD09HE5.md) | H | 9 | split | — | — | ✅ | — | ✅ | — | — |
 | [UD09HE8](models/UD09HE8.md) | H | 9 | split | — | — | ✅ | — | — | — | — |
 | MXC09H3E5 | H (T-CAP) | 9 | monobloc | — | — | — | — | — | — | — |
 | UDZ09KE8 | K | 9 | split | — | — | — | — | — | — | — |

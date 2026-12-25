@@ -65,6 +65,8 @@ Owner's decision of 17 Dec 2026, for the H generation monobloc 5/7/9 kW (WH-MDC0
 
 Such a map rests on a handful of tested points and the tables: lower confidence than a KEYMARK one, and its Model stays *Supported* (shadow mode) until its frequency limits are verified (ADR-0011). Rejected: fitting the Panasonic tables' electricity (their basis is not stated, the reason above), and leaving these Models unsupported until an owner's measurements arrive.
 
+*25 Dec 2026:* the H generation split 7/9 kW (WH-UD07/09HE5, Series HS) follows the same rule: the BAFA list carries its W35 values, and hplib's KEYMARK database does not list it.
+
 ## Considered Options
 
 - **Keep the internal pump share in the map and add only the external part at runtime**: needs the unit's pressure drop at runtime and couples the pump steering to the map.
