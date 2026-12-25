@@ -3,8 +3,10 @@ lock with everything else: a busy Home Assistant made a plan up to three times s
 slow. The child is the same Python with the same packages, started for one plan (about 0.3 s on a PC), at a lower
 priority; it gets the optimiser's arguments and gives the Plan back (pickle, over its stdin and stdout), and imports
 only the plan and the models, never Home Assistant. Nothing is compiled or installed, so it runs wherever Home
-Assistant does. Where it does not work (no process may start, too little memory), the plan is calculated in a thread as
-before, until Home Assistant restarts."""
+Assistant does. Where it does not work (no process may start), the plan is calculated in a thread as before, until Home
+Assistant restarts. A child the system killed (too little memory, #141) is no reason for that: in the thread the same plan
+would get Home Assistant itself killed. There is no new plan then, and the next one tries a child again; the child asks
+Linux to be the first to go when memory runs out."""
 from __future__ import annotations
 
 import json
@@ -34,6 +36,10 @@ for i in range(len(n)):
     sys.modules[m.__name__] = m
 importlib.import_module(a["root"] + ".plan.plan_process").main()
 """
+
+
+class Killed(RuntimeError):
+    """The system killed the child, usually for lack of memory."""
 
 
 class PumpAt:
@@ -72,6 +78,10 @@ class PlanProcess:
             except Exception as err:  # noqa: BLE001 - any failure: the thread still gives a plan
                 if self._stopped:
                     return Plan(message="HeishaOpt is stopping")
+                if isinstance(err, (Killed, MemoryError)):       # never in the thread (#141)
+                    _LOGGER.warning("No new plan: the system stopped its calculation (%s), probably because Home Assistant "
+                                    "has too little free memory. The next plan tries again", err)
+                    raise RuntimeError("too little free memory for a plan") from None
                 self.off = f"{type(err).__name__}: {err}"
                 _LOGGER.warning("The plan's own process does not work here (%s): plans are calculated inside Home "
                                 "Assistant until it restarts", self.off)
@@ -96,6 +106,8 @@ class PlanProcess:
             raise
         finally:
             self._proc = None
+        if proc.returncode == -9 or (proc.returncode and b"MemoryError" in err):     # -9: the kernel's out-of-memory killer
+            raise Killed(f"exit code {proc.returncode}")
         if proc.returncode != 0:
             raise RuntimeError(f"exit code {proc.returncode} {err.decode(errors='replace').strip()[-400:]}")
         return pickle.loads(out)
@@ -120,6 +132,11 @@ def main() -> None:
     try:
         os.nice(NICE)
     except (AttributeError, OSError):                  # not on this system: the normal priority
+        pass
+    try:
+        with open("/proc/self/oom_score_adj", "w", encoding="ascii") as f:     # out of memory: this child goes first
+            f.write("1000")
+    except OSError:                                    # not Linux
         pass
     d = pickle.load(sys.stdin.buffer)
     physics.set_liquid(d["liquid"])

@@ -32,6 +32,7 @@ def _round1(x: float | None) -> float | None:
     return None if x is None else rnd(x, "flow_lpm")
 
 GRID_STEP = _P["grid_step"]          # K
+VALUES_MB = _P["values_mb"]          # MB: the values a plan keeps (_Values)
 TIE_BREAK = _P["tie_break"]          # €/kWh heat, makes equal-cost plans unique (prefers less heat)
 START_TIE_KWH = _P["start_tie_kwh"]  # kWh of electricity (at the step's price) per compressor start: prefers fewer starts
 TERMINAL_HOURS = _P["terminal_hours"]  # end-of-horizon shortfall is weighted as this many hours
@@ -1038,7 +1039,43 @@ class _Rows:
         return row
 
 
-def _backward(sp: _Space, steps: list[Step], mnom: list, options, V_end) -> list:
+class _Values:
+    """The value of every state at every step, v[k] for k = 0 … n, kept within VALUES_MB (#141: with a hot-water tank they
+    came to 1.8 GB, and Home Assistant was killed for lack of memory). All of them when they fit; else the first steps and
+    every L-th one after them, and the steps in between are worked out again from the next kept one when the forward pass
+    gets there (the same arithmetic, so the same values; at most twice the work). step(k, v[k + 1]) → v[k]."""
+
+    def __init__(self, n: int, end, step):
+        self.n, self.step = n, step
+        room = int(VALUES_MB * 1e6 / max(1, end.nbytes))
+        L = math.isqrt(n) + 1
+        marks = range(n, 0, -L)
+        low = n if n < room else max(L, room - len(marks))    # v[0 … low] are kept as well
+        self.marks = {k for k in marks if k > low}
+        self.kept = {n: end}
+        v = end
+        for k in range(n - 1, -1, -1):
+            v = step(k, v)
+            if k <= low or k in self.marks:
+                self.kept[k] = v
+        self.marks.add(n)
+
+    def __len__(self) -> int:
+        return self.n + 1
+
+    def __getitem__(self, k: int):
+        if not 0 <= k <= self.n:
+            raise IndexError(k)
+        if k not in self.kept:
+            j = min(i for i in self.kept if i > k)
+            v = self.kept[j]
+            self.kept = {i: x for i, x in self.kept.items() if i in self.marks}    # the steps before k are done with
+            for i in range(j - 1, k - 1, -1):
+                v = self.kept[i] = self.step(i, v)
+        return self.kept[k]
+
+
+def _backward(sp: _Space, steps: list[Step], mnom: list, options, V_end) -> _Values:
     """The backward pass in numpy: Vs[k] an array (state index × grid). The same rules and arithmetic as options() with
     the heat in levels (the reference: _backward_py), over every node of a step at once.
     What makes it fast (#109: 19 minutes a plan on a Home Assistant Green with a hot-water tank): in a step the next
@@ -1122,11 +1159,10 @@ def _backward(sp: _Space, steps: list[Step], mnom: list, options, V_end) -> list
         f = (y - j)[:, None, None]
         return W[:, j] * (1 - f) + W[:, j + 1] * f
 
-    Vs = [None] * (len(steps) + 1)
-    Vs[-1] = np.asarray(V_end, float)
-    V = Vs[-1].reshape(NB, ND, NW, NT, G).transpose(0, 1, 3, 2, 4).reshape(NB, ND, NT, P)
-    with np.errstate(all="ignore"):
-        for k in range(len(steps) - 1, -1, -1):
+    def step(k, V):
+        """The values at step k from those at step k + 1."""
+        V = V.reshape(NB, ND, NW, NT, G).transpose(0, 1, 3, 2, 4).reshape(NB, ND, NT, P)
+        with np.errstate(all="ignore"):
             pr = _StepPre(p, s, A, steps[k], mnom[k], sp.cop_memo)
             st = pr.st
             dt, price = st.dt_h, st.price
@@ -1267,9 +1303,8 @@ def _backward(sp: _Space, steps: list[Step], mnom: list, options, V_end) -> list
             if tk is not None:
                 Vk += np.asarray(_tank_floor_pen(sp, st), float)[:, None]
             Vk[Vk >= BIG / 1e3] = INF
-            V = Vk
-            Vs[k] = V.reshape(NB, ND, NT, NW, G).transpose(0, 1, 3, 2, 4).reshape(NS, G)
-    return Vs
+            return Vk.reshape(NB, ND, NT, NW, G).transpose(0, 1, 3, 2, 4).reshape(NS, G)
+    return _Values(len(steps), np.asarray(V_end, float), step)
 
 
 def _forward(sp: _Space, steps: list[Step], Vs: list, options, t0: float, on0: bool, m0: float | None,

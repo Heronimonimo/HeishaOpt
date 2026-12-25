@@ -1,0 +1,56 @@
+"""The memory a plan's values take (optimizer._Values, #141: with a hot-water tank and longer minimum times 1.8 GB, and Home
+Assistant was killed): within VALUES_MB, or the least two levels allow; exactly the same values and the same plan."""
+import importlib, math, os, sys
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+import numpy as np
+import test_coordinator_smoke as S  # noqa: E402,F401  (stand-in HA, the package as "wpo")
+from unit_fixture import DefaultUnit  # noqa: E402
+O = importlib.import_module("wpo.plan.optimizer")
+M = importlib.import_module("wpo.models.house_model")
+T = importlib.import_module("wpo.plan.tank_plan")
+TM = importlib.import_module("wpo.models.tank_model")
+MB = O.VALUES_MB
+
+# 1. the values alone: every step the same as with all of them kept, forwards and in any order, and never too many kept
+for n in (1, 5, 48, 96, 192, 200):
+    for room in (2, 8, 30, 60, 500):
+        calls, most = [0], [0]
+
+        def step(k, v):
+            calls[0] += 1
+            return v * 1.01 + k
+
+        O.VALUES_MB = room * 800 / 1e6                 # rows of 100 floats: 800 bytes
+        end = np.arange(100.0)
+        full = [end]
+        for k in range(n - 1, -1, -1):
+            full.insert(0, full[0] * 1.01 + k)
+        v = O._Values(n, end, step)
+        least = 2 * (math.isqrt(n) + 1) + 2
+        assert len(v) == n + 1 and len(v.kept) <= max(room, least) + 1, (n, room, len(v.kept))
+        for k in range(1, n + 1):                      # as the forward pass reads them
+            assert np.array_equal(v[k], full[k]), (n, room, k)
+            most[0] = max(most[0], len(v.kept))
+        assert most[0] <= max(room, least) + 1 and calls[0] <= 2 * n, (n, room, most, calls)
+        for k in (0, n, n // 2, n // 3, 0):
+            assert np.array_equal(v[k], full[k]), (n, room, k)
+O.VALUES_MB = MB
+print("the values: the same with fewer kept ok")
+
+# 2. a plan with a tank: the same with all values kept as with the fewest
+p = M.Params(heat_loss=0.15, thermal_mass=15.0, internal_heat_gain=0.4, emitter_u=0.4, emitter_n=1.1, off_drop=0.1, unit=DefaultUnit())
+steps = [O.Step(ts=1_800_000_000.0 + k * 900, dt_h=0.25, price=0.25 + 0.1 * math.sin(k / 9), t_out=3.0, wind=5.0, irr=0.0,
+                tmin=20.0, target=20.5, tmax=21.5, hmin=19.5, hmax=22.0) for k in range(48)]
+tank = T.tank_input(TM.TankModel(ok=True, loss_k=0.15, use_h=[0.2] * 24, capacity=0.25, run_bands=[], run_all={
+    "t_out": None, "heat_kw": 3.0, "elec_kw": 1.1, "cop": None, "hz": 40.0, "length_h": 1.0, "runs": 5}, runs=5, days=9),
+    steps, p, floor=40.0, target=48.0, min_run_min=30, t0=44.0)
+for tk in (None, tank):
+    plans = []
+    for mb in (1e6, 0.001):
+        O.VALUES_MB = mb
+        plans.append(O.optimise(p, O.Settings(flow_max=45, min_on_steps=4, min_off_steps=2), steps, 20.8, False, None, False, 0.0,
+                                None, False, tk))
+    a, b = plans
+    assert a.ok and a.steps == b.steps and a.cost == b.cost and a.tank_runs == b.tank_runs, tk is not None
+O.VALUES_MB = MB
+print("the plan: the same with fewer values kept ok")
