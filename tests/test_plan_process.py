@@ -97,7 +97,8 @@ for code, text in ((-9, b""), (1, b"Traceback ...\nMemoryError: Unable to alloca
         assert "too little free memory" in str(err), err
     finally:
         PP.subprocess.Popen, PP.optimise = popen, opt
-    assert pr.off is None and pr.run(p, s, *args, tank).steps == here.steps
+    assert pr.off is None and not pr._roomy            # from now on with the least memory
+    assert pr.run(p, s, *args, tank).steps == here.steps
 print("a child killed for lack of memory: no plan in Home Assistant, the next one tries again ok")
 
 # HeishaOpt unloads while the child runs: stopped at once, no plan

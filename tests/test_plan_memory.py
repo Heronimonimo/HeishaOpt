@@ -50,6 +50,29 @@ assert np.array_equal(v[0], a.reshape(-1, g)) and np.array_equal(v[1], a.reshape
 assert len(v.kept[0][1]) == nb * nt - nt - 1 - 1, len(v.kept[0][1])
 print("equal blocks kept once ok")
 
+# with much free memory a plan's own process keeps more, never less than VALUES_MB (keep_mb)
+import tempfile  # noqa: E402
+with tempfile.TemporaryDirectory() as d:
+    def system(avail_mb=None, limit=None, used=0):
+        for name, text in (("proc/meminfo", None if avail_mb is None else f"MemTotal: 9 kB\nMemAvailable:  {avail_mb * 1000} kB\n"),
+                           ("sys/fs/cgroup/memory.max", limit), ("sys/fs/cgroup/memory.current", str(used))):
+            f = os.path.join(d, name)
+            os.makedirs(os.path.dirname(f), exist_ok=True)
+            if os.path.exists(f):
+                os.remove(f)
+            if text is not None:
+                with open(f, "w", encoding="ascii") as h:
+                    h.write(text)
+        return real(d)
+    real = O.free_mb
+    assert system() is None and system(3000, "max") == 3000 and system(3000, "900000000", 400000000) == 500
+    assert system(3000, "4", 9) == 0
+    for roomy, avail, want in ((False, 8000, MB), (True, None, MB), (True, 100, MB), (True, 2000, 500), (True, 64000, O.VALUES_MAX_MB)):
+        O.roomy, O.free_mb = roomy, lambda: system(avail)
+        assert O.keep_mb() == want, (roomy, avail, O.keep_mb())
+    O.roomy, O.free_mb = False, real
+print("more memory where much is free ok")
+
 # 2. a plan with a tank: the same with all values kept as with the fewest
 p = M.Params(heat_loss=0.15, thermal_mass=15.0, internal_heat_gain=0.4, emitter_u=0.4, emitter_n=1.1, off_drop=0.1, unit=DefaultUnit())
 steps = [O.Step(ts=1_800_000_000.0 + k * 900, dt_h=0.25, price=0.25 + 0.1 * math.sin(k / 9), t_out=3.0, wind=5.0, irr=0.0,

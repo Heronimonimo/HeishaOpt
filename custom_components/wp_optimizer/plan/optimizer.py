@@ -33,6 +33,8 @@ def _round1(x: float | None) -> float | None:
 
 GRID_STEP = _P["grid_step"]          # K
 VALUES_MB = _P["values_mb"]          # MB: the values a plan keeps (_Values)
+VALUES_MAX_MB, VALUES_SHARE = _P["values_max_mb"], _P["values_share"]      # the same with much free memory (keep_mb)
+roomy = False                        # set in the plan's own process (plan_process.main)
 REAL = np.float32                      # the backward pass's numbers: half the memory of float64, a plan within 0.1 cent of its cost
 STEP_MB = _P["step_mb"]              # MB: the most the values of one step may take (_optimise)
 TIE_BREAK = _P["tie_break"]          # €/kWh heat, makes equal-cost plans unique (prefers less heat)
@@ -1046,22 +1048,48 @@ class _Rows:
         return row
 
 
+def free_mb(root: str = "") -> float | None:
+    """The memory (MB) the system can still give, its limit for this container included; None: unknown (not Linux)."""
+    def read(path):
+        with open(root + path, encoding="ascii") as f:
+            return f.read()
+    try:
+        free = next(int(x.split()[1]) / 1e3 for x in read("/proc/meminfo").splitlines() if x.startswith("MemAvailable:"))
+    except (OSError, StopIteration, ValueError, IndexError):
+        return None
+    try:
+        free = min(free, (int(read("/sys/fs/cgroup/memory.max")) - int(read("/sys/fs/cgroup/memory.current"))) / 1e6)
+    except (OSError, ValueError):                      # no limit ("max"), or an older system
+        pass
+    return max(0.0, free)
+
+
+def keep_mb() -> float:
+    """MB of values this plan may keep: VALUES_MB, and in a plan's own process (roomy) up to VALUES_SHARE of the free
+    memory, at most VALUES_MAX_MB: a long plan then works out less a second time."""
+    free = free_mb() if roomy else None
+    return VALUES_MB if free is None else max(VALUES_MB, min(VALUES_MAX_MB, VALUES_SHARE * free))
+
+
 class _Values:
     """The value of every state at every step, v[k] for k = 0 … n, kept within VALUES_MB (#141: with a hot-water tank they
     came to 1.8 GB and more, and Home Assistant was killed for lack of memory). Each step is kept as its distinct blocks
     (_pack: the timer states share about half of them). When all steps do not fit, the last ones make room, but for every
     L-th: the forward pass, which starts at step 0, works them out again from there (the same arithmetic on the same
-    numbers, so the same values; at most twice the work). step(k, v[k + 1]) → v[k]; shape: a step's values as (blocks,
-    water nodes, tank nodes, room temperatures)."""
+    numbers, so the same values; at most twice the work). step(k, v[k + 1]) → v[k], both as (block · tank node, water node
+    · room temperature); v[k] itself and end: (block · water node · tank node, room temperature); shape: (blocks, water
+    nodes, tank nodes, room temperatures)."""
 
     def __init__(self, n: int, end, step, shape: tuple):
         self.n, self.step, self.shape = n, step, shape
         self.kept: dict = {}
         self.L = math.isqrt(n) + 1
         self.bytes = 0
+        self.most = keep_mb() * 1e6
         self._last = (n, end)
-        self._keep(n, end)
-        v = end
+        nb, nw, nt, g = shape
+        v = np.ascontiguousarray(end.reshape(shape).transpose(0, 2, 1, 3)).reshape(nb * nt, nw * g)
+        self._keep(n, v)
         for k in range(n - 1, -1, -1):
             v = step(k, v)
             self._keep(k, v)
@@ -1069,7 +1097,7 @@ class _Values:
     def _keep(self, k: int, v) -> None:
         self.kept[k] = x = self._pack(v)
         self.bytes += x[1].nbytes
-        while self.bytes > VALUES_MB * 1e6:
+        while self.bytes > self.most:
             out = max((i for i in self.kept if (self.n - i) % self.L), default=None)      # never every L-th
             if out is None or out <= k + self.L:       # what a stretch between two of them needs stays
                 break
@@ -1077,17 +1105,15 @@ class _Values:
 
     def _pack(self, v):
         """(per (block, tank node) its place, the distinct ones)."""
-        nb, nw, nt, g = self.shape
-        a = v.reshape(self.shape).transpose(0, 2, 1, 3).reshape(nb * nt, nw * g)
         seen: dict = {}
-        place = np.array([seen.setdefault(x.tobytes(), len(seen)) for x in a], np.intp)
+        place = np.array([seen.setdefault(x.tobytes(), len(seen)) for x in v], np.intp)
         first = np.unique(place, return_index=True)[1]
-        return place, a[first]
+        return place, v[first]
 
-    def _unpack(self, x):
-        nb, nw, nt, g = self.shape
+    @staticmethod
+    def _unpack(x):
         place, a = x
-        return a[place].reshape(nb, nt, nw, g).transpose(0, 2, 1, 3).reshape(-1, g)
+        return a[place]
 
     def __len__(self) -> int:
         return self.n + 1
@@ -1105,7 +1131,8 @@ class _Values:
             for i in range(j - 1, k - 1, -1):
                 v = self.step(i, v)
                 self._keep(i, v)
-        self._last = (k, self._unpack(self.kept[k]))
+        nb, nw, nt, g = self.shape
+        self._last = (k, self._unpack(self.kept[k]).reshape(nb, nt, nw, g).transpose(0, 2, 1, 3).reshape(-1, g))
         return self._last[1]
 
 
@@ -1124,7 +1151,7 @@ def _backward(sp: _Space, steps: list[Step], mnom: list, options, V_end) -> _Val
     allowed only where the run cannot go on or the room is below its hard minimum."""
     p, s = sp.p, sp.s
     trans, btrans, ridx, factors = _timers(sp)
-    M, MB, ND, NW, NS, G, R, A, blev, water = sp.M, sp.MB, sp.ND, sp.NW, sp.NS, sp.G, sp.R, sp.A, sp.blev, sp.water
+    M, MB, ND, NW, G, R, A, blev, water = sp.M, sp.MB, sp.ND, sp.NW, sp.G, sp.R, sp.A, sp.blev, sp.water
     NT, TR, NB, tk = sp.NT, sp.TR, sp.NB, sp.tank
     # a point is (water node w, room i) at w · G + i; the values here have the axes (timer base, drop, tank, point)
     P = NW * G
@@ -1194,8 +1221,8 @@ def _backward(sp: _Space, steps: list[Step], mnom: list, options, V_end) -> _Val
         return W[:, j] * (1 - f) + W[:, j + 1] * f
 
     def step(k, V):
-        """The values at step k from those at step k + 1."""
-        V = V.astype(REAL, copy=False).reshape(NB, ND, NW, NT, G).transpose(0, 1, 3, 2, 4).reshape(NB, ND, NT, P)
+        """The values at step k from those at step k + 1, both laid out as (timer base · drop · tank node, point)."""
+        V = V.reshape(NB, ND, NT, P)
         with np.errstate(all="ignore"):
             pr = _StepPre(p, s, A, steps[k], mnom[k], sp.cop_memo)
             st = pr.st
@@ -1337,7 +1364,7 @@ def _backward(sp: _Space, steps: list[Step], mnom: list, options, V_end) -> _Val
             if tk is not None:
                 Vk += np.asarray(_tank_floor_pen(sp, st), REAL)[:, None]
             Vk[Vk >= BIG / 1e3] = INF
-            return Vk.reshape(NB, ND, NT, NW, G).transpose(0, 1, 3, 2, 4).reshape(NS, G)
+            return Vk.reshape(-1, P)
     return _Values(len(steps), np.asarray(V_end, REAL), step, (NB * ND, NW, NT, G))
 
 
@@ -1493,13 +1520,13 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
     ref_end = steps[-1].target - s.terminal_below
     room_end = [pen_lo * max(0.0, ref_end - t) for t in sp.grid]
     if tank is None:
-        V_end = np.array([room_end] * sp.NS)
+        V_end = np.tile(np.array(room_end), (sp.NS, 1))
     else:
         # the tank at the horizon end: its shortfall below the target at the cost to reheat it (else the plan would
         # leave it empty), below the floor the floor's penalty as in a step
         fl = _tank_floor_pen(sp, steps[-1])
         te = [tank.end_k * max(0.0, tank.target - y) + fl[it] for it, y in enumerate(sp.TN)]
-        V_end = np.array([[v + te[n % sp.NT] for v in room_end] for n in range(sp.NS)])
+        V_end = np.tile(np.array(room_end) + np.array(te)[:, None], (sp.NS // sp.NT, 1))
     Vs = _backward(sp, steps, mass_nominal(steps, m0), options, V_end)
     rows_out = _forward(sp, steps, Vs, options, t0, on0, m0, b_on0, d0, x0, hold_first, run0)
     if isinstance(rows_out, str):

@@ -17,6 +17,7 @@ import subprocess
 import sys
 
 from ..models import physics
+from . import optimizer
 from .optimizer import Plan, optimise
 
 _LOGGER = logging.getLogger(__name__.rsplit(".", 2)[0] + ".coordinator")
@@ -60,6 +61,7 @@ class PlanProcess:
         self.off: str | None = "switched off" if os.environ.get(THREAD_ENV) else None   # why no child is started
         self._proc: subprocess.Popen | None = None
         self._stopped = False
+        self._roomy = True                             # a plan may use more memory when much is free (optimizer.keep_mb)
 
     def stop(self) -> None:
         """HeishaOpt unloads: the running child is stopped."""
@@ -79,6 +81,7 @@ class PlanProcess:
                 if self._stopped:
                     return Plan(message="HeishaOpt is stopping")
                 if isinstance(err, (Killed, MemoryError)):       # never in the thread (#141)
+                    self._roomy = False                # the next ones with the least memory, until a restart
                     _LOGGER.warning("No new plan: the system stopped its calculation (%s), probably because Home Assistant "
                                     "has too little free memory. The next plan tries again", err)
                     raise RuntimeError("too little free memory for a plan") from None
@@ -91,7 +94,7 @@ class PlanProcess:
         root = __name__.rsplit(".", 2)[0]
         boot = {"path": [x for x in sys.path if x], "root": root,
                 "dir": os.path.dirname(os.path.dirname(os.path.abspath(__file__)))}
-        data = pickle.dumps({"liquid": physics.liquid_k(), "args": (_portable(p, s), s, *args)}, pickle.HIGHEST_PROTOCOL)
+        data = pickle.dumps({"liquid": physics.liquid_k(), "roomy": self._roomy, "args": (_portable(p, s), s, *args)}, pickle.HIGHEST_PROTOCOL)
         env = {k: v for k, v in os.environ.items() if not k.upper().endswith(_SECRETS)}
         env["OPENBLAS_NUM_THREADS"] = "1"
         self._proc = proc = subprocess.Popen([sys.executable, "-c", _BOOT, json.dumps(boot)], stdin=subprocess.PIPE,
@@ -140,5 +143,6 @@ def main() -> None:
         pass
     d = pickle.load(sys.stdin.buffer)
     physics.set_liquid(d["liquid"])
+    optimizer.roomy = d["roomy"]
     out.write(pickle.dumps(optimise(*d["args"]), pickle.HIGHEST_PROTOCOL))
     out.close()
