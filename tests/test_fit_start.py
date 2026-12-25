@@ -129,6 +129,15 @@ async def main():
     assert math.isnan(lf.fit.house_r2) and lf.fit.house_rmse_24h == 0.2 and lf.build_ramp(5) == ramp
     assert abs(lf.fit_at.timestamp() - stored["fit_at"]) < 1e-3 and lf._fit_tried == stored["fit_at"]
 
+    # ---- a fit with a large 24 h error is applied too (no limit); one that learned no house, or not asked, is not
+    c.settings["fit_auto_apply"] = True
+    for ok, apply, used in ((True, None, True), (False, None, False), (True, False, False)):
+        c.settings["p_heat_loss"] = 0.15
+        rough = F.FitResult(ok=ok, message="rough", params={"heat_loss": 0.2} if ok else {}, house_rmse_24h=1.5, hours_house=100)
+        plans.clear()
+        await lf._fit_finish(rough, apply)
+        assert (c.settings["p_heat_loss"] == 0.2) is used and bool(plans) is used, (ok, apply, c.settings["p_heat_loss"], plans)
+
     # ---- else a new fit: too old, other settings, sources, Model or version, not reusable, no building mass, a broken store
     async def refits(why, **over):
         fresh(); c._fit_store.data.update(over)

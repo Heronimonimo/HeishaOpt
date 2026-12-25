@@ -88,7 +88,7 @@ fit:
   house_error_k: 0.25            # K: ... each this uncertain, against the normal house's spreads
   house_large_error_k: 0.4       # K: a larger error counts in proportion instead of squared (a window open)
   validate_reset_h: 24           # h: the free-running validation simulation is reset to the measurement this often
-                                 # (the fit error "24 h simulation", fit_max_rmse)
+                                 # (the fit error "24 h simulation", only shown)
   # the air at the outdoor unit (model.local_air): the heat pump's own outdoor reading − the station, regressed on
   # [1, sun/100, (wind − ref)/10] over the hours of the fit window with the alternative sensor off (reading clearly low:
   # on, left out; its reading is the settings' offset + slope); hours with a jump inside them (switched, defrost) are left out.
@@ -855,7 +855,6 @@ internal_settings:              # former settings, fixed since step 7 (no entity
   bias_gain: 0.05               # Bias correction gain (0 = off)
   bias_max: 1.0                 # Bias correction limit [kW]
   bias_window_min: 120          # Bias correction window [min]
-  fit_max_rmse: 0.4             # Max fit error (24 h simulation) [K]
   step_min: 15                  # plan step [min]
   lowload: true                 # low-load mode: the minimum load at the minimum frequency
 

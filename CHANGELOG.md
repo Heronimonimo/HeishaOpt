@@ -8,6 +8,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Changed
 
+- **Learned values are used sooner:** HeishaOpt no longer waits until the *Model error* is 0.4 °C or less. Every nightly fit that could learn your house is now used, also a rough one: on the shared data, that predicted the room better than the default house every time. Rather decide yourself? Turn off *Apply a fit automatically* (Settings → Advanced).
 - **A stove with a temperature sensor** (#118): choose a temperature sensor on the stove as *On when*, and the stove's heat follows how warm it is. HeishaOpt then also sees the heat that still comes out after the fire is out, and the plan lets it fade as fast as your stove really cools. It uses the sensor's older history too. Already chosen such a sensor? Then this works by itself after the next fit is applied.
 
 ### Fixed

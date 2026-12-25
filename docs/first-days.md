@@ -25,12 +25,10 @@ and how to go back (or remove it) without leaving the heat pump in a state you d
 
 - **The daily fit** runs **every night at 03:35**, so the first one comes the first night. When Home Assistant was off
   then, it runs at the next start, or once the last fit is 36 hours old.
-- **It is applied** when *Apply a fit automatically* is on (the default; Settings → Advanced → Fitting) and its 24-hour
-  room error (a 24-hour simulation) is at most 0.4 K. Then the plan uses it at once, and in mode `on` (with *Set the heating
-  curve* on) the heat pump's own heating curve is set from it.
+- **It is applied** when *Apply a fit automatically* is on (the default; Settings → Advanced → Fitting) and
+  the fit could learn your house. Then the plan uses it at once, and in mode `on` (with *Set the heating curve* on) the heat pump's own heating curve is set from it.
 - **Learn now** (Settings → Learned values) runs the same fit at once and applies it under the same rule. **Use the
-  learned values** applies the last successful fit regardless of that error limit: use it when you have checked the
-  fit yourself.
+  learned values** applies the last successful fit by hand, for example after a restart.
 - With little history (a new sensor, a few days of statistics) the fits may fail or be rough; they get better every
   day. The 5-minute statistics for the water loop are kept only `purge_keep_days` (default 10 days).
 - The *Learning your house* notice goes away after the first applied fit and 3 days (or with *Hide*, in that browser).
