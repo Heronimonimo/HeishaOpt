@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2026.12.0b52] - 2026-12-25
+
+A small beta with a safety improvement: every heat pump that HeishaOpt can steer can now have the fallback on HeishaMon, also the 5 kW K. If you steer a heat pump and don't have HeishaOpt's rules on HeishaMon yet, please install them: Settings → Advanced → HeishaMon in the panel. The plans don't change.
+
 ### Changed
 
 - **Fallback rules for every heat pump** (#126): HeishaOpt's rules on HeishaMon now hold only the fallback, which takes over with your heating curve when Home Assistant is gone for 3 hours. The defrost guard is added only when you want to use the alternative outdoor sensor boost. Until now a heat pump without known defrost values, such as the 5 kW K, got no rules at all, and so no fallback. If you already have the rules installed, they stay good and you don't need to do anything.
