@@ -73,6 +73,33 @@ assert pr.run(p, s, *args, tank).steps == here.steps and pr.off, pr.off
 sys.executable = exe
 print("a child that fails or cannot start: calculated here ok")
 
+# a child the system killed, or out of memory (#141): no plan inside Home Assistant, and the next plan tries a child again
+class Gone:
+    def __init__(self, code, err):
+        self.returncode, self.err = code, err
+
+    def communicate(self, data=None, timeout=None):
+        return b"", self.err
+
+    def kill(self):
+        pass
+
+
+popen, opt = PP.subprocess.Popen, PP.optimise
+for code, text in ((-9, b""), (1, b"Traceback ...\nMemoryError: Unable to allocate 9 MiB")):
+    PP.subprocess.Popen = lambda *a, code=code, text=text, **k: Gone(code, text)
+    PP.optimise = lambda *a: (_ for _ in ()).throw(AssertionError("planned inside Home Assistant"))
+    pr = child()
+    try:
+        pr.run(p, s, *args, tank)
+        raise SystemExit("a killed child must give no plan")
+    except RuntimeError as err:
+        assert "too little free memory" in str(err), err
+    finally:
+        PP.subprocess.Popen, PP.optimise = popen, opt
+    assert pr.off is None and pr.run(p, s, *args, tank).steps == here.steps
+print("a child killed for lack of memory: no plan in Home Assistant, the next one tries again ok")
+
 # HeishaOpt unloads while the child runs: stopped at once, no plan
 PP._BOOT = "import time; time.sleep(60)"
 pr = child()
