@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Changed
+
+- **Heavy plans are ready sooner on a system with much free memory** (#141): a plan with long minimum times may now keep up to a quarter of the free memory (at most 1 GB) for its values, instead of always 128 MB, so it calculates less twice. In our tests the heaviest plan took 30 seconds instead of 52, with the same result. If the system ever stops a plan for its memory use, HeishaOpt goes back to 128 MB until it restarts.
+
 ## [2026.12.0b55] - 2026-12-25
 
 A small update after b54: calculating a plan with hot water is quicker again, and very long minimum times can no longer make a plan too large.
