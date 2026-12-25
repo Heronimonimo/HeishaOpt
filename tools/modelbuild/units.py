@@ -14,7 +14,8 @@ from . import core, registry
 
 LABEL_HW = {'J': 'J', 'TC': 'TC', 'L': 'L', 'L9': 'WDG09LE5', 'M': 'M', 'H': 'H', 'H5': 'H5', 'TCH': 'TCH', 'TCH16': 'TCH16',
             'TC16': 'TC16', 'HS5': 'HS5', 'HS': 'HS', 'HS9': 'HS9', 'HS12': 'HS12', 'TCHS': 'TCHS', 'TCHS16': 'TCHS16', 'JS5': 'JS5',
-            'JS': 'JS', 'K': 'K', 'K3': 'K3', 'TCK': 'TCK'}
+            'JS': 'JS', 'K': 'K', 'K3': 'K3', 'TCK': 'TCK', 'K12': 'K12', 'K16': 'K16',
+            'TCK16': 'TCK16'}
 
 UNITS = {
     'J': {
@@ -103,7 +104,7 @@ UNITS = {
 # Table-only labels (fit round TF1, 10 Dec 2026): every other Series with reference tables and no public monitored unit,
 # fitted on its Panasonic tables (service manual or catalogue) and HP KEYMARK data like the H family. The models and
 # hardware come from the Series files; the labels below are the Series themselves.
-for _sid in ('TC16', 'HS5', 'HS', 'HS9', 'HS12', 'TCHS', 'TCHS16', 'JS5', 'JS', 'K', 'K3', 'TCK'):
+for _sid in ('TC16', 'HS5', 'HS', 'HS9', 'HS12', 'TCHS', 'TCHS16', 'JS5', 'JS', 'K', 'K3', 'TCK', 'K12', 'K16', 'TCK16'):
     UNITS[_sid] = {'name': None, 'models': None, 'freq_steps': {}, 'oem': {}, 'oem_excluded': {}}
 
 

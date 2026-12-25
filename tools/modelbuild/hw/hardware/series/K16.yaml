@@ -1,0 +1,83 @@
+# A Series file (ADR-0001, ADR-0004): every value with its source; an unknown value is null with a note.
+# Contribute a missing value with the "Hardware data" issue form or a pull request (sources required).
+series: "K16"
+name: "Aquarea K generation split STD 16 kW, 3-phase (WH-UDZ16KE8 outdoor unit, refrigerant circuit split)"
+models: ["UDZ16KE8"]
+refrigerant:
+  value: "R32"
+  source: "Panasonic Aquarea range 2025/2026 catalogue (T-CAP K Series, R32)"
+compressor:
+  value: "Panasonic 9JD650XAA22, 65.0 cm3"
+  source: "Panasonic service manual PAPAMY2404043CE (WH-ADC0912K9E8 / ADC16K9E8 + WH-UDZ09/12/16KE8, 2024) p.317 (parts list, ref. 2); displacement from the Panasonic Industry model page 9JD650XAA22 (65.00 cm3, R32)"
+operating_range:
+  heating:
+    outdoor_c:
+      min: -28
+      max: 35
+      source: "Panasonic service manual PAPAMY2404043CE (WH-ADC0912K9E8 / ADC16K9E8 + WH-UDZ09/12/16KE8, 2024) p.22 (Outdoor Ambient, heating -28 / 35 °C)"
+    outlet_c:
+      min: 20
+      max:
+        - outdoor_c: -15
+          max: 55
+        - outdoor_c: -10
+          max: 60
+      source: "Panasonic service manual PAPAMY2404043CE (WH-ADC0912K9E8 / ADC16K9E8 + WH-UDZ09/12/16KE8, 2024) p.22 (Water Outlet, heating circuit 20 / 60 °C above outdoor -10 °C, 20 / 55 °C below -15 °C; between them taken linear)"
+    flow_lpm:
+      min: 7
+      max: 55
+      source: "minimum: Panasonic service manual PAPAMY2404043CE (WH-ADC0912K9E8 / ADC16K9E8 + WH-UDZ09/12/16KE8, 2024), Flow Sensor: abnormal when the flow is < 7 l/min or >= 69 l/min; maximum: the manual gives none, so the J's rule (owner): the largest Model's rated 45.9 l/min x about 1.2"
+# The circulation pump (ADR-0010) is in the indoor unit; its rated flow and internal pressure drop per Model (Model files).
+# Unit heaters (ADR-0010): no expansion vessel heater: the vessel is in the indoor unit and the manual's anti-freeze text
+# has no heater in the indoor parts list (as the L split, owner, 14 Dec 2026). The wiring diagram has a crankcase heater
+# relay (RY-HT1); its power and switching temperatures are not in the manual.
+pump:
+  motor_input_w:
+    value: 145
+    source: "Panasonic service manual PAPAMY2404043CE (WH-ADC0912K9E8 / ADC16K9E8 + WH-UDZ09/12/16KE8, 2024) p.22: pump, DC motor, input power 145 W"
+unit_heaters:
+  base_pan:             # optional kit; type set by the installer
+    power_kw:
+      value: null
+      note: "not found in the manuals or the option kit's listings (CZ-NE2P)"
+    modes:
+      A:
+        on_below_c:
+          value: 3
+          source: "Panasonic service manual PAPAMY2404043CE (WH-ADC0912K9E8 / ADC16K9E8 + WH-UDZ09/12/16KE8, 2024) p.171 (Base Pan Heater Control, optional kit CZ-NE2P): type A (default): outdoor ≤ 3 °C, on during a defrost and 10 min after"
+        off_above_c:
+          value: 6
+          source: "Panasonic service manual PAPAMY2404043CE (WH-ADC0912K9E8 / ADC16K9E8 + WH-UDZ09/12/16KE8, 2024) p.171 (Base Pan Heater Control, optional kit CZ-NE2P): type A cancelled by outdoor > 6 °C, leaving heating mode or the timer's end"
+        runs:
+          value: "defrost"
+          source: "Panasonic service manual PAPAMY2404043CE (WH-ADC0912K9E8 / ADC16K9E8 + WH-UDZ09/12/16KE8, 2024) p.171 (Base Pan Heater Control, optional kit CZ-NE2P): type A: during a defrost and 10 min after it"
+      B:
+        on_below_c:
+          value: 5
+          source: "Panasonic service manual PAPAMY2404043CE (WH-ADC0912K9E8 / ADC16K9E8 + WH-UDZ09/12/16KE8, 2024) p.171 (Base Pan Heater Control, optional kit CZ-NE2P): type B: on in heating mode at outdoor ≤ 5 °C"
+        off_above_c:
+          value: 7
+          source: "Panasonic service manual PAPAMY2404043CE (WH-ADC0912K9E8 / ADC16K9E8 + WH-UDZ09/12/16KE8, 2024) p.171 (Base Pan Heater Control, optional kit CZ-NE2P): type B: off above 7 °C"
+        runs:
+          value: "heating"
+          source: "Panasonic service manual PAPAMY2404043CE (WH-ADC0912K9E8 / ADC16K9E8 + WH-UDZ09/12/16KE8, 2024) p.171 (Base Pan Heater Control, optional kit CZ-NE2P): type B: in heating mode"
+    enabled_by:
+      value: "TOP114"
+      source: "HeishaMon MQTT-Topics.md (github.com/heishamon/HeishaMon): TOP114 main/External_Pad_Heater (SET26 SetExternalPadHeater: 0 disabled, 1 type-A, 2 type-B)"
+frequency_grid_outdoor_c: [-20, -15, -10, -7, -2, 2, 7, 12, 15, 20]
+constants:
+  compressor_displacement_m3:
+    value: 6.5e-05
+    source: "Panasonic service manual PAPAMY2404043CE (WH-ADC0912K9E8 / ADC16K9E8 + WH-UDZ09/12/16KE8, 2024) p.317 (parts list, ref. 2); displacement from the Panasonic Industry model page 9JD650XAA22 (65.00 cm3, R32)"
+  coil_airflow_520rpm_m3_per_s:
+    value: 1.3347
+    source: "Panasonic service manual PAPAMY2404043CE (WH-ADC0912K9E8 / ADC16K9E8 + WH-UDZ09/12/16KE8, 2024) p.20: 100.1 m3/min heating at 630 / 670 rpm; scaled to 520 rpm"
+  fan_power_700rpm_kw:
+    value: 0.206
+    source: "an estimate: two 60 W DC fan motors (top / bottom), each as the J monobloc fan (0.103 kW at 700 rpm), as the T-CAP J 16"
+refrigerant_charge_kg:
+  value: 1.83
+  source: "Panasonic service manual PAPAMY2404043CE (WH-ADC0912K9E8 / ADC16K9E8 + WH-UDZ09/12/16KE8, 2024) p.20: R32 precharged 1.83 kg"
+deice_rule:
+  value: null
+  note: "not known for this Series; the integration uses the J rule"

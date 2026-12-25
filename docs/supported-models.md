@@ -60,6 +60,6 @@ Each Model with a Model file links to its page: its state, frequency limits, uni
 | [UXZ12KE5](models/UXZ12KE5.md) | K (T-CAP) | 12 | split | ✅ | — | ✅ | ✅ | ✅ | — | — |
 | [UXZ12KE8](models/UXZ12KE8.md) | K (T-CAP) | 12 | split | ✅ | — | ✅ | ✅ | ✅ | — | — |
 | MXC09H3E5 | H (T-CAP) | 9 | monobloc | — | — | — | — | — | — | — |
-| UDZ09KE8 | K | 9 | split | — | — | — | — | — | — | — |
+| [UDZ09KE8](models/UDZ09KE8.md) | K | 9 | split | — | — | ✅ | ✅ | — | — | — |
 | [WXG09ME8](models/WXG09ME8.md) | M (T-CAP) | 9 | hydro split (all-in-one indoor) | — | — | ✅ | ✅ | — | — | — |
 | [WXG12ME8](models/WXG12ME8.md) | M (T-CAP) | 12 | hydro split | — | — | ✅ | ✅ | — | — | — |
