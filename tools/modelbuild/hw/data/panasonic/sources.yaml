@@ -281,6 +281,33 @@ sources:
     water_c: [35, 45, 55, 60]
     conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
     source: "Panasonic service manual PAPAMY2306062CE, PAPAMY2302047CE, section 'Heating Capacity Table' (pdftotext, tools/extract_capacity_tables.py)"
+  - model: "UDZ09KE8"
+    id: "panasonic"
+    document: "service manual"
+    reference_table: true
+    name: "WH-UDZ09KE8 (split K outdoor unit, 3-phase, 9 kW)"
+    outdoor_c: [-20, -15, -7, 2, 7, 25]
+    water_c: [35, 45, 55, 60]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic service manual PAPAMY2404043CE (WH-ADC0912K9E8 / ADC16K9E8 + WH-UDZ09/12/16KE8, 2024) p.284 §20.2 Heating Capacity Table"
+  - model: "UDZ12KE8"
+    id: "panasonic"
+    document: "service manual"
+    reference_table: true
+    name: "WH-UDZ12KE8 (split K outdoor unit, 3-phase, 12 kW)"
+    outdoor_c: [-20, -15, -7, 2, 7, 25]
+    water_c: [35, 45, 55, 60]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic service manual PAPAMY2404043CE (WH-ADC0912K9E8 / ADC16K9E8 + WH-UDZ09/12/16KE8, 2024) p.284 §20.2 Heating Capacity Table"
+  - model: "UDZ16KE8"
+    id: "panasonic"
+    document: "service manual"
+    reference_table: true
+    name: "WH-UDZ16KE8 (split K outdoor unit, 3-phase, 16 kW)"
+    outdoor_c: [-20, -15, -7, 2, 7, 25]
+    water_c: [35, 45, 55, 60]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic service manual PAPAMY2404043CE (WH-ADC0912K9E8 / ADC16K9E8 + WH-UDZ09/12/16KE8, 2024) p.284 §20.2 Heating Capacity Table"
   - model: "UQ09HE8"
     id: "panasonic"
     document: "service manual"
@@ -389,6 +416,15 @@ sources:
     water_c: [35, 45, 55, 60]
     conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
     source: "Panasonic service manual PAPAMY2310069CE (WH-ADC0912K9E8 / ADC16K9E8 + WH-UXZ09/12/16KE8, 2023) p.270 §20.2 Heating Capacity Table; the 2025/2026 catalogue p.127 prints the same values"
+  - model: "UXZ16KE8"
+    id: "panasonic"
+    document: "service manual"
+    reference_table: true
+    name: "WH-UXZ16KE8 (T-CAP split K outdoor unit, 3-phase, 16 kW)"
+    outdoor_c: [-20, -15, -7, 2, 7, 25]
+    water_c: [35, 45, 55, 60]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic service manual PAPAMY2310069CE (WH-ADC0912K9E8 / ADC16K9E8 + WH-UXZ09/12/16KE8, 2023) p.270 §20.2 Heating Capacity Table"
   - model: "WDG05LE5"
     id: "panasonic"
     document: "service manual"
@@ -461,39 +497,3 @@ sources:
     water_c: [25, 35, 45, 55, 65, 75]
     conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
     source: "Panasonic Aquarea range 2025/2026 catalogue, heating capacity tables p.122"
-  - model: "UDZ09KE8"
-    id: "panasonic"
-    document: "service manual"
-    reference_table: true
-    name: "WH-UDZ09KE8 (split K outdoor unit, 3-phase, 9 kW)"
-    outdoor_c: [-20, -15, -7, 2, 7, 25]
-    water_c: [35, 45, 55, 60]
-    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
-    source: "Panasonic service manual PAPAMY2404043CE (WH-ADC0912K9E8 / ADC16K9E8 + WH-UDZ09/12/16KE8, 2024) p.284 §20.2 Heating Capacity Table"
-  - model: "UDZ12KE8"
-    id: "panasonic"
-    document: "service manual"
-    reference_table: true
-    name: "WH-UDZ12KE8 (split K outdoor unit, 3-phase, 12 kW)"
-    outdoor_c: [-20, -15, -7, 2, 7, 25]
-    water_c: [35, 45, 55, 60]
-    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
-    source: "Panasonic service manual PAPAMY2404043CE (WH-ADC0912K9E8 / ADC16K9E8 + WH-UDZ09/12/16KE8, 2024) p.284 §20.2 Heating Capacity Table"
-  - model: "UDZ16KE8"
-    id: "panasonic"
-    document: "service manual"
-    reference_table: true
-    name: "WH-UDZ16KE8 (split K outdoor unit, 3-phase, 16 kW)"
-    outdoor_c: [-20, -15, -7, 2, 7, 25]
-    water_c: [35, 45, 55, 60]
-    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
-    source: "Panasonic service manual PAPAMY2404043CE (WH-ADC0912K9E8 / ADC16K9E8 + WH-UDZ09/12/16KE8, 2024) p.284 §20.2 Heating Capacity Table"
-  - model: "UXZ16KE8"
-    id: "panasonic"
-    document: "service manual"
-    reference_table: true
-    name: "WH-UXZ16KE8 (T-CAP split K outdoor unit, 3-phase, 16 kW)"
-    outdoor_c: [-20, -15, -7, 2, 7, 25]
-    water_c: [35, 45, 55, 60]
-    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
-    source: "Panasonic service manual PAPAMY2310069CE (WH-ADC0912K9E8 / ADC16K9E8 + WH-UXZ09/12/16KE8, 2023) p.270 §20.2 Heating Capacity Table"
