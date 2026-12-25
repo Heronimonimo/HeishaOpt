@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Changed
+
+- **A stove counts as on sooner:** a temperature sensor on a stove now counts as on above 30 °C instead of 40 °C, because a heavy stove's outside may never get warmer than about 40 °C (reported by Kempenaer on Tweakers). Did you fill in your own threshold? Then that one stays.
+
 ## [2026.12.0b53] - 2026-12-25
 
 A beta mostly for houses with a stove or an alternative outdoor sensor. HeishaOpt also uses what it learned about your house sooner. The changes for stoves and outdoor sensors haven't been tried on a real heat pump yet, so keep an eye on them for the first few days. Do you have an alternative outdoor sensor and HeishaOpt's rules on HeishaMon? Then install the rules again after updating: Settings → Advanced → HeishaMon in the panel.

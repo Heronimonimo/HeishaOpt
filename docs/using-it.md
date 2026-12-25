@@ -290,7 +290,7 @@ heater, the wind, the clouds, rain and snow. It starts from your system's animat
 Heat in the house that is not on the heat pump's water loop and that HeishaOpt only observes: a wood stove, a
 fireplace, an airco, an electric heater (setup or Reconfigure → *More settings* → *Other heat sources*). Per source: a
 name, the entity that says when it is on (a switch or binary sensor; a climate entity while heating; or a power sensor
-above 50 W or a temperature on a stove above 40 °C), its kind (*electric heater*: COP 1; *airco*: COP from a default
+above 50 W or a temperature on a stove above 30 °C), its kind (*electric heater*: COP 1; *airco*: COP from a default
 curve; *stove / fuel*: unknown) and optionally its electricity sensor. With an electricity sensor its heat is measured;
 without one the House model fit learns it. The plan counts the heat a source gives now and lets it fade out; it does
 not forecast what you do. `sensor.wpo_other_heat` shows each source. Different from [Hybrid](hybrid.md): that is a

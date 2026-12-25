@@ -26,7 +26,7 @@ assert OH.is_on("climate.a", "heat", {"hvac_action": "heating"}) is True
 assert OH.is_on("climate.a", "heat", {"hvac_action": "idle"}) is False and OH.is_on("climate.a", "heat", {}) is True
 assert OH.is_on("sensor.p", "120", {"unit_of_measurement": "W"}) is True and OH.is_on("sensor.p", "20", {"unit_of_measurement": "W"}) is False
 assert OH.is_on("sensor.p", "0.2", {"unit_of_measurement": "kW"}) is True
-assert OH.is_on("sensor.t", "55", {"unit_of_measurement": "°C"}) is True and OH.is_on("sensor.t", "30", {"unit_of_measurement": "°C"}) is False
+assert OH.is_on("sensor.t", "55", {"unit_of_measurement": "°C"}) is True and OH.is_on("sensor.t", "38", {"unit_of_measurement": "°C"}) is True and OH.is_on("sensor.t", "28", {"unit_of_measurement": "°C"}) is False
 assert OH.is_on("sensor.t", "55", {"unit_of_measurement": "°C"}, threshold=60) is False
 assert OH.power_kw("1500", "W") == 1.5 and OH.power_kw("2", "kW") == 2.0 and OH.power_kw("x", "W") is None
 
@@ -278,8 +278,8 @@ async def _run():
     warm = {"base_k": 0.5, "hot_k": 50.0, "tau_h": 4.0}
     keep = dict(c.other_heat.learned["stove"])
     c.other_heat.learn({"stove": {"identified": True, "kw": 3.0, "kw_sd": 0.2, "on_hours": 50, "warm": warm}})
-    c.entry.options = {**c.entry.options, "heat_sources": [{"name": "Stove", "on_entity": "sensor.stove_t", "kind": "fuel"}]}
-    hass.states.set("sensor.stove_t", 35.5, {"unit_of_measurement": "°C"})      # below the threshold of 40: "off", still 15 K warm
+    c.entry.options = {**c.entry.options, "heat_sources": [{"name": "Stove", "on_entity": "sensor.stove_t", "kind": "fuel", "threshold": 40}]}
+    hass.states.set("sensor.stove_t", 35.5, {"unit_of_measurement": "°C"})      # below its own threshold of 40: "off", still 15 K warm
     assert abs(c.other_heat.sample(_t.time(), 3.0, 20.0) - 3.0 * 15 / 50) < 1e-6
     h = c.other_heat.now["stove"]
     assert h["on"] is False and h["how"] == "temperature", h

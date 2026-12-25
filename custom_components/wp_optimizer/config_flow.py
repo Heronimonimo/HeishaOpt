@@ -159,7 +159,7 @@ def _heat_source_selector():
                 "power_entity": {"label": "Its electricity (optional; electric heater or airco: then its heat is "
                                           "measured, else learned)", "required": False,
                                  "selector": {"entity": {"domain": "sensor", "device_class": "power"}}},
-                "threshold": {"label": "Threshold for a sensor as 'on when' (W or °C; empty: 50 W / 40 °C). With a "
+                "threshold": {"label": "Threshold for a sensor as 'on when' (W or °C; empty: 50 W / 30 °C). With a "
                                        "temperature sensor its heat follows the temperature, not this threshold",
                               "required": False, "selector": {"number": {"min": -50, "max": 100000, "step": 1,
                                                                          "mode": "box"}}},
