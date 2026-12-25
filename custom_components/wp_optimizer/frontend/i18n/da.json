@@ -1101,6 +1101,7 @@
  "no plan": "ingen plan",
  "no price list found in the attributes of @1": "ingen prisliste fundet i attributterne for @1",
  "no price sensor (dynamic tariff): set one, or a fixed or two-rate tariff": "ingen prissensor (dynamisk tarif): vælg en, eller brug en fast tarif eller to-tarif",
+ "no plan: the minimum times are too long together, choose shorter ones (heat pump, hot water or second heat source)": "ingen plan: minimumstiderne er tilsammen for lange, vælg kortere (varmepumpe, varmt vand eller anden varmekilde)",
  "no steps (prices or weather missing)": "ingen trin (priser eller vejr mangler)",
  "no unit map": "intet enhedskort",
  "no unit map for @1": "intet enhedskort for @1",

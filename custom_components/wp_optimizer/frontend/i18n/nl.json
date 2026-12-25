@@ -1038,6 +1038,7 @@
  "no plan": "geen plan",
  "no price list found in the attributes of @1": "geen prijslijst gevonden in de attributen van @1",
  "no price sensor (dynamic tariff): set one, or a fixed or two-rate tariff": "geen prijssensor (dynamisch tarief): stel er een in, of kies een vast of dubbel tarief",
+ "no plan: the minimum times are too long together, choose shorter ones (heat pump, hot water or second heat source)": "geen plan: de minimale tijden zijn samen te lang, kies kortere (warmtepomp, warm water of tweede warmtebron)",
  "no steps (prices or weather missing)": "geen stappen (prijzen of weer ontbreken)",
  "no unit map for @1": "geen unitkaart voor @1",
  "no unit map loaded": "geen unitkaart geladen",

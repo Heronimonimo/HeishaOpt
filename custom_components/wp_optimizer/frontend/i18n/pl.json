@@ -1097,6 +1097,7 @@
  "no plan": "brak planu",
  "no price list found in the attributes of @1": "nie znaleziono listy cen w atrybutach @1",
  "no price sensor (dynamic tariff): set one, or a fixed or two-rate tariff": "brak czujnika ceny (taryfa dynamiczna): ustaw go albo wybierz taryfę stałą lub dwustrefową",
+ "no plan: the minimum times are too long together, choose shorter ones (heat pump, hot water or second heat source)": "brak planu: minimalne czasy są razem zbyt długie, wybierz krótsze (pompa ciepła, ciepła woda lub drugie źródło ciepła)",
  "no steps (prices or weather missing)": "brak kroków (brakuje cen lub pogody)",
  "no unit map": "brak mapy jednostki",
  "no unit map for @1": "brak mapy jednostki dla @1",

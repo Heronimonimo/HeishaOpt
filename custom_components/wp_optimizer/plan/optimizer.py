@@ -33,6 +33,7 @@ def _round1(x: float | None) -> float | None:
 
 GRID_STEP = _P["grid_step"]          # K
 VALUES_MB = _P["values_mb"]          # MB: the values a plan keeps (_Values)
+STEP_MB = _P["step_mb"]              # MB: the most the values of one step may take (_optimise)
 TIE_BREAK = _P["tie_break"]          # €/kWh heat, makes equal-cost plans unique (prefers less heat)
 START_TIE_KWH = _P["start_tie_kwh"]  # kWh of electricity (at the step's price) per compressor start: prefers fewer starts
 TERMINAL_HOURS = _P["terminal_hours"]  # end-of-horizon shortfall is weighted as this many hours
@@ -385,6 +386,7 @@ def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m0
 
 
 INF = float("inf")
+TOO_MANY = "no plan: the minimum times are too long together, choose shorter ones (heat pump, hot water or second heat source)"
 BIG = 1e9                             # an impossible state's value in the arithmetic (INF · 0 would be no number)
 
 
@@ -444,6 +446,10 @@ class _Space:
         self.NB = self.M * self.MB * self.TR             # timer bases
         self.NC = self.ND * self.NW * self.NT            # continuous nodes per timer base
         self.NS = self.NB * self.NC
+
+    def step_mb(self) -> float:
+        """MB of one step's values (a number of 8 bytes per state and room temperature)."""
+        return self.NB * self.ND * self.NW * self.NT * self.G * 8 / 1e6
 
 
 def _timers(sp: _Space):
@@ -1446,6 +1452,10 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
     if not steps:
         return Plan(message="no steps (prices or weather missing)")
     sp = _Space(p, s, steps, t0, tank)
+    # the timers' states multiply (heat pump × second heat source × Tank run): long minimum times together make a plan that
+    # takes too much memory and time (#141). No plan then, rather than a coarser one (owner, 25 Dec 2026)
+    if sp.step_mb() > STEP_MB:
+        return Plan(message=TOO_MANY)
     sp.p, sp.s, sp.wt_dt = p, s, steps[0].dt_h
     sp.cop_memo = {} if cop_memo is None else cop_memo
     sp.pen_lo = pen_lo = s.below_min_penalty * TERMINAL_HOURS

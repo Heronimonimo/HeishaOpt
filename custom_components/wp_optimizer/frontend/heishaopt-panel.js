@@ -46,6 +46,7 @@
     'compressor running judged from heat output', 'house heat power unavailable: HeishaMon heat sensor used',
     'heat output unavailable: bias correction pauses', 'power consumption unavailable: measured COP pauses',
     'no weather forecast and no outdoor reading', 'no price sensor (dynamic tariff): set one, or a fixed or two-rate tariff',
+    'no plan: the minimum times are too long together, choose shorter ones (heat pump, hot water or second heat source)',
     'no steps (prices or weather missing)', 'start-up: fitting the models (1-3 min), then the first plan',
     'start-up: fitting the models (1-3 min), then the first new plan', 'start-up: computing the first plan (2-5 min)',
     'no outdoor temperature: Open-Meteo unreachable and the heat pump\'s outdoor sensor unavailable',

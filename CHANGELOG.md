@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Changed
+
+- **A limit on how large a plan can get** (#141): long minimum times for the heat pump, hot water and a second heat source multiply each other. If a plan gets too large for that reason, HeishaOpt makes no plan and asks you to choose shorter minimum times. A new test runs through the most extreme settings with every change.
+
 ## [2026.12.0b54] - 2026-12-25
 
 Please update if you run b51, b52 or b53: on a system with little free memory, those versions could make Home Assistant restart over and over. They are no longer available. Does Home Assistant keep restarting, so you can't update? Run `ha core restart --safe-mode` in the console: Home Assistant then starts without HeishaOpt, and you can install this version. With a hot-water tank, calculating a plan can take up to twice as long as in b53.
