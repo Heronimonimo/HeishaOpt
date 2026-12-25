@@ -16,7 +16,8 @@ assert gate("WDG09LE5") == FR.STEERABLE                       # the L: verified 
 _sup = dict(MF.entry_for("WDG09LE5"), state="supported")      # a Supported entry (limits not verified): shadow
 assert FR.steering_support("WDG09LE5", _sup)["state"] == FR.SUPPORTED
 assert "not verified" in FR.steering_support("WDG09LE5", _sup)["reason"]
-assert gate("UD09HE8") == FR.UNSUPPORTED                    # no unit map (yet)
+assert gate("UD09HE8") == FR.SUPPORTED                      # shadow since map 2026.12.25-1
+assert gate("WXG12ME8") == FR.UNSUPPORTED                   # no unit map (yet)
 assert FR.steering_support(None, None)["state"] == FR.UNSUPPORTED
 _old = {k: v for k, v in MF.entry_for("MDC05J3E5").items() if k != "state"}   # a manifest before ADR-0011: no state
 assert FR.steering_support("MDC05J3E5", _old)["state"] == FR.SUPPORTED          # the safe side: shadow, no crash
