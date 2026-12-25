@@ -2238,12 +2238,12 @@ function freqStatus(s) {
       const f = x.last_fit || {};
       let how;
       if (x.mode === 'measured') how = T('measured: its electricity × ') + (x.kind === 'electric' ? T('COP 1') : T('the airco COP curve') + (x.cop_scale != null ? ' × ' + fx(x.cop_scale, 2) + ' (learned)' : ''));
-      else if (x.learned_kw != null) how = T('learned **') + fx(x.learned_kw, 2) + (x.learned_kw_sd != null ? ' ± ' + fx(x.learned_kw_sd, 2) : '') + T(' kW** while on');
+      else if (x.learned_kw != null) how = T('learned **') + fx(x.learned_kw, 2) + (x.learned_kw_sd != null ? ' ± ' + fx(x.learned_kw_sd, 2) : '') + (x.by_temperature ? T(' kW** when hot, by its temperature') : T(' kW** while on'));
       else how = 'output not learned yet';
       s += '\n- **' + x.name + '** (' + (kinds[x.kind] || x.kind) + '): ' + how + (f.on_hours != null ? T(' · last fit: ') + f.on_hours + ' on-hours' + (f.identified === false ? T(', too few (those hours left out)') : '') : '') +
         T(' · now ') + (x.on ? 'on' : x.on === false ? 'off' : 'unknown') + (x.heat_kw != null && x.heat_kw > 0 ? ', ' + fx(x.heat_kw, 2) + ' kW (' + x.how + ')' : '') + (x.note ? ' · *' + x.note + '*' : '');
     }
-    return md(s + T('\nThe plan counts the heat they give now and lets it fade out (a stove over about 1.5 h); it does not guess when you will light it.'));
+    return md(s + T('\nThe plan counts the heat they give now and lets it fade out: as fast as the temperature sensor on it showed, or over about 1.5 h for a stove without one. It does not guess when you will light it.'));
   }
   function limitsText(p) {
     const ga = isoS(p.attr('plan_heat').generated_at);
@@ -3199,7 +3199,7 @@ function freqStatus(s) {
         const [sx, sy] = roomSlot(i + (roomSrc && hyb ? 1 : 0)), col = PAL.other[i % PAL.other.length], gl = glyph(OK[o.kind] || 'electric', sx, sy);
         const cur = (f) => (f.others || []).find((x) => x.id === o.id) || {};
         const own = sv('rect', { x: sx - 15, y: sy - 16, width: 30, height: 32, rx: 3, class: 'ef-own' }); gl.g.append(own);
-        lay.labels.append(tipOn(gl.g, 'osrc', (f) => { const c = cur(f); return { v: o.name + ': ' + (c.own_room_now ? T('on, heats only its own room') : c.on ? (c.heat_kw != null ? EF_KW(c.heat_kw) : L('on')) : c.how === 'fading' ? T('off, still giving ') + EF_KW(c.heat_kw) : L('off')),
+        lay.labels.append(tipOn(gl.g, 'osrc', (f) => { const c = cur(f); return { v: o.name + ': ' + (c.own_room_now ? T('on, heats only its own room') : c.on ? (c.heat_kw != null ? EF_KW(c.heat_kw) : L('on')) : c.how === 'fading' || (c.how === 'temperature' && c.heat_kw > 0.05) ? T('off, still giving ') + EF_KW(c.heat_kw) : L('off')),
           src: c.own_room_now ? T('Set to heat only its own room: the plan leaves its heat out and heats the rest of the house.') : T('Observed (sensor.wpo_other_heat).') }; }));
         arrow([[sx, sy + 14], [sx, R0y]], 'osrc', col, (f) => { const c = cur(f); return f.kind === 'now' && c.on && !c.own_room_now ? c.heat_kw : null; }, { layer: lay.bands, src: () => T('Observed (sensor.wpo_other_heat).') });
         ups.push((f) => { const c = cur(f); gl.g.style.display = f.kind === 'now' ? '' : 'none'; gl.set(!!c.on, col); own.style.display = c.own_room_now ? '' : 'none'; });

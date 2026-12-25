@@ -117,6 +117,8 @@ async def _hourly(hass, coord) -> dict | None:
     rows, _ = await fetch_rows(hass, src, HOURLY_DAYS)
     house, _ = await fetch_rows(hass, {SRC_HEAT: HOUSE_HEAT_POWER_ENTITY}, HOURLY_DAYS)
     wx = getattr(coord, "wx_hist", None)
+    oh = getattr(coord, "other_heat", None)
+    extra = await oh.history_columns(rows) if oh is not None and rows and oh.sources() else {}   # the Other heat sources' hours
 
     def work():
         if wx is not None:
@@ -124,7 +126,8 @@ async def _hourly(hass, coord) -> dict | None:
         for r in rows:
             if "out_sensor" in r:                # the weather history covers this hour (else out is the heat pump's reading)
                 r["out_weather"] = r["out"]
-        return hourly_columns(rows, {r["ts"]: r["q"] for r in house if r.get("q") is not None})
+        cols = hourly_columns(rows, {r["ts"]: r["q"] for r in house if r.get("q") is not None})
+        return cols if cols is None else {**cols, **extra}
     return await hass.async_add_executor_job(work)
 
 

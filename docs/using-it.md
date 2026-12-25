@@ -290,11 +290,21 @@ heater, the wind, the clouds, rain and snow. It starts from your system's animat
 Heat in the house that is not on the heat pump's water loop and that HeishaOpt only observes: a wood stove, a
 fireplace, an airco, an electric heater (setup or Reconfigure → *More settings* → *Other heat sources*). Per source: a
 name, the entity that says when it is on (a switch or binary sensor; a climate entity while heating; or a power sensor
-above 50 W or a temperature near a stove above 40 °C), its kind (*electric heater*: COP 1; *airco*: COP from a default
+above 50 W or a temperature on a stove above 40 °C), its kind (*electric heater*: COP 1; *airco*: COP from a default
 curve; *stove / fuel*: unknown) and optionally its electricity sensor. With an electricity sensor its heat is measured;
 without one the House model fit learns it. The plan counts the heat a source gives now and lets it fade out; it does
 not forecast what you do. `sensor.wpo_other_heat` shows each source. Different from [Hybrid](hybrid.md): that is a
 source the plan steers.
+
+**For a stove, use a temperature sensor.** Choose it as the entity that says when the stove is on. HeishaOpt then sees
+more than on or off: the heat follows how much warmer the stove is than the room, so the heat that still comes out
+after the fire is out counts too, and the plan lets it fade as fast as your stove really cools. The past weeks also
+count, from the sensor's long-term statistics. Put the sensor on or right next to the stove itself, where it stays
+within the range it can take; a flue pipe cools much faster than the stove. HeishaOpt learns what is cold and what is
+hot by itself (after 72 hours of history); the threshold then only says when the stove shows as on.
+
+Without a temperature sensor a stove counts as fully on or off, with a fixed fade-out of about 1.5 hours. HeishaOpt
+leaves hours in which it doesn't know whether a source was on out of the house model, once it knows a week of it.
 
 **A stove that heats only its own room.** By default a burning stove's heat counts for the whole house: the living
 room gets warm, the plan sees free heat and the heat pump backs off or stops, and with the doors shut the rest of the

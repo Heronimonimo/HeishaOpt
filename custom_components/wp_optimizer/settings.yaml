@@ -797,6 +797,15 @@ other_heat:
   scale_normal: [1.0, 0.3]       # ... and of an airco's scale
   decay_h_fuel: 1.5              # h: the plan lets a stove's heat fade with this time constant (its mass keeps giving
                                  # heat) from now while it is on, from when it went off after
+  warm_dead_k: 1.0               # K: a temperature sensor on a source less than this above its usual level counts as cold
+  warm_base_pct: 25              # its usual level over the room: this percentile of the hours (the source cold)
+  warm_hot_pct: 90               # "hot": this percentile of the hours it is warm; the fit learns its heat (kW) when hot
+  warm_hot_min_k: 3.0            # K: never hot at less than this over its usual level
+  warm_min_hours: 72             # hours of the sensor's and the room's history needed (fewer: on / off by the threshold)
+  warm_tau_h: [0.25, 24.0]       # h: the cooling time constant learned from the sensor, bounded (a heavy tile stove ~20 h)
+  warm_tau_pairs: 6              # cooling hours needed to learn it (fewer: decay_h_fuel)
+  tail_min: 0.05                 # a cooling source below this share of its heat counts as cold
+  unknown_min_known_h: 168       # known hours needed before the hours without a known on / off are left out of the fit
   own_room_fade: 2.0             # × decay_h: after a source that heats only its own room (own_room) the House model fit
                                  # leaves out this many fade time constants more (the warm room cooling back)
   decay_h_electric: 0.25         # h: the same for an electric heater or an airco (stops at once; within one step)

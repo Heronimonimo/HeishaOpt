@@ -6,6 +6,15 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Changed
+
+- **A stove with a temperature sensor** (#118): choose a temperature sensor on the stove as *On when*, and the stove's heat follows how warm it is. HeishaOpt then also sees the heat that still comes out after the fire is out, and the plan lets it fade as fast as your stove really cools. It uses the sensor's older history too. Already chosen such a sensor? Then this works by itself after the next fit is applied.
+
+### Fixed
+
+- **Stoves in the house model** (#118): hours in which HeishaOpt didn't know whether a stove was on counted as off, and a stove that had just gone out counted as cold. The house model then got the stove's heat wrong, sometimes so much that the fit was never applied. Those hours are now left out, and the heat after the fire is out counts.
+- **Diagnostics file:** it now holds the hours that your other heat sources were on.
+
 ## [2026.12.0b52] - 2026-12-25
 
 A small beta with a safety improvement: every heat pump that HeishaOpt can steer can now have the fallback on HeishaMon, also the 5 kW K. If you steer a heat pump and don't have HeishaOpt's rules on HeishaMon yet, please install them: Settings → Advanced → HeishaMon in the panel. The plans don't change.

@@ -174,7 +174,7 @@ class LiveControl(Part):
         self._track_water(now, water_heat, pump, wc["flow"], wc["inlet"], dfr or unsafe, _float(hass, src.get(SRC_ROOM)))
         # the Other heat sources' heat into the room (history/other_heat_live.py): with the heat pump's into the bias observer and
         # the room filter, so the bias does not learn it (the plan has it in its steps); unknown while on: a gap
-        oh = self.coord.other_heat.sample(now, real)        # outdoor: Open-Meteo now (air_base)
+        oh = self.coord.other_heat.sample(now, real, _float(self.hass, src.get(SRC_ROOM)))        # outdoor: Open-Meteo now (air_base)
         p = self.coord.local_fit.params()
         if all_heat is not None and self.water_x is not None:   # into the room: what the water and the floor give off, as in the
             all_heat += emit(p, self.water_x) - water_heat      # fit and the plan (radiators within the hour, a heavy floor hours later)
