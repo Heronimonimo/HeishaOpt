@@ -180,6 +180,7 @@ print(f"unit-map run at 0 °C: {um.pel0[0]:.3f} kW at the target, {um.pel1[0]:.4
 
 # ---------------------------------------------------------------- 5. numpy = the pure-Python reference on the tank path
 NPB = O._backward
+REAL, O.REAL = O.REAL, O.np.float64      # the reference's own precision (float32: test_plan_memory.py)
 
 
 def same_as_reference(name, p_, s_, st_, tk_, t0=21.0, on0=False, **kw):

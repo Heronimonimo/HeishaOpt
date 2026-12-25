@@ -19,6 +19,7 @@ M = importlib.import_module("wpo.models.house_model")
 
 VAL_TOL = 1e-9
 NP_BACKWARD = O._backward
+O.REAL = O.np.float64                  # against the pure-Python reference in its own precision; float32: test_plan_memory.py
 
 
 def params(**kw):
