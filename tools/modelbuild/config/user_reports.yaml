@@ -101,3 +101,15 @@ reports:
     electricity_bias_pct: 13.59
     heat_mae_pct: 51.68
     heat_bias_pct: 51.68
+  - model: "WDG09LE5"
+    issue: 139
+    source: "GitHub issue #139"
+    date: "2026-12-25"
+    accepted: false
+    heishaopt_version: "2026.12.0b51"
+    map_version: "2026.12.16-1"
+    connection: "HeishaMon"
+    electricity_mae_pct: 32.18
+    electricity_bias_pct: 31.81
+    heat_mae_pct: 19.13
+    heat_bias_pct: 19.13

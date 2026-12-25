@@ -14,6 +14,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 - **Stoves in the house model** (#118): hours in which HeishaOpt didn't know whether a stove was on counted as off, and a stove that had just gone out counted as cold. The house model then got the stove's heat wrong, sometimes so much that the fit was never applied. Those hours are now left out, and the heat after the fire is out counts.
 - **Diagnostics file:** it now holds the hours that your other heat sources were on.
+- **Frequency data:** a third report of a K 7 kW split (#137) is in the frequency log.
 
 ## [2026.12.0b52] - 2026-12-25
 
