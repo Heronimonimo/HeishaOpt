@@ -149,6 +149,95 @@ assert res_m.other_heat["heater"]["identified"] and res_m.other_heat["heater"]["
 print("other heat fit ok")
 
 
+# ---------------------------------------------------------------- a temperature sensor on the stove (owner, 25 Dec 2026)
+import types
+OL = importlib.import_module("wpo.history.other_heat_live")
+assert OH.temp_c("68", "°F") == 20.0 and OH.temp_c("40", "°C") == 40.0 and OH.temp_c("5", "W") is None and OH.temp_c("x", "°C") is None
+x = OH.tail([0, 1, 0, 0, 0, None, 1.0, 0.5], 1.5)               # after it went off it still gives heat, less and less
+assert x[0] == 0 and x[1] == 1 and 0.7 < x[2] < 0.8 and x[2] > x[3] > x[4] > 0 and x[5] is None and 0.5 < x[7] < 1, x
+assert OH.tail([0.5, 1, 1], 1.5) == [0.5, 1.0, 1.0]            # lit half-way the hour: no fade-out before it
+assert OH.tail([0, 0], 1.5) == [0, 0]
+
+
+def stove_house(seed, cap, sensor=1.0, nd=40):
+    """A house with a stove: the fire heats its body (cap kWh/K), the body the room. sensor: the share of the body's
+    temperature above the room that the sensor sees."""
+    true = M.Params(heat_loss=0.15, thermal_mass=9.0, mass_coupling=0.0, internal_heat_gain=0.4, sun_heat_gain=0.0,
+                    sun_heat_gain_slow=0.0, heat_loss_wind=0.0)
+    g = random.Random(seed)
+    fires = {d: (g.uniform(17, 19), g.uniform(2.5, 5), g.uniform(4, 8)) for d in range(nd) if g.random() < 0.5}
+    out_rows, T_, body, ts = [], 21.0, 21.0, 1_790_000_000 // 86400 * 86400
+    for h in range(nd * 24):
+        d, hod = divmod(h, 24)
+        o = 5 + 3 * math.sin(h / 24 * 2 * math.pi) + 4 * math.sin(h / 90 * 2 * math.pi)
+        q = max(0.0, min(6.0, 2.2 + 3 * (21 - T_) + g.gauss(0, 0.5)))
+        on = heat = temp = 0.0
+        for s in range(60):
+            t = hod + s / 60
+            f = fires[d][2] if d in fires and fires[d][0] <= t < fires[d][0] + fires[d][1] else 0.0
+            e = 0.014 * max(0.0, body - T_) ** 1.25
+            body += (f - e) / cap / 60
+            on, heat, temp = on + (f > 0) / 60, heat + e / 60, temp + (T_ + sensor * (body - T_)) / 60
+        out_rows.append({"ts": ts, "room": T_ + g.gauss(0, 0.05), "out": o, "wind": 0.0, "irr": 0.0, "q": q, "flow": None,
+                         "_on": on, "_t": temp + g.gauss(0, 0.2), "_heat": heat})
+        T_ = M.room_step(true, T_, q + heat, o, 0, 0, 1.0)
+        ts += 3600
+    return out_rows
+
+
+def stove_rows(rr, temp, known_h, **src):
+    st = types.SimpleNamespace(state="25", attributes={"unit_of_measurement": "°C"} if temp else {})
+    hass = types.SimpleNamespace(states=types.SimpleNamespace(get=lambda e: st))
+    oh = OL.OtherHeat(hass, types.SimpleNamespace(options={"heat_sources": [
+        {"name": "Stove", "on_entity": "sensor.t" if temp else "switch.s", "kind": "fuel", **src}]}))
+    new = [dict(r) for r in rr]
+    for r in new[len(new) - known_h:]:
+        oh.log.hours.setdefault("stove", {})[int(r["ts"])] = [r["_on"] * 3600, 3600.0, None]
+    note = oh._rows_filled(new, oh.sources(), {}, {"stove": {int(r["ts"]): r["_t"] for r in new}} if temp else {})
+    return oh, new, note
+
+
+def fitted(rr, others):
+    res_, p_ = F.FitResult(), M.Params(emitter_u=0.0)
+    F._fit_house(rr, p_, res_, [], others=others)
+    return res_, p_
+
+
+for cap, sensor in ((0.05, 1.0), (0.3, 1.0), (0.05, 0.06)):         # an iron stove, a heavy one, a sensor beside it (+6 K)
+    rr = stove_house(1, cap, sensor)
+    oh, new, note = stove_rows(rr, True, 336)
+    assert "960 h known by its temperature" in note and not any(r.get("other_unknown") for r in new), note
+    res_, p_ = fitted(new, oh.fit_sources())
+    w = res_.other_heat["stove"]["warm"]
+    print(f"stove body {cap} kWh/K, sensor {sensor}: loss {p_.heat_loss:.3f} (true 0.15), C {p_.thermal_mass:.1f} (9), "
+          f"cooling {w['tau_h']:.1f} h, {res_.other_heat['stove']['kw']} kW at +{w['hot_k']:.0f} K")
+    assert abs(p_.heat_loss - 0.15) < 0.02 and abs(p_.thermal_mass - 9) < 2.5 and res_.house_rmse_24h < 0.15, (p_.heat_loss, p_.thermal_mass)
+    assert (0.7 < w["tau_h"] < 3) if cap < 0.1 else (4 < w["tau_h"] < 14), w
+# on or off only, a part of the time known: the unknown hours left out, the fade-out counted
+rr = stove_house(1, 0.05)
+oh, new, note = stove_rows(rr, False, 336)
+assert "624 hours in which one was not known left out" in note and sum(bool(r.get("other_unknown")) for r in new) == 624, note
+res_, p_ = fitted(new, oh.fit_sources())
+old = [{**r, **({"other": {"stove": (r["_on"], None)}} if k >= 624 else {})} for k, r in enumerate(rr)]
+res_o, p_o = fitted(old, STOVE)
+print(f"on / off: loss {p_.heat_loss:.3f}, C {p_.thermal_mass:.1f}; before: {p_o.heat_loss:.3f}, {p_o.thermal_mass:.1f}")
+assert res_.hours_house <= 336 and abs(p_.heat_loss - 0.15) < 0.04 and abs(p_.thermal_mass - 9) < abs(p_o.thermal_mass - 9)
+# too few known hours, or never on in them: nothing left out
+assert not any(r.get("other_unknown") for r in stove_rows(rr, False, 100)[1])
+assert not any(r.get("other_unknown") for r in stove_rows([{**r, "_on": 0.0} for r in rr], False, 336)[1])
+# a stove that heats only its own room: on by its threshold as before, no share
+oh, new, note = stove_rows(rr, True, 0, own_room=True)
+assert oh.warm["stove"] is None and "heating only its own room left out" in note and not any(r.get("other_unknown") for r in new), note
+# ... and with only a part of the time known, the rest is left out too
+oh, new, note = stove_rows(rr, False, 336, own_room=True)
+assert sum(bool(r.get("other_unknown")) for r in new) == 624, note
+assert not any(r.get("other_unknown") for r in stove_rows(rr, False, 130, own_room=True)[1])    # too little would remain
+# a sensor without enough history, or one that never gets warm: no share
+assert OH.warm_learn({h * 3600: 50.0 for h in range(20)}, {h * 3600: 20.0 for h in range(20)}) is None
+assert OH.warm_learn({h * 3600: 21.0 + h % 2 for h in range(200)}, {h * 3600: 20.0 for h in range(200)}) is None
+print("stove by its temperature ok")
+
+
 # ---------------------------------------------------------------- in the coordinator: live, observer, plan
 async def _run():
     hass, c = T.setup(T.fc)
@@ -185,6 +274,27 @@ async def _run():
     qo = [r["q_other"] for r in c.planner.plan.steps]
     assert qo[0] > 1.0 and qo[0] > qo[4] > qo[12] >= 0 and qo[-1] < 0.05, qo[:16]
     assert sum(r["q_set"] for r in c.planner.plan.steps) < base, (base, sum(r["q_set"] for r in c.planner.plan.steps))
+    # a temperature sensor on it: the heat follows it, also when the fire is out, and fades as it cools
+    warm = {"base_k": 0.5, "hot_k": 50.0, "tau_h": 4.0}
+    keep = dict(c.other_heat.learned["stove"])
+    c.other_heat.learn({"stove": {"identified": True, "kw": 3.0, "kw_sd": 0.2, "on_hours": 50, "warm": warm}})
+    c.entry.options = {**c.entry.options, "heat_sources": [{"name": "Stove", "on_entity": "sensor.stove_t", "kind": "fuel"}]}
+    hass.states.set("sensor.stove_t", 35.5, {"unit_of_measurement": "°C"})      # below the threshold of 40: "off", still 15 K warm
+    assert abs(c.other_heat.sample(_t.time(), 3.0, 20.0) - 3.0 * 15 / 50) < 1e-6
+    h = c.other_heat.now["stove"]
+    assert h["on"] is False and h["how"] == "temperature", h
+    await c.planner.async_replan()
+    q4 = [r["q_other"] for r in c.planner.plan.steps]
+    assert 0.7 < q4[0] <= 0.9 and 0.3 < q4[16] / q4[0] < 0.45 and c.other_heat.info()["sources"][0]["by_temperature"], q4[:20]
+    hass.states.set("sensor.stove_t", 20.6, {"unit_of_measurement": "°C"})      # cold
+    assert c.other_heat.sample(_t.time(), 3.0, 20.0) == 0.0 and c.other_heat.now["stove"]["how"] == "off"
+    hass.states.set("sensor.stove_t", "unavailable", {"unit_of_measurement": "°C"})
+    assert c.other_heat.sample(_t.time(), 3.0, 20.0) is None
+    # a switch chosen instead of the sensor: on or off again
+    c.entry.options = {**c.entry.options, "heat_sources": [{"name": "Stove", "on_entity": "switch.stove", "kind": "fuel"}]}
+    hass.states.set("switch.stove", "on")
+    assert c.other_heat.sample(_t.time(), 3.0, 20.0) == 3.0 and c.other_heat.now["stove"]["how"] == "learned"
+    c.other_heat.learned["stove"] = keep
     # stored and restored
     d = c._stored()["other_heat"]
     assert d["learned"]["stove"]["kw"] == 2.0 and "stove" in d["log"]

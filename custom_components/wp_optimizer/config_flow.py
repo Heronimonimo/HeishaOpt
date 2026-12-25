@@ -146,8 +146,8 @@ def _heat_source_selector():
     return selector.ObjectSelector(selector.ObjectSelectorConfig(
         multiple=True, label_field="name",
         fields={"name": {"label": "Name", "required": True, "selector": {"text": {}}},
-                "on_entity": {"label": "On when (switch, binary sensor, climate heating, or a power / temperature sensor "
-                                       "above the threshold)", "required": True,
+                "on_entity": {"label": "On when (best for a stove: a temperature sensor on it; else a switch, binary "
+                                       "sensor, climate heating, or a power sensor above the threshold)", "required": True,
                               "selector": {"entity": {"domain": ["switch", "binary_sensor", "input_boolean", "climate",
                                                                  "sensor"]}}},
                 "kind": {"label": "Kind", "required": True,
@@ -159,7 +159,8 @@ def _heat_source_selector():
                 "power_entity": {"label": "Its electricity (optional; electric heater or airco: then its heat is "
                                           "measured, else learned)", "required": False,
                                  "selector": {"entity": {"domain": "sensor", "device_class": "power"}}},
-                "threshold": {"label": "Threshold for a sensor as 'on when' (W or °C; empty: 50 W / 40 °C)",
+                "threshold": {"label": "Threshold for a sensor as 'on when' (W or °C; empty: 50 W / 40 °C). With a "
+                                       "temperature sensor its heat follows the temperature, not this threshold",
                               "required": False, "selector": {"number": {"min": -50, "max": 100000, "step": 1,
                                                                          "mode": "box"}}},
                 "own_room": {"label": "Heats only its own room (a stove with the doors shut): while it is on, the heat "

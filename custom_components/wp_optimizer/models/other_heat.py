@@ -10,6 +10,10 @@ power_entity, threshold, own_room, own_room_below_c}]``:
   default ON_POWER_W) or a temperature sensor near a stove (°C; default ON_TEMP_C).
 * ``kind``: ``electric`` (an electric heater: COP 1), ``airco`` (COP from a default curve over the outdoor temperature,
   refined by the fit's scale), ``fuel`` (wood, pellets, gas: no electricity, output unknown).
+  A temperature sensor on a source whose heat is learned says more than on or off (owner, 25 Dec 2026): how warm it is
+  above the room (warm_learn, warm_share), so also how long it still gives heat after the fire is out. Its heat then
+  follows that temperature, the plan fades it with the sensor's own cooling time, and its hours come from the sensor's
+  long-term statistics. Without one the source is on or off, with a fixed fade-out after it (tail).
 * ``power_entity`` (optional, electric and airco): the electricity it uses. Then its heat is measured: power × COP.
   Otherwise the House model fit learns its heat output (kW while on) as a gain term.
 * ``own_room`` (optional): it heats only its own room (a stove in the living room, the doors shut: owner, 18 Dec 2026).
@@ -46,6 +50,14 @@ KEEP_DAYS = _C["keep_days"]            # the own hourly log kept this long
 BACKFILL_DAYS = _C["backfill_days"]    # the recorder's state history read for hours the own log does not hold
 MAX_GAP_S = _C["max_gap_s"]            # a longer gap between live samples is not counted
 ON_FRAC = CFG["other_heat"]["on_frac"]   # an hour counts as an on-hour from this share on (for MIN_ON_HOURS)
+WARM_DEAD_K = _C["warm_dead_k"]
+WARM_BASE_PCT, WARM_HOT_PCT = _C["warm_base_pct"], _C["warm_hot_pct"]
+WARM_HOT_MIN_K = _C["warm_hot_min_k"]
+WARM_MIN_HOURS = _C["warm_min_hours"]
+WARM_TAU_H = tuple(_C["warm_tau_h"])
+WARM_TAU_PAIRS = _C["warm_tau_pairs"]
+TAIL_MIN = _C["tail_min"]
+UNKNOWN_MIN_KNOWN_H = _C["unknown_min_known_h"]
 
 _POWER_UNITS = {"W": 0.001, "kW": 1.0, "MW": 1000.0}
 _TEMP_UNITS = {"°C", "°F", "K"}
@@ -146,6 +158,77 @@ def is_on(entity_id: str, state: str | None, attrs: dict | None, threshold: floa
     return v > (0.0 if threshold is None else threshold)
 
 
+def temp_c(state, unit: str | None) -> float | None:
+    """A temperature reading in °C; None: not a temperature, or no value."""
+    if unit not in _TEMP_UNITS:
+        return None
+    v = _num(state)
+    if v is None:
+        return None
+    return (v - 32.0) / 1.8 if unit == "°F" else v - 273.15 if unit == "K" else v
+
+
+def warm_learn(temps: dict[int, float], rooms: dict[int, float]) -> dict | None:
+    """What a temperature sensor on a source tells, from its and the room's hourly means: {"base_k": its usual level
+    above the room (the source cold), "hot_k": how far above that it is when hot, "tau_h": its cooling time constant or
+    None (too few cooling hours)}. None: too little history, or never warm."""
+    d = {h: temps[h] - rooms[h] for h in temps if h in rooms}
+    if len(d) < WARM_MIN_HOURS:
+        return None
+    base = _pct(list(d.values()), WARM_BASE_PCT)
+    warm = [v - base for v in d.values() if v - base > WARM_DEAD_K]
+    if not warm or max(warm) < WARM_HOT_MIN_K:
+        return None
+    out = {"base_k": base, "hot_k": max(WARM_HOT_MIN_K, _pct(warm, WARM_HOT_PCT)), "tau_h": None}
+    # cooling: hours falling for the second hour in a row, by least squares on x(next) = r · x
+    n, sxy, sxx = 0, 0.0, 0.0
+    for h in d:
+        if h - 3600 not in d or h + 3600 not in d:
+            continue
+        a, b, c = (d[k] - base for k in (h - 3600, h, h + 3600))
+        if a > b > c > WARM_DEAD_K:
+            n, sxy, sxx = n + 1, sxy + b * c, sxx + b * b
+    if n >= WARM_TAU_PAIRS:
+        out["tau_h"] = min(WARM_TAU_H[1], max(WARM_TAU_H[0], -1.0 / math.log(min(sxy / sxx, 0.999))))
+    return out
+
+
+def _pct(v: list[float], pct: float) -> float:
+    v = sorted(v)
+    x = (len(v) - 1) * pct / 100.0
+    k = int(x)
+    return v[k] + (v[min(k + 1, len(v) - 1)] - v[k]) * (x - k)
+
+
+def warm_share(t: float | None, room: float | None, warm: dict) -> float | None:
+    """The source's heat as a share of its heat when hot (above 1 when hotter), from its temperature above the room."""
+    if t is None or room is None:
+        return None
+    x = t - room - warm["base_k"]
+    return x / warm["hot_k"] if x > WARM_DEAD_K else 0.0
+
+
+def tail(fracs: list[float | None], tau_h: float) -> list[float | None]:
+    """The hourly on shares of a source without a temperature sensor with the heat it still gives after it went off
+    (its mass: fading with tau_h, as in the plan). None: the hour is not known; no fade-out carries over it."""
+    out, left = [], 0.0                                # left: the share it still gives at the start of the hour
+    for k, f in enumerate(fracs):
+        if f is None:
+            out.append(None)
+            left = 0.0
+            continue
+        nxt = fracs[k + 1] if k + 1 < len(fracs) else None
+        off, start = 1.0 - f, left
+        if f > 0:
+            start = 0.0 if nxt else 1.0                # on into the next hour: the off part came before it, else after
+        x = f + start * tau_h * (1.0 - math.exp(-off / tau_h))
+        out.append(x if x >= TAIL_MIN else 0.0)
+        left = 1.0 if f > 0 and (nxt or off <= 0) else start * math.exp(-off / tau_h)
+        if left < TAIL_MIN:
+            left = 0.0
+    return out
+
+
 def airco_cop(t_out: float | None) -> float:
     """The default airco COP at this outdoor temperature: linear through −7 and +7 °C, never below 1."""
     if t_out is None:
@@ -161,13 +244,16 @@ def heat_from_power(kind: str, elec_kw: float | None, t_out: float | None, scale
 
 
 def heat_now(src: dict, on: bool | None, elec_kw: float | None, t_out: float | None,
-             learned: dict | None) -> tuple[float | None, str]:
+             learned: dict | None, share: float | None = None) -> tuple[float | None, str]:
     """(heat kW now, how): "measured" from the power sensor, "learned" from the fit's kW while on, "off", or
-    (None, "unknown") when it is on and its heat is not known (not measured, not learned yet)."""
+    (None, "unknown") when it is on and its heat is not known (not measured, not learned yet). share (warm_share, a
+    temperature sensor on it): "temperature", the learned kW when hot × the share, whether it is on or cooling down."""
     learned = learned or {}
     if src["mode"] == "measured" and elec_kw is not None:
         scale = learned.get("scale") or 1.0
         return heat_from_power(src["kind"], elec_kw, t_out, scale), "measured"
+    if learned.get("warm") and learned.get("kw") is not None:
+        return (None, "unknown") if share is None else (float(learned["kw"]) * share, "temperature" if share > 0 else "off")
     if on is None:
         return None, "unknown"
     if not on:

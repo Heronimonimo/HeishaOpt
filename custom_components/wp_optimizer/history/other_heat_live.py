@@ -8,7 +8,9 @@
 * Plan (apply_other_heat): the heat now fades out over the plan from now (on) or from when it went off; no forecast
   of what people will do. Each step's mean goes into Step.q_other (heat straight into the room).
 * Fit (other_heat_rows): each hourly row's {id: (on share, heat kW)} from the own hourly log, the recorder's state
-  history for hours the log does not hold (otherheat.BACKFILL_DAYS).
+  history for hours the log does not hold (otherheat.BACKFILL_DAYS). With a temperature sensor on it: from that sensor's
+  long-term statistics, as a share of its heat when hot. Hours in which a source that was on now and then is not known
+  are left out of the House model's fit ("other_unknown"): counted as off, its heat went into the house (#118).
 * A source that heats only its own room (own_room; otherheat.own_room_now): while it does, `own_room` names it. Its
   heat stays out of the plan's steps; the live total is a gap for the bias observer and the room filter (the bias holds);
   the planner holds the building mass and starts from min(room, target) (plan/replan.py); the fit leaves those hours
@@ -21,14 +23,24 @@ import logging
 import math
 import time as _time
 
-from ..models.other_heat import (BACKFILL_DAYS, DECAY_H, OPT_KEY, HeatSourceLog, heat_from_power, heat_now,
-                        hourly_from_timeline, is_on, own_room_now, parse_sources, plan_heat, power_kw, row_values)
+from ..models.other_heat import (BACKFILL_DAYS, DECAY_H, OPT_KEY, UNKNOWN_MIN_KNOWN_H, HeatSourceLog, heat_from_power,
+                        heat_now, hourly_from_timeline, is_on, own_room_now, parse_sources, plan_heat, power_kw, row_values,
+                        tail, temp_c, warm_learn, warm_share)
 from ..config import CFG
+from ..models.fit import heating_days
 from ..models.rounding import rnd
 
 _LOGGER = logging.getLogger(__name__.rsplit(".", 2)[0] + ".coordinator")
 PANEL_SLOTS = CFG["other_heat"]["panel_slots"]   # the panel draws the first this many sources' heat as their own series
 OWN_ROOM_FADE = CFG["other_heat"]["own_room_fade"]   # × DECAY_H: the hours after an own-room source the fit leaves out too
+
+
+def _threshold_c(hass, src: dict) -> float | None:
+    """A temperature sensor's own threshold in °C (it is given in the sensor's unit); None: the default."""
+    if src["threshold"] is None:
+        return None
+    st = hass.states.get(src["on_entity"])
+    return temp_c(src["threshold"], (getattr(st, "attributes", None) or {}).get("unit_of_measurement"))
 
 
 class OtherHeat:
@@ -42,12 +54,23 @@ class OtherHeat:
         self.learned: dict = {}                # id → {"kw", "kw_sd", "scale", "scale_sd", "on_hours", "at"} (applied fit)
         self.now: dict = {}                    # id → {"on", "heat_kw", "how", "last_q", "off_since", "elec_kw"}
         self.kw: float | None = None           # the total heat now (sensor.wpo_other_heat)
+        self.warm: dict = {}                   # id → what its temperature sensor told the last fit (otherheat.warm_learn)
+        self.temps: dict = {}                  # id → {hour: °C}, its temperature sensor's past hours (rows)
         self.own_room: list[str] = []          # the names of the sources heating only their own room now (own_room_now)
 
     def sources(self) -> list[dict]:
         return parse_sources((getattr(self.entry, "options", None) or {}).get(OPT_KEY))
 
-    def sample(self, now: float, t_out: float | None) -> float | None:
+    def fit_sources(self) -> list[dict]:
+        """The sources for the House model's fit, with what their temperature sensors told (rows() first)."""
+        return [{**s, "warm": self.warm.get(s["id"])} for s in self.sources()]
+
+    def _temp(self, src: dict) -> float | None:
+        """The source's temperature now (°C), when its on-entity is a temperature sensor."""
+        st = self.hass.states.get(src["on_entity"])
+        return None if st is None else temp_c(st.state, (st.attributes or {}).get("unit_of_measurement"))
+
+    def sample(self, now: float, t_out: float | None, room: float | None = None) -> float | None:
         """The Other heat sources' heat now (kW, into the room), logged per hour; None when one is on with its heat
         unknown; 0 without sources. None too while a source heats only its own room (own_room): the bias observer and the
         room filter skip that time."""
@@ -63,7 +86,11 @@ class OtherHeat:
             if src["power_entity"]:
                 pst = self.hass.states.get(src["power_entity"])
                 elec = None if pst is None else power_kw(pst.state, (pst.attributes or {}).get("unit_of_measurement"))
-            q, how = heat_now(src, on, elec, t_out, self.learned.get(sid))
+            lr, t = self.learned.get(sid) or {}, self._temp(src)
+            if t is None and on is not None:           # no temperature sensor (any more): on or off
+                lr = {**lr, "warm": None}
+            warm = lr.get("warm")
+            q, how = heat_now(src, on, elec, t_out, lr, warm_share(t, room, warm) if warm else None)
             prev = self.now.get(sid) or {}
             last_q, off_since = prev.get("last_q"), prev.get("off_since")
             if on:
@@ -72,7 +99,7 @@ class OtherHeat:
                     last_q = q
             elif on is False and prev.get("on") and off_since is None:
                 off_since = now
-            if how == "off" and last_q and off_since is not None:   # what it still gives after it went off
+            if how == "off" and not warm and last_q and off_since is not None:   # what it still gives after it went off
                 fade = last_q * math.exp(-(now - off_since) / (DECAY_H.get(src["kind"], 1.0) * 3600.0))
                 if fade > 0.01:
                     q, how = fade, "fading"
@@ -80,7 +107,7 @@ class OtherHeat:
             if local:
                 own.append(src["name"])
             self.now[sid] = {"on": on, "heat_kw": None if q is None else rnd(q, "power_kw"), "how": how,
-                                "last_q": last_q, "off_since": off_since, "elec_kw": elec, "own_room": local}
+                                "last_q": last_q, "off_since": off_since, "elec_kw": elec, "own_room": local, "warm": bool(warm)}
             self.log.sample(now, sid, on, heat_from_power(src["kind"], elec, t_out) if src["mode"] == "measured" else None)
             shown = None if shown is None or q is None else shown + q
             if total is not None:
@@ -103,16 +130,38 @@ class OtherHeat:
             h = self.now.get(src["id"]) or {}
             if h.get("own_room"):                  # heats only its own room: the plan heats the house as without it
                 continue
-            if h.get("on") and h.get("heat_kw"):
+            tau = DECAY_H.get(src["kind"], 1.0)
+            if h.get("how") == "temperature":          # its heat now, fading as its sensor showed it cools
+                q_ref, t_ref = h["heat_kw"] or 0.0, now
+                tau = ((self.learned.get(src["id"]) or {}).get("warm") or {}).get("tau_h") or tau
+            elif h.get("how") == "off" and h.get("warm"):
+                continue                               # cold by its own sensor
+            elif h.get("on") and h.get("heat_kw"):
                 q_ref, t_ref = h["heat_kw"], now
             elif h.get("last_q") and h.get("off_since") is not None:
                 q_ref, t_ref = h["last_q"], h["off_since"]
             else:
                 continue
-            for k, v in enumerate(plan_heat(q_ref, t_ref, DECAY_H.get(src["kind"], 1.0), ts, dt_s)):
+            for k, v in enumerate(plan_heat(q_ref, t_ref, tau, ts, dt_s)):
                 tot[k] += v
         for st, v in zip(steps, tot):
             st.q_other = rnd(v, "power_kw") if v > 0.005 else 0.0
+
+    async def history_columns(self, rows: list[dict]) -> dict:
+        """The sources' past hours for the diagnostics file, in their order: "source_1" its share of the heat (None:
+        not known), "source_1_c" its temperature sensor's reading. On copies: the fit's own state stays."""
+        o = OtherHeat(self.hass, self.entry)
+        o.log = self.log
+        rr = [{"ts": r["ts"], "room": r.get("room"), "out": r.get("out"), "q": 0.0} for r in rows]
+        await o.rows(rr)
+        out = {}
+        for i, s in enumerate(o.sources()):
+            share = [((r.get("other") or {}).get(s["id"]) or (None,))[0] for r in rr]
+            out[f"source_{i + 1}"] = [None if v is None else rnd(v, "ratio") for v in share]
+            t = o.temps.get(s["id"])
+            if t:
+                out[f"source_{i + 1}_c"] = [None if (v := t.get(int(r["ts"]))) is None else rnd(v, "temperature") for r in rr]
+        return {k: v for k, v in out.items() if any(x is not None for x in v)}
 
     def info(self) -> dict:
         """sensor.wpo_other_heat's attributes: per source its state, heat and what was learned; heat_1..3 and name_1..3
@@ -136,7 +185,7 @@ class OtherHeat:
                 "on_entity": src["on_entity"], "power_entity": src["power_entity"], "on": h.get("on"),
                 "heat_kw": h.get("heat_kw"), "how": h.get("how"), "elec_kw": h.get("elec_kw"),
                 "own_room": src["own_room"], "own_room_below_c": src["own_room_below_c"], "own_room_now": bool(h.get("own_room")),
-                "learned_kw": lr.get("kw"), "learned_kw_sd": lr.get("kw_sd"), "cop_scale": lr.get("scale"),
+                "learned_kw": lr.get("kw"), "by_temperature": bool(lr.get("warm")), "learned_kw_sd": lr.get("kw_sd"), "cop_scale": lr.get("scale"),
                 "last_fit": fitted.get(src["id"]), "note": note})
             if i < PANEL_SLOTS:
                 out[f"name_{i + 1}"] = src["name"]
@@ -149,7 +198,7 @@ class OtherHeat:
             if not r.get("identified") or (r.get("kw") is None and r.get("scale") is None):
                 continue
             self.learned[sid] = {"kw": r.get("kw"), "kw_sd": r.get("kw_sd"), "scale": r.get("scale"),
-                                    "scale_sd": r.get("scale_sd"), "on_hours": r.get("on_hours"), "at": _time.time()}
+                                    "scale_sd": r.get("scale_sd"), "on_hours": r.get("on_hours"), "warm": r.get("warm"), "at": _time.time()}
 
     def to_dict(self) -> dict:
         self.log.prune(_time.time())
@@ -175,10 +224,39 @@ class OtherHeat:
         end = rows[-1]["ts"] + 3600.0
         start = max(rows[0]["ts"], _time.time() - BACKFILL_DAYS * 86400)
         back = await self._heat_source_history(srcs, start, end)
-        return await self.hass.async_add_executor_job(self._rows_filled, rows, srcs, back)
+        temps = await self._temp_history(srcs, rows[0]["ts"], end)
+        return await self.hass.async_add_executor_job(self._rows_filled, rows, srcs, back, temps)
 
-    def _rows_filled(self, rows: list[dict], srcs: list[dict], back: dict) -> str:
+    async def _temp_history(self, srcs: list[dict], start: float, end: float) -> dict:
+        """{id: {hour: °C}}: the hourly means of the temperature sensors on sources whose heat is learned, from the
+        long-term statistics ({}: none, or not readable: then on / off by the threshold)."""
+        units = {}
+        for s in srcs:
+            st = self.hass.states.get(s["on_entity"])
+            unit = (getattr(st, "attributes", None) or {}).get("unit_of_measurement")
+            if s["mode"] == "learned" and temp_c(0, unit) is not None:
+                units[s["id"]] = (s["on_entity"], unit)
+        if not units:
+            return {}
+        try:
+            from .measured_history import _read_stats, _start_ts
+            stats = await _read_stats(self.hass, datetime.fromtimestamp(start, timezone.utc),
+                                      datetime.fromtimestamp(end, timezone.utc), {e for e, _u in units.values()}, "hour", None)
+        except Exception as err:  # noqa: BLE001 - on / off then
+            _LOGGER.warning("Other heat sources: temperature statistics not read: %s", err)
+            return {}
+        out = {}
+        for sid, (eid, unit) in units.items():
+            t = {int(_start_ts(r)): temp_c(r.get("mean"), unit) for r in stats.get(eid) or ()}
+            out[sid] = {h: v for h, v in t.items() if v is not None}
+        return out
+
+    def _rows_filled(self, rows: list[dict], srcs: list[dict], back: dict, temps: dict | None = None) -> str:
         """rows() on the history read (in the executor: up to 400 days of hours)."""
+        self.temps = temps = temps or {}
+        room = {int(r["ts"]): r["room"] for r in rows if r.get("room") is not None}
+        self.warm = {s["id"]: None if s["own_room"] else warm_learn(temps.get(s["id"]) or {}, room) for s in srcs}
+        was_on = {s["id"]: False for s in srcs}
         n = {s["id"]: 0 for s in srcs}
         own_n = {s["id"]: 0 for s in srcs}
         until = {s["id"]: -1.0 for s in srcs}      # own room: its hours and the fade-out after them are left out
@@ -191,6 +269,12 @@ class OtherHeat:
                 if from_rec:
                     b = back.get(s["id"], {}).get(h)
                 frac, q = row_values(b, s["kind"], r.get("out"), from_rec)
+                t = temps.get(s["id"], {}).get(h)
+                if self.warm[s["id"]]:                 # a temperature sensor: its share of the heat when hot
+                    frac = warm_share(t, r.get("room"), self.warm[s["id"]])
+                elif frac is None and t is not None:   # older hours: on by its hourly mean
+                    frac = float(is_on(s["on_entity"], str(t), {"unit_of_measurement": "°C"}, _threshold_c(self.hass, s)) or 0)
+                was_on[s["id"]] |= bool(frac)
                 if s["own_room"] and frac and own_room_now(s, True, r.get("out")):
                     until[s["id"]] = h + 3600.0 * (1 + OWN_ROOM_FADE * DECAY_H.get(s["kind"], 1.0))
                 if s["own_room"] and h < until[s["id"]]:
@@ -205,9 +289,32 @@ class OtherHeat:
                 r.pop("other", None)
             elif oth:
                 r["other"] = oth
+        for s in srcs:
+            if s["mode"] == "learned" and not self.warm[s["id"]] and not s["own_room"] and s["kind"] == "fuel":
+                self._add_tail(rows, s)
+        # hours in which a source that was on now and then is not known: not used for the house (with enough hours known)
+        ids = [s["id"] for s in srcs if was_on[s["id"]] and n[s["id"]] + own_n[s["id"]] >= UNKNOWN_MIN_KNOWN_H]
+        hd = heating_days(rows) if ids else ()         # only what the house model's fit uses (fit.heating_days)
+        use = [r for r in rows if int(r["ts"]) // 86400 in hd and r.get("q") is not None and r.get("room") is not None]
+        out = [r for r in use if any(i not in (r.get("other") or {}) for i in ids)]
+        left = len(out) if len(use) - len(out) >= UNKNOWN_MIN_KNOWN_H else 0      # else too little would remain: all used
+        for r in out if left else ():
+            r["other_unknown"] = True
         return "other heat sources: " + ", ".join(
-            f"{s['name']} {n[s['id']]} h known" + (f", {own_n[s['id']]} h heating only its own room left out" if own_n[s["id"]] else "")
-            for s in srcs)
+            f"{s['name']} {n[s['id']]} h known" + (" by its temperature" if self.warm[s["id"]] else "") + (f", {own_n[s['id']]} h heating only its own room left out" if own_n[s["id"]] else "")
+            for s in srcs) + (f"; {left} hours in which one was not known left out" if left else "")
+
+    @staticmethod
+    def _add_tail(rows: list[dict], s: dict) -> None:
+        """The heat a stove without a temperature sensor still gives after it went off (otherheat.tail), in its shares."""
+        by = {int(r["ts"]): r for r in rows}
+        if not by:
+            return
+        hs = range(min(by), max(by) + 1, 3600)
+        f = [((by[h].get("other") or {}).get(s["id"]) or (None,))[0] if h in by else None for h in hs]
+        for h, x in zip(hs, tail(f, DECAY_H[s["kind"]])):
+            if x is not None:
+                by[h]["other"][s["id"]] = (x, by[h]["other"][s["id"]][1])
 
     async def _heat_source_history(self, srcs: list[dict], start: float, end: float) -> dict:
         """{id: {hour: [on s, seen s, electricity kWh]}} from the recorder's state history (on-entity and power

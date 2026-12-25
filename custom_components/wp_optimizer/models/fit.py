@@ -354,13 +354,15 @@ def _other_specs(rows: list[dict], hd: set[int], others: list[dict] | None) -> l
             col = "gain" if on_h >= MIN_ON_HOURS else "skip"
         out.append({"id": o["id"], "name": o.get("name", o["id"]), "kind": o.get("kind"), "mode": o.get("mode"),
                     "col": col, "on_hours": on_h, "kw": None, "kw_sd": None, "scale": None, "scale_sd": None,
-                    "note": None})
+                    "note": None, "warm": o.get("warm")})
     return out
 
 
 def _other_row(r: dict, specs: list[dict] | None) -> tuple[float, list[float], bool]:
     """One row's Other heat sources: (known heat kW into the room, the learned sources' columns, leave the row out)."""
     known, cols = 0.0, []
+    if r.get("other_unknown"):                         # not known whether a source was on (history/other_heat_live.py)
+        return 0.0, [], True
     for sp in specs or ():
         frac, q = (r.get("other") or {}).get(sp["id"]) or (None, None)
         on = (frac or 0.0) > 0.0
@@ -436,7 +438,7 @@ def _other_report(specs: list[dict], msgs: list[str]) -> dict:
                "kw_sd": None if sp["kw_sd"] is None else rnd(sp["kw_sd"], "power_kw"),
                "scale": None if sp["scale"] is None else rnd(sp["scale"], "ratio"),
                "scale_sd": None if sp["scale_sd"] is None else rnd(sp["scale_sd"], "ratio"),
-               "identified": sp["col"] != "skip",
+               "identified": sp["col"] != "skip", "warm": sp.get("warm"),
                "note": sp["note"]}
         if sp["col"] == "skip":
             rep["note"] = (f"{sp['on_hours']} on-hours, need {MIN_ON_HOURS} to learn its heat: the hours it was on "
@@ -444,7 +446,9 @@ def _other_report(specs: list[dict], msgs: list[str]) -> dict:
             msgs.append(f"{sp['name']}: not identifiable ({sp['on_hours']} on-hours, need {MIN_ON_HOURS}), its hours left out")
         elif learned and sp["kw"] is not None:
             msgs.append(f"{sp['name']}: {sp['kw']:.2f}" + (f" ± {sp['kw_sd']:.2f}" if sp["kw_sd"] is not None else "")
-                        + f" kW while on, learned from {sp['on_hours']} on-hours")
+                        + (f" kW while on, learned from {sp['on_hours']} on-hours" if not sp.get("warm") else
+                           f" kW when hot ({sp['warm']['hot_k']:.0f} K above its usual level), learned from {sp['on_hours']} hot hours"
+                           + (f", cooling time constant {sp['warm']['tau_h']:.1f} h" if sp["warm"].get("tau_h") else "")))
         elif sp["col"] == "known" and sp["kind"] == "airco":
             if sp["scale"] is None:
                 rep["note"] = (f"{sp['on_hours']} on-hours, need {MIN_ON_HOURS} to refine its COP: the default COP curve "

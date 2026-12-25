@@ -320,7 +320,7 @@ class LocalFit(Part):
         """The House model (fit_all) on the hourly rows, with the Water loop model's result and the fit message."""
         fit = await self.hass.async_add_executor_job(fit_all, rows, p_in, rows5, dh, dts,
                                                      int(self.settings["fit_days"]), wl.get("emitter_u") is not None,
-                                                     self.coord.other_heat.sources())
+                                                     self.coord.other_heat.fit_sources())
         fit.water_loop = wl
         fit.message += "; " + wl_days
         joint = "water_resistance" in fit.params       # the water and the house fitted together (fit._Loop): its U and store
