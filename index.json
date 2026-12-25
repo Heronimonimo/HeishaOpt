@@ -113,6 +113,80 @@
    }
   },
   {
+   "name": "WH-SDC07H3E5-1 7 1 ph HP",
+   "model": "WH-UD07HE5",
+   "code": "UD07HE5",
+   "series": "HS",
+   "map_version": "2026.12.25-1",
+   "path": "HS/UD07HE5-2026.12.25-1.map.gz",
+   "size": 4262420,
+   "sha256": "b10b5ca70a2508f27cd513b9f0c28981626b7683a31676aa82b87eecb2784026",
+   "points": 609840,
+   "built_at": "2026-12-25T15:41:40Z",
+   "source": {
+    "params": "tools/modelbuild/rounds/R1/params/B2/HS.json",
+    "study": "simple_v9d",
+    "maps_config_version": 1
+   },
+   "interpolation_error_pct": {
+    "other": {
+     "n": 2989,
+     "heat_p50": 0.024,
+     "heat_p95": 0.313,
+     "heat_max": 5.933,
+     "elec_p50": 0.247,
+     "elec_p95": 0.957,
+     "elec_max": 12.437
+    },
+    "frost -8..6": {
+     "n": 1009,
+     "heat_p50": 0.046,
+     "heat_p95": 0.389,
+     "heat_max": 1.296,
+     "elec_p50": 0.213,
+     "elec_p95": 0.482,
+     "elec_max": 0.972
+    }
+   }
+  },
+  {
+   "name": "WH-SDC09H3E5 9 1 ph HP",
+   "model": "WH-UD09HE5",
+   "code": "UD09HE5",
+   "series": "HS",
+   "map_version": "2026.12.25-1",
+   "path": "HS/UD09HE5-2026.12.25-1.map.gz",
+   "size": 5477011,
+   "sha256": "85de43e2a55ff7101146cd742c3e22a65f0d19ddec1d2de8d45414e581a88f68",
+   "points": 792792,
+   "built_at": "2026-12-25T15:44:00Z",
+   "source": {
+    "params": "tools/modelbuild/rounds/R1/params/B2/HS.json",
+    "study": "simple_v9d",
+    "maps_config_version": 1
+   },
+   "interpolation_error_pct": {
+    "other": {
+     "n": 2987,
+     "heat_p50": 0.027,
+     "heat_p95": 0.372,
+     "heat_max": 9.692,
+     "elec_p50": 0.255,
+     "elec_p95": 1.103,
+     "elec_max": 21.231
+    },
+    "frost -8..6": {
+     "n": 1009,
+     "heat_p50": 0.05,
+     "heat_p95": 0.4,
+     "heat_max": 2.011,
+     "elec_p50": 0.222,
+     "elec_p95": 0.53,
+     "elec_max": 4.173
+    }
+   }
+  },
+  {
    "name": "WH-ADC1216H6E5 12 1ph T-CAP",
    "model": "WH-UD12HE5",
    "code": "UD12HE5",
@@ -220,6 +294,154 @@
      "elec_p50": 0.135,
      "elec_p95": 0.34,
      "elec_max": 1.83
+    }
+   }
+  },
+  {
+   "name": "WH-UD16HE8",
+   "model": "WH-UD16HE8",
+   "code": "UD16HE8",
+   "series": "HS12",
+   "map_version": "2026.12.25-1",
+   "path": "HS12/UD16HE8-2026.12.25-1.map.gz",
+   "size": 6369889,
+   "sha256": "d67c690cf2c1dca8058a13a242269a4ee6edb95b2e1da40e0da054fbd988c6e2",
+   "points": 948640,
+   "built_at": "2026-12-25T15:45:04Z",
+   "source": {
+    "params": "tools/modelbuild/rounds/R1/params/B/HS12.json",
+    "study": "simple_v9d",
+    "maps_config_version": 1
+   },
+   "interpolation_error_pct": {
+    "other": {
+     "n": 2974,
+     "heat_p50": 0.018,
+     "heat_p95": 0.092,
+     "heat_max": 1.19,
+     "elec_p50": 0.17,
+     "elec_p95": 0.478,
+     "elec_max": 7.828
+    },
+    "frost -8..6": {
+     "n": 1009,
+     "heat_p50": 0.029,
+     "heat_p95": 0.332,
+     "heat_max": 1.067,
+     "elec_p50": 0.138,
+     "elec_p95": 0.34,
+     "elec_max": 0.778
+    }
+   }
+  },
+  {
+   "name": "WH-UD03HE5",
+   "model": "WH-UD03HE5",
+   "code": "UD03HE5",
+   "series": "HS5",
+   "map_version": "2026.12.25-1",
+   "path": "HS5/UD03HE5-2026.12.25-1.map.gz",
+   "size": 4755214,
+   "sha256": "f35f6268400f437f4eb87045aa9fed904a8c26572abc50997c55ebbc6d0015f2",
+   "points": 691152,
+   "built_at": "2026-12-25T15:43:12Z",
+   "source": {
+    "params": "tools/modelbuild/rounds/R1/params/B2/HS5.json",
+    "study": "simple_v9d",
+    "maps_config_version": 1
+   },
+   "interpolation_error_pct": {
+    "other": {
+     "n": 2987,
+     "heat_p50": 0.027,
+     "heat_p95": 0.337,
+     "heat_max": 4.575,
+     "elec_p50": 0.222,
+     "elec_p95": 0.972,
+     "elec_max": 18.481
+    },
+    "frost -8..6": {
+     "n": 1009,
+     "heat_p50": 0.048,
+     "heat_p95": 0.556,
+     "heat_max": 2.958,
+     "elec_p50": 0.193,
+     "elec_p95": 0.391,
+     "elec_max": 0.654
+    }
+   }
+  },
+  {
+   "name": "WH-SDC05H3E5 5 1ph HP",
+   "model": "WH-UD05HE5",
+   "code": "UD05HE5",
+   "series": "HS5",
+   "map_version": "2026.12.25-1",
+   "path": "HS5/UD05HE5-2026.12.25-1.map.gz",
+   "size": 4997896,
+   "sha256": "fef3af41cdd23e04f0da6a3c9d29e21fc8d84aea2f6814c268cd02ac54ee42ea",
+   "points": 731808,
+   "built_at": "2026-12-25T15:42:09Z",
+   "source": {
+    "params": "tools/modelbuild/rounds/R1/params/B2/HS5.json",
+    "study": "simple_v9d",
+    "maps_config_version": 1
+   },
+   "interpolation_error_pct": {
+    "other": {
+     "n": 2987,
+     "heat_p50": 0.027,
+     "heat_p95": 0.332,
+     "heat_max": 6.081,
+     "elec_p50": 0.225,
+     "elec_p95": 0.991,
+     "elec_max": 17.062
+    },
+    "frost -8..6": {
+     "n": 1009,
+     "heat_p50": 0.049,
+     "heat_p95": 0.509,
+     "heat_max": 3.032,
+     "elec_p50": 0.197,
+     "elec_p95": 0.414,
+     "elec_max": 0.844
+    }
+   }
+  },
+  {
+   "name": "WH-SDC09H3E8 9 3ph HP",
+   "model": "WH-UD09HE8",
+   "code": "UD09HE8",
+   "series": "HS9",
+   "map_version": "2026.12.25-1",
+   "path": "HS9/UD09HE8-2026.12.25-1.map.gz",
+   "size": 3814188,
+   "sha256": "a516f25d58cb920194ada82c8322801ab01e2f909b9326ce0d93e98936fedc0e",
+   "points": 569184,
+   "built_at": "2026-12-25T15:41:21Z",
+   "source": {
+    "params": "tools/modelbuild/rounds/R1/params/B2/HS9.json",
+    "study": "simple_v9d",
+    "maps_config_version": 1
+   },
+   "interpolation_error_pct": {
+    "other": {
+     "n": 2984,
+     "heat_p50": 0.026,
+     "heat_p95": 0.177,
+     "heat_max": 4.409,
+     "elec_p50": 0.21,
+     "elec_p95": 0.528,
+     "elec_max": 8.448
+    },
+    "frost -8..6": {
+     "n": 1009,
+     "heat_p50": 0.043,
+     "heat_p95": 0.486,
+     "heat_max": 2.433,
+     "elec_p50": 0.183,
+     "elec_p95": 0.407,
+     "elec_max": 1.079
     }
    }
   },
@@ -997,6 +1219,43 @@
      "elec_p50": 0.083,
      "elec_p95": 0.227,
      "elec_max": 5.606
+    }
+   }
+  },
+  {
+   "name": "WH-MXC16H9E8",
+   "model": "WH-MXC16H9E8",
+   "code": "MXC16H9E8",
+   "series": "TCH16",
+   "map_version": "2026.12.25-1",
+   "path": "TCH16/MXC16H9E8-2026.12.25-1.map.gz",
+   "size": 5321286,
+   "sha256": "8eed7ae400e9c564c320f877594be17fbe8a916c03ef4d9663637f298710492a",
+   "points": 862400,
+   "built_at": "2026-12-25T15:42:42Z",
+   "source": {
+    "params": "tools/modelbuild/rounds/R1/params/B2/TCH16.json",
+    "study": "simple_v9d",
+    "maps_config_version": 1
+   },
+   "interpolation_error_pct": {
+    "other": {
+     "n": 2901,
+     "heat_p50": 0.02,
+     "heat_p95": 0.152,
+     "heat_max": 3.456,
+     "elec_p50": 0.113,
+     "elec_p95": 0.3,
+     "elec_max": 0.749
+    },
+    "frost -8..6": {
+     "n": 1009,
+     "heat_p50": 0.034,
+     "heat_p95": 0.829,
+     "heat_max": 12.81,
+     "elec_p50": 0.091,
+     "elec_p95": 0.292,
+     "elec_max": 3.986
     }
    }
   },
