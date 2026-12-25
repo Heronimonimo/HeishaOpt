@@ -111,6 +111,12 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   tip0.dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true }));
   root.querySelector('.tabs').dispatchEvent(new w.MouseEvent('pointerdown', { bubbles: true, composed: true }));
   check(!tbox.classList.contains('open'), 'tooltip: a tap elsewhere closes it');
+  // the page shifts a little under a redraw (scroll anchoring): the tooltip stays (#120); a real scroll closes it
+  { const rect = tip0.getBoundingClientRect; let top = 300; tip0.getBoundingClientRect = () => ({ top, bottom: top + 18, left: 100, right: 118, width: 18, height: 18 });
+    tip0.dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true })); w.dispatchEvent(new w.Event('scroll'));
+    check(tbox.classList.contains('open'), 'tooltip: a page shift under it leaves it open');
+    top = 100; w.dispatchEvent(new w.Event('scroll')); check(!tbox.classList.contains('open'), 'tooltip: scrolling away closes it');
+    tip0.getBoundingClientRect = rect; }
   // Why this plan: the first card on Now & plan, three columns and no NaN; then the Energy flows card
   // (ha/energy_flow.py), drawn, every value a number
   p.showTab('now'); await sleep(300);
