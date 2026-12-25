@@ -1141,7 +1141,7 @@
       this.shadowRoot.addEventListener('keydown', (e) => { if (e.key === 'Escape' && this._tipAt) this.tipClose(); });
       const openTip = (e) => { const a = e.target.closest && e.target.closest('a.tip-open'); if (!a) return; e.preventDefault(); e.stopPropagation(); this.tipClose(); this.moreInfo(a.dataset.eid); };
       this.$tip.addEventListener('click', openTip); this.$tip.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') openTip(e); });
-      window.addEventListener('scroll', () => { if (this._tipAt) this.tipClose(); }, true);
+      window.addEventListener('scroll', () => this.tipScroll(), true);
       this.store = new DataStore(this);
       this.view = new View(this);
       // Home Assistant can take a while to answer (busy, or HeishaOpt reloading): say so instead of an empty page
@@ -1556,8 +1556,16 @@
       let html = ''; try { html = typeof el._tip === 'function' ? el._tip() || '' : md(L(el._tip)); } catch (e) { html = ''; }
       box.innerHTML = html; this._tipAt = el; this._tipPinned = !!pin;
       el.setAttribute('aria-expanded', 'true'); el.setAttribute('aria-describedby', 'wpo-tip');
-      box.classList.add('open');
-      const r = el.getBoundingClientRect(), vw = window.innerWidth || 800, vh = window.innerHeight || 600, w = box.offsetWidth, bh = box.offsetHeight;
+      box.classList.add('open'); this._tipTop = el.getBoundingClientRect().top; this.tipPlace();
+    }
+    // a scroll closes the tooltip only when its icon really moved: a redraw that changes the height of something above
+    // it scrolls the page too (the browser keeps what you read in place), and that closed it after a few seconds (#120)
+    tipScroll() {
+      const el = this._tipAt; if (!el) return;
+      if (!el.isConnected || Math.abs(el.getBoundingClientRect().top - this._tipTop) > 40) this.tipClose(); else this.tipPlace();
+    }
+    tipPlace() {
+      const el = this._tipAt, box = this.$tip, r = el.getBoundingClientRect(), vw = window.innerWidth || 800, vh = window.innerHeight || 600, w = box.offsetWidth, bh = box.offsetHeight;
       box.style.left = clamp(r.left + r.width / 2 - w / 2, 8, Math.max(8, vw - w - 8)) + 'px';
       box.style.top = (r.bottom + 6 + bh > vh - 8 && r.top - 6 - bh >= 8 ? r.top - 6 - bh : r.bottom + 6) + 'px';
     }
