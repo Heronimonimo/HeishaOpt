@@ -119,7 +119,7 @@ assert [(r["outdoor_c"], r["min_hz"], r["max_hz"]) for r in v["rows"]] == [(r["o
                                                                           for r in res["rows"]]
 u = D.frequency_view("UD05JE5", "R0")                                        # fitted maximum; a map since 2026.12.16-1
 assert u["state"] == "supported" and u["manifest_state"] == "supported" and u["proposal"]
-n = D.frequency_view("UD16HE8", "R0")                                        # no map (no HeishaMon name)
+n = D.frequency_view("WXG12ME8", "R0")                                       # no map (not fitted)
 assert n["state"] == "unsupported" and n["manifest_state"] is None
 assert all(r["max_hz_kind"] == "verified" for r in u["rows"]) and u["steps"]     # 21 Dec 2026: its own maximum steps (#58)
 u3 = D.frequency_view("UD03JE5", "R0")                                       # a fitted maximum, no steps

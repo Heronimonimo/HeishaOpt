@@ -73,7 +73,7 @@ assert "MDC05J3E5" in txt and "**supported**" in txt and "Supported Models" in t
 assert "no model reported" in MS.summary(MS.describe(None)).lower()
 assert MS.describe("WH-MDC05J3E5 5 1ph HP", "none")["model"] is None
 assert "**supported**" in MS.summary(MS.describe("WH-SDC0509L3E5 9 1 ph HP"))                  # L (maps 2026.12.13-3)
-assert "not supported" in MS.summary(MS.describe("WH-SDC09H3E8 9 3ph HP")), MS.summary(MS.describe("WH-SDC09H3E8 9 3ph HP"))
+assert "not supported" in MS.summary(MS.describe("WH-SDC0316M9E8 12 3ph T-CAP - M-series")), MS.summary(MS.describe("WH-SDC0316M9E8 12 3ph T-CAP - M-series"))
 u = MS.support_of("XYZ")
 assert not u["supported"] and not u["oem_validated"] and u["help_url"] == "https://heronimonimo.github.io/HeishaOpt/supported-models/", u
 
@@ -326,11 +326,11 @@ PN.async_create = lambda hass, message, title=None, notification_id=None: PN.CRE
 sys.modules["homeassistant.components.persistent_notification"] = PN
 sys.modules["homeassistant.components"].persistent_notification = PN
 assert MS.level(MS.describe("WH-MDC05J3E5 5 1ph HP")) == "steerable" and MS.level(MS.describe(None)) == "unknown"
-assert MS.level(MS.describe("WH-SDC09H3E8 9 3ph HP")) == "unsupported" and MS.level(MS.describe(None, "none")) == "unsupported"
+assert MS.level(MS.describe("WH-SDC0316M9E8 12 3ph T-CAP - M-series")) == "unsupported" and MS.level(MS.describe(None, "none")) == "unsupported"
 assert "not yet confirmed on a user's own unit" in MS.summary(MS.describe("WH-SDC0509L3E5 9 1 ph HP"))   # L: Steerable, untried
 assert "not yet confirmed" not in MS.summary(MS.describe("WH-MDC05J3E5 5 1ph HP"))
 # an unsupported Model: the warning, then back to the first screen or on to the tariff
-f = flow(make_hass(model="WH-SDC09H3E8 9 3ph HP")); run(f.async_step_user())
+f = flow(make_hass(model="WH-SDC0316M9E8 12 3ph T-CAP - M-series")); run(f.async_step_user())
 r = run(f.async_step_main({"room": "sensor.living_room_temperature", "hp_model": "auto", "tariff": "fixed"}))
 assert r["type"] == "menu" and r["step_id"] == "model_check" and r["menu_options"] == ["model_continue", "main"], r
 w = r["description_placeholders"]["warning"]
