@@ -16,7 +16,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 ### Fixed
 
 - **Heat meter added later** (#118): HeishaOpt kept using the heat it had recorded itself before the meter was added, which came from HeishaMon and was 26 % too low in one house. It now uses the meter's own history there.
-- **Frequency data:** the first reports of a 12 kW M series (#122) and a 7 kW H split (#123) are in the frequency log.
+- **Frequency data:** the first reports of a 12 kW M series (#122) and a 7 kW H split (#123) are in the frequency log, and a third one of a 7 kW L (#125).
 
 ## [2026.12.0b50] - 2026-12-24
 
