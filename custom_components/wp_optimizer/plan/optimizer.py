@@ -33,6 +33,7 @@ def _round1(x: float | None) -> float | None:
 
 GRID_STEP = _P["grid_step"]          # K
 VALUES_MB = _P["values_mb"]          # MB: the values a plan keeps (_Values)
+REAL = np.float32                      # the backward pass's numbers: half the memory of float64, a plan within 0.1 cent of its cost
 STEP_MB = _P["step_mb"]              # MB: the most the values of one step may take (_optimise)
 TIE_BREAK = _P["tie_break"]          # €/kWh heat, makes equal-cost plans unique (prefers less heat)
 START_TIE_KWH = _P["start_tie_kwh"]  # kWh of electricity (at the step's price) per compressor start: prefers fewer starts
@@ -448,8 +449,8 @@ class _Space:
         self.NS = self.NB * self.NC
 
     def step_mb(self) -> float:
-        """MB of one step's values (a number of 8 bytes per state and room temperature)."""
-        return self.NB * self.ND * self.NW * self.NT * self.G * 8 / 1e6
+        """MB of one step's values (a number per state and room temperature)."""
+        return self.NB * self.ND * self.NW * self.NT * self.G * REAL().nbytes / 1e6
 
 
 def _timers(sp: _Space):
@@ -1047,24 +1048,46 @@ class _Rows:
 
 class _Values:
     """The value of every state at every step, v[k] for k = 0 … n, kept within VALUES_MB (#141: with a hot-water tank they
-    came to 1.8 GB, and Home Assistant was killed for lack of memory). All of them when they fit; else the first steps and
-    every L-th one after them, and the steps in between are worked out again from the next kept one when the forward pass
-    gets there (the same arithmetic, so the same values; at most twice the work). step(k, v[k + 1]) → v[k]."""
+    came to 1.8 GB and more, and Home Assistant was killed for lack of memory). Each step is kept as its distinct blocks
+    (_pack: the timer states share about half of them). When all steps do not fit, the last ones make room, but for every
+    L-th: the forward pass, which starts at step 0, works them out again from there (the same arithmetic on the same
+    numbers, so the same values; at most twice the work). step(k, v[k + 1]) → v[k]; shape: a step's values as (blocks,
+    water nodes, tank nodes, room temperatures)."""
 
-    def __init__(self, n: int, end, step):
-        self.n, self.step = n, step
-        room = int(VALUES_MB * 1e6 / max(1, end.nbytes))
-        L = math.isqrt(n) + 1
-        marks = range(n, 0, -L)
-        low = n if n < room else max(L, room - len(marks))    # v[0 … low] are kept as well
-        self.marks = {k for k in marks if k > low}
-        self.kept = {n: end}
+    def __init__(self, n: int, end, step, shape: tuple):
+        self.n, self.step, self.shape = n, step, shape
+        self.kept: dict = {}
+        self.L = math.isqrt(n) + 1
+        self.bytes = 0
+        self._last = (n, end)
+        self._keep(n, end)
         v = end
         for k in range(n - 1, -1, -1):
             v = step(k, v)
-            if k <= low or k in self.marks:
-                self.kept[k] = v
-        self.marks.add(n)
+            self._keep(k, v)
+
+    def _keep(self, k: int, v) -> None:
+        self.kept[k] = x = self._pack(v)
+        self.bytes += x[1].nbytes
+        while self.bytes > VALUES_MB * 1e6:
+            out = max((i for i in self.kept if (self.n - i) % self.L), default=None)      # never every L-th
+            if out is None or out <= k + self.L:       # what a stretch between two of them needs stays
+                break
+            self.bytes -= self.kept.pop(out)[1].nbytes
+
+    def _pack(self, v):
+        """(per (block, tank node) its place, the distinct ones)."""
+        nb, nw, nt, g = self.shape
+        a = v.reshape(self.shape).transpose(0, 2, 1, 3).reshape(nb * nt, nw * g)
+        seen: dict = {}
+        place = np.array([seen.setdefault(x.tobytes(), len(seen)) for x in a], np.intp)
+        first = np.unique(place, return_index=True)[1]
+        return place, a[first]
+
+    def _unpack(self, x):
+        nb, nw, nt, g = self.shape
+        place, a = x
+        return a[place].reshape(nb, nt, nw, g).transpose(0, 2, 1, 3).reshape(-1, g)
 
     def __len__(self) -> int:
         return self.n + 1
@@ -1072,13 +1095,18 @@ class _Values:
     def __getitem__(self, k: int):
         if not 0 <= k <= self.n:
             raise IndexError(k)
+        if self._last[0] == k:
+            return self._last[1]
         if k not in self.kept:
             j = min(i for i in self.kept if i > k)
-            v = self.kept[j]
-            self.kept = {i: x for i, x in self.kept.items() if i in self.marks}    # the steps before k are done with
+            for i in [i for i in self.kept if i < k]:  # the forward pass is done with them
+                self.bytes -= self.kept.pop(i)[1].nbytes
+            v = self._unpack(self.kept[j])
             for i in range(j - 1, k - 1, -1):
-                v = self.kept[i] = self.step(i, v)
-        return self.kept[k]
+                v = self.step(i, v)
+                self._keep(i, v)
+        self._last = (k, self._unpack(self.kept[k]))
+        return self._last[1]
 
 
 def _backward(sp: _Space, steps: list[Step], mnom: list, options, V_end) -> _Values:
@@ -1100,8 +1128,8 @@ def _backward(sp: _Space, steps: list[Step], mnom: list, options, V_end) -> _Val
     NT, TR, NB, tk = sp.NT, sp.TR, sp.NB, sp.tank
     # a point is (water node w, room i) at w · G + i; the values here have the axes (timer base, drop, tank, point)
     P = NW * G
-    t0, x0 = np.tile(np.asarray(sp.grid, float), NW), np.repeat(np.asarray(sp.XN, float), G)
-    DL, TN, XN = np.asarray(sp.DL, float), np.asarray(sp.TN, float), np.asarray(sp.XN, float)
+    t0, x0 = np.tile(np.asarray(sp.grid, REAL), NW), np.repeat(np.asarray(sp.XN, REAL), G)
+    DL, TN, XN = np.asarray(sp.DL, REAL), np.asarray(sp.TN, REAL), np.asarray(sp.XN, REAL)
     lo, pen_lo, penalty = sp.lo, sp.pen_lo, s.below_min_penalty
     rise = _rise_np(p)
     wtab = _wtab_nodes(sp.wtab, sp.XN, G) if water else None
@@ -1167,15 +1195,15 @@ def _backward(sp: _Space, steps: list[Step], mnom: list, options, V_end) -> _Val
 
     def step(k, V):
         """The values at step k from those at step k + 1."""
-        V = V.reshape(NB, ND, NW, NT, G).transpose(0, 1, 3, 2, 4).reshape(NB, ND, NT, P)
+        V = V.astype(REAL, copy=False).reshape(NB, ND, NW, NT, G).transpose(0, 1, 3, 2, 4).reshape(NB, ND, NT, P)
         with np.errstate(all="ignore"):
             pr = _StepPre(p, s, A, steps[k], mnom[k], sp.cop_memo)
             st = pr.st
             dt, price = st.dt_h, st.price
             V = np.minimum(V, BIG)
-            COP = np.asarray(pr.cop)
+            COP = np.asarray(pr.cop, REAL)
             nq, nf = pr._nq, pr._nf
-            d_on = pr.d_on(DL) if ND > 1 else np.zeros(1)
+            d_on = pr.d_on(DL) if ND > 1 else np.zeros(1, REAL)
             d_off = pr.d_off(DL) if ND > 1 else d_on
 
             def cop(q, f):                             # _StepPre.cop_at
@@ -1249,7 +1277,7 @@ def _backward(sp: _Space, steps: list[Step], mnom: list, options, V_end) -> _Val
                         late["start"] = np.where(low, tk.rescue_eur, INF)[None, :, None]
                     if not tk.go_ok[k]:
                         late["go"] = np.where(low, 0.0, INF)[None, :, None]
-            AV = np.full((len(acts), ND, NT, P), INF)  # per action its value; INF: not feasible
+            AV = np.full((len(acts), ND, NT, P), INF, REAL)  # per action its value; INF: not feasible
             for (on, r, b), ids in groups.items():
                 if on and pr.qhi <= 0:
                     continue
@@ -1261,7 +1289,7 @@ def _backward(sp: _Space, steps: list[Step], mnom: list, options, V_end) -> _Val
                 W = at_drop(W, d2).reshape(-1, P).T.copy()
                 shape = (len(ids), ND, NT, P)
                 if not on:
-                    ok, cost, t2, x2 = stage(np.zeros(P), False, r, b)
+                    ok, cost, t2, x2 = stage(np.zeros(P, REAL), False, r, b)
                     AV[ids] = value(W, np.where(ok, cost + price * (s.off_kw + st.aux_off_kw) * dt, BIG), t2, x2, d2).T.reshape(shape)
                     continue
                 Q = np.repeat(np.array(_levels(pr.qlo, pr.qhi))[:, None], P, axis=1)
@@ -1293,7 +1321,7 @@ def _backward(sp: _Space, steps: list[Step], mnom: list, options, V_end) -> _Val
                 for a in tank_ids:
                     _, mm, rn, b = acts[a]
                     d2 = d_off if b <= 0 else d_on
-                    ok, cost, t2, x2 = stage(np.zeros(P), False, R, b)
+                    ok, cost, t2, x2 = stage(np.zeros(P, REAL), False, R, b)
                     base = np.where(reached, mm * TR, mm * TR + rn)       # per tank node; (tank, drop, point) → (drop, tank, point)
                     W = (V[base, :, j].transpose(1, 0, 2) * (1 - f) + V[base, :, j + 1].transpose(1, 0, 2) * f + below)[None]
                     v = value(at_drop(W, d2).reshape(-1, P).T.copy(), np.where(ok, cost, BIG), t2, x2, d2).T.reshape(ND, NT, P) + run_cost
@@ -1307,10 +1335,10 @@ def _backward(sp: _Space, steps: list[Step], mnom: list, options, V_end) -> _Val
                         v = v + late[run]
                     np.minimum(Vk[sb], v + held if lock else v, out=Vk[sb])
             if tk is not None:
-                Vk += np.asarray(_tank_floor_pen(sp, st), float)[:, None]
+                Vk += np.asarray(_tank_floor_pen(sp, st), REAL)[:, None]
             Vk[Vk >= BIG / 1e3] = INF
             return Vk.reshape(NB, ND, NT, NW, G).transpose(0, 1, 3, 2, 4).reshape(NS, G)
-    return _Values(len(steps), np.asarray(V_end, float), step)
+    return _Values(len(steps), np.asarray(V_end, REAL), step, (NB * ND, NW, NT, G))
 
 
 def _forward(sp: _Space, steps: list[Step], Vs: list, options, t0: float, on0: bool, m0: float | None,

@@ -19,6 +19,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as S  # noqa: E402  (stand-in HA, the package as "wpo")
 from unit_fixture import DefaultUnit  # noqa: E402
 O = importlib.import_module("wpo.plan.optimizer")
+O.REAL = O.np.float64                    # all of it in the reference's own precision (float32: test_plan_memory.py)
 M = importlib.import_module("wpo.models.house_model")
 TM = importlib.import_module("wpo.models.tank_model")
 TP = importlib.import_module("wpo.plan.tank_plan")
