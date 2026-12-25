@@ -3,7 +3,7 @@ device, the Model, the room, the tariff with its prices or price sensor, the sou
 the other heat sources; the panel shows those read-only). Here: the advanced settings (settings.yaml place "options"),
 the learned values (a manual override), the Power limit schedules, the panel's own visibility, and the two HeishaMon
 actions (the HeishaMon setup and HeishaOpt's rules). The same checks as the options flow had; an options change
-reloads the integration (the update listener), a learned value is set at once (no reload). The panel never sees a
+reloads the integration (once, shortly after the last change), a learned value is set at once (no reload). The panel never sees a
 password: the HeishaMon actions run here."""
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from ..const import (LEARNED_KEYS, NUM_BY_KEY, OPT_DEVICE, OPT_SETTINGS, OPTION_
                      SETUP_KEYS, SOURCE_KEYS, SWITCHES, TIMES, source_domain)
 from ..heatpump.heishamon_rules import OPT_HOST
 from ..history import heat_meter
+from . import reload_soon
 from .panel import OPT_HIDE_PANEL               # the options flow's switch: the sidebar entry hidden
 from .settings_migrate import coerce, entry_settings
 
@@ -104,8 +105,16 @@ def _heat_key() -> str:
 
 
 def _store(hass, entry, opts: dict) -> None:
-    """The options stored as the options flow did: the update listener reloads the integration."""
-    hass.config_entries.async_update_entry(entry, options=opts)
+    """The options stored now; HeishaOpt reloads once, shortly after the last change (ha/reload_soon.py)."""
+    reload_soon.store(hass, entry, opts)
+
+
+async def _reload_first(hass, entry):
+    """A change still waiting for its reload: reloaded now, so what follows uses it. The coordinator after that."""
+    coord = getattr(entry, "runtime_data", None)
+    if coord is not None:
+        await reload_soon.now(hass, entry, coord)
+    return getattr(entry, "runtime_data", None)
 
 
 async def set_setting(hass, entry, key: str, value) -> str | None:
@@ -139,9 +148,10 @@ async def set_setting(hass, entry, key: str, value) -> str | None:
         return f"{value!r} is not a valid value for {key}"
     s = entry_settings(entry.options)
     if key == "use_alt" and v and not s.get("use_alt"):
-        refused = await _alt_gate(coord)
+        refused = await _alt_gate(await _reload_first(hass, entry))
         if refused:
             return refused
+        s = entry_settings(entry.options)
     if key in ("dhw_from", "dhw_until"):
         from ..plan.tank_plan import hours_fit
         if not hours_fit(*({**s, key: v}[k] for k in ("dhw_from", "dhw_until"))):
@@ -200,6 +210,7 @@ HEISHAMON_ACTIONS = ("setup_check", "setup_turn_on", "rules_view", "rules_check"
 async def heishamon(hass, entry, action: str, overwrite: bool = False) -> tuple[dict | None, str | None]:
     """The HeishaMon actions (Settings → Advanced): the HeishaMon setup (check, turn on after a confirmation) and
     HeishaOpt's rules (view to copy, check what installing does, install after a confirmation)."""
+    await _reload_first(hass, entry)
     if action in ("setup_check", "setup_turn_on"):
         from ..heatpump.heishamon_web import panel_setup
         return await panel_setup(hass, entry, turn_on=action == "setup_turn_on")

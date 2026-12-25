@@ -149,6 +149,14 @@ assert data["attributes"]["fit_status"]["entity_id"] == "sensor.my_fit"
 assert "water_target" not in data["attributes"]    # no such entity: left out, not an error
 assert data["settings"]["mode"] == "shadow" and data["notices"] == []
 assert data["saving"] is None                      # the measured saving not running: None, not an error
+assert data["reload_pending"] is False
+# an advanced setting saved, its reload still to come (ha/reload_soon.py): the panel gets the saved value and that it waits
+entry.runtime_data.reload_pending, _o = True, entry.options
+entry.options = {**(_o or {}), "settings": {"flow_max": 41.0}}
+asyncio.run(P._ws_panel_data(hass, conn, {"id": 6, "type": P.WS_PANEL_DATA}))
+assert conn.result[1]["reload_pending"] is True and conn.result[1]["settings"]["flow_max"] == 41.0, conn.result[1]["settings"]
+assert conn.result[1]["settings"]["mode"] == "shadow"
+entry.runtime_data.reload_pending, entry.options = False, _o
 
 
 class Tracker:

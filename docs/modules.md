@@ -121,5 +121,6 @@ Other Home Assistant glue: the panel, discovery, the settings migration, the ent
 - `ha/panel.py`: The HeishaOpt sidebar panel: a web component served by the integration itself (frontend/), so it works on every Home Assistant install type without pasting a dashboard or installing HACS cards.
 - `ha/panel_settings.py`: The panel's Settings tab is where every setting is edited, except what the setup sets (Reconfigure: the HeishaMon device, the Model, the room, the tariff with its prices or price sensor, the sources, HeishaMon's address, the hybrid, the other heat sources; the panel shows those read-only).
 - `ha/price_source.py`: The attributes the price list is read from (plan/inputs.parse_prices): the price sensor's own, and for the Octopus Energy integration (BottlecapDave/HomeAssistant-OctopusEnergy, the UK) its rate events.
+- `ha/reload_soon.py`: One reload for several changes in a row on the panel's Settings tab: a change is stored at once, HeishaOpt reloads RELOAD_WAIT_S after the last one.
 - `ha/settings_migrate.py`: Step 8: the setup and expert settings live in the config entry (entry.options["settings"]), the learned model values (p_*) in the integration's store; only the settings of daily use are entities (const.PLACE, docs/settings-placement.md).
 - `ha/states.py`: Small helpers of the coordinator's parts: reading Home Assistant states.

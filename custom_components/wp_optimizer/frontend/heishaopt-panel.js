@@ -1653,18 +1653,21 @@
         clearTimeout(this._optT); this._optT = setTimeout(() => this.fetchPanelData().then(() => { for (const b of this.blocks) b.update(); }), 3000);
         return;
       }
+      if (type === 'set_setting' && this.ws.settings) this.ws.settings[data.key] = data.value;   // saved: shown until the reload too
       this.reloading();
     }
-    // an options change reloads HeishaOpt (the update listener, as the options flow did): "reloading…" until
-    // panel_data answers again (after it failed once, or 5 s), then everything is drawn from the new values
+    // an options change reloads HeishaOpt, once, about 10 s after the last change (ha/reload_soon.py): said while it
+    // waits, then "reloading…" until panel_data answers again (after it failed once, or 5 s) and everything is redrawn
     reloading() {
-      const t0 = Date.now(), id = (this._reloadId || 0) + 1; let failed = false;
-      this._reloadId = id; this.$reload.textContent = T('Saved: HeishaOpt is reloading…'); this.$reload.classList.remove('hide');
+      let t0 = Date.now(), failed = false; const id = (this._reloadId || 0) + 1;
+      this._reloadId = id; this.$reload.textContent = T('Saved: HeishaOpt reloads in a few seconds, once for all your changes'); this.$reload.classList.remove('hide');
       const poll = async () => {
         if (this._reloadId !== id) return;
-        let ok = false;
-        try { ok = !!(await this._hass.callWS({ type: 'wp_optimizer/panel_data' })); } catch (e) { failed = true; }
+        let ok = false, wait = false;
+        try { const d = await this._hass.callWS({ type: 'wp_optimizer/panel_data' }); ok = !!d; wait = !!(d && d.reload_pending); } catch (e) { failed = true; }
         if (this._reloadId !== id) return;
+        if (wait) { t0 = Date.now(); setTimeout(poll, 1500); return; }
+        this.$reload.textContent = T('Saved: HeishaOpt is reloading…');
         if (ok && (failed || Date.now() - t0 > 5000)) {
           await this.fetchPanelData(); this.$reload.classList.add('hide'); this._onHass(true); for (const b of this.blocks) b.update();
           return;

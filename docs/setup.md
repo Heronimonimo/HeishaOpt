@@ -204,8 +204,8 @@ HeishaMon's own pump flow as the water flow, work too: useful when one of the he
 
 Every setting is edited on the HeishaOpt panel's **Settings** tab (admin only), except the setup's answers above: the
 panel shows those read-only, with a pointer to **Reconfigure**. What is in each fold-out:
-[settings placement](settings-placement.md). A change to an advanced setting or a schedule reloads HeishaOpt (a few
-seconds).
+[settings placement](settings-placement.md). A change to an advanced setting or a schedule is saved at once.
+HeishaOpt then reloads (a few seconds), once, about 10 seconds after your last change.
 
 **Configure** (Settings → Devices & services → HeishaOpt → Configure) only has *Hide the HeishaOpt panel in the
 sidebar*, so a hidden panel can be brought back.
