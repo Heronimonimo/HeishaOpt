@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Fixed
+
+- **Frequency data:** a third report of a K 7 kW split (#137) is in the frequency log.
+
 ## [2026.12.0b52] - 2026-12-25
 
 A small beta with a safety improvement: every heat pump that HeishaOpt can steer can now have the fallback on HeishaMon, also the 5 kW K. If you steer a heat pump and don't have HeishaOpt's rules on HeishaMon yet, please install them: Settings → Advanced → HeishaMon in the panel. The plans don't change.
