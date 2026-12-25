@@ -6,10 +6,13 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2026.12.0b55] - 2026-12-25
+
+A small update after b54: calculating a plan with hot water is quicker again, and very long minimum times can no longer make a plan too large.
+
 ### Changed
 
 - **A limit on how large a plan can get** (#141): long minimum times for the heat pump, hot water and a second heat source multiply each other. If a plan gets too large for that reason, HeishaOpt makes no plan and asks you to choose shorter minimum times. A new test runs through the most extreme settings with every change.
-
 - **Plans need less memory and are ready sooner:** a plan now stores equal values only once and uses numbers with half the precision (about seven digits). With hot water in the plan, calculating took about a third less time than in b54 in our tests, and the cost of the plan differed by less than 0.1 cent.
 
 ## [2026.12.0b54] - 2026-12-25
