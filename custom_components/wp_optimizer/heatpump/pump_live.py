@@ -92,6 +92,8 @@ def cal_drop(ct: dict | None) -> dict | None:
     return out
 
 
+DELTA_T_HINT = ("; HeishaMon's pump flow rate mode (TOP106) is ΔT: the unit runs the pump itself. Switch it to maximum duty "
+                "(Settings → Advanced → Pump) and calibrate again")
 CAP_HINT = "; the heat pump sets the pump speed itself: the max pump duty is only an upper limit here"   # stuck, no TOP106 (#103)
 
 
@@ -663,8 +665,7 @@ class Pump(Part):
         if cal.done:
             stamp = dt_util.now().strftime("%d-%m %H:%M")
             if cal.why:
-                hint = ("; HeishaMon's pump flow rate mode (TOP106) is ΔT: the unit runs the pump itself. Switch it to "
-                        "maximum duty (Settings → Advanced → Pump) and calibrate again"
+                hint = (DELTA_T_HINT
                         if cal.why == STUCK_WHY and self.pump_mode_delta_t()
                         else CAP_HINT if cal.why == STUCK_WHY and self.pump_mode() is None else "")
                 self.pump_cal_msg = f"{stamp}: stopped ({cal.why}); the curve is unchanged{hint}"
@@ -675,7 +676,8 @@ class Pump(Part):
                 if curve is not None:
                     curve.aux_w = self._cal_aux_w([p[5] for p in cal.temps or [] if len(p) > 5])
                 if curve is None:
-                    self.pump_cal_msg = f"{stamp}: done, but the readings show no pump curve (unchanged)"
+                    self.pump_cal_msg = f"{stamp}: done, but the readings show no pump curve (unchanged)" + (
+                        DELTA_T_HINT if self.pump_mode_delta_t() else "")
                 else:
                     self.pump_curve = curve
                     self.pump_live.flow_k = 1.0                    # a new calibration measured the flow per speed
