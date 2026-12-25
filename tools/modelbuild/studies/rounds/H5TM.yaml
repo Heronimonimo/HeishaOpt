@@ -1,0 +1,23 @@
+round: "H5TM"
+props: "coolprop"
+note: "H5TM: trial maps of the MDC05H3E5 on the datasheet point (57 rps); nothing published."
+series: "H5"
+rows: 0
+outer: 1
+jobs:
+  - name: "H5TM-N57"
+    module: "build_maps"
+    units: [0]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/params/h5d_N57.json --models MDC05H3E5 --map-version 2026.12.25-57"
+    extra: ""
+  - name: "H5TM-W57"
+    module: "build_maps"
+    units: [0]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--params tools/modelbuild/studies/params/h5d_W57.json --models MDC05H3E5 --map-version 2026.12.25-57"
+    extra: ""
