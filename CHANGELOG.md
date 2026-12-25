@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2026.12.0b54] - 2026-12-25
+
+Please update if you run b51, b52 or b53: on a system with little free memory, those versions could make Home Assistant restart over and over. They are no longer available. Does Home Assistant keep restarting, so you can't update? Run `ha core restart --safe-mode` in the console: Home Assistant then starts without HeishaOpt, and you can install this version. With a hot-water tank, calculating a plan can take up to twice as long as in b53.
+
 ### Added
 
 - **Seven more H Series (R410A) heat pumps in shadow mode:** the splits of 3, 5, 7 and 9 kW (WH-UD03/05/07/09HE5), the three-phase splits of 9 and 16 kW (WH-UD09HE8, WH-UD16HE8) and the T-CAP monobloc of 16 kW (WH-MXC16H9E8). Their maps rest on test values from the BAFA list and Panasonic's catalogue, and for the WH-UD16HE8 on its KEYMARK certificate. HeishaOpt shows its plan but does not control these heat pumps yet. The T-CAP 16 kW map is the least certain: its maximum heat is about a quarter too low.
