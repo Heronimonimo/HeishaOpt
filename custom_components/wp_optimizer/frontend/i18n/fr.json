@@ -1038,6 +1038,7 @@
  "no plan": "aucun plan",
  "no price list found in the attributes of @1": "aucune liste de prix trouvée dans les attributs de @1",
  "no price sensor (dynamic tariff): set one, or a fixed or two-rate tariff": "aucun capteur de prix (tarif dynamique) : configurez-en un, ou un tarif fixe ou heures pleines/heures creuses",
+ "no plan: the minimum times are too long together, choose shorter ones (heat pump, hot water or second heat source)": "pas de plan : les durées minimales sont trop longues ensemble, choisissez-en de plus courtes (pompe à chaleur, eau chaude ou deuxième source de chaleur)",
  "no steps (prices or weather missing)": "aucun pas (prix ou météo manquants)",
  "no unit map for @1": "pas de carte de l'unité pour @1",
  "no unit map loaded": "aucune carte de l'unité chargée",
