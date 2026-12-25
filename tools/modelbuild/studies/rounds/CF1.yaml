@@ -1,0 +1,153 @@
+# Fit study CF1 (25 Dec 2026, owner): the R1/B2 fits with no maximum frequency at -11 C and colder (Panasonic's step
+# point): the maximum there is read from each fit (cold_max). Published only after the owner has seen the results.
+round: "CF1"
+props: "coolprop"
+note: "CF1: every Series refitted without a maximum at -11 C and colder; the maximum there comes from the fit."
+series: "ALL"
+rows: 0
+outer: 1
+jobs:
+  - name: "CF1-H"
+    module: "cycle_model.model"
+    units: [0]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC07H3E5,MDC09H3E5 --sources all --free ks,r0,kw,t0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --fit-max-models MDC07H3E5,MDC09H3E5 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps grid --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000 --free-cold-max -11"
+    extra: ""
+  - name: "CF1-H5"
+    module: "cycle_model.model"
+    units: [0]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05H3E5 --sources all --free ks,r0,kw,t0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps grid --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000 --free-cold-max -11"
+    extra: ""
+  - name: "CF1-HS"
+    module: "cycle_model.model"
+    units: [0]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models UD07HE5,UD09HE5 --sources all --free ks,r0,kw,t0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --fit-max-models UD07HE5,UD09HE5 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps grid --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000 --free-cold-max -11"
+    extra: ""
+  - name: "CF1-HS5"
+    module: "cycle_model.model"
+    units: [0]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models UD05HE5,UD03HE5 --sources all --free ks,r0,kw,t0 --fix fw=3.0,d=0.2045,fm_UD05HE5_w=79.0 --cv-range 0.01,0.045 --fit-max-models UD05HE5 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps grid --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000 --free-cold-max -11"
+    extra: ""
+  - name: "CF1-HS9"
+    module: "cycle_model.model"
+    units: [0]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models UD09HE8 --sources all --free ks,r0,kw,t0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --fit-max-models UD09HE8 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps grid --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000 --free-cold-max -11"
+    extra: ""
+  - name: "CF1-HS12"
+    module: "cycle_model.model"
+    units: [0]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models UD12HE5,UD12HE8,UD16HE5,UD16HE8 --sources keymark --free ks,r0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps grid --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000 --free-cold-max -11"
+    extra: ""
+  - name: "CF1-J"
+    module: "cycle_model.model"
+    units: [0]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MDC05J3E5,MDC07J3E5,MDC09J3E5 --sources all --free ks,r0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --km-fix --fan-tie 1.0 --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps file --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000 --free-cold-max -11"
+    extra: ""
+  - name: "CF1-JS"
+    module: "cycle_model.model"
+    units: [0]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models UD09JE5,UD07JE5 --sources all --free ks,r0,kw,t0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --fit-max-models UD09JE5,UD07JE5 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps grid --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000 --free-cold-max -11"
+    extra: ""
+  - name: "CF1-JS5"
+    module: "cycle_model.model"
+    units: [0]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models UD05JE5,UD03JE5 --sources all --free ks,r0,kw,t0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --fit-max-models UD05JE5,UD03JE5 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps grid --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000 --free-cold-max -11"
+    extra: ""
+  - name: "CF1-K"
+    module: "cycle_model.model"
+    units: [0]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models UDZ07KE5,UDZ05KE5,UDZ09KE5 --sources all --free ks,r0,kw,t0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --fit-max-models UDZ07KE5,UDZ05KE5,UDZ09KE5 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max below --max-steps grid --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000 --free-cold-max -11"
+    extra: ""
+  - name: "CF1-K3"
+    module: "cycle_model.model"
+    units: [0]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models UDZ03KE5 --sources keymark --free ks,r0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps grid --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000 --free-cold-max -11"
+    extra: ""
+  - name: "CF1-L"
+    module: "cycle_model.model"
+    units: [0]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models WDG05LE5,WDG07LE5,WDG09LE5 --sources all --free ks,r0 --fix fw=3.0,d=0.23 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps file --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000 --free-cold-max -11"
+    extra: ""
+  - name: "CF1-TC"
+    module: "cycle_model.model"
+    units: [0]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MXC12J9E8,MXC09J3E8,MXC09J3E5,MXC12J6E5 --sources keymark --free ks,r0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps grid --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000 --free-cold-max -11"
+    extra: ""
+  - name: "CF1-TC16"
+    module: "cycle_model.model"
+    units: [0]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MXC16J9E8 --sources keymark --free ks,r0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps grid --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000 --free-cold-max -11"
+    extra: ""
+  - name: "CF1-TCH"
+    module: "cycle_model.model"
+    units: [0]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models MXC09H3E8,MXC12H9E8 --sources keymark --free ks,r0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps grid --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000 --free-cold-max -11"
+    extra: ""
+  - name: "CF1-TCHS"
+    module: "cycle_model.model"
+    units: [0]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models UX09HE5,UX09HE8,UX12HE5,UX12HE8,UQ09HE8,UQ12HE8 --sources keymark --free ks,r0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps grid --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000 --free-cold-max -11"
+    extra: ""
+  - name: "CF1-TCHS16"
+    module: "cycle_model.model"
+    units: [0]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models UQ16HE8,UX16HE8 --sources keymark --free ks,r0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps grid --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000 --free-cold-max -11"
+    extra: ""
+  - name: "CF1-TCK"
+    module: "cycle_model.model"
+    units: [0]
+    interval: 60
+    python: "3.12"
+    rows: 0
+    flags: "--models UXZ09KE5,UXZ09KE8,UXZ12KE5,UXZ12KE8 --sources keymark --free ks,r0 --fix fw=3.0,d=0.2045 --cv-range 0.01,0.045 --b 3.0 --split 0.5 --fan-slope 0.0 --sc-mode ret --defrost-form ramp --defrost-heat --model-fan --dedupe --pin-min-above 1.9 --pin-plaus 1.3 --pin-max none --max-steps grid --skip-low-maxhz --no-max-ceiling --no-max-penalty --w-datasheet 2000 --starts 3 --iter 4000 --free-cold-max -11"
+    extra: ""

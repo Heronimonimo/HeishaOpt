@@ -472,11 +472,36 @@ def known_cold_steps(model):
     return LIM.known_cold_steps(LIM.inputs(model)['frequency_max_steps'])
 
 
+def cold_free(x):
+    """--free-cold-max T: a heating point at or below T (Panasonic's step point -11 C) has no maximum: no known step, no
+    fitted band, no ceiling, no penalty, never pinned (owner, 25 Dec 2026: no maximum that cold is established well
+    enough to steer the fit). The maximum there is read from the finished fit (cold_max)."""
+    t = OPT.get('cold_free')
+    return t is not None and x['src'] != 'cool' and x['ta'] <= t
+
+
+COLD_MAX_AT = (-15.0, 35.0)      # the full-load point cold_max reads: hotter water lowers the frequency (current limit)
+
+
+def cold_max(par, pts, xref) -> dict:
+    """{Model: Hz} with --free-cold-max: the frequency the fitted model needs for the manufacturer's full-load heat at
+    COLD_MAX_AT: the fitted maximum of the step at -11 C and colder. A cell capped at the nominal heat gives a lower
+    bound."""
+    out = {}
+    for x in pts:
+        if (x['ta'], x['tw']) == COLD_MAX_AT and (x['src'] == 'pan' or x.get('was') == 'pan') and cold_free(x):
+            f = power(par, x['q'], x['ta'], x['tw'], x['rh'], xref, model=x['model'], tret=x.get('tret'))[1]
+            out[x['model']] = {'hz': round(f, 1), 'at_nominal': bool(x.get('nominal') and x['q'] >= 0.98 * x['nominal'])}
+    return out
+
+
 def step_cap(x):
     """Hz: the Model file's known maximum step at the point's outdoor temperature (frequency_max_steps; for a
     --fit-max-models Model only its known colder steps), else None. A known step is an upper bound in the fit as in
     the integration (owner, 15 Dec 2026): always a hard ceiling (whatever --no-max-ceiling, --skip-low-maxhz or
     --max-steps), and a point under it is never pinned at the maximum: the unit may run below it."""
+    if cold_free(x):
+        return None
     for th, hz in x.get('steps') or ():
         if th is None or x['ta'] <= th:
             return hz
@@ -509,6 +534,8 @@ def fmax_ceiling(par, x):
     """Hz: the hard upper bound of a point's solved frequency (--max-ceiling, default): the fitted maximum of its band
     for a --fit-max-models Model, else the Model file's (frequency_max_steps with --max-steps file where the step is
     known, else the frequency_limits max_hz); None (no bound) with --skip-low-maxhz for a low-confidence maximum."""
+    if cold_free(x):
+        return None
     if x['model'] in (OPT.get('fit_max_models') or ()):
         return fmax_nominal(par, x)
     if OPT.get('skip_low') and x.get('maxconf') == 'low':
@@ -983,7 +1010,7 @@ def cost(par, pts, xref, w_ds):
                 s += (math.log(mn / f) * 3) ** 2
             if x['model'] in (OPT.get('fit_max_models') or ()):   # --fit-max-models: the fitted maximum of the band
                 mx = fmax_nominal(par, x)
-            if mx is not None and f > mx * 1.03 and not (OPT['skip_low'] and x.get('maxconf') == 'low') and OPT.get('max_penalty', True):
+            if mx is not None and not cold_free(x) and f > mx * 1.03 and not (OPT['skip_low'] and x.get('maxconf') == 'low') and OPT.get('max_penalty', True):
                 s += (math.log(f / mx) * 3) ** 2
         pu = p + x.get('sb_kw', 0.0)                 # the unit's input: the Map electricity + the Electronics
         if OPT['pmax'] and x.get('pmax') and pu > x['pmax'] * 1.02:
@@ -1106,7 +1133,8 @@ def load_points(models):
     for x in pts:
         if pmod and x['model'] not in pmod:
             continue
-        if step_cap(x) is not None:                  # under a known step: an upper bound, never pinned at it
+        if cold_free(x) or step_cap(x) is not None:  # no maximum there, or
+                                                     # under a known step: an upper bound, never pinned at it
             continue
         if pm == '5j-low' and x['model'] == models[0] and x['src'] == 'pan' and x['tw'] <= 35:   # the reference Model's
             x['src'], x['was'] = 'kmax', 'pan'
@@ -1322,6 +1350,9 @@ def main():
                     help='M,M: the maximum frequency of these Models fitted (fm_<model>_c/m/w for outdoor <= -7 / '
                          '-7..5 / >= 5 C) instead of their Model file (frequency_max_steps, max_hz); their cells are '
                          'pinned at it where --pin-max pins them (see --pin-max-models); the current-limit cap stays')
+    ap.add_argument('--free-cold-max', type=float, default=None, metavar='T',
+                    help='no maximum frequency for the points at or below T C (-11: Panasonic\'s step point); the '
+                         'maximum there is read from the fit and stored with the set (cold_max)')
     ap.add_argument('--no-max-ceiling', action='store_true',
                     help='old rule (SVA19 and before): a point may solve above the maximum (soft penalty only); default: '
                          'a point solved above its Model\'s maximum (fmax_ceiling) is computed at it')
@@ -1395,6 +1426,8 @@ def main():
     OPT['dedupe'], OPT['pan_nofrost'] = a.dedupe, a.pan_nofrost
     OPT['pin_max'], OPT['with25'] = a.pin_max, a.with_25
     OPT['max_steps'] = a.max_steps
+    if a.free_cold_max is not None:                  # stored with the set only when used (older sets: unchanged)
+        OPT['cold_free'] = a.free_cold_max
     OPT['min_floor'] = not a.no_min_floor
     OPT['max_ceiling'] = not a.no_max_ceiling
     OPT['max_penalty'] = not a.no_max_penalty
@@ -1492,6 +1525,8 @@ def main():
            'xref': a.xref, 'w_datasheet': a.w_datasheet, 'n_points': len(pts), 'cost': round(best[1], 5),
            'holdout_model': a.holdout_model, 'speed': a.speed, 'ridge': a.ridge, 'selection': selection,
            'free_final': sorted(free), 'params': par, **summarize(par, pts_all, a.xref)}
+    if OPT.get('cold_free') is not None:
+        doc['cold_max'] = cold_max(par, pts_all, a.xref)
     doc['props_cache_check'] = cache_check(par, pts_all, a.xref, doc)
     os.makedirs('models', exist_ok=True)
     json.dump(doc, open(f'models/{a.name}.json', 'w'), indent=1)
@@ -1500,6 +1535,7 @@ def main():
              'params: ' + ', '.join(f'{k}={v:.4g}' if isinstance(v, (int, float)) else f'{k}={v}' for k, v in par.items()),
              'table electricity n/MAPE/bias: ' + '  '.join(f"{k} {v['n']}/{v['mape']}/{v['bias']:+}"
                                                            for k, v in sorted(s.items()) if v),
+             *([f"maximum at -11 C and colder (fitted): {doc['cold_max']}"] if doc.get('cold_max') else []),
              f"min-load heat at min Hz: {doc['min_load_heat']}", f"points at the minimum floor: {doc['at_min_floor']}",
              f"points at the maximum ceiling: {doc['at_max_ceiling']}", f"solved Hz: {doc['solved_hz']}",
              f"speed selection: {doc['selection']}", f"datasheet: {doc['datasheet']}", f"volumetric efficiency check: {doc.get('vol_eff_check')}", f"table electricity weighted by the EN 14825 {doc['climate_scores']['climate']} climate (n/MAPE/bias; hours | energy): " + '  '.join(f"{k} {v['n']}/{v['mape']}/{v['bias']} | {doc['climate_scores']['energy'][k]['mape']}/{doc['climate_scores']['energy'][k]['bias']}" for k, v in doc['climate_scores']['hours'].items()), f"points at the current cap (ta, tw, q, p, p_model, hz): {doc['at_current_cap']}", f"unsolved points: {doc['unsolved']}", f"fit time: {doc['seconds']} s"]
