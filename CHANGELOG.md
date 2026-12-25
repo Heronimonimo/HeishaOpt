@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2026.12.0b53] - 2026-12-25
+
+A beta mostly for houses with a stove or an alternative outdoor sensor. HeishaOpt also uses what it learned about your house sooner. The changes for stoves and outdoor sensors haven't been tried on a real heat pump yet, so keep an eye on them for the first few days. Do you have an alternative outdoor sensor and HeishaOpt's rules on HeishaMon? Then install the rules again after updating: Settings → Advanced → HeishaMon in the panel.
+
 ### Changed
 
 - **Learned values are used sooner:** HeishaOpt no longer waits until the *Model error* is 0.4 °C or less. Every nightly fit that could learn your house is now used, also a rough one: on the shared data, that predicted the room better than the default house every time. Rather decide yourself? Turn off *Apply a fit automatically* (Settings → Advanced).
