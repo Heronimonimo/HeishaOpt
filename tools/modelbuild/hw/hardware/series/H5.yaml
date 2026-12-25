@@ -74,6 +74,9 @@ unit_heaters:
       source: "HeishaMon MQTT-Topics.md (github.com/heishamon/HeishaMon): TOP114 main/External_Pad_Heater (SET26 SetExternalPadHeater: 0 disabled, 1 type-A, 2 type-B)"
 frequency_grid_outdoor_c: [-20, -15, -10, -7, -2, 2, 7, 12, 15, 20]
 constants:
+  compressor_rps_per_hz:
+    value: 0.88
+    source: "TRIAL (25 Dec 2026, not accepted): the effective swept volume against the 13.2 cm3 read from the part code, from two owners' steady running (heat meter -12 %, electricity -9 / -13 % at the same Hz)"
   compressor_displacement_m3:
     value: 1.32e-05
     source: "Panasonic service manual PAPAMY1709003CE (Mono Bloc Unit WH-MDC05H3E5 / WH-MDC07H3E5 / WH-MDC09H3E5, 2017) p.222: 5RD132XBE21; 13.2 cm3 read from the Panasonic part code (displacement x 10 after the series letters, as 5KD240 = 24.00 cm3 on Panasonic's compressor page); not confirmed by a datasheet"
