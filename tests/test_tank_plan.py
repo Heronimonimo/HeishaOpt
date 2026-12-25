@@ -187,7 +187,7 @@ def same_as_reference(name, p_, s_, st_, tk_, t0=21.0, on0=False, **kw):
     stats = {"diff": 0.0, "mism": 0}
     ref = []
 
-    def both(sp, steps_, mnom, options, V_end):
+    def both(sp, steps_, mnom, options, V_end, _origin=None):
         Vn = NPB(sp, steps_, mnom, options, V_end)
         Vp = O._backward_py(sp, steps_, mnom, options, V_end)
         for A, B in zip(Vn, Vp):

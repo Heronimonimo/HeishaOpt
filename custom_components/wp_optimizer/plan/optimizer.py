@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
 import bisect
+import functools
 import math
 
 import numpy as np
@@ -387,6 +388,7 @@ def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m0
 
 
 INF = float("inf")
+reach = True          # work out only the states the plan can get to (False: every state, for the tests)
 TOO_MANY = "no plan: the minimum times are too long together, choose shorter ones (heat pump, hot water or second heat source)"
 BIG = 1e9                             # an impossible state's value in the arithmetic (INF · 0 would be no number)
 
@@ -993,12 +995,12 @@ def _wtab_nodes(wtab, XN, G: int):
     tabs = [(T[ia] * (1 - fu) + T[ia + 1] * fu).ravel() for T in (WTX, WTE)]
     row = np.repeat(np.arange(len(XN)) * (nQ + 1), G)
 
-    def tab(q):
+    def tab(q, sel):
         v = q / WT_Q_STEP
         v = np.where(v < 0, 0.0, np.where(v > nQ, nQ - 1e-9, v))
         ib = np.minimum(v.astype(np.intp), nQ - 1)
         fv = v - ib
-        at = row + ib
+        at = row[sel] + ib
         return [T[at] * (1 - fv) + T[at + 1] * fv for T in tabs]
     return tab
 
@@ -1051,20 +1053,54 @@ class _Values:
     came to 1.8 GB and more, and Home Assistant was killed for lack of memory). Each step is kept as its distinct blocks
     (_pack: the timer states share about half of them). When all steps do not fit, the last ones make room, but for every
     L-th: the forward pass, which starts at step 0, works them out again from there (the same arithmetic on the same
-    numbers, so the same values; at most twice the work). step(k, v[k + 1]) → v[k]; shape: a step's values as (blocks,
-    water nodes, tank nodes, room temperatures)."""
+    numbers, so the same values). step(k, v[k + 1]) → v[k], both as (block · tank node, water node
+    · room temperature); v[k] itself and end: (block · water node · tank node, room temperature); shape: (blocks, water
+    nodes, tank nodes, room temperatures).
+    reach (_Reach) and start (room, water excess): only the states the plan can get to from there are worked out, and in
+    the second pass those from where it is by then (near()); without them every state is."""
 
-    def __init__(self, n: int, end, step, shape: tuple):
-        self.n, self.step, self.shape = n, step, shape
+    def __init__(self, n: int, end, step, shape: tuple, reach=None, start: tuple | None = None):
+        self.n, self.step, self.shape, self.reach = n, step, shape, reach
+        self._end = end
+        self._work(start)
+
+    def _work(self, start: tuple | None) -> None:
+        n, end, shape = self.n, self._end, self.shape
+        self.area = {} if start is None or self.reach is None else self.reach.areas(0, n, *start)
+        self._first = dict(self.area)
         self.kept: dict = {}
         self.L = math.isqrt(n) + 1
         self.bytes = 0
         self._last = (n, end)
-        self._keep(n, end)
-        v = end
-        for k in range(n - 1, -1, -1):
-            v = step(k, v)
-            self._keep(k, v)
+        nb, nw, nt, g = shape
+        v = np.ascontiguousarray(end.reshape(shape).transpose(0, 2, 1, 3)).reshape(nb * nt, nw * g)
+        self._keep(n, v)
+        self._steps(n, 0, v)
+
+    def _steps(self, j: int, k: int, v) -> bool:
+        """The steps j - 1 … k from v = v[j], within their areas; an area that proves too small: all of them again,
+        whole."""
+        for i in range(j - 1, k - 1, -1):
+            v = self.step(i, v, self.area.get(i), self.area.get(i + 1))
+            if v is None:
+                self._work(None)
+                return False
+            self._keep(i, v)
+        return True
+
+    def near(self, k: int, pr, t: float, x: float) -> None:
+        """Before v[k + 1] is read at step k (pr) from room t and water excess x: make it if it was dropped, for what can
+        be reached from there; when the plan could leave the area kept: every state."""
+        if self.reach is None:
+            return
+        if k + 1 not in self.kept and self._last[0] != k + 1:
+            j = min(i for i in self.kept if i > k + 1)
+            self.area.update({i: a for i, a in self.reach.areas(k, j, t, x).items() if k < i < j})
+            for i in range(k + 1, j):                  # within what v[j] holds
+                self.area[i] = self.reach.common(self.area[i], self.area.get(j) and self._first.get(i))
+        a = self.area.get(k + 1)
+        if a is not None and not self.reach.inside(a, *self.reach.after(pr, t, t, x, x)):
+            self._work(None)
 
     def _keep(self, k: int, v) -> None:
         self.kept[k] = x = self._pack(v)
@@ -1077,17 +1113,15 @@ class _Values:
 
     def _pack(self, v):
         """(per (block, tank node) its place, the distinct ones)."""
-        nb, nw, nt, g = self.shape
-        a = v.reshape(self.shape).transpose(0, 2, 1, 3).reshape(nb * nt, nw * g)
         seen: dict = {}
-        place = np.array([seen.setdefault(x.tobytes(), len(seen)) for x in a], np.intp)
+        place = np.array([seen.setdefault(x.tobytes(), len(seen)) for x in v], np.intp)
         first = np.unique(place, return_index=True)[1]
-        return place, a[first]
+        return place, v[first]
 
-    def _unpack(self, x):
-        nb, nw, nt, g = self.shape
+    @staticmethod
+    def _unpack(x):
         place, a = x
-        return a[place].reshape(nb, nt, nw, g).transpose(0, 2, 1, 3).reshape(-1, g)
+        return a[place]
 
     def __len__(self) -> int:
         return self.n + 1
@@ -1101,15 +1135,72 @@ class _Values:
             j = min(i for i in self.kept if i > k)
             for i in [i for i in self.kept if i < k]:  # the forward pass is done with them
                 self.bytes -= self.kept.pop(i)[1].nbytes
-            v = self._unpack(self.kept[j])
-            for i in range(j - 1, k - 1, -1):
-                v = self.step(i, v)
-                self._keep(i, v)
-        self._last = (k, self._unpack(self.kept[k]))
+            if not self._steps(j, k, self._unpack(self.kept[j])):
+                return self[k]
+        nb, nw, nt, g = self.shape
+        self._last = (k, self._unpack(self.kept[k]).reshape(nb, nt, nw, g).transpose(0, 2, 1, 3).reshape(-1, g))
         return self._last[1]
 
 
-def _backward(sp: _Space, steps: list[Step], mnom: list, options, V_end) -> _Values:
+class _Reach:
+    """Which rooms and water excesses a plan can get to: an area is (first water node, end, first room, end), None:
+    everything. Bounds, not a search: the most and the least heat a step can have. The backward pass checks them (a step
+    from an area that ends outside the next one: None, and everything is worked out)."""
+
+    def __init__(self, sp: _Space, pre):
+        self.sp, self.pre = sp, pre
+        self.top = max(sp.s.flow_max, sp.s.boiler_flow_max if len(sp.blev) > 1 else 0.0)
+
+    def after(self, pr, ta: float, tb: float, xa: float, xb: float) -> tuple:
+        """(room from, to, water excess from, to) after step pr from a room in ta … tb and an excess in xa … xb."""
+        sp, dt = self.sp, pr.st.dt_h
+        b = max(sp.blev)
+        room = b if sp.s.source_room else 0.0
+        q = pr.qhi + b - room
+        if sp.water:
+            step = sp.wtab if dt == sp.wt_dt else lambda x, w: water_step(sp.p, x, w, dt)
+            (x1, r1), (x2, r2) = step(xa, 0.0), step(xb, q)
+        else:
+            x1, r1, x2, r2 = 0.0, 0.0, 0.0, q
+        t1, t2 = pr.a * ta + pr.b * r1 + pr.c, pr.a * tb + pr.b * (r2 + room) + pr.c
+        x2 = max(xb, min(x2, self.top - ta))           # heating stops at the highest flow temperature
+        rise = max(abs(t2 - tb), abs(t1 - ta))         # the excess is over the room after the step
+        return t1, t2, x1 - rise, x2 + rise
+
+    def area(self, t1: float, t2: float, x1: float, x2: float) -> tuple:
+        """The area of nodes around these bounds."""
+        sp = self.sp
+        i0 = min(max(int((t1 - sp.lo) / GRID_STEP) - 1, 0), sp.G - 2)
+        i1 = max(min(int((t2 - sp.lo) / GRID_STEP) + 3, sp.G), i0 + 2)
+        if sp.NW == 1:
+            return 0, 1, i0, i1
+        w0 = min(max(bisect.bisect_right(sp.XN, x1) - 1, 0), sp.NW - 2)
+        w1 = max(min(bisect.bisect_left(sp.XN, x2) + 1, sp.NW), w0 + 2)
+        return w0, w1, i0, i1
+
+    def areas(self, k: int, n: int, t: float, x: float) -> dict:
+        """The areas of the steps k + 1 … n from (t, x) at step k; the one of k itself holds just that point."""
+        out = {k: self.area(t, t, x, x)}
+        for i in range(k, n):
+            w0, w1, i0, i1 = out[i]
+            out[i + 1] = self.area(*self.after(self.pre(i), self.sp.grid[i0], self.sp.grid[i1 - 1], self.sp.XN[w0], self.sp.XN[w1 - 1]))
+        return out
+
+    @staticmethod
+    def common(a: tuple, b: tuple | None) -> tuple:
+        if not b:
+            return a
+        c = max(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), min(a[3], b[3])
+        return c if c[1] - c[0] >= min(2, a[1] - a[0]) and c[3] - c[2] >= 2 else b
+
+    def inside(self, a: tuple, t1: float, t2: float, x1: float, x2: float) -> bool:
+        sp = self.sp
+        w0, w1, i0, i1 = a
+        return ((i0 == 0 or t1 >= sp.grid[i0]) and (i1 == sp.G or t2 <= sp.grid[i1 - 1])
+                and (w0 == 0 or x1 >= sp.XN[w0]) and (w1 == sp.NW or x2 <= sp.XN[w1 - 1]))
+
+
+def _backward(sp: _Space, steps: list[Step], mnom: list, options, V_end, origin: tuple | None = None) -> _Values:
     """The backward pass in numpy: Vs[k] an array (state index × grid). The same rules and arithmetic as options() with
     the heat in levels (the reference: _backward_py), over every node of a step at once.
     What makes it fast (#109: 19 minutes a plan on a Home Assistant Green with a hot-water tank): in a step the next
@@ -1121,14 +1212,16 @@ def _backward(sp: _Space, steps: list[Step], mnom: list, options, V_end) -> _Val
     each distinct action is valued once, and every timer state takes the least of the actions it allows (+ the start
     cost). A Tank run is one more action per (compressor target, next run timer, source heat): its next run timer is 0
     where the step reaches the target (per tank node), and a house action from a run within its Minimum run time is
-    allowed only where the run cannot go on or the room is below its hard minimum."""
+    allowed only where the run cannot go on or the room is below its hard minimum.
+    origin (_start): only the states a plan from there can get to; None: all of them."""
     p, s = sp.p, sp.s
     trans, btrans, ridx, factors = _timers(sp)
-    M, MB, ND, NW, NS, G, R, A, blev, water = sp.M, sp.MB, sp.ND, sp.NW, sp.NS, sp.G, sp.R, sp.A, sp.blev, sp.water
+    M, MB, ND, NW, G, R, A, blev, water = sp.M, sp.MB, sp.ND, sp.NW, sp.G, sp.R, sp.A, sp.blev, sp.water
     NT, TR, NB, tk = sp.NT, sp.TR, sp.NB, sp.tank
     # a point is (water node w, room i) at w · G + i; the values here have the axes (timer base, drop, tank, point)
     P = NW * G
-    t0, x0 = np.tile(np.asarray(sp.grid, REAL), NW), np.repeat(np.asarray(sp.XN, REAL), G)
+    t_all, x_all = np.tile(np.asarray(sp.grid, REAL), NW), np.repeat(np.asarray(sp.XN, REAL), G)
+    points = np.arange(P).reshape(NW, G)
     DL, TN, XN = np.asarray(sp.DL, REAL), np.asarray(sp.TN, REAL), np.asarray(sp.XN, REAL)
     lo, pen_lo, penalty = sp.lo, sp.pen_lo, s.below_min_penalty
     rise = _rise_np(p)
@@ -1149,10 +1242,14 @@ def _backward(sp: _Space, steps: list[Step], mnom: list, options, V_end) -> _Val
             acts.append(key)
         return key_of[key]
     both = s.source_room or s.hybrid_parallel
+    live = _live(sp, origin)                           # the timer states that can occur
     for m in range(M):
         for mb in range(MB):
             for rt in range(TR):
                 lst, lock = [], 0 < rt < TR - 1
+                if (m, mb, rt) not in live:
+                    allow.append(lst)
+                    continue
                 for b in blev:
                     mb2 = btrans(mb, b > 0)
                     if mb2 is None:
@@ -1193,11 +1290,22 @@ def _backward(sp: _Space, steps: list[Step], mnom: list, options, V_end) -> _Val
         f = (y - j)[:, None, None]
         return W[:, j] * (1 - f) + W[:, j + 1] * f
 
-    def step(k, V):
-        """The values at step k from those at step k + 1."""
-        V = V.astype(REAL, copy=False).reshape(NB, ND, NW, NT, G).transpose(0, 1, 3, 2, 4).reshape(NB, ND, NT, P)
+    @functools.lru_cache(maxsize=None)
+    def pre(k):
+        return _StepPre(p, s, A, steps[k], mnom[k], sp.cop_memo)
+
+    def step(k, V, here=None, there=None):
+        """The values at step k from those at step k + 1, both laid out as (timer base · drop · tank node, point); here:
+        the area of step k to work out (_Reach), the rest INF, there: the area V holds; None when a point here can end
+        outside there."""
+        w0, w1, g0, g1 = there or (0, NW, 0, G)
+        V = V.reshape(NB, ND, NT, NW, G)[:, :, :, w0:w1, g0:g1].reshape(NB, ND, NT, -1)
+        gn, xn = g1 - g0, XN[w0:w1]
+        sel = points[here[0]:here[1], here[2]:here[3]].ravel() if here else points.ravel()
+        t0, x0, P = t_all[sel], x_all[sel], len(sel)
+        left = False
         with np.errstate(all="ignore"):
-            pr = _StepPre(p, s, A, steps[k], mnom[k], sp.cop_memo)
+            pr = pre(k)
             st = pr.st
             dt, price = st.dt_h, st.price
             V = np.minimum(V, BIG)
@@ -1225,7 +1333,7 @@ def _backward(sp: _Space, steps: list[Step], mnom: list, options, V_end) -> _Val
                 qin = qe + (b - b_room)
                 rs = rise(qin)
                 if water:
-                    x2, qroom = wtab(qin) if dt == sp.wt_dt else _water_step_np(p, x0, qin, dt)
+                    x2, qroom = wtab(qin, sel) if dt == sp.wt_dt else _water_step_np(p, x0, qin, dt)
                     flow_end, f_cop = t0 + x2 + rs, t0 + 0.5 * (x0 + x2) + rs
                 else:
                     x2 = np.where(qin > 0, (np.maximum(0.0, qin) / u) ** ninv, 0.0)   # water_steady
@@ -1240,17 +1348,24 @@ def _backward(sp: _Space, steps: list[Step], mnom: list, options, V_end) -> _Val
 
             def value(W, cost, t2, x2, d2):
                 """cost + the comfort + the next values W (point, action · drop · tank) at (t2, x2) for one heat level."""
+                nonlocal left
                 xg = (t2 - lo) / GRID_STEP
                 i = np.clip(np.floor(xg), 0, G - 2).astype(np.intp)
+                if there:
+                    out = (i < g0) | (i > g1 - 2)
+                    if NW > 1:
+                        out |= (x2 < xn[0]) & (w0 > 0) | (x2 > xn[-1]) & (w1 < NW)
+                    left = left or bool((out & (cost < BIG)).any())
                 f = np.where(xg <= 0, 0.0, np.where(xg >= G - 1, 1.0, xg - i))
                 tc = t2[:, None] + d2
                 cc = (cost + np.where(xg <= 0, -xg * GRID_STEP * pen_lo, 0.0))[:, None] \
                     + penalty * (_soft_np(st.tmin - tc, pr.w_lo) + _soft_np(tc - st.tmax, pr.w_hi)) * dt
+                i = np.clip(i - g0, 0, gn - 2)
                 if NW > 1:
-                    w = np.where(x2 <= 0, 0, np.clip(np.searchsorted(XN, x2, side="right") - 1, 0, NW - 2))
-                    fw = np.where(x2 <= 0, 0.0, np.where(x2 >= XN[-1], 1.0, (x2 - XN[w]) / (XN[w + 1] - XN[w])))
-                    corners = ((0, (1 - f) * (1 - fw)), (1, f * (1 - fw)), (G, (1 - f) * fw), (G + 1, f * fw))
-                    i = w * G + i
+                    w = np.where(x2 <= 0, 0, np.clip(np.searchsorted(xn, x2, side="right") - 1, 0, len(xn) - 2))
+                    fw = np.where(x2 <= 0, 0.0, np.where(x2 >= xn[-1], 1.0, (x2 - xn[w]) / (xn[w + 1] - xn[w])))
+                    corners = ((0, (1 - f) * (1 - fw)), (1, f * (1 - fw)), (gn, (1 - f) * fw), (gn + 1, f * fw))
+                    i = w * gn + i
                 else:
                     corners = ((0, 1 - f), (1, f))
                 v = None
@@ -1286,7 +1401,7 @@ def _backward(sp: _Space, steps: list[Step], mnom: list, options, V_end) -> _Val
                 if tk is not None:
                     j, f, below = ty
                     W = W[:, :, j] * (1 - f) + W[:, :, j + 1] * f + below
-                W = at_drop(W, d2).reshape(-1, P).T.copy()
+                W = at_drop(W, d2).reshape(-1, V.shape[-1]).T.copy()
                 shape = (len(ids), ND, NT, P)
                 if not on:
                     ok, cost, t2, x2 = stage(np.zeros(P, REAL), False, r, b)
@@ -1324,10 +1439,10 @@ def _backward(sp: _Space, steps: list[Step], mnom: list, options, V_end) -> _Val
                     ok, cost, t2, x2 = stage(np.zeros(P, REAL), False, R, b)
                     base = np.where(reached, mm * TR, mm * TR + rn)       # per tank node; (tank, drop, point) → (drop, tank, point)
                     W = (V[base, :, j].transpose(1, 0, 2) * (1 - f) + V[base, :, j + 1].transpose(1, 0, 2) * f + below)[None]
-                    v = value(at_drop(W, d2).reshape(-1, P).T.copy(), np.where(ok, cost, BIG), t2, x2, d2).T.reshape(ND, NT, P) + run_cost
+                    v = value(at_drop(W, d2).reshape(-1, V.shape[-1]).T.copy(), np.where(ok, cost, BIG), t2, x2, d2).T.reshape(ND, NT, P) + run_cost
                     AV[a] = np.where(can[:, None], v, INF)
             sc = START_TIE_KWH * price
-            Vk = np.full_like(V, INF)
+            Vk = np.full((NB, ND, NT, P), INF, REAL)
             for sb, lst in enumerate(allow):
                 for a, starts, lock, run in lst:
                     v = AV[a] + sc * starts if starts else AV[a]
@@ -1337,22 +1452,47 @@ def _backward(sp: _Space, steps: list[Step], mnom: list, options, V_end) -> _Val
             if tk is not None:
                 Vk += np.asarray(_tank_floor_pen(sp, st), REAL)[:, None]
             Vk[Vk >= BIG / 1e3] = INF
-            return Vk.reshape(NB, ND, NT, NW, G).transpose(0, 1, 3, 2, 4).reshape(NS, G)
-    return _Values(len(steps), np.asarray(V_end, REAL), step, (NB * ND, NW, NT, G))
+            if left:
+                return None
+            if here:
+                part, Vk = Vk, np.full((NB, ND, NT, NW * G), INF, REAL)
+                Vk[..., sel] = part
+            return Vk.reshape(-1, NW * G)
+    return _Values(len(steps), np.asarray(V_end, REAL), step, (NB * ND, NW, NT, G), origin and _Reach(sp, pre), origin and origin[3:])
 
 
-def _forward(sp: _Space, steps: list[Step], Vs: list, options, t0: float, on0: bool, m0: float | None,
-             b_on0: bool, d0: float, x0: float | None, hold_first: bool, run0: int | None = None):
-    """The forward pass from the actual state: per step the best action. A list of
-    (step, q, b, m2, start, t2, qe, flow, cop, pel, bflow, t_mass, drop, water excess, tank), or a message; tank:
-    None without a tank, else (a Tank run, the tank after the step, run timer, the run's kW, its share of the step)."""
-    p = sp.p
-    noff, mon, MB, bnoff, bnon, ND = sp.noff, sp.mon, sp.MB, sp.bnoff, sp.bnon, sp.ND
-    tk, TR = sp.tank, sp.TR
-    y = tk.t0 if tk is not None else 0.0
-    rt = min(tk.run0, TR - 1) if tk is not None and tk.run0 > 0 and TR > 1 else 0
-    d_start = min(0.0, d0) if ND > 1 else 0.0
-    t = t0 - d_start
+def _live(sp: _Space, start: tuple | None) -> set:
+    """The timer states (heat pump, second heat source, Tank run) a plan from start can get to; None: all."""
+    every = {(m, mb, rt) for m in range(sp.M) for mb in range(sp.MB) for rt in range(sp.TR)}
+    if start is None:
+        return every
+    trans, btrans, _, _ = _timers(sp)
+    on = sp.noff + sp.mon - 1                          # the forward pass' way out when nothing is allowed
+    todo, seen = [start[:3]] + [(on, mb, 0) for mb in range(sp.MB)], set()
+    while todo:
+        m, mb, rt = at = todo.pop()
+        if at in seen:
+            continue
+        seen.add(at)
+        rn = min(rt + 1, sp.TR - 1)
+        for b in (False, True) if sp.MB > 1 else (False,):
+            mb2 = btrans(mb, b)
+            if mb2 is None:
+                continue
+            for turn_on in (False, True):
+                m2 = trans(m, turn_on)[0]
+                if m2 is not None:
+                    todo.append((m2, mb2, 0))
+                    if turn_on and sp.tank is not None:
+                        todo.append((m2, mb2, rn))
+    return seen
+
+
+def _start(sp: _Space, steps: list[Step], t0: float, on0: bool, b_on0: bool, d0: float, x0: float | None,
+           run0: int | None) -> tuple:
+    """The state the plan starts from: (heat pump timer, second heat source timer, Tank run timer, room, water excess)."""
+    p, noff, mon, tk = sp.p, sp.noff, sp.mon, sp.tank
+    rt = min(tk.run0, sp.TR - 1) if tk is not None and tk.run0 > 0 and sp.TR > 1 else 0
     x = x0 if (sp.water and x0 is not None) else (water_steady(p, qmin_at(p, unit_air(steps[0]), None, steps[0].rh, steps[0].t_reading)) if on0 else 2.0)
     if run0 is None:                                    # on or off long enough
         m = (noff + mon - 1) if on0 else (noff - 1)
@@ -1360,10 +1500,24 @@ def _forward(sp: _Space, steps: list[Step], Vs: list, options, t0: float, on0: b
         m = noff + min(run0 - 1, mon - 1) if run0 > 0 else noff - 1
     else:                                               # run0 steps off (0: it stops with the first step)
         m = min(run0 - 1, noff - 1) if run0 > 0 else noff + mon - 1
-    mb, tm, d = (0 if MB == 1 else ((bnoff + bnon - 1) if b_on0 else (bnoff - 1))), m0, d_start
+    mb = 0 if sp.MB == 1 else ((sp.bnoff + sp.bnon - 1) if b_on0 else (sp.bnoff - 1))
+    return m, mb, rt, t0 - (min(0.0, d0) if sp.ND > 1 else 0.0), x
+
+
+def _forward(sp: _Space, steps: list[Step], Vs, options, start: tuple, on0: bool, m0: float | None, d0: float,
+             hold_first: bool):
+    """The forward pass from the actual state: per step the best action. A list of
+    (step, q, b, m2, start, t2, qe, flow, cop, pel, bflow, t_mass, drop, water excess, tank), or a message; tank:
+    None without a tank, else (a Tank run, the tank after the step, run timer, the run's kW, its share of the step)."""
+    p, noff, mon, tk = sp.p, sp.noff, sp.mon, sp.tank
+    y = tk.t0 if tk is not None else 0.0
+    m, mb, rt, t, x = start
+    tm, d = m0, min(0.0, d0) if sp.ND > 1 else 0.0
     rows_out = []
     for k, st in enumerate(steps):
         pr = _StepPre(p, sp.s, sp.A, st, tm, sp.cop_memo)
+        if isinstance(Vs, _Values):
+            Vs.near(k, pr, t, x)
         Vn = _Rows(np.asarray(Vs[k + 1], float))
         opts = options(pr, k, m, mb, t, x, d, Vn, SEARCH_TOL / 4, {}, y, rt)
         if k == 0 and hold_first:
@@ -1493,15 +1647,16 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
     ref_end = steps[-1].target - s.terminal_below
     room_end = [pen_lo * max(0.0, ref_end - t) for t in sp.grid]
     if tank is None:
-        V_end = np.array([room_end] * sp.NS)
+        V_end = np.tile(np.array(room_end), (sp.NS, 1))
     else:
         # the tank at the horizon end: its shortfall below the target at the cost to reheat it (else the plan would
         # leave it empty), below the floor the floor's penalty as in a step
         fl = _tank_floor_pen(sp, steps[-1])
         te = [tank.end_k * max(0.0, tank.target - y) + fl[it] for it, y in enumerate(sp.TN)]
-        V_end = np.array([[v + te[n % sp.NT] for v in room_end] for n in range(sp.NS)])
-    Vs = _backward(sp, steps, mass_nominal(steps, m0), options, V_end)
-    rows_out = _forward(sp, steps, Vs, options, t0, on0, m0, b_on0, d0, x0, hold_first, run0)
+        V_end = np.tile(np.array(room_end) + np.array(te)[:, None], (sp.NS // sp.NT, 1))
+    start = _start(sp, steps, t0, on0, b_on0, d0, x0, run0)
+    Vs = _backward(sp, steps, mass_nominal(steps, m0), options, V_end, start if reach else None)
+    rows_out = _forward(sp, steps, Vs, options, start, on0, m0, d0, hold_first)
     if isinstance(rows_out, str):
         return Plan(message=rows_out)
     plan = _plan_from(p, s, sp, rows_out)

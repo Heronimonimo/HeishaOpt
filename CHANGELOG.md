@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Changed
+
+- **Plans with hot water are ready sooner** (#141): a plan now works out only the situations it can really get to from where your house is now, such as the room temperatures within reach. In our tests that took a fifth to a third less time, for exactly the same plan.
+
 ## [2026.12.0b55] - 2026-12-25
 
 A small update after b54: calculating a plan with hot water is quicker again, and very long minimum times can no longer make a plan too large.
