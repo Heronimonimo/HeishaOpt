@@ -99,8 +99,12 @@ async def main():
     c = C.WpoCoordinator(hass, ha_stub.sys.modules["homeassistant.config_entries"].ConfigEntry(src))
     await c.async_load()
     c.live.update_target()
-    assert c.live.alt_reported is None and c.alt.state is None          # off by default: the switch is ignored
+    # off by default: only read, so an offset is seen (#118); no advice, nothing to steer or plan with
+    assert "alt_sensor" not in c.sources and c.live.alt_want is None and not c.local_fit._alt_boost()
     c.settings["use_alt"] = True
+    c.live.update_target()
+    assert c.alt.state == "on" and c.live.alt_want is None and not c.local_fit._alt_boost()   # no offset: a normal sensor, as reported
+    c.settings.update(alt_offset_k=-6.0, alt_slope=-0.16)      # a boost: judged by its reading
     c.live.update_target()
     assert c.live.alt_reported == "on" and c.alt.state == "off", (c.live.alt_reported, c.alt.state)
     st.set("sensor.hp_out", -2.0); c.live.update_target()

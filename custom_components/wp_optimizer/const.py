@@ -89,6 +89,23 @@ def migrate_options(options: dict, version: int) -> dict:
         for k in REMOVED_SOURCES:
             out.pop(k, None)
     return out
+ALT_ASKED = "alt_offset_checked"    # entry.options: forget_alt_default has run
+
+
+def forget_alt_default(options: dict) -> dict | None:
+    """Once: the alternative sensor's old default offset (-6 K, slope -0.16), stored with every setting, back to 0 when
+    the boost is off: it said nothing about the user's sensor, and it would make a normal one a boost (#118).
+    None: nothing to do any more."""
+    opts = dict(options or {})
+    if opts.get(ALT_ASKED):
+        return None
+    st = dict(opts.get("settings") or {})
+    if not st.get("use_alt") and (st.get("alt_offset_k"), st.get("alt_slope")) == (-6.0, -0.16):
+        opts["settings"] = {**st, "alt_offset_k": 0.0, "alt_slope": 0.0}
+    opts[ALT_ASKED] = True
+    return opts
+
+
 OPTIONAL_SOURCES = [SRC_DHW, SRC_MODEL, SRC_FREQ, SRC_DEFROST, SRC_INLET, SRC_PUMP,
                     SRC_VALVE, SRC_HEATER_H, SRC_PIPE, SRC_ALT, SRC_TARGET_SET,
                     SRC_PUMP_DUTY, SRC_PUMP_SPEED, SRC_PUMP_MODE, SRC_HP_SWITCH, SRC_DHW_INSTALLED, SRC_BOILER_ACTIVE,

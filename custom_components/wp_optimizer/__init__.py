@@ -9,7 +9,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 
-from .const import DOMAIN, REMOVED_ENTITIES, RENAMED_ENTITIES, REPLACED_ENTITIES
+from .const import DOMAIN, REMOVED_ENTITIES, RENAMED_ENTITIES, REPLACED_ENTITIES, forget_alt_default
 from .coordinator import WpoCoordinator
 
 PLATFORMS = [Platform.NUMBER, Platform.SELECT, Platform.TIME, Platform.SWITCH, Platform.SENSOR, Platform.BUTTON]
@@ -183,6 +183,9 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     from .ha.settings_migrate import async_migrate
     learned = await async_migrate(hass, entry)     # step 8: settings out of the entities (before they are removed)
+    opts = forget_alt_default(entry.options)
+    if opts is not None:
+        hass.config_entries.async_update_entry(entry, options=opts)
     _heat_power_issue(hass, entry)
     gone = _remove_old_entities(hass, entry)
     _replaced_issue(hass, gone)

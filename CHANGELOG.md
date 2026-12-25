@@ -13,7 +13,9 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Fixed
 
+- **A normal alternative outdoor sensor** (#118): HeishaOpt took every alternative sensor for one that reads 6 °C too cold. It now counts as a normal outdoor sensor, without a defrost guard, until HeishaOpt measures an offset or you fill one in. The fallback on HeishaMon then leaves it on too: if you have such a sensor, install HeishaOpt's rules again (Settings → Advanced → *HeishaMon*).
 - **Stoves in the house model** (#118): hours in which HeishaOpt didn't know whether a stove was on counted as off, and a stove that had just gone out counted as cold. The house model then got the stove's heat wrong, sometimes so much that the fit was never applied. Those hours are now left out, and the heat after the fire is out counts.
+- **Pump calibration** (#118): when it finds no pump curve in ΔT mode, the message now says to switch to maximum duty first.
 - **Diagnostics file:** it now holds the hours that your other heat sources were on.
 - **Frequency data:** a third report of a K 7 kW split (#137) and one of an L 9 kW (#139) are in the frequency log.
 

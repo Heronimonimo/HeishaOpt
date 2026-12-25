@@ -332,15 +332,19 @@ The cost: a somewhat lower COP at the higher frequency, faster frosting, and eve
 outdoor reading sees the colder value, including its own defrost rule.
 
 HeishaOpt ignores the sensor until you switch on *Use the alternative outdoor sensor* (Settings → Advanced; off by
-default). It then learns the reading with the sensor on (T + offset + slope × T; defaults −6.0 K and −0.16 K/K) from
-the hours it was on, judges which sensor is active, and advises when to switch; with *Steer the alternative outdoor
+default). Until it sees an offset, the sensor counts as a **normal outdoor sensor**: nothing is switched and no
+defrost guard is needed. For a boost, switch the sensor on yourself for a few hours, so HeishaOpt can measure how much
+colder it reads, or fill in the offset (Settings → Advanced). An offset is seen when the last 3 to 6 hours with the
+sensor on read 3.5 °C or more below the real outdoor temperature; then the defrost guard below is required, and without
+it HeishaOpt switches the boost and the sensor off. HeishaOpt learns the reading (T + offset + slope × T) from the hours
+the sensor was on, judges which sensor is active, and advises when to switch; with *Steer the alternative outdoor
 sensor* on (expert, mode `on`) it also switches.
 
 **Risk: late defrosts.** With the sensor on, the heat pump judges its defrosts at the lowered reading and defrosts too
 late. A sensor HeishaOpt switched on is switched off when the integration unloads, when Home Assistant stops, and at
 start-up if it is still on. **Use it at your own risk.**
 
-**The defrost guard on HeishaMon (required).** The boost can only be switched on while HeishaMon holds HeishaOpt's
+**The defrost guard on HeishaMon (required).** Once an offset is known, the boost can only be on while HeishaMon holds HeishaOpt's
 *defrost guard*: rules that evaluate your Model's deice condition at the real outdoor temperature and force the
 defrost, plus the dead-man fallback. HeishaOpt generates them with your Model's values and your offset and slope:
 

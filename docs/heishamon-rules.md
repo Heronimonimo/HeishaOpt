@@ -8,7 +8,7 @@ HeishaOpt's rules run on HeishaMon itself (its rules engine), so that the safety
   heating curve by itself. Without it, a heat pump in direct mode keeps
   the last water target for as long as HeishaOpt is gone. Install the rules right after you switch to `on` ([First
   days](first-days.md#ready-for-on)); in `shadow` no water targets come, so the fallback would take over;
-- the **defrost guard**, only in the rules when you use the expert alternative-sensor boost: it forces a defrost at the real outdoor
+- the **defrost guard**, only in the rules when you use the expert alternative-sensor boost and its sensor reads with an offset (one that doesn't is a normal outdoor sensor, and the fallback leaves it on): it forces a defrost at the real outdoor
   temperature behind the lowered reading.
 
 <figure class="hd">

@@ -64,7 +64,10 @@ class AltState:
         if jump is not None:
             self.state, self.source = jump, "outdoor reading jump"
             return self.state
-        if self.state is not None and self.source != "reported (no reading)":
+        if offsets.get("on") is None:                               # no offset known: a normal sensor reads the same
+            self.state, self.source = reported, "reported (a normal sensor)"
+            return self.state
+        if self.state is not None and not self.source.startswith("reported"):
             return self.state                                   # kept until TOP108 or a jump says otherwise
         if self.diff is None:
             self.state, self.source = reported, "reported (no reading)"
