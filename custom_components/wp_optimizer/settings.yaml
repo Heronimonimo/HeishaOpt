@@ -700,6 +700,10 @@ unit_map:
 alt_learn:                       # models/alt_offset.py: the alternative sensor's reading learned (offset + slope × T)
   keep_days: 120                 # days of hours with the sensor on kept
   seen_k: 3.5                    # K below the real temperature: the sensor has an offset, so it is a boost (they read 4-7 K low)
+  drop_k: 3.0                    # K: ... or at once: the reading drops this much when the sensor is switched on (an NTC 3950: 4-7 K) ...
+  drop_below_k: 2.5              # K: ... to this far below the real temperature (not a normal sensor in the shade after a unit in the sun)
+  drop_window_s: 900             # s after the last reading without it
+  drop_samples: 2                # readings in a row that show it
   seen_hours: 3                  # ... with at least this many hours with the sensor on
   seen_of: 6                     # ... the median over at most this many of the last ones
   clear_k: 1.5                   # K: a day of hours (min_hours) with less: a normal outdoor sensor (again)

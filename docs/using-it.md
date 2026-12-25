@@ -333,9 +333,9 @@ outdoor reading sees the colder value, including its own defrost rule.
 
 HeishaOpt ignores the sensor until you switch on *Use the alternative outdoor sensor* (Settings → Advanced; off by
 default). Until it sees an offset, the sensor counts as a **normal outdoor sensor**: nothing is switched and no
-defrost guard is needed. For a boost, switch the sensor on yourself for a few hours, so HeishaOpt can measure how much
-colder it reads, or fill in the offset (Settings → Advanced). An offset is seen when the last 3 to 6 hours with the
-sensor on read 3.5 °C or more below the real outdoor temperature; then the defrost guard below is required, and without
+defrost guard is needed. For a boost, switch the sensor on yourself once: HeishaOpt sees the reading drop (3 °C or more)
+within minutes. Or fill in the offset (Settings → Advanced). A sensor that was on already is recognised when its last 3
+to 6 hours read 3.5 °C or more below the real outdoor temperature. From then on the defrost guard below is required, and without
 it HeishaOpt switches the boost and the sensor off. HeishaOpt learns the reading (T + offset + slope × T) from the hours
 the sensor was on, judges which sensor is active, and advises when to switch; with *Steer the alternative outdoor
 sensor* on (expert, mode `on`) it also switches.
