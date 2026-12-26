@@ -1,5 +1,5 @@
 # A Series file (ADR-0001, ADR-0004): every value with its source; an unknown value is null with a note.
-# Contribute a missing value with the "Hardware data" issue form or a pull request (sources required).
+# Contribute a missing value with an issue or a pull request (sources required).
 # The H generation monobloc 7 and 9 kW (R410A). Its refrigerant circuit (p.41) is the J monobloc's: one compressor
 # (with accumulator), 4-way valve, one expansion valve between strainers, a receiver, a brazed plate exchanger, one
 # DC fan; no subcooler, no bypass valve. The MDC05H3E5 has another compressor (5RD132) and coil: Series H5.

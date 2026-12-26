@@ -11,13 +11,13 @@ live = T.Live(outlet=30.0, running=True, freq=30.0, min_freq=18.0, defrost=False
 # the refinement hold: the same holding kind within REFINE_S keeps the target sent; a new kind goes through at once
 st = S.Steering()
 st.settle(1000.0, T.Decision(31, "hold", "fhold", 0.0), 31, "hold", ts, live, 30.0)
-assert st.target_now == 31 and st.kind == "fhold" and st.kind_t == 1000.0
+assert st.target_now == 31 and st.kind == "fhold"
 st.settle(1005.0, T.Decision(32, "hold", "fhold", 0.0), 32, "hold", ts, live, 30.0)
 assert st.target_now == 31 and f"next change within {S.REFINE_S} s" in st.target_reason
 st.settle(1000.0 + S.REFINE_S + 1, T.Decision(32, "hold", "fhold", 0.0), 32, "hold", ts, live, 30.0)
 assert st.target_now == 32 and st.target_changed_at == 1000.0 + S.REFINE_S + 1
 st.settle(1020.0, T.Decision(36, "rising", "aimup", 1.0), 36, "rising", ts, live, 30.0)
-assert st.target_now == 36 and st.kind == "aimup" and st.kind_t == 1020.0 and st.level == 1.0
+assert st.target_now == 36 and st.kind == "aimup" and st.level == 1.0
 st.settle(1021.0, T.Decision(None, "leave", "aimup", 1.0), None, "leave", ts, live, 30.0)
 assert st.target_now == 36 and st.target_reason == "leave"          # None: the target stays
 

@@ -183,8 +183,7 @@ def hz_for(q: float, t_out: float, p: Params, flow: float | None = None, rh: flo
     return hz_at(p, q, t_out, flow, rh)
 
 
-RISE_HZ_MIN = _T["rise_hz_min"]    # aimed at the checks: up to ~7 Hz per check (one a minute), less at the end
-FALL_HZ_MIN = _T["fall_hz_min"]    # ... the same going down
+CHANGE_HZ_MIN = _T["change_hz_min"]   # aimed at the checks: up to ~7 Hz per check (one a minute), less at the end
 EARLY_MAX_S = _T["early_max_s"]    # start a change at most this long before the quarter hour
 
 
@@ -193,8 +192,7 @@ def early_lead_s(hz_now: float | None, hz_next: float | None, band: float = HZ_B
     ramp is centred on the step boundary and each step gets about its planned energy."""
     if hz_now is None or hz_next is None or abs(hz_next - hz_now) <= band:
         return 0.0
-    rate = RISE_HZ_MIN if hz_next > hz_now else FALL_HZ_MIN
-    return min(EARLY_MAX_S, abs(hz_next - hz_now) / rate * 60.0 / 2.0)
+    return min(EARLY_MAX_S, abs(hz_next - hz_now) / CHANGE_HZ_MIN * 60.0 / 2.0)
 
 
 class Pulse:

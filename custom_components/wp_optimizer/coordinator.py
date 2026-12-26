@@ -194,8 +194,6 @@ class WpoCoordinator:
         self.mass_seeded = False                     # t_mass from the statistics or the store, not just the reading
         self._sources: dict | None = None
         self.panaproxy: dict | None = None      # a PanaProxy instead of HeishaMon: its entities by HeishaMon name
-        self.live._defrost_end: float | None = None
-        self.live._was_defrost = False
         self.live.controller = Controller()
         # commands of the last decision (sent in mode on, else would-send)
         self.live.control_last: list = []
@@ -587,8 +585,11 @@ class WpoCoordinator:
         """The learned model values (p_*) from the store; before step 8 they were number entities: their old values
         (settings_migrate.migrate) are used once."""
         src = stored if isinstance(stored, dict) and stored else self.learned_migrated
-        for k, v in (src or {}).items():
-            k = LEARNED_RENAMED.get(k, k)         # names from before the glossary's "heat gain" (11 Dec 2026)
+        src = {LEARNED_RENAMED.get(k, k): v for k, v in (src or {}).items()}      # names from before 11 Dec 2026
+        slow = src.pop("p_sun_heat_gain_slow", None)      # the delayed half had its own value until 26 Dec 2026
+        if isinstance(slow, (int, float)) and isinstance(src.get("p_sun_heat_gain"), (int, float)):
+            src["p_sun_heat_gain"] = max(0.0, 0.5 * (src["p_sun_heat_gain"] + slow))
+        for k, v in src.items():
             v = coerce(k, v) if k in LEARNED_KEYS else None
             if v is not None:
                 self.settings[k] = v

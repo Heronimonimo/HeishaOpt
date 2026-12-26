@@ -314,7 +314,7 @@ class Planner(Part):
 
     def update_mass(self, room: float | None) -> float | None:
         """The building-mass temperature now: the room reading smoothed with the mass time constant
-        (house_model.mass_step), carried from tick to tick and set from the statistics by the fit (mass_from_rows). Held
+        (house_model.mass_step), carried from tick to tick and set from the statistics by the fit. Held
         while a source heats only its own room (history/other_heat_live.py): the stove's warm room is not the
         building's."""
         now = _time.time()
@@ -497,7 +497,6 @@ class Planner(Part):
         outdoor air) fits under its limit: its maximum output is capped there; a step where even the minimum load does
         not fit cannot run (maximum 0)."""
         plan_kw = float(self.settings.get("power_limit_plan") or 0.0) / 1000.0
-        self._plan_limit_steps = 0
         if not steps:
             return
         dt_s = steps[0].dt_h * 3600.0
@@ -522,7 +521,6 @@ class Planner(Part):
             pl = pel(lo)
             if pl is None or pl > lim:
                 st.qmax = st.q_limit = 0.0             # not even the minimum load fits: off
-                self._plan_limit_steps += 1
                 continue
             a, b = lo, hi
             for _ in range(25):
@@ -533,7 +531,6 @@ class Planner(Part):
                 else:
                     b = m
             st.qmax = st.q_limit = a
-            self._plan_limit_steps += 1
 
     def pel_model(self, st: dict | None):
         """The plan's own model of the electricity for heat q in this step (step_physics.heat_at: heat ÷ COP at the

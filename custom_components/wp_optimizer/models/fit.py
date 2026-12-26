@@ -667,7 +667,7 @@ def fit_off_drop(rows5: list[dict], p: Params, min_off_min: float = OFF_DROP_MIN
     return out
 
 
-MASS_WARM_5MIN = _FIT["mass_warm_steps"]               # 5-minute steps: the mass temperature settles first (12 h)
+MASS_WARM_5MIN = int(CFG["house"]["mass_tau_h"] * 12)   # 5-minute steps: the mass temperature settles first (12 h)
 NET_RATIO_MIN_HOURS = _FIT["net_ratio_min_hours"]
 NET_RATIO_RANGE = tuple(_FIT["net_ratio_range"])
 

@@ -34,8 +34,7 @@ SNAPSHOT = {'fit_run.FIT_FETCH_DAYS': 400,
  'fit.HZ_SPREAD_MIN': 8.0,
  'fit.HZ_C_RANGE': (-1.0, 2.0),
  'fit.QMIN_TOL_KW': 0.3,
- 'frequency_control.RISE_HZ_MIN': 6.0,
- 'frequency_control.FALL_HZ_MIN': 6.0,
+ 'frequency_control.CHANGE_HZ_MIN': 6.0,
  'frequency_control.EARLY_MAX_S': 180.0,
  'water_target.HOLD_KEEP': 1.75,
  'check_control.PERIOD_S': 59.9,
@@ -1259,6 +1258,9 @@ SNAPSHOT["const.NO_REPLAN"].remove("pump_dt_k")
 # ... and the numbers without effect: the old model of the heat pump's controller, three fixed switches, the 12 h wave
 for _k in ("terminal_below", "lowload"):
     del SNAPSHOT["plan_types.Settings()"][_k]
+# ... one value for the sun's heat, half of it at once and half over 3 h, as the fit gives it
+_nums[:] = [n for n in _nums if n["key"] != "p_sun_heat_gain_slow"]
+next(n for n in _nums if n["key"] == "p_sun_heat_gain")["default"] = 0.002
 SNAPSHOT["frequency_control.FreqEstimator()"].pop("rate")
 SNAPSHOT["water_target.TargetSettings()"]["t_high"] = 45.0           # Highest flow temperature's default
 # 20 Dec 2026: a value we sent ourselves within own_recent_s is not "changed by someone else"
@@ -1297,6 +1299,7 @@ for _e in ("capacity.DHW_MAX_KW", "house_model.FROST_ZONE", "fit_run.CAP_FETCH_D
            "(sig(capacity.learn_steps, 'min_hours'), sig(capacity.learn_steps, 'floor_hz'), sig(capacity.learn_steps, 'keep_hz'))",
            "(sig(capacity.fit_capacity, 'min_hours'), sig(capacity.fit_capacity, 'tol_hz'))"):
     del LIFTED[_e]
+LIFTED["defrost.IDLE_MIN_FLOW"] = 3.0               # one value with the flow sensor's zero (flow_zero.max_lpm)
 diffs = [d for expr, v in LIFTED.items() for d in same(v, eval(expr.strip(), ns), expr.strip())]
 assert not diffs, "\n".join(diffs)
 print(f"values: {len(SNAPSHOT)} snapshot entries ({len(c.NUMBERS)} numbers, {len(c.SELECTS)} selects, "

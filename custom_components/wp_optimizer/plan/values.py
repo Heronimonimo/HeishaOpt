@@ -118,7 +118,6 @@ class PlanValues:
         self.reach = Reach(sp, self.work.physics) if origin else None
         self.end = StepValues.at_end(sp, end)
         self.whole = Area(0, sp.NW, 0, sp.G)
-        self.times_whole = 0                           # how often an area proved too small
         self.areas: dict = self.reach.areas(0, self.n, origin.room, origin.excess) if origin else {}
         self.first_areas = dict(self.areas)
         self.near = Nearby(sp, steps, self.reach) if origin else None
@@ -137,7 +136,6 @@ class PlanValues:
             self.near.keep(k, values)
 
     def _work_out_whole(self, k: int) -> None:
-        self.times_whole += 1
         self.reach, self.areas, self.near = None, {}, None
         self._fill_from_end(k)
 

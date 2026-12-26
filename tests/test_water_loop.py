@@ -49,8 +49,9 @@ for k in range(6 * 288):
     rows.append({"ts": 1_700_000_000 + k * 300, "room": t, "q": q, "flow": round(w + rise + rnd.gauss(0, 0.05), 2),
                  "inlet": round(w - rise + rnd.gauss(0, 0.05), 2), "flow_min": None, "f": 0 if off else 20})
     x = x2
-wm_new = WL.water_loop_error(rows, p, 0.16)
-wm_old = WL.water_loop_error(rows, M.Params(**{**p_old.as_dict(), "emitter_u": 0.107}), 0.16)
+wm_new = WL.Stretches(rows, p).result(p, 0.16)
+p_107 = M.Params(**{**p_old.as_dict(), "emitter_u": 0.107})
+wm_old = WL.Stretches(rows, p_107).result(p_107, 0.16)
 print("loop model:", wm_new, "outlet model:", wm_old)
 assert wm_new["rmse"] < 0.15 and wm_new["enough"], wm_new
 assert wm_new["rmse"] < wm_old["rmse"], (wm_new, wm_old)

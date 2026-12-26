@@ -31,6 +31,7 @@ import math
 import re
 
 from ..config import CFG
+from .power_units import POWER_UNITS
 from .rounding import rnd
 
 OPT_KEY = "heat_sources"
@@ -49,7 +50,7 @@ SCALE_RANGE = tuple(_C["scale_range"])  # an airco's fitted scale on its default
 DECAY_H = {"fuel": _C["decay_h_fuel"], "electric": _C["decay_h_electric"], "airco": _C["decay_h_electric"]}
 KEEP_DAYS = _C["keep_days"]            # the own hourly log kept this long
 BACKFILL_DAYS = _C["backfill_days"]    # the recorder's state history read for hours the own log does not hold
-MAX_GAP_S = _C["max_gap_s"]            # a longer gap between live samples is not counted
+MAX_GAP_S = CFG["statistics"]["max_gap_s"]            # a longer gap between live samples is not counted
 ON_FRAC = CFG["other_heat"]["on_frac"]   # an hour counts as an on-hour from this share on (for MIN_ON_HOURS)
 WARM_DEAD_K = _C["warm_dead_k"]
 WARM_BASE_PCT, WARM_HOT_PCT = _C["warm_base_pct"], _C["warm_hot_pct"]
@@ -60,7 +61,6 @@ WARM_TAU_PAIRS = _C["warm_tau_pairs"]
 TAIL_MIN = _C["tail_min"]
 UNKNOWN_MIN_KNOWN_H = _C["unknown_min_known_h"]
 
-_POWER_UNITS = {"W": 0.001, "kW": 1.0, "MW": 1000.0}
 _TEMP_UNITS = {"°C", "°F", "K"}
 
 
@@ -117,7 +117,7 @@ def power_kw(state: str | None, unit: str | None) -> float | None:
         return None
     if not math.isfinite(v):
         return None
-    return max(0.0, v * _POWER_UNITS.get(unit or "W", 0.001))
+    return max(0.0, v * POWER_UNITS.get(unit or "W", 0.001))
 
 
 def on_level(room: float | None, warm: dict | None = None) -> float | None:
@@ -158,15 +158,15 @@ def is_on(entity_id: str, state: str | None, attrs: dict | None, level: float | 
     except ValueError:
         return s in ("on", "heat", "heating", "true")
     unit = attrs.get("unit_of_measurement")
-    if unit in _POWER_UNITS:
-        return None if level is None else v * _POWER_UNITS[unit] * 1000.0 > level
+    if unit in POWER_UNITS:
+        return None if level is None else v * POWER_UNITS[unit] * 1000.0 > level
     if unit in _TEMP_UNITS:
         return None if level is None else temp_c(v, unit) > level
     return v > 0.0
 
 
 def is_power(unit: str | None) -> bool:
-    return unit in _POWER_UNITS
+    return unit in POWER_UNITS
 
 
 def temp_c(state, unit: str | None) -> float | None:

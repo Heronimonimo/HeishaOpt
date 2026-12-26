@@ -40,7 +40,7 @@ ISSUE_NO_NET = "no_safety_net"
 START_DELAY_S = CFG["heishamon_web"]["rules_start_delay_s"]   # s: the first read-only check after a start
 # s: after mode on, time to install the rules before the warning
 NO_NET_DELAY_S = CFG["heishamon_web"]["no_net_delay_s"]
-CHECK_HOUR, CHECK_MINUTE = 4, 23
+CHECK_HOUR, CHECK_MINUTE = CFG["heishamon_web"]["rules_check_hour"], CFG["heishamon_web"]["rules_check_minute"]
 # s: HeishaMon parses saved rules on its next loop (timerqueue 0 s); then read back
 APPLY_WAIT_S = CFG["heishamon_web"]["rules_apply_wait_s"]
 STATE_WAIT_S = CFG["heishamon_web"]["rules_state_wait_s"]   # s: wait for the retained rules/state message

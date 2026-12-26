@@ -11,9 +11,9 @@ The interface the plan uses (all temperatures °C, heat kW, time h, hour = local
 * ``model.gain_k(heat_kw, dt_h)``: K a run's heat adds in dt_h.
 * A run as measured (never an assumed compressor frequency: runs at a fixed frequency depend on the installation's
   settings, e.g. a quiet mode): ``model.run_heat(t_out)`` (kW into the tank, TOP40), ``model.run_elec(t_out)`` (kW
-  electricity, TOP41 when sourced), ``model.run_cop(t_out)`` and ``model.run_hz(t_out)`` (the compressor frequency,
+  electricity, TOP41 when sourced), ``model.run_hz(t_out)`` (the compressor frequency,
   TOP8), linear between the outdoor bands' medians, else the median over all runs (None: not measured).
-  ``model.run_length(t_out)`` (h, a whole run's median). ``model.learned_at(t_out)``: enough runs near this outdoor
+  ``model.learned_at(t_out)``: enough runs near this outdoor
   temperature; the plan uses the learned run there and the unit map only elsewhere. Each takes ``mode=`` the run mode
   in force (run_mode_key of the source's state, ADR-0012 decision 10): that mode's own runs when it has min_runs of
   them, else all runs.
@@ -108,18 +108,9 @@ class TankModel:
         """kW of electricity during a run (measured, TOP41); None without that source."""
         return self._run("elec_kw", t_out, mode)
 
-    def run_cop(self, t_out: float | None = None, mode: str | None = None) -> float | None:
-        """A run's COP (measured heat / electricity); None without the electricity."""
-        q, e = self.run_heat(t_out, mode), self.run_elec(t_out, mode)
-        return q / e if q is not None and e else None
-
     def run_hz(self, t_out: float | None = None, mode: str | None = None) -> float | None:
         """The compressor frequency during a run (measured, TOP8); None without that source."""
         return self._run("hz", t_out, mode)
-
-    def run_length(self, t_out: float | None = None, mode: str | None = None) -> float | None:
-        """h a whole run lasts (median; it depends on how far the tank fell too)."""
-        return self._run("length_h", t_out, mode)
 
     def learned_at(self, t_out: float | None, mode: str | None = None) -> bool:
         """Enough measured runs at this outdoor temperature (a band within band_k) for the plan to use them."""

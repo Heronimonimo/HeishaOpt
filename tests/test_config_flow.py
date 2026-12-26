@@ -279,6 +279,9 @@ co.learned_load({"p_heat_loss": 0.27})
 assert co.settings["p_heat_loss"] == 0.27
 co.learned_load({"p_internal_gain": 0.11, "p_sun_gain": 0.002, "p_gain_c1": 0.05})   # stored before the rename
 assert co.settings["p_internal_heat_gain"] == 0.11 and co.settings["p_sun_heat_gain"] == 0.002
+co.learned_load({"p_sun_heat_gain": 0.03472, "p_sun_heat_gain_slow": -0.02872})   # once two values: the same total
+assert abs(2 * co.settings["p_sun_heat_gain"] - 0.006) < 1e-9 and "p_sun_heat_gain_slow" not in co.settings
+assert co.local_fit.params_set().sun_heat_gain_slow == co.settings["p_sun_heat_gain"]
 assert co.settings["p_internal_heat_gain_c1"] == 0.05 and "p_internal_gain" not in co.settings
 co.settings["mode"] = "off"
 ch = run(co.async_set_learned({"p_heat_loss": 0.29, "p_nonsense": 1, "flow_max": 30}))

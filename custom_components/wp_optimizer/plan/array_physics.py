@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from ..models.house_model import WATER_SUBSTEPS, Params, water_mass
+from ..models.house_model import WATER_EXCESS_MIN_K, WATER_SUBSTEPS, Params, water_mass
 from .state_space import WT_Q_STEP, WT_X_STEP
 
 
@@ -51,7 +51,7 @@ def water_step_np(p: Params, x, q_in, dt_h: float):
     C, n, u, en = water_mass(p), max(1, WATER_SUBSTEPS), p.emitter_u, p.emitter_n
     h, e_sum = dt_h / n, 0.0
     for _ in range(n):
-        g = en * u * np.maximum(x, 0.3) ** (en - 1.0)
+        g = en * u * np.maximum(x, WATER_EXCESS_MIN_K) ** (en - 1.0)
         xs = x + (q_in - np.where(x > 0, u * np.maximum(x, 0.0) ** en, 0.0)) / g
         x2 = xs + (x - xs) * np.exp(-g * h / C)
         x2 = np.where(x2 < 0, 0.0, x2)

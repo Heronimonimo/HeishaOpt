@@ -28,7 +28,6 @@ from ..models.defrost import OFFSET_MIN_H, heat_power_kw
 from .frequency_control import EARLY_MAX_S, MOVE_KINDS, early_lead_s, hz_for
 from .heater_control import (BOOST_K as HEATER_BOOST_K, DEFAULT_KW as HEATER_DEFAULT_KW, OUTDOOR_FREE_C,
                              OUTDOOR_FREE_TOL_K)
-HEATER_ON_KW = 0.5   # kW: a heater meter (or the total, compressor still) below this: the heater is not running
 from ..history.measured_history import source_kind
 from ..models.house_model import (NoUnit, drop_step, emit, heat_at, local_air, unit_air, water_reading, water_step,
                                   water_track)
@@ -43,9 +42,11 @@ from ..part import Part
 
 # the parts of the coordinator log under its name, as before the split into modules
 _LOGGER = logging.getLogger(__name__.rsplit(".", 2)[0] + ".coordinator")
-# hold the water target this long at most while zone 1's sensor setting is not read yet after a start
-Z1_WAIT_S = 600.0
 _LIVE = CFG["live"]
+# a heater meter (or the total, compressor still) below this: the heater is not running
+HEATER_ON_KW = _LIVE["heater_on_kw"]
+# hold the water target this long at most while zone 1's sensor setting is not read yet after a start
+Z1_WAIT_S = _LIVE["z1_wait_s"]
 # learn the check clock from steps this long after a start (a defrost's restart included)
 CLOCK_SETTLE_MIN = _LIVE["clock_settle_min"]
 STARTED_RUNNING_S = _LIVE["started_running_s"]  # already running within this of the integration start: steady too
@@ -222,9 +223,6 @@ class LiveControl(Part):
         self.cop_now = self._cop(now, total, elec, heater=bool(hk) and how != "meter",
                                  heater_kw=hk if how == "meter" else 0.0,
                                  running=running)
-        if self._was_defrost and not dfr:
-            self._defrost_end = now
-        self._was_defrost = dfr
         if running and not self._was_running:
             self._start_ts = now
             self.coord.steer.clock.run(now)
@@ -278,9 +276,7 @@ class LiveControl(Part):
                     defrost=unsafe,                                    # unknown → leave the target alone
                     current=self._target_followed(), deep_ok=self.coord.steer.pulse.ok(now, ts),
                     hz_want=hz_want, hz_cap=hz_cap, prev_kind=self.coord.steer.kind,
-                    move_level=self.coord.steer.level,
                     sent=self.coord.steer.target_now,
-                    kind_age=now - self.coord.steer.kind_t,
                     clock=self.coord.steer.clock, now=now, outlet_lo=o_lo, outlet_hi=o_hi,
                     since=since, outlet_rate=o_rate, ramp_done=self.coord.steer.ramp_done,
                     fresh=now - getattr(self.coord, "_started", 0.0) < START_WAIT_S)

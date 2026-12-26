@@ -30,7 +30,6 @@ class Steering:
         self.ramp_done = False                   # the start ramp of the current run has ended
         # previous decision: a move or pulse in progress survives a postponed change
         self.kind, self.level = "none", 0.0
-        self.kind_t = 0.0                        # since when that kind
         self.target_changed_at = 0.0
         self.target_now: int | None = None       # the water target decided (sent in mode on)
         self.target_reason = "not computed yet"
@@ -92,8 +91,6 @@ class Steering:
             value, reason = self.target_now, f"{reason} (next change within {REFINE_S} s)"
         if value is not None and value != self.target_now:
             self.target_changed_at = now
-        if d.kind != self.kind:
-            self.kind_t = now
         self.kind, self.level = d.kind, d.level
         pulse_at = self.pulse.update(now, d.kind in DEEP_KINDS, ts)
         if ts.control == "frequency":

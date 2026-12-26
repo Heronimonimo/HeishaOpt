@@ -49,7 +49,6 @@ def plan_from(sp: StateSpace, chosen: list[Chosen]) -> Plan:
         plan.cost += electricity + source.cost
         plan.gas_cost += source.cost
         plan.gas_m3 += source.fuel
-        plan.src_el_kwh += source.electricity
         plan.energy_heat += (stage.heat + option.source) * st.dt_h
         plan.energy_el += stage.power * st.dt_h
         # in the first step the timers know what came before it, in the others the plan itself (Timers.compressor_on)

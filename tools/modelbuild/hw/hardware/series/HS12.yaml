@@ -1,5 +1,5 @@
 # A Series file (ADR-0001, ADR-0004): every value with its source; an unknown value is null with a note.
-# Contribute a missing value with the "Hardware data" issue form or a pull request (sources required).
+# Contribute a missing value with an issue or a pull request (sources required).
 series: "HS12"
 name: "Aquarea H generation split 12/16 kW STD (WH-UD12/16HE8 3-phase, UD12/16HE5 1-phase outdoor unit), R410A"
 models: ["UD12HE8", "UD16HE8", "UD12HE5", "UD16HE5"]

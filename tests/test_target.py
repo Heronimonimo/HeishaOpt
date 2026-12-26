@@ -6,6 +6,14 @@ pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
 from unit_fixture import DefaultUnit  # noqa: E402  (the stand-in heat pump; the integration has only unit maps)
 T = importlib.import_module("wpo.heatpump.water_target")
 FC = importlib.import_module("wpo.heatpump.frequency_control")
+
+
+def water_target(*a):
+    """(target or None, reason) of a decision."""
+    d = T.decide(*a)
+    return d.value, d.reason
+
+
 s = T.TargetSettings(t_high=55.0)
 step = {"q_set": 3.0, "flow": 30.0}
 minload = {"q_set": 2.1, "flow": 26.0}
@@ -38,7 +46,7 @@ cases = [
     ("at min, plan lower", {"q_set": 3.0, "flow": 30.0}, L(running=True, freq=19, outlet=34.0), (33, "at minimum frequency")),
 ]
 for name, st, live, (want, why) in cases:
-    v, r = T.water_target(st, 2.0, live, s)
+    v, r = water_target(st, 2.0, live, s)
     print(f"{name:22s} → {v} ({r})")
     assert v == want and r.startswith(why), (name, v, r)
 
@@ -51,29 +59,29 @@ for sb in (0.5, 1.0, 1.5, 1.9):
         assert 0 < o - h < 2, (sb, o, h)
 # jitter: outlet 32.5↔33 at the minimum load kept 31↔32 flipping; now the current target stays
 ml = {"q_set": 2.1, "flow": 26.0, "mode": "low"}
-seq = [T.water_target(ml, 2.0, L(running=True, freq=19, min_freq=19.0, outlet=o, current=32.0), s)[0] for o in (33.0, 32.5, 33.0, 32.5, 33.25)]
+seq = [water_target(ml, 2.0, L(running=True, freq=19, min_freq=19.0, outlet=o, current=32.0), s)[0] for o in (33.0, 32.5, 33.0, 32.5, 33.25)]
 assert seq == [32] * 5, seq
-assert T.water_target(ml, 2.0, L(running=True, freq=19, min_freq=19.0, outlet=32.0, current=32.0), s)[0] == 31   # not below the outlet
-assert T.water_target(ml, 2.0, L(running=True, freq=19, min_freq=19.0, outlet=34.0, current=32.0), s)[0] == 33   # 2 K: too far below
-assert T.water_target(ml, 2.0, L(running=True, freq=19, min_freq=19.0, outlet=33.0, current=None), s)[0] == 32
+assert water_target(ml, 2.0, L(running=True, freq=19, min_freq=19.0, outlet=32.0, current=32.0), s)[0] == 31   # not below the outlet
+assert water_target(ml, 2.0, L(running=True, freq=19, min_freq=19.0, outlet=34.0, current=32.0), s)[0] == 33   # 2 K: too far below
+assert water_target(ml, 2.0, L(running=True, freq=19, min_freq=19.0, outlet=33.0, current=None), s)[0] == 32
 # frequency 24↔25 (minimum 19) while stepping down to a planned 33 at outlet 35: stays at 33
 nm = {"q_set": 3.6, "flow": 33.0, "mode": "normal"}
-seq = [T.water_target(nm, 2.0, L(running=True, freq=f, min_freq=19.0, outlet=35.0, current=c), s)[0] for f, c in ((25, 34.0), (24, 33.0), (25, 33.0), (24, 33.0))]
+seq = [water_target(nm, 2.0, L(running=True, freq=f, min_freq=19.0, outlet=35.0, current=c), s)[0] for f, c in ((25, 34.0), (24, 33.0), (25, 33.0), (24, 33.0))]
 assert seq == [33, 33, 33, 33], seq
-assert T.water_target(nm, 2.0, L(running=True, freq=20, min_freq=19.0, outlet=35.0, current=33.0), s)[0] == 34   # at the minimum (19/20): hold
+assert water_target(nm, 2.0, L(running=True, freq=20, min_freq=19.0, outlet=35.0, current=33.0), s)[0] == 34   # at the minimum (19/20): hold
 # seen 2026-12-01: minimum load at 24-25 Hz (minimum 19), outlet 32.25, target 31: the hold alone took 50 min
 # to 22 Hz and stayed there. Now: 30 (2.25 K below) for at most 2 min, then 1 min at the hold, and again
 ml19 = lambda **kw: L(**{**dict(running=True, freq=24, min_freq=19.0, outlet=32.25, current=31.0), **kw})
-assert T.water_target(ml, 2.0, ml19(), s) == (30, "stepping down to minimum load")
-assert T.water_target(ml, 2.0, ml19(freq=21), s)[0] == 30
-assert T.water_target(ml, 2.0, ml19(freq=20), s)[0] == 31
+assert water_target(ml, 2.0, ml19(), s) == (30, "stepping down to minimum load")
+assert water_target(ml, 2.0, ml19(freq=21), s)[0] == 30
+assert water_target(ml, 2.0, ml19(freq=20), s)[0] == 31
 
 # pulses: deep at most pulse_s, then rest_s at the hold, then deep again; a pulse ending early also rests
 pu = FC.Pulse()
 seq, t = [], 0.0
 while t <= 400:
     ok = pu.ok(t, s)
-    v, r = T.water_target(ml, 2.0, ml19(deep_ok=ok), s)
+    v, r = water_target(ml, 2.0, ml19(deep_ok=ok), s)
     pu.update(t, r.startswith("stepping down"), s)
     seq.append((t, v))
     t += 10
@@ -154,7 +162,7 @@ assert D(F(freq=0, running=False)).kind == "start"
 d = T.decide(ml, 2.0, F(freq=40.0, outlet=35.0, current=35.0, hz_want=None, clock=clock_at(1010.0)), sf)
 assert d.kind == "aimdown" and "minimum" in d.reason, d                           # minimum load: lower to the minimum
 assert T.decide(ml, 2.0, F(freq=19.6, outlet=33.0, current=31.0, hz_want=None), sf).kind == "minhold"
-assert T.water_target(st42, 2.7, F(freq=19.5), s)[1].startswith("planned flow")   # default: water temperature
+assert water_target(st42, 2.7, F(freq=19.5), s)[1].startswith("planned flow")   # default: water temperature
 # minimum-load step-down in water temperature mode: starts at min + 2, goes on until about min + 1
 assert T.decide(ml, 2.0, ml19(freq=20.6), s).kind == "minhold"
 assert T.decide(ml, 2.0, ml19(freq=21.0), s).kind == "stepdown"

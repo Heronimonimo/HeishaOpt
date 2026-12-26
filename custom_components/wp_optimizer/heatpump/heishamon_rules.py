@@ -338,7 +338,6 @@ class GuardCheck:
     status: str                      # ok | outdated | missing
     reasons: list[str] = field(default_factory=list)
     marker_found: str | None = None
-    parse_problem: str | None = None
     what: str = "the defrost guard"
 
     @property

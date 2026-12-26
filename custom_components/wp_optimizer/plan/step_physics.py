@@ -37,13 +37,6 @@ def soft_widths(st: Step) -> tuple[float, float]:
             0.0 if st.hmax is None else max(0.0, st.hmax - st.tmax))
 
 
-def comfort_cost(s: Settings, st: Step, t: float, q: float) -> float:
-    """€: a step's comfort penalty at room t and the tie-break on its heat q, as Options and the backward pass count."""
-    w_lo, w_hi = soft_widths(st)
-    pen = soft_penalty(st.tmin - t, w_lo) + soft_penalty(t - st.tmax, w_hi)
-    return s.below_min_penalty * pen * st.dt_h + TIE_BREAK * q * st.dt_h
-
-
 def qmax_step(p: Params, s: Settings, st: Step) -> float:
     """Highest heat output in this step: learned (carried by the step) when known, else qmax_at."""
     return st.qmax if st.qmax is not None else qmax_at(p, s, unit_air(st), st.rh, st.t_reading)

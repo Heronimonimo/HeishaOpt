@@ -1,5 +1,5 @@
 # The new-issue chooser: the forms in this folder (Bug report, Feature request, Model report, Frequency report,
-# Hardware data), a blank issue for anything else, the documentation and the feature requests by votes. GitHub reads
+# Heat pump report), a blank issue for anything else, the documentation and the feature requests by votes. GitHub reads
 # this folder only from the default branch (main).
 blank_issues_enabled: true
 contact_links:

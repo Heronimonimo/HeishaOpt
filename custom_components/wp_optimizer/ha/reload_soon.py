@@ -4,7 +4,9 @@ sensor) and takes it over again, so five changes should not do that five times. 
 reload at once."""
 from __future__ import annotations
 
-RELOAD_WAIT_S = 10.0
+from ..config import CFG
+
+RELOAD_WAIT_S = CFG["timing"]["reload_wait_s"]
 
 
 def store(hass, entry, opts: dict) -> None:

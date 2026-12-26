@@ -82,7 +82,6 @@ def _entity_selector(key: str):
     return selector.EntitySelector(selector.EntitySelectorConfig(domain=_source_domain(key)))
 
 
-CURRENCY_SIGNS = CUR.SIGNS
 TRANSLATED_SELECTS = ("price_zone",)       # their options have names in the translations ("selector")
 
 

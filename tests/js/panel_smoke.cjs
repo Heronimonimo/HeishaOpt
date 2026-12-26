@@ -348,7 +348,10 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   if (hl) { const li = hl.querySelector('input'); li.value = '0.25'; li.dispatchEvent(new w.Event('change')); await sleep(100); }
   check(!!hl && p.$reload.classList.contains('hide') && hass.calls.some((c) => c[1] === 'wp_optimizer/set_setting' && c[2].value === 0.25), 'a learned override: written, no reload');
   const hyb = root.querySelector('details.sset[data-sec=hybrid]');
-  check(hyb.querySelectorAll('.srow').length === 1 && !hyb.querySelector('.ssec') && /a second heat source/.test(hyb.querySelector('.srow').textContent), 'settings: without a second heat source only its own row, off');
+  check(hyb.querySelectorAll('.srow').length > 5 && !!hyb.querySelector('.ssec'), 'settings: with a second heat source all its rows');
+  { const st0 = p.ws.settings; p.ws.settings = { ...st0, hybrid: false }; p.blocks.forEach((b) => b.update());
+    check(hyb.querySelectorAll('.srow').length === 1 && !hyb.querySelector('.ssec') && /a second heat source/.test(hyb.querySelector('.srow').textContent), 'settings: without a second heat source only its own row, off');
+    p.ws.settings = st0; p.blocks.forEach((b) => b.update()); }
   check(/Power limit schedules/.test(root.textContent) && !!root.querySelector('details.sset[data-sec=power] input[type=number]'), 'settings: the Power limit schedules editable');
   // HeishaMon: read first, change only after a confirmation
   const adv = root.querySelector('details.sset[data-sec=advanced]'), hbtn = (re) => [...adv.querySelectorAll('button')].find((x) => re.test(x.textContent));
@@ -362,7 +365,7 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   check(hass.calls.some((c) => c[2] && c[2].action === 'rules_install' && c[2].overwrite === false) && /Installed/.test(adv.textContent), 'rules: installed after the confirmation');
   check(!/Configure → HeishaMon|Configure \(options\)/.test(root.textContent), 'no pointers to Configure for settings');
   p.showTab('contribute'); await sleep(200);
-  check(/How far the map is off for your unit/.test(root.textContent) && /Share heat pump data/.test(root.textContent) && /Hardware data form/.test(root.textContent) && !/Export hardware data/.test(root.textContent) && /Open an issue/.test(root.textContent), 'contribute tab');
+  check(/How far the map is off for your unit/.test(root.textContent) && /Share heat pump data/.test(root.textContent) && !/Hardware data/.test(root.textContent) && /Open an issue/.test(root.textContent), 'contribute tab');
   // the time under the cursor next to the window's time
   p.hoverTime(Date.parse('2026-12-12T10:15:00Z') / 1000);
   check(/\d\d:\d\d/.test(root.querySelector('.zoom .hover').textContent), 'hovered time shown next to the window');

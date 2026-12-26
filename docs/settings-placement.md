@@ -121,7 +121,6 @@ The hot-water settings (ADR-0012) are the three *Hot-water tank* rows under Adva
 | `p_internal_heat_gain` | Model internal gain | kW |
 | `p_mass_coupling` | Model building-mass coupling | kW/K |
 | `p_off_drop` | Water loop model: drop after the heat stops | K |
-| `p_sun_heat_gain_slow` | Model delayed sun gain (3 h smoothed) | kW/(W/m²) |
 | `p_sun_heat_gain` | Model sun gain | kW/(W/m²) |
 | `p_thermal_mass` | Model thermal mass (room air and furnishings) | kWh/K |
 | `p_water_mass` | Water loop model: water heat capacity | kWh/K |

@@ -18,7 +18,6 @@ air:
   pressure_pa: 101325.0            # standard atmosphere (the outdoor air pressure; gauge → absolute)
   cp_dry_j_per_kg_k: 1006.0        # dry air
   cp_vapour_j_per_kg_k: 1860.0     # water vapour
-  density_0c_kg_per_m3: 1.2754     # dry air at 0 °C and the standard atmosphere
   molar_mass_ratio: 0.622          # water vapour / dry air (humidity ratio = 0.622 · pv / (p − pv))
   psychrometer_coefficient_per_k: 0.00066   # psychrometric equation pv = psat(Tw) − A · p · (T − Tw)
 

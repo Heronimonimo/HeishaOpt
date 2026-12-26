@@ -19,6 +19,7 @@ from __future__ import annotations
 import logging
 import os
 
+from ..config import CFG
 from ..const import DOMAIN, NAME
 from .model_report import heat_pump_report
 from . import currency as CUR
@@ -319,7 +320,8 @@ def panel_data(hass, entry) -> dict:
             "notices": notices(coord)}
 
 
-FIRST_DAYS_S = 3 * 86400                     # the first days' notice shows at least this long after the first start
+# the first days' notice shows at least this long after the first start
+FIRST_DAYS_S = CFG["timing"]["first_days"] * 86400
 
 
 def price_now_info(coord, now: float | None = None) -> dict | None:

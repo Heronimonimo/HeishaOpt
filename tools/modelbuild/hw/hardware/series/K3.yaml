@@ -1,5 +1,5 @@
 # A Series file (ADR-0001, ADR-0004): every value with its source; an unknown value is null with a note.
-# Contribute a missing value with the "Hardware data" issue form or a pull request (sources required).
+# Contribute a missing value with an issue or a pull request (sources required).
 # The 3 kW of the K generation as a Series of its own (owner, 15 Dec 2026): its compressor (13.8 cm3), fan (40 W) and
 # charge (0.90 kg) are not the 5/7/9's, and it did not fit with them (round NS1: 22 % off with the K's hardware).
 series: "K3"

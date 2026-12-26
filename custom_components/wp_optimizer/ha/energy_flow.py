@@ -17,15 +17,17 @@ from __future__ import annotations
 import logging
 import time
 
+from ..config import CFG
 from ..models.energy_balance import IN_KEYS, OUT_KEYS, hardware, house_balance, mean_rows, store_levels
 from ..models.house_model import local_air, local_hour, mass_rows, outlet_rise, smooth_irr, smooth_irr_rows
 from ..models.rounding import rnd
 
 _LOGGER = logging.getLogger(__name__)
 
-PAST_H = 24                       # measured hours shown
-WARM_H = 24                       # hours before them for the smoothed sun and the building mass to settle
-PLAN_H = 24                       # plan hours shown
+_C = CFG["energy_flow"]
+PAST_H = _C["past_h"]             # measured hours shown
+WARM_H = _C["warm_h"]             # hours before them for the smoothed sun and the building mass to settle
+PLAN_H = _C["plan_h"]             # plan hours shown
 _CACHE = "wp_optimizer_energy_flow"   # hass.data: the measured hours, fetched once per hour
 
 

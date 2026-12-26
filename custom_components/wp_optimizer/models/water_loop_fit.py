@@ -8,11 +8,11 @@ from typing import NamedTuple
 
 from ..config import CFG
 from .fit import DHW_MAX_KW, HEATING_KW, water_in
-from .house_model import WATER_MASS_DEFAULT, WATER_SUBSTEPS, Params, water_steady
+from .house_model import WATER_EXCESS_MIN_K, WATER_MASS_DEFAULT, WATER_SUBSTEPS, Params, water_steady
 from .linalg import _ok
 from .rounding import rnd
 
-_MAX_GAP_S = CFG["fit"]["water_loop_max_gap_s"]
+_MAX_GAP_S = CFG["statistics"]["max_gap_s"]
 _SEARCH = CFG["fit"]["water_loop_search"]
 _MIN_HOURS = CFG["house"]["water_min_hours"]
 _EM = CFG["emitters"]
@@ -82,6 +82,7 @@ class Stretches:
         """The simulated less the measured water (K) per compared slot, at emitter law u, n and capacity c (kWh/K):
         house_model.water_step written out, WATER_SUBSTEPS pieces per slot."""
         pieces, exp = range(max(1, WATER_SUBSTEPS)), math.exp
+        least = WATER_EXCESS_MIN_K
         n1, nu, k = n - 1.0, n * u, (1 / 12) / max(1, WATER_SUBSTEPS) / (c if c > 0 else WATER_MASS_DEFAULT)
         out = []
         for x, heat, offsets in self.parts:
@@ -89,7 +90,7 @@ class Stretches:
                 x0 = x
                 for _ in pieces:
                     given = u * x ** n if x > 0 else 0.0
-                    g = nu * (x if x > 0.3 else 0.3) ** n1
+                    g = nu * (x if x > least else least) ** n1
                     end = x + (q - given) / g
                     x = end + (x - end) * exp(-g * k)
                     if x < 0:
@@ -129,11 +130,6 @@ def _squares(values) -> float:
 
 def _rms(values) -> float:
     return math.sqrt(_squares(values) / len(values))
-
-
-def water_loop_error(rows5: list[dict], p: Params, c: float) -> dict:
-    """The simulated heating water against the measured one with p's emitter law and capacity c: Stretches.result."""
-    return Stretches(rows5, p).result(p, c)
 
 
 # ==================================================================================================== the search

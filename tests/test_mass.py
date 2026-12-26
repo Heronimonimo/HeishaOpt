@@ -9,6 +9,7 @@ ha_stub.install()
 pkg = types.ModuleType("wpo"); pkg.__path__ = [os.path.join(HERE, "..", "custom_components", "wp_optimizer")]; sys.modules["wpo"] = pkg
 from unit_fixture import DefaultUnit  # noqa: E402  (the stand-in heat pump; the integration has only unit maps)
 from parts_stub import flat  # noqa: E402
+from comfort import comfort_cost  # noqa: E402
 M = importlib.import_module("wpo.models.house_model")
 F = importlib.import_module("wpo.models.fit")
 O = importlib.import_module("wpo.plan.optimizer")
@@ -90,7 +91,7 @@ print(f"plan with mass: {dt:.2f} s, heat {plan.energy_heat:.1f} kWh (structure 0
 
 def objective(pl, stp):
     """Exact total: electricity, comfort, starts and the horizon-end shortfall (as the optimiser counts them)."""
-    tot = sum(st["cost"] + SP.comfort_cost(s, step, st["t_room"], st["q"]) for st, step in zip(pl.steps, stp))
+    tot = sum(st["cost"] + comfort_cost(s, step, st["t_room"], st["q"]) for st, step in zip(pl.steps, stp))
     end = stp[-1].target - pl.steps[-1]["t_room"]
     return tot + s.below_min_penalty * max(0.0, end) * SS.TERMINAL_HOURS
 
@@ -123,14 +124,22 @@ class Co(PL.Planner, FI.LocalFit):
 
 
 co = Co()
+
+
+def seed_mass(rows):
+    """As the fit does (LocalFit): only when there is none from the statistics yet, or it is too old."""
+    if co.local_fit._mass_due():
+        co.local_fit._seed_mass(co.local_fit._mass_last(rows))
+
+
 assert co.planner.update_mass(None) is None
 assert co.planner.update_mass(21.0) == 21.0 and co.mass_seeded is False       # a first guess from the reading ...
 now = time.time()
 hist = [{"ts": (now // 3600 - 30 + k) * 3600, "room": 20.0 if k < 20 else 20.5} for k in range(29)]
-co.local_fit.mass_from_rows(hist)                                                 # ... replaced by the statistics
+seed_mass(hist)                                                 # ... replaced by the statistics
 assert co.mass_seeded and abs(co.t_mass[1] - M.mass_rows(hist)[-1]) < 1e-12
 seed = co.t_mass
-co.local_fit.mass_from_rows([{"ts": hist[-1]["ts"], "room": 25.0}])               # fresh and seeded: kept
+seed_mass([{"ts": hist[-1]["ts"], "room": 25.0}])               # fresh and seeded: kept
 assert co.t_mass == seed
 v = co.planner.update_mass(22.0)
 assert seed[1] < v < 22.0

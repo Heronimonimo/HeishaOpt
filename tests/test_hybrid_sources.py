@@ -5,6 +5,12 @@ import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import test_hybrid as H                      # the same house, table and step helper (runs the boiler tests too)
+
+
+def src_kwh(plan):
+    return sum(x["source_el_kwh"] for x in plan.steps)
+
+
 O, SP, p = H.O, H.SP, H.p
 
 # the COP of an electric source: linear through −7 and +7 °C, never below 1
@@ -32,9 +38,8 @@ assert min(x["t_room"] for x in ee.steps) > min(x["t_room"] for x in hp.steps) +
 on = [x for x in ee.steps if x["q_boiler"] > 0]
 assert on and all(x["source"] == "both" for x in on) and all(x["boiler_flow"] is not None for x in on)
 assert all(abs(x["source_el_kwh"] - x["q_boiler"] * 0.25) < 1e-3 and x["gas_m3"] == 0 for x in on)
-assert abs(ee.src_el_kwh - sum(x["source_el_kwh"] for x in ee.steps)) < 1e-6
 mild = O.optimise(p, O.Settings(**base, **el), H.steps([0.30] * 48, t_out=6.0), 21.0, False)
-assert mild.ok and mild.src_el_kwh == 0                            # the heat pump is cheaper whenever it can
+assert mild.ok and src_kwh(mild) == 0                            # the heat pump is cheaper whenever it can
 
 # an airco in the room: alongside the heat pump (no parallel switch needed), no water temperature, at its COP
 ac = dict(hybrid=True, source_room=True, source_elec=True, src_cop7=4.0, src_copm7=2.5, boiler_min_kw=1.0,
@@ -67,10 +72,10 @@ assert all(n >= 8 for v, n, last, first in runs if not last and not (first and n
 assert all(abs(x["gas_m3"] - x["q_boiler"] * 0.25 / (4.8 * 0.88)) < 1e-3 for x in st_.steps if x["q_boiler"] > 0)
 # not available now (Hybrid: second heat source available now off): the plan leaves the source off
 na = O.optimise(p, O.Settings(**base, **ac, source_available=False), cold, 21.0, True)
-assert na.ok and all(x["q_boiler"] == 0 for x in na.steps) and na.src_el_kwh == 0
+assert na.ok and all(x["q_boiler"] == 0 for x in na.steps) and src_kwh(na) == 0
 assert SP.boiler_levels(O.Settings(**base, **ac, source_available=False)) == [0.0]
 
-print(f"sources: element {ee.src_el_kwh:.1f} kWh el (room min {min(x['t_room'] for x in ee.steps):.2f} vs "
-      f"{min(x['t_room'] for x in hp.steps):.2f}), airco {aa.src_el_kwh:.1f} kWh el, pellets {st_.gas_m3:.1f} kg in "
+print(f"sources: element {src_kwh(ee):.1f} kWh el (room min {min(x['t_room'] for x in ee.steps):.2f} vs "
+      f"{min(x['t_room'] for x in hp.steps):.2f}), airco {src_kwh(aa):.1f} kWh el, pellets {st_.gas_m3:.1f} kg in "
       f"{sum(1 for v, *_ in runs if v)} runs")
 print("hybrid sources tests ok")

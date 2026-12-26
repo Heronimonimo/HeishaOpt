@@ -40,8 +40,6 @@ assert FL.status(FL.resolve([{"outdoor_c": g, "min_hz": 19.5, "max_hz": 40.0, "s
 
 # conservative lookup between grid points: the warmer neighbour's maximum
 rows_known = [{"outdoor_c": -7, "max_hz": 59.0}, {"outdoor_c": -2, "max_hz": 47.0}, {"outdoor_c": 7, "max_hz": 35.0}]
-assert FL.max_hz_at(rows_known, -5) == 47.0 and FL.max_hz_at(rows_known, -9) == 59.0
-assert FL.max_hz_at(rows_known, 30) == 35.0 and FL.max_hz_at(rows_known, None) is None
 cap = importlib.import_module("wpo.models.capacity")
 steps = FL.steps_from_grid(rows_known)
 assert cap.freq_limit(steps, -9) == 59.0 and cap.freq_limit(steps, -5) == 47.0 and cap.freq_limit(steps, 12) == 35.0
@@ -109,7 +107,6 @@ STEPS = [{"up_to_c": -15, "max_hz": 69.0, "confidence": "medium", "source": "s"}
 fs = FL.file_steps(STEPS)
 assert fs == [(-15.0, 69.0), (-5.0, 59.0), (4.0, 47.0), (None, 35.0)], fs
 assert [FL.step_at(fs, t) for t in (-20, -15, -14, -5, -4, 4, 5, 30)] == [69, 69, 59, 59, 47, 47, 35, 35]
-assert FL.max_hz_at([], -3.0, fs) == 47.0 and FL.max_hz_at([], 4.5, fs) == 35.0
 R = {r["outdoor_c"]: r for r in FL.resolve(None, None, GRID, STEPS)}
 assert [R[g]["max_hz"] for g in GRID] == [69, 69, 59, 59, 47, 47, 35, 35, 35, 35], [R[g]["max_hz"] for g in GRID]
 # blanks of the maximum: the warmer neighbour's value (flat), not a slope

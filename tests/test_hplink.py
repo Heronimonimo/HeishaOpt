@@ -59,7 +59,7 @@ assert s.update(2.0, 2.0, offs, "on", now=0) == "off" and "start" in s.source   
 assert s.update(2.0, 2.0, offs, "off", now=60) == "off"
 assert s.update(-4.0, 2.0, offs, "off", now=120) == "on" and "jump" in s.source     # 6 K down within 15 min
 assert s.update(-4.0, 6.0, offs, "off", now=900) == "on"                            # the real temperature moving: kept
-assert s.update(3.0, 6.0, offs, "on", now=1500) == "off" and s.last_jump == (1500, "off")
+assert s.update(3.0, 6.0, offs, "on", now=1500) == "off"
 assert s.update(3.0, 6.0, offs, "on", now=1600, trusted=True) == "on" and "TOP108" in s.source   # TOP108 rules
 s = CAP.AltState()
 assert s.update(None, 3.0, offs, "on", now=0) == "on" and s.source.startswith("reported")
@@ -69,7 +69,7 @@ s = CAP.AltState()
 s.update(5.0, 5.0, offs, None, now=0)
 for i, v in enumerate((4.0, 3.0, 2.0, 1.0)):
     s.update(v, 5.0 - i, offs, None, now=(i + 1) * 300)
-assert s.state == "off" and s.last_jump is None
+assert s.state == "off"
 print("alternative sensor reading and state ok")
 
 

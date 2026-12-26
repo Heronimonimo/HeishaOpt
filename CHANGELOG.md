@@ -15,6 +15,8 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
   - *Backup heater power*: the capacity HeishaMon reports (TOP147), else the one known for your model.
   - *Internal heat gains, daily profile (12 h cos / sin)*: the daily fit always set these to zero.
   - The outdoor temperature below which a stove *Heats only its own room*: with the box ticked it now always does while it burns.
+  - *Delayed sun heat gain* under *Learned values*: it was always equal to *Sun heat gain*, so that one now stands for both.
+  - The *Hardware data* form for new issues, and its card on *Contribute*: nobody used it. If you find a wrong value, open a normal issue.
 - **The settings of a second heat source are only shown when you have one** (Reconfigure → *Hybrid: a second heat source*).
 - **The *Tank floor* can be set lower, down to 30 °C** (#146, asked by tonny147): it was 40 °C at least, and the default stays 40 °C. With a lower floor HeishaOpt starts fewer hot-water runs outside your hours, with more chance of lukewarm water. The heat pump still starts by itself when the tank is its reheat delta below 40 °C, so at 32 °C with a delta of 8. You can't set the floor lower than that.
 - **Planning again takes about a third less time with hot water in a long plan:** HeishaOpt no longer works out half of the plan twice. The plan itself stays exactly the same. The first plan after installing takes as long as before (#109).

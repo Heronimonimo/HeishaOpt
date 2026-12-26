@@ -40,8 +40,8 @@ a step shows. A target below the outlet lasts under 30 s, so the 3-minute stop r
 The frequency used is a Kalman estimate (frequency_control.FreqEstimator): the reading alternates between two
 neighbouring values, so a single reading is up to 0.5 Hz off.
 
-Each decision has a kind (Decision.kind); the caller keeps the previous kind and push level
-(Live.prev_kind, Live.move_level), so a move or a pulse is never lost when a change is postponed.
+Each decision has a kind (Decision.kind); the caller keeps the previous kind (Live.prev_kind),
+so a move or a pulse is never lost when a change is postponed.
 The frequency state the caller keeps (HzAvg, MoveLog, Pulse, hz_for, early_lead_s) is in
 heatpump/frequency_control.py.
 """
@@ -98,9 +98,7 @@ class Live:
     hz_want: float | None = None   # frequency control: wanted compressor frequency
     hz_cap: float | None = None    # frequency limit from the heat pump's outdoor reading
     prev_kind: str | None = None   # kind of the previous decision (a move or pulse in progress)
-    move_level: float = 0.0        # push of the move in progress (K)
     sent: float | None = None      # the last target sent (the heat pump reports it back only after a delay)
-    kind_age: float = 0.0          # seconds since the previous decision's kind began
     # frequency control: when the heat pump checks its gap next (and the aim in progress)
     clock: CheckClock | None = None
     now: float = 0.0                   # time of this decision (epoch s)
@@ -175,12 +173,6 @@ def _min_hold(outlet: float, s: TargetSettings, current: float | None, lo: float
     if v >= outlet:
         v = math.ceil(outlet) - 1
     return int(min(s.t_high, max(s.t_low, v)))
-
-
-def water_target(step: dict | None, qmin_now: float, live: Live, s: TargetSettings) -> tuple[int | None, str]:
-    """(target °C or None to leave unchanged, reason)."""
-    d = decide(step, qmin_now, live, s)
-    return d.value, d.reason
 
 
 def ramp_ended(live: Live) -> bool:

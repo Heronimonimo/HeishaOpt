@@ -10,7 +10,6 @@ from ..models.house_model import smooth_irr
 from .plan_types import Step
 from ..models.rounding import rnd
 
-WIND_TO_KMH = {"m/s": 3.6, "km/h": 1.0, "mph": 1.609344, "kn": 1.852, "ft/s": 1.09728}
 
 
 def _ts(v) -> float | None:
@@ -111,21 +110,6 @@ def price_at(prices: list[tuple[float, float, float]], ts: float) -> float | Non
         if s <= ts < e:
             return v
     return None
-
-
-def parse_forecast(items: list[dict], wind_unit: str | None):
-    """Hourly forecast → sorted [(ts, temp, wind_kmh, irr, rh)] (None where missing)."""
-    f = WIND_TO_KMH.get(wind_unit or "km/h", 1.0)
-    out = []
-    for it in items or []:
-        ts = _ts(it.get("datetime"))
-        if ts is None:
-            continue
-        w = _num(it.get("wind_speed"))
-        out.append((ts, _num(it.get("temperature")), None if w is None else w * f,
-                    _num(it.get("solar_irradiance")), _num(it.get("humidity"))))
-    out.sort(key=lambda x: x[0])
-    return out
 
 
 def weather_at(fc, ts: float, current: tuple) -> tuple:
