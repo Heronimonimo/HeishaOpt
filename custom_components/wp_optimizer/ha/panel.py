@@ -21,10 +21,12 @@ import os
 
 from ..config import CFG
 from ..const import DOMAIN, NAME
+from ..models.units import DAY_S
 from .model_report import heat_pump_report
 from . import currency as CUR
 
 _LOGGER = logging.getLogger(__name__)
+HISTORY_S = CFG["statistics"]["history_days"] * DAY_S     # the history kept (weather, saving)
 
 PANEL_URL_PATH = "heishaopt"                 # /heishaopt in the browser
 PANEL_COMPONENT = "heishaopt-panel"          # the custom element's tag
@@ -234,7 +236,7 @@ def panel_data(hass, entry) -> dict:
             hol = getattr(coord.planner, "_holiday", None)
             now = _t.time()
             tariff_info = tariff.panel_info(st, lambda v: effective_price(v, st), dt_util.get_default_time_zone(),
-                                            hol[1] if hol else None, now - 400 * 86400, now + 3 * 86400)
+                                            hol[1] if hol else None, now - HISTORY_S, now + 3 * 86400)
         except Exception:  # noqa: BLE001 - the panel reads the price sensor then
             tariff_info = None
     price_now = None
@@ -498,7 +500,6 @@ async def ws_diag(hass, connection, msg) -> None:
 # The past weather for the sun, wind and humidity graphs (owner, 20 Dec 2026: their measured series had been empty since
 # the inputs became Open-Meteo only): the local Open-Meteo history (history/weather_history.py), the hours in [t0, t1]
 WS_WEATHER_PAST = f"{DOMAIN}/weather_past"
-WEATHER_PAST_MAX_S = 400 * 86400              # at most this span per call (the history keeps 400 days)
 
 
 def weather_past(coord, t0: float, t1: float) -> list:
@@ -506,7 +507,7 @@ def weather_past(coord, t0: float, t1: float) -> list:
     sun is stored as the mean of the hour before its stamp; here each row has the sun of the hour that starts at its ts
     (the running hour: the last known)."""
     rows = getattr(getattr(coord, "wx_hist", None), "rows", None) or {}
-    t0 = max(float(t0), float(t1) - WEATHER_PAST_MAX_S)
+    t0 = max(float(t0), float(t1) - HISTORY_S)
     out = []
     for ts, r in sorted(rows.items()):
         r = (list(r) + [None] * 4)[:4]             # [temp, wind, irr, rh]; an older store may lack the last ones

@@ -14,6 +14,7 @@ from .rounding import rnd
 
 _MAX_GAP_S = CFG["statistics"]["max_gap_s"]
 _SEARCH = CFG["fit"]["water_loop_search"]
+_START = CFG["model_defaults"]                         # U and n before a fit: the search's centre
 _MIN_HOURS = CFG["house"]["water_min_hours"]
 _EM = CFG["emitters"]
 EMITTER_U_REL_SD = _EM["u_rel_sd"]                     # a fit with U less certain than this (relative) is not used
@@ -152,7 +153,7 @@ class _Search:
         self.found: dict[float, list[float]] = {}      # per exponent done: log U step, log capacity
         # kW at 12 K: it hardly changes with n
         self.output12 = (p.emitter_u * 12.0 ** p.emitter_n if p.emitter_u > 0
-                         else _SEARCH["start_u"] * 12.0 ** _SEARCH["start_n"])
+                         else _START["emitter_u"] * 12.0 ** _START["emitter_n"])
         self.limits = [tuple(math.log(v) for v in _SEARCH[k]) for k in ("u_factor_range", "mass_range")]
         self.first = [0.0, math.log(p.water_mass if p.water_mass and p.water_mass > 0 else WATER_MASS_DEFAULT)]
 

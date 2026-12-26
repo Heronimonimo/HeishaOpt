@@ -17,9 +17,12 @@ _S = CFG["heat_balance"]
 WINDY = _S["windy_kmh"]
 SUNNY = _S["sunny_wm2"]
 WATER_STEP = _S["water_step_c"]            # °C: the search for the warmest room reads the unit map this far apart
-OUTDOOR = range(-20, 21)                   # °C, the panel's points
-ROOMS = [k / 10.0 for k in range(100, 301)]             # °C, the rooms tried for the warmest it holds
-CROSSING = [k / 10.0 for k in range(250, -301, -1)]     # °C outdoors, from warm to cold
+_LOW, _HIGH = _S["outdoor_range_c"]
+OUTDOOR = range(_LOW, _HIGH + 1)                   # °C, the panel's points
+_LOW, _HIGH = _S["room_range_c"]
+ROOMS = [k / 10.0 for k in range(_LOW * 10, _HIGH * 10 + 1)]         # °C, the rooms tried for the warmest it holds
+_LOW, _HIGH = _S["crossing_range_c"]
+CROSSING = [k / 10.0 for k in range(_HIGH * 10, _LOW * 10 - 1, -1)]    # °C outdoors, from warm to cold
 
 
 class Inputs(NamedTuple):

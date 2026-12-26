@@ -33,7 +33,6 @@ rounding:
   envelope: 1         # the range a fit saw (low, high), a summary
 
 fit:
-  fetch_days: 400                # d of hourly statistics fetched for the fit (it uses the last fit_days heating days of them)
   water_loop_days: 7             # d of the recorder's 5-minute statistics for the Water loop model and the off-drop fit
   nightly_at: [3, 35, 0]         # the daily fit, local hour:minute:second: Home Assistant is quiet, yesterday is complete, the
                                  # hour exists on both clock changes, and it is clear of the Recorder's purge (04:12)
@@ -120,10 +119,17 @@ fit:
   diag_min_heat_kw_per_k: 0.05    # ... or a mean heat below this per K room-outdoor: another heat source?
   off_drop_min_off_min: 15        # min: the drop after the heat stops is fitted on off periods this long ...
   off_drop_min_on_min: 15         # ... after on periods this long
+  envelope_min_h: 24              # hours needed to show the range the house fit saw
+  envelope_min_rows: 20           # 5-minute rows needed to show the range the Water loop fit saw
+  house_search:                   # the House model's search (Levenberg-Marquardt, models/house_fit.py)
+    steps: 40                     # at most this many
+    tries: 8                      # shorter moves tried in a step until the error falls
+    max_move: 1.5                 # spreads: a value moves at most this much in a step
+    damping: 0.01                 # at the start
+    slope_step: 0.001             # of a spread: the step the slopes are taken over
+    tolerance: 0.00001            # done when the error falls by less than this part in a step
   water_loop_search:              # the Water loop fit's search (the emitters' U and the water capacity together)
-    start_u: 0.35                 # kW/K^n: U before a fit (with start_n) for the search's centre
-    start_n: 1.3
-    u_factor_range: [0.2, 5.0]    # U searched from this factor below to above the centre
+    u_factor_range: [0.2, 5.0]    # U searched from this factor below to above the centre (before a fit: model_defaults)
     mass_range: [0.02, 0.6]       # kWh/K: water capacity searched in this range
     mass_starts: [0.04, 0.6]      # kWh/K: each exponent n is searched from these too, as the error can have two valleys (0 of
                                   # 1190 test searches missed the lowest; from one start 1 in 60, from 0.04 and 0.3 1 in 400)
@@ -166,6 +172,7 @@ house:
   water_excess_min_k: 0.3        # K: the emitter law is linearised at no less water above the room than this
   delay_at_kw: 2.5               # kW: the heat at which the Water loop model's delay is given (mild winter weather)
   water_substeps: 3              # pieces per plan step of the water node's integration (5 min at 15-min steps)
+  off_drop_keep_h: 6             # h: after a restart the stored drop holds this long
   off_drop_live_min: 15          # min: live, the heat counts as stopped after this long (a defrost does not count)
   mass_tau_h: 12.0              # h: time constant of the building mass (Cm / Hm); 10-16 h tested equal, 8 and 20 worse
   mass_init_h: 6.0               # h: a stored building-mass temperature older than this is taken again from the statistics
@@ -176,6 +183,7 @@ house:
 plan:
   process_timeout_s: 1800.0      # s: a plan's process that takes longer hangs: stopped, the next plan starts a new one
   process_nice: 5                # its lower priority: Home Assistant and the add-ons go first
+  band_min_gap_k: 0.05           # K: the hard limits lie at least this far outside the comfort band
   no_target_room_c: 20.0         # °C: the room for the maximum heat of a step without any room target
   grid_step: 0.05                # K: room-temperature grid of the dynamic programming (linear in between; the soft zone
                                  # of 0.2 K needs this: at 0.1 K the plan started with a burst from just inside it)
@@ -292,6 +300,7 @@ live:
 
 # ---------------------------------------------------------------- steering safety (heatpump/controller.py)
 control:
+  log_entries: 30                # commands kept in the steering's log
   alt_min_dwell_s: 900.0         # s: at most one change of the alternative outdoor sensor per this
   hp_on_lead_s: 180.0            # s: a stopped heat pump is switched on this long before the next heating step
   hp_min_dwell_s: 60.0           # s: at most one on/off change of the heat pump per this long
@@ -314,7 +323,6 @@ control:
 weather_history:
   past_days_first: 92            # days asked back from Open-Meteo when the history is empty or has a gap (its maximum)
   past_days: 1                   # days asked back otherwise (every forecast fetch adds its past hours)
-  keep_days: 400                 # days kept
   gap_h: 36                      # h: newest hour older than this: ask past_days_first again
   min_days: 365                  # d of daily history needed for the climate statistics
   winter_min_days: 330           # d a winter needs to count for the coldest-day statistic
@@ -359,7 +367,7 @@ heishamon_rules:
   curve_tol_k: 2.0               # K: HeishaMon's rules are out of date when the fallback's water is this far from HeishaOpt's curve (at any outdoor temperature from -20 to 20 °C)
   step_gap_s: 35                 # s: between the fallback's commands (HeishaMon: at most two commands in 30 s)
   start_delay_s: 120             # s: after a start with the boost on, the first check (HeishaMon and the Model sensor are known by then)
-  check_hour: 4                  # local hour of the daily check while the boost is on (minute check_minute)
+  check_hour: 4                  # local hour of the daily checks of the rules; with the boost on at minute check_minute
   check_minute: 17
   retry_s: 3600                  # s: HeishaMon unreachable while the boost is on: the next try after this ...
   fail_limit: 3                  # ... and after this many failed checks in a row the boost is switched off
@@ -573,6 +581,9 @@ capacity:
 
 # ---------------------------------------------------------------- statistics and history (history/measured_history.py)
 statistics:
+  history_days: 400              # d: the hourly history read for the fit (it uses the last fit_days heating days of it), and
+                                 # how long the weather history and the savings are kept
+  liquid_changes: 20             # changes of the heating liquid kept
   five_min_days: 10              # d of 5-minute statistics fetched for the start-up profile (the recorder keeps ~10)
   read_together: 5               # sensors whose statistics are read at a time: all at once took 150 MB (#141)
   heater_min_h: 0.01             # h: heater hours that rose by more than this in an hour: the backup heater ran
@@ -594,6 +605,7 @@ room_sensor:
 # the outdoor temperature: outside Tank runs the tank falls by a standing loss and by use per hour of the day; a run
 # heats it by its heat over the tank's heat capacity.
 tank:
+  fails_kept: 20                 # Tank runs that did not start kept
   fit_days: 14                   # d of 5-minute statistics read (as far back as the recorder keeps them: default 10)
   min_runs: 4                    # Tank runs needed for a model ...
   min_days: 3                    # ... and days with the tank temperature
@@ -685,6 +697,10 @@ write_log:
 # ---------------------------------------------------------------- Diagnostics for an issue (ha/diagnostics_export.py)
 diagnostics:
   state_days: 7                  # days of 5-minute rows and state changes
+  weather_step:                  # the hourly weather is rounded to these
+    outdoor_weather: 1           # °C
+    sun_wm2: 20                  # W/m²
+    wind_kmh: 5                  # km/h
   hourly_days: 60                # days of hourly rows: more than the House model's 40 heating days
   state_max: 4000                # state changes kept per source (the last ones)
 
@@ -757,7 +773,6 @@ saving:
   factor_range: [0.6, 1.6]       # Model factor (measured ÷ modelled electricity) outside this: not compared
   room_influence: 2.0            # K of water per K the room is below the reference (a plain thermostat's room influence)
   no_heat_kwh: 1.0               # both sides below this much heat: a day without heating (saving 0)
-  keep_days: 400                 # days kept
   price_keep_s: 345600           # the price log keeps this much (the night run needs yesterday's)
   recompute_days: 10             # days back the saving is computed (and a "missing" day tried again): the recorder's 5-minute statistics
   on_kw: 0.05                    # kW: heat or the second heat source above this counts as on
@@ -767,6 +782,9 @@ saving:
   startup_delay_s: 600           # ... and this long after a start (days not stored yet)
 # ---------------------------------------------------------------- the heat balance on the panel (history/heat_balance.py)
 heat_balance:
+  outdoor_range_c: [-20, 20]     # °C: the graph's outdoor temperatures
+  room_range_c: [10, 30]         # °C: the rooms tried for the warmest it holds
+  crossing_range_c: [-30, 25]    # °C outdoors searched for where the heat pump alone falls short
   cache_s: 900.0                 # s: computed again at most this often (same fit)
   windy_kmh: 30.0                # km/h: a windy day (a daily mean wind this high is a stormy day in the Netherlands)
   sunny_wm2: 80.0                # W/m²: a sunny day (the daily mean irradiance of a clear winter day in the Netherlands)
@@ -809,8 +827,7 @@ heat_meter:
 heishamon_web:
   timeout_s: 10                  # s: one HeishaMon web request (an ESP: the rules page is ~60 kB, sent in 128-byte chunks)
   save_retry_wait_s: 3           # s: after a POST /savesettings that failed: wait, read back, post once more if still off
-  rules_check_hour: 4            # local hour of the daily check of HeishaOpt's rules (minute rules_check_minute)
-  rules_check_minute: 23
+  rules_check_minute: 23         # the daily check of HeishaOpt's rules, in the hour heishamon_rules.check_hour
   rules_start_delay_s: 300       # s: the first read-only check after a start
   no_net_delay_s: 900            # s: mode on this long without the fallback rules on HeishaMon: the repair issue no_safety_net
   rules_apply_wait_s: 4          # s: HeishaMon parses saved rules on its next loop (timerqueue 0 s); then read back

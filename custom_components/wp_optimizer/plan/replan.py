@@ -29,6 +29,7 @@ from .plan_process import PlanProcess
 from ..heatpump.water_target import DIRECT_MIN_C, TargetSettings, as_sent, planned_target
 from ..ha.states import _float, _running
 from ..models.rounding import rnd
+from ..models.units import PLAN_STEP_S
 from ..part import Part
 
 # the parts of the coordinator log under its name, as before the split into modules
@@ -378,8 +379,7 @@ class Planner(Part):
                         hybrid_parallel=bool(s["hybrid_parallel"]) or s.get("hybrid_source") == "electric_element",
                         source_available=bool(s.get("hybrid_available", True)),
                         boiler_modulating=bool(s["hybrid_modulating"]),
-                        gas_eur_kwh=float(s["hybrid_gas_price"]) / max(0.1, float(s["hybrid_gas_kwh_m3"])
-                                                                        * float(s["hybrid_boiler_eff"]) / 100.0),
+                        gas_eur_kwh=tariff.gas_heat_price(s),
                         gas_kwh_m3=float(s["hybrid_gas_kwh_m3"]), boiler_eff=float(s["hybrid_boiler_eff"]) / 100.0,
                         boiler_min_kw=float(s["hybrid_boiler_min_kw"]), boiler_max_kw=float(s["hybrid_boiler_max_kw"]),
                         boiler_flow_max=float(s["hybrid_boiler_flow_max"]),
@@ -563,7 +563,7 @@ class Planner(Part):
         seen = live.heating.start if on else since
         if seen is None or not steps or seen - self.coord._started < STARTED_RUNNING_S:
             return None, on
-        dt = (steps[1].ts - steps[0].ts) if len(steps) > 1 else 900
+        dt = (steps[1].ts - steps[0].ts) if len(steps) > 1 else PLAN_STEP_S
         return max(0, math.ceil((steps[0].ts - since) / dt - 0.05)), on
 
     def _guard_on_off(self, st: dict | None, now: float) -> dict | None:
@@ -596,7 +596,7 @@ class Planner(Part):
         if not self.plan or not self.plan.steps:
             return None
         steps = self.plan.steps
-        dt = (steps[1]["ts"] - steps[0]["ts"]) if len(steps) > 1 else 900
+        dt = (steps[1]["ts"] - steps[0]["ts"]) if len(steps) > 1 else PLAN_STEP_S
         if now < steps[0]["ts"]:
             for st in self._prev_steps:
                 if st["ts"] <= now < st["ts"] + dt:
@@ -615,7 +615,7 @@ class Planner(Part):
 
     def _step_end(self, st: dict) -> float:
         steps = self.plan.steps if self.plan else []
-        dt = (self._step_ts(steps[1]) - self._step_ts(steps[0])) if len(steps) > 1 else 900
+        dt = (self._step_ts(steps[1]) - self._step_ts(steps[0])) if len(steps) > 1 else PLAN_STEP_S
         return self._step_ts(st) + dt
 
     def _qmin_now(self, step: dict | None) -> float:

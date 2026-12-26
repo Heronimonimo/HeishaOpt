@@ -22,13 +22,12 @@ import math
 
 from ..config import CFG
 from ..const import OPT_SETTINGS
+from ..models.units import PRICE_SLOT_S as SLOT_S
 
 _LOGGER = logging.getLogger(__name__)
 
 KINDS = ("dynamic", "fixed", "two_rate")
 DYNAMIC = "dynamic"
-# the generated price list's slot (the plan's step; every UTC offset is a multiple)
-SLOT_S = 900
 # the settings of the tariff, all `place: "setup"` in settings.yaml (stable keys: the setup flow writes them)
 KEYS = ("tariff", "tariff_price", "tariff_offpeak_price", "tariff_offpeak_start", "tariff_offpeak_end",
         "tariff_offpeak2_start", "tariff_offpeak2_end", "tariff_offpeak_weekend", "tariff_offpeak_holidays")
@@ -236,3 +235,8 @@ def panel_info(s: dict, all_in, tz, holiday, start: float, end: float) -> dict:
         out["holidays"] = days
     return out
 
+
+def gas_heat_price(s: dict) -> float:
+    """The price of a kWh of heat from the gas boiler: the gas price over what a m³ gives through the boiler."""
+    return float(s["hybrid_gas_price"]) / max(0.1, float(s["hybrid_gas_kwh_m3"])
+                                              * float(s["hybrid_boiler_eff"]) / 100.0)

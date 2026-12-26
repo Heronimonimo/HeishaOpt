@@ -70,6 +70,7 @@ from .const import entry_setting_defaults
 from .ha.states import _float, _is_unknown
 from .history.fit_run import MASS_INIT_H   # a stored building-mass temperature older than this is not restored
 from .models.tank_model import TankModel
+from .models.units import HOUR_S, PLAN_STEP_S
 
 
 # sources that only refine something with a fallback: their unavailability is not a health problem. The heater
@@ -86,6 +87,7 @@ _TIME = CFG["timing"]
 FIT_FALLBACK_H = CFG["fit"]["fallback_h"]   # fit anyway when the last one is this old
 FIT_NIGHTLY_AT = CFG["fit"]["nightly_at"]   # the daily fit: local hour, minute, second
 TICK_SECOND = _TIME["tick_second"]          # the tick (replan.TICK_MIN) runs at this second
+DROP_KEEP_H = CFG["house"]["off_drop_keep_h"]   # after a restart the room's stored drop holds this long
 FIRST_RUN_S = _TIME["first_run_s"]          # the first fit and plan after start-up
 PLAN_SAVE_S = _TIME["plan_save_s"]          # a new plan is stored within this many seconds (restored after a restart)
 REPLAN_DELAY_S = _TIME["replan_delay_s"]    # a changed setting replans after this
@@ -703,7 +705,7 @@ class WpoCoordinator:
         self.live.heater_outdoor_user = float(v) if isinstance(v, (int, float)) else None
         try:
             dv, dts = data.get("drop") or (0.0, None)
-            if dts is not None and _time.time() - float(dts) < 6 * 3600:
+            if dts is not None and _time.time() - float(dts) < DROP_KEEP_H * HOUR_S:
                 self.live.drop = min(0.0, float(dv))
         except (TypeError, ValueError):
             pass
@@ -753,7 +755,7 @@ class WpoCoordinator:
                 return
             plan = Plan(**{k: v for k, v in d.items() if k in Plan.__dataclass_fields__})
             now = _time.time()
-            dt = plan.steps[1]["ts"] - plan.steps[0]["ts"] if len(plan.steps) > 1 else 900
+            dt = plan.steps[1]["ts"] - plan.steps[0]["ts"] if len(plan.steps) > 1 else PLAN_STEP_S
             # it covers now, or starts within a step (a plan made just before its quarter hour)
             if not (plan.steps[0]["ts"] <= now + dt and now < plan.steps[-1]["ts"] + dt):
                 return

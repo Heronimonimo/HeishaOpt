@@ -51,7 +51,7 @@ from ..models.tank_model import run_mode_key
 
 _LOGGER = logging.getLogger(__name__)
 
-KEEP_DAYS = CFG["saving"]["keep_days"]   # days kept
+KEEP_DAYS = CFG["statistics"]["history_days"]   # days kept
 PRICE_KEEP_S = CFG["saving"]["price_keep_s"]   # the price log keeps this much (the night run needs yesterday's)
 HOURLY_AT, NIGHTLY_AT = CFG["saving"]["hourly_at"], CFG["saving"]["nightly_at"]
 # days back the saving is computed (and a "missing" day tried again): the recorder's 5-minute statistics

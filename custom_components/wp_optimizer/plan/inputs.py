@@ -9,6 +9,9 @@ from ..config import CFG
 from ..models.house_model import smooth_irr
 from .plan_types import Step
 from ..models.rounding import rnd
+from ..models.units import HOUR_S, PRICE_SLOT_S, to_float
+
+BAND_MIN_GAP_K = CFG["plan"]["band_min_gap_k"]   # K: the hard limits lie at least this far outside the comfort band
 
 
 
@@ -25,12 +28,6 @@ def _ts(v) -> float | None:
     return None
 
 
-def _num(v) -> float | None:
-    try:
-        f = float(v)
-    except (TypeError, ValueError):
-        return None
-    return f if math.isfinite(f) else None
 
 
 def parse_prices(attrs: dict, tz: tzinfo, now: datetime) -> list[tuple[float, float, float]]:
@@ -60,12 +57,12 @@ def parse_prices(attrs: dict, tz: tzinfo, now: datetime) -> list[tuple[float, fl
             s = _ts(it.get("start", it.get("start_time",
                                            it.get("from", it.get("time", it.get("hour", it.get("start_date")))))))
             e = _ts(it.get("end", it.get("end_time", it.get("till", it.get("end_date")))))
-            v = _num(it.get("value", it.get("price", it.get("price_per_kwh", it.get("value_inc_vat")))))
+            v = to_float(it.get("value", it.get("price", it.get("price_per_kwh", it.get("value_inc_vat")))))
             if v is None and isinstance(it.get("price_tax_included"), dict):   # Zonneplan: 0.0000001 €/kWh
-                v = _num(it["price_tax_included"].get("amount"))
+                v = to_float(it["price_tax_included"].get("amount"))
                 v = v * 1e-7 if v is not None else None
             if v is None and "electricity_price" in it:   # Zonneplan, current electricity tariff sensor: the same unit
-                v = _num(it["electricity_price"])
+                v = to_float(it["electricity_price"])
                 v = v * 1e-7 if v is not None else None
             if s is not None and v is not None:
                 out.append((s, e, v))
@@ -82,12 +79,12 @@ def parse_prices(attrs: dict, tz: tzinfo, now: datetime) -> list[tuple[float, fl
     if not out:
         midnight = datetime.combine(now.astimezone(tz).date(), time(0), tz)
         for key, day in (("today", 0), ("tomorrow", 1)):
-            vals = [x for x in (_num(v) for v in (attrs.get(key) or [])) if x is not None]
+            vals = [x for x in (to_float(v) for v in (attrs.get(key) or [])) if x is not None]
             if not vals:
                 continue
             start = (midnight + timedelta(days=day)).timestamp()
             n = len(vals)
-            slot = 900.0 if n > 50 else 3600.0
+            slot = PRICE_SLOT_S if n > 50 else HOUR_S
             for i, v in enumerate(vals):
                 out.append((start + i * slot, start + (i + 1) * slot, v))
     out.sort()
@@ -199,7 +196,7 @@ def band_at(local: datetime, settings: dict, periods: list[str]) -> tuple[float,
                     break
     tg = settings["target_temp"]
     soft = max(0.0, settings["soft_band"])
-    hard = max(soft + 0.05, settings["hard_band"])
+    hard = max(soft + BAND_MIN_GAP_K, settings["hard_band"])
     lo, hi = tg - down - soft, tg + soft
     return (rnd(lo, "temperature"), rnd(lo, "temperature"), rnd(hi, "temperature"),
             rnd(tg - down - hard, "temperature"), rnd(tg + hard, "temperature"))

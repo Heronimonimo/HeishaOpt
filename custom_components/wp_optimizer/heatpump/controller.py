@@ -121,7 +121,7 @@ HP_SWITCH_SETTLE_S = CFG["control"]["hp_switch_settle_s"]
 
 @dataclass
 class Controller:
-    log: deque = field(default_factory=lambda: deque(maxlen=30))
+    log: deque = field(default_factory=lambda: deque(maxlen=_C["log_entries"]))
     # the same entries, drained into the 7-day write log (history/write_log.py)
     journal: list = field(default_factory=list)
     sent: dict = field(default_factory=dict)        # item -> (ts, value) of our last command

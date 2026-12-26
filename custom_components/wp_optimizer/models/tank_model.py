@@ -33,10 +33,10 @@ import statistics
 
 from ..config import CFG
 from .rounding import rnd
+from .units import HOUR_S, ROW_S
 
 _T = CFG["tank"]
-ROW_S = 300.0                    # the 5-minute statistics
-ROW_H = ROW_S / 3600.0
+ROW_H = ROW_S / HOUR_S
 
 
 @dataclass

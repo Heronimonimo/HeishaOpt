@@ -20,13 +20,13 @@ from datetime import datetime, timedelta, timezone
 from ..config import CFG
 from ..const import SRC_OUTDOOR
 from ..models.rounding import rnd
+from ..models.units import ROW_S
 
 _LOGGER = logging.getLogger(__name__)
 
 FORMAT = 1
 _C = CFG["diagnostics"]
 DAYS = _C["state_days"]
-STEP_S = 300                      # the Recorder's 5-minute statistics
 HOURLY_DAYS = _C["hourly_days"]   # days of hourly rows: more than the House model's 40 heating days
 # the hourly columns: name in the file -> (row key of measured_history, decimals, what it is); outdoor_hp is the heat
 # pump's own outdoor reading (some 6 K too low while the alternative outdoor sensor is on), outdoor_weather Open-Meteo's
@@ -40,7 +40,7 @@ HOURLY = {"room": ("room", 2), "outdoor_hp": ("hp_out", 1), "outdoor_weather": (
           "meter_heat_kw": ("m_q", 3), "meter_outlet": ("m_flow", 2), "meter_inlet": ("m_inlet", 2),
           "meter_lpm": ("m_lpm", 2),
           "hz": ("f", 1), "boiler_kw": ("boiler", 2), "sun_wm2": ("irr", 0), "wind_kmh": ("wind", 0)}
-WEATHER_STEP = {"outdoor_weather": 1, "sun_wm2": 20, "wind_kmh": 5}
+WEATHER_STEP = _C["weather_step"]
 # what the columns hold: a counter (a meter in kWh, operating hours; state_class total / total_increasing) as the change
 # per 5 minutes, all else as the 5-minute mean
 _COUNTER_UNITS = ("wh", "kwh", "mwh", "h", "m³", "m3")
@@ -71,9 +71,9 @@ def columns(sources: dict, stats: dict, start: float, end: float, units: dict, c
     entity id -> the Recorder's rows; units: entity id -> unit; counters: the entity ids read as their change. {"ts":
     [...], "<role>": [...], "units": {role: unit}, "kind": {role: "mean" | "change"}}; a role without rows, or with only
     HeishaMon's not-installed value (-128), is left out."""
-    t0 = int(start // STEP_S * STEP_S)
-    n = max(0, int((end - t0) // STEP_S))
-    grid = [t0 + i * STEP_S for i in range(n)]
+    t0 = int(start // ROW_S * ROW_S)
+    n = max(0, int((end - t0) // ROW_S))
+    grid = [t0 + i * ROW_S for i in range(n)]
     pos = {t: i for i, t in enumerate(grid)}
     out: dict = {"ts": grid, "units": {}, "kind": {}}
     for role, eid in sorted(sources.items()):
@@ -87,7 +87,7 @@ def columns(sources: dict, stats: dict, start: float, end: float, units: dict, c
         for r in rows:
             ts = r.get("start")
             ts = ts.timestamp() if isinstance(ts, datetime) else _val(ts)
-            i = pos.get(int(ts // STEP_S * STEP_S)) if ts is not None else None
+            i = pos.get(int(ts // ROW_S * ROW_S)) if ts is not None else None
             if i is None:
                 continue
             v = _val(r.get("change") if meter else r.get("mean"))
