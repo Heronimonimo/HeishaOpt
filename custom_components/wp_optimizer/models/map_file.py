@@ -25,6 +25,7 @@ from __future__ import annotations
 import array
 import copy
 import gzip
+import io
 import itertools
 import json
 import math
@@ -75,15 +76,15 @@ def column(hzs, solve: Callable[[float], tuple[float, float]], plim: float | Non
 
 def parse(data: bytes) -> tuple[dict, array.array]:
     """(header, values) of a map file's bytes (gzip); ValueError when it is not a usable map."""
-    raw = gzip.decompress(data)
-    nl = raw.index(b"\n")
-    head = json.loads(raw[:nl])
-    if head.get("format") != FORMAT:
-        raise ValueError(f"map format {head.get('format')} (expected {FORMAT}: rebuild the map)")
-    if head.get("column_end", COLUMN_END) != COLUMN_END:
-        raise ValueError(f"map column rules {head.get('column_end')!r} (expected {COLUMN_END!r})")
     vals = array.array("f")
-    vals.frombytes(raw[nl + 1:])
+    with gzip.open(io.BytesIO(data)) as f:
+        head = json.loads(f.readline())
+        if head.get("format") != FORMAT:
+            raise ValueError(f"map format {head.get('format')} (expected {FORMAT}: rebuild the map)")
+        if head.get("column_end", COLUMN_END) != COLUMN_END:
+            raise ValueError(f"map column rules {head.get('column_end')!r} (expected {COLUMN_END!r})")
+        while part := f.read(1 << 20):             # 1 MB at a time: a map takes 7-15 MB, all at once twice that
+            vals.frombytes(part)
     if sys.byteorder != "little":
         vals.byteswap()
     n = 2
