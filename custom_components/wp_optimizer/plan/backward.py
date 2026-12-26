@@ -145,12 +145,12 @@ class BackwardPass:
 
     @staticmethod
     def _take_least(values, group: list, found, extra) -> None:
-        """Give each state the least of its value so far and the group's actions; found: (drop, action, tank, point)."""
+        """Give each state the least of its value so far and the group's; found: per action (drop, tank, point)."""
         room = np.empty_like(values[0])
-        for a, (_, used) in enumerate(group):
+        for (_, used), value in zip(group, found):
             for use in used:
                 cost = extra(use[1:])
-                v = found[:, a] if isinstance(cost, float) and cost == 0.0 else np.add(found[:, a], cost, out=room)
+                v = value if isinstance(cost, float) and cost == 0.0 else np.add(value, cost, out=room)
                 np.minimum(values[use.base], v, out=values[use.base])
 
     # ---------------------------------------------------------------------------------- the actions' values
@@ -164,9 +164,9 @@ class BackwardPass:
         if not on:
             ok, cost, room, excess = self._physics(now, np.zeros((1, len(now.points)), REAL), False, ramp, source)
             cost = cost + st.price * (self.sp.s.off_kw + st.aux_off_kw) * st.dt_h
-            return table.spread(table.read_all(self._look_ups(now, table, ok, cost, room, excess)))
+            return table.per_action(table.read_all(self._look_ups(now, table, ok, cost, room, excess)))
         look = self._look_ups(now, table, *self._heats(now, ramp, source))
-        return table.spread(HeatSearch(table, look).best())
+        return table.per_action(HeatSearch(table, look).best())
 
     def _run_tank(self, now: _Now, tank: _TankNodes, source: float, actions: list):
         """The values of Tank runs: the house as with the heat pump off, the run's electricity, the tank warmer."""
@@ -174,10 +174,10 @@ class BackwardPass:
         bases = np.array([a.base + np.where(tank.reached, sp.timers.run_done, a.run) for a in actions])
         table = Table(sp, now.after, bases, tank.gains, self._next_drops(now, source > 0))
         step = self._physics(now, np.zeros((1, len(now.points)), REAL), False, sp.timers.steady, source)
-        found = table.spread(table.read_all(self._look_ups(now, table, *step)))
-        cost = st.price * (tank.run_kw + st.aux_on_kw) * st.dt_h
-        found += np.where(tank.can_run, cost, BIG)[:, None].astype(REAL)
-        return found
+        cost = np.where(tank.can_run, st.price * (tank.run_kw + st.aux_on_kw) * st.dt_h, BIG)[:, None].astype(REAL)
+        for found in table.per_action(table.read_all(self._look_ups(now, table, *step))):
+            found += cost
+            yield found
 
     def _next_drops(self, now: _Now, heated: bool):
         """Per drop level the drop after the step."""

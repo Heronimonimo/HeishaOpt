@@ -48,7 +48,8 @@ class Table:
         else:
             nodes = np.broadcast_to(np.arange(sp.NT), first.shape)
             (at, low, high), which = _distinct(nodes, after.place[first], after.place[first + 1])
-            rows = after.rows[low] * (1 - share[at]) + after.rows[high] * share[at] + below[at]
+            rows = _between(after.rows, low, high, share[at])
+            rows += below[at]
         self.drop_ends = [0, len(rows)]
         if sp.ND > 1:
             y = np.clip(-drops / sp.A * (sp.ND - 1), 0.0, sp.ND - 1.0)
@@ -56,7 +57,7 @@ class Table:
             f = (y - j)[:, None]
             levels = np.broadcast_to(np.arange(sp.ND)[:, None, None], which.shape)
             (at, low, high), which = _distinct(levels, which[j], which[j + 1])
-            rows = rows[low] * (1 - f[at]) + rows[high] * f[at]
+            rows = _between(rows, low, high, f[at])
             self.drop_ends = np.searchsorted(at, np.arange(sp.ND + 1)).tolist()
         self.which = which                             # (drop, action, tank node): its column
         self.values = rows.T.astype(REAL, order="C")
@@ -86,9 +87,29 @@ class Table:
             found[a:a + len(places)] = self.read(look, places)
         return found
 
-    def spread(self, found):
-        """From (point, column) to (drop, action, tank node, point)."""
-        return found.T[self.which]
+    def per_action(self, found):
+        """From (point, column) to (drop, tank node, point) per action; each valid until the next."""
+        found, out = found.T.copy(), None
+        for which in self.which.transpose(1, 0, 2):
+            out = found.take(which, axis=0, out=out, mode="clip")
+            yield out
+
+
+def _between(rows, low, high, share):
+    """rows[low] · (1 − share) + rows[high] · share, a few rows at a time (within the processor's cache)."""
+    share = np.asarray(share, REAL)
+    out = np.empty((len(low), rows.shape[1]), REAL)
+    batch = max(1, BATCH // rows.shape[1])
+    room = np.empty((batch, rows.shape[1]), REAL)
+    for a in range(0, len(low), batch):
+        b = a + batch
+        first, second, part = out[a:b], room[:len(low[a:b])], share[a:b]
+        rows.take(low[a:b], axis=0, out=first, mode="clip")
+        rows.take(high[a:b], axis=0, out=second, mode="clip")
+        first *= 1 - part
+        second *= part
+        first += second
+    return out
 
 
 def _distinct(*keys):
@@ -124,25 +145,27 @@ class HeatSearch:
         return self.found
 
     def _read(self, todo) -> None:
-        """Read these (level, point), and on from each that made a column better."""
+        """Read these (level, point), and on from each that made a column better. All points at once, each at the lowest
+        level it still has to read: a few large reads instead of many small ones."""
+        n = self.look.points
         todo &= ~self.done
-        while todo.any():
-            for level in range(self.levels):
-                points = np.flatnonzero(todo[level])
-                if points.size:
-                    self.done[level, points] = True
-                    todo[level] = False
-                    better = points[self._try(level, points)]
-                    for beside in (level - 1, level + 1):
-                        if 0 <= beside < self.levels and better.size:
-                            todo[beside, better] = ~self.done[beside, better]
+        while (points := np.flatnonzero(todo.any(axis=0))).size:
+            levels = todo[:, points].argmax(axis=0)
+            self.done[levels, points] = True
+            todo[levels, points] = False
+            better = self._try(levels * n + points, points)
+            levels, points = levels[better], points[better]
+            for beside in (levels - 1, levels + 1):
+                there = (beside >= 0) & (beside < self.levels)
+                at = beside[there], points[there]
+                todo[at] = ~self.done[at]
 
-    def _try(self, level: int, points):
-        """Read these points at a level and keep the lesser values; whether any column of a point got better."""
+    def _try(self, places, points):
+        """Read each of these points at its place and keep the lesser values; whether any column of it got better."""
         better = np.empty(len(points), bool)
         for a in range(0, len(points), self.table.batch):
             some = points[a:a + self.table.batch]
-            new = self.table.read(self.look, level * self.look.points + some)
+            new = self.table.read(self.look, places[a:a + self.table.batch])
             old = self.found[some]
             better[a:a + len(some)] = (new < old).any(axis=1)
             self.found[some] = np.minimum(old, new, out=old)
@@ -156,12 +179,12 @@ class HeatSearch:
         drop = np.searchsorted(table.drop_ends, columns, side="right") - 1
         few = table.values[:, columns]
         levels = np.arange(0, self.levels, self.STRIDE)
-        places = (levels[:, None] * n + np.arange(n)).ravel()
-        at, weights = look.at[places], look.weights[places]
-        v = look.cost[places][:, drop]
+        at, weights = (a.reshape(self.levels, n, -1)[::self.STRIDE] for a in (look.at, look.weights))
+        v = look.cost.reshape(self.levels, n, -1)[::self.STRIDE].take(drop, axis=2)
         for c, corner in enumerate(look.corners):
-            v += few[at + corner] * weights[:, c:c + 1]
-        v = v.reshape(len(levels), n, -1)
+            term = few.take(at[..., 0] + corner, axis=0, mode="clip")
+            term *= weights[..., c:c + 1]
+            v += term
         low = np.ones(v.shape, bool)
         low[1:] &= v[1:] < v[:-1]
         low[:-1] &= v[:-1] <= v[1:]
