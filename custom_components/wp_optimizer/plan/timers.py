@@ -15,10 +15,11 @@ class TimerState(NamedTuple):
 
 
 class Timers:
-    """heat pump: 0 … off − 1 off for so many steps (the last: long enough), off … off + on − 1 on for so many (the
-    last: long enough, and past the start-up profile). Second heat source: the same with its own minimum times; without
-    one only 0. Tank run: 0 none, 1 … RUN − 2 one that may not pause yet, RUN − 1 one that may; a Minimum run time of
-    one step needs none."""
+    """heat pump: its heating of the house (#142: hot water does not count for the minimum on and off times). 0 … off
+    − 1 off for so many steps (the last: long enough), off … off + on − 1 on for so many (the last: long enough, and
+    past the start-up profile). A Tank run between two heating steps leaves it where it is (heat_pump_in_run). Second
+    heat source: the same with its own minimum times; without one only 0. Tank run: 0 none, 1 … RUN − 2 one that may
+    not pause yet, RUN − 1 one that may; a Minimum run time of one step needs none."""
 
     def __init__(self, s: Settings, second_source: bool, tank: TankIn | None, water: bool):
         profile = list(s.ramp or [])
@@ -40,17 +41,31 @@ class Timers:
         """The number of a timer state."""
         return (heat_pump * self.sources + source) * self.runs + run
 
-    def heat_pump_after(self, heat_pump: int, on: bool) -> tuple[int | None, bool]:
-        """(the heat pump's timer after a step on or off, None: not allowed yet; whether it starts)."""
+    def heat_pump_after(self, heat_pump: int, on: bool) -> int | None:
+        """The heat pump's timer after a step in which it heats the house or is off, None: not allowed yet."""
         long_off = self.off - 1
         if heat_pump <= long_off:
             if on:
-                return (self.off, True) if heat_pump == long_off else (None, False)
-            return min(heat_pump + 1, long_off), False
+                return self.off if heat_pump == long_off else None
+            return min(heat_pump + 1, long_off)
         steps_on = heat_pump - self.off + 1
         if not on:
-            return (0 if steps_on >= self.min_on else None), False
-        return self.off + min(steps_on, self.on - 1), False
+            return 0 if steps_on >= self.min_on else None
+        return self.off + min(steps_on, self.on - 1)
+
+    def heat_pump_in_run(self, heat_pump: int) -> list[int]:
+        """What the heat pump's timer can be after a step of a Tank run. Not heating: the time off goes on. Heating: the
+        run only interrupts it, or, past the minimum on time, the heating ended when the run began and the time off
+        counts from there. The plan takes the one that suits what follows."""
+        long_off = self.off - 1
+        if heat_pump <= long_off:
+            return [min(heat_pump + 1, long_off)]
+        return [heat_pump, 0] if heat_pump - self.off + 1 >= self.min_on else [heat_pump]
+
+    def compressor_on(self, heat_pump: int, run: int) -> bool:
+        """Whether the compressor ran in the step before, for the house or a Tank run. (With a Minimum run time of one
+        step a Tank run leaves no trace in the timers: it then counts as off.)"""
+        return heat_pump >= self.off or run > 0
 
     def source_after(self, source: int, on: bool) -> int | None:
         """The second heat source's timer after a step on or off, None: not allowed yet."""
@@ -69,6 +84,11 @@ class Timers:
     def run_after(self, run: int) -> int:
         """The Tank run's timer after a step more of it."""
         return min(run + 1, self.runs - 1)
+
+    @property
+    def run_done(self) -> int:
+        """The Tank run's timer after the step in which the tank got to its top."""
+        return self.runs - 1
 
     def run_locked(self, run: int) -> bool:
         """Whether a Tank run is within its Minimum run time."""

@@ -231,10 +231,10 @@ class LiveControl(Part):
             self.coord.steer.clock.run(now)
         if not running:
             if self._was_running:
-                self._stop_ts = now
                 self.coord.steer.clock.run(None)
             self._start_ts = None
         self._was_running = running
+        self.heating.sample(now, running, self.dhw_now, self.coord.planner.step_at(now))
         self.coord.check_availability()
         since = (now - self._start_ts) / 60 if self._start_ts else None
         return Measured(now=now, freq=freq, running=running, unsafe=unsafe, reading=reading,

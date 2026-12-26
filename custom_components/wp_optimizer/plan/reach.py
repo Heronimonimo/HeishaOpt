@@ -33,19 +33,21 @@ class Area(NamedTuple):
 
 
 def start_state(sp: StateSpace, step: Step, room: float, excess: float | None, drop: float, on: bool, source_on: bool,
-                steps_done: int | None) -> State:
-    """The state now. room: as measured, the drop included. excess None: steady for minimum load, or a little warm water
-    after a stop; steps_done: how long the heat pump has been on or off (None: long enough; 0: it starts or stops with
-    the first step)."""
+                steps_done: int | None, heating: bool | None = None) -> State:
+    """The state now. room: as measured, the drop included. excess None: steady for minimum load, or a little warm
+    water after a stop. heating: whether the house's heating is on for the minimum times, also while a hot-water run
+    interrupts it (None: as the compressor, on); steps_done: how long it has been on or off (None: long enough; 0: it
+    starts or stops with the first step)."""
     tank, times = sp.tank, sp.timers
     drop = min(0.0, drop) if sp.ND > 1 else 0.0
     if excess is None or not sp.water:
         least = qmin_at(sp.p, unit_air(step), None, step.rh, step.t_reading)
         excess = water_steady(sp.p, least) if on else 2.0
     long_off = times.off - 1
+    heating = on if heating is None else heating
     if steps_done is None:
-        heat_pump = times.long_on if on else long_off
-    elif on:
+        heat_pump = times.long_on if heating else long_off
+    elif heating:
         heat_pump = min(long_off + steps_done, times.long_on)      # 0: still off, long enough to start
     else:
         heat_pump = min(steps_done - 1, long_off) if steps_done > 0 else times.long_on
@@ -70,11 +72,12 @@ def reachable_timers(sp: StateSpace, start: State | None) -> list[TimerState]:
         seen.add(state)
         for source in {times.source_after(state.source, False), times.source_after(state.source, True)} - {None}:
             for on in (False, True):
-                heat_pump, _ = times.heat_pump_after(state.heat_pump, on)
+                heat_pump = times.heat_pump_after(state.heat_pump, on)
                 if heat_pump is not None:
                     todo.append(TimerState(heat_pump, source, 0))
-                    if on and sp.tank is not None:
-                        todo.append(TimerState(heat_pump, source, times.run_after(state.run)))
+            if sp.tank is not None:
+                todo += [TimerState(heat_pump, source, run) for heat_pump in times.heat_pump_in_run(state.heat_pump)
+                         for run in (times.run_after(state.run), times.run_done)]
     return sorted(seen)
 
 

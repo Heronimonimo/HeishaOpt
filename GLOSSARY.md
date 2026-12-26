@@ -98,7 +98,11 @@ _Avoid_: tank boost, DHW boost (boost suggests the booster heater)
 
 **Minimum run time**:
 The shortest Tank run the plan makes (default 30 min); only the room's Hard limits stop a run earlier.
-_Avoid_: minimum on time (that is the compressor's)
+_Avoid_: minimum on time (that is a Heating run's)
+
+**Heating run**:
+The time the heat pump heats the house, from its start to its stop. A Tank run in between only interrupts it. *Min on time* is its shortest length, *Min off time* the shortest time between two of them.
+_Avoid_: compressor run (that includes the hot water)
 
 **Tank model**:
 The tank temperature's fall per hour (standing loss and use per hour of the day) and rise during a Tank run, learned from the unit's own history.

@@ -154,7 +154,7 @@ async def main():
     await tick()
     assert sent() == ["DHW only"] and c.live.park.info()["parked"]
     # heating planned: the user's mode back  (past the min off time)
-    c.live._stop_ts = time.time() - 3600
+    c.live.heating.stop = time.time() - 3600
     plan(3.0)
     await tick()
     assert sent() == ["DHW only", "Heat+DHW"], sent()

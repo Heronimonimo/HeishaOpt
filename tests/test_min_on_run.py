@@ -46,16 +46,20 @@ hass, co = T.setup(T.fc)
 pl, lv = co.planner, co.live
 co._started = 0.0
 st = [types.SimpleNamespace(ts=58500.0), types.SimpleNamespace(ts=59400.0)]          # 16:15, 16:30
-lv._start_ts, lv.dhw_now = 57600.0, False                                            # started 16:00
-assert pl._run_steps(st, True) == 1
-lv._start_ts = 57900.0                                                               # 16:05: a part step counts whole
-assert pl._run_steps(st, True) == 1
-lv._start_ts = 58500.0                                                               # starts with the first step
-assert pl._run_steps(st, True) == 0
-lv.dhw_now = True                                                                    # a hot-water run: not ours
-assert pl._run_steps(st, True) is None
-lv._stop_ts, lv.dhw_now = 55800.0, False                                             # off since 15:30: 3 steps
-assert pl._run_steps(st, False) == 3
+run, lv._was_running = lv.heating, True
+run.start = 57600.0                                                                  # started 16:00
+assert pl._run_steps(st, True) == (1, True)
+run.start = 57900.0                                                                  # 16:05: a part step counts whole
+assert pl._run_steps(st, True) == (1, True)
+run.start = 58500.0                                                                  # starts with the first step
+assert pl._run_steps(st, True) == (0, True)
+run.start, run.interrupted = 56700.0, 57600.0           # 15:45, hot water since 16:00: a quarter of an hour of heating
+assert pl._run_steps(st, True) == (1, True)
+run.start, run.interrupted, run.stop = None, None, 55800.0       # hot water now, no heating since 15:30: 3 steps
+assert pl._run_steps(st, True) == (3, False)
+lv._was_running = False                                                              # off since 15:30: 3 steps
+assert pl._run_steps(st, False) == (3, False)
+assert pl._run_steps(st, True) == (None, None)                                       # started a moment ago
 co._started = 57000.0                                                                # a stop seen right after the start
-assert pl._run_steps(st, False) is None
+assert pl._run_steps(st, False) == (None, False)
 print("run steps from the live start and stop ok")

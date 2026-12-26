@@ -51,7 +51,7 @@ class Option(NamedTuple):
     heat: float                                        # kW: the heat pump's, at full power
     source: float                                      # kW: the second heat source's
     after: State
-    starts: bool                                       # the heat pump
+    starts: bool                                       # the compressor
     stage: Stage
     tank: TankUse | None                              # None: no tank in the plan
 
@@ -136,13 +136,14 @@ class Here:
             for source in self.sp.blev:
                 found += [self._off(timers, source), self._on(timers, source)]
         if self.tank is not None and self.tank.may_run(timers.run):
-            found += [self._run(timers, source) for source in self.sp.blev]
+            found += [self._run(timers, source, after) for source in self.sp.blev
+                      for after in self.sp.timers.heat_pump_in_run(timers.heat_pump)]
         return [option for option in found if option is not None]
 
     # ------------------------------------------------------------------------------------------------ the choices
     def _off(self, timers, source: float) -> Option | None:
         """The house without the heat pump."""
-        after, _ = self.sp.timers.heat_pump_after(timers.heat_pump, False)
+        after = self.sp.timers.heat_pump_after(timers.heat_pump, False)
         source_after = self.sp.timers.source_after(timers.source, source > 0)
         if after is None or source_after is None:
             return None
@@ -152,7 +153,8 @@ class Here:
         """The house with the heat pump at its best heat, next to a second heat source where both may run (until 0.28 it
         was fixed at its maximum then, which the warmer water made impossible: "both" never came out)."""
         times, physics = self.sp.timers, self.physics
-        after, starts = times.heat_pump_after(timers.heat_pump, True)
+        after = times.heat_pump_after(timers.heat_pump, True)
+        starts = not times.compressor_on(timers.heat_pump, timers.run)
         source_after = times.source_after(timers.source, source > 0)
         if after is None or source_after is None or physics.qhi <= 0 or (source > 0 and not self.both):
             return None
@@ -177,17 +179,17 @@ class Here:
         after = State(heat_pump, source_after, 0, stage.room, stage.excess, stage.drop, self.tank_after)
         return Option(value, heat, source, after, starts, stage, TankUse() if self.tank else None)
 
-    def _run(self, timers, source: float) -> Option | None:
-        """A Tank run: the compressor on, no heat of it for the house."""
+    def _run(self, timers, source: float, after: int) -> Option | None:
+        """A Tank run: the compressor on, no heat of it for the house. after: the heat pump's timer after it."""
         times, tank = self.sp.timers, self.tank
-        after, starts = times.heat_pump_after(timers.heat_pump, True)
+        starts = not times.compressor_on(timers.heat_pump, timers.run)
         source_after = times.source_after(timers.source, source > 0)
-        if after is None or source_after is None or (source > 0 and not self.both):
+        if source_after is None or (source > 0 and not self.both):
             return None
         stage = self.stage(0.0, times.steady, source, tank.power)
         if stage is None:
             return None
-        run = 0 if tank.reached else times.run_after(timers.run)
+        run = times.run_done if tank.reached else times.run_after(timers.run)
         place = self.between.place(stage.room, stage.excess, stage.drop, tank.warmed)
         # each piece of a run costs a valve switch like a start, and a start when the compressor was off
         extra = START_TIE_KWH * self.physics.st.price * ((1.0 if starts else 0.0) + (1.0 if timers.run == 0 else 0.0))

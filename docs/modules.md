@@ -91,6 +91,7 @@ pump.
 - `heatpump/frequency_report.py`: The steering gate and the frequency report (ADR-0009).
 - `heatpump/heat_curve_live.py`: The heat pump's own heating curve (models/heat_curve.py) from the House model in use: computed after each House model fit, written to the HeishaMon integration's curve entities in mode on with *Set the heating curve*, only the points that moved (HCV.changes).
 - `heatpump/heater_control.py`: Steering the backup heater (switch *Steer the backup heater*, mode on): HeishaMon's SetRoomHeaterState (SET45, `blocked` / `free`).
+- `heatpump/heating_run.py`: The house's heating runs, for *Min on time* and *Min off time* (#142): hot water does not count for them.
 - `heatpump/heishamon_link.py`: The link to the heat pump through the HeishaMon integration: what HeishaOpt writes and how often, the alternative sensor's fail-safe, and whether HeishaMon publishes its "Installer settings" topics.
 - `heatpump/heishamon_rules.py`: The HeishaMon rules HeishaOpt generates, and the check whether HeishaMon runs them.
 - `heatpump/heishamon_web.py`: HeishaMon's own web API, used only on the user's explicit request (step 8):.

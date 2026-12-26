@@ -201,31 +201,31 @@ async def _guard():
     st = c.planner.step_at(now)
     assert st is not None
     st["q_set"], st["mode"] = 0.0, "off"                         # the plan: off now
-    c.live._was_running, c.live._start_ts, c.live.dhw_now = True, now - 120, False   # started 2 minutes ago (by us)
+    c.live._was_running, c.live.heating.start, c.live.dhw_now = True, now - 120, False   # started 2 minutes ago (by us)
     g = c.planner.current_step()
     assert g["q_set"] > 0 and g["mode"] == "low" and g["guard"].startswith("min on time"), g
     assert not c.pump._plan_off_for(now, 60)                         # the pump and the heat pump switch see the heat too
-    c.live._start_ts = c._started + 1                                 # already running when the integration started: not ours
+    c.live.heating.start = c._started + 1                                 # already running when the integration started: not ours
     assert c.planner.current_step()["q_set"] == 0.0
-    c.live._start_ts = now - 40 * 60                                  # past the min on time
+    c.live.heating.start = now - 40 * 60                                  # past the min on time
     assert c.planner.current_step()["q_set"] == 0.0
     st["q_set"], st["mode"] = 3.0, "normal"                       # the plan: on now
-    c.live._was_running, c.live._start_ts, c.live._stop_ts = False, None, now - 5 * 60   # stopped 5 minutes ago
+    c.live._was_running, c.live.heating.start, c.live.heating.stop = False, None, now - 5 * 60   # stopped 5 minutes ago
     g = c.planner.current_step()
     assert g["q_set"] == 0.0 and g["guard"].startswith("min off time"), g
-    c.live._stop_ts = now - 20 * 60
+    c.live.heating.stop = now - 20 * 60
     assert c.planner.current_step()["q_set"] == 3.0 and "guard" not in c.planner.current_step()
     c.live.update_target()
-    c.live._stop_ts = c._started + 30                                 # a stop seen right after the integration started
+    c.live.heating.stop = c._started + 30                                 # a stop seen right after the integration started
     assert c.planner.current_step()["q_set"] == 3.0 and "guard" not in c.planner.current_step()
     # an unavailable reading (HeishaMon reconnecting) is not a stop (4 Dec 11:00:49)
-    c.live._stop_ts = None
+    c.live.heating.stop = None
     hass.states.set("sensor.freq", 22); hass.states.set("sensor.hp_heat", 2500, {"unit_of_measurement": "W"})
-    c.live._measure(); assert c.live._was_running and c.live._stop_ts is None
+    c.live._measure(); assert c.live._was_running and c.live.heating.stop is None
     hass.states.set("sensor.freq", "unavailable"); hass.states.set("sensor.hp_heat", "unavailable")
-    c.live._measure(); assert c.live._was_running and c.live._stop_ts is None
+    c.live._measure(); assert c.live._was_running and c.live.heating.stop is None
     hass.states.set("sensor.freq", 0)
-    c.live._measure(); assert not c.live._was_running and c.live._stop_ts is not None   # a real stop still counts
+    c.live._measure(); assert not c.live._was_running and c.live.heating.stop is not None   # a real stop still counts
     print("min on / min off guard ok")
 
 if __name__ == "__main__":
