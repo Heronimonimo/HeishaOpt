@@ -87,10 +87,10 @@ pump curve was measured with the compressor off; the pipes and water are the sam
    - The calibration stops and sets your duty back when the compressor starts, hot water or a defrost begins, a
      pump reading goes missing, the mode leaves `on`, or the pump does not follow the duty (then check the pump
      flow rate mode above).
-   - The speed does not change over the first 4 values when your own duty is above the pump's top speed (#145: 42
-     l/min at every duty from 180). The calibration then looks lower in steps of 16 until the speed falls, and
-     measures about 10 values below the top speed; this takes up to about 10 minutes longer. A duty above the top speed
-     found counts as the top speed.
+   - The lowest and the highest value go first. The same speed at both means your own duty is above the pump's top
+     speed (#145: 42 l/min at every duty from 180). The other 8 values are then spread below it, from the lowest duty
+     up to where the speed stops rising, so it takes no longer. A duty above the top speed found counts as the top
+     speed.
    - Your duty is stored first, so a restart of Home Assistant in between sets it back too.
    - The result is in `sensor.wpo_pump`: the fitted curve (also as `curve_line`, flow and power pairs), the measured
      points (`points`: duty, speed, flow, power) and the calibration status. The panel draws it on *What it learned* →

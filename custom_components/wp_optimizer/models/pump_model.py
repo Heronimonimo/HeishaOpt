@@ -40,11 +40,7 @@ CAL_GAP_S = _P["cal_gap_s"]            # a missing reading for longer than this 
 CAL_SETTLE_S = _P["cal_settle_s"]      # per duty: wait this long (the pump ramps in seconds) ...
 CAL_MEASURE_S = _P["cal_measure_s"]    # ... then average this long
 CAL_STOP_WAIT_S = _P["cal_stop_wait_s"]  # the compressor must have stopped within this after the press
-CAL_STUCK_POINTS = _P["cal_stuck_points"]  # the speed flat over this many duties: the pump does not follow the duty
-CAL_SEARCH_STEP = _P["cal_search_step"]  # ... or all of them are above its top speed: look lower in these steps
-CAL_SEARCH_S = _P["cal_search_s"]      # ... each averaged this long
-CAL_SEARCH_BELOW = _P["cal_search_below"]
-CAL_SEARCH_POINTS = _P["cal_search_points"]
+CAL_POINTS = _P["cal_points"]          # duties measured when the usual ones are all above the pump's top speed
 STUCK_WHY = "the pump does not follow the max pump duty while the compressor is off"
 FLOOR_RPM = _P["floor_rpm"]            # rpm: points within this of the lowest speed are at the floor
 POWER_MIN_SPAN_W = _P["power_min_span_w"]  # the power curve is used when the pump's watts span at least this ...
@@ -295,9 +291,11 @@ class Calibration:
     """Steps the duty through a grid around the user's own, holds each CAL_SETTLE_S + CAL_MEASURE_S and averages
     the readings; then back to the user's duty. update() returns the duty to command now (or None).
 
-    When the speed does not move over the first duties the user's own may lie above the pump's top speed (#145: 42 l/min
-    at duty 180-192, falling below about 130). With `lowest` set it then looks lower, in larger and shorter steps, until
-    the speed falls, and calibrates around that duty; without one, or when it never falls, the pump does not follow."""
+    The lowest and the highest duty go first. One speed at both: the user's duty lies above the pump's top speed (#145:
+    42 l/min at duty 180-216, falling below about 130), or the pump does not follow the duty. With `lowest` set the next
+    is that duty: the same speed again, and it does not follow; else the other duties go halfway the widest gap below
+    the top speed, CAL_POINTS in all, so it takes no longer than usual. The same from the first duty between them that
+    already gives the top speed."""
     base: int
     grid: list[int]
     started: float
@@ -310,9 +308,7 @@ class Calibration:
     done: bool = False
     why: str | None = None
     lowest: int | None = None                   # the lowest duty to look at; None: do not look below the grid
-    top_rpm: float | None = None                # looking lower: the speed at the first duties ...
-    top: list = field(default_factory=list)     # ... and the points at that speed
-    searched: bool = False                      # the grid is around a duty found by looking lower
+    below: bool = False                         # the usual duties all give the top speed: measuring below them
 
     @staticmethod
     def make_grid(base: int, lo: float, hi: float, wide: bool = False, floor: int | None = None) -> list[int]:
@@ -333,35 +329,10 @@ class Calibration:
     @classmethod
     def start(cls, now: float, base: int, lo: float, hi: float, wide: bool = False,
               floor: int | None = None, search: bool = False) -> "Calibration":
-        """search: look below the grid when the pump runs one speed over the first duties."""
-        return cls(base=int(base), grid=cls.make_grid(int(base), lo, hi, wide, floor), started=now, since=now,
-                   lowest=int(max(lo, floor or lo)) if search else None)
-
-    def searching(self) -> bool:
-        return self.top_rpm is not None and not self.searched
-
-    def _hold_s(self) -> float:
-        return CAL_SETTLE_S + (CAL_SEARCH_S if self.searching() else CAL_MEASURE_S)
-
-    def _restart(self, grid: list[int], points: list) -> None:
-        self.grid, self.k, self.points, self.temps = grid, 0, points, []
-
-    def _search_from(self) -> bool:
-        """Start looking lower; False: nothing lower to look at, or done before."""
-        if self.lowest is None or self.searched or self.grid[0] <= self.lowest:
-            return False
-        self.top_rpm = sum(p[1] for p in self.points) / len(self.points)
-        self.top = list(self.points)
-        self._restart([*range(self.grid[0] - CAL_SEARCH_STEP, self.lowest, -CAL_SEARCH_STEP), self.lowest], [])
-        return True
-
-    def _found(self, duty: int) -> None:
-        """The speed falls at this duty: calibrate from well below it to the lowest duty that gave the top speed. The
-        two lowest points at the top speed stay: they show the curve its end."""
-        ends = sorted(self.top)[:2]
-        low, high = max(self.lowest, duty - CAL_SEARCH_BELOW), ends[0][0]
-        self.searched = True
-        self._restart(list(range(low, high, max(CAL_STEP, math.ceil((high - low) / CAL_SEARCH_POINTS)))), ends)
+        """search: look below the grid when the pump runs one speed at both its ends."""
+        grid = cls.make_grid(int(base), lo, hi, wide, floor)
+        return cls(base=int(base), grid=[grid[0], grid[-1], *grid[1:-1]] if len(grid) > 2 else grid, started=now,
+                   since=now, lowest=int(max(lo, floor or lo)) if search else None)
 
     def duty_now(self) -> int:
         return self.base if self.done else self.grid[self.k]
@@ -377,7 +348,7 @@ class Calibration:
             self.acc.append((rpm, flow, watts))
             if temps is not None and all(v is not None for v in temps):
                 self.tacc.append(temps)
-        if t >= self._hold_s():
+        if t >= CAL_SETTLE_S + CAL_MEASURE_S:
             a = self.acc
             if a:
                 w = [x[2] for x in a if x[2] is not None]
@@ -389,33 +360,42 @@ class Calibration:
                                        *(rnd(sum(x[i] for x in tt) / len(tt), "temperature") for i in range(4))))
             self.k += 1
             self.acc, self.tacc, self.since = [], [], now
-            if self.searching():
-                if self.points and self.points[-1][1] < self.top_rpm - FLOOR_RPM:
-                    self._found(self.points[-1][0])
-                else:
-                    self.top = self.top + self.points[-1:]
-                    if self.k >= len(self.grid):
-                        self.abort(STUCK_WHY)
-            elif self.stuck() and not self._search_from():
-                self.abort(STUCK_WHY)
-            elif self.k >= len(self.grid):
-                self.done = True
+            self._next()
         return self.duty_now()
 
-    def stuck(self) -> bool:
-        """The speed has not moved more than FLOOR_RPM over the first CAL_STUCK_POINTS duties (#72: the pump ran its
-        own 1550 rpm at duty 118-130 with the compressor off): it does not follow the duty."""
-        r = [p[1] for p in self.points]
-        return len(r) >= CAL_STUCK_POINTS and max(r) - min(r) <= FLOOR_RPM
+    def _next(self) -> None:
+        """After a duty: does the pump run at its top speed below the grid's highest duty, and which duty is next."""
+        if not self.below and self.k >= 2 and self.points and self._at_top(self.points[0 if self.k == 2 else -1]):
+            if self.lowest is not None and (2 < self.k <= CAL_POINTS // 2 or self.k == 2 and self.grid[0] > self.lowest):
+                self.below, self.grid = True, self.grid[:self.k]
+                if self.lowest not in self.grid:
+                    self.grid.append(self.lowest)
+            elif self.k == 2:
+                return self.abort(STUCK_WHY)
+        if self.below and self.k >= len(self.grid):
+            low = [p[0] for p in self.points if not self._at_top(p)]
+            if not low:
+                return self.abort(STUCK_WHY)
+            duty = self._widest_gap(low) if len(self.grid) < CAL_POINTS else None
+            if duty is not None:
+                self.grid = [*self.grid, duty]
+        self.done = self.k >= len(self.grid)
+
+    def _at_top(self, point: tuple) -> bool:
+        """The point's speed is that of the grid's highest duty (measured second)."""
+        return any(p[1] - point[1] <= FLOOR_RPM for p in self.points if p[0] == self.grid[1])
+
+    def _widest_gap(self, low: list[int]) -> int | None:
+        """The duty halfway the widest gap between the duties below the top speed and the lowest one at it."""
+        duties = sorted(low) + [min(p[0] for p in self.points if self._at_top(p))]
+        width, start = max((b - a, a) for a, b in zip(duties, duties[1:]))
+        return start + width // 2 if width >= 2 else None
 
     def abort(self, why: str) -> None:
         self.done, self.why = True, why
 
     def progress(self, now: float) -> dict:
-        left = (len(self.grid) - self.k) * self._hold_s() - (now - self.since)
-        if self.searching():
-            left += self.duration_s(CAL_SEARCH_POINTS)
-        return {"phase": "measuring", "duty": self.duty_now(), "point": min(self.k + 1, len(self.grid)),
-                "of": len(self.grid),
-                "minutes_left": rnd(max(0.0, left) / 60, "duration"),
+        of = CAL_POINTS if self.below else len(self.grid)
+        return {"phase": "measuring", "duty": self.duty_now(), "point": min(self.k + 1, of), "of": of,
+                "minutes_left": rnd(max(0.0, self.duration_s(of - self.k) - (now - self.since)) / 60, "duration"),
                 "aborted": self.why}

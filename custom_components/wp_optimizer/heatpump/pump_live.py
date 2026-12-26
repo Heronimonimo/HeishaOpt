@@ -698,7 +698,7 @@ class Pump(Part):
         grid = cal.grid
         duty = cal.update(now, rpm, flow, watts, temps if temps[2] is not None else temps[:2] + (temps[0], temps[3]))\
             if not cal.done else cal.base
-        if not cal.done and cal.grid is not grid:               # it looks lower, or calibrates around the duty it found
+        if not cal.done and cal.grid is not grid:               # it measures below the usual duties
             self._cal_note(cal)
         if live and duty != self._pump_cal_sent:
             self._send_duty(duty, "calibration" if not cal.done else "calibration done: back to the user's duty")

@@ -481,13 +481,8 @@ pump:
                                  # history fit's; 21 Dec 2026, #72)
   cal_stop_wait_s: 240           # s: the calibration holds the compressor off; it must have stopped within this after
                                  # the press (else not started), so all of it fits in about 15 minutes
-  cal_stuck_points: 4            # points: the speed has not moved more than floor_rpm over this many duties: the pump
-                                 # does not follow the max pump duty (#72: 1550 rpm at duty 118-130), or all of them
-                                 # are above the pump's top speed (#145: 42 l/min at 180-192): look lower
-  cal_search_step: 16            # duty: ... in steps of this, down to where the speed falls ...
-  cal_search_s: 12               # s: ... each averaged this long after cal_settle_s
-  cal_search_below: 36           # duty: the calibration then runs from this far below that duty to the top speed ...
-  cal_search_points: 10          # ... in about this many points
+  cal_points: 10                 # duties measured when the user's own lies above the pump's top speed (#145): the lowest
+                                 # and the highest duty first, both one speed, then below them where the gap is widest
   floor_rpm: 40                  # rpm: calibration points within this of the lowest speed are at the floor
   power_min_span_w: 5            # W: the power curve is used when the pump's watts span at least this ...
   power_max_rms_w: 2.5           # W: ... and the cubic fits within this (a meter in 200 W steps fails: a fixed ΔT then)
