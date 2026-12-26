@@ -81,7 +81,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: oldest, python: "3.12", homeassistant: "homeassistant==2024.12.0"}
+          - {name: oldest, python: "3.12", homeassistant: "homeassistant==2024.12.0 pycares<5"}   # a newer pycares breaks its DNS
           - {name: newest, python: "3.14", homeassistant: "homeassistant"}
     name: home-assistant (${{ matrix.name }})
     steps:
@@ -90,7 +90,9 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - name: Home Assistant (the packages of its integrations it installs itself at the first start)
-        run: python -m venv /tmp/venv && /tmp/venv/bin/pip install -q "${{ matrix.homeassistant }}"
+        run: python -m venv /tmp/venv && /tmp/venv/bin/pip install -q $PACKAGES
+        env:
+          PACKAGES: ${{ matrix.homeassistant }}
       - name: Setup, plan, actions, reload, removal
         run: /tmp/venv/bin/python -u tests/real_ha.py /tmp/ha
       - name: The NumPy that Home Assistant picked
