@@ -37,7 +37,20 @@ WATER_K = _T["run_water_k"]         # K: the water a run heats with above the ta
 # K: outside the hot-water hours a run only for a tank that would fall below the floor + this
 RESCUE_K = _T["rescue_k"]
 RESCUE_EUR = _T["rescue_eur"]       # €: what such a run counts extra in the plan's choice (not in its cost)
+TARGET_MIN_C = float(_T["target_min_c"])   # °C: the lowest Tank target the heat pump takes (SET11)
+DELTA_K = float(_T["calm_delta_k"])        # K: the reheat delta when it is not known
 AMBIENT_C = _T["ambient_c"]         # °C: the tank's surroundings (the standing loss above the Normal tank target)
+
+
+def own_start(delta: float | None) -> float:
+    """Below this tank temperature the heat pump starts a run by itself, whatever the Tank floor: the lowest Tank target
+    it takes less its reheat delta (TOP22; its sign does not matter)."""
+    return TARGET_MIN_C - (DELTA_K if delta is None else abs(delta))
+
+
+def plan_floor(floor: float, delta: float | None) -> float:
+    """The Tank floor the plan keeps to: the setting, but not below where the heat pump starts by itself (own_start)."""
+    return max(float(floor), min(TARGET_MIN_C, own_start(delta)))
 
 
 def tank_nodes(floor: float, target: float, top: float | None = None) -> list[float]:

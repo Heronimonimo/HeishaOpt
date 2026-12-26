@@ -286,7 +286,8 @@ class Planner(Part):
             if not hasattr(lv, "tank_steering_on") or not lv.tank_steering_on() or (ts is not None and ts.blocked):
                 return None
         st = self.settings
-        return tank_plan.tank_input(lf.tank, steps, p, floor=float(st["tank_floor"]),
+        return tank_plan.tank_input(lf.tank, steps, p, floor=tank_plan.plan_floor(
+                                        st["tank_floor"], getattr(lv, "tank_delta", None)),
                                     target=float(st["tank_target_normal"]),
                                     min_run_min=float(st["tank_min_run"]), t0=getattr(lv, "tank_temp", None),
                                     running=bool(getattr(lv, "dhw_now", False)),
