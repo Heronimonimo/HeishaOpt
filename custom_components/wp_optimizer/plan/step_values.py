@@ -10,7 +10,8 @@ from .state_space import REAL, StateSpace
 
 class StepValues:
     """The values of all states at one step, only an area of the grid, and equal rows once. A row holds one
-    (timer base, drop, tank node) over the area's points. Outside the area, and for an impossible state: BIG."""
+    (timer base, drop, tank node) over the area's points. At other water nodes, and for an impossible state: BIG; in
+    colder and warmer rooms the values go on in a straight line (reach.Corridor)."""
 
     def __init__(self, sp: StateSpace, area: Area, place, rows):
         self.sp, self.area, self.place, self.rows = sp, area, place, rows
@@ -59,7 +60,9 @@ class StepValues:
             if area.w0 <= w < area.w1:
                 n = area.g1 - area.g0
                 a = (w - area.w0) * n
-                row[area.g0:area.g1] = self.rows[self.place[rest * sp.NT + it], a:a + n].tolist()
+                own = self.rows[self.place[rest * sp.NT + it], a:a + n]
+                row = np.concatenate([own[0] + (own[0] - own[1]) * np.arange(area.g0, 0, -1), own,
+                                      own[-1] + (own[-1] - own[-2]) * np.arange(1, sp.G - area.g1 + 1)]).tolist()
             self._lists[state] = row
         return row
 

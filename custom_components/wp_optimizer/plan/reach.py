@@ -1,16 +1,21 @@
-"""Which states a plan can get to from where it starts, so that the backward pass works out only those: the timer states
-that can occur, and per step an area of rooms and water temperatures. The areas are bounds from the least and the most
-heat a step can have, not a search; whoever uses them checks them (PlanValues.at, _BackwardPass.step)."""
+"""Which states are worth working out for a plan: the timer states that can occur, the rooms near its path (Corridor),
+and per step an area of rooms and water temperatures it can get to (Reach). The areas are bounds from the least and the
+most heat a step can have, not a search; whoever uses them checks them (PlanValues.at, BackwardPass.step)."""
 from __future__ import annotations
 
 import bisect
 import itertools
 from typing import NamedTuple
 
+from ..config import CFG
 from ..models.house_model import qmin_at, unit_air, water_steady, water_step
 from .plan_types import Step
 from .state_space import GRID_STEP, State, StateSpace
 from .timers import TimerState
+
+NEAR_STEPS = CFG["plan"]["near_steps"]            # Corridor: the path from so many steps before to after ...
+CORRIDOR_K = CFG["plan"]["corridor_k"]            # K: ... and so far around it
+EDGE_K = CFG["plan"]["corridor_edge_k"]           # K: a path that comes nearer to its edge needs a wider one
 
 
 class Area(NamedTuple):
@@ -81,11 +86,55 @@ def reachable_timers(sp: StateSpace, start: State | None) -> list[TimerState]:
     return sorted(seen)
 
 
-class Reach:
-    """The rooms and water excesses a plan can get to; physics(k): the StepPhysics of step k."""
+class Corridor:
+    """The rooms a plan is worked out in: at step k the rooms low[k] … high[k] − 1 of the grid, around those expected
+    then and a little before and after. Beyond them the values go on in a straight line. That is never more than they
+    are, as they bend upwards over the room, so a better plan outside shows: its path comes near the edge, and then the
+    plan is worked out again in a wider corridor."""
 
-    def __init__(self, sp: StateSpace, physics):
-        self.sp, self.physics = sp, physics
+    def __init__(self, sp: StateSpace, lows: list, highs: list):
+        """lows, highs: the coldest and the warmest room expected at the steps 0 … n, °C."""
+        self.sp, self.lows, self.highs = sp, lows, highs
+        near = [slice(max(0, k - NEAR_STEPS), k + NEAR_STEPS + 1) for k in range(len(lows))]
+        self.low = [min(max(int(self._place(min(lows[some]) - CORRIDOR_K)), 0), sp.G - 2) for some in near]
+        self.high = [max(min(int(self._place(max(highs[some]) + CORRIDOR_K)) + 2, sp.G), 2) for some in near]
+
+    @classmethod
+    def first(cls, sp: StateSpace, steps: list[Step], room: float) -> Corridor:
+        """For a plan from this room: along the previous plan's path (Step.t_nom), else between the hard limits."""
+        path = [room]
+        for st in steps:
+            path.append(path[-1] if st.t_nom is None else st.t_nom)
+        if any(st.t_nom is not None for st in steps):
+            return cls(sp, path, path)
+        return cls(sp, [room] + [min(room, st.tmin if st.hmin is None else st.hmin) for st in steps],
+                   [room] + [max(room, st.tmax if st.hmax is None else st.hmax) for st in steps])
+
+    @classmethod
+    def whole(cls, sp: StateSpace, n: int) -> Corridor:
+        """Every room of the grid."""
+        return cls(sp, sp.grid[:1] * (n + 1), sp.grid[-1:] * (n + 1))
+
+    def wider(self, path: list) -> Corridor | None:
+        """One along this path too; None: the path kept away from the edges."""
+        far, places = EDGE_K / GRID_STEP, [self._place(room) for room in path]
+        if all((low == 0 or at >= low + far) and (high == self.sp.G or at <= high - 1 - far)
+               for at, low, high in zip(places, self.low, self.high)):
+            return None
+        return Corridor(self.sp, list(map(min, self.lows, path)), list(map(max, self.highs, path)))
+
+    def area(self, k: int) -> Area:
+        return Area(0, self.sp.NW, self.low[k], self.high[k])
+
+    def _place(self, room: float) -> float:
+        return (room - self.sp.lo) / GRID_STEP
+
+
+class Reach:
+    """The rooms of the corridor and the water excesses a plan can get to; physics(k): the StepPhysics of step k."""
+
+    def __init__(self, sp: StateSpace, physics, corridor: Corridor):
+        self.sp, self.physics, self.corridor = sp, physics, corridor
         self.hottest = max(sp.s.flow_max, sp.s.boiler_flow_max if len(sp.blev) > 1 else 0.0)
 
     def after(self, physics, room_a: float, room_b: float, excess_a: float, excess_b: float) -> tuple:
@@ -122,12 +171,13 @@ class Reach:
         out = {k: self.area(room, room, excess, excess)}
         for i in range(k, n):
             w0, w1, g0, g1 = out[i]
-            out[i + 1] = self.area(*self.after(self.physics(i), grid[g0], grid[g1 - 1], nodes[w0], nodes[w1 - 1]))
+            reached = self.area(*self.after(self.physics(i), grid[g0], grid[g1 - 1], nodes[w0], nodes[w1 - 1]))
+            out[i + 1] = reached.within(self.corridor.area(i + 1))
         return out
 
-    def inside(self, area: Area, room_a: float, room_b: float, excess_a: float, excess_b: float) -> bool:
-        """Whether these bounds lie within the area; its edge at the grid's own edge does not count."""
-        sp = self.sp
-        return ((area.g0 == 0 or room_a >= sp.grid[area.g0]) and (area.g1 == sp.G or room_b <= sp.grid[area.g1 - 1])
+    def inside(self, k: int, area: Area, room_a: float, room_b: float, excess_a: float, excess_b: float) -> bool:
+        """Whether these bounds lie within the area at step k; its edge at the corridor's own edge does not count."""
+        sp, (_, _, low, high) = self.sp, self.corridor.area(k)
+        return ((area.g0 == low or room_a >= sp.grid[area.g0]) and (area.g1 == high or room_b <= sp.grid[area.g1 - 1])
                 and (area.w0 == 0 or excess_a >= sp.XN[area.w0])
                 and (area.w1 == sp.NW or excess_b <= sp.XN[area.w1 - 1]))

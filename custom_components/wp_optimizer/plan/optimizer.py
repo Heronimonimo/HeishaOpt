@@ -15,7 +15,7 @@ from ..models.house_model import (Params, flow_for, local_hour, mass_step, qmin_
 from .options import Options
 from .plan_rows import Chosen, nominal, plan_from
 from .plan_types import Plan, Settings, Step, TankIn
-from .reach import start_state
+from .reach import Corridor, start_state
 from .state_space import State, StateSpace, tank_floor_penalty
 from .step_physics import (StepPhysics, cop_at, heat_at, mass_nominal, qmax_step)
 from .values import PlanValues
@@ -84,7 +84,8 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
               heating0: bool | None = None) -> Plan:
     """One plan (optimise() may make two). Dynamic programming: from the last step back the values of every state that
     can be reached (values.py, backward.py: the heat in levels), then from now on the best choice in each step
-    (options.py: the heat between the levels too, so the plan needs no averaging afterwards). A state
+    (options.py: the heat between the levels too, so the plan needs no averaging afterwards). Only in the rooms where
+    the plan is expected; when it comes near their edge, once more in a wider corridor (reach.Corridor). A state
     (state_space.State) is the room, the heating water, the drop after a stop, the tank and the timers: the minimum on
     and off times, the Start-up profile, the second heat source's and a Tank run's.
     x0: the water excess now (None: steady for the heat now). tank: the hot-water tank (ADR-0012)."""
@@ -107,10 +108,13 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
         te = [tank.end_k * max(0.0, tank.target - y) + fl[it] for it, y in enumerate(sp.TN)]
         V_end = np.tile(np.array(room_end) + np.array(te)[:, None], (sp.NS // sp.NT, 1))
     start = start_state(sp, steps[0], t0, x0, d0, on0, b_on0, run0, heating0)
-    values = PlanValues(sp, steps, mass_nominal(steps, m0), V_end, start)
-    chosen = _forward(sp, steps, values, start, m0, on0 if hold_first else None)
-    if isinstance(chosen, str):
-        return Plan(message=chosen)
+    corridor = Corridor.first(sp, steps, start.room)
+    while corridor:
+        values = PlanValues(sp, steps, mass_nominal(steps, m0), V_end, start, corridor)
+        chosen = _forward(sp, steps, values, start, m0, on0 if hold_first else None)
+        if isinstance(chosen, str):
+            return Plan(message=chosen)
+        corridor = corridor.wider([start.room] + [choice.option.after.room for choice in chosen])
     plan = plan_from(sp, chosen)
     plan.baseline_cost = baseline(p, s, steps, t0, m0)
     return plan

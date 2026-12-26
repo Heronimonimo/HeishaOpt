@@ -60,8 +60,10 @@ full = v.full()
 want = np.full((sp.NB, sp.NW, sp.G), np.inf, np.float32)
 want[bases[:3], 2:5, 10:20] = a[:3, 0, 0].reshape(3, 3, 10)
 assert np.array_equal(full, want.reshape(-1, sp.G))
-for state in (0, sp.NW * 2 + 3, sp.NW * 5 + 4, sp.NW * 1 + 3):                    # as the forward pass reads one
-    assert np.array_equal(v[state], np.minimum(full[state], OP.BIG)), state
+for state in (0, sp.NW * 2 + 3, sp.NW * 5 + 4, sp.NW * 1 + 3):       # as the forward pass reads one: in other rooms on in a straight line
+    row = np.array(v[state])
+    assert np.array_equal(row[10:20], np.minimum(full[state], OP.BIG)[10:20]), state
+    assert np.allclose(np.diff(row[:12]), row[11] - row[10]) and np.allclose(np.diff(row[18:]), row[19] - row[18]), state
 print("equal rows kept once ok")
 
 # 2. a plan with a tank: the same with all values kept as with the fewest

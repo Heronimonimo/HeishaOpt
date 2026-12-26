@@ -3,8 +3,8 @@ end), worked out from the end to now, a whole step at once in numpy. The rules a
 forward pass reads one state at a time; tests/plan_reference.py works the values out with those.
 
 What makes it fast (#109: 19 minutes a plan on a Home Assistant Green with a hot-water tank; #141):
-* Only what a plan can get to (reach.py): the timer states that can occur and, per step, the rooms and water
-  temperatures.
+* Only what matters for a plan (reach.py): the timer states that can occur and, per step, the rooms near its path and
+  the water temperatures it can get to.
 * The physics depend on the heat, the room and the water alone, not on the tank, the drop or the timers: worked out
   once.
 * An action's value depends on where it leads, not on the state it leaves: each action is valued once, and every timer
@@ -24,7 +24,7 @@ from .array_physics import rise_np, soft_penalty_np, water_step_np, water_table_
 from .heat_search import HeatSearch, LookUps, Table, TankPlaces
 from .options import BIG, HALVINGS, START_TIE_KWH, heat_levels
 from .plan_types import Step
-from .reach import Area, reachable_timers
+from .reach import Area, Corridor, reachable_timers
 from .state_space import GRID_STEP, REAL, State, StateSpace, tank_floor_penalty
 from .step_physics import TIE_BREAK, StepPhysics
 from .step_values import StepValues
@@ -62,8 +62,8 @@ class _Now(NamedTuple):
 class BackwardPass:
     """step(k, the values after it, area) → the values of step k in that area."""
 
-    def __init__(self, sp: StateSpace, steps: list[Step], mass: list, origin: State | None):
-        self.sp, self.steps, self.mass = sp, steps, mass
+    def __init__(self, sp: StateSpace, steps: list[Step], mass: list, origin: State | None, corridor: Corridor):
+        self.sp, self.steps, self.mass, self.corridor = sp, steps, mass, corridor
         self.rooms, self.excesses = np.asarray(sp.grid, REAL), np.asarray(sp.XN, REAL)
         self.drops, self.tanks = np.asarray(sp.DL, REAL), np.asarray(sp.TN, REAL)
         self.points = np.arange(sp.NW * sp.G).reshape(sp.NW, sp.G)
@@ -131,6 +131,12 @@ class BackwardPass:
             if tank is not None:
                 values += np.asarray(tank_floor_penalty(sp, physics.st), REAL)[:, None]
             values[values >= BIG / 1e3] = BIG
+        # beyond the corridor the values go on in a straight line: none from a possible room to an impossible one
+        rooms = values.reshape(-1, area.w1 - area.w0, area.g1 - area.g0)
+        if area.g0 > 0:
+            rooms[..., 0][rooms[..., 1] == BIG] = BIG
+        if area.g1 < sp.G:
+            rooms[..., -1][rooms[..., -2] == BIG] = BIG
         return None if now.left else StepValues.pack(sp, area, values, self.bases)
 
     def _extra(self, now: _Now, tank: _TankNodes | None, use: _Use):
@@ -237,9 +243,10 @@ class BackwardPass:
         n = g1 - g0
         at = (room - sp.lo) / GRID_STEP
         below = np.where(at <= 0, -at * GRID_STEP * sp.pen_lo, 0.0)
-        i, f = whole_and_rest(np.clip(at, 0.0, sp.G - 1.0), sp.G - 2)
-        outside = (i < g0) | (i > g1 - 2)
-        i = np.clip(i - g0, 0, n - 2)
+        at = np.clip(at, 0.0, sp.G - 1.0) - g0
+        i, f = whole_and_rest(at, n - 2)               # beyond the corridor f < 0 or > 1: on in a straight line
+        _, _, low, high = self.corridor.area(now.k + 1)
+        outside = (at < 0) & (g0 > low) | (at > n - 1) & (g1 < high)
         if sp.NW == 1:
             corners, weights = (0, 1), (1 - f, f)
         else:
