@@ -79,12 +79,16 @@ class Table:
             out[:, a:b] += cost[:, drop:drop + 1]
         return out
 
-    def read_all(self, look: LookUps):
-        """The values of every point at the first level (point, column)."""
-        found = np.empty((look.points, self.columns), REAL)
+    def least(self, look: LookUps):
+        """The least value over all the levels (point, column)."""
+        found = np.full((look.points, self.columns), BIG, REAL)
+        every, some = np.arange(len(look.at)).reshape(-1, look.points), max(1, self.batch // look.points)
         for a in range(0, look.points, self.batch):
-            places = np.arange(a, min(look.points, a + self.batch))
-            found[a:a + len(places)] = self.read(look, places)
+            part = found[a:a + self.batch]
+            for level in range(0, len(every), some):
+                places = every[level:level + some, a:a + self.batch]
+                for values in self.read(look, places.ravel()).reshape(*places.shape, -1):
+                    np.minimum(part, values, out=part)
         return found
 
     def per_action(self, found):
@@ -121,12 +125,13 @@ def _distinct(*keys):
 
 
 class HeatSearch:
-    """Per point and column the least value over the heats, without reading them all. Over the heats a value falls and
-    rises, mostly with one valley, at about the same heat for all columns. A sample of the columns, read at every
-    STRIDE-th heat, gives each point's best heat and its other valleys. All columns are read at the best, then at the
-    others and both ends, and on from each heat that made a column better."""
+    """Per point and column the least value over the heats, without reading them all where that is much. Over the heats
+    a value falls and rises, mostly with one valley, at about the same heat for all columns. A sample of the columns,
+    read at every STRIDE-th heat, gives each point's best heat and its other valleys. All columns are read at the best,
+    then at the others and both ends, and on from each heat that made a column better."""
     STRIDE = _P["search_stride"]
-    FEW = _P["search_sample"]                          # a table with no more columns is read at every heat
+    FEW = _P["search_sample"]
+    MUCH = _P["search_above"]                          # numbers: fewer are read faster than looked through
 
     def __init__(self, table: Table, look: LookUps):
         self.table, self.look = table, look
@@ -135,13 +140,12 @@ class HeatSearch:
     def best(self):
         """(point, column)."""
         n = self.look.points
+        if self.levels <= self.STRIDE + 1 or self.levels * n * self.table.columns < self.MUCH:
+            return self.table.least(self.look)
         self.found = np.full((n, self.table.columns), BIG, REAL)
         self.done = np.zeros((self.levels, n), bool)
-        if self.levels <= self.STRIDE + 1 or self.table.columns <= self.FEW:
-            self._read(np.ones((self.levels, n), bool))
-        else:
-            for places in self._valleys():
-                self._read(places)
+        for places in self._valleys():
+            self._read(places)
         return self.found
 
     def _read(self, todo) -> None:

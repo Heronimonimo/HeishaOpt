@@ -170,7 +170,7 @@ class BackwardPass:
         if not on:
             ok, cost, room, excess = self._physics(now, np.zeros((1, len(now.points)), REAL), False, ramp, source)
             cost = cost + st.price * (self.sp.s.off_kw + st.aux_off_kw) * st.dt_h
-            return table.per_action(table.read_all(self._look_ups(now, table, ok, cost, room, excess)))
+            return table.per_action(table.least(self._look_ups(now, table, ok, cost, room, excess)))
         look = self._look_ups(now, table, *self._heats(now, ramp, source))
         return table.per_action(HeatSearch(table, look).best())
 
@@ -181,7 +181,7 @@ class BackwardPass:
         table = Table(sp, now.after, bases, tank.gains, self._next_drops(now, source > 0))
         step = self._physics(now, np.zeros((1, len(now.points)), REAL), False, sp.timers.steady, source)
         cost = np.where(tank.can_run, st.price * (tank.run_kw + st.aux_on_kw) * st.dt_h, BIG)[:, None].astype(REAL)
-        for found in table.per_action(table.read_all(self._look_ups(now, table, *step))):
+        for found in table.per_action(table.least(self._look_ups(now, table, *step))):
             found += cost
             yield found
 
