@@ -44,8 +44,6 @@ homeassistant:
   time_zone: Europe/Amsterdam
   country: NL
   currency: EUR
-http:
-  server_host: 127.0.0.1
 api:
 config:
 frontend:
@@ -207,14 +205,22 @@ class Api:
         async with self.s.post(URL + "/auth/token", data=form) as r:
             self.head = {"Authorization": "Bearer " + (await r.json())["access_token"]}
 
-    async def ws(self, **msg):
-        """One websocket command's result."""
+    async def refused(self, action, data):
+        """Why Home Assistant refuses this action, called as the interface does."""
+        res = await self.ws(ok=False, type="call_service", domain=DOMAIN, service=action, service_data=data)
+        assert not res["success"], (action, data, res)
+        return str(res["error"])
+
+    async def ws(self, ok=True, **msg):
+        """One websocket command's result (ok False: the whole answer, also an error)."""
         async with self.s.ws_connect(URL + "/api/websocket", max_msg_size=0) as w:
             await w.receive_json()
             await w.send_json({"type": "auth", "access_token": self.head["Authorization"].split()[1]})
             assert (await w.receive_json())["type"] == "auth_ok"
             await w.send_json({"id": 1, **msg})
             res = await w.receive_json()
+            if not ok:
+                return res
             assert res.get("success"), f"{msg}: {str(res)[:600]}"
             return res["result"]
 
@@ -353,8 +359,8 @@ async def use(hass):
         assert set(services[DOMAIN]) >= {"set_pump_curve", "test_run", "heishamon_rules"}, services[DOMAIN]
         rules = await api.call("POST", f"/api/services/{DOMAIN}/heishamon_rules?return_response", {})
         assert rules["service_response"]["rules"], rules
-        status, body = await api.call("POST", f"/api/services/{DOMAIN}/test_run", {"target": "warm"}, ok=None)
-        assert status == 400, (status, body)
+        why = await api.refused("test_run", {"target": "warm"})
+        assert "expected float" in why, why
 
         diag = await api.call("GET", f"/api/diagnostics/config_entry/{entry_id}")
         assert diag["data"], diag
@@ -367,8 +373,8 @@ async def use(hass):
         # switched off: the actions stay and say why they do nothing
         await api.ws(type="config_entries/disable", entry_id=entry_id, disabled_by="user")
         assert await entry_state(api, entry_id) == "not_loaded"
-        status, body = await api.call("POST", f"/api/services/{DOMAIN}/test_run", {"minutes": 0}, ok=None)
-        assert status >= 400, (status, body)
+        why = await api.refused("test_run", {"minutes": 0})
+        assert "not running" in why, why
         rules = await api.call("POST", f"/api/services/{DOMAIN}/heishamon_rules?return_response", {})
         assert "not running" in rules["service_response"]["reason"], rules
         await api.ws(type="config_entries/disable", entry_id=entry_id, disabled_by=None)
