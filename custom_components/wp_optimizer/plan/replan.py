@@ -22,6 +22,7 @@ from . import tank_plan
 from ..models.tank_model import run_mode_key
 from ..models.house_model import mass_step, qmin_at, smooth_irr, unit_air
 from .optimizer import saving_per_k_day
+from .plan_rows import nominal
 from .plan_types import Settings
 from .step_physics import heat_at, qmax_step
 from .plan_process import PlanProcess
@@ -117,9 +118,11 @@ class Planner(Part):
         start = self._start_room(p, steps[0], room, mass)
         own_room = coord.other_heat.own_room           # now: the plan takes minutes, a stove can go off meanwhile
         coord.other_heat.apply(steps)                  # Other heat sources: their heat now, fading out
-        nominal = {st["ts"]: st["t_room"] - st.get("drop", 0.0) for st in (self.plan.steps if self.plan else [])}
-        for st in steps:                               # the previous plan's room path for the building mass
-            st.t_nom = nominal.get(st.ts)
+        # the previous plan's path: for the building mass, and for which values the plan keeps
+        path = {row["ts"]: nominal(p, row) for row in (self.plan.steps if self.plan else [])}
+        for st in steps:
+            for name, value in path.get(st.ts, {}).items():
+                setattr(st, name, value)
         boiler_on = (self.boiler_now() or {}).get("on", False)
         # the first step has begun (a catch-up or first plan, not the one made just before its quarter hour): keep the
         # heat pump as it is in it

@@ -74,7 +74,7 @@ Making the plan: inputs, forecasts, prices, the optimiser and the replan.
 - `plan/tank_plan.py`: The hot-water tank in the plan (ADR-0012 stage 2): the optimiser's tank input (plan_types.TankIn) from the Tank model (models/tank_model.py), the tank settings and the plan steps.
 - `plan/tariff.py`: Tariff (GLOSSARY: *Tariff*): where each plan step's electricity price comes from.
 - `plan/timers.py`: The plan's minimum times: a number per heat pump, second heat source and Tank run that says how long each has been on or off, as far as it matters, and how that goes on in a step.
-- `plan/values.py`: The values of a plan's states, step by step, kept small (#141): StepValues for one step, Checkpoints for which steps are kept, PlanValues for the forward pass to read.
+- `plan/values.py`: The values of a plan's states, step by step, kept small (#141): StepValues for one step, Checkpoints for which steps are kept, Nearby for a small part of the others, PlanValues for the forward pass to read.
 
 ## `heatpump/`
 

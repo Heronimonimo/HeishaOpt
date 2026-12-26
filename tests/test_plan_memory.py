@@ -31,7 +31,7 @@ for n in (1, 5, 48, 96, 192, 200):
         full = [end]
         for k in range(n - 1, -1, -1):
             full.insert(0, full[0] * 1.01 + k)
-        v = VA.Checkpoints(n, end, step)
+        v = VA.Checkpoints(n, end, step, lambda k, value: None)
         assert v.fill(0)
         least = 2 * (math.isqrt(n) + 1) + 2
         assert len(v.kept) <= max(room, least) + 1, (n, room, len(v.kept))

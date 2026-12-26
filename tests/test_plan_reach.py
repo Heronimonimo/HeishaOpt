@@ -12,6 +12,7 @@ O = importlib.import_module("wpo.plan.optimizer")
 RE = importlib.import_module("wpo.plan.reach")
 HS = importlib.import_module("wpo.plan.heat_search")
 VA = importlib.import_module("wpo.plan.values")
+PR = importlib.import_module("wpo.plan.plan_rows")
 M = importlib.import_module("wpo.models.house_model")
 T = importlib.import_module("wpo.plan.tank_plan")
 TM = importlib.import_module("wpo.models.tank_model")
@@ -92,6 +93,45 @@ for i in range(min(N, 5)):
 RE.Reach.areas, VA.VALUES_MB = areas, MB
 assert WHOLE[0] >= 3, WHOLE
 print("an area too small: everything worked out, the same plan ok")
+
+# a plan made again 15 minutes later keeps the values around the previous plan's path (values.Nearby): the same plan, hardly a
+# step worked out twice; far from that path (another room and tank) still the same plan
+calls, step_of = [0], VA.BackwardPass.step
+
+
+def counting(self, *args):
+    calls[0] += 1
+    return step_of(self, *args)
+
+
+O.PlanValues = PLAN_VALUES
+VA.BackwardPass.step, VA.VALUES_MB = counting, 0.001
+twice = {True: 0, False: 0}
+for i in range(N):
+    a = list(case(random.Random(i)))
+    first = O.optimise(*a)
+    if not first.ok or a[1].hybrid:
+        continue
+    row, path, tk = first.steps[0], {x["ts"]: PR.nominal(a[0], x) for x in first.steps}, a[10]
+    if row["water"] is None:
+        continue
+    far = 1.0 if i % 5 == 4 else 0.0
+    a[2] = [replace(st, t_out=st.t_out + 0.2, **path[st.ts]) for st in a[2][1:]]
+    a[3], a[4], a[8], a[11] = row["t_room"] + 0.03 + far, row["q"] > 0, max(0.0, path[row["ts"]]["x_nom"]), None
+    if tk is not None:
+        a[10] = replace(tk, t0=row["tank_temp"] - 0.3 - 4 * far, run0=0, **{
+            key: getattr(tk, key)[1:] for key in ("fall", "gain", "pel0", "pel1", "pel2", "heat", "fall2")})
+    plans = []
+    for near in (True, False):
+        calls[0], b = 0, list(a)
+        b[2] = a[2] if near else [replace(st, x_nom=None) for st in a[2]]
+        plans.append(O.optimise(*b))
+        twice[near] += 0 if far else calls[0] - len(a[2])
+    a, b = plans
+    assert (a.ok, a.cost, a.steps) == (b.ok, b.cost, b.steps), i
+VA.BackwardPass.step, VA.VALUES_MB = step_of, MB
+assert twice[True] < 0.2 * twice[False], twice
+print("a plan made again: the same, steps worked out twice", twice)
 
 # full heat just before a dear step: the cost over the heat has two valleys there, so the search for the best heat has to
 # keep full heat in the choice (options.best_heat; without it this plan cost 3.39 €, the room cold in the dear hour)
