@@ -97,6 +97,7 @@
     'air at the unit: too few hours, the values in use are kept',
     'house: no wind readings, the wind term is left out'];
   const MSG_PAT = [
+    [/^the tank target cannot be higher than (\d+) °C: your heat pump heats the tank no further by itself$/, 'the tank target cannot be higher than @1 °C: your heat pump heats the tank no further by itself'],
     [/^the Tank floor cannot be lower than (\d+) °C: below that the heat pump starts by itself \(40 °C less its reheat delta\)$/, 'the Tank floor cannot be lower than @1 °C: below that the heat pump starts by itself (40 °C less its reheat delta)'],
     [/^plan stale or missing: ([\s\S]*)$/, 'plan stale or missing: @1'],
     [/^restored plan from (\d\d:\d\d) in use; ([\s\S]*)$/, 'restored plan from @1 in use; @2'],
@@ -1819,7 +1820,7 @@
     const tkc = p.chartCard('tank', { note: 'Grey: the tank temperature (measured). Blue: the tank temperature the plan expects. Pink (right axis): the planned Tank runs, their electricity; also pink in the graph above. The plan heats the house or the tank in each step and warms the house before a run where that is cheaper. With *Plan hot water* on (mode on) HeishaOpt starts the runs; in mode shadow they are shown only. Off: the plan leaves the hot water out and the heat pump heats the tank by its own rules.' });
     tkc.classList.add('tank-plan');
     // Plan hot water's state in a card of its own: a graph card carries no paragraph under the graph (its text is behind the (i))
-    const tks = h('div', { class: 'card tank-steer' }, p.text(() => tankSteerText(p), 'note'), p.text(() => tankOutsideText(p), 'note'), p.text(() => tankFloorText(p), 'note'), p.text(() => tankMaxText(p), 'note'), p.text(() => tankParkText(p), 'note'));
+    const tks = h('div', { class: 'card tank-steer' }, p.text(() => tankSteerText(p), 'note'), p.text(() => tankOutsideText(p), 'note'), p.text(() => tankFloorText(p), 'note'), p.text(() => tankParkText(p), 'note'));
     p.blocks.push({ update: () => { tkc.classList.toggle('hide', !p.ws.tank); tks.classList.toggle('hide', !p.ws.tank); } });
     pg.append(tkc, tks);
   }
@@ -1997,10 +1998,6 @@
     return s && s.outside_run ? md(T('**Outside the hours for hot water:** a run is planned at @1, to keep the tank above the Tank floor. If this happens often, choose longer hours or a higher Maximum tank target (Settings → Advanced → Hot-water tank).').split('@1').join(tf(s.outside_run, 'dhm'))) : '';
   }
   // the Tank floor set lower than where the heat pump starts by itself (tank_plan.own_start)
-  function tankMaxText(p) {
-    const s = (p.ws.tank || {}).steer;
-    return s && s.switch && s.own_max != null ? md(T('**Maximum tank temperature:** your heat pump heats the tank to about @1 °C by itself; above that only an electric heater would go on. The plan counts with @1 °C, also with a higher tank target.').split('@1').join(Math.round(s.own_max))) : '';
-  }
   function tankFloorText(p) {
     const s = (p.ws.tank || {}).steer;
     return s && s.switch && s.own_start != null ? md(T('**Tank floor:** below @1 °C the heat pump starts by itself (40 °C less its reheat delta), so your lower Tank floor has no effect. The plan counts with @1 °C.').split('@1').join(Math.round(s.own_start))) : '';
@@ -2014,7 +2011,7 @@
   // the hot-water tank in the plan (ADR-0012), only with a tank (tankSettings)
   const TANK_ROWS = [{ section: 'Hot-water tank' }, { key: 'plan_hot_water', dom: 'switch', name: 'Plan hot water', tip: 'Mode on: HeishaOpt starts the planned Tank runs. It starts a planned run by raising the Tank target for a moment (55 °C at most), so the heat pump starts calmly by itself, and then lowers it to the run\'s own target; Force DHW only when that does not work. Between runs the Tank target is the Tank floor; it ends a run early with the Tank floor (the plan pauses it after the Minimum run time, the room below its hard minimum, a power limit below the run\'s electricity). It never changes the operating mode: only available when that includes hot water. Off (the default): the plan leaves the hot water out.' }, { key: 'tank_floor', dom: 'number', name: 'Tank floor', tip: 'The plan never lets the tank fall below it (a hard limit, like the room\'s). Below 40 °C you save electricity, with more chance of lukewarm water. The heat pump also starts by itself when the tank is its reheat delta (TOP22) below 40 °C: at 32 °C with a delta of 8. You can\'t set the Tank floor lower than that.' },
     { key: 'tank_target_normal', dom: 'number', name: 'Normal tank target', tip: 'What a planned Tank run heats the tank to, unless the plan stores heat up to the Maximum tank target; the heat pump ends the run at the Tank target it gets. Below 50 °C for the COP; above the Tank floor (else the plan leaves the tank out).' },
-    { key: 'tank_target_max', dom: 'number', name: 'Maximum tank target', tip: 'Tank preloading: before dearer hours a planned Tank run may heat the tank above the Normal tank target, up to this, so the dear hours need fewer runs. The plan does it only where it pays, counting the lower COP and the larger standing loss of a hotter tank, and only for hot water used within the plan. Equal to the Normal tank target: no preloading. At most 60 °C, but the plan never counts on more than your heat pump reaches by itself: about 51 °C for the H, 52 °C for the J and K, 65 °C for the L. Above 50–53 °C many heat slowly. A hotter tank gives hotter tap water: a thermostatic mixing valve after the tank is advised.' },
+    { key: 'tank_target_max', dom: 'number', name: 'Maximum tank target', tip: 'Tank preloading: before dearer hours a planned Tank run may heat the tank above the Normal tank target, up to this, so the dear hours need fewer runs. The plan does it only where it pays, counting the lower COP and the larger standing loss of a hotter tank, and only for hot water used within the plan. Equal to the Normal tank target: no preloading. At most 60 °C, or what your heat pump reaches by itself when that is less: 51 °C for the H, 52 °C for the J and K. Above 50–53 °C many heat slowly. A hotter tank gives hotter tap water: a thermostatic mixing valve after the tank is advised.' },
     { key: 'tank_min_run', dom: 'number', name: 'Minimum run time', tip: 'A planned Tank run is not stopped earlier, unless the tank reaches its target or the room falls below its hard minimum.' },
     { key: 'dhw_from', dom: 'time', name: 'Hot water from', tip: 'Planned Tank runs only between this time and *Hot water until*, for example 12:00 to 16:00; the plan picks the best moment within them. Outside them it plans a run only when the tank would fall below the Tank floor. The same time in both: any hour. Short hours can cost more, and may need a higher Maximum tank target. A sterilisation run follows the heat pump\'s own schedule.' },
     { key: 'dhw_until', dom: 'time', name: 'Hot water until', tip: 'A run ends by this time, except one that keeps the tank above the Tank floor. A time before *Hot water from* means the next day.' },

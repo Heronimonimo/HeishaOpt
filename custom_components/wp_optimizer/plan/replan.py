@@ -296,7 +296,7 @@ class Planner(Part):
                                     running=bool(getattr(lv, "dhw_now", False)),
                                     mode=run_mode_key(getattr(lv, "tank_run_mode", None)),
                                     top=float(st.get("tank_target_max") or st["tank_target_normal"]),
-                                    hours=(st.get("dhw_from"), st.get("dhw_until")), own_max=lf.tank_own_max())
+                                    hours=(st.get("dhw_from"), st.get("dhw_until")))
 
     def boiler_now(self) -> dict | None:
         """The second heat source's request in the current plan step (hybrid; the name is from when it was only a
