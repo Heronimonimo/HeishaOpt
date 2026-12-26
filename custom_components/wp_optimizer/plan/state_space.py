@@ -112,15 +112,13 @@ def tank_floor_penalty(sp: StateSpace, st: Step) -> list | None:
 def water_table(p: Params, s: Settings, steps: list[Step], blev: list[float]):
     """The water step is the same function of (water excess, heat in) in every step of the same length (the first
     step's): wtab(x, q) → (next excess, heat into the room), bilinear in a table. None without the water node."""
+    from .array_physics import water_step_np           # here: array_physics needs this module
     dt = steps[0].dt_h
     qtop = max(max(qmax_step(p, s, st) for st in steps), 0.0) + (max(blev) if blev else 0.0) + 0.5
-    WX = [WT_X_STEP * i for i in range(int(WT_X_MAX / WT_X_STEP) + 2)]
-    WQ = [WT_Q_STEP * i for i in range(int(qtop / WT_Q_STEP) + 2)]
-    WTX = [[0.0] * len(WQ) for _ in WX]
-    WTE = [[0.0] * len(WQ) for _ in WX]
-    for a_, xx in enumerate(WX):
-        for b_, qq in enumerate(WQ):
-            WTX[a_][b_], WTE[a_][b_] = water_step(p, xx, qq, dt)
+    WX = WT_X_STEP * np.arange(int(WT_X_MAX / WT_X_STEP) + 2.0)
+    WQ = WT_Q_STEP * np.arange(int(qtop / WT_Q_STEP) + 2.0)
+    tables = water_step_np(p, WX[:, None], WQ, dt)
+    WTX, WTE = (table.tolist() for table in tables)
     nX, nQ = len(WX) - 1, len(WQ) - 1
 
     def wtab(x: float, q: float):
@@ -141,5 +139,5 @@ def water_table(p: Params, s: Settings, steps: list[Step], blev: list[float]):
         e = (E0[ib] * (1 - fv) + E0[ib + 1] * fv) * (1 - fu) + (E1[ib] * (1 - fv) + E1[ib + 1] * fv) * fu
         return x2, e
 
-    wtab.tables = (WTX, WTE)                          # for the numpy pass (water_table_np)
+    wtab.tables = tables                               # for the numpy pass (water_table_np)
     return wtab
