@@ -17,6 +17,7 @@ from .plan_rows import Chosen, nominal, plan_from, where
 from .plan_types import Plan, Settings, Step, TankIn
 from .reach import start_state
 from .state_space import State, StateSpace, tank_floor_penalty
+from .step_limits import with_limits
 from .step_physics import (StepPhysics, cop_at, heat_at, mass_nominal, qmax_step, qmin_step)
 from .values import PlanValues
 
@@ -41,7 +42,7 @@ def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m0
         m0 = None
     if tank is not None and len(tank.fall) < len(steps):
         tank = None
-    steps = [replace(st, qmin=qmin_step(p, st), qmax=qmax_step(p, s, st)) for st in steps]    # asked for many times
+    steps = [with_limits(p, s, st) for st in steps]
     cop_memo: dict = {}                                # the COP tables, shared by both passes of both plans
     if m0 is not None and steps and all(st.t_nom is None for st in steps):
         first = _choices(p, s, steps, t0, on0, m0, b_on0, d0, x0, hold_first, cop_memo, tank, run0, heating0)

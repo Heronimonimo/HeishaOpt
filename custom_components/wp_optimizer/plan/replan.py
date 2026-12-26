@@ -24,7 +24,7 @@ from ..models.house_model import mass_step, qmin_at, smooth_irr, unit_air
 from .optimizer import saving_per_k_day
 from .plan_rows import nominal
 from .plan_types import Settings
-from .step_physics import heat_at, qmax_step
+from .step_physics import heat_at
 from .plan_process import PlanProcess
 from ..heatpump.water_target import DIRECT_MIN_C, TargetSettings, as_sent, planned_target
 from ..ha.states import _float, _running
@@ -106,13 +106,12 @@ class Planner(Part):
         await coord.forecast._ensure_climate()
         steps = await self._steps(forecast, current)
         self._need_unit_map()
-        coord.local_fit._set_capacity(steps)
+        coord.local_fit._set_frequency_limits(steps)
         # the heat pump's ΔT per heat at the pump flow it will run at
         coord._loop_dt = coord.pump.loop_dt_table() or []
         p, s = coord.local_fit.params(), self.opt_settings()
         await self._resolve_schedules()                # *Power limit schedules*: their blocks over the horizon
-        # *Power limit for the plan* and the schedules: each step's maximum
-        self._apply_plan_limit(steps, p, s)
+        self._set_power_limits(steps)
         self._fill_sun(steps)
         mass = self.update_mass(room)
         p.internal_heat_gain += self._unknown_heat(p, steps[0], room, mass)     # from here on in p, for the plan too
@@ -489,47 +488,18 @@ class Planner(Part):
                         "blocks_from": r.get("blocks_from"), "note": note})
         return out
 
-    def _apply_plan_limit(self, steps: list, p, s) -> None:
+    def _set_power_limits(self, steps: list) -> None:
         """*Power limit for the plan* (W, 0: none) and the *Power limit schedules* (power_limit_schedule.step_limits):
-        each step's limit is the lowest of the plan's limit and every schedule on in that step. Each step may only plan
-        heat whose expected electricity (the plan's own model: heat ÷ COP at the water temperature it needs, the step's
-        outdoor air) fits under its limit: its maximum output is capped there; a step where even the minimum load does
-        not fit cannot run (maximum 0)."""
+        each step's limit is the lowest of the plan's limit and every schedule on in that step. The plan caps the
+        step's maximum output there (plan/step_limits.py)."""
         plan_kw = float(self.settings.get("power_limit_plan") or 0.0) / 1000.0
         if not steps:
             return
         dt_s = steps[0].dt_h * 3600.0
         per = power_limit_schedule.step_limits([st.ts for st in steps], dt_s, plan_kw,
                                      getattr(self, "power_schedules", None) or [], dt_util.get_default_time_zone())
-        for st, (lim, by) in zip(steps, per):
-            if lim is None:
-                continue
-            st.p_limit, st.limit_by = lim, tuple(by)
-            # at the warmest room the plan may aim for (the band's top): the water, so the electricity, is highest there
-            room = st.tmax if st.tmax is not None else (st.target if st.target is not None else st.tmin)
-            hi = qmax_step(p, s, st)
-            lo = qmin_at(p, unit_air(st), None, st.rh, st.t_reading)
-            st.qmax_cond = hi                          # the conditions' maximum, before the limit (graphs)
-
-            def pel(q, st=st, room=room):
-                r = heat_at(p, s, q, room, unit_air(st), st.rh, st.irr, st.wind)
-                return None if r is None else r[2]
-            ph = pel(hi)
-            if ph is not None and ph <= lim:
-                continue                               # the step's whole range fits
-            pl = pel(lo)
-            if pl is None or pl > lim:
-                st.qmax = st.q_limit = 0.0             # not even the minimum load fits: off
-                continue
-            a, b = lo, hi
-            for _ in range(25):
-                m = 0.5 * (a + b)
-                pm = pel(m)
-                if pm is not None and pm <= lim:
-                    a = m
-                else:
-                    b = m
-            st.qmax = st.q_limit = a
+        for st, (limit, by) in zip(steps, per):
+            st.p_limit, st.limit_by = limit, tuple(by)
 
     def pel_model(self, st: dict | None):
         """The plan's own model of the electricity for heat q in this step (step_physics.heat_at: heat ÷ COP at the

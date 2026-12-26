@@ -29,10 +29,9 @@ from .measured_history import (tsat_from, HOUSE_HEAT_POWER_ENTITY, circuit_ratio
                                fetch_rows_5min, fetch_rows_5min_house, house_envelope, seed_history,
                                RecorderUnreadable, unreadable_note, DHW_ON_KW, fetch_rows_5min_tank)
 from ..models.tank_model import TankModel, fit_tank, run_mode_key
-from ..models.house_model import Params, flow_for, local_air, local_hour, mass_rows, unit_of
+from ..models.house_model import Params, local_air, local_hour, mass_rows
 from ..models import unit_map as MF
 from ..heatpump.model_bytes import effective_raw
-from ..heatpump.water_target import DIRECT_MIN_C
 from ..plan import tank_plan
 from ..models.rounding import rnd
 from ..models.units import HOUR_S, ROW_S
@@ -56,9 +55,6 @@ RAMP_TRIM = (_LIVE["ramp_trim_heat"], _LIVE["ramp_trim_elec"])  # trailing ramp 
 # d of the recorder's 5-minute statistics for the Water loop model and the off-drop fit
 WATER_LOOP_DAYS = _FIT["water_loop_days"]
 STORE_SAVE_FIT_S = CFG["timing"]["store_save_fit_s"]  # store write delay after Apply fit
-# °C: the room for the maximum heat of a step without any room target
-NO_TARGET_ROOM_C = CFG["plan"]["no_target_room_c"]
-CAPACITY_ITER = CFG["capacity"]["max_heat_iter"]   # the plan's maximum heat: outlet ↔ heat at the frequency limit
 TANK_FIT_DAYS = CFG["tank"]["fit_days"]     # d of 5-minute statistics for the tank model (models/tank_model.py)
 
 
@@ -770,49 +766,18 @@ class LocalFit(Part):
         """The alternative sensor is in use (a source only with use_alt on) and reads with an offset."""
         return bool(self.coord.sources.get(SRC_ALT)) and self.coord.live.alt_boost()
 
-    def _set_capacity(self, steps: list) -> None:
-        """Maximum output per step: the unit map's heat at the frequency limit at the expected heat-pump reading
-        (_set_readings: real forecast + learned offset), without and (if the switch is a source) with the
-        alternative sensor."""
+    def _set_frequency_limits(self, steps: list) -> None:
+        """Per step the frequency limit at the expected heat-pump reading (_set_readings: real forecast + learned
+        offset), without and (if the switch is a source) with the alternative sensor. The plan looks up the maximum
+        output at them (plan/step_limits.py)."""
         self._set_readings(steps)
         fs = self.freq_steps()
-        p = self.params()
-        if not (p.unit is not None and fs and self.coord.sources.get(SRC_OUT_HP)):
+        if not (self.params().unit is not None and fs and self.coord.sources.get(SRC_OUT_HP)):
             return
         has_alt = self._alt_boost()
-        flow_max = float(self.settings["flow_max"])
-        unit = unit_of(p)
-
-        def capacity_kw(hz, t, room):
-            """The unit's heat at the frequency limit hz, with its outlet at what the emitters need for that heat at the
-            room the plan aims for (model.flow_for), between DIRECT_MIN_C and flow_max: the frequency limit leads. Until
-            11 Dec 2026 the outlet was flow_max, so at a cooler outlet the heat cap was reached below the limit."""
-            if hz is None:
-                return None
-            q = unit.heat(hz, t, flow_max)
-            for _ in range(CAPACITY_ITER):
-                f = min(flow_max, max(DIRECT_MIN_C, flow_for(p, q, room)))
-                q_new = unit.heat(hz, t, f)
-                if abs(q_new - q) < 0.005:
-                    return q_new
-                q = q_new
-            return q
-        # the reading expected per step: off the air at the unit, on the sensor
         for st in steps:
-            room = next((x for x in (st.tmax, st.target, st.tmin) if x is not None), None)
-            if room is None:
-                room = NO_TARGET_ROOM_C
-            hz_off = plan_limit(fs, st.t_reading)      # the heat at the air at the unit, the limit at the reading
-            q_off = capacity_kw(hz_off, st.t_air_unit, room)
-            if q_off is None:
-                continue
-            hz_on = plan_limit(fs, st.t_reading_alt) if has_alt else None
-            q_on = capacity_kw(hz_on, st.t_air_unit, room) if has_alt else None
-            st.qmax_off = q_off if has_alt else None
-            st.qmax = max(q_off, q_on or 0.0)
-            # the frequency limit behind qmax (the graphs' maximum frequency): the step at the reading the unit sees
-            st.hz_lim = hz_on if q_on is not None and q_on > q_off else hz_off
-            st.hz_lim_off = hz_off if has_alt else None
+            off, alt = plan_limit(fs, st.t_reading), plan_limit(fs, st.t_reading_alt)
+            st.hz_lim, st.hz_lim_off = off if alt is None else alt, off if has_alt else None
 
     def emitter_n_choice(self, rows: list[dict] | None = None) -> tuple[float, bool, str]:
         """The emitter exponent until the Water loop model fits it to ± 0.1, and whether it may fit it: the emitter

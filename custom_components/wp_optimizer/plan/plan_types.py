@@ -66,7 +66,7 @@ class Step:
     irr_slow: float | None = None    # 3 h smoothed irradiance (None: steady state, = irr)
     qmax: float | None = None        # learned max output allowed in this step (with the alternative sensor if any)
     qmax_off: float | None = None    # learned max output without the alternative sensor
-    qmin: float | None = None        # the minimum load, looked up once per plan (optimise())
+    qmin: float | None = None        # the minimum load, looked up once per plan (plan/step_limits.py)
     q_limit: float | None = None     # the max output *Power limit for the plan* allows (None: no limit or it fits)
     qmax_cond: float | None = None   # the max output under the conditions alone, before the plan limit capped qmax
     # kW: the step's power limit (*Power limit for the plan* and the schedules on in it)

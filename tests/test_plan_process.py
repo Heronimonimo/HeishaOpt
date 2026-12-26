@@ -34,7 +34,7 @@ class Coord:                                           # like the coordinator: c
 unit = MF.MapUnit({"order": list(ax), "axes": ax}, v, lpm=12.0, pump_kw=Coord().pump_kw_at)
 base = dict(heat_loss=0.2, thermal_mass=20.0, mass_coupling=0.0, internal_heat_gain=0.5, emitter_u=0.2, emitter_n=1.2, off_drop=0.1)
 steps = [O.Step(ts=1_800_000_000.0 + k * 900, dt_h=0.25, price=0.25 + 0.1 * math.sin(k / 5), t_out=1.0 + 5.0 * math.sin(k / 6),
-                rh=(None, 65.0, 95.0)[k % 3], wind=5.0, irr=0.0, tmin=20.5, target=21.0, tmax=21.5, hmin=20.0, hmax=22.0) for k in range(24)]
+                rh=(None, 65.0, 95.0)[k % 3], hz_lim=70.0, p_limit=(None, 1.0)[k // 12], wind=5.0, irr=0.0, tmin=20.5, target=21.0, tmax=21.5, hmin=20.0, hmax=22.0) for k in range(24)]
 tank = O.TankIn(**{f: getattr(importlib.import_module("wpo.plan.tank_plan").tank_input(
     importlib.import_module("wpo.models.tank_model").TankModel(ok=True, loss_k=0.15, use_h=[0.2] * 24, capacity=0.25,
         run_bands=[], run_all={"t_out": None, "heat_kw": 3.0, "elec_kw": 1.1, "cop": None, "hz": 40.0, "length_h": 1.0, "runs": 5},
@@ -58,6 +58,7 @@ for name, u, flows, liquid in (("unit map, pump flows, glycol", unit, ((9.0, 0.0
     there = pr.run(p, O.Settings(flow_max=45, pump_flows=flows), *args, tank)
     assert pr.off is None, pr.off
     assert here.ok and there.steps == here.steps and there.cost == here.cost and there.tank_runs == here.tank_runs, name
+    assert any(r["q_limit"] for r in there.steps), name                                # the power limit counts in it
     assert type(there) is O.Plan and u is p.unit
     print(f"{name}: the same plan from the child ({time.perf_counter() - t:.2f} s) ok")
 PH.set_liquid(1.0)

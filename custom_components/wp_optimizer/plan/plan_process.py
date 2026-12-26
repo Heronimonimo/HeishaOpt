@@ -123,6 +123,6 @@ def _portable(p, s, steps):
         return p
     flows = [float(f) for f in (p.unit.lpm, *(f for f, _ in s.pump_flows))]
     q = copy.copy(p)
-    q.unit = p.unit.part([st.rh for st in steps], flows, [unit_air(st) for st in steps])
+    q.unit = p.unit.part([None, *(st.rh for st in steps)], flows, [unit_air(st) for st in steps])
     q.unit.pump_kw = {f: p.unit.pump_kw(f) for f in flows}.__getitem__
     return q
