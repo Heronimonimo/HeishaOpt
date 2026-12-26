@@ -9,6 +9,7 @@ get Home Assistant itself killed. There is no new plan then, and the next one tr
 to be the first to go when memory runs out."""
 from __future__ import annotations
 
+import copy
 import json
 import logging
 import os
@@ -18,16 +19,17 @@ import sys
 
 from ..config import CFG
 from ..models import physics
+from ..models.house_model import unit_air
+from ..models.map_file import MapUnit
 from .optimizer import Plan, optimise
 
 _LOGGER = logging.getLogger(__name__.rsplit(".", 2)[0] + ".coordinator")
 THREAD_ENV = "HEISHAOPT_PLAN_IN_THREAD"      # set (the tests): always in the thread
 TIMEOUT_S = CFG["plan"]["process_timeout_s"]  # a child that takes longer hangs: stopped, the next plan starts a new one
-NICE = CFG["plan"]["process_nice"]            # the child's lower priority: Home Assistant and the add-ons go first
 _SECRETS = ("_TOKEN", "_KEY", "_SECRET", "_PASSWORD")      # the environment's names the child does not get
 # the child: out of memory it goes first, before Home Assistant (Linux; said before NumPy is loaded, which already
 # takes memory); then the package's folder under its own name, without its __init__ (which needs Home Assistant), and
-# main()
+# child.main()
 _BOOT = """\
 try:
     with open("/proc/self/oom_score_adj", "w") as f:
@@ -42,23 +44,12 @@ for i in range(len(n)):
     m = types.ModuleType(".".join(n[:i + 1]))
     m.__path__ = [a["dir"]] if i == len(n) - 1 else []
     sys.modules[m.__name__] = m
-importlib.import_module(a["root"] + ".plan.plan_process").main()
+importlib.import_module(a["root"] + ".plan.child").main()
 """
 
 
 class Killed(RuntimeError):
     """The system killed the child, usually for lack of memory."""
-
-
-class PumpAt:
-    """The pump's electricity (kW) at the flows a plan looks up, for the child: the real one asks the coordinator. A
-    flow not in it is a KeyError (then the plan is calculated in the thread)."""
-
-    def __init__(self, fn, flows) -> None:
-        self.kw = {float(f): fn(float(f)) for f in flows}
-
-    def __call__(self, lpm: float) -> float:
-        return self.kw[float(lpm)]
 
 
 class PlanProcess:
@@ -100,7 +91,7 @@ class PlanProcess:
         root = __name__.rsplit(".", 2)[0]
         boot = {"path": [x for x in sys.path if x], "root": root,
                 "dir": os.path.dirname(os.path.dirname(os.path.abspath(__file__)))}
-        data = pickle.dumps({"liquid": physics.liquid_k(), "args": (_portable(p, s), s, *args)},
+        data = pickle.dumps({"liquid": physics.liquid_k(), "args": (_portable(p, s, args[0]), s, *args)},
                             pickle.HIGHEST_PROTOCOL)
         env = {k: v for k, v in os.environ.items() if not k.upper().endswith(_SECRETS)}
         env["OPENBLAS_NUM_THREADS"] = "1"
@@ -124,27 +115,14 @@ class PlanProcess:
         return pickle.loads(out)
 
 
-def _portable(p, s):
-    """The parameters for the child: the unit map with the pump's electricity as numbers (PumpAt)."""
-    fn = getattr(p.unit, "pump_kw", None)
-    if fn is None:
+def _portable(p, s, steps):
+    """The parameters for the child: of the unit map only what a plan of these steps looks up (a few hundred kB instead
+    of 8 to 15 MB), with the pump's electricity (kW) as numbers: the real one asks the coordinator. A flow not in them
+    is a KeyError (then the plan is calculated in the thread)."""
+    if not isinstance(p.unit, MapUnit):
         return p
-    import copy
+    flows = [float(f) for f in (p.unit.lpm, *(f for f, _ in s.pump_flows))]
     q = copy.copy(p)
-    q.unit = copy.copy(p.unit)
-    q.unit.pump_kw = PumpAt(fn, [p.unit.lpm, *(f for f, _ in s.pump_flows)])
+    q.unit = p.unit.part([st.rh for st in steps], flows, [unit_air(st) for st in steps])
+    q.unit.pump_kw = {f: p.unit.pump_kw(f) for f in flows}.__getitem__
     return q
-
-
-def main() -> None:
-    """The child: arguments from stdin, the Plan to stdout (nothing else may write there)."""
-    out = os.fdopen(os.dup(1), "wb")
-    os.dup2(2, 1)
-    try:
-        os.nice(NICE)
-    except (AttributeError, OSError):                  # not on this system: the normal priority
-        pass
-    d = pickle.load(sys.stdin.buffer)
-    physics.set_liquid(d["liquid"])
-    out.write(pickle.dumps(optimise(*d["args"]), pickle.HIGHEST_PROTOCOL))
-    out.close()

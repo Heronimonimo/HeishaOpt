@@ -56,6 +56,7 @@ Making the plan: inputs, forecasts, prices, the optimiser and the replan.
 
 - `plan/array_physics.py`: The step physics over whole arrays, for the backward pass: the same arithmetic as house_model.py and step_physics.py have for one value (tests/test_plan_numpy.py compares the two).
 - `plan/backward.py`: The plan's backward pass: what every state a plan can get to is worth (the least cost from there to the horizon's end), worked out from the end to now, a whole step at once in numpy.
+- `plan/child.py`: The plan's own process, started by plan_process.py for one plan: the optimiser's arguments from stdin, the Plan to stdout.
 - `plan/forecast.py`: Forecasts for the plan: the hourly weather (Open-Meteo, the only weather source since 2026.12) and the day-ahead price forecast.
 - `plan/heat_search.py`: The best of the heats for many states at once: where each heat leads (LookUps), the values there (Table), and which heats to read (HeatSearch).
 - `plan/inputs.py`: Turn HA states (prices, weather forecast, settings) into optimiser steps.

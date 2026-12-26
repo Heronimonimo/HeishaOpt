@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import array
 import bisect
+import copy
 import gzip
 import json
 import math
@@ -145,6 +146,22 @@ class MapUnit(_Unit):
                 k += 1
             r[c] = k
         self.r = r
+
+    def part(self, rhs, lpms, airs) -> MapUnit:
+        """This map with only the columns that lookups at these humidities, flows and airs read: the same numbers from
+        a much smaller object (for the plan's own process, plan/plan_process.py)."""
+        axes = (self.rh, [RH_DEFAULT if rh is None else rh for rh in rhs]), (self.lpm_ax, lpms), (self.air, airs)
+        rh, lpm, air = (range(_w(xs, min(at))[0][0], _w(xs, max(at))[-1][0] + 1) for xs, at in axes)
+        u, (per_rh, per_lpm, per_air) = copy.copy(self), self._s
+        u.rh, u.lpm_ax, u.air = (xs[r.start:r.stop] for (xs, _), r in zip(axes, (rh, lpm, air)))
+        u._s = len(lpm) * len(air) * per_air, len(air) * per_air, per_air
+        starts = [i * per_rh + j * per_lpm + air.start * per_air for i in rh for j in lpm]
+        for name, size in (("v", 2 * len(self.hz)), ("n", 1), ("r", 1)):
+            all_, some = getattr(self, name), array.array(getattr(self, name).typecode)
+            for c in starts:
+                some += all_[c * size:(c + u._s[1]) * size]
+            setattr(u, name, some)
+        return u
 
     # ---------------------------------------------------------------------------------------------- one column
     def _col(self, i_rh: int, i_l: int, i_a: int, i_r: int) -> tuple[int, int]:

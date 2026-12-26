@@ -1,6 +1,7 @@
 """The plan in a Python process of its own (plan/plan_process.py): the same plan as here, with a unit map (its pump's
 electricity comes from the coordinator), glycol and a tank; a child that fails: the thread, and no further child; stopped
-while it runs: no plan and no fallback; nothing of Home Assistant and no secret goes into the child."""
+while it runs: no plan and no fallback; nothing of Home Assistant and no secret goes into the child; of the unit map only
+the part these steps read, with the same numbers."""
 import importlib, math, os, sys, threading, time
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as S  # noqa: E402,F401  (stand-in HA, the package as "wpo")
@@ -12,7 +13,7 @@ PP = importlib.import_module("wpo.plan.plan_process")
 PH = importlib.import_module("wpo.models.physics")
 MF = importlib.import_module("wpo.models.map_file")
 
-ax = {"rh": [50, 100], "lpm": [8.0, 20.0], "air": [-20.0, 0.0, 20.0], "ret": [20.0, 40.0, 60.0], "hz": [20.0, 40.0, 60.0, 80.0]}
+ax = {"rh": [40, 60, 100], "lpm": [5.0, 8.0, 20.0], "air": [-20.0, -10.0, 0.0, 10.0, 20.0], "ret": [20.0, 40.0, 60.0], "hz": [20.0, 40.0, 60.0, 80.0]}
 v = array.array("d")
 for _rh in ax["rh"]:
     for lp in ax["lpm"]:
@@ -32,8 +33,8 @@ class Coord:                                           # like the coordinator: c
 
 unit = MF.MapUnit({"order": list(ax), "axes": ax}, v, lpm=12.0, pump_kw=Coord().pump_kw_at)
 base = dict(heat_loss=0.2, thermal_mass=20.0, mass_coupling=0.0, internal_heat_gain=0.5, emitter_u=0.2, emitter_n=1.2, off_drop=0.1)
-steps = [O.Step(ts=1_800_000_000.0 + k * 900, dt_h=0.25, price=0.25 + 0.1 * math.sin(k / 5), t_out=3.0, wind=5.0, irr=0.0,
-                tmin=20.5, target=21.0, tmax=21.5, hmin=20.0, hmax=22.0) for k in range(24)]
+steps = [O.Step(ts=1_800_000_000.0 + k * 900, dt_h=0.25, price=0.25 + 0.1 * math.sin(k / 5), t_out=1.0 + 5.0 * math.sin(k / 6),
+                rh=(None, 65.0, 95.0)[k % 3], wind=5.0, irr=0.0, tmin=20.5, target=21.0, tmax=21.5, hmin=20.0, hmax=22.0) for k in range(24)]
 tank = O.TankIn(**{f: getattr(importlib.import_module("wpo.plan.tank_plan").tank_input(
     importlib.import_module("wpo.models.tank_model").TankModel(ok=True, loss_k=0.15, use_h=[0.2] * 24, capacity=0.25,
         run_bands=[], run_all={"t_out": None, "heat_kw": 3.0, "elec_kw": 1.1, "cop": None, "hz": 40.0, "length_h": 1.0, "runs": 5},
@@ -60,6 +61,9 @@ for name, u, flows, liquid in (("unit map, pump flows, glycol", unit, ((9.0, 0.0
     assert type(there) is O.Plan and u is p.unit
     print(f"{name}: the same plan from the child ({time.perf_counter() - t:.2f} s) ok")
 PH.set_liquid(1.0)
+part = PP._portable(M.Params(**base, unit=unit), O.Settings(), steps).unit
+assert [*map(list, (part.rh, part.lpm_ax, part.air))] == [[60, 100], [8, 20], [-10, 0, 10]]
+assert len(part.v) * 15 == len(unit.v) * 4
 
 # a flow the child has no pump electricity for (or any other failure in it): the thread's plan, and no second child
 boot, PP._BOOT = PP._BOOT, "raise SystemExit('no such thing')"
@@ -109,10 +113,10 @@ pl = pr.run(p, s, *args, tank)
 assert not pl.ok and "stopping" in pl.message and time.perf_counter() - t < 20, pl.message
 print("stopped while it runs ok")
 
-# the child has no Home Assistant and no secrets
+# the child has no Home Assistant (looked at when it is done) and no secrets
 os.environ["SUPERVISOR_TOKEN"] = "x"
-PP._BOOT = boot.replace("importlib.import_module(a", "import os; assert 'SUPERVISOR_TOKEN' not in os.environ; importlib.import_module(a", 1) \
-    .rstrip() + "; assert not [m for m in sys.modules if m.startswith('homeassistant')]\n"
+PP._BOOT = "import os, sys; assert 'SUPERVISOR_TOKEN' not in os.environ\n" \
+    "os._exit = lambda _code: sys.exit([m for m in sys.modules if m.startswith('homeassistant')] or 0)\n" + boot
 pr = child()
 assert pr.run(p, s, *args, tank).steps == here.steps and pr.off is None, pr.off
 PP._BOOT = boot
