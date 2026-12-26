@@ -53,8 +53,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.14"
-      - name: numpy (the planner; Home Assistant ships it), CoolProp (the model build's refrigerant states; its tests need it), plotly and latex2mathml (the unit pages' test)
-        run: pip install -q numpy CoolProp plotly==7.2.0 latex2mathml==3.81.1
+      - name: numpy (the planner; the version Home Assistant 2025.12-2026.12 ships), CoolProp (the model build's refrigerant states; its tests need it), plotly and latex2mathml (the unit pages' test)
+        run: pip install -q numpy==2.3.2 CoolProp plotly==7.2.0 latex2mathml==3.81.1
       - name: Tests (shard ${{ matrix.shard }} of 10)
         run: |
           i=0; fail=0
@@ -70,6 +70,31 @@ jobs:
             i=$((i + 1))
           done
           exit $fail
+  home-assistant:
+    # HeishaOpt in a real Home Assistant (tests/real_ha.py): the oldest supported version (hacs.json) and the newest
+    # release, with a made-up HeishaMon: setup, first plan, actions, diagnostics, reload, removal, a clean log.
+    needs: gate
+    if: needs.gate.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: oldest, python: "3.12", homeassistant: "homeassistant==2024.12.0"}
+          - {name: newest, python: "3.14", homeassistant: "homeassistant"}
+    name: home-assistant (${{ matrix.name }})
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Home Assistant (the packages of its integrations it installs itself at the first start)
+        run: pip install -q "${{ matrix.homeassistant }}"
+      - name: Setup, plan, actions, reload, removal
+        run: python tests/real_ha.py /tmp/ha
+      - name: The NumPy that Home Assistant picked
+        run: pip list 2>/dev/null | grep -i "^numpy\|^homeassistant"
   panel-js:
     # The sidebar panel (custom_components/wp_optimizer/frontend): a syntax check and a jsdom smoke test with synthetic
     # data (tests/js). Node runs here only; the panel ships as plain JS without a build step.

@@ -45,6 +45,9 @@ def install():
         def __init__(self, options):
             self.options, self.entry_id = options, "entry1"
     ce.ConfigEntry = ConfigEntry
+    ce.ConfigEntryState = types.SimpleNamespace(LOADED="loaded")
+    helpers.config_validation = mod("homeassistant.helpers.config_validation")
+    helpers.config_validation.config_entry_only_config_schema = lambda domain: None
     core.HomeAssistant = object
     core.callback = lambda f: f
     ev.async_call_later = lambda hass, delay, action: (lambda: None)
