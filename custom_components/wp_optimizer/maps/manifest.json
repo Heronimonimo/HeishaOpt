@@ -312,6 +312,7 @@
     "auto_force_below_outdoor_c": null,
     "fallback": []
    },
+   "tank_max_c": 51,
    "refrigerant": {
     "name": "R410A",
     "tsat": {
@@ -641,6 +642,7 @@
     "auto_force_below_outdoor_c": null,
     "fallback": []
    },
+   "tank_max_c": 51,
    "refrigerant": {
     "name": "R410A",
     "tsat": {
@@ -966,6 +968,7 @@
     "auto_force_below_outdoor_c": null,
     "fallback": []
    },
+   "tank_max_c": 51,
    "refrigerant": {
     "name": "R410A",
     "tsat": {
@@ -1930,6 +1933,7 @@
    "pump": null,
    "backup_heater_kw": null,
    "deice": null,
+   "tank_max_c": 51,
    "refrigerant": {
     "name": "R410A",
     "tsat": {
@@ -2257,6 +2261,7 @@
    "pump": null,
    "backup_heater_kw": null,
    "deice": null,
+   "tank_max_c": 51,
    "refrigerant": {
     "name": "R410A",
     "tsat": {
@@ -2580,6 +2585,7 @@
    "pump": null,
    "backup_heater_kw": null,
    "deice": null,
+   "tank_max_c": 51,
    "refrigerant": {
     "name": "R410A",
     "tsat": {
@@ -2903,6 +2909,7 @@
    "pump": null,
    "backup_heater_kw": null,
    "deice": null,
+   "tank_max_c": 51,
    "refrigerant": {
     "name": "R410A",
     "tsat": {
@@ -4196,6 +4203,7 @@
     "auto_force_below_outdoor_c": 5,
     "fallback": []
    },
+   "tank_max_c": 52,
    "refrigerant": {
     "name": "R32",
     "tsat": {
@@ -4543,6 +4551,7 @@
     "auto_force_below_outdoor_c": 5,
     "fallback": []
    },
+   "tank_max_c": 52,
    "refrigerant": {
     "name": "R32",
     "tsat": {
@@ -4913,6 +4922,7 @@
     "auto_force_below_outdoor_c": 5,
     "fallback": []
    },
+   "tank_max_c": 52,
    "refrigerant": {
     "name": "R32",
     "tsat": {
@@ -5250,6 +5260,7 @@
    "pump": null,
    "backup_heater_kw": null,
    "deice": null,
+   "tank_max_c": 52,
    "refrigerant": {
     "name": "R32",
     "tsat": {
@@ -5597,6 +5608,7 @@
    "pump": null,
    "backup_heater_kw": null,
    "deice": null,
+   "tank_max_c": 52,
    "refrigerant": {
     "name": "R32",
     "tsat": {
@@ -5920,6 +5932,7 @@
    "pump": null,
    "backup_heater_kw": null,
    "deice": null,
+   "tank_max_c": 52,
    "refrigerant": {
     "name": "R32",
     "tsat": {
@@ -6259,6 +6272,7 @@
    "pump": null,
    "backup_heater_kw": null,
    "deice": null,
+   "tank_max_c": 52,
    "refrigerant": {
     "name": "R32",
     "tsat": {
@@ -6588,6 +6602,7 @@
    "pump": null,
    "backup_heater_kw": null,
    "deice": null,
+   "tank_max_c": 52,
    "refrigerant": {
     "name": "R32",
     "tsat": {
@@ -6936,6 +6951,7 @@
    "pump": null,
    "backup_heater_kw": null,
    "deice": null,
+   "tank_max_c": 52,
    "refrigerant": {
     "name": "R32",
     "tsat": {
@@ -7274,6 +7290,7 @@
    "pump": null,
    "backup_heater_kw": null,
    "deice": null,
+   "tank_max_c": 52,
    "refrigerant": {
     "name": "R32",
     "tsat": {
@@ -7606,6 +7623,7 @@
    "pump": null,
    "backup_heater_kw": null,
    "deice": null,
+   "tank_max_c": 52,
    "refrigerant": {
     "name": "R32",
     "tsat": {
@@ -7971,6 +7989,7 @@
     "auto_force_below_outdoor_c": null,
     "fallback": []
    },
+   "tank_max_c": 65,
    "refrigerant": {
     "name": "R290",
     "tsat": {
@@ -8346,6 +8365,7 @@
     "auto_force_below_outdoor_c": null,
     "fallback": []
    },
+   "tank_max_c": 65,
    "refrigerant": {
     "name": "R290",
     "tsat": {
@@ -8731,6 +8751,7 @@
     "auto_force_below_outdoor_c": null,
     "fallback": []
    },
+   "tank_max_c": 65,
    "refrigerant": {
     "name": "R290",
     "tsat": {
@@ -9090,6 +9111,7 @@
     "auto_force_below_outdoor_c": 5,
     "fallback": []
    },
+   "tank_max_c": 52,
    "refrigerant": {
     "name": "R32",
     "tsat": {
@@ -9449,6 +9471,7 @@
     "auto_force_below_outdoor_c": 5,
     "fallback": []
    },
+   "tank_max_c": 52,
    "refrigerant": {
     "name": "R32",
     "tsat": {
@@ -9801,6 +9824,7 @@
     "auto_force_below_outdoor_c": 5,
     "fallback": []
    },
+   "tank_max_c": 52,
    "refrigerant": {
     "name": "R32",
     "tsat": {
@@ -10153,6 +10177,7 @@
     "auto_force_below_outdoor_c": 5,
     "fallback": []
    },
+   "tank_max_c": 52,
    "refrigerant": {
     "name": "R32",
     "tsat": {
@@ -10489,6 +10514,7 @@
    "pump": null,
    "backup_heater_kw": 9.0,
    "deice": null,
+   "tank_max_c": 52,
    "refrigerant": {
     "name": "R32",
     "tsat": {
@@ -11852,6 +11878,7 @@
    "pump": null,
    "backup_heater_kw": null,
    "deice": null,
+   "tank_max_c": 51,
    "refrigerant": {
     "name": "R410A",
     "tsat": {
@@ -12188,6 +12215,7 @@
    "pump": null,
    "backup_heater_kw": null,
    "deice": null,
+   "tank_max_c": 51,
    "refrigerant": {
     "name": "R410A",
     "tsat": {
@@ -12534,6 +12562,7 @@
    "pump": null,
    "backup_heater_kw": null,
    "deice": null,
+   "tank_max_c": 51,
    "refrigerant": {
     "name": "R410A",
     "tsat": {
@@ -12880,6 +12909,7 @@
    "pump": null,
    "backup_heater_kw": null,
    "deice": null,
+   "tank_max_c": 51,
    "refrigerant": {
     "name": "R410A",
     "tsat": {
@@ -13216,6 +13246,7 @@
    "pump": null,
    "backup_heater_kw": null,
    "deice": null,
+   "tank_max_c": 51,
    "refrigerant": {
     "name": "R410A",
     "tsat": {
@@ -13572,6 +13603,7 @@
    "pump": null,
    "backup_heater_kw": null,
    "deice": null,
+   "tank_max_c": 51,
    "refrigerant": {
     "name": "R410A",
     "tsat": {

@@ -14,6 +14,7 @@ Per entry:
   operating_range          heating and cooling: outdoor, outlet, pump flow
   pump                     duty_floor: the lowest max pump duty that changes anything (the pump calibration starts there)
   deice                    the service manual's defrost condition (the HeishaMon defrost guard's rules)
+  tank_max_c               the hottest tank the heat pump heats to by itself (service manual); null: not known
   refrigerant              its name and saturation temperature polynomial (the water-sensor check's physics bound)
   oem_validated, user_validated   labels only (true / false): validated on OEM data / on users' own units; the
                            evidence stays in config/map_validation.yaml; they gate nothing
@@ -139,6 +140,7 @@ def hardware_part(code: str, src: dict | None = None) -> dict:
         "pump": _pump(m),
         "backup_heater_kw": _heater_kw(res),
         "deice": cond if cond.get("pipe_line_c") else None,
+        "tank_max_c": HC.value(res.get("tank_max_c")),
         "refrigerant": {"name": HC.value(res.get("refrigerant")),
                         "tsat": _tsat_poly(HC.value(res.get("refrigerant")))},
         "oem_validated": bool((val.get(code) or {}).get("oem_validated")),

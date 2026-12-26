@@ -904,6 +904,8 @@ class LiveControl(Part):
                     limit_w=self.coord.planner.power_limit_w(), run_kw=run_kw, day=lt.date().isoformat(), hour=lt.hour,
                     defrost=self._defrost_state() is not False, run_end=(step or {}).get("tank_end"),
                     tank=self.tank_temp, delta=self.tank_delta)
+        hz = _float(hass, src.get(SRC_FREQ))
+        n.compressor = None if hz is None else hz >= RUNNING_HZ
         fails, calm = ts.fails_today, ts.calm_fails
         w = ts.decide(n, enabled=enabled, floor=float(s["tank_floor"]), normal=float(s["tank_target_normal"]),
                       min_run_s=float(s["tank_min_run"]) * 60.0, top=s.get("tank_target_max"))

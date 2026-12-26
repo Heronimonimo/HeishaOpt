@@ -646,6 +646,7 @@ tank:
   calm_wait_s: 600               # s: the valve not on the tank within this: Force DHW after all
   calm_lower_s: 120              # s: the valve on the tank this long: the Tank target down to the run's own
   calm_fail_limit: 2             # calm starts in a row that did not work: Force DHW at once for the rest of the day
+  stopped_s: 300                 # s: the compressor off this long in a run, the valve still on the tank: at its maximum
   force_after_s: 60              # s: Force DHW follows the Normal tank target once the heat pump shows it, at most this late
 
 # ---------------------------------------------------------------- water sensors' offset (measured_history.WaterCal)

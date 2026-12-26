@@ -569,8 +569,11 @@ def validate(directory: str = DIR) -> list[str]:
         if not isinstance(grid, list) or not grid or grid != sorted(set(grid)):
             errors.append(f"{w}: frequency_grid_outdoor_c must be an ascending list")
         _check_block(s, ("refrigerant", "compressor", "constants", "plate_hex", "refrigerant_charge_kg", "deice_rule",
-                         "compressor_datasheet", "fan_curve", "pump"), w, errors)
+                         "compressor_datasheet", "fan_curve", "pump", "tank_max_c"), w, errors)
         check_deice(s.get("deice"), w, errors)
+        tank = value(s.get("tank_max_c"))
+        if tank is not None and not (isinstance(tank, (int, float)) and 40 <= tank <= 75):
+            errors.append(f"{w}: tank_max_c: a tank temperature of 40 to 75 °C")
         check_unit_heaters(s.get("unit_heaters"), w, errors)
         if value(s.get("refrigerant")) not in RF.FLUIDS:
             errors.append(f"{w}: refrigerant {value(s.get('refrigerant'))!r} has no file in hardware/refrigerants")

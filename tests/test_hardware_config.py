@@ -60,6 +60,9 @@ dt = HC.deice_condition(series["TC"])
 assert dt["fallback"] == [] and dt["min_heating_min"] == 35 and dt["pipe_below_min"] == 3
 dl = HC.deice_condition(series["L"])
 assert dl["auto_force_after_h"] is None and HC.deice_condition({"deice": {}})["fallback"] == ["min_heating_min", "pipe_below_min"]
+# the hottest tank the heat pump heats to by itself (service manual); a Series without a manual: not known
+assert {k: HC.value(series[k].get("tank_max_c")) for k in ("H", "J", "K", "L", "TC", "M", "TCK")} == {
+    "H": 51, "J": 52, "K": 52, "L": 65, "TC": 52, "M": None, "TCK": None}
 errs = []
 HC.check_deice({"pipe_line_c": {"value": [[5, -6], [-20, -26]], "source": "x"}, "min_heating_min": {"value": 35},
                 "bogus": {"value": 1, "source": "x"}}, "t", errs)

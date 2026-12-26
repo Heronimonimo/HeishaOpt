@@ -159,3 +159,7 @@ deice:
 deice_rule:
   value: null
   note: "not read from the L service manual yet; the integration uses the J rule"
+# The hottest tank the heat pump heats to by itself, whatever the Tank target (above it only an electric heater).
+tank_max_c:
+  value: 65
+  source: "Panasonic service manual PAPAMY2307068CE, Tank Mode Operation p.142: 'Tank water set temperature = tank set temperature or 65°C whichever lower'"

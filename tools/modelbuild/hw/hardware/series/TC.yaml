@@ -143,3 +143,7 @@ deice:
 deice_rule:
   value: null
   note: "not read from the T-CAP J service manual yet; the integration uses the J rule"
+# The hottest tank the heat pump heats to by itself, whatever the Tank target (above it only an electric heater).
+tank_max_c:
+  value: 52
+  source: "Panasonic service manual PAPAMY2110029CE, Tank Mode Operation p.96: 'Tank water set temperature = tank set temperature or tank limit temperature whichever lower': 52 °C from -17 to 36 °C outdoors, 48 °C below -17 °C, 50 °C from 36 °C"

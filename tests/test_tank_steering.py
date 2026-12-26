@@ -84,6 +84,28 @@ assert d(ts, t0 + 2400, True, target=48.0, valve_tank=False) == (FLOOR, None)
 assert d(ts, t0 + 2700, True, target=40.0) == (FLOOR, None) and ts.last.force is None          # no restart in the block
 d(ts, t0 + 3600, False, target=40.0)
 assert d(ts, t0 + 4500, True, target=48.0) == (NORMAL, True)                                    # the next block: a new run
+# the heat pump at its maximum: the compressor off for 5 minutes, the valve still on the tank (an electric heater going on)
+def running(**kw):  # noqa: E302
+    ts = TC.TankSteer()
+    d(ts, t0, True, target=48.0, compressor=False)
+    assert d(ts, t0 + 60, True, target=48.0, valve_tank=True, compressor=False) == (NORMAL, None)
+    d(ts, t0 + 1000, True, target=48.0, valve_tank=True, compressor=False)     # not started yet: not a stop
+    assert ts.run_on
+    d(ts, t0 + 1100, True, target=48.0, valve_tank=True, compressor=True)
+    return ts
+
+
+ts = running()
+assert d(ts, t0 + 1200, True, target=48.0, valve_tank=True, compressor=False) == (NORMAL, None)
+assert d(ts, t0 + 1499, True, target=48.0, valve_tank=True, compressor=False) == (NORMAL, None)
+assert d(ts, t0 + 1500, True, target=48.0, valve_tank=True, compressor=False) == (FLOOR, None) and "stopped" in ts.last.reason
+assert d(ts, t0 + 1600, True, target=40.0, valve_tank=True, compressor=False) == (FLOOR, None)   # no restart in the block
+for kw in (dict(compressor=True), dict(compressor=None), dict(compressor=False, defrost=True)):  # water drawn, not known, a defrost
+    ts = running()
+    d(ts, t0 + 1200, True, target=48.0, valve_tank=True, compressor=False)
+    d(ts, t0 + 1300, True, target=48.0, valve_tank=True, **kw)
+    d(ts, t0 + 1501, True, target=48.0, valve_tank=True, compressor=False)                       # counts from here again
+    assert ts.run_on, kw
 # hard stop: the room below its hard minimum ends the run at once, within the Minimum run time
 ts = TC.TankSteer()
 d(ts, t0, True, target=48.0, room=20.5, hard_min=20.0)
