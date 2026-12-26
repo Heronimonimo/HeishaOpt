@@ -50,6 +50,41 @@ for k in range(8 * 288):
     tm = M.mass_step(tm, t, 1 / 12)
 assert F.fit_off_drop(rows0, p0)["off_drop"] == 0.0
 
+# a stove that burns for 3 h from the moment the heat stops, in every other block: its heat hides the drop unless
+# fit_off_drop gets it (other_heat_hours); a block with an hour in which it is not known stops there
+STOVE = 2.0
+rows1, stove, t, tm, sl, dd = [], {}, 21.0, 21.0, None, 0.0
+T0 = 1_700_000_000 // 3600 * 3600
+for k in range(8 * 288):
+    out = 5 + 3 * math.sin(k / 288 * 2 * math.pi)
+    off = (k % 144) >= 120
+    q, kw = 0.0 if off else 3.4, STOVE if k % 288 >= 252 else 0.0
+    stove[T0 // 3600 + k // 12] = kw
+    rows1.append({"ts": T0 + k * 300, "room": round(t + dd + rnd.gauss(0, 0.01), 3), "out": out, "wind": 10.0,
+                  "irr": 0.0, "q": q, "boiler": None})
+    sl = M.smooth_irr(sl, 0.0, 1 / 12)
+    t = M.room_step(p, t, q + kw, out, 10.0, 0.0, 1 / 12, sl, tm)
+    tm = M.mass_step(tm, t + dd, 1 / 12)
+    dd = M.drop_step(dd, off, p, 1 / 12)
+without, with_ = F.fit_off_drop(rows1, p0), F.fit_off_drop(rows1, p0, other=stove)
+print("with a stove: not counted", without, "counted", with_)
+assert without["off_drop"] < od["off_drop"] - 0.05                                 # the fault: the stove hides (part of) the drop
+assert abs(with_["off_drop"] - od["off_drop"]) < 0.02 and with_["rmse_after"] < without["rmse_after"], with_
+assert F.fit_off_drop(rows, p0) == F.fit_off_drop(rows, p0, other=None)
+unknown = {h: None if kw else 0.0 for h, kw in stove.items()}    # on, but its heat not known: those blocks left out
+some = F.fit_off_drop(rows1, p0, other=unknown)
+assert 0 < some["blocks"] < with_["blocks"] and abs(some["off_drop"] - od["off_drop"]) < 0.02, some
+assert F.fit_off_drop(rows1, p0, other={})["blocks"] == 0        # no hour known
+
+# other_heat_hours: the learned kW × the share it was on, a metered source's own heat, None where it is not known
+specs = [{"id": "s", "col": "gain", "kw": 4.0, "scale": None}, {"id": "e", "col": "known", "kw": None, "scale": None}]
+hrs = [{"q": 1.0, **r} for r in (
+       {"ts": 0, "other": {"s": (0.5, None), "e": (1.0, 1.5)}}, {"ts": 3600, "other": {}},
+       {"ts": 7200, "other_unknown": True}, {"ts": 10800, "other": {"e": (1.0, None)}},
+       {"ts": 14400, "q": None})]
+assert F.other_heat_hours(hrs, specs) == {0: 3.5, 1: 0.0, 2: None, 3: None, 4: None}
+assert "other_hours" not in __import__("dataclasses").asdict(F.FitResult())   # not stored with the fit
+
 # the plan: with the drop the room reading of an off step is lower, and a long off block before an expensive
 # period is less attractive
 steps = [O.Step(ts=k * 900.0, dt_h=0.25, price=(0.25 if k < 8 else 1.2), t_out=5.0, wind=10.0, irr=0.0, tmin=20.5,

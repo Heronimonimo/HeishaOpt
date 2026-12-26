@@ -6,6 +6,14 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Changed
+
+- **No threshold any more for a temperature sensor on a stove** (#118): HeishaOpt already learned a stove's heat from how much warmer its sensor is than the room, but still needed a threshold in °C to call it on, 30 °C by default. A sensor a bit further away may never reach that. Now the stove counts as on when its sensor is 3 °C above its usual level next to the room sensor. In fbloemhof's house that gives nearly the same hours as the 27 °C they had chosen themselves. A threshold you filled in for a temperature sensor is no longer used.
+
+### Fixed
+
+- **The drop after the heat stops, in a house with a stove** (#118, reported by fbloemhof): HeishaOpt learns how much faster the room cools right after the heating stops. It did not count the heat of a stove or another *Other heat source* there, so a burning stove could hide that drop. It counts it now. In fbloemhof's house the error of that calculation went from 1.7 to 0.5 °C; the drop itself stays 0 there. Without another heat source nothing changes.
+
 ## [2026.12.0b56] - 2026-12-26
 
 Plans are ready sooner, the water in your heating system is learned better, and hot water no longer counts for the minimum on and off times.

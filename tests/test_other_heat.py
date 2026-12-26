@@ -26,8 +26,12 @@ assert OH.is_on("climate.a", "heat", {"hvac_action": "heating"}) is True
 assert OH.is_on("climate.a", "heat", {"hvac_action": "idle"}) is False and OH.is_on("climate.a", "heat", {}) is True
 assert OH.is_on("sensor.p", "120", {"unit_of_measurement": "W"}) is True and OH.is_on("sensor.p", "20", {"unit_of_measurement": "W"}) is False
 assert OH.is_on("sensor.p", "0.2", {"unit_of_measurement": "kW"}) is True
-assert OH.is_on("sensor.t", "55", {"unit_of_measurement": "°C"}) is True and OH.is_on("sensor.t", "38", {"unit_of_measurement": "°C"}) is True and OH.is_on("sensor.t", "28", {"unit_of_measurement": "°C"}) is False
-assert OH.is_on("sensor.t", "55", {"unit_of_measurement": "°C"}, threshold=60) is False
+# a temperature sensor: next to the room, a threshold of an earlier version is not used
+C_ = {"unit_of_measurement": "°C"}
+assert OH.on_level(20.0) == 23.0 and OH.on_level(20.0, {"base_k": -1.0}) == 22.0 and OH.on_level(None) is None
+assert OH.is_on("sensor.t", "24", C_, level=23.0) is True and OH.is_on("sensor.t", "22.5", C_, level=23.0) is False
+assert OH.is_on("sensor.t", "24", C_, threshold=60, level=23.0) is True and OH.is_on("sensor.t", "24", C_) is None
+assert OH.is_on("sensor.t", "77", {"unit_of_measurement": "°F"}, level=23.0) is True      # 25 °C
 assert OH.power_kw("1500", "W") == 1.5 and OH.power_kw("2", "kW") == 2.0 and OH.power_kw("x", "W") is None
 
 # ---------------------------------------------------------------- heat from power, heat now
@@ -225,7 +229,7 @@ assert res_.hours_house <= 336 and abs(p_.heat_loss - 0.15) < 0.04 and abs(p_.th
 # too few known hours, or never on in them: nothing left out
 assert not any(r.get("other_unknown") for r in stove_rows(rr, False, 100)[1])
 assert not any(r.get("other_unknown") for r in stove_rows([{**r, "_on": 0.0} for r in rr], False, 336)[1])
-# a stove that heats only its own room: on by its threshold as before, no share
+# a stove that heats only its own room: on or off as before, no share
 oh, new, note = stove_rows(rr, True, 0, own_room=True)
 assert oh.warm["stove"] is None and "heating only its own room left out" in note and not any(r.get("other_unknown") for r in new), note
 # ... and with only a part of the time known, the rest is left out too
@@ -279,10 +283,15 @@ async def _run():
     keep = dict(c.other_heat.learned["stove"])
     c.other_heat.learn({"stove": {"identified": True, "kw": 3.0, "kw_sd": 0.2, "on_hours": 50, "warm": warm}})
     c.entry.options = {**c.entry.options, "heat_sources": [{"name": "Stove", "on_entity": "sensor.stove_t", "kind": "fuel", "threshold": 40}]}
-    hass.states.set("sensor.stove_t", 35.5, {"unit_of_measurement": "°C"})      # below its own threshold of 40: "off", still 15 K warm
+    hass.states.set("sensor.stove_t", 35.5, {"unit_of_measurement": "°C"})      # 15 K over its usual level; the old threshold of 40 is not used
     assert abs(c.other_heat.sample(_t.time(), 3.0, 20.0) - 3.0 * 15 / 50) < 1e-6
     h = c.other_heat.now["stove"]
-    assert h["on"] is False and h["how"] == "temperature", h
+    assert h["on"] is True and h["how"] == "temperature", h
+    hass.states.set("sensor.stove_t", 22.5, {"unit_of_measurement": "°C"})      # 2 K over it: "off", still a little warm
+    assert abs(c.other_heat.sample(_t.time(), 3.0, 20.0) - 3.0 * 2 / 50) < 1e-6
+    assert c.other_heat.now["stove"]["on"] is False and c.other_heat.now["stove"]["how"] == "temperature"
+    hass.states.set("sensor.stove_t", 35.5, {"unit_of_measurement": "°C"})
+    assert c.other_heat.sample(_t.time(), 3.0, 20.0) > 0
     await c.planner.async_replan()
     q4 = [r["q_other"] for r in c.planner.plan.steps]
     assert 0.7 < q4[0] <= 0.9 and 0.3 < q4[16] / q4[0] < 0.45 and c.other_heat.info()["sources"][0]["by_temperature"], q4[:20]

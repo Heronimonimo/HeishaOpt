@@ -394,7 +394,7 @@ class LocalFit(Part):
         """The drop after the heat stops, on the same 5-minute rows (the fitted House model)."""
         p_fit = Params(**{**p_in.as_dict(), **fit.params})
         od = await self.hass.async_add_executor_job(fit_off_drop, rows5h, p_fit, float(self.settings["min_off"]),
-                                                    float(self.settings["min_on"]))
+                                                    float(self.settings["min_on"]), fit.other_hours)
         fit.off_drop = od
         if od.get("off_drop") is not None:
             fit.params["off_drop"] = od["off_drop"]

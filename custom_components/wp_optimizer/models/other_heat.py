@@ -6,8 +6,9 @@ Linked in the options flow (*Other heat sources*), stored in the options as a li
 power_entity, threshold, own_room, own_room_below_c}]``:
 
 * ``on_entity``: when it is on: a switch / binary_sensor / input_boolean (state on), a climate entity (``hvac_action``
-  heating; without that attribute its state ``heat``), or a sensor above ``threshold``: a power sensor (W or kW;
-  default ON_POWER_W) or a temperature sensor near a stove (°C; default ON_TEMP_C).
+  heating; without that attribute its state ``heat``), a power sensor above ``threshold`` (W or kW; default
+  ON_POWER_W), or a temperature sensor near a stove: on when it is clearly warmer than usual next to the room sensor
+  (on_level). It has no threshold (owner, 26 Dec 2026): one in °C had to be found for every place of the sensor.
 * ``kind``: ``electric`` (an electric heater: COP 1), ``airco`` (COP from a default curve over the outdoor temperature,
   refined by the fit's scale), ``fuel`` (wood, pellets, gas: no electricity, output unknown).
   A temperature sensor on a source whose heat is learned says more than on or off (owner, 25 Dec 2026): how warm it is
@@ -37,7 +38,6 @@ OPT_KEY = "heat_sources"
 KINDS = ("electric", "airco", "fuel")
 _C = CFG["other_heat"]
 ON_POWER_W = _C["on_power_w"]          # W: a power sensor as the on-entity counts as on above this
-ON_TEMP_C = _C["on_temp_c"]            # °C: a temperature sensor near a stove counts as on above this
 AIRCO_COP_7 = _C["airco_cop_7"]        # the default airco COP at +7 °C outdoor ...
 AIRCO_COP_M7 = _C["airco_cop_m7"]      # ... and at −7 °C (linear in between and beyond, never below 1)
 MIN_ON_HOURS = _C["min_on_hours"]      # on-hours in the fit's usable hours needed to learn a source
@@ -132,8 +132,16 @@ def power_kw(state: str | None, unit: str | None) -> float | None:
     return max(0.0, v * _POWER_UNITS.get(unit or "W", 0.001))
 
 
-def is_on(entity_id: str, state: str | None, attrs: dict | None, threshold: float | None = None) -> bool | None:
-    """Whether the on-entity says the source heats (None: unknown or unavailable)."""
+def on_level(room: float | None, warm: dict | None = None) -> float | None:
+    """The temperature (°C) above which a temperature sensor on a source says it is on: WARM_HOT_MIN_K over its usual
+    level next to the room sensor (warm_learn; before that is learned: over the room). None: the room is not known."""
+    return None if room is None else room + (warm["base_k"] if warm else 0.0) + WARM_HOT_MIN_K
+
+
+def is_on(entity_id: str, state: str | None, attrs: dict | None, threshold: float | None = None,
+          level: float | None = None) -> bool | None:
+    """Whether the on-entity says the source heats (None: unknown or unavailable). threshold: for a power sensor or one
+    without a unit; level: on_level, for a temperature sensor."""
     s = "" if state is None else str(state).strip().lower()
     if s in ("", "unknown", "unavailable", "none"):
         return None
@@ -154,7 +162,7 @@ def is_on(entity_id: str, state: str | None, attrs: dict | None, threshold: floa
     if unit in _POWER_UNITS:
         return v * _POWER_UNITS[unit] * 1000.0 > (ON_POWER_W if threshold is None else threshold)
     if unit in _TEMP_UNITS:
-        return v > (ON_TEMP_C if threshold is None else threshold)
+        return None if level is None else temp_c(v, unit) > level
     return v > (0.0 if threshold is None else threshold)
 
 

@@ -37,6 +37,7 @@ class FitResult:
     n_starts: int = 0
     # per Other heat source: learned kW (or airco scale), on-hours, note
     other_heat: dict = field(default_factory=dict)
+    other_hours = None                               # other_heat_hours, for fit_off_drop; not a field: not stored
 
 
 def fit_all(rows: list[dict], defaults: Params, rows5: list[dict] | None = None,
@@ -349,6 +350,8 @@ def _fit_house(rows: list[dict], p: Params, res: FitResult, msgs: list[str], tm:
     if "sun" not in fixed:
         res.stderr.update(sun_heat_gain=0.5 * e["sun"], sun_heat_gain_slow=0.5 * e["sun"])
     res.other_heat = _other_report(specs, msgs)
+    if specs:
+        res.other_hours = other_heat_hours(rows, specs)
     res.house_rmse_24h, res.validation = _validate(rows, p, hd, tm, rh, _as_known(specs))
 
 
@@ -438,6 +441,17 @@ def _as_known(specs: list[dict]) -> list[dict]:
             out.append({**sp, "col": "known"})
         else:
             out.append(sp)
+    return out
+
+
+def other_heat_hours(rows: list[dict], specs: list[dict]) -> dict[int, float | None]:
+    """{hour: kW the Other heat sources gave the room}, with the learned values; None where it is not known,
+    or the hour is left out of the house fit (no heat: a source heating only its own room, a boiler)."""
+    known = _as_known(specs)
+    out = {}
+    for r in rows:
+        kw, _cols, skip = _other_row(r, known)
+        out[int(r["ts"]) // 3600] = None if skip or r.get("q") is None else kw
     return out
 
 
@@ -578,13 +592,15 @@ OFF_DROP_MIN_ON_MIN = _FIT["off_drop_min_on_min"]     # ... after on periods at 
 
 
 def fit_off_drop(rows5: list[dict], p: Params, min_off_min: float = OFF_DROP_MIN_OFF_MIN,
-                 min_on_min: float = OFF_DROP_MIN_ON_MIN) -> dict:
+                 min_on_min: float = OFF_DROP_MIN_ON_MIN, other: dict[int, float | None] | None = None) -> dict:
     """The extra drop of the room reading after the heat stops (Params.off_drop), from 5-minute rows (room, out,
     wind, irr, q, boiler). Every off block (heat < HEATING_KW for at least min_off_min, after at least min_on_min of
     heating) is followed for off_drop_horizon_h, past the restart: the room is simulated with the house model and
     the measured inputs, and the remaining error fitted as A × the drop state for A = 1 (model.drop_step: down
     while off, recovering while on), least squares in closed form. A short gap (a defrost of a few minutes) is not
-    a block. Returns {"blocks", "off_drop" (None with fewer than off_drop_min_blocks), "rmse_before", "rmse_after"}."""
+    a block. other: other_heat_hours (None: no Other heat sources). Their heat warms the room too: without it a stove
+    that burns after the stop hides the drop. A block is followed up to the first hour in which it is not known.
+    Returns {"blocks", "off_drop" (None with fewer than off_drop_min_blocks), "rmse_before", "rmse_after"}."""
     from .house_model import drop_step, mass_step, smooth_irr, water_step
     rr = sorted((dict(r) for r in rows5), key=lambda r: r["ts"])
     last: dict = {}
@@ -620,12 +636,13 @@ def fit_off_drop(rows5: list[dict], p: Params, min_off_min: float = OFF_DROP_MIN
                                                                                prev.get("room")) else None
             for j in range(k, min(k + n_h, len(rr) - 1)):
                 r = rr[j]
-                if not _ok(r.get("out"), r.get("q")):
+                extra = 0.0 if other is None else other.get(int(r["ts"]) // 3600)
+                if extra is None or not _ok(r.get("out"), r.get("q")):
                     break
                 q_room = r["q"]
                 if x is not None:
                     x, q_room = water_step(p, x, r["q"], 1 / 12)
-                t = room_step(p, t, q_room, r["out"], r.get("wind") or 0.0, r.get("irr") or 0.0, 1 / 12, r.get("sl"),
+                t = room_step(p, t, q_room + extra, r["out"], r.get("wind") or 0.0, r.get("irr") or 0.0, 1 / 12, r.get("sl"),
                               tmm,
                               local_hour(r["ts"] + 150))
                 tmm = mass_step(tmm, t, 1 / 12)

@@ -25,8 +25,8 @@ import math
 import time as _time
 
 from ..models.other_heat import (BACKFILL_DAYS, DECAY_H, OPT_KEY, UNKNOWN_MIN_KNOWN_H, HeatSourceLog, heat_from_power,
-                        heat_now, hourly_from_timeline, is_on, own_room_now, parse_sources, plan_heat, power_kw,
-                                 row_values,
+                        heat_now, hourly_from_timeline, is_on, on_level, own_room_now, parse_sources, plan_heat,
+                                 power_kw, row_values,
                         tail, temp_c, warm_learn, warm_share)
 from ..config import CFG
 from ..models.fit import heating_days
@@ -36,14 +36,6 @@ _LOGGER = logging.getLogger(__name__.rsplit(".", 2)[0] + ".coordinator")
 PANEL_SLOTS = CFG["other_heat"]["panel_slots"]   # the panel draws the first this many sources' heat as their own series
 # × DECAY_H: the hours after an own-room source the fit leaves out too
 OWN_ROOM_FADE = CFG["other_heat"]["own_room_fade"]
-
-
-def _threshold_c(hass, src: dict) -> float | None:
-    """A temperature sensor's own threshold in °C (it is given in the sensor's unit); None: the default."""
-    if src["threshold"] is None:
-        return None
-    st = hass.states.get(src["on_entity"])
-    return temp_c(src["threshold"], (getattr(st, "attributes", None) or {}).get("unit_of_measurement"))
 
 
 class OtherHeat:
@@ -86,12 +78,14 @@ class OtherHeat:
         for src in srcs:
             sid = src["id"]
             st = self.hass.states.get(src["on_entity"])
-            on = None if st is None else is_on(src["on_entity"], st.state, dict(st.attributes or {}), src["threshold"])
+            lr = self.learned.get(sid) or {}
+            on = None if st is None else is_on(src["on_entity"], st.state, dict(st.attributes or {}), src["threshold"],
+                                               on_level(room, lr.get("warm")))
             elec = None
             if src["power_entity"]:
                 pst = self.hass.states.get(src["power_entity"])
                 elec = None if pst is None else power_kw(pst.state, (pst.attributes or {}).get("unit_of_measurement"))
-            lr, t = self.learned.get(sid) or {}, self._temp(src)
+            t = self._temp(src)
             if t is None and on is not None:           # no temperature sensor (any more): on or off
                 lr = {**lr, "warm": None}
             warm = lr.get("warm")
@@ -234,13 +228,14 @@ class OtherHeat:
             return ""
         end = rows[-1]["ts"] + 3600.0
         start = max(rows[0]["ts"], _time.time() - BACKFILL_DAYS * 86400)
-        back = await self._heat_source_history(srcs, start, end)
+        room = {int(r["ts"]) // 3600: r["room"] for r in rows if r.get("room") is not None}
+        back = await self._heat_source_history(srcs, start, end, room)
         temps = await self._temp_history(srcs, rows[0]["ts"], end)
         return await self.hass.async_add_executor_job(self._rows_filled, rows, srcs, back, temps)
 
     async def _temp_history(self, srcs: list[dict], start: float, end: float) -> dict:
         """{id: {hour: °C}}: the hourly means of the temperature sensors on sources whose heat is learned, from the
-        long-term statistics ({}: none, or not readable: then on / off by the threshold)."""
+        long-term statistics ({}: none, or not readable: then on / off)."""
         units = {}
         for s in srcs:
             st = self.hass.states.get(s["on_entity"])
@@ -285,8 +280,8 @@ class OtherHeat:
                 if self.warm[s["id"]]:                 # a temperature sensor: its share of the heat when hot
                     frac = warm_share(t, r.get("room"), self.warm[s["id"]])
                 elif frac is None and t is not None:   # older hours: on by its hourly mean
-                    frac = float(is_on(s["on_entity"], str(t), {"unit_of_measurement": "°C"},
-                                       _threshold_c(self.hass, s)) or 0)
+                    level = on_level(r.get("room"))
+                    frac = None if level is None else float(t > level)
                 was_on[s["id"]] |= bool(frac)
                 if s["own_room"] and frac and own_room_now(s, True, r.get("out")):
                     until[s["id"]] = h + 3600.0 * (1 + OWN_ROOM_FADE * DECAY_H.get(s["kind"], 1.0))
@@ -334,9 +329,10 @@ class OtherHeat:
             if x is not None:
                 by[h]["other"][s["id"]] = (x, by[h]["other"][s["id"]][1])
 
-    async def _heat_source_history(self, srcs: list[dict], start: float, end: float) -> dict:
+    async def _heat_source_history(self, srcs: list[dict], start: float, end: float,
+                                   room: dict[int, float]) -> dict:
         """{id: {hour: [on s, seen s, electricity kWh]}} from the recorder's state history (on-entity and power
-        sensor); {} when the recorder cannot be read."""
+        sensor); {} when the recorder cannot be read. room: {hour: °C}, for a temperature sensor (on_level)."""
         if end <= start:
             return {}
         try:
@@ -359,7 +355,8 @@ class OtherHeat:
                 t = getattr(st, "last_updated", None) or getattr(st, "last_changed", None)
                 if t is not None:
                     ev.append((t.timestamp(), "on",
-                               is_on(s["on_entity"], st.state, dict(st.attributes or {}), s["threshold"])))
+                               is_on(s["on_entity"], st.state, dict(st.attributes or {}), s["threshold"],
+                                     on_level(room.get(int(t.timestamp()) // 3600)))))
             for st in (res or {}).get(s["power_entity"] or "", []) if s["mode"] == "measured" else ():
                 t = getattr(st, "last_updated", None) or getattr(st, "last_changed", None)
                 if t is not None:
