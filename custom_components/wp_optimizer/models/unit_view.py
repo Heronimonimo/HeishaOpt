@@ -5,11 +5,13 @@ and its constants.
 The minimum output is the heat at the Model's minimum stable frequency (frequency limits, else its minimum frequency,
 else the lowest frequency of the map); the maximum the heat at the frequency limit for the reading (the heat pump's own
 outdoor reading: with the alternative sensor its colder value) or, without limits, the highest frequency of the map.
-Every lookup takes the outlet (flow) temperature; without one REF_FLOW. Pure Python, no Home Assistant."""
+Every lookup takes the outlet (flow) temperature; without one REF_FLOW. No Home Assistant."""
 from __future__ import annotations
 
 import copy
 import math
+
+import numpy as np
 
 from ..config import CFG
 from .physics import CW as CW, cw as cw  # kW per (l/min · K) (physics.yaml): CW water, cw() the liquid now
@@ -20,8 +22,15 @@ _U = CFG["unit_map"]
 RH_DEFAULT = float(_U["rh_default"])       # % RH for a lookup without the outdoor humidity
 REF_FLOW = float(_U["ref_flow_c"])         # °C outlet when a caller has none
 DEFAULT_LPM = float(_U["default_lpm"])     # l/min when the pump's usual flow is unknown
-BY_HEAT_ITER = _U["by_heat_iter"]          # Newton steps for the frequency at a heat (by_heat)
 COP_RANGE = tuple(CFG["heat_pump"]["model_cop_range"])
+
+
+def cop_of(q, power):
+    """The COP of heat q (kW) for this electricity (kW; None or NaN, not known: the lowest), within COP_RANGE; for
+    numbers or arrays."""
+    cop = np.maximum(q, 0.05) / (math.nan if power is None else power)
+    cop = np.minimum(COP_RANGE[1], np.fmax(COP_RANGE[0], cop))      # fmax: NaN gives the lowest
+    return cop if np.ndim(cop) else float(cop)
 
 
 def _limit_at(rows: list[dict] | None, reading: float | None, key: str) -> float | None:
@@ -39,7 +48,9 @@ def _limit_at(rows: list[dict] | None, reading: float | None, key: str) -> float
 # ------------------------------------------------------------------------------------------------ the common part
 class _Unit:
     """The interface every source gives: heat(hz) at an air and outlet, hz and electricity for a heat, the COP, the
-    minimum and maximum output. ``limits``: the Model's frequency limits (frequency_limits.resolve rows) or None;
+    minimum and maximum output. heat, by_heat and cop take numbers, or arrays that broadcast together, and give the
+    same back (an electricity that is not known is None, in an array NaN).
+    ``limits``: the Model's frequency limits (frequency_limits.resolve rows) or None;
     ``steps``: the compressor's maximum-frequency steps [(up_to_c or None, max_hz)] (fitting.freq_steps) or None.
     The loaded map is shared and never changed: bound() gives a view with this heat pump's limits, steps and flow."""
     source = ""
@@ -94,9 +105,7 @@ class _Unit:
         return max(0.0, self.by_heat(q, air, flow, rh)[0]) if q > 0 else 0.0
 
     def cop(self, q: float, air: float, flow: float | None = None, rh=None, irr=None, wind=None) -> float:
-        q = max(q or 0.0, 0.05)
-        e = self.by_heat(q, air, flow, rh, irr, wind)[1]
-        return max(COP_RANGE[0], min(COP_RANGE[1], q / e)) if e and e > 0 else COP_RANGE[0]
+        return cop_of(q, self.by_heat(np.maximum(q, 0.05), air, flow, rh, irr, wind)[1])
 
     def qmin(self, air: float, flow: float | None = None, reading: float | None = None, rh: float | None = None
              ) -> float:

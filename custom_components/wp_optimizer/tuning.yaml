@@ -744,7 +744,6 @@ unit_map:
   track_s: 86400                 # the live comparison keeps a day
   compare_min_heat_kw: 0.3       # kW: the live comparison of the unit map counts a minute from this heat on
   switch_settle_s: 600           # s: the live comparison waits this long after the valve switched (house ↔ tank)
-  by_heat_iter: 4               # Newton steps for the frequency at a heat (unit_view by_heat)
   download_timeout_s: 120         # s: downloading a unit map
 alt_learn:                       # models/alt_offset.py: the alternative sensor's reading learned (offset + slope × T)
   keep_days: 120                 # days of hours with the sensor on kept

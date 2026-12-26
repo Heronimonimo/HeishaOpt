@@ -27,7 +27,6 @@ class Settings:
     # from the calibrated pump curve (Pump: steer pump duty on); the plan takes per step the one with the least heat
     # pump + pump electricity (the unit map has the flow as an axis). Empty: the pump's usual flow (the map's lpm)
     pump_flows: tuple = ()
-    pump_memo: dict = field(default_factory=dict, repr=False, compare=False)   # pump_choice: the flow per condition
     # hybrid: a second heat source (off: the heat pump alone, as before). The "boiler" fields hold for every kind:
     # a gas boiler or an electric element in the water circuit, a pellet stove or an airco in the room
     hybrid: bool = False
@@ -64,6 +63,7 @@ class Step:
     hmin: float | None = None        # hard limits (None: the soft edge itself, no soft zone)
     hmax: float | None = None
     irr_slow: float | None = None    # 3 h smoothed irradiance (None: steady state, = irr)
+    qmin: float | None = None        # the minimum load's heat (None: looked up; optimise() does it once per step)
     qmax: float | None = None        # learned max output allowed in this step (with the alternative sensor if any)
     qmax_off: float | None = None    # learned max output without the alternative sensor
     q_limit: float | None = None     # the max output *Power limit for the plan* allows (None: no limit or it fits)

@@ -8,9 +8,9 @@ from typing import NamedTuple
 import numpy as np
 
 from ..config import CFG
-from ..models.house_model import Params, qmin_at, unit_air, water_mass, water_step
+from ..models.house_model import Params, water_mass, water_step
 from .plan_types import Settings, Step, TankIn
-from .step_physics import boiler_levels, qmax_step, rise_function
+from .step_physics import boiler_levels, qmax_step, qmin_step, rise_function
 from .timers import Timers, TimerState
 
 _P = CFG["plan"]
@@ -34,7 +34,7 @@ def water_nodes(p: Params, s: Settings, steps: list[Step], room: float) -> list[
     temperature, so a run can go on at every node. Until b46 it was always 24 K: above a maximum of 40 °C, so no run
     could go on there within its minimum on time, and through the interpolation between the nodes every start was
     impossible (#101). The nodes above the hottest are left out."""
-    q = max(qmin_at(p, unit_air(st), None, st.rh, st.t_reading) for st in steps)
+    q = max(qmin_step(p, st) for st in steps)
     dt, top = max(st.dt_h for st in steps), s.flow_max - room - rise_function(p)(q)
     lo, hi = WATER_TOP_MIN, WATER_NODES[-1]
     for _ in range(20):

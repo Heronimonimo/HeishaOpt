@@ -724,7 +724,6 @@ LIFTED = {'fit.HEATING_KW': 0.3,
  'fit.START_MAX_FRACTION': 1.5,
  'fit.START_MIN_STARTS': 3,
  'house_model.FROST_ZONE': (1.0, 7.0),
- 'house_model.COP_RANGE': (1.0, 8.0),
  'house_model.QMIN_FLOOR_KW': 0.2,
  'fit_run.CAP_FETCH_DAYS': 1100,
  'live.OUTLET_KNOWN_N': 6,
@@ -872,7 +871,6 @@ for _k in _GONE:
 for _k in ("table", "capacity_learned"):
     SNAPSHOT["plan_types.Settings()"].pop(_k)
 SNAPSHOT["plan_types.Settings()"]["pump_flows"] = ()   # pump flow in the plan (from the pump curve)
-SNAPSHOT["plan_types.Settings()"]["pump_memo"] = {}   # the plan's pump flow per rounded condition (empty per plan)
 SNAPSHOT["const.SELECTS"]["hp_model"] = ("Heat pump model", ["auto", "none"] + c._map_codes(),
                                          *SNAPSHOT["const.SELECTS"]["hp_model"][2:])
 # architecture #1 (12 Dec 2026): the steering's own state and bookkeeping moved to heatpump/steering.py
@@ -1286,8 +1284,6 @@ ns = {**names, "sig": sig}
 for _k in [k for k in LIFTED if k.startswith(("fit.COP_", "fit.CT_", "fit.HZ_", "powermodel.", "fit.AIR_MIN_ON"))
            or k in ("fit.QMIN_TOL_KW", "live.PRESSURE_PER_HZ_KPA")]:
     del LIFTED[_k]
-# after 2026.12.0b50: the COP is cut off at 12, not 8: in mild weather more power looked free to the plan
-LIFTED["house_model.COP_RANGE"] = (1.0, 12.0)
 # step 7 write reduction: wider frequency bands, the hold kept over a wider range of the outlet
 LIFTED["water_target.UP_BAND_MAX"] = 2.5
 LIFTED["frequency_control.HZ_BAND"] = 2.5
