@@ -8,6 +8,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Changed
 
+- **No threshold any more for a power sensor on an *Other heat source*:** HeishaOpt learns from the sensor's history how much the device uses on standby and when it is on. The old default of 50 W could be wrong for a device with a high standby, or for a pellet stove that burns on less. A new sensor needs two days of history. The threshold setting is gone.
 - **No threshold any more for a temperature sensor on a stove** (#118): HeishaOpt already learned a stove's heat from how much warmer its sensor is than the room, but still needed a threshold in °C to call it on, 30 °C by default. A sensor a bit further away may never reach that. Now the stove counts as on when its sensor is 3 °C above its usual level next to the room sensor. In fbloemhof's house that gives nearly the same hours as the 27 °C they had chosen themselves. A threshold you filled in for a temperature sensor is no longer used.
 
 ### Fixed
