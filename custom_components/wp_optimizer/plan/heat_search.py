@@ -66,9 +66,9 @@ class Table:
         self.buffers = np.empty((2, self.batch, self.columns), REAL)
 
     def read(self, look: LookUps, places):
-        """The values (at most a batch) at these places of look; valid until the next read."""
-        out, term = self.buffers[:, :len(places)]
+        """The values (at most a batch) at these places of look (place, column); valid until the next read."""
         at, weights, cost = look.at[places], look.weights[places], look.cost[places]
+        out, term = self.buffers[:, :len(at)]
         for c, corner in enumerate(look.corners):
             to = term if c else out
             self.values.take(at + corner, axis=0, out=to, mode="clip")
@@ -80,16 +80,16 @@ class Table:
         return out
 
     def read_all(self, look: LookUps):
-        """The values of every point at the first level (point, column)."""
-        found = np.empty((look.points, self.columns), REAL)
+        """The values of every point at the first level (column, point)."""
+        found = np.empty((self.columns, look.points), REAL)
         for a in range(0, look.points, self.batch):
-            places = np.arange(a, min(look.points, a + self.batch))
-            found[a:a + len(places)] = self.read(look, places)
+            b = min(look.points, a + self.batch)
+            found[:, a:b] = self.read(look, slice(a, b)).T
         return found
 
     def per_action(self, found):
-        """From (point, column) to (drop, tank node, point) per action; each valid until the next."""
-        found, out = found.T.copy(), None
+        """From (column, point) to (drop, tank node, point) per action; each valid until the next."""
+        out = None
         for which in self.which.transpose(1, 0, 2):
             out = found.take(which, axis=0, out=out, mode="clip")
             yield out
@@ -133,7 +133,7 @@ class HeatSearch:
         self.levels = len(look.at) // look.points
 
     def best(self):
-        """(point, column)."""
+        """(column, point)."""
         n = self.look.points
         self.found = np.full((n, self.table.columns), BIG, REAL)
         self.done = np.zeros((self.levels, n), bool)
@@ -142,7 +142,7 @@ class HeatSearch:
         else:
             for places in self._valleys():
                 self._read(places)
-        return self.found
+        return self.found.T.copy()
 
     def _read(self, todo) -> None:
         """Read these (level, point), and on from each that made a column better. All points at once, each at the lowest

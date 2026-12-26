@@ -76,7 +76,7 @@ class StepValues:
 def _equal_rows(rows):
     """(the first row of each group of equal ones, per row its group). Rows with the same checksum are compared."""
     bits = rows.view(np.uint32)
-    factors = np.random.default_rng(1).integers(0, 1 << 32, bits.shape[1], np.uint32) | np.uint32(1)
+    factors = np.cumprod(np.full(bits.shape[1], 2654435769, np.uint32), dtype=np.uint32)       # as good as random, odd
     _, first, found = np.unique(np.einsum("ij,j->i", bits, factors), return_index=True, return_inverse=True)
     if any((bits[a:a + 64] != bits[first[found[a:a + 64]]]).any() for a in range(0, len(bits), 64)):
         _, first, found = np.unique(bits, axis=0, return_index=True, return_inverse=True)     # two of the same checksum
