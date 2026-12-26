@@ -2,8 +2,11 @@
 No Home Assistant imports, so it can be tested on its own."""
 from __future__ import annotations
 
+from collections import deque
 from datetime import datetime, time, timedelta, tzinfo
 import math
+
+import numpy as np
 
 from ..config import CFG
 from ..models.house_model import smooth_irr
@@ -109,27 +112,18 @@ def price_at(prices: list[tuple[float, float, float]], ts: float) -> float | Non
     return None
 
 
-def weather_at(fc, ts: float, current: tuple) -> tuple:
-    """(temperature, wind, irradiance, relative humidity): linear interpolation; before the forecast
+def weather_at(fc, times: list[float], current: tuple) -> list[tuple]:
+    """(temperature, wind, irradiance, relative humidity) at these times: linear interpolation; before the forecast
     use current values, after it hold the last. Humidity is None when nobody provides it."""
     def field(i):
         pts = [(x[0], x[i]) for x in fc if len(x) > i and x[i] is not None]
         cur = current[i - 1] if len(current) >= i else None
-        if not pts:
-            if cur is None and i in (1, 4):
-                return None                          # no outdoor temperature (caller decides) / no humidity
-            return cur if cur is not None else 0.0
-        if ts <= pts[0][0]:
-            if cur is None:
-                return pts[0][1]
-            # up to an hour before the first forecast point: blend from the current value
-            w = max(0.0, min(1.0, (pts[0][0] - ts) / 3600))
-            return pts[0][1] + (cur - pts[0][1]) * w
-        for (t0, v0), (t1, v1) in zip(pts, pts[1:]):
-            if t0 <= ts <= t1:
-                return v0 + (v1 - v0) * (ts - t0) / (t1 - t0) if t1 > t0 else v0
-        return pts[-1][1]
-    return field(1), field(2), field(3), field(4)
+        if not pts:                                  # None: no outdoor temperature (caller decides) / no humidity
+            return [cur if cur is not None or i in (1, 4) else 0.0] * len(times)
+        if cur is not None:                          # in the hour before the first point: from the current value
+            pts.insert(0, (pts[0][0] - 3600, cur))
+        return np.interp(times, *zip(*pts)).tolist()
+    return list(zip(*(field(i) for i in range(1, 5))))
 
 
 def start_gaps(starts: list[tuple[float, str]]) -> list[float]:
@@ -252,19 +246,17 @@ def build_steps(now: datetime, s: dict, prices, fc, current: tuple, tz: tzinfo, 
     known = [x[0] for x in fc or [] if x[1] is not None]
     if known:
         end = min(end, max(known) + 3600)          # each forecast point covers its hour
-    steps = []
-    t = t0
-    while t < end:
-        p = price_at(prices, t)
-        if p is None:
-            break
-        out, wind, irr, rh = weather_at(fc, t + step_s / 2, current)
-        if out is None:
+    steps, ahead = [], deque(prices)
+    times = range(t0, math.ceil(end), step_s)
+    for t, (out, wind, irr, rh) in zip(times, weather_at(fc, [t + step_s / 2 for t in times], current)):
+        while ahead and ahead[0][1] <= t:              # past: not searched again for every step
+            ahead.popleft()
+        p = price_at(ahead, t)
+        if p is None or out is None:
             break
         lo, tg, hi, hlo, hhi = band_at(datetime.fromtimestamp(t + step_s, tz), s, periods)
         steps.append(Step(ts=t, dt_h=step_s / 3600, price=effective_price(p, s), t_out=out,
                           wind=wind or 0.0, irr=max(0.0, irr or 0.0), tmin=lo, target=tg, tmax=hi, hmin=hlo, hmax=hhi,
                           rh=rh,
                           price_est=known_end is not None and t >= known_end))
-        t += step_s
     return steps
