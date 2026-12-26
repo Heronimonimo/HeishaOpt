@@ -30,7 +30,7 @@ Pure Python, no Home Assistant: the physics, the house and unit models and the f
 - `models/capacity.py`: The compressor's frequency limit by the heat pump's own outdoor reading and the alternative outdoor sensor.
 - `models/defrost.py`: Defrost helpers: heat power, the ΔT sensor offset, the defrost state and defrost hours.
 - `models/energy_balance.py`: The house's energy balance per period from the fitted House model (the panel's energy-flow schematic).
-- `models/fit.py`: The Local fit's maths on the measured history: the House model (models/house_model.py), the Water loop model (emitters, water mass), the start-up profile and the lowest steady frequency, over one window of heating days.
+- `models/fit.py`: The Local fit's maths on the measured history: the House model (models/house_model.py), the drop after the heat stops, the start-up profile and the lowest steady frequency, over one window of heating days.
 - `models/frequency_limits.py`: Frequency limits per Model (GLOSSARY: Frequency limits, Minimum stable frequency; ADR-0004, ADR-0011).
 - `models/heat_curve.py`: The heat pump's own heating curve (weather compensation), set from the House model after each nightly fit, so the HeishaMon fallback rules (and the heat pump itself without HeishaOpt) heat about right (refactor step 7).
 - `models/house_fit.py`: The House model's fit: from a normal house, moved only as far as the measured days ask, on whole-day predictions.

@@ -1,5 +1,6 @@
-"""The Local fit's maths on the measured history: the House model (models/house_model.py), the Water loop model
-(emitters, water mass), the start-up profile and the lowest steady frequency, over one window of heating days. The House model's own maths (numpy) is in house_fit.py."""
+"""The Local fit's maths on the measured history: the House model (models/house_model.py), the drop after the heat stops,
+the start-up profile and the lowest steady frequency, over one window of heating days. The House model's own maths
+(numpy) is in house_fit.py, the Water loop model's fit in water_loop_fit.py."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
