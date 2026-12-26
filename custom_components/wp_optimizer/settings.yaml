@@ -1188,7 +1188,7 @@ settings_numbers:
     place: "options"
     name: "Maximum tank target (a planned Tank run may heat the tank this far, to store heat for expensive hours)"
     min: 40
-    max: 55
+    max: 60
     step: 1
     unit: "°C"
     default: 53

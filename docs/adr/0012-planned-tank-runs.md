@@ -38,7 +38,7 @@ Prior art (researched 17 Dec 2026): the Node-RED flow HeishaMoNR (edterbak) and 
    - **The store's value at the plan's end counts only up to the Normal tank target**: heat stored past the horizon is not credited, so the plan never fills the store on a value it cannot see.
    - **Steering**: HeishaOpt sets the Tank target to the run's planned end, rounded to whole °C (SET11 takes whole degrees), before *Force DHW*; the heat pump ends the run there. Ending early (the floor), the Minimum run time, the power limit and the hard limits are as for any run.
    - **What the Normal tank target still is**: the end of a run when filling higher does not pay, the fallback rules' target when HeishaOpt is gone, and the plain-thermostat baseline's reheat target (baselines unchanged).
-   - **Opt-in and off**: part of *Plan hot water*; a Maximum tank target equal to the Normal tank target is the store as before. The setting goes up to 55 °C: above about 50–53 °C an Aquarea heats slowly and at a poor COP (prior art), and the booster heater stays unsteered (decision 9). A hotter tank gives hotter tap water: the setting's help text names a thermostatic mixing valve.
+   - **Opt-in and off**: part of *Plan hot water*; a Maximum tank target equal to the Normal tank target is the store as before. The setting goes up to 60 °C (55 °C until 26 Dec 2026; some heat pumps reach 60 °C), the default stays 53 °C: above about 50–53 °C an Aquarea heats slowly and at a poor COP (prior art), and the booster heater stays unsteered (decision 9). A hotter tank gives hotter tap water: the setting's help text names a thermostatic mixing valve.
 
 ## Consequences
 

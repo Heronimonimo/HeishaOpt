@@ -1235,7 +1235,7 @@ _nums[_after:_after] = [
     _num("tank_floor", "Tank floor (the plan never lets the tank fall below it)", 30, 55, 1, "°C", 40, "mdi:water-thermometer-outline"),
     _num("tank_target_normal", "Normal tank target (a Tank run heats the tank to it)", 40, 60, 1, "°C", 48, "mdi:water-thermometer"),
     _num("tank_target_max", "Maximum tank target (a planned Tank run may heat the tank this far, to store heat for expensive hours)",
-         40, 55, 1, "°C", 53, "mdi:water-thermometer-outline"),
+         40, 60, 1, "°C", 53, "mdi:water-thermometer-outline"),
     _num("tank_min_run", "Minimum run time of a Tank run", 15, 120, 15, "min", 30, "mdi:timer-sand")]
 # 18 Dec 2026: Plan hot water (ADR-0012 stage 4), an entity switch, off by default
 _sw = list(SNAPSHOT["const.SWITCHES"].items())
