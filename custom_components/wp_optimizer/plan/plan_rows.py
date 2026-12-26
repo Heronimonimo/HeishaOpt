@@ -60,8 +60,17 @@ def plan_from(sp: StateSpace, chosen: list[Chosen]) -> Plan:
     return plan
 
 
+def where(p: Params, option: Option) -> dict:
+    """The part of a step's row that says where the plan is after it."""
+    stage = option.stage
+    row = {"t_room": rnd(stage.room + stage.drop, "temperature"), "drop": rnd(stage.drop, "temperature"),
+           "q": rnd(stage.heat, "power_kw"),
+           "water": rnd(stage.room + stage.excess + p.water_resistance * stage.heat, "temperature")}
+    return row if option.tank is None else row | {"tank_temp": rnd(option.after.tank, "temperature")}
+
+
 def nominal(p: Params, row: dict) -> dict:
-    """What a plan's row says of where the plan is after the step, as the next plan's Step has it."""
+    """What a plan's row (its where()) says of where the plan is after the step, as the next plan's Step has it."""
     room, water = row["t_room"] - row.get("drop", 0.0), row.get("water")
     excess = None if water is None else water - room - p.water_resistance * row["q"]
     return {"t_nom": room, "x_nom": excess, "tank_nom": row.get("tank_temp")}
@@ -91,14 +100,10 @@ def _row(sp: StateSpace, choice: Chosen) -> dict:
     if st.q_limit is not None:
         hz_limit = round(hz_at(p, st.q_limit, air, outlet, st.rh)) if st.q_limit > 0 else 0
     return {
-        "ts": st.ts,
-        "t_room": rnd(stage.room + stage.drop, "temperature"),
-        "drop": rnd(stage.drop, "temperature"),
+        "ts": st.ts, **where(p, option),
         "tmin": st.tmin, "target": st.target, "tmax": st.tmax, "hmin": st.hmin, "hmax": st.hmax,
-        "q": rnd(stage.heat, "power_kw"),
         "q_set": rnd(heat, "power_kw"),
         "flow": rnd(outlet, "temperature"),
-        "water": rnd(stage.room + stage.excess + p.water_resistance * stage.heat, "temperature"),
         "mode": "off" if not on else "low" if is_low(p, s, st, heat) else "normal",
         "cop": rnd(stage.heat / stage.power, "cop") if on and stage.power > 0 else None,
         "start_ramp": on and sp.timers.ramp_step(option.after.heat_pump) < sp.timers.steady,
@@ -136,10 +141,9 @@ def _source_row(option: Option, use: _Source) -> dict:
 
 
 def _tank_row(sp: StateSpace, k: int, option: Option) -> dict:
-    """The tank in a step: a planned Tank run, the tank after it."""
+    """The tank in a step: a planned Tank run (the tank after it is in where())."""
     tank = option.tank
     return {"tank": tank.run,
-            "tank_temp": rnd(option.after.tank, "temperature"),
             "tank_pel": rnd(tank.power, "power_kw"),
             "tank_q": rnd(sp.tank.heat[k] * tank.share, "power_kw")}
 
