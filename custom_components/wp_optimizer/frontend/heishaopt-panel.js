@@ -1763,11 +1763,10 @@
             : [h('input', { type: 'text', value: x.name || '', placeholder: 'name', style: 'width:120px', onchange: (e) => { x.name = e.target.value; } }),
               self.entityInput(['switch', 'binary_sensor', 'input_boolean', 'climate', 'sensor'], x.on_entity, 'on when', (v) => { x.on_entity = v; }),
               h('select', { onchange: (e) => { x.kind = e.target.value; } }, [['electric', 'Electric heater'], ['airco', 'Airco'], ['fuel', 'Stove / fuel']].map(([k, l]) => h('option', { value: k, selected: x.kind === k }, l))),
-              self.entityInput(['sensor'], x.power_entity, 'its electricity (optional)', (v) => { x.power_entity = v; }),
-              h('input', { type: 'number', value: x.threshold == null ? '' : x.threshold, placeholder: 'threshold', style: 'width:90px', onchange: (e) => { x.threshold = e.target.value === '' ? null : Number(e.target.value); } })],
+              self.entityInput(['sensor'], x.power_entity, 'its electricity (optional)', (v) => { x.power_entity = v; })],
           h('button', { class: 'chipbtn', title: 'Remove', onclick: () => { rows.splice(i, 1); draw(); } }, '✕'))),
           h('div', { class: 'chips', style: 'margin-top:6px' },
-            h('button', { class: 'chipbtn', onclick: () => { rows.push(sched ? { entity_id: '', kw: 2 } : { name: '', on_entity: '', kind: 'electric', power_entity: null, threshold: null }); draw(); } }, 'Add'),
+            h('button', { class: 'chipbtn', onclick: () => { rows.push(sched ? { entity_id: '', kw: 2 } : { name: '', on_entity: '', kind: 'electric', power_entity: null }); draw(); } }, 'Add'),
             h('button', { class: 'chipbtn', onclick: save }, 'Save')));
       };
       let shown = null;                              // the saved list drawn; the rows being edited stay until it changes (#35)

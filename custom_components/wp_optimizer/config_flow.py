@@ -148,9 +148,8 @@ def _heat_source_selector():
     return selector.ObjectSelector(selector.ObjectSelectorConfig(
         multiple=True, label_field="name",
         fields={"name": {"label": "Name", "required": True, "selector": {"text": {}}},
-                "on_entity": {"label": "On when (best for a stove: a temperature sensor on it, no threshold needed; "
-                                       "else a switch, binary sensor, climate heating, or a power sensor "
-                                       "above the threshold)",
+                "on_entity": {"label": "On when (best for a stove: a temperature sensor on it; "
+                                       "else a switch, binary sensor, climate heating, or a power sensor)",
                               "required": True,
                               "selector": {"entity": {"domain": ["switch", "binary_sensor", "input_boolean", "climate",
                                                                  "sensor"]}}},
@@ -163,10 +162,6 @@ def _heat_source_selector():
                 "power_entity": {"label": "Its electricity (optional; electric heater or airco: then its heat is "
                                           "measured, else learned)", "required": False,
                                  "selector": {"entity": {"domain": "sensor", "device_class": "power"}}},
-                "threshold": {"label": "Threshold for a power sensor as 'on when' (W; empty: 50 W). Not used for a "
-                                       "temperature sensor",
-                              "required": False, "selector": {"number": {"min": -50, "max": 100000, "step": 1,
-                                                                         "mode": "box"}}},
                 "own_room": {"label": "Heats only its own room (a stove with the doors shut): while it is on, the heat "
                                       "pump keeps heating the rest of the house as without it", "required": False,
                              "selector": {"boolean": {}}},
@@ -454,8 +449,8 @@ class SetupSteps:
             self._opts[OPT_HEAT_SOURCES] = _clean_heat_sources(user_input.get(OPT_HEAT_SOURCES))
             return await self._next()
         return self.async_show_form(step_id="other_heat", data_schema=vol.Schema(
-            {vol.Optional(OPT_HEAT_SOURCES, default=list(self._opts.get(OPT_HEAT_SOURCES)
-                                                         or [])): _heat_source_selector()}))
+            {vol.Optional(OPT_HEAT_SOURCES,           # cleaned: the form refuses a field it no longer has (threshold)
+                          default=_clean_heat_sources(self._opts.get(OPT_HEAT_SOURCES))): _heat_source_selector()}))
 
     async def _next(self) -> ConfigFlowResult:
         if self._queue:

@@ -290,7 +290,7 @@ heater, the wind, the clouds, rain and snow. It starts from your system's animat
 Heat in the house that is not on the heat pump's water loop and that HeishaOpt only observes: a wood stove, a
 fireplace, an airco, an electric heater (setup or Reconfigure → *More settings* → *Other heat sources*). Per source: a
 name, the entity that says when it is on (a switch or binary sensor; a climate entity while heating; a power sensor
-above 50 W; or a temperature sensor on a stove), its kind (*electric heater*: COP 1; *airco*: COP from a default
+on it; or a temperature sensor on a stove), its kind (*electric heater*: COP 1; *airco*: COP from a default
 curve; *stove / fuel*: unknown) and optionally its electricity sensor. With an electricity sensor its heat is measured;
 without one the House model fit learns it. The plan counts the heat a source gives now and lets it fade out; it does
 not forecast what you do. `sensor.wpo_other_heat` shows each source. Different from [Hybrid](hybrid.md): that is a
@@ -303,6 +303,9 @@ count, from the sensor's long-term statistics. Put the sensor on or right next t
 within the range it can take; a flue pipe cools much faster than the stove. HeishaOpt learns what is cold and what is
 hot by itself (after 72 hours of history). The stove counts as on when the sensor is 3 °C or more above its usual
 level next to the room sensor; until HeishaOpt knows that level, when it is 3 °C above the room.
+
+**With a power sensor**, for example a smart plug on a pellet stove, HeishaOpt learns from its history how much the
+device uses on standby, and counts it as on when it clearly uses more. That takes two days of history.
 
 Without a temperature sensor a stove counts as fully on or off, with a fixed fade-out of about 1.5 hours. HeishaOpt
 leaves hours in which it doesn't know whether a source was on out of the house model, once it knows enough days (at least five).

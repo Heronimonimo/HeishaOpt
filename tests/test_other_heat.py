@@ -15,22 +15,32 @@ src = OH.parse_sources([{"name": "Wood stove", "on_entity": "sensor.stove_temp",
                         {"name": "Bathroom heater", "on_entity": "switch.bath", "kind": "electric",
                          "power_entity": "sensor.bath_power"},
                         {"name": "Airco", "on_entity": "climate.split", "kind": "airco", "power_entity": "sensor.ac_w"},
-                        {"name": "Wood stove", "on_entity": "binary_sensor.x", "kind": "nonsense", "threshold": "60"},
+                        {"name": "Wood stove", "on_entity": "binary_sensor.x", "kind": "nonsense"},
                         {"name": "no entity"}])
 assert [s["id"] for s in src] == ["wood_stove", "bathroom_heater", "airco", "wood_stove_4"], src
 assert [s["mode"] for s in src] == ["learned", "measured", "measured", "learned"]
-assert src[3]["kind"] == "fuel" and src[3]["threshold"] == 60.0
+assert src[3]["kind"] == "fuel"
 assert OH.is_on("switch.a", "on", {}) is True and OH.is_on("binary_sensor.a", "off", {}) is False
 assert OH.is_on("switch.a", "unavailable", {}) is None
 assert OH.is_on("climate.a", "heat", {"hvac_action": "heating"}) is True
 assert OH.is_on("climate.a", "heat", {"hvac_action": "idle"}) is False and OH.is_on("climate.a", "heat", {}) is True
-assert OH.is_on("sensor.p", "120", {"unit_of_measurement": "W"}) is True and OH.is_on("sensor.p", "20", {"unit_of_measurement": "W"}) is False
-assert OH.is_on("sensor.p", "0.2", {"unit_of_measurement": "kW"}) is True
-# a temperature sensor: next to the room, a threshold of an earlier version is not used
+assert "threshold" not in OH.clean_sources([{"name": "P", "on_entity": "sensor.p", "threshold": 50}])[0]     # of an earlier version
+W_ = {"unit_of_measurement": "W"}
+assert OH.is_on("sensor.p", "120", W_, level=50) is True and OH.is_on("sensor.p", "20", W_, level=50) is False
+assert OH.is_on("sensor.p", "0.2", {"unit_of_measurement": "kW"}, level=50) is True and OH.is_on("sensor.p", "120", W_) is None
+# the level of a power sensor from its own history: between its standby and what it uses when on
+hrs_ = lambda *v: [(w, w) for w, n in v for _ in range(n)]
+assert 40 < OH.power_level(hrs_((8.0, 80), (600.0, 20))) < 120                  # a heater
+assert 100 < OH.power_level(hrs_((28.0, 40), (56.0, 40), (1500.0, 20))) < 300    # a standby of up to 56 W: 50 W would say on
+assert 5 < OH.power_level(hrs_((1.0, 90), (35.0, 10))) < 30           # a pellet stove that burns on 35 W: 50 W would say off
+assert OH.power_level(hrs_((5.0, 25), (6.0, 25), (9.0, 25), (12.0, 25))) > 12    # never on: its standby's ups and downs stay off
+assert 40 < OH.power_level([(600.0, 650.0)] * 88 + [(8.0, 500.0)] * 12) < 120    # on nearly always, never off for a whole hour
+assert OH.power_level(hrs_((0.0, 100))) > 1 and OH.power_level(hrs_((8.0, 20), (600.0, 20))) is None      # too little history
+# a temperature sensor: next to the room, no threshold
 C_ = {"unit_of_measurement": "°C"}
 assert OH.on_level(20.0) == 23.0 and OH.on_level(20.0, {"base_k": -1.0}) == 22.0 and OH.on_level(None) is None
 assert OH.is_on("sensor.t", "24", C_, level=23.0) is True and OH.is_on("sensor.t", "22.5", C_, level=23.0) is False
-assert OH.is_on("sensor.t", "24", C_, threshold=60, level=23.0) is True and OH.is_on("sensor.t", "24", C_) is None
+assert OH.is_on("sensor.t", "24", C_) is None
 assert OH.is_on("sensor.t", "77", {"unit_of_measurement": "°F"}, level=23.0) is True      # 25 °C
 assert OH.power_kw("1500", "W") == 1.5 and OH.power_kw("2", "kW") == 2.0 and OH.power_kw("x", "W") is None
 
@@ -242,6 +252,49 @@ assert OH.warm_learn({h * 3600: 21.0 + h % 2 for h in range(200)}, {h * 3600: 20
 print("stove by its temperature ok")
 
 
+# ---------------------------------------------------------------- a power sensor's level from Home Assistant's history
+def power_source(stats, states):
+    """An OtherHeat on a pellet stove's power sensor, its history read: the long-term statistics, else the states."""
+    import asyncio, datetime as dt
+    MH = importlib.import_module("wpo.history.measured_history")
+    async def read(*_a):
+        return {"sensor.w": stats}
+    async def job(fn, *a):
+        return fn(*a)
+    rec = types.SimpleNamespace(async_add_executor_job=job)
+    hist = types.SimpleNamespace(get_significant_states=lambda *a, **k: {"sensor.w": [types.SimpleNamespace(
+        state=v, attributes=dict(W_), last_updated=dt.datetime.fromtimestamp(t, dt.timezone.utc)) for t, v in states]})
+    comp = types.ModuleType("homeassistant.components.recorder")
+    comp.get_instance, comp.history = (lambda _h: rec), hist
+    old, had = MH._read_stats, sys.modules.get("homeassistant.components.recorder")
+    MH._read_stats, sys.modules["homeassistant.components.recorder"] = read, comp
+    try:
+        hass = types.SimpleNamespace(states=types.SimpleNamespace(get=lambda e: types.SimpleNamespace(state="1", attributes=dict(W_))),
+                                     async_add_executor_job=job)
+        oh = OL.OtherHeat(hass, types.SimpleNamespace(options={"heat_sources": [{"name": "Pellet", "on_entity": "sensor.w", "kind": "fuel"}]}))
+        t0 = int(_t.time()) // 3600 * 3600 - 100 * 3600
+        rr = [{"ts": t0 + 3600 * h, "room": 20.0, "out": 5.0, "q": 1.0} for h in range(100)]
+        asyncio.run(oh.rows(rr))
+    finally:
+        MH._read_stats = old
+        if had is None:
+            del sys.modules["homeassistant.components.recorder"]
+        else:
+            sys.modules["homeassistant.components.recorder"] = had
+    return oh, rr
+
+
+h0 = int(_t.time()) // 3600 * 3600 - 100 * 3600
+burns = lambda h: h % 10 == 9                                       # one hour in ten, on 35 W; else 1 W standby
+sts = [(h0 + 3600 * h, "35" if burns(h) else "1") for h in range(100)]
+for stats in ([{"start": t, "min": float(v), "mean": float(v), "max": float(v)} for t, v in sts], []):
+    oh, rr = power_source(stats, sts)
+    assert 5 < oh.level_w["sensor.w"] < 30, oh.level_w
+    got = [r["other"]["pellet"][0] for r in rr if "other" in r]
+    assert len(got) >= 98 and all((g == 1.0) == burns(h) for h, g in enumerate(got[:98])), got      # between: fading (tail)
+print("the level of a power sensor ok")
+
+
 # ---------------------------------------------------------------- in the coordinator: live, observer, plan
 async def _run():
     hass, c = T.setup(T.fc)
@@ -299,6 +352,17 @@ async def _run():
     assert c.other_heat.sample(_t.time(), 3.0, 20.0) == 0.0 and c.other_heat.now["stove"]["how"] == "off"
     hass.states.set("sensor.stove_t", "unavailable", {"unit_of_measurement": "°C"})
     assert c.other_heat.sample(_t.time(), 3.0, 20.0) is None
+    # a power sensor: not known until its level is learned from its history, which is stored
+    c.entry.options = {**c.entry.options, "heat_sources": [{"name": "Stove", "on_entity": "sensor.pellet_w", "kind": "fuel", "threshold": 50}]}
+    hass.states.set("sensor.pellet_w", 35, {"unit_of_measurement": "W"})
+    assert c.other_heat.sample(_t.time(), 3.0, 20.0) is None and c.other_heat.now["stove"]["on"] is None
+    c.other_heat._learn_level("sensor.pellet_w", [(0.001, 0.001)] * 90 + [(None, None)] + [(0.035, 0.035)] * 10)
+    assert c.other_heat.sample(_t.time(), 3.0, 20.0) == 3.0 and c.other_heat.now["stove"]["on"] is True
+    c.other_heat._learn_level("sensor.pellet_w", [(0.5, 0.5)] * 3)                       # too little history: kept
+    again = OL.OtherHeat(hass, c.entry); again.load(c.other_heat.to_dict())
+    assert again.level_w == c.other_heat.level_w and 5 < again.level_w["sensor.pellet_w"] < 30
+    hass.states.set("sensor.pellet_w", 1, {"unit_of_measurement": "W"})
+    c.other_heat.sample(_t.time(), 3.0, 20.0); assert c.other_heat.now["stove"]["on"] is False
     # a switch chosen instead of the sensor: on or off again
     c.entry.options = {**c.entry.options, "heat_sources": [{"name": "Stove", "on_entity": "switch.stove", "kind": "fuel"}]}
     hass.states.set("switch.stove", "on")

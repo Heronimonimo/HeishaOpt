@@ -25,8 +25,8 @@ import math
 import time as _time
 
 from ..models.other_heat import (BACKFILL_DAYS, DECAY_H, OPT_KEY, UNKNOWN_MIN_KNOWN_H, HeatSourceLog, heat_from_power,
-                        heat_now, hourly_from_timeline, is_on, on_level, own_room_now, parse_sources, plan_heat,
-                                 power_kw, row_values,
+                        heat_now, hourly_from_timeline, is_on, is_power, on_level, own_room_now, parse_sources,
+                                 plan_heat, power_kw, power_level, row_values,
                         tail, temp_c, warm_learn, warm_share)
 from ..config import CFG
 from ..models.fit import heating_days
@@ -53,6 +53,8 @@ class OtherHeat:
         # id → what its temperature sensor told the last fit (otherheat.warm_learn)
         self.warm: dict = {}
         self.temps: dict = {}                  # id → {hour: °C}, its temperature sensor's past hours (rows)
+        # power sensor (on-entity) → W, above which it says on (otherheat.power_level)
+        self.level_w: dict = {}
         self.own_room: list[str] = []          # the names of the sources heating only their own room now (own_room_now)
 
     def sources(self) -> list[dict]:
@@ -67,6 +69,10 @@ class OtherHeat:
         st = self.hass.states.get(src["on_entity"])
         return None if st is None else temp_c(st.state, (st.attributes or {}).get("unit_of_measurement"))
 
+    def _level(self, entity: str, unit: str | None, room: float | None, warm: dict | None = None) -> float | None:
+        """Above which the source's own sensor says it is on: W for a power sensor, else °C next to the room."""
+        return self.level_w.get(entity) if is_power(unit) else on_level(room, warm)
+
     def sample(self, now: float, t_out: float | None, room: float | None = None) -> float | None:
         """The Other heat sources' heat now (kW, into the room), logged per hour; None when one is on with its heat
         unknown; 0 without sources. None too while a source heats only its own room (own_room): the bias observer and
@@ -79,8 +85,8 @@ class OtherHeat:
             sid = src["id"]
             st = self.hass.states.get(src["on_entity"])
             lr = self.learned.get(sid) or {}
-            on = None if st is None else is_on(src["on_entity"], st.state, dict(st.attributes or {}), src["threshold"],
-                                               on_level(room, lr.get("warm")))
+            on = None if st is None else is_on(src["on_entity"], st.state, dict(st.attributes or {}), self._level(
+                src["on_entity"], (st.attributes or {}).get("unit_of_measurement"), room, lr.get("warm")))
             elec = None
             if src["power_entity"]:
                 pst = self.hass.states.get(src["power_entity"])
@@ -207,7 +213,7 @@ class OtherHeat:
 
     def to_dict(self) -> dict:
         self.log.prune(_time.time())
-        return {"log": self.log.to_dict(), "learned": self.learned,
+        return {"log": self.log.to_dict(), "learned": self.learned, "level_w": self.level_w,
                 "now": {k: {"last_q": v.get("last_q"), "off_since": v.get("off_since"), "on": v.get("on")}
                         for k, v in self.now.items()}}
 
@@ -217,6 +223,8 @@ class OtherHeat:
         self.log = HeatSourceLog.from_dict(data.get("log"))
         if isinstance(data.get("learned"), dict):
             self.learned = data["learned"]
+        if isinstance(data.get("level_w"), dict):
+            self.level_w = data["level_w"]
         if isinstance(data.get("now"), dict):
             self.now = {k: dict(v) for k, v in data["now"].items() if isinstance(v, dict)}
 
@@ -229,18 +237,18 @@ class OtherHeat:
         end = rows[-1]["ts"] + 3600.0
         start = max(rows[0]["ts"], _time.time() - BACKFILL_DAYS * 86400)
         room = {int(r["ts"]) // 3600: r["room"] for r in rows if r.get("room") is not None}
+        temps = await self._sensor_history(srcs, rows[0]["ts"], end)
         back = await self._heat_source_history(srcs, start, end, room)
-        temps = await self._temp_history(srcs, rows[0]["ts"], end)
         return await self.hass.async_add_executor_job(self._rows_filled, rows, srcs, back, temps)
 
-    async def _temp_history(self, srcs: list[dict], start: float, end: float) -> dict:
+    async def _sensor_history(self, srcs: list[dict], start: float, end: float) -> dict:
         """{id: {hour: °C}}: the hourly means of the temperature sensors on sources whose heat is learned, from the
-        long-term statistics ({}: none, or not readable: then on / off)."""
+        long-term statistics ({}: none, or not readable: then on / off). Those of the power sensors give level_w."""
         units = {}
         for s in srcs:
             st = self.hass.states.get(s["on_entity"])
             unit = (getattr(st, "attributes", None) or {}).get("unit_of_measurement")
-            if s["mode"] == "learned" and temp_c(0, unit) is not None:
+            if is_power(unit) or s["mode"] == "learned" and temp_c(0, unit) is not None:
                 units[s["id"]] = (s["on_entity"], unit)
         if not units:
             return {}
@@ -250,13 +258,23 @@ class OtherHeat:
                                       datetime.fromtimestamp(end, timezone.utc), {e for e, _u in units.values()},
                                       "hour", None)
         except Exception as err:  # noqa: BLE001 - on / off then
-            _LOGGER.warning("Other heat sources: temperature statistics not read: %s", err)
+            _LOGGER.warning("Other heat sources: statistics not read: %s", err)
             return {}
         out = {}
         for sid, (eid, unit) in units.items():
+            if is_power(unit):
+                self._learn_level(eid, [(power_kw(r.get("min"), unit), power_kw(r.get("mean"), unit))
+                                         for r in stats.get(eid) or ()])
+                continue
             t = {int(_start_ts(r)): temp_c(r.get("mean"), unit) for r in stats.get(eid) or ()}
             out[sid] = {h: v for h, v in t.items() if v is not None}
         return out
+
+    def _learn_level(self, entity: str, hours: list[tuple[float | None, float | None]]) -> None:
+        """hours: [(its lowest, its mean kW), ...]."""
+        w = power_level([(1000.0 * lo, 1000.0 * mean) for lo, mean in hours if lo is not None and mean is not None])
+        if w is not None:                              # too little history: the level in use stays
+            self.level_w[entity] = w
 
     def _rows_filled(self, rows: list[dict], srcs: list[dict], back: dict, temps: dict | None = None) -> str:
         """rows() on the history read (in the executor: up to 400 days of hours)."""
@@ -350,13 +368,22 @@ class OtherHeat:
             return {}
         out = {}
         for s in srcs:
+            if s["on_entity"] not in self.level_w:     # a power sensor without long-term statistics: from its states
+                seen: dict[int, list] = {}
+                for st in (res or {}).get(s["on_entity"], []):
+                    unit = (st.attributes or {}).get("unit_of_measurement")
+                    kw = power_kw(st.state, unit) if is_power(unit) else None
+                    if kw is not None:
+                        seen.setdefault(int(st.last_updated.timestamp()) // 3600, []).append(kw)
+                self._learn_level(s["on_entity"], [(min(v), sum(v) / len(v)) for v in seen.values()])
             ev = []
             for st in (res or {}).get(s["on_entity"], []):
                 t = getattr(st, "last_updated", None) or getattr(st, "last_changed", None)
                 if t is not None:
                     ev.append((t.timestamp(), "on",
-                               is_on(s["on_entity"], st.state, dict(st.attributes or {}), s["threshold"],
-                                     on_level(room.get(int(t.timestamp()) // 3600)))))
+                               is_on(s["on_entity"], st.state, dict(st.attributes or {}), self._level(
+                                   s["on_entity"], (st.attributes or {}).get("unit_of_measurement"),
+                                   room.get(int(t.timestamp()) // 3600)))))
             for st in (res or {}).get(s["power_entity"] or "", []) if s["mode"] == "measured" else ():
                 t = getattr(st, "last_updated", None) or getattr(st, "last_changed", None)
                 if t is not None:
