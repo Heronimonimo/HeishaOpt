@@ -38,6 +38,14 @@ def lowest_floor(coord) -> float:
     return float(math.ceil(plan_floor(low, getattr(getattr(coord, "live", None), "tank_delta", None)) - 1e-6))
 
 
+def highest_target(coord) -> float:
+    """°C: the highest Normal or Maximum tank target that can be set: what the heat pump heats the tank to by
+    itself, where that is known (the manifest's tank_max_c)."""
+    own = getattr(getattr(coord, "local_fit", None), "tank_own_max", lambda: None)()
+    top = NUM_BY_KEY["tank_target_max"].max
+    return top if own is None else min(top, float(own))
+
+
 def setting_meta(coord=None) -> dict:
     """Per value setting: its control (dom), range and step or options, unit and place (setup: read-only in the panel;
     options and learned: edited there)."""
@@ -55,6 +63,8 @@ def setting_meta(coord=None) -> dict:
                 m["options"] = list(SELECTS[k][1])
             out[k] = m
     out["tank_floor"]["min"] = lowest_floor(coord)
+    for k in ("tank_target_normal", "tank_target_max"):
+        out[k]["max"] = highest_target(coord)
     out[OPT_HIDE_PANEL] = {"dom": "switch", "place": "panel"}
     return out
 
@@ -165,6 +175,8 @@ async def set_setting(hass, entry, key: str, value) -> str | None:
         s = entry_settings(entry.options)
     if key == "tank_floor" and v < lowest_floor(coord):
         return FLOOR_LOW.format(lowest_floor(coord))
+    if key in ("tank_target_normal", "tank_target_max") and v > highest_target(coord):
+        return TARGET_HIGH.format(highest_target(coord))
     if key in ("dhw_from", "dhw_until"):
         from ..plan.tank_plan import hours_fit
         if not hours_fit(*({**s, key: v}[k] for k in ("dhw_from", "dhw_until"))):
@@ -182,6 +194,7 @@ HOURS_SHORT = ("the hot-water hours are too short: no full quarter hour (such as
                "the same time in both means any hour")
 FLOOR_LOW = ("the Tank floor cannot be lower than {:.0f} °C: below that the heat pump starts by itself (40 °C less its "
              "reheat delta)")
+TARGET_HIGH = "the tank target cannot be higher than {:.0f} °C: your heat pump heats the tank no further by itself"
 RECONFIGURE = "Settings → Devices & services → HeishaOpt → Reconfigure"
 
 

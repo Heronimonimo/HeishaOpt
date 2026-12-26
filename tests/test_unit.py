@@ -24,6 +24,13 @@ for gone in ("steady_own", "steady_recorder", "heat_daily", "defrost_daily", "he
 async def _run():
     hass, c = T.setup(T.fc)
     c._started = _t.time() - 3600
+    # the tank targets in use: no higher than the Model heats the tank to by itself (H 51 °C, J 52 °C; None: not known)
+    before = dict(c.settings)
+    for code, high in (("MDC05H3E5", 51), ("MDC05J3E5", 52), ("none", 53)):
+        c.settings.update(hp_model=code, tank_target_normal=48.0, tank_target_max=53.0)
+        c.local_fit._resolve_model()
+        assert (c.settings["tank_target_normal"], c.settings["tank_target_max"]) == (48, high), code
+    c.settings.update(before)
     # The model known only after the start (HeishaMon loaded later): resolve_model starts the unit update at once
     calls = []
     real_update = c.unit_map.async_update_unit

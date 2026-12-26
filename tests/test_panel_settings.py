@@ -96,6 +96,15 @@ for delta, low in ((-8.0, 32), (8.0, 32), (None, 32), (-12.0, 30), (-2.0, 38)):
     assert run(PS.set_setting(h2, e2, "tank_floor", low)) is None and e2.options[K.OPT_SETTINGS]["tank_floor"] == low
     r = run(PS.set_setting(h2, e2, "tank_floor", low - 1))
     assert r and (f"lower than {low} °C" in r or low == 30) and e2.options[K.OPT_SETTINGS]["tank_floor"] == low, (delta, r)
+# the tank targets: not above what the heat pump heats the tank to by itself (the manifest's tank_max_c), and not above 60 °C
+for own, high in ((51, 51), (52, 52), (65, 60), (None, 60)):
+    h2, e2 = fresh()
+    e2.runtime_data.local_fit = types.SimpleNamespace(tank_own_max=lambda own=own: own)
+    for key in ("tank_target_normal", "tank_target_max"):
+        assert PS.setting_meta(e2.runtime_data)[key]["max"] == high, (own, key)
+        assert run(PS.set_setting(h2, e2, key, high)) is None and e2.options[K.OPT_SETTINGS][key] == high
+        r = run(PS.set_setting(h2, e2, key, high + 1))
+        assert r and (f"higher than {high} °C" in r or high == 60) and e2.options[K.OPT_SETTINGS][key] == high, (own, r)
 # setup values: set during setup, refused here (Reconfigure), nothing stored
 for k in ("markup", "tariff", "tariff_offpeak_start", "hp_model", "hybrid"):
     assert "Reconfigure" in run(PS.set_setting(hass, entry, k, K.NUM_BY_KEY[k].min if k in K.NUM_BY_KEY else "x")), k

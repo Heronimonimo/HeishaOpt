@@ -175,10 +175,9 @@ class LocalFit(Part):
     def _tank_steer_info(self) -> dict | None:
         """*Plan hot water* (ADR-0012 stage 4) for the panel: switched on, available (else why not), steering now, the
         steering's state, runs that did not start today; outside_run: when a run outside the hot-water hours is planned
-        (None: none); own_max: °C the heat pump heats the tank to by itself, when a target is set higher (None: it is
-        not); own_start: °C below which the heat pump starts by itself, when the Tank floor is set lower (None: it is
-        not); night_block: an L all-in-one, whose *Smart DHW* (customer menu, not readable) blocks tank heating
-        20:00-05:00."""
+        (None: none); own_start: °C below which the heat pump starts by itself, when the Tank floor is set lower (None:
+        it is not); night_block: an L all-in-one, whose *Smart DHW* (customer menu, not readable) blocks tank
+        heating 20:00-05:00."""
         lv = self.coord.live
         if not hasattr(lv, "tank_steer_available"):
             return None
@@ -187,7 +186,6 @@ class LocalFit(Part):
         return {"switch": bool(self.settings.get("plan_hot_water")), "available": ok, "why": why or None,
                 "on": lv.tank_steering_on(), **lv.tank_steer.info(), "night_block": series.upper().startswith("L"),
                 "outside_run": self._outside_run(), "own_start": self._own_start(),
-                "own_max": self._own_max_exceeded(),
                 "park": {**lv.park.info(), "switch": bool(self.settings.get("control_dhw_only")),
                          "unavailable": lv.park_unavailable() or None}}
 
@@ -195,11 +193,13 @@ class LocalFit(Part):
         """The hottest tank the heat pump heats to by itself (°C, the manifest's tank_max_c); None: not known."""
         return (MF.entry_for(getattr(self, "model_code", None)) or {}).get("tank_max_c")
 
-    def _own_max_exceeded(self) -> float | None:
-        """tank_own_max() when the Normal or the Maximum tank target is set higher."""
-        own, s = self.tank_own_max(), self.settings
-        highest = max(float(s.get(k) or 0) for k in ("tank_target_normal", "tank_target_max"))
-        return own if own is not None and highest > own else None
+    def _limit_tank_targets(self) -> None:
+        """The Normal and the Maximum tank target in use: no higher than the heat pump heats the tank to by itself. What
+        is stored stays, for another Model."""
+        own = self.tank_own_max()
+        for key in ("tank_target_normal", "tank_target_max"):
+            if own is not None and float(self.settings.get(key) or 0) > own:
+                self.settings[key] = float(own)
 
     def _own_start(self) -> float | None:
         """Below which tank temperature the heat pump starts by itself, only when the Tank floor is set lower."""
@@ -604,6 +604,7 @@ class LocalFit(Part):
                 self.model_reason = "auto: no model sensor configured"
             else:
                 self.model_reason = f"auto: model '{raw}' is not supported (no unit map for it)"
+        self._limit_tank_targets()
 
     def build_ramp(self, step: int) -> list[tuple[float, float]]:
         """(heat, electricity) fraction of steady state per plan step after a compressor start."""
