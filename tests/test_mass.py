@@ -12,6 +12,9 @@ from parts_stub import flat  # noqa: E402
 M = importlib.import_module("wpo.models.house_model")
 F = importlib.import_module("wpo.models.fit")
 O = importlib.import_module("wpo.plan.optimizer")
+SP = importlib.import_module("wpo.plan.step_physics")
+PT = importlib.import_module("wpo.plan.plan_types")
+SS = importlib.import_module("wpo.plan.state_space")
 PL = importlib.import_module("wpo.plan.replan")
 FI = importlib.import_module("wpo.history.fit_run")
 
@@ -87,9 +90,9 @@ print(f"plan with mass: {dt:.2f} s, heat {plan.energy_heat:.1f} kWh (structure 0
 
 def objective(pl, stp):
     """Exact total: electricity, comfort, starts and the horizon-end shortfall (as the optimiser counts them)."""
-    tot = sum(st["cost"] + O._comfort(s, step, st["t_room"], st["q"]) for st, step in zip(pl.steps, stp))
+    tot = sum(st["cost"] + SP.comfort_cost(s, step, st["t_room"], st["q"]) for st, step in zip(pl.steps, stp))
     end = stp[-1].target - s.terminal_below - pl.steps[-1]["t_room"]
-    return tot + s.below_min_penalty * max(0.0, end) * O.TERMINAL_HOURS
+    return tot + s.below_min_penalty * max(0.0, end) * SS.TERMINAL_HOURS
 
 
 # the nominal path changes only the backward pass: from the target path alone the plan is clearly worse
@@ -106,9 +109,9 @@ assert plan_n.ok and o_1 < o_t and o_n < 1.03 * o_1    # from its own path: as g
 # ---- off steps draw the water pump's OFF_KW (priced); on steps as before
 hot = O.optimise(pa, s, steps(price=lambda k: 0.6 if k < 32 else 0.2), 21.4, False, 21.4)   # warm, dear first
 off = [st for st in hot.steps if st["q"] == 0]
-assert off and all(abs(st["p_el"] - O.OFF_KW) < 1e-9 and st["cop"] is None for st in off)
+assert off and all(abs(st["p_el"] - PT.OFF_KW) < 1e-9 and st["cop"] is None for st in off)
 assert abs(hot.energy_el - sum(st["p_el"] * 0.25 for st in hot.steps)) < 0.01
-assert O._heat(pa, s, 0.0, 21.0, 4.0) == (21.0, 0.0, O.OFF_KW)
+assert SP.heat_at(pa, s, 0.0, 21.0, 4.0) == (21.0, 0.0, PT.OFF_KW)
 
 
 # ---- live state: seeded from the statistics unless a fresh seeded value exists; the reading carries it on

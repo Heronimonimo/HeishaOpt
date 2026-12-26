@@ -19,7 +19,10 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as S  # noqa: E402  (stand-in HA, the package as "wpo")
 from unit_fixture import DefaultUnit  # noqa: E402
 O = importlib.import_module("wpo.plan.optimizer")
-O.REAL = O.np.float64                    # all of it in the reference's own precision (float32: test_plan_memory.py)
+SP = importlib.import_module("wpo.plan.step_physics")
+BW = importlib.import_module("wpo.plan.backward")
+OP = importlib.import_module("wpo.plan.options")
+BW.REAL = O.np.float64                    # all of it in the reference's own precision (float32: test_plan_memory.py)
 M = importlib.import_module("wpo.models.house_model")
 TM = importlib.import_module("wpo.models.tank_model")
 TP = importlib.import_module("wpo.plan.tank_plan")
@@ -180,16 +183,17 @@ assert um.pel0[0] > um.pel0[14 * 4] > 0                              # warmer: a
 print(f"unit-map run at 0 °C: {um.pel0[0]:.3f} kW at the target, {um.pel1[0]:.4f} kW/K ok")
 
 # ---------------------------------------------------------------- 5. numpy = the pure-Python reference on the tank path
-NPB = O._backward
+PLAN_VALUES = O.PlanValues
+STRIDE, BW._HeatSearch.STRIDE = BW._HeatSearch.STRIDE, 1000             # every heat, as the reference
 
 
 def same_as_reference(name, p_, s_, st_, tk_, t0=21.0, on0=False, **kw):
     stats = {"diff": 0.0, "mism": 0}
     ref = []
 
-    def both(sp, steps_, mnom, options, V_end, _origin=None):
-        Vn = NPB(sp, steps_, mnom, options, V_end)
-        Vp = O._backward_py(sp, steps_, mnom, options, V_end)
+    def both(sp, steps_, mnom, V_end, _start=None):
+        Vn = PLAN_VALUES(sp, steps_, mnom, V_end)
+        Vp = OP.reference_values(sp, steps_, mnom, OP.make_options(sp, OP.value_at(sp)), V_end)
         for A, B in zip(Vn, Vp):
             for ra, rb in zip(A.tolist(), B):
                 for a, b in zip(ra, rb):
@@ -201,12 +205,12 @@ def same_as_reference(name, p_, s_, st_, tk_, t0=21.0, on0=False, **kw):
         ref.append(Vp)
         return Vn
     try:
-        O._backward = both
+        O.PlanValues = both
         a = O.optimise(p_, s_, st_, t0, on0, tank=tk_, **kw)
-        O._backward = lambda *x: ref.pop(0)
+        O.PlanValues = lambda *x: ref.pop(0)
         b = O.optimise(p_, s_, st_, t0, on0, tank=tk_, **kw)
     finally:
-        O._backward = NPB
+        O.PlanValues = PLAN_VALUES
     assert a.ok and b.ok, (name, a.message, b.message)
     print(f"{name:42s} states {stats['states']}: max value diff {stats['diff']:.1e}, inf mismatches {stats['mism']}, "
           f"runs {runs_of(a)}")
@@ -284,7 +288,7 @@ print(f"preload: day 1 tank up to {hi1} °C (capped {max(r['tank_temp'] for r in
       f"electricity {dear(pre):.2f} kWh (capped {dear(cap):.2f}); plan €{pre.cost:.3f} (capped €{cap.cost:.3f})")
 assert hi1 > TARGET + 1.0, hi1
 # cheaper with the comfort counted, as the plan does (the electricity alone may be a few cents more for a warmer room)
-total = lambda pl: pl.cost + sum(O._comfort(s, a, r["t_room"], 0.0) for a, r in zip(two, pl.steps))
+total = lambda pl: pl.cost + sum(SP.comfort_cost(s, a, r["t_room"], 0.0) for a, r in zip(two, pl.steps))
 assert dear(pre) < dear(cap) - 0.1 and total(pre) < total(cap), (dear(pre), dear(cap), total(pre), total(cap))
 assert max(r["tank_temp"] for r in pre.steps) <= TOP + 1e-6
 check_runs(pre, tk_two, "preload")
@@ -300,7 +304,7 @@ plf = O.optimise(p, s, flat, 21.0, False, tank=TP.tank_input(tank_model(), flat,
 plc = O.optimise(p, s, flat, 21.0, False, tank=TP.tank_input(tank_model(), flat, p, floor=FLOOR, target=TARGET,
                                                               min_run_min=30, t0=46.0))
 end_of = lambda pl: tk.end_k * max(0.0, TARGET - pl.steps[-1]["tank_temp"])
-whole = lambda pl: pl.cost + end_of(pl) + sum(O._comfort(s, a, r["t_room"], 0.0) for a, r in zip(flat, pl.steps))
+whole = lambda pl: pl.cost + end_of(pl) + sum(SP.comfort_cost(s, a, r["t_room"], 0.0) for a, r in zip(flat, pl.steps))
 assert plf.ok and plf.tank_runs > 0 and (max(r["tank_temp"] for r in plf.steps) <= TARGET + 1e-6 or (
     plf.tank_runs <= plc.tank_runs and whole(plf) < whole(plc))), (plf.tank_runs, plc.tank_runs, whole(plf), whole(plc))
 # the end value counts the tank only up to the target: no run in the last dear hours just to end above it

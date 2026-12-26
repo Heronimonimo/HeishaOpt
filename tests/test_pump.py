@@ -31,6 +31,7 @@ assert P.PumpCurve.fit([(d, 1400, 11.3, 17) for d, *_ in PTS]) is None
 
 # ---- the plan's pump flow: the least heat pump + pump electricity over the curve's flows
 O = importlib.import_module("wpo.plan.optimizer"); M = importlib.import_module("wpo.models.house_model")
+SP = importlib.import_module("wpo.plan.step_physics")
 
 
 class FlowUnit:
@@ -46,15 +47,15 @@ class FlowUnit:
 
 pp = M.Params(unit=FlowUnit())
 flows = tuple((round(c.flow(d), 2), c.watts(d) / 1000.0) for d in range(80, 121, 4))
-lpm, e = O.pump_choice(pp, O.Settings(pump_flows=flows), 4.5, 35.0, 5.0)
+lpm, e = SP.pump_choice(pp, O.Settings(pump_flows=flows), 4.5, 35.0, 5.0)
 cost = lambda q, l, w: FlowUnit().by_heat(q, 5.0, 35.0 + q / (4.186 * l / 60) / 2, lpm=l)[1]     # (no loop_dt: mean = 35)
 assert 13.0 < lpm < 26.5 and all(e <= cost(4.5, l, w) + 1e-12 for l, w in flows), (lpm, e, [round(cost(4.5, l, w), 4) for l, w in flows])
-lo_q = O.pump_choice(pp, O.Settings(pump_flows=flows), 2.0, 30.0, 5.0)[0]
+lo_q = SP.pump_choice(pp, O.Settings(pump_flows=flows), 2.0, 30.0, 5.0)[0]
 assert lo_q <= lpm, (lo_q, lpm)                                        # less heat: a lower flow is enough
-assert O.pump_choice(pp, O.Settings(), 4.5, 35.0, 5.0) is None          # no pump steering: the usual flow
-s1 = O.Settings(pump_flows=flows); n0 = O.pump_choice(pp, s1, 4.5, 35.0, 5.0)
-assert len(s1.pump_memo) == 1 and O.pump_choice(pp, s1, 4.52, 35.1, 5.1) [0] == n0[0]   # the same rounded condition: memo
-assert abs(O._cop_at(pp, O.Settings(pump_flows=flows), 4.5, 35.0, 5.0) - 4.5 / e) < 1e-9
+assert SP.pump_choice(pp, O.Settings(), 4.5, 35.0, 5.0) is None          # no pump steering: the usual flow
+s1 = O.Settings(pump_flows=flows); n0 = SP.pump_choice(pp, s1, 4.5, 35.0, 5.0)
+assert len(s1.pump_memo) == 1 and SP.pump_choice(pp, s1, 4.52, 35.1, 5.1) [0] == n0[0]   # the same rounded condition: memo
+assert abs(SP.cop_at(pp, O.Settings(pump_flows=flows), 4.5, 35.0, 5.0) - 4.5 / e) < 1e-9
 print(f"plan's pump flow: {lpm:.1f} l/min at 4.5 kW, {lo_q:.1f} at 2 kW")
 
 # ---- the calibration against a simulated pump (the measured curve, an S0 meter lagging 90 s)

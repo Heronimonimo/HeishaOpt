@@ -23,6 +23,8 @@ sys.modules["wpo"] = pkg
 from unit_fixture import DefaultUnit  # noqa: E402  (the stand-in heat pump; the integration has only unit maps)
 M = importlib.import_module("wpo.models.house_model")
 O = importlib.import_module("wpo.plan.optimizer")
+OP = importlib.import_module("wpo.plan.options")
+BW = importlib.import_module("wpo.plan.backward")
 
 PRICE = 0.30                                         # € / kWh, the same in every step
 s = O.Settings(min_on_steps=2, min_off_steps=1)
@@ -73,12 +75,12 @@ night = [O.Step(ts=k * 900.0, dt_h=0.25, price=PRICE, t_out=4 + 4 * math.cos(((k
                 wind=3.0, irr=0.0, tmin=20.6, hmin=20.3, target=20.9, tmax=21.6, hmax=22.0, qmax=5.9, qmax_off=4.2)
          for k in range(96)]
 with_tie = O.optimise(p2, s, night, 20.9, False)
-saved = O.START_TIE_KWH
-O.START_TIE_KWH = 0.0
+saved = OP.START_TIE_KWH
+OP.START_TIE_KWH = BW.START_TIE_KWH = 0.0
 try:
     no_tie = O.optimise(p2, s, night, 20.9, False)
 finally:
-    O.START_TIE_KWH = saved
+    OP.START_TIE_KWH = BW.START_TIE_KWH = saved
 print(f"minimum load, flat price: {with_tie.starts} starts, {with_tie.energy_el:.3f} kWh with the start tie-breaker; "
       f"{no_tie.starts} starts, {no_tie.energy_el:.3f} kWh without")
 assert with_tie.ok and no_tie.ok

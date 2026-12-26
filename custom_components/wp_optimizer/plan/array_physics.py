@@ -8,8 +8,14 @@ from ..models.house_model import WATER_SUBSTEPS, Params, water_mass
 from .state_space import WT_Q_STEP, WT_X_STEP
 
 
+def whole_and_rest(x, top: int):
+    """(the whole part of these numbers ≥ 0, at most top; what is left of them), in x's own precision."""
+    whole = np.minimum(np.floor(x), top)
+    return whole.astype(np.intp), x - whole
+
+
 def rise_np(p: Params):
-    """_rise_fn over arrays (the same branches; between the table's heats np.interp)."""
+    """step_physics.rise_function over arrays (the same branches; between the table's heats np.interp)."""
     t, res = p.loop_dt, p.water_resistance
     if not t:
         return lambda q: res * np.maximum(q, 0.0)
@@ -24,21 +30,17 @@ def rise_np(p: Params):
 
 
 def water_table_np(wtab, XN, G: int):
-    """_water_table's wtab over arrays for the plan's points, whose water excess is always a node (XN, each G points):
+    """state_space.water_table() over arrays for the plan's points, whose water excess is always a node (XN, each G points):
     the table read at the nodes once, then linear in the heat (the same clamps and bilinear weights)."""
-    WTX, WTE = (np.array(a) for a in wtab.tables)
+    WTX, WTE = (np.array(a, XN.dtype) for a in wtab.tables)
     nX, nQ = WTX.shape[0] - 1, WTX.shape[1] - 1
-    u = np.clip(np.asarray(XN, float) / WT_X_STEP, 0.0, nX - 1e-9)
-    ia = np.minimum(u.astype(np.intp), nX - 1)
-    fu = (u - ia)[:, None]
+    ia, fu = whole_and_rest(np.clip(XN / WT_X_STEP, 0.0, nX - 1e-9), nX - 1)
+    fu = fu[:, None]
     tabs = [(T[ia] * (1 - fu) + T[ia + 1] * fu).ravel() for T in (WTX, WTE)]
     row = np.repeat(np.arange(len(XN)) * (nQ + 1), G)
 
     def tab(q, sel):
-        v = q / WT_Q_STEP
-        v = np.where(v < 0, 0.0, np.where(v > nQ, nQ - 1e-9, v))
-        ib = np.minimum(v.astype(np.intp), nQ - 1)
-        fv = v - ib
+        ib, fv = whole_and_rest(np.clip(q / WT_Q_STEP, 0.0, nQ), nQ - 1)
         at = row[sel] + ib
         return [T[at] * (1 - fv) + T[at + 1] * fv for T in tabs]
     return tab

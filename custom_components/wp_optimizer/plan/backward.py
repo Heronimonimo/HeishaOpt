@@ -19,7 +19,7 @@ from typing import NamedTuple
 import numpy as np
 
 from ..config import CFG
-from .array_physics import rise_np, soft_penalty_np, water_step_np, water_table_np
+from .array_physics import rise_np, soft_penalty_np, water_step_np, water_table_np, whole_and_rest
 from .options import BIG, INF, START_TIE_KWH, heat_levels
 from .plan_types import Step
 from .reach import Area, Reach, Start, reachable_timers
@@ -210,7 +210,7 @@ class _BackwardPass:
         self.drops, self.tanks = np.asarray(sp.DL, REAL), np.asarray(sp.TN, REAL)
         self.points = np.arange(sp.NW * sp.G).reshape(sp.NW, sp.G)
         self.rise = rise_np(sp.p)
-        self.water_table = water_table_np(sp.wtab, sp.XN, sp.G) if sp.water else None
+        self.water_table = water_table_np(sp.wtab, self.excesses, sp.G) if sp.water else None
         factors = timers(sp)[3]
         self.ramp = [factors(r) for r in range(sp.R + 1)]
         self.physics = functools.lru_cache(maxsize=None)(
@@ -332,7 +332,7 @@ class _BackwardPass:
         """_physics() for the heats to try (level, point), rising. Where the water would get too warm at full heat, the first
         level above the highest possible heat is that heat itself."""
         physics = now.physics
-        levels = np.array(heat_levels(physics.qlo, physics.qhi))
+        levels = np.array(heat_levels(physics.qlo, physics.qhi), REAL)
         results = self._physics(now, np.repeat(levels[:, None], len(now.points), axis=1), True, ramp, source)
         possible = results[0]
         part = np.flatnonzero(possible[0] & ~possible[-1])
@@ -379,8 +379,7 @@ class _BackwardPass:
         n = g1 - g0
         at = (room - sp.lo) / GRID_STEP
         below = np.where(at <= 0, -at * GRID_STEP * sp.pen_lo, 0.0)
-        i = np.clip(np.floor(at), 0, sp.G - 2).astype(np.intp)
-        f = np.where(at <= 0, 0.0, np.where(at >= sp.G - 1, 1.0, at - i))
+        i, f = whole_and_rest(np.clip(at, 0.0, sp.G - 1.0), sp.G - 2)
         outside = (i < g0) | (i > g1 - 2)
         i = np.clip(i - g0, 0, n - 2)
         if sp.NW == 1:
@@ -405,12 +404,13 @@ def _cop(physics: StepPhysics, table, heat, water):
     """StepPhysics.cop_at over arrays."""
     nq, nf = table.shape
     y = np.clip((heat - physics.qs[0]) / (physics.qs[-1] - physics.qs[0]) * (nq - 1), 0.0, nq - 1.0)
-    i = np.minimum(y.astype(np.intp), nq - 2)
     z = np.clip(water - physics.f0, 0.0, nf - 1.0)
-    j = np.minimum(z.astype(np.intp), nf - 2)
-    fy, fz = y - i, z - j
-    return ((table[i, j] * (1 - fz) + table[i, j + 1] * fz) * (1 - fy)
-            + (table[i + 1, j] * (1 - fz) + table[i + 1, j + 1] * fz) * fy)
+    i, fy = whole_and_rest(y, nq - 2)
+    j, fz = whole_and_rest(z, nf - 2)
+    values, at = table.ravel(), i * nf + j
+    low = values[at] * (1 - fz) + values[at + 1] * fz
+    high = values[at + nf] * (1 - fz) + values[at + nf + 1] * fz
+    return low * (1 - fy) + high * fy
 
 
 class _TankStep:
@@ -475,7 +475,8 @@ class _Table:
         node, share, below = tank if tank is not None else (np.zeros(1, np.intp), None, None)
         first = (bases[None] * sp.ND + np.arange(sp.ND)[:, None, None]) * sp.NT + node       # (drop, action, tank node)
         if share is None:
-            rows, which = after.rows, after.place[first]
+            (at,), which = _distinct(after.place[first])
+            rows = after.rows[at]
         else:
             nodes = np.broadcast_to(np.arange(sp.NT), first.shape)
             (at, low, high), which = _distinct(nodes, after.place[first], after.place[first + 1])
@@ -531,60 +532,73 @@ def _distinct(*keys):
 
 
 class _HeatSearch:
-    """Per point and column the least value over the heats, without reading them all. The columns differ little in their best
-    heat, and the value falls and then rises with the heat: a sample of the columns, read at every third heat, gives each
-    point's range; all columns are read there, and from its ends outward as long as any column still gets better."""
+    """Per point and column the least value over the heats, without reading them all. Over the heats a value falls and rises,
+    mostly with one valley, at about the same heat for all columns. A sample of the columns, read at every STRIDE-th heat,
+    gives each point's best heat and its other valleys. All columns are read at the best, then at the others and both ends,
+    and on from each heat that made a column better."""
     STRIDE = 3
+    FEW = 12                                           # columns in the sample; a table with no more is read at every heat
 
     def __init__(self, table: _Table, look: _LookUps):
         self.table, self.look = table, look
-        self.top = len(look.at) // look.points - 1
+        self.levels = len(look.at) // look.points
 
     def best(self):
         """(point, column)."""
         n = self.look.points
-        if self.top <= self.STRIDE:
-            low, high = np.zeros(n, np.intp), np.full(n, self.top)
-        else:
-            low, high = self._range()
         self.found = np.full((n, self.table.columns), BIG, REAL)
-        for j in range(int((high - low).max()) + 1):
-            points = np.flatnonzero(low + j <= high)
-            self._try(points, low[points] + j)
-        for level, way in ((low, -1), (high, 1)):
-            points = np.arange(n)
-            while points.size:
-                level = level + way
-                inside = (level >= 0) & (level <= self.top)
-                points, level = points[inside], level[inside]
-                better = self._try(points, level)
-                points, level = points[better], level[better]
+        self.done = np.zeros((self.levels, n), bool)
+        if self.levels <= self.STRIDE + 1 or self.table.columns <= self.FEW:
+            self._read(np.ones((self.levels, n), bool))
+        else:
+            for places in self._valleys():
+                self._read(places)
         return self.found
 
-    def _try(self, points, level):
-        """Read these points at a level each and keep the lesser values; whether any column of a point got better."""
+    def _read(self, todo) -> None:
+        """Read these (level, point), and on from each that made a column better."""
+        todo &= ~self.done
+        while todo.any():
+            for level in range(self.levels):
+                points = np.flatnonzero(todo[level])
+                if points.size:
+                    self.done[level, points] = True
+                    todo[level] = False
+                    better = points[self._try(level, points)]
+                    for beside in (level - 1, level + 1):
+                        if 0 <= beside < self.levels and better.size:
+                            todo[beside, better] = ~self.done[beside, better]
+
+    def _try(self, level: int, points):
+        """Read these points at a level and keep the lesser values; whether any column of a point got better."""
         better = np.empty(len(points), bool)
-        places = level * self.look.points + points
         for a in range(0, len(points), self.table.batch):
             some = points[a:a + self.table.batch]
-            new = self.table.read(self.look, places[a:a + self.table.batch])
+            new = self.table.read(self.look, level * self.look.points + some)
             old = self.found[some]
             better[a:a + len(some)] = (new < old).any(axis=1)
             self.found[some] = np.minimum(old, new, out=old)
         return better
 
-    def _range(self):
-        """Per point the levels between the lowest and the highest best one of the sample, and one more on each side."""
+    def _valleys(self):
+        """(level, point), twice: the sample's best heat, and all its valleys and both ends."""
         table, look, n = self.table, self.look, self.look.points
-        drops, _, tanks = table.which.shape
-        which = [0, drops - 1] if drops > 1 else [0]
-        sample = table.which[which, :, tanks // 2]
-        few = table.values[:, sample.ravel()]
-        levels = np.arange(0, self.top + 1, self.STRIDE)
+        columns = np.linspace(0, table.columns - 1, self.FEW).astype(np.intp)       # over all drops, timers and tank nodes
+        drop = np.searchsorted(table.drop_ends, columns, side="right") - 1
+        few = table.values[:, columns]
+        levels = np.arange(0, self.levels, self.STRIDE)
         places = (levels[:, None] * n + np.arange(n)).ravel()
         at, weights = look.at[places], look.weights[places]
-        v = np.repeat(look.cost[places][:, which], sample.shape[1], axis=1)
+        v = look.cost[places][:, drop]
         for c, corner in enumerate(look.corners):
             v += few[at + corner] * weights[:, c:c + 1]
-        best = levels[v.reshape(len(levels), n, -1).argmin(axis=0)]
-        return np.maximum(best.min(axis=1) - 1, 0), np.minimum(best.max(axis=1) + 1, self.top)
+        v = v.reshape(len(levels), n, -1)
+        low = np.ones(v.shape, bool)
+        low[1:] &= v[1:] < v[:-1]
+        low[:-1] &= v[:-1] <= v[1:]
+        best, valleys = np.zeros((self.levels, n), bool), np.zeros((self.levels, n), bool)
+        best[levels[np.median(v.argmin(axis=0), axis=1).astype(np.intp)], np.arange(n)] = True
+        valleys[levels] = low.any(axis=2)
+        valleys[1:-1] |= valleys[:-2] | valleys[2:]                # the lowest place may lie between two that were read
+        valleys[[0, -1]] = True
+        return best, valleys

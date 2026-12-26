@@ -5,15 +5,15 @@ import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import test_hybrid as H                      # the same house, table and step helper (runs the boiler tests too)
-O, p = H.O, H.p
+O, SP, p = H.O, H.SP, H.p
 
 # the COP of an electric source: linear through −7 and +7 °C, never below 1
 s = O.Settings(hybrid=True, source_elec=True, src_cop7=4.0, src_copm7=2.5)
-assert abs(O.src_cop_at(s, 7.0) - 4.0) < 1e-9 and abs(O.src_cop_at(s, -7.0) - 2.5) < 1e-9
-assert abs(O.src_cop_at(s, 0.0) - 3.25) < 1e-9 and O.src_cop_at(O.Settings(src_cop7=1.0, src_copm7=1.0), -20) == 1.0
+assert abs(SP.src_cop_at(s, 7.0) - 4.0) < 1e-9 and abs(SP.src_cop_at(s, -7.0) - 2.5) < 1e-9
+assert abs(SP.src_cop_at(s, 0.0) - 3.25) < 1e-9 and SP.src_cop_at(O.Settings(src_cop7=1.0, src_copm7=1.0), -20) == 1.0
 st = H.steps([0.40])[0]
-assert abs(O.src_eur_kwh(s, st) - 0.40 / O.src_cop_at(s, st.t_out)) < 1e-12
-assert O.src_eur_kwh(O.Settings(hybrid=True, gas_eur_kwh=0.2), st) == 0.2
+assert abs(SP.src_eur_kwh(s, st) - 0.40 / SP.src_cop_at(s, st.t_out)) < 1e-12
+assert SP.src_eur_kwh(O.Settings(hybrid=True, gas_eur_kwh=0.2), st) == 0.2
 
 base = dict(H.base)
 p = H.M.Params(**{**p.as_dict(), "emitter_u": 0.25})              # big radiators: the heat pump's output is the limit
@@ -43,7 +43,7 @@ aa = O.optimise(p, O.Settings(**base, **ac), cold, 21.0, True)
 assert aa.ok and min(x["t_room"] for x in aa.steps) > min(x["t_room"] for x in hp.steps) + 0.2
 on = [x for x in aa.steps if x["q_boiler"] > 0]
 assert on and all(x["boiler_flow"] is None for x in on) and any(x["source"] == "both" for x in on)
-cop = O.src_cop_at(O.Settings(**ac), -15.0)
+cop = SP.src_cop_at(O.Settings(**ac), -15.0)
 assert all(abs(x["source_el_kwh"] - x["q_boiler"] * 0.25 / cop) < 1e-3 for x in on)
 # the airco's heat goes into the room, not the water: with the airco alone the planned water stays cool
 alone = [x for x in aa.steps if x["source"] == "boiler"]
@@ -68,7 +68,7 @@ assert all(abs(x["gas_m3"] - x["q_boiler"] * 0.25 / (4.8 * 0.88)) < 1e-3 for x i
 # not available now (Hybrid: second heat source available now off): the plan leaves the source off
 na = O.optimise(p, O.Settings(**base, **ac, source_available=False), cold, 21.0, True)
 assert na.ok and all(x["q_boiler"] == 0 for x in na.steps) and na.src_el_kwh == 0
-assert O._boiler_levels(O.Settings(**base, **ac, source_available=False)) == [0.0]
+assert SP.boiler_levels(O.Settings(**base, **ac, source_available=False)) == [0.0]
 
 print(f"sources: element {ee.src_el_kwh:.1f} kWh el (room min {min(x['t_room'] for x in ee.steps):.2f} vs "
       f"{min(x['t_room'] for x in hp.steps):.2f}), airco {aa.src_el_kwh:.1f} kWh el, pellets {st_.gas_m3:.1f} kg in "
