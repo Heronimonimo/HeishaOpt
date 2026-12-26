@@ -364,7 +364,7 @@ def _check_fallback(names: dict, markers: list[str], problem: str | None, want: 
         why = "HeishaMon's rules hold no fallback of HeishaOpt (no heishaopt_r… version block)"
         return GuardCheck("missing", [why + (f"; the rules could not be read completely: {problem}" if problem
                                              else "")],
-                          None, problem, what)
+                          None, what)
     reasons = []
     if len(markers) > 1:
         reasons.append(f"more than one HeishaOpt version block ({', '.join(markers)})")
@@ -382,7 +382,7 @@ def _check_fallback(names: dict, markers: list[str], problem: str | None, want: 
         f"System#Boot lacks '{readable}'" for norm, readable in want.boot_guard.items() if norm not in have]
     if problem:
         reasons.append(f"the rules could not be read completely ({problem})")
-    return GuardCheck("outdated" if reasons else "ok", reasons, found, problem, what)
+    return GuardCheck("outdated" if reasons else "ok", reasons, found, what)
 
 
 def check(text: str | None, want: Rules) -> GuardCheck:
@@ -400,7 +400,7 @@ def check(text: str | None, want: Rules) -> GuardCheck:
         why = "HeishaMon's rules hold no defrost guard (no 'on deice' block)"
         return GuardCheck("missing", [why + (f"; the rules could not be read completely: {problem}" if problem
                                              else "")],
-                          None, problem)
+                          None)
     reasons: list[str] = []
     if not markers:
         reasons.append("the defrost guard is not HeishaOpt's (no heishaopt_r… version block)")
@@ -442,7 +442,7 @@ def check(text: str | None, want: Rules) -> GuardCheck:
             reasons.append(f"System#Boot lacks '{readable}'")
     if problem:
         reasons.append(f"the rules could not be read completely ({problem})")
-    return GuardCheck("outdated" if reasons else "ok", reasons, found, problem)
+    return GuardCheck("outdated" if reasons else "ok", reasons, found)
 
 
 # --------------------------------------------------------------------------------------------- HeishaMon's /rules
