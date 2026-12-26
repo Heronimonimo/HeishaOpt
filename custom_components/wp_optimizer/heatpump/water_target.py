@@ -56,9 +56,11 @@ from .frequency_control import HZ_BAND, FreqEstimator, Model, hold_target
 from ..models.rounding import rnd
 
 
-DIRECT_MIN_C = 20.0                    # °C: the lowest direct water target the heat pump takes (SET5: 20 °C to its maximum)
+# °C: the lowest direct water target the heat pump takes (SET5: 20 °C to its maximum)
+DIRECT_MIN_C = 20.0
 _T = CFG["target"]
-UP_BAND_MAX = _T["up_band_max"]        # Hz: the band to aim at a check (HZ_BAND, heatpump/frequency_control.py) going up at most this
+# Hz: the band to aim at a check (HZ_BAND, heatpump/frequency_control.py) going up at most this
+UP_BAND_MAX = _T["up_band_max"]
 MIN_AIM_HZ = _T["min_aim_hz"]          # minimum load aims this far above the Model's minimum frequency
 STEPDOWN_END_HZ = _T["stepdown_end_hz"]  # a step-down in progress goes on until within this of the minimum
 CMD_DELAY_S = _T["cmd_delay_s"]        # the command delay: the frequency is projected this far ahead
@@ -69,16 +71,20 @@ class TargetSettings:
     # the coordinator fills the first five, t_low and control from the setting entities (their defaults here);
     # the rest: settings.yaml, target
     start_boost: float = float(setting_default("start_boost"))        # K above outlet to start
-    soft_below: float = float(setting_default("soft_below"))          # K below outlet while holding minimum frequency (< 2 K!)
-    step_down: float = float(setting_default("step_down"))            # K below outlet at most while stepping down above the minimum frequency
+    # K below outlet while holding minimum frequency (< 2 K!)
+    soft_below: float = float(setting_default("soft_below"))
+    # K below outlet at most while stepping down above the minimum frequency
+    step_down: float = float(setting_default("step_down"))
     step_down_hz: float = _T["step_down_hz"]   # step down below the hold from this far above the minimum frequency
     pulse_s: float = _T["pulse_s"]             # a step-down target at most this long ...
     rest_s: float = _T["rest_s"]               # ... then this long at the hold
-    minload_margin: float = float(setting_default("minload_margin"))  # kW: planned heat within this of Q_min is a minimum-load step
+    # kW: planned heat within this of Q_min is a minimum-load step
+    minload_margin: float = float(setting_default("minload_margin"))
     t_low: float = float(setting_default("target_low"))               # lowest direct target (manual: 20 °C)
     t_high: float = _T["t_high"]               # highest direct target
     control: str = "water_temperature"   # or "frequency"
-    hz_band: float = HZ_BAND                   # Hz: aim at a check when the frequency is further off than this (up: at most 1.5)
+    # Hz: aim at a check when the frequency is further off than this (up: at most 1.5)
+    hz_band: float = HZ_BAND
 
 
 @dataclass
@@ -99,14 +105,16 @@ class Live:
     sent: float | None = None      # the last target sent (the heat pump reports it back only after a delay)
     kind_age: float = 0.0          # seconds since the previous decision's kind began
     est: FreqEstimator | None = None   # ... and the frequency estimate (freq is its value)
-    clock: CheckClock | None = None    # frequency control: when the heat pump checks its gap next (and the aim in progress)
+    # frequency control: when the heat pump checks its gap next (and the aim in progress)
+    clock: CheckClock | None = None
     now: float = 0.0                   # time of this decision (epoch s)
     outlet_lo: float | None = None     # lowest / highest outlet reading of the last minute (it jumps by
     outlet_hi: float | None = None     # 0.25-0.5 K at low load; the heat pump may see any of them at its check)
     since: float | None = None         # minutes since the compressor started (None: not known)
     outlet_rate: float | None = None   # K/min, the outlet's rise over the last minute (None: not known yet)
     ramp_done: bool = False            # the start ramp has ended (stays so until the next start)
-    fresh: bool = False                # just after the integration started (live.START_WAIT_S): a reading may still be missing
+    # just after the integration started (live.START_WAIT_S): a reading may still be missing
+    fresh: bool = False
 
 
 @dataclass
@@ -132,7 +140,8 @@ def _clamp(v: float, s: TargetSettings) -> int:
 HOLD_KEEP = _T["hold_keep"]        # K: the current target is kept as the hold up to this far below the outlet
 MIN_HOLD_UP_K = _T["min_hold_up_k"]   # K: at minimum load the hold is kept until the outlet is this far below it
 WARMUP_MIN_TARGET = _T["warmup_min_target"]  # °C: after a start the target is at least this ...
-WARMUP_RESET_K = _T["warmup_reset_k"]    # K: a start / warm-up target is re-set only when the outlet is this far above it
+# K: a start / warm-up target is re-set only when the outlet is this far above it
+WARMUP_RESET_K = _T["warmup_reset_k"]
 START_KEEP_K = _T["start_keep_k"]        # K: a start target stays while outlet + boost moves at most this
 WARMUP_MAX_MIN = _T["warmup_max_min"]        # ... for this long (minutes): a cold loop warms up first
 START_RAMP_MIN = _T["start_ramp_min"]        # minutes after a start: the target follows the rising outlet ...
@@ -195,7 +204,8 @@ def decide(step: dict | None, qmin_now: float, live: Live, s: TargetSettings) ->
     d = _warmup(step, qmin_now, live, s)
     if (d.kind == "warmup" and live.prev_kind in ("warmup", "start") and live.current is not None
             and live.outlet is not None and d.value is not None and live.current >= _clamp(WARMUP_MIN_TARGET, s)
-            and live.outlet - live.current <= WARMUP_RESET_K and live.current <= _clamp(live.outlet + s.start_boost, s)):
+            and live.outlet - live.current <= WARMUP_RESET_K
+        and live.current <= _clamp(live.outlet + s.start_boost, s)):
         # write reduction (step 7): the start / warm-up target stays until the outlet is more than WARMUP_RESET_K
         # above it (it used to follow the outlet's hold during the ramp: a write every 15-30 s)
         return Decision(live.current, f"{d.reason}; kept: the outlet within {WARMUP_RESET_K:g} K of it", "warmup")
@@ -285,7 +295,8 @@ def _by_checks(live: Live, s: TargetSettings, want: float, hold: int, minimum: b
         want = max(want, live.min_freq + (MIN_AIM_HZ if minimum else 0.0))
     cur = live.sent if live.sent is not None else live.current
     cur = cur if cur is not None and cur == int(cur) else None
-    steady = _min_hold(o, s, cur, live.outlet_lo, live.outlet_hi) if minimum else hold_target(o, cur, m, s.t_low, s.t_high)
+    steady = _min_hold(o, s, cur, live.outlet_lo,
+                       live.outlet_hi) if minimum else hold_target(o, cur, m, s.t_low, s.t_high)
     clock = live.clock if live.clock is not None else CheckClock()
     st = check_control(clock, live.now, x, want, o, steady, s.t_low, s.t_high, cap=cap, floor=live.min_freq,
                        up_band=min(UP_BAND_MAX, s.hz_band), down_band=s.hz_band, label="minimum" if minimum else "",

@@ -1,5 +1,5 @@
-"""Coordinator part (coord.unit_map): the unit map of this Model (ADR-0009: downloaded per Model, models/unit_map.py) and the live comparison
-of the map's electricity with the measured one (always on).
+"""Coordinator part (coord.unit_map): the unit map of this Model (ADR-0009: downloaded per Model, models/unit_map.py)
+and the live comparison of the map's electricity with the measured one (always on).
 
 The heat pump's numbers come only from the unit map; a Model without one is not supported (no plan). The map is
 never fitted or scaled locally (no unit level factor)."""
@@ -27,7 +27,8 @@ TRACK_S = CFG["unit_map"]["track_s"]   # the live comparison keeps a day
 MIN_HEAT_KW = CFG["unit_map"]["compare_min_heat_kw"]
 MIN_LPM = CFG["unit_map"]["compare_min_lpm"]
 RUN_SHARE = CFG["unit_map"]["run_share"]
-SWITCH_SETTLE_S = CFG["unit_map"]["switch_settle_s"]   # s: the live comparison waits this long after the valve switched (house ↔ tank)
+# s: the live comparison waits this long after the valve switched (house ↔ tank)
+SWITCH_SETTLE_S = CFG["unit_map"]["switch_settle_s"]
 
 
 def _rh_now(coord, now: float) -> float | None:
@@ -63,7 +64,8 @@ def _read_version() -> str:
     import json
     import os
     try:
-        with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "manifest.json"), encoding="utf-8") as f:
+        with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "manifest.json"),
+                  encoding="utf-8") as f:
             return json.load(f).get("version", "?")
     except (OSError, ValueError):
         return "?"
@@ -107,7 +109,8 @@ class UnitMapLive(Part):
         now = _time.time()
         if not force and now - self._unit_at < UPDATE_S:
             return
-        self.coord.local_fit._resolve_model()                          # (not resolve_model: that schedules this update on a change)
+        # (not resolve_model: that schedules this update on a change)
+        self.coord.local_fit._resolve_model()
         self._unit_busy = True
         try:
             code = getattr(self.coord.local_fit, "model_code", None)
@@ -129,7 +132,8 @@ class UnitMapLive(Part):
         """The Auxiliary loads (ADR-0010): the loaded map header's aux_loads with HeishaMon's TOP109 / TOP114 now;
         empty (nothing counted) without a map."""
         mu = self.unit_mapfile
-        head = mu.head if mu is not None and mu.head.get("code") == getattr(self.coord.local_fit, "model_code", None) else {}
+        head = (mu.head if mu is not None and mu.head.get("code") == getattr(self.coord.local_fit, "model_code", None)
+                else {})
 
         def raw(key):
             eid = self.coord.sources.get(key)
@@ -245,7 +249,8 @@ class UnitMapLive(Part):
         self._track = [t for t in self._track if now - t[0] < TRACK_S]
         if self._track_busy or now - self._track_at < EVAL_S:
             return
-        from ..ha.states import _float                     # (Home Assistant only; the pure functions above run without it)
+        # (Home Assistant only; the pure functions above run without it)
+        from ..ha.states import _float
         mu = self.unit_model()
         hass, src = self.hass, self.coord.sources
         hz = _float(hass, src.get(SRC_FREQ))
@@ -254,8 +259,10 @@ class UnitMapLive(Part):
         tank = bool(getattr(self.coord.live, "dhw_now", False))
         if tank != self._track_tank:                   # the valve switched: the water settles first
             self._track_tank, self._track_switch_at = tank, now
-        if (mu is None or not running or now - self._track_switch_at < SWITCH_SETTLE_S or elec_kw is None or heat_kw is None
-                or heat_kw < MIN_HEAT_KW or hz is None or hz < self.run_hz() or flow is None or air is None or not lpm or lpm < MIN_LPM):
+        if (mu is None or not running or now - self._track_switch_at < SWITCH_SETTLE_S or elec_kw is None
+            or heat_kw is None
+                or heat_kw < MIN_HEAT_KW or hz is None or hz < self.run_hz() or flow is None or air is None or not lpm
+            or lpm < MIN_LPM):
             return
         dfr = getattr(self.coord.live, "_defrost_state", None)
         if dfr is not None and dfr() is not False:
@@ -271,10 +278,12 @@ class UnitMapLive(Part):
         try:
             m = await self.hass.async_add_executor_job(map_at_measured, *args, hz)
             if m:
-                self._track_last = {"at": dt_util.utc_from_timestamp(now).isoformat(), "power_kw": rnd(m[0], "power_kw"),
+                self._track_last = {"at": dt_util.utc_from_timestamp(now).isoformat(),
+                                    "power_kw": rnd(m[0], "power_kw"),
                                     "power_measured_kw": rnd(elec_kw, "power_kw"), "hz": rnd(m[1], "power_kw"),
                                     "hz_measured": rnd(hz, "frequency_hz"), "heat_kw": rnd(args[1], "power_kw"),
-                                    "heat_map_kw": rnd(m[2], "power_kw") if m[2] is not None else None, "flow": rnd(args[2], "temperature"),
+                                    "heat_map_kw": rnd(m[2], "power_kw") if m[2] is not None else None,
+                                    "flow": rnd(args[2], "temperature"),
                                     "lpm": rnd(args[3], "flow_lpm"), "outdoor": rnd(args[4], "temperature"),
                                     "hot_water": bool(getattr(self.coord.live, "dhw_now", False))}
                 self._track.append((now, m[0], elec_kw, m[1], hz, m[2], args[1]))
@@ -289,12 +298,14 @@ class UnitMapLive(Part):
             return None
         e = [100 * (t[1] - t[2]) / t[2] for t in tr if t[2] > 0.05]
         dh = [t[3] - t[4] for t in tr]
-        eq = [100 * (t[5] - t[6]) / t[6] for t in tr if len(t) > 6 and t[5] is not None and t[6] > 0.05]   # map heat at the measured Hz
+        # map heat at the measured Hz
+        eq = [100 * (t[5] - t[6]) / t[6] for t in tr if len(t) > 6 and t[5] is not None and t[6] > 0.05]
         return {"minutes": len(tr), "power_model_kwh": rnd(sum(t[1] for t in tr) / 60, "energy_kwh"),
                 "power_measured_kwh": rnd(sum(t[2] for t in tr) / 60, "energy_kwh"),
                 "abs_err_pct": rnd(S.median(abs(x) for x in e), "percent") if e else None,
                 "bias_pct": rnd(S.median(e), "percent") if e else None,
-                "hz_bias": rnd(S.median(dh), "frequency_hz"), "hz_abs": rnd(S.median(abs(x) for x in dh), "frequency_hz"),
+                "hz_bias": rnd(S.median(dh), "frequency_hz"),
+                "hz_abs": rnd(S.median(abs(x) for x in dh), "frequency_hz"),
                 "heat_abs_err_pct": rnd(S.median(abs(x) for x in eq), "percent") if eq else None,
                 "heat_bias_pct": rnd(S.median(eq), "percent") if eq else None}
 
@@ -311,7 +322,8 @@ class UnitMapLive(Part):
         last = self._track_last
         mu = self.unit_model()
         e = MF.entry_for(getattr(self.coord.local_fit, "model_code", None)) or {}
-        return {"status": self._unit_note, "model": getattr(self.coord.local_fit, "model_code", None), "series": e.get("series"),
+        return {"status": self._unit_note, "model": getattr(self.coord.local_fit, "model_code", None),
+                "series": e.get("series"),
                 "oem_validated": e.get("oem_validated"), "user_validated": e.get("user_validated"),
                 "unit_map": {**(mu.info() if mu else {"source": None}), "map_file": self._mapfile_note},
                 "auxiliary_loads": self._aux_info(),

@@ -1,15 +1,14 @@
-"""*Diagnostics for an issue* (the panel's Contribute tab): one file to attach to a GitHub issue, with what
-Download diagnostics has (diagnostics.py) plus the last 7 days: the Recorder's 5-minute statistics of the sources HeishaOpt
-reads (a counter as its change per 5 minutes), the state history of the sources without statistics (defrost, the
-three-way valve, the water target sent, the switches), the prices HeishaOpt logged, the write log
-(history/write_log.py), the current plan and the steering's state now; and per hour the last
-60 days of what the House model learns from (HOURLY: a fit can be repeated on it, #117). The panel packs it (.json.gz) and the user
-attaches it to the issue by hand: GitHub takes no file through a new-issue link, and nothing is sent anywhere else.
-
-Privacy (the issues are public): no location, no HeishaMon address or device, no entity ids: every entity id is
-replaced by its role (such as <outlet> or <room>), any other by <entity>; the hourly weather is rounded
-(WEATHER_STEP), so 60 days of them do not point to a place; the panel says before the download that room temperature and energy use show when people are
-home."""
+"""*Diagnostics for an issue* (the panel's Contribute tab): one file to attach to a GitHub issue, with what Download
+diagnostics has (diagnostics.py) plus the last 7 days: the Recorder's 5-minute statistics of the sources HeishaOpt reads
+(a counter as its change per 5 minutes), the state history of the sources without statistics (defrost, the three-way
+valve, the water target sent, the switches), the prices HeishaOpt logged, the write log (history/write_log.py), the
+current plan and the steering's state now; and per hour the last 60 days of what the House model learns from (HOURLY: a
+fit can be repeated on it, #117). The panel packs it (.json.gz) and the user attaches it to the issue by hand: GitHub
+takes no file through a new-issue link, and nothing is sent anywhere else.
+ Privacy (the issues are public): no location, no HeishaMon address or device, no entity ids: every entity id is
+replaced by its role (such as <outlet> or <room>), any other by <entity>; the hourly weather is rounded (WEATHER_STEP),
+so 60 days of them do not point to a place; the panel says before the download that room temperature and energy use show
+when people are home."""
 from __future__ import annotations
 
 import logging
@@ -26,20 +25,24 @@ FORMAT = 1
 DAYS = 7
 STEP_S = 300                      # the Recorder's 5-minute statistics
 HOURLY_DAYS = 60                  # days of hourly rows: more than the House model's 40 heating days
-# the hourly columns: name in the file -> (row key of measured_history, decimals, what it is); outdoor_hp is the heat pump's own
-# outdoor reading (some 6 K too low while the alternative outdoor sensor is on), outdoor_weather Open-Meteo's temperature,
-# which the House model learns from (empty where the weather history has none: the fit then takes the heat pump's);
-# heat_kw, outlet, inlet and flow_lpm are always HeishaMon's, meter_* the heat meter's (history/heat_meter.py), which the fit
-# takes instead where it has them; without a meter those columns are left out
-HOURLY = {"room": ("room", 2), "outdoor_hp": ("hp_out", 1), "outdoor_weather": ("out_weather", 0), "heat_kw": ("q", 3), "house_heat_kw": ("q_house_kw", 3),
-          "elec_kw": ("pel", 3), "dhw_kw": ("dhw", 3), "outlet": ("flow", 2), "inlet": ("inlet", 2), "flow_lpm": ("lpm", 2),
-          "meter_heat_kw": ("m_q", 3), "meter_outlet": ("m_flow", 2), "meter_inlet": ("m_inlet", 2), "meter_lpm": ("m_lpm", 2),
+# the hourly columns: name in the file -> (row key of measured_history, decimals, what it is); outdoor_hp is the heat
+# pump's own outdoor reading (some 6 K too low while the alternative outdoor sensor is on), outdoor_weather Open-Meteo's
+# temperature, which the House model learns from (empty where the weather history has none: the fit then takes the heat
+# pump's); heat_kw, outlet, inlet and flow_lpm are always HeishaMon's, meter_* the heat meter's (history/heat_meter.py),
+# which the fit takes instead where it has them; without a meter those columns are left out
+HOURLY = {"room": ("room", 2), "outdoor_hp": ("hp_out", 1), "outdoor_weather": ("out_weather", 0), "heat_kw": ("q", 3),
+          "house_heat_kw": ("q_house_kw", 3),
+          "elec_kw": ("pel", 3), "dhw_kw": ("dhw", 3), "outlet": ("flow", 2), "inlet": ("inlet", 2),
+          "flow_lpm": ("lpm", 2),
+          "meter_heat_kw": ("m_q", 3), "meter_outlet": ("m_flow", 2), "meter_inlet": ("m_inlet", 2),
+          "meter_lpm": ("m_lpm", 2),
           "hz": ("f", 1), "boiler_kw": ("boiler", 2), "sun_wm2": ("irr", 0), "wind_kmh": ("wind", 0)}
 WEATHER_STEP = {"outdoor_weather": 1, "sun_wm2": 20, "wind_kmh": 5}
 # what the columns hold: a counter (a meter in kWh, operating hours; state_class total / total_increasing) as the change
 # per 5 minutes, all else as the 5-minute mean
 _COUNTER_UNITS = ("wh", "kwh", "mwh", "h", "m³", "m3")
-NOT_INSTALLED = -128          # HeishaMon's value for a sensor the unit does not have (a tank temperature without a tank)
+# HeishaMon's value for a sensor the unit does not have (a tank temperature without a tank)
+NOT_INSTALLED = -128
 STATE_MAX = 4000              # state changes kept per source (the last ones)
 _EID = re.compile(r"\b(?:sensor|binary_sensor|number|switch|select|input_number|input_boolean|input_select|climate|"
                   r"water_heater|weather|text|button)\.[a-z0-9_]+")
@@ -47,7 +50,8 @@ REDACT_KEYS = {"heishamon_host", "heishamon_device"}
 
 
 def _val(v) -> float | None:
-    """A number from the Recorder, at the precision of a fitted parameter (the columns hold many kinds); None if not one."""
+    """A number from the Recorder, at the precision of a fitted parameter (the columns hold many kinds); None if not
+    one."""
     try:
         f = float(v)
     except (TypeError, ValueError):
@@ -60,9 +64,9 @@ def is_counter(unit, state_class) -> bool:
 
 
 def columns(sources: dict, stats: dict, start: float, end: float, units: dict, counters: set | None = None) -> dict:
-    """The 5-minute series as columns on one time grid (pure: the tests use it). sources: role -> entity id; stats: entity
-    id -> the Recorder's rows; units: entity id -> unit; counters: the entity ids read as their change. {"ts": [...],
-    "<role>": [...], "units": {role: unit}, "kind": {role: "mean" | "change"}}; a role without rows, or with only
+    """The 5-minute series as columns on one time grid (pure: the tests use it). sources: role -> entity id; stats:
+    entity id -> the Recorder's rows; units: entity id -> unit; counters: the entity ids read as their change. {"ts":
+    [...], "<role>": [...], "units": {role: unit}, "kind": {role: "mean" | "change"}}; a role without rows, or with only
     HeishaMon's not-installed value (-128), is left out."""
     t0 = int(start // STEP_S * STEP_S)
     n = max(0, int((end - t0) // STEP_S))
@@ -118,13 +122,15 @@ async def _hourly(hass, coord) -> dict | None:
     house, _ = await fetch_rows(hass, {SRC_HEAT: HOUSE_HEAT_POWER_ENTITY}, HOURLY_DAYS)
     wx = getattr(coord, "wx_hist", None)
     oh = getattr(coord, "other_heat", None)
-    extra = await oh.history_columns(rows) if oh is not None and rows and oh.sources() else {}   # the Other heat sources' hours
+    # the Other heat sources' hours
+    extra = await oh.history_columns(rows) if oh is not None and rows and oh.sources() else {}
 
     def work():
         if wx is not None:
             wx.apply(rows, 3600.0)
         for r in rows:
-            if "out_sensor" in r:                # the weather history covers this hour (else out is the heat pump's reading)
+            # the weather history covers this hour (else out is the heat pump's reading)
+            if "out_sensor" in r:
                 r["out_weather"] = r["out"]
         cols = hourly_columns(rows, {r["ts"]: r["q"] for r in house if r.get("q") is not None})
         return cols if cols is None else {**cols, **extra}
@@ -166,12 +172,14 @@ def plan_columns(steps: list) -> dict | None:
         return None
     keys = sorted({k for st in steps if isinstance(st, dict) for k, v in st.items()
                    if isinstance(v, (int, float, str, bool)) or v is None})
-    return {k: [(_val(st.get(k)) if isinstance(st.get(k), (int, float)) and not isinstance(st.get(k), bool) else st.get(k))
+    return {k: [(_val(st.get(k)) if isinstance(st.get(k), (int, float)) and not isinstance(st.get(k), bool)
+                 else st.get(k))
                 for st in steps] for k in keys}
 
 
 def _sensor_sources(coord) -> dict:
-    """role -> entity id for the sources with statistics (sensors); the outdoor history is the heat pump's own sensor."""
+    """role -> entity id for the sources with statistics (sensors); the outdoor history is the heat pump's own
+    sensor."""
     return {k: v for k, v in (coord.sources or {}).items()
             if isinstance(v, str) and v.startswith("sensor.") and k != SRC_OUTDOOR}
 
@@ -186,7 +194,8 @@ async def async_build(hass, entry) -> dict:
                  "days": DAYS, "diagnostics": diagnostics(coord, entry)}
     # no entity ids in a public issue: the roles in use (and every entity id replaced by its role, at the end)
     out["diagnostics"]["sources"] = sorted((coord.sources or {}).keys()) if coord is not None else []
-    roles = {v: k for k, v in (getattr(entry, "options", None) or {}).items() if isinstance(v, str) and _EID.fullmatch(v)}
+    roles = {v: k for k, v in (getattr(entry, "options", None) or {}).items() if isinstance(v, str)
+             and _EID.fullmatch(v)}
     if coord is None:
         return redact(out, roles)
     roles.update({v: k for k, v in (coord.sources or {}).items() if isinstance(v, str) and _EID.fullmatch(v)})

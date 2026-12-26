@@ -27,13 +27,15 @@ _LOGGER = logging.getLogger(__name__)
 
 KINDS = ("dynamic", "fixed", "two_rate")
 DYNAMIC = "dynamic"
-SLOT_S = 900                          # the generated price list's slot (the plan's step; every UTC offset is a multiple)
+# the generated price list's slot (the plan's step; every UTC offset is a multiple)
+SLOT_S = 900
 # the settings of the tariff, all `place: "setup"` in settings.yaml (stable keys: the setup flow writes them)
 KEYS = ("tariff", "tariff_price", "tariff_offpeak_price", "tariff_offpeak_start", "tariff_offpeak_end",
         "tariff_offpeak2_start", "tariff_offpeak2_end", "tariff_offpeak_weekend", "tariff_offpeak_holidays")
 TIME_KEYS = ("tariff_offpeak_start", "tariff_offpeak_end", "tariff_offpeak2_start", "tariff_offpeak2_end")
 SWITCH_KEYS = ("tariff_offpeak_weekend", "tariff_offpeak_holidays")
-PRICE_RANGE = (float(CFG["settings_numbers"]["tariff_price"]["min"]), float(CFG["settings_numbers"]["tariff_price"]["max"]))
+PRICE_RANGE = (float(CFG["settings_numbers"]["tariff_price"]["min"]),
+               float(CFG["settings_numbers"]["tariff_price"]["max"]))
 
 
 def kind(s: dict) -> str:
@@ -203,10 +205,12 @@ def describe(s: dict, all_in=None) -> str:
     if k == "fixed":
         return f"fixed tariff {f(float(s['tariff_price'])):.4g} €/kWh"
     if k == "two_rate":
-        ws = ", ".join(f"{int(a // 60):02d}:{int(a % 60):02d}-{int(b // 60):02d}:{int(b % 60):02d}" for a, b in windows(s))
+        ws = ", ".join(f"{int(a // 60):02d}:{int(a % 60):02d}-{int(b // 60):02d}:{int(b % 60):02d}"
+                       for a, b in windows(s))
         extra = (" and weekends" if s.get("tariff_offpeak_weekend") else "") + \
                 (" and public holidays" if s.get("tariff_offpeak_holidays") else "")
-        return (f"two-rate tariff {f(float(s['tariff_price'])):.4g} / off-peak {f(float(s['tariff_offpeak_price'])):.4g}"
+        return (f"two-rate tariff {f(float(s['tariff_price'])):.4g} / off-peak "
+                f"{f(float(s['tariff_offpeak_price'])):.4g}"
                 f" €/kWh ({ws or 'no hours'}{extra})")
     return "dynamic tariff"
 

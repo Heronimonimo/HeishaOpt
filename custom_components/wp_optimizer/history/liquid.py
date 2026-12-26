@@ -1,7 +1,7 @@
-"""The heating liquid: water or glycol (HeishaMon TOP107 Liquid_Type, or the *Heating liquid* setting), and its factor on
-the heat from flow × ΔT (models/physics.cw). Glycol carries less heat per litre per K than water (physics.yaml glycol),
-so with water's value the heat came out a few percent high: in the House model fit, the measured COP and the unit
-map's bias correction, and in every planned flow temperature (the water's rise for a given heat).
+"""The heating liquid: water or glycol (HeishaMon TOP107 Liquid_Type, or the *Heating liquid* setting), and its factor
+on the heat from flow × ΔT (models/physics.cw). Glycol carries less heat per litre per K than water (physics.yaml
+glycol), so with water's value the heat came out a few percent high: in the House model fit, the measured COP and the
+unit map's bias correction, and in every planned flow temperature (the water's rise for a given heat).
 
 The integration's own house heat power (sensor.wpo_house_heat_power) was recorded with the factor of its time: the
 changes are kept (to_dict) and rescale_rows brings those rows to the factor now. Before the first change it was water.

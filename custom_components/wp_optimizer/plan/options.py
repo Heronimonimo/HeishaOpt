@@ -38,7 +38,7 @@ class Stage(NamedTuple):
     heat: float                                        # kW the heat pump gives, start-up profile included
 
 
-class TankStep(NamedTuple):
+class TankUse(NamedTuple):
     """What the tank does in a step."""
     run: bool = False
     power: float = 0.0                                 # kW of electricity
@@ -53,7 +53,7 @@ class Option(NamedTuple):
     after: State
     starts: bool                                       # the heat pump
     stage: Stage
-    tank: TankStep | None                              # None: no tank in the plan
+    tank: TankUse | None                              # None: no tank in the plan
 
     @property
     def heat_pump_on(self) -> bool:
@@ -107,7 +107,7 @@ class Options:
     def __init__(self, sp: StateSpace, search=best_heat):
         self.sp, self.search = sp, search
         self.between = Interpolation(sp)
-        # the heat pump and the second source at the same time
+        # the heat pump and the second heat source at the same time
         self.both = sp.s.source_room or sp.s.hybrid_parallel
 
     def at(self, physics: StepPhysics, k: int, state: State, values) -> list[Option]:
@@ -168,13 +168,13 @@ class Here:
         value = self._value(heat, ramp, source, self.sp.timers.base(heat_pump, source_after))
         if value == INF:
             return None
-        # a little electricity: a plan that differs only by an extra stop and
         if starts:
-            # start keeps running, with a flat price too
+            # a little electricity: a plan that differs only by an extra stop and start keeps running, with a flat
+            # price too
             value += START_TIE_KWH * self.physics.st.price
         stage, _ = self._stage(heat, ramp, source)
         after = State(heat_pump, source_after, 0, stage.room, stage.excess, stage.drop, self.tank_after)
-        return Option(value, heat, source, after, starts, stage, TankStep() if self.tank else None)
+        return Option(value, heat, source, after, starts, stage, TankUse() if self.tank else None)
 
     def _run(self, timers, source: float) -> Option | None:
         """A Tank run: the compressor on, no heat of it for the house."""
@@ -194,7 +194,7 @@ class Here:
         value = (stage.cost + stage.comfort + later
                  + extra + tank.late_cost(timers.run))
         return Option(value, 0.0, source, State(after, source_after, run, *stage[2:5], tank.warmed), starts, stage,
-                      TankStep(True, tank.power, tank.share))
+                      TankUse(True, tank.power, tank.share))
 
     # ------------------------------------------------------------------------------------------------ what a heat does
     def _value(self, heat: float, ramp: int, source: float, base: int) -> float:

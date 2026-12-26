@@ -6,17 +6,17 @@ frequency limits come with it: HeishaOpt plans, shadow mode); it steers (mode on
 Supported Model with mode on runs as shadow and a repair issue says why and how to help (the frequency report). An
 entry without a state (a manifest from before ADR-0011) counts as Supported: steering needs verified limits. A Model
 not in the manifest is Unsupported: no plan and no steering.
-
-Frequency report: from the recorder's hourly long-term statistics (years, not the ~10 days of 5-minute statistics):
-whole running heating hours (the hour's lowest frequency ≥ min_run_hz: no stop; hot water, backup heater and a jump
-of the outdoor reading left out; hot water by any signal that has statistics: its heat power (TOP40), the 3-way valve
-(TOP20) or the tank temperature's span (TOP10), and the report says which did and how many hours had none of them:
-a hot-water run goes to the unit's top frequency in any weather, so an unfiltered one looks like a heating cap, #20), per 1 °C of the unit's OWN outdoor reading (it limits by what it reads) the lowest
-and highest hourly mean frequency and how many hours lay within near_hz of them (a level held for hours is a limit; a
-single hour may be demand). A defrost lasts minutes, so it barely moves an hourly mean. Only these aggregates, the
-unit (the Model; for an unsupported one HeishaMon's model string and the unit codes in it) and the HeishaOpt version
-go into the prefilled GitHub issue (form heat_pump_report.yml, with the Model's accuracy numbers in the same report); the user reviews and submits it on GitHub, nothing is
-sent automatically. Pure Python except the part's fetch."""
+ Frequency report: from the recorder's hourly long-term statistics (years, not the ~10 days of 5-minute statistics):
+whole running heating hours (the hour's lowest frequency ≥ min_run_hz: no stop; hot water, backup heater and a jump of
+the outdoor reading left out; hot water by any signal that has statistics: its heat power (TOP40), the 3-way valve
+(TOP20) or the tank temperature's span (TOP10), and the report says which did and how many hours had none of them: a
+hot-water run goes to the unit's top frequency in any weather, so an unfiltered one looks like a heating cap, #20), per
+1 °C of the unit's OWN outdoor reading (it limits by what it reads) the lowest and highest hourly mean frequency and how
+many hours lay within near_hz of them (a level held for hours is a limit; a single hour may be demand). A defrost lasts
+minutes, so it barely moves an hourly mean. Only these aggregates, the unit (the Model; for an unsupported one
+HeishaMon's model string and the unit codes in it) and the HeishaOpt version go into the prefilled GitHub issue (form
+heat_pump_report.yml, with the Model's accuracy numbers in the same report); the user reviews and submits it on GitHub,
+nothing is sent automatically. Pure Python except the part's fetch."""
 from __future__ import annotations
 
 import logging
@@ -42,7 +42,8 @@ MIN_HOURS = int(_C["min_hours"])
 FORMAT = 1
 STEERABLE, SUPPORTED, UNSUPPORTED = "steerable", "supported", "unsupported"
 ISSUE = "limits_not_verified"           # the repair issue: mode on chosen for a Supported (not Steerable) Model
-UNTESTED = "untested_model_on"          # the repair issue: mode on chosen for a Steerable Model not yet tried on a user's unit
+# the repair issue: mode on chosen for a Steerable Model not yet tried on a user's unit
+UNTESTED = "untested_model_on"
 
 
 # ------------------------------------------------------------------------------------------------ the steering gate
@@ -111,7 +112,8 @@ def hourly_limits(rows: list[dict], min_run_hz: float, dhw_kw: float = DHW_KW,
     for t in sorted(bins):
         v = bins[t]
         lo, hi = min(v), max(v)
-        out.append({"outdoor_c": t, "hours": len(v), "min_hz": rnd(lo, "frequency_hz"), "max_hz": rnd(hi, "frequency_hz"),
+        out.append({"outdoor_c": t, "hours": len(v), "min_hz": rnd(lo, "frequency_hz"),
+                    "max_hz": rnd(hi, "frequency_hz"),
                     "near_min_hours": sum(1 for x in v if x <= lo + near_hz),
                     "near_max_hours": sum(1 for x in v if x >= hi - near_hz)})
     return {"bins": out, "hours": len(used), "period": (min(used), max(used)) if used else None,
@@ -184,7 +186,8 @@ def to_yaml(rep: dict) -> str:
     if rep.get("tank") is not None:               # HeishaMon's DHW installed (TOP100): no tank, nothing to filter
         lines.append(f"tank: {'true' if rep['tank'] else 'false'}")
     hw = rep.get("hot_water")
-    if hw is not None:                            # how hot-water hours were left out (#20): by which signals, and how many
+    # how hot-water hours were left out (#20): by which signals, and how many
+    if hw is not None:
         lines.append("hot_water: {by: [" + ", ".join(v(n) for n in hw.get("by") or []) + "], left_out_hours: "
                      f"{hw.get('left_out_hours', 0)}, unfiltered_hours: {hw.get('unfiltered_hours', 0)}}}")
     lines += [
@@ -201,14 +204,15 @@ MAX_URL = 8000      # GitHub refuses longer /issues/new links (~8 KB); one line 
 
 
 def report_text(rep: dict | None, model_yaml: str | None = None) -> str:
-    """The form's *Report* field: the Model's accuracy numbers (ha/model_report.py) and the frequency limits, each in its
-    own ```yaml block (tools/modelbuild/user_reports.py finds its own by the first key); either may be missing."""
+    """The form's *Report* field: the Model's accuracy numbers (ha/model_report.py) and the frequency limits, each in
+    its own ```yaml block (tools/modelbuild/user_reports.py finds its own by the first key); either may be missing."""
     return "\n\n".join("```yaml\n" + y + "```" for y in (model_yaml, to_yaml(rep) if rep else None) if y)
 
 
 def issue_url(rep: dict, model_yaml: str | None = None) -> str:
-    """The prefilled issue (form heat_pump_report.yml, field `report`; model_yaml: the accuracy numbers with it). Over MAX_URL (cannot happen with one line per
-    1 °C, a defence) the bins with the fewest hours are dropped first, so the link still opens."""
+    """The prefilled issue (form heat_pump_report.yml, field `report`; model_yaml: the accuracy numbers with it). Over
+    MAX_URL (cannot happen with one line per 1 °C, a defence) the bins with the fewest hours are dropped first, so the
+    link still opens."""
     rep = dict(rep)
     while True:
         q = urlencode({"template": "heat_pump_report.yml", "title": title(rep), "report": report_text(rep, model_yaml)})
@@ -273,7 +277,8 @@ class FrequencyReport(Part):
                 return
             ir.async_create_issue(self.hass, DOMAIN, UNTESTED, is_fixable=True, is_persistent=False,
                                   severity=ir.IssueSeverity.WARNING, translation_key=UNTESTED, data={"model": code},
-                                  translation_placeholders={"model": f"WH-{code}", "docs": DOCS, "first_days": FIRST_DAYS})
+                                  translation_placeholders={"model": f"WH-{code}", "docs": DOCS,
+                                                            "first_days": FIRST_DAYS})
         except Exception as err:  # noqa: BLE001 - a notice only: never break the control tick
             _LOGGER.debug("untested-Model issue: %s", err)
 
@@ -337,10 +342,13 @@ class FrequencyReport(Part):
             from homeassistant.util import dt as dt_util
             from datetime import timedelta
             end = dt_util.utcnow().replace(minute=0, second=0, microsecond=0)
-            rows, _missing = await _fetch(self.hass, src, {SRC_FREQ, SRC_OUT_HP, SRC_DHW, SRC_HEATER_H, SRC_TANK_TEMP, SRC_VALVE},
+            rows, _missing = await _fetch(self.hass, src,
+                                          {SRC_FREQ, SRC_OUT_HP, SRC_DHW, SRC_HEATER_H, SRC_TANK_TEMP, SRC_VALVE},
                                           end - timedelta(days=DAYS), end, "hour")
-            grid = ((entry_for(getattr(self.coord.local_fit, "model_code", None)) or {}).get("frequency") or {}).get("grid") or [20.0]
-            res = await self.hass.async_add_executor_job(hourly_limits, rows, self.coord.unit_map.run_hz(), DHW_KW, MAX_JUMP_K, NEAR_HZ,
+            grid = ((entry_for(getattr(self.coord.local_fit, "model_code", None)) or {}).get("frequency")
+                    or {}).get("grid") or [20.0]
+            res = await self.hass.async_add_executor_job(hourly_limits, rows, self.coord.unit_map.run_hz(), DHW_KW,
+                                                         MAX_JUMP_K, NEAR_HZ,
                                                          float(max(grid)), DHW_TANK_K)
             if res["period"]:
                 res["period_dates"] = tuple(dt_util.utc_from_timestamp(t).date().isoformat() for t in res["period"])
@@ -368,7 +376,8 @@ class FrequencyReport(Part):
         st = self.hass.states.get(eid) if eid else None
         from .model_bytes import effective_raw
         raw = effective_raw(st.state if st is not None else None,
-                            getattr(getattr(self.coord, "model_bytes", None), "signature", None))   # bytes from MQTT while unknown
+                            # bytes from MQTT while unknown
+                            getattr(getattr(self.coord, "model_bytes", None), "signature", None))
         return None if raw is None else raw[:80]
 
     def model_status(self) -> str:
@@ -391,7 +400,8 @@ class FrequencyReport(Part):
         from .unit_live import _integration_version
         st = self.steering_support()
         res = self._freq_report or {}
-        out = {**st, "model": getattr(self.coord.local_fit, "model_code", None), "hours": res.get("hours", 0), "min_hours": MIN_HOURS,
+        out = {**st, "model": getattr(self.coord.local_fit, "model_code", None), "hours": res.get("hours", 0),
+               "min_hours": MIN_HOURS,
                "missing": res.get("missing"), "error": res.get("error"), "ready": self._freq_report is not None,
                "url": None, "bins": len(res.get("bins") or [])}
         # hours where hot water could not be told apart (no hot-water heat, valve or tank statistics) while a tank may

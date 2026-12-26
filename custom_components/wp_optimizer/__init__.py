@@ -1,6 +1,6 @@
-"""HeishaOpt (heat pump optimiser): fits the House and Water loop models on recorder statistics and plans
-the heating against prices and the weather forecast. In mode `on` it steers the heat pump through
-HeishaMon (water target, alternative outdoor sensor, pump duty, on/off); in mode `shadow` it only shows what it would send."""
+"""HeishaOpt (heat pump optimiser): fits the House and Water loop models on recorder statistics and plans the heating
+against prices and the weather forecast. In mode `on` it steers the heat pump through HeishaMon (water target,
+alternative outdoor sensor, pump duty, on/off); in mode `shadow` it only shows what it would send."""
 from __future__ import annotations
 
 import logging
@@ -64,8 +64,8 @@ def _remove_old_entities(hass: HomeAssistant, entry: ConfigEntry) -> list[str]:
 
 
 def _rename_entities(hass: HomeAssistant, entry: ConfigEntry) -> tuple[list[tuple[str, str]], list[str]]:
-    """Entities renamed to the glossary's terms (RENAMED_ENTITIES): the unique id and the entity id move to the new
-    key, so the history and statistics stay with the entity. ([(old id, new id)], [old ids skipped: the new id taken])"""
+    """Entities renamed to the glossary's terms (RENAMED_ENTITIES): the unique id and the entity id move to the new key,
+    so the history and statistics stay with the entity. ([(old id, new id)], [old ids skipped: the new id taken])"""
     from homeassistant.helpers import entity_registry as er
     reg, moved, skipped = er.async_get(hass), [], []
     for platform, old_key, new_key in RENAMED_ENTITIES:
@@ -73,7 +73,8 @@ def _rename_entities(hass: HomeAssistant, entry: ConfigEntry) -> tuple[list[tupl
         if eid is None:
             continue
         new_eid = f"{platform}.wpo_{new_key}"
-        if reg.async_get_entity_id(platform, DOMAIN, f"{entry.entry_id}_{new_key}") is not None or reg.async_get(new_eid):
+        if (reg.async_get_entity_id(platform, DOMAIN, f"{entry.entry_id}_{new_key}") is not None
+            or reg.async_get(new_eid)):
             skipped.append(eid)
             continue
         reg.async_update_entity(eid, new_unique_id=f"{entry.entry_id}_{new_key}",
@@ -209,7 +210,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         from homeassistant.core import SupportsResponse
 
         async def rules(call):
-            """HeishaOpt's rules for HeishaMon, filled in with this installation's values (heatpump/rules_delivery.py)."""
+            """HeishaOpt's rules for HeishaMon, filled in with this installation's values
+            (heatpump/rules_delivery.py)."""
             entries = [e for e in hass.config_entries.async_entries(DOMAIN) if getattr(e, "runtime_data", None)]
             if not entries:
                 return {"rules": "", "marker": None, "reason": "HeishaOpt is not running"}
@@ -232,7 +234,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 async def _reload(hass: HomeAssistant, entry: ConfigEntry) -> None:
     coord = getattr(entry, "runtime_data", None)
     if coord is not None and getattr(coord, "skip_reload", False):
-        coord.skip_reload = False                    # HeishaOpt wrote a setting it already applied (persist_option_setting)
+        # HeishaOpt wrote a setting it already applied (persist_option_setting)
+        coord.skip_reload = False
         return
     from .ha import reload_soon
     if coord is not None and reload_soon.take(coord):    # the panel's Settings tab: one reload after the last change

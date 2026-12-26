@@ -1,24 +1,24 @@
 """HeishaOpt's rules on HeishaMon: delivery and a read-only conflict check (refactor step 8).
+ The rules text comes from heishamon_rules.generate (via the coordinator's guard_rules: the fallback, with the user's
+pump duty; with the alternative-sensor boost also the defrost guard with this Model's deice values, the offset and
+slope). This module never generates rules itself.
 
-The rules text comes from heishamon_rules.generate (via the coordinator's guard_rules: the fallback, with the user's pump
-duty; with the alternative-sensor boost also the defrost guard with this Model's deice values, the offset and slope). This module never generates rules itself.
-
-* Delivery: the panel's Settings → Advanced → *HeishaMon rules* shows them to copy and paste; the service ``wp_optimizer.heishamon_rules``
-  returns them; docs/heishamon-rules.md explains the blocks.
+* Delivery: the panel's Settings → Advanced → *HeishaMon rules* shows them to copy and paste; the service
+  ``wp_optimizer.heishamon_rules`` returns them; docs/heishamon-rules.md explains the blocks.
 * Install on HeishaMon (opt-in, never automatic): ``GET /rules`` first. Empty or only HeishaOpt's own (older) rules:
   replaced after a confirmation. Other rules present: the user confirms *back up and overwrite*, or does nothing (no
   merging). A backup of what was there goes into the HA config directory with a timestamp. Then ``POST /saverules``
   (as HeishaMon's own editor: ``rules=<text>`` url-encoded), and a read-back of ``/rules`` (HeishaMon falls back to the
   old rules when the new ones do not parse) and its retained MQTT topic ``<base>/rules/state`` (1: rules running).
 * Read-only check (after a start and daily): ``GET /rules``; a repair when HeishaOpt's rules are there but out of date
-  (while the boost is on heatpump/defrost_guard.py raises its own issue), and one listing rule blocks of the user's own that
-  write commands HeishaOpt steers (they would fight over the heat pump). With *Plan hot water* on (ADR-0012 stage 4)
-  the Tank target (SetDHWTemp) and Force DHW (SetForceDHW) count as steered too, and HeishaOpt's rules without the
+  (while the boost is on heatpump/defrost_guard.py raises its own issue), and one listing rule blocks of the user's own
+  that write commands HeishaOpt steers (they would fight over the heat pump). With *Plan hot water* on (ADR-0012 stage
+  4) the Tank target (SetDHWTemp) and Force DHW (SetForceDHW) count as steered too, and HeishaOpt's rules without the
   fallback's Normal tank target step raise their own issue. Out of date is also a fallback without HeishaOpt's heating
   curve (HR.curve_fallback), with the boost on too: the guard's check does not look at the fallback.
-* No safety net (owner, 25 Dec 2026): steering is allowed without HeishaOpt's rules on HeishaMon, at the user's own risk,
-  but the user must know. Mode on without them raises a repair issue the user confirms once (repairs.py; stored). Rules
-  seen there clear it and the confirmation, so rules that are gone later warn again."""
+* No safety net (owner, 25 Dec 2026): steering is allowed without HeishaOpt's rules on HeishaMon, at the user's own
+  risk, but the user must know. Mode on without them raises a repair issue the user confirms once (repairs.py; stored).
+  Rules seen there clear it and the confirmation, so rules that are gone later warn again."""
 from __future__ import annotations
 
 from ..config import CFG
@@ -37,9 +37,11 @@ ISSUE_TANK = "heishamon_rules_tank"
 ISSUE_MODE = "heishamon_rules_mode"
 ISSUE_NO_NET = "no_safety_net"
 START_DELAY_S = CFG["heishamon_web"]["rules_start_delay_s"]   # s: the first read-only check after a start
-NO_NET_DELAY_S = CFG["heishamon_web"]["no_net_delay_s"]     # s: after mode on, time to install the rules before the warning
+# s: after mode on, time to install the rules before the warning
+NO_NET_DELAY_S = CFG["heishamon_web"]["no_net_delay_s"]
 CHECK_HOUR, CHECK_MINUTE = 4, 23
-APPLY_WAIT_S = CFG["heishamon_web"]["rules_apply_wait_s"]   # s: HeishaMon parses saved rules on its next loop (timerqueue 0 s); then read back
+# s: HeishaMon parses saved rules on its next loop (timerqueue 0 s); then read back
+APPLY_WAIT_S = CFG["heishamon_web"]["rules_apply_wait_s"]
 STATE_WAIT_S = CFG["heishamon_web"]["rules_state_wait_s"]   # s: wait for the retained rules/state message
 
 # HeishaMon commands HeishaOpt steers through the HeishaMon integration (or its own rules do): other rules writing
@@ -67,7 +69,8 @@ def analyse(text: str | None, want: HR.Rules, tank: bool = False, mode: bool = F
     steered = {**STEERED, **(STEERED_TANK if tank else {}), **(STEERED_MODE if mode else {})}
     blocks, problem = HR._blocks(HR.tokens(text or ""))
     markers = [n for n, _b in blocks if HR.MARKER.match(n)]
-    # without a version block nothing there is HeishaOpt's; rules from before may hold the guard, now only with the boost
+    # without a version block nothing there is HeishaOpt's; rules from before may hold the guard, now only with the
+    # boost
     own = own_names(want) | set(HR.GUARD_ONLY) if markers else set()
     foreign = [n for n, _b in blocks if n not in own and not HR.MARKER.match(n)]
     conflicts = []
@@ -173,14 +176,17 @@ async def install(hass, client, text: str, existing: str | None, want: HR.Rules,
         out["why"] = "HeishaMon reports no rules running (rules/state 0)"
     else:
         out["ok"] = True
-    _LOGGER.info("HeishaOpt's rules %s on HeishaMon (%s; rules/state %s)", "installed" if out["ok"] else "NOT installed",
+    _LOGGER.info("HeishaOpt's rules %s on HeishaMon (%s; rules/state %s)",
+                 "installed" if out["ok"] else "NOT installed",
                  out["readback"], out["rules_state"] or "not seen")
     return out
 
 
 def result_text(res: dict) -> str:
     lines = [f"- Read back: {res['readback']}",
-             f"- Rules running (rules/state): {'yes' if res['rules_state'] == '1' else 'no' if res['rules_state'] == '0' else 'not seen (no MQTT in Home Assistant?)'}"]
+             f"- Rules running (rules/state): "
+             f"{'yes' if res['rules_state'] == '1' else 'no' if res['rules_state'] == '0' else 'not seen (no MQTT in '
+                                                                                               'Home Assistant?)'}"]
     if res.get("backup"):
         lines.append(f"- The rules that were there: backed up to `{res['backup']}`")
     if res.get("why"):
@@ -199,7 +205,8 @@ class RulesCheck:
         self._guard_rules, self._host = guard_rules, heishamon_host
         self._factory = client_factory or RulesClient
         self.state: dict = {}
-        self.mode_why: str | None = "HeishaMon's rules are not checked yet"   # why the mode step is not there; None: it is
+        # why the mode step is not there; None: it is
+        self.mode_why: str | None = "HeishaMon's rules are not checked yet"
         self.live = False               # HeishaOpt steers now (mode_tick)
         self.no_net_ack = False         # the user confirmed running without the fallback rules (stored)
         self._net_timer = None
@@ -304,8 +311,9 @@ class RulesCheck:
                                       translation_placeholders={"blocks": conflict_text(a["conflicts"])})
             else:
                 ir.async_delete_issue(self.hass, DOMAIN, ISSUE_CONFLICT)
-            # out of date: HeishaOpt's rules are there but not the current ones (with the boost on heatpump/defrost_guard.py
-            # raises its own issue and switches the boost off; the fallback's curve is not its business)
+            # out of date: HeishaOpt's rules are there but not the current ones (with the boost on
+            # heatpump/defrost_guard.py raises its own issue and switches the boost off; the fallback's curve is not its
+            # business)
             if (a["markers"] and a["status"] != "ok" and want is not None
                     and (a.get("curve") or not self.settings.get("use_alt"))):
                 ir.async_create_issue(self.hass, DOMAIN, ISSUE_OUTDATED, is_fixable=False, is_persistent=False,
@@ -340,7 +348,8 @@ ROOM_THERMOSTAT = ("Zone 1 runs on a room thermostat: the fallback in the rules 
 def what_text(a: dict, want: HR.Rules) -> str:
     """What installing does, for the confirmation."""
     if a["kind"] == "other":
-        return ("HeishaMon's rules hold blocks that are not HeishaOpt's (" + (", ".join(f"on {n}" for n in a["foreign"]) or "-")
+        return ("HeishaMon's rules hold blocks that are not HeishaOpt's ("
+                + (", ".join(f"on {n}" for n in a["foreign"]) or "-")
                 + "). Installing backs them up into a file heishamon_rules_backup_YYYYMMDD-HHMMSS.txt in your Home "
                   "Assistant configuration folder and overwrites them; rules are not merged.")
     if a["kind"] == "empty":

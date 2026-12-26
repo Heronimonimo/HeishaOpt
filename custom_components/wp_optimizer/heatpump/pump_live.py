@@ -1,14 +1,14 @@
-"""The circulation pump, live: the calibration (button "Calibrate the pump") and the duty wanted per plan step
-(switch "Steer the pump duty"). The curve and the choice are pure logic in models/pump_model.py. A part of WpoCoordinator (part.py).
+"""The circulation pump, live: the calibration (button "Calibrate the pump") and the duty wanted per plan step (switch
+"Steer the pump duty"). The curve and the choice are pure logic in models/pump_model.py. A part of WpoCoordinator
+(part.py).
 
 Calibration: once asked, it starts in mode on at the first moment the compressor is off and the plan keeps it off
 for the whole calibration (about 37 minutes); it steps the max pump duty through a grid around the user's own
 and returns to it. It stops (and returns to the user's duty) when the compressor starts, hot water or a defrost
 begins, or the mode leaves on. The user's duty is stored first, so a restart in between puts it back.
-
-Steering: the user's own duty is kept as the base. Planned off (compressor off): the floor duty. Running or
-about to run: the duty for the plan's pump flow (the plan chooses it per step: step_physics.pump_choice). Hot water, defrost, test mode, or no curve:
-the base. Switched off: back to the base once.
+ Steering: the user's own duty is kept as the base. Planned off (compressor off): the floor duty. Running or about to
+run: the duty for the plan's pump flow (the plan chooses it per step: step_physics.pump_choice). Hot water, defrost,
+test mode, or no curve: the base. Switched off: back to the base once.
 
 Stop in off steps (switch "Stop the heat pump and its pump in planned off steps", the user's Node-RED rule): the
 Panasonic keeps its pump running while it is switched on, also with the compressor stopped, and that water
@@ -30,13 +30,15 @@ from homeassistant.util import dt as dt_util
 from ..models.house_model import unit_air
 from ..models.physics import cw
 from ..config import CFG
-from ..const import (SRC_PUMP_MODE, SRC_HEX_OUT, SRC_OUTDOOR, SRC_DHW_INSTALLED, SRC_HP_SWITCH, SRC_INLET, SRC_OUTLET, SRC_PUMP, SRC_PUMP_DUTY,
+from ..const import (SRC_PUMP_MODE, SRC_HEX_OUT, SRC_OUTDOOR, SRC_DHW_INSTALLED, SRC_HP_SWITCH, SRC_INLET, SRC_OUTLET,
+                     SRC_PUMP, SRC_PUMP_DUTY,
                     SRC_PUMP_SPEED)
 from ..history.measured_history import CIRCUIT_SHIFT
 from ..plan.plan_types import OFF_KW_STOPPED
 from ..plan.step_physics import pump_choice
 from ..models.aux_loads import PassivePump, fit_passive_pump
-from ..models.pump_model import CAL_GAP_S, CAL_STOP_WAIT_S, DUTY_BAND, STUCK_WHY, Calibration, LiveTrim, PumpCurve, delta_t
+from ..models.pump_model import (CAL_GAP_S, CAL_STOP_WAIT_S, DUTY_BAND, STUCK_WHY, Calibration, LiveTrim, PumpCurve,
+                                 delta_t)
 from ..ha.states import _float
 from ..models.rounding import rnd
 from ..part import Part
@@ -44,14 +46,17 @@ from ..part import Part
 _LOGGER = logging.getLogger(__name__.rsplit(".", 2)[0] + ".coordinator")
 PLAN_LOOK_S = CFG["pump"]["plan_look_s"]   # the plan is looked at every 5 minutes ahead to see that it stays off
 HP_ON_LEAD_S = CFG["control"]["hp_on_lead_s"]   # a stopped heat pump is switched on this long before heating
-HP_NO_PLAN_GRACE_S = CFG["control"]["hp_no_plan_grace_s"]   # ... and for a missing plan only after this long without one
-LOOP_DT_Q = [CFG["pump"]["loop_dt_table_step_kw"] * k for k in range(1, CFG["pump"]["loop_dt_table_points"] + 1)]     # kW: the heat of the ΔT table (model.Params.loop_dt), 0.5 … 12
+# ... and for a missing plan only after this long without one
+HP_NO_PLAN_GRACE_S = CFG["control"]["hp_no_plan_grace_s"]
+# kW: the heat of the ΔT table (model.Params.loop_dt), 0.5 … 12
+LOOP_DT_Q = [CFG["pump"]["loop_dt_table_step_kw"] * k for k in range(1, CFG["pump"]["loop_dt_table_points"] + 1)]
 WATER_PUMP_MIN = CFG["house"]["water_pump_min_lpm"]   # l/min: a pump flow this high or more counts as running
 
 
 PUMP_PLAN_FLOWS = CFG["pump"]["plan_flows"]   # pump flows the plan chooses from (plan_types.Settings.pump_flows)
 DUTY_RANGE = CFG["pump"]["duty_range_default"]   # HeishaMon's max pump duty range when not reported
-DUTY_JUDGE_S = CFG["pump"]["duty_judge_s"]   # s a differing duty reading must stand before the pump's flow judges it (stale or real)
+# s a differing duty reading must stand before the pump's flow judges it (stale or real)
+DUTY_JUDGE_S = CFG["pump"]["duty_judge_s"]
 
 def curve_line(c: PumpCurve | None) -> list | None:
     """The calibrated curve as [[l/min, W], ...] from the lowest calibrated duty to the highest (the whole unit with
@@ -68,8 +73,10 @@ def cal_drop(ct: dict | None) -> dict | None:
     if not ct or not ct.get("points"):
         return None
     pts = [(d, f, i, o, x, a) for d, f, i, o, x, a in ct["points"] if f and f > 3]
-    rows = [{"duty": d, "flow": f, "drop_k": rnd(i - o, "temperature"), "inlet_minus_exchanger_k": rnd(i - x, "temperature"),
-             "exchanger_minus_outlet_k": rnd(x - o, "temperature"), "water_minus_air_k": rnd(0.5 * (i + o) - a, "temperature")}
+    rows = [{"duty": d, "flow": f, "drop_k": rnd(i - o, "temperature"),
+             "inlet_minus_exchanger_k": rnd(i - x, "temperature"),
+             "exchanger_minus_outlet_k": rnd(x - o, "temperature"),
+             "water_minus_air_k": rnd(0.5 * (i + o) - a, "temperature")}
             for d, f, i, o, x, a in pts]
     # the exchanger as the reference between the two: where the drop happens (before it, or after it: the heater
     # vessel and pipes to the outlet) and whether it grows at low flow
@@ -89,13 +96,16 @@ def cal_drop(ct: dict | None) -> dict | None:
         if sxx > 1e-9:
             k = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sxx
             out["loss_w_per_k"] = round(k * cw() * 1000)      # W/K: heat lost from the water to the air
-            out["constant_drop_k"] = rnd(my - k * mx, "temperature")          # K: a difference independent of flow (sensors)
+            # K: a difference independent of flow (sensors)
+            out["constant_drop_k"] = rnd(my - k * mx, "temperature")
     return out
 
 
-DELTA_T_HINT = ("; HeishaMon's pump flow rate mode (TOP106) is ΔT: the unit runs the pump itself. Switch it to maximum duty "
+DELTA_T_HINT = ("; HeishaMon's pump flow rate mode (TOP106) is ΔT: the unit runs the pump itself. Switch it to maximum "
+                "duty "
                 "(Settings → Advanced → Pump) and calibrate again")
-CAP_HINT = "; the heat pump sets the pump speed itself: the max pump duty is only an upper limit here"   # stuck, no TOP106 (#103)
+# stuck, no TOP106 (#103)
+CAP_HINT = "; the heat pump sets the pump speed itself: the max pump duty is only an upper limit here"
 
 
 class Pump(Part):
@@ -159,13 +169,16 @@ class Pump(Part):
 
     # ---- the button
     def request_pump_calibration(self) -> None:
-        if not (self.coord.sources.get(SRC_PUMP_DUTY) and self.coord.sources.get(SRC_PUMP) and self.coord.sources.get(SRC_PUMP_SPEED)):
+        if (not (self.coord.sources.get(SRC_PUMP_DUTY) and self.coord.sources.get(SRC_PUMP)
+                 and self.coord.sources.get(SRC_PUMP_SPEED))):
             self.pump_cal_msg = "needs the sources max pump duty, pump flow and pump speed (HeishaMon)"
             return
         if not self.coord.frequency_report.steering_live():
             mode = self.settings.get("mode")
-            self.pump_cal_msg = (f"not possible in mode {mode}: the calibration changes the pump speed, and HeishaOpt sends "
-                                 "nothing in this mode. You only need it to steer the pump, in mode on" if mode != "on" else
+            self.pump_cal_msg = (f"not possible in mode {mode}: the calibration changes the pump speed, and HeishaOpt "
+                                 f"sends "
+                                 "nothing in this mode. You only need it to steer the pump, in mode on" if mode != "on"
+                                 else
                                  "not possible: HeishaOpt does not steer this heat pump yet, so it sends nothing to it")
             return
         self.pump_cal_asked, self._cal_asked_at = True, _time.time()
@@ -184,7 +197,9 @@ class Pump(Part):
         if self.pump_cal_asked:
             n = 10
             return {"phase": "stopping", "point": 0, "of": n,
-                    "minutes_left": rnd((Calibration.duration_s(n) + max(0.0, CAL_STOP_WAIT_S - (now - (self._cal_asked_at or now)))) / 60, "duration")}
+                    "minutes_left": rnd((Calibration.duration_s(n)
+                                         + max(0.0, CAL_STOP_WAIT_S - (now - (self._cal_asked_at or now)))) / 60,
+                                        "duration")}
         return None
 
     def pump_mode(self) -> str | None:
@@ -211,7 +226,8 @@ class Pump(Part):
         if not eid or st is None:
             raise ValueError("no pump flow rate mode entity (HeishaMon TOP106 / SET42) found")
         if not eid.startswith("select."):
-            raise ValueError(f"{eid} is read-only: enable HeishaMon's pump flow rate mode select (SET42) in Home Assistant")
+            raise ValueError(f"{eid} is read-only: enable HeishaMon's pump flow rate mode select (SET42) in Home "
+                             f"Assistant")
         if not self.pump_mode_delta_t():
             raise ValueError(f"the pump flow rate mode is already {st.state}")
         opts = [str(o) for o in (st.attributes or {}).get("options") or []]
@@ -219,7 +235,8 @@ class Pump(Part):
         if opt is None:
             raise ValueError(f"no maximum duty option in {opts}")
         await self.hass.services.async_call("select", "select_option", {"entity_id": eid, "option": opt}, blocking=True)
-        self.coord.write_log.add(_time.time(), "pump_mode", f"pump flow rate mode: {st.state} → {opt} (pressed by the owner)", opt)
+        self.coord.write_log.add(_time.time(), "pump_mode",
+                                 f"pump flow rate mode: {st.state} → {opt} (pressed by the owner)", opt)
         _LOGGER.info("Pump flow rate mode set to %s", opt)
         return opt
 
@@ -235,9 +252,9 @@ class Pump(Part):
         return now - since > CAL_GAP_S
 
     def water_loop_info(self) -> dict:
-        """The Water loop model: its fit (water capacity, emitter U and n, in use or why not), the circuit now against the fit (flow per pump rpm; a shift of more
-        than CIRCUIT_SHIFT: the circuit changed, e.g. a fancoil or bypass opened, valves closed) and whether the water
-        side now is inside the range it was fitted on."""
+        """The Water loop model: its fit (water capacity, emitter U and n, in use or why not), the circuit now against
+        the fit (flow per pump rpm; a shift of more than CIRCUIT_SHIFT: the circuit changed, e.g. a fancoil or bypass
+        opened, valves closed) and whether the water side now is inside the range it was fitted on."""
         h = dict(getattr(self.coord.local_fit, "water_loop", None) or {})
         if not h:
             return {"status": "not fitted yet (with the daily fit, from the 5-minute data)"}
@@ -249,10 +266,12 @@ class Pump(Part):
             h["circuit_now"] = {"lpm_per_krpm": rnd(r, "ratio"), "shift": rnd(r / c["lpm_per_krpm"] - 1, "ratio"),
                                 "changed": abs(r / c["lpm_per_krpm"] - 1) > CIRCUIT_SHIFT}
         env = h.get("envelope") or {}
-        out, inl = _float(self.hass, self.coord.sources.get(SRC_OUTLET)), _float(self.hass, self.coord.sources.get(SRC_INLET))
+        out, inl = (_float(self.hass, self.coord.sources.get(SRC_OUTLET)),
+                    _float(self.hass, self.coord.sources.get(SRC_INLET)))
         wo = self.coord.water_off(now)
         out, inl = (None if out is None else out - wo), (None if inl is None else inl - wo)
-        h["water_calibration"] = self.coord.watercal.info(now) | {"applied": bool(self.settings.get("correct_water_temps"))}
+        applied = bool(self.settings.get("correct_water_temps"))
+        h["water_calibration"] = self.coord.watercal.info(now) | {"applied": applied}
         checks = [(lpm, env.get("lpm")), (out, env.get("outlet")), (inl, env.get("inlet"))]
         h["inside_envelope"] = all(v is None or r is None or r[0] <= v <= r[1] for v, r in checks)
         if h.get("fitted_at"):
@@ -297,7 +316,8 @@ class Pump(Part):
         return bool(self.settings.get("control_pump")) and self.pump_curve is not None
 
     def duty_floor(self) -> int | None:
-        """The Model's max pump duty floor (manifest pump.duty_floor: a lower duty runs as it; J and L: 80), else None."""
+        """The Model's max pump duty floor (manifest pump.duty_floor: a lower duty runs as it; J and L: 80), else
+        None."""
         fl = ((self.coord.unit_map.manifest_entry() or {}).get("pump") or {}).get("duty_floor")
         return int(fl) if fl is not None else None
 
@@ -339,8 +359,8 @@ class Pump(Part):
     def pump_kw_at(self, lpm: float) -> float:
         """The pump's electricity at a flow (0 not pumping). Calibrated: the curve's power at that flow when steered,
         else at the user's own duty (the pump does not follow the plan); the calibration measures the whole heat pump
-        with the compressor off, so what else it drew then (the Electronics, a Unit heater: aux_w) is taken off. Else the passive fit on the history; else 0 and
-        pump_basis says so (no declared default: ADR-0010)."""
+        with the compressor off, so what else it drew then (the Electronics, a Unit heater: aux_w) is taken off. Else
+        the passive fit on the history; else 0 and pump_basis says so (no declared default: ADR-0010)."""
         if lpm <= 0.5:
             return 0.0
         c = self.pump_curve_now()
@@ -358,7 +378,8 @@ class Pump(Part):
     async def async_fit_pump_passive(self, rows5: list[dict]) -> None:
         """The daily fit's passive pump fit on the 5-minute rows (models/aux_loads.fit_passive_pump); a failed fit
         keeps the last one."""
-        fit = await self.hass.async_add_executor_job(fit_passive_pump, rows5, self.coord.unit_map.aux_loads(), _time.time())
+        fit = await self.hass.async_add_executor_job(fit_passive_pump, rows5, self.coord.unit_map.aux_loads(),
+                                                     _time.time())
         if fit is not None:
             self.pump_passive = fit
             self.coord._store.async_delay_save(self.coord._stored, 1.0)
@@ -373,7 +394,8 @@ class Pump(Part):
         if self.pump_steered() and c is not None and c.p0 is not None:
             mf = float(self.settings["pump_min_flow"])
             duty = next((d for d in c.duties() if c.flow(d) >= mf), c.duty_max)
-            return self.standby_kw() + max(0.0, (c.watts(duty) or 0.0) / 1000.0 - self._cal_aux_kw(c))   # the pump at duty
+            # the pump at duty
+            return self.standby_kw() + max(0.0, (c.watts(duty) or 0.0) / 1000.0 - self._cal_aux_kw(c))
         return self.standby_kw() + self.pump_kw_at(self.coord.unit_map._usual_lpm())
 
     def _duty_range(self) -> tuple[float, float]:
@@ -388,7 +410,8 @@ class Pump(Part):
         """The plan has no heat from now until now + secs."""
         ts = [now + k * PLAN_LOOK_S for k in range(int(secs // PLAN_LOOK_S) + 1)] + [now + secs]
         for t in ts:
-            st = self.coord.planner._guard_on_off(self.coord.planner.step_at(t), t)    # min on time: a fresh start counts as heat
+            # min on time: a fresh start counts as heat
+            st = self.coord.planner._guard_on_off(self.coord.planner.step_at(t), t)
             if st is None or (st.get("q_set") or 0) > 0 or st.get("mode") not in (None, "off"):
                 return False
         return True
@@ -402,7 +425,8 @@ class Pump(Part):
 
     def hp_stop_active(self) -> bool:
         """The stop in off steps applies (for the plan's off-step electricity too)."""
-        return bool(self.settings.get("control_hp_off") and self.coord.sources.get(SRC_HP_SWITCH) and not self.tank_installed())
+        return bool(self.settings.get("control_hp_off") and self.coord.sources.get(SRC_HP_SWITCH)
+                    and not self.tank_installed())
 
     def pump_stops(self) -> bool:
         """The water pump stops in planned off steps: the heat pump is switched off, or DHW only with a tank."""
@@ -552,7 +576,8 @@ class Pump(Part):
                     if (st.get("q_set") or 0) > 0 and st.get("flow") is not None), None)
         dt_k = float(self.settings["pump_dt_k"])
         p0 = self.coord.local_fit.params_set()
-        p0.unit = self.coord.unit_map.unit_model()                    # the unit map (None before it is loaded: no pump choice then)
+        # the unit map (None before it is loaded: no pump choice then)
+        p0.unit = self.coord.unit_map.unit_model()
         out = []
         for q in LOOP_DT_Q:
             pc = (pump_choice(p0, self.coord.planner.opt_settings(), q, st0["flow"], unit_air(st0), st0.get("rh"),
@@ -569,9 +594,9 @@ class Pump(Part):
 
     def pump_flows(self) -> tuple:
         """The pump flows the steering can set while heating, with the pump's electricity at each (plan_types.Settings
-        .pump_flows): the calibrated curve's duties from the minimum flow up to the maximum flow (_heating_duties), about PUMP_PLAN_FLOWS of them evenly
-        spread; the pump's kW from the curve's power, else None (the unit map's own pump). Empty when the pump is not
-        steered or has no curve."""
+        .pump_flows): the calibrated curve's duties from the minimum flow up to the maximum flow (_heating_duties),
+        about PUMP_PLAN_FLOWS of them evenly spread; the pump's kW from the curve's power, else None (the unit map's own
+        pump). Empty when the pump is not steered or has no curve."""
         c = self.pump_curve_now()
         if c is None or not self.pump_steered():
             return ()
@@ -627,7 +652,8 @@ class Pump(Part):
                 if not live or now - (self._cal_asked_at or now) > CAL_STOP_WAIT_S:
                     self.pump_cal_asked = False
                     self.pump_cal_msg = (f"{dt_util.now().strftime('%d-%m %H:%M')}: not started: {wait}"
-                                         + ("" if not live else f" after {CAL_STOP_WAIT_S / 60:.0f} min") + "; press again later")
+                                         + ("" if not live else f" after {CAL_STOP_WAIT_S / 60:.0f} min")
+                                         + "; press again later")
                     _LOGGER.warning("Pump calibration not started: %s", wait)
                     self.coord._notify()
                 else:
@@ -635,14 +661,17 @@ class Pump(Part):
                 return
             lo, hi = self._duty_range()
             base = int(self.pump_base) if self.pump_base is not None else int(round(cur))
-            probe = Calibration.start(now, base, lo, hi, wide=bool(self.settings.get("test_mode")), floor=self.duty_floor())
+            probe = Calibration.start(now, base, lo, hi, wide=bool(self.settings.get("test_mode")),
+                                      floor=self.duty_floor())
             if len(probe.grid) < 4:
                 self.pump_cal_asked = False
-                self.pump_cal_msg = f"not started: the max pump duty range {lo:.0f}..{hi:.0f} leaves fewer than 4 duties"
+                self.pump_cal_msg = (f"not started: the max pump duty range {lo:.0f}..{hi:.0f} leaves fewer than 4 "
+                                     f"duties")
                 return
             self.pump_cal, self.pump_cal_asked, self._pump_cal_sent = probe, False, None
             self.pump_base = base
-            self.pump_cal_msg = f"running since {dt_util.now().strftime('%H:%M')}: duties {probe.grid[0]}..{probe.grid[-1]}"
+            self.pump_cal_msg = (f"running since {dt_util.now().strftime('%H:%M')}: duties "
+                                 f"{probe.grid[0]}..{probe.grid[-1]}")
             _LOGGER.info("Pump calibration started: duties %s, then back to %s", probe.grid, base)
             self.coord._store.async_delay_save(self.coord._stored, 1.0)
             cal = probe
@@ -655,9 +684,12 @@ class Pump(Part):
                 _LOGGER.warning("Pump calibration stopped: %s", why)
         if rpm is not None and flow is not None:
             self._cal_missing_since = None
-        watts = None              # a minute per duty: too short for an S0 meter (the power curve: keep_power, the history fit)
-        temps = (_float(self.hass, self.coord.sources.get(SRC_INLET)), _float(self.hass, self.coord.sources.get(SRC_OUTLET)),
-                 _float(self.hass, self.coord.sources.get(SRC_HEX_OUT)), _float(self.hass, self.coord.sources.get(SRC_OUTDOOR)))
+        # a minute per duty: too short for an S0 meter (the power curve: keep_power, the history fit)
+        watts = None
+        temps = (_float(self.hass, self.coord.sources.get(SRC_INLET)),
+                 _float(self.hass, self.coord.sources.get(SRC_OUTLET)),
+                 _float(self.hass, self.coord.sources.get(SRC_HEX_OUT)),
+                 _float(self.hass, self.coord.sources.get(SRC_OUTDOOR)))
         duty = cal.update(now, rpm, flow, watts, temps if temps[2] is not None else temps[:2] + (temps[0], temps[3]))\
             if not cal.done else cal.base
         if live and duty != self._pump_cal_sent:
@@ -683,9 +715,12 @@ class Pump(Part):
                     self.pump_curve = curve
                     self.pump_live.flow_k = 1.0                    # a new calibration measured the flow per speed
                     self.pump_cal_msg = (f"{stamp}: done, {len(cal.points)} points"
-                                         + ("; the power curve kept from the earlier calibration" if curve.p0 is not None
-                                            else "; the pump's electricity from the history fit" if self.pump_passive is not None
-                                            else "; the pump's electricity: from the daily fit once it finds an hour of the pump running alone"))
+                                         + ("; the power curve kept from the earlier calibration"
+                                            if curve.p0 is not None
+                                            else "; the pump's electricity from the history fit"
+                                            if self.pump_passive is not None
+                                            else "; the pump's electricity: from the daily fit once it finds an hour "
+                                                 "of the pump running alone"))
                 _LOGGER.info("Pump calibration done: %s", self.pump_curve.summary() if self.pump_curve else cal.points)
             if cal.temps and not cal.why:
                 self.pump_cal_temps = {"at": now, "points": cal.temps}   # the water's drop over the unit per flow
@@ -714,7 +749,8 @@ class Pump(Part):
                "stop_reason": self.hp_reason,
                "curve": c.summary() if c else None,
                "calibrated": dt_util.as_local(dt_util.utc_from_timestamp(c.ts)).isoformat() if c and c.ts else None,
-               "points": [[p[0], round(p[1]), rnd(p[2], "flow_lpm"), None if p[3] is None else rnd(p[3], "power_w")] for p in c.points] if c else None}
+               "points": [[p[0], round(p[1]), rnd(p[2], "flow_lpm"), None if p[3] is None else rnd(p[3], "power_w")]
+                          for p in c.points] if c else None}
         out["curve_line"] = curve_line(c)          # the panel's graph "Pump: flow against power"
         out["aux_w"] = None if c is None or c.aux_w is None else rnd(c.aux_w, "power_w")
         if cl is not None and cur is not None:

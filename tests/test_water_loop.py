@@ -75,7 +75,7 @@ assert pl_old.ok and all(abs(r["flow"] - r["water"]) < 0.11 for r in pl_old.step
 print(f"plan: €{pl.cost:.2f} ({pl.starts} starts), outlet model €{pl_old.cost:.2f} ({pl_old.starts} starts)")
 
 
-# loop_dt_table: from the plan's pump flow per heat (optimizer.pump_choice), else the user's duty, else the flow
+# loop_dt_table: from the plan's pump flow per heat (step_physics.pump_choice), else the user's duty, else the flow
 # measured while heating, else the ΔT aimed for; None without an inlet reading
 class Curve:
     duty_max = 100

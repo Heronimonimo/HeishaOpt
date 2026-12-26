@@ -123,10 +123,10 @@ ALT_MIN_ON_S = _C["alt_min_on_s"]
 
 
 def alt_need(steps: list | None, hz: float | None, r_off: float | None, r_on: float | None) -> bool | None:
-    """Whether the alternative sensor is needed for the wanted frequency hz: the heat pump limits its frequency by
-    its outdoor reading (steps: [(reading up to, Hz), ...]); without the sensor that reading is r_off, with it
-    r_on (lower: T + offset + slope × T, learned or set). Judged ALT_MARGIN_K warmer (a reading just below a step can tip over it) and with
-    ALT_HZ_MARGIN; only when the sensor gives a higher limit. None: not known."""
+    """Whether the alternative sensor is needed for the wanted frequency hz: the heat pump limits its frequency by its
+    outdoor reading (steps: [(reading up to, Hz), ...]); without the sensor that reading is r_off, with it r_on (lower:
+    T + offset + slope × T, learned or set). Judged ALT_MARGIN_K warmer (a reading just below a step can tip over it)
+    and with ALT_HZ_MARGIN; only when the sensor gives a higher limit. None: not known."""
     if hz is None:
         return None
     if hz <= 0:
@@ -153,7 +153,8 @@ class AltDecider:
         if not cur_on:
             self.on_since = None
             soon = [t for t, n in needs if n and t <= now + ALT_LEAD_S]
-            self.reason = (f"needed {'now' if soon[0] <= now else 'within ' + str(round((soon[0] - now) / 60)) + ' min'}"
+            self.reason = (f"needed {'now' if soon[0] <= now else 'within ' + str(round((soon[0] - now) / 60)) + ' '
+                                                                  'min'}"
                            if soon else "not needed: the wanted frequency is within the limit without it")
             return bool(soon)
         if self.on_since is None:

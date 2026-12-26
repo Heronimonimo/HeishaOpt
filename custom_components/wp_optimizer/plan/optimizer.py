@@ -82,15 +82,12 @@ def _forward(sp: StateSpace, steps: list[Step], values, start: State, mass: floa
 def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m0: float | None,
               b_on0: bool = False, d0: float = 0.0, x0: float | None = None, hold_first: bool = False,
               cop_memo: dict | None = None, tank: TankIn | None = None, run0: int | None = None) -> Plan:
-    """Dynamic programming over the room temperature (grid), the on/off timers (minimum on and off time, the start-up
-    ramp: s.ramp[j] = (heat fraction, electricity fraction) in step j after a start), the boiler's timers (hybrid), the
-    drop after the heat stops and the heating water (model.water_step: its excess over the room on WATER_NODES). The
-    heat pump's heat is continuous between its minimum load and its maximum: the backward pass tries it in levels at
-    most SEARCH_TOL apart (heat_levels), the forward pass then searches the best heat (golden section; the cost is
-    convex in it: the electricity rises faster than the heat, the comfort penalty is convex), so the planned heat is not
-    tied to levels and needs no averaging afterwards. The value between grid points, drop levels and water nodes is
-    interpolated linearly. x0: the water excess now (None: steady for the heat now). tank: the hot-water tank (TankIn):
-    its temperature one more state, a Tank run one more action (ADR-0012)."""
+    """One plan (optimise() may make two). Dynamic programming: from the last step back the values of every state that
+    can be reached (values.py, backward.py: the heat in levels), then from now on the best choice in each step
+    (options.py: the heat between the levels too, so the plan needs no averaging afterwards). A state
+    (state_space.State) is the room, the heating water, the drop after a stop, the tank and the timers: the minimum on
+    and off times, the Start-up profile, the second heat source's and a Tank run's.
+    x0: the water excess now (None: steady for the heat now). tank: the hot-water tank (ADR-0012)."""
     if not steps:
         return Plan(message="no steps (prices or weather missing)")
     sp = StateSpace(p, s, steps, t0, tank)

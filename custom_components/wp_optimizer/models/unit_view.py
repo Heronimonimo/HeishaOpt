@@ -25,7 +25,8 @@ COP_RANGE = tuple(CFG["heat_pump"]["model_cop_range"])
 
 
 def _limit_at(rows: list[dict] | None, reading: float | None, key: str) -> float | None:
-    """A frequency-limit value at a reading: the nearest grid point at or above it (frequency_limits.max_hz_at's rule)."""
+    """A frequency-limit value at a reading: the nearest grid point at or above it (frequency_limits.max_hz_at's
+    rule)."""
     if not rows or reading is None or not math.isfinite(reading):
         return None
     pts = [(r["outdoor_c"], r[key]) for r in rows if isinstance(r.get(key), (int, float))]

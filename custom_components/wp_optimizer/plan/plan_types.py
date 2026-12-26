@@ -78,11 +78,11 @@ class Step:
     hz_lim_off: float | None = None  # the same without the alternative sensor (None: no sensor or not known)
     t_air_unit: float | None = None  # °C the air at the outdoor unit: the forecast t_out + the local shift
                                      # (model.local_air); every unit-map lookup of the step is read there (unit_air),
-                                     # the house's weather stays t_out. None: t_out (fitting._set_readings sets it)
+                                     # the house's weather stays t_out. None: t_out (history/fit_run.py sets it)
     t_reading: float | None = None   # °C the heat pump's own outdoor reading expected in this step, alternative sensor
                                      # off: the forecast + the local shift (model.local_air, learned from that reading,
                                      # so = t_air_unit); the frequency limits (minimum, maximum) go by it.
-                                     # None: t_out (fitting._set_readings sets it)
+                                     # None: t_out (history/fit_run.py sets it)
     # the same with the alternative sensor on: T + offset + slope·T (live.alt_expect; None: no sensor in use)
     t_reading_alt: float | None = None
     price_est: bool = False          # price from a forecast, not yet published

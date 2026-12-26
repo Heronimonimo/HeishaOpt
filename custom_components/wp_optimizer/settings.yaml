@@ -182,6 +182,8 @@ plan:
   search_tol_kw: 0.2             # kW: the backward pass tries the heat in levels this far apart, the forward pass searches
                                  # it to a quarter of this
   search_levels_max: 41          # at most this many levels (a wide range: further apart)
+  search_stride: 3               # the backward pass samples every so many levels to find where the best heat lies ...
+  search_sample: 12              # ... for this many of the states, then reads all states around it (heat_search.py)
   cop_q_points: 6                # the plan reads the COP between this many heats (minimum load … maximum) ...
   cop_flow_lo: 15                # ... and flows from this °C in 1 K steps (linear in between)
   water_nodes: [0, 1, 2, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 10, 12, 14, 16, 19, 24]   # K: the water's excess over the

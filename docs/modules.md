@@ -78,7 +78,8 @@ Making the plan: inputs, forecasts, prices, the optimiser and the replan.
 
 ## `heatpump/`
 
-Reading and steering the heat pump through HeishaMon: the live tick, the steering, the defrost guard, the rules, the pump.
+Reading and steering the heat pump through HeishaMon: the live tick, the steering, the defrost guard, the rules, the
+pump.
 
 - `heatpump/check_control.py`: Check-aware compressor frequency control for a Panasonic Aquarea in direct mode.
 - `heatpump/controller.py`: Steering the heat pump (Mode on), or showing what it would send (Mode shadow).

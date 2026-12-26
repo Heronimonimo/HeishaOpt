@@ -46,7 +46,8 @@ class WpoSwitch(WpoEntity, SwitchEntity, RestoreEntity):
         # HeishaMon values) has no on or off in its last state, and fell back to its default after every update
         extra = await self.async_get_last_extra_data()
         kept = (extra.as_dict() if extra is not None else {}).get("on")
-        v = kept if isinstance(kept, bool) else (last.state == "on") if last and last.state in ("on", "off") else self._default
+        v = (kept if isinstance(kept, bool) else (last.state == "on") if last and last.state in ("on", "off")
+             else self._default)
         self.coordinator.set_setting(self.key, v, replan=False)
         self.coordinator.register_entity(self.key, self)
         if self.key == "plan_hot_water":
@@ -54,9 +55,9 @@ class WpoSwitch(WpoEntity, SwitchEntity, RestoreEntity):
 
     @callback
     def _refresh(self) -> None:
-        """Plan hot water with every reading: whether there is a tank is known only once HeishaMon's values are in. Written
-        once at the start, the switch stayed unavailable until someone touched it (#109), and a restart then lost the
-        choice. At once when it becomes (un)available, else its attributes at most every ATTR_WRITE_S."""
+        """Plan hot water with every reading: whether there is a tank is known only once HeishaMon's values are in.
+        Written once at the start, the switch stayed unavailable until someone touched it (#109), and a restart then
+        lost the choice. At once when it becomes (un)available, else its attributes at most every ATTR_WRITE_S."""
         now, ok = _time.monotonic(), self.available
         if ok != self._shown or now - self._written >= ATTR_WRITE_S:
             self._shown, self._written = ok, now
@@ -70,8 +71,10 @@ class WpoSwitch(WpoEntity, SwitchEntity, RestoreEntity):
     def available(self) -> bool:
         if self.key == "price_forecast":               # extends a dynamic price list only: unavailable otherwise
             return tariff.is_dynamic(self.coordinator.settings)
-        if self.key == "plan_hot_water":               # a tank; when it cannot steer (available_reason) switching on says why:
-            return self.coordinator.local_fit.tank_present()     # Home Assistant hides an unavailable switch's reason (#108)
+        # a tank; when it cannot steer (available_reason) switching on says why:
+        if self.key == "plan_hot_water":
+            # Home Assistant hides an unavailable switch's reason (#108)
+            return self.coordinator.local_fit.tank_present()
         return True
 
     @property

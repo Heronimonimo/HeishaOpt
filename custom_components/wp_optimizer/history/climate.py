@@ -49,7 +49,8 @@ def parse(data: dict) -> dict | None:
         w = winters.setdefault(y if m >= 7 else y - 1, [99.0, 0])
         w[0], w[1] = min(w[0], v), w[1] + 1
     return {"years": rnd(years, "duration"), "days": {k: rnd(n / years, "ratio") for k, n in sorted(days.items())},
-            "winter_min": [rnd(w[0], "temperature") for _, w in sorted(winters.items()) if w[1] >= CFG["weather_history"]["winter_min_days"]]}
+            "winter_min": [rnd(w[0], "temperature") for _, w in sorted(winters.items())
+                           if w[1] >= CFG["weather_history"]["winter_min_days"]]}
 
 
 def days_per_year(clim: dict | None, t: int) -> float | None:

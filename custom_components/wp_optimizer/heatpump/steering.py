@@ -23,13 +23,15 @@ MOVE_MIN_S = _LIVE["move_min_s"]            # a move this long or longer gets it
 class Steering:
     def __init__(self) -> None:
         self.hz_avg = HzAvg(FREQ_AVG_S)          # 30-s mean frequency (the reading alternates between two values)
-        self.fmodel = FreqModel()                # identified model of the heat pump's frequency controller (+ learned scales)
+        # identified model of the heat pump's frequency controller (+ learned scales)
+        self.fmodel = FreqModel()
         self.fest = FreqEstimator()              # Kalman estimate of the real frequency
         self.clock = CheckClock()                # when the heat pump checks its gap (once a minute), from its steps
         self.moves = MoveLog()                   # frequency-control moves, for evaluation
         self.pulse = Pulse()                     # step-down pulses: at most 2 min, then 1 min at the hold
         self.ramp_done = False                   # the start ramp of the current run has ended
-        self.kind, self.level = "none", 0.0      # previous decision: a move or pulse in progress survives a postponed change
+        # previous decision: a move or pulse in progress survives a postponed change
+        self.kind, self.level = "none", 0.0
         self.kind_t = 0.0                        # since when that kind
         self.target_changed_at = 0.0
         self.target_now: int | None = None       # the water target decided (sent in mode on)

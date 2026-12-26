@@ -1,4 +1,4 @@
-"""The hot-water tank in the plan (ADR-0012 stage 2; optimizer.TankIn, plan/tank_plan.py): a synthetic house and Tank
+"""The hot-water tank in the plan (ADR-0012 stage 2; plan_types.TankIn, plan/tank_plan.py): a synthetic house and Tank
 model whose afternoon is cheap and warm.
 
 * The runs land in the cheap afternoon; the room is warmer just before a run than in the same plan without the tank

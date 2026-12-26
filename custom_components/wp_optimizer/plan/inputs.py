@@ -58,7 +58,8 @@ def parse_prices(attrs: dict, tz: tzinfo, now: datetime) -> list[tuple[float, fl
                 continue
             if forecast and "hour" in it and not any(k in it for k in ("start", "start_time", "from", "time")):
                 continue                               # Energi Data Service: Carnot's forecast, not a price
-            s = _ts(it.get("start", it.get("start_time", it.get("from", it.get("time", it.get("hour", it.get("start_date")))))))
+            s = _ts(it.get("start", it.get("start_time",
+                                           it.get("from", it.get("time", it.get("hour", it.get("start_date")))))))
             e = _ts(it.get("end", it.get("end_time", it.get("till", it.get("end_date")))))
             v = _num(it.get("value", it.get("price", it.get("price_per_kwh", it.get("value_inc_vat")))))
             if v is None and isinstance(it.get("price_tax_included"), dict):   # Zonneplan: 0.0000001 €/kWh
@@ -216,7 +217,8 @@ def band_at(local: datetime, settings: dict, periods: list[str]) -> tuple[float,
     soft = max(0.0, settings["soft_band"])
     hard = max(soft + 0.05, settings["hard_band"])
     lo, hi = tg - down - soft, tg + soft
-    return rnd(lo, "temperature"), rnd(lo, "temperature"), rnd(hi, "temperature"), rnd(tg - down - hard, "temperature"), rnd(tg + hard, "temperature")
+    return (rnd(lo, "temperature"), rnd(lo, "temperature"), rnd(hi, "temperature"),
+            rnd(tg - down - hard, "temperature"), rnd(tg + hard, "temperature"))
 
 
 def effective_price(v: float, s: dict) -> float:
@@ -257,10 +259,10 @@ PLAN_LEAD_S = CFG["plan"]["lead_s"]   # a plan made within this of the next step
 
 def build_steps(now: datetime, s: dict, prices, fc, current: tuple, tz: tzinfo, periods: list[str],
                 known_end: float | None = None, lead_s: float | None = None):
-    """Steps from now (floored to the step size; within a minute of the next step, from that step) up to the horizon, the last known price, or
-    the end of the hourly forecast, whichever comes first. Past the forecast the weather would
-    have to be invented (holding the last hour puts midday sun into the night), so the plan stops
-    there; with no forecast at all the current weather is held (a reported fallback)."""
+    """Steps from now (floored to the step size; within a minute of the next step, from that step) up to the horizon,
+    the last known price, or the end of the hourly forecast, whichever comes first. Past the forecast the weather would
+    have to be invented (holding the last hour puts midday sun into the night), so the plan stops there; with no
+    forecast at all the current weather is held (a reported fallback)."""
     step_s = int(s["step_min"]) * 60
     # a plan made in the last minute of a step (the scheduled replans run 30 s before each quarter
     # hour) starts at the next step, so its first decision applies exactly on the quarter hour
@@ -280,7 +282,8 @@ def build_steps(now: datetime, s: dict, prices, fc, current: tuple, tz: tzinfo, 
             break
         lo, tg, hi, hlo, hhi = band_at(datetime.fromtimestamp(t + step_s, tz), s, periods)
         steps.append(Step(ts=t, dt_h=step_s / 3600, price=effective_price(p, s), t_out=out,
-                          wind=wind or 0.0, irr=max(0.0, irr or 0.0), tmin=lo, target=tg, tmax=hi, hmin=hlo, hmax=hhi, rh=rh,
+                          wind=wind or 0.0, irr=max(0.0, irr or 0.0), tmin=lo, target=tg, tmax=hi, hmin=hlo, hmax=hhi,
+                          rh=rh,
                           price_est=known_end is not None and t >= known_end))
         t += step_s
     return steps

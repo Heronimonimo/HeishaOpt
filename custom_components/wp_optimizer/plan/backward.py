@@ -21,7 +21,7 @@ from typing import NamedTuple
 import numpy as np
 
 from .array_physics import rise_np, soft_penalty_np, water_step_np, water_table_np, whole_and_rest
-from .heat_search import HeatSearch, LookUps, Table
+from .heat_search import HeatSearch, LookUps, Table, TankPlaces
 from .options import BIG, HALVINGS, START_TIE_KWH, heat_levels
 from .plan_types import Step
 from .reach import Area, reachable_timers
@@ -41,7 +41,7 @@ class _Action(NamedTuple):
 
 class _Use(NamedTuple):
     """An action a timer state allows."""
-    state: int                                         # the place in BackwardPass.bases
+    base: int                                          # the timer state's place in BackwardPass.bases
     starts: float                                      # what it costs, in starts
     lock: bool = False                                 # allowed only where a Tank run may stop
     late: str | None = None                            # outside the hot-water hours: a run's "start" or its "go" on
@@ -75,7 +75,7 @@ class BackwardPass:
 
     # ------------------------------------------------------------------------------------------------ the actions
     def _list_actions(self, states: list) -> None:
-        """What each of these timer states allows, as options() does; the same action from several states once."""
+        """What each of these timer states allows, as options.Here does; the same action from several states once."""
         sp, times = self.sp, self.sp.timers
         both = sp.s.source_room or sp.s.hybrid_parallel
         uses: dict = {}
@@ -118,7 +118,7 @@ class BackwardPass:
                    points, after, [])
         values = np.full((len(self.bases), sp.ND, sp.NT, len(points)), BIG, REAL)
         with np.errstate(all="ignore"):
-            tank = _TankStep(sp, self.tanks, now) if sp.tank is not None else None
+            tank = _TankNodes(sp, self.tanks, now) if sp.tank is not None else None
             extra = functools.lru_cache(maxsize=None)(lambda use: self._extra(now, tank, use))
             for (on, ramp, source), group in self.house.items():
                 found = self._heat_house(now, tank, on, ramp, source, [action for action, _ in group])
@@ -132,7 +132,7 @@ class BackwardPass:
             values[values >= BIG / 1e3] = BIG
         return None if now.left else StepValues.pack(sp, area, values, self.bases)
 
-    def _extra(self, now: _Now, tank: _TankStep | None, use: _Use):
+    def _extra(self, now: _Now, tank: _TankNodes | None, use: _Use):
         """What an action costs a state on top of its own value (drop, tank node, point): (starts, lock, late)."""
         starts, lock, late = use
         cost = START_TIE_KWH * now.physics.st.price * starts
@@ -150,10 +150,10 @@ class BackwardPass:
             for use in used:
                 cost = extra(use[1:])
                 v = found[:, a] if isinstance(cost, float) and cost == 0.0 else np.add(found[:, a], cost, out=room)
-                np.minimum(values[use.state], v, out=values[use.state])
+                np.minimum(values[use.base], v, out=values[use.base])
 
     # ---------------------------------------------------------------------------------- the actions' values
-    def _heat_house(self, now: _Now, tank: _TankStep | None, on: bool, ramp: int, source: float, actions: list):
+    def _heat_house(self, now: _Now, tank: _TankNodes | None, on: bool, ramp: int, source: float, actions: list):
         """The values of house actions (drop, action, tank, point); None: not possible in this step."""
         physics, st = now.physics, now.physics.st
         if on and physics.qhi <= 0:
@@ -167,7 +167,7 @@ class BackwardPass:
         look = self._look_ups(now, table, *self._heats(now, ramp, source))
         return table.spread(HeatSearch(table, look).best())
 
-    def _run_tank(self, now: _Now, tank: _TankStep, source: float, actions: list):
+    def _run_tank(self, now: _Now, tank: _TankNodes, source: float, actions: list):
         """The values of Tank runs: the house as with the heat pump off, the run's electricity, the tank warmer."""
         sp, st = self.sp, now.physics.st
         bases = np.array([np.where(tank.reached, a.base, a.base + a.run) for a in actions])
@@ -204,7 +204,7 @@ class BackwardPass:
         return results
 
     def _physics(self, now: _Now, heats, on: bool, ramp: int, source: float, part=slice(None)):
-        """options().stage without the drop, for heats (level, point): (possible, cost and tie-break, next room, next
+        """options.Here.stage without the drop, for heats (level, point): (possible, cost and tie-break, next room, next
         water excess). The electricity of a step without the heat pump on the house is left out (the caller adds it)."""
         sp, s, physics, st = self.sp, self.sp.s, now.physics, now.physics.st
         room, excess, dt = now.room[part], now.excess[part], st.dt_h
@@ -270,8 +270,8 @@ def _cop(physics: StepPhysics, table, heat, water):
     return low * (1 - fy) + high * fy
 
 
-class _TankStep:
-    """The hot-water tank in one step, per tank node (options(): the tank)."""
+class _TankNodes:
+    """The hot-water tank in one step, per tank node (options._TankHere for one)."""
 
     def __init__(self, sp: StateSpace, tanks, now: _Now):
         tank, k = sp.tank, now.k
@@ -295,12 +295,11 @@ class _TankStep:
             if not tank.go_ok[k]:
                 self.late["go"] = np.where(low, 0.0, BIG)[:, None].astype(REAL)
 
-    def _nodes(self, y):
-        """Per tank node its interpolation at the temperatures y: (node, fraction, penalty below the axis)."""
+    def _nodes(self, y) -> TankPlaces:
         nodes = self.tanks
         j = np.clip(np.searchsorted(nodes, y, side="right") - 1, 0, self.sp.NT - 2)
         f = np.clip((y - nodes[j]) / (nodes[j + 1] - nodes[j]), 0.0, 1.0)
-        return j, f[:, None], (np.maximum(nodes[0] - y, 0.0) * self.sp.pen_lo)[:, None]
+        return TankPlaces(j, f[:, None], (np.maximum(nodes[0] - y, 0.0) * self.sp.pen_lo)[:, None])
 
     def held(self, drops, now: _Now):
         """0 where a run within its Minimum run time may stop, else BIG (drop, tank node, point): where it cannot go on,

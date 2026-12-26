@@ -1,6 +1,7 @@
 """Price forecast to extend the plan past the last known price: EpexPredictor (github.com/b3nn0/EpexPredictor, open
 source, a free public server without a key), about 7 days of day-ahead prices per quarter hour for 13 price zones. Its
-prices are in euros without taxes; for another currency the European Central Bank's daily reference rate converts them."""
+prices are in euros without taxes; for another currency the European Central Bank's daily reference rate converts
+them."""
 from __future__ import annotations
 
 import math

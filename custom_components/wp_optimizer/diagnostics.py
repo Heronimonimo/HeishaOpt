@@ -41,13 +41,15 @@ def diagnostics(coord, entry) -> dict:
                 "fitted_at": coord.local_fit.fit_at.isoformat() if coord.local_fit.fit_at else None,
                 "applied_at": coord.local_fit.fit_applied_at,
                 # how many usable hours the House model had, its error over 24 h and its parameters' standard errors
-                "hours_house": getattr(fit, "hours_house", None), "rmse_24h": _finite(getattr(fit, "house_rmse_24h", None)),
+                "hours_house": getattr(fit, "hours_house", None),
+                "rmse_24h": _finite(getattr(fit, "house_rmse_24h", None)),
                 "stderr": {k: _finite(v) for k, v in (getattr(fit, "stderr", None) or {}).items()}},
         "first_start": coord.first_start,
         "unit_map": _clean(coord.unit_map.unit_map_info()),
         "tank": _clean(coord.local_fit.tank_info()),   # None without a hot-water tank (ADR-0012)
         "sources": _clean(coord.sources),
-        "heat_meter": ({"on": True, **coord.meter_offset.info()} if getattr(coord, "meter_on", False) else {"on": False}),
+        "heat_meter": ({"on": True, **coord.meter_offset.info()} if getattr(coord, "meter_on", False)
+                       else {"on": False}),
         "settings": _clean({k: v for k, v in coord.settings.items() if not k.startswith("p_")}),
         "learned": _clean({k: v for k, v in coord.settings.items() if k.startswith("p_")}),
     })

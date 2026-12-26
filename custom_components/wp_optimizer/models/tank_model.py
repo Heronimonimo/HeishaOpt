@@ -146,11 +146,13 @@ class TankModel:
         return sum(self.use_h)
 
     def to_dict(self) -> dict:
-        return {"ok": self.ok, "loss_k": rnd(self.loss_k, "parameter"), "use_h": [rnd(v, "parameter") for v in self.use_h],
+        return {"ok": self.ok, "loss_k": rnd(self.loss_k, "parameter"),
+                "use_h": [rnd(v, "parameter") for v in self.use_h],
                 "capacity": rnd(self.capacity, "parameter"), "run_bands": [_band_out(b) for b in self.run_bands],
                 "run_all": _band_out(self.run_all) if self.run_all else None,
                 "run_modes": {k: {"bands": [_band_out(b) for b in v.get("bands") or []],
-                                  "all": _band_out(v["all"]) if v.get("all") else None} for k, v in self.run_modes.items()},
+                                  "all": _band_out(v["all"]) if v.get("all") else None}
+                              for k, v in self.run_modes.items()},
                 "runs": self.runs, "days": self.days, "end_max": rnd(self.end_max, "temperature"),
                 "why": self.why, "fitted_at": self.fitted_at}
 
@@ -162,7 +164,8 @@ class TankModel:
         try:
             use = [max(0.0, float(v)) for v in d.get("use_h") or []]
             cap = d.get("capacity")
-            m = cls(ok=bool(d.get("ok")), loss_k=float(d.get("loss_k") or 0.0), use_h=use if len(use) == 24 else [0.0] * 24,
+            m = cls(ok=bool(d.get("ok")), loss_k=float(d.get("loss_k") or 0.0),
+                    use_h=use if len(use) == 24 else [0.0] * 24,
                     capacity=None if cap is None else float(cap),
                     run_bands=[_band_in(b) for b in d.get("run_bands") or []],
                     run_all=_band_in(d["run_all"]) if d.get("run_all") else None,
@@ -226,7 +229,8 @@ def _bands(runs: list[tuple]) -> tuple[list, dict | None]:
     for t_out, x in runs:
         if t_out is not None:
             by.setdefault((math.floor(t_out / band) + 0.5) * band, []).append(x)
-    return [_band(v, b) for b, v in sorted(by.items()) if len(v) >= _T["band_min_runs"]], _band([x for _, x in runs], None)
+    return [_band(v, b) for b, v in sorted(by.items())
+            if len(v) >= _T["band_min_runs"]], _band([x for _, x in runs], None)
 
 
 def _runs(rows: list[dict], on: list[bool], nxt: list[bool]) -> list[tuple[int, int]]:
@@ -262,10 +266,10 @@ def _fill(rate: list) -> list[float]:
 
 
 def fit_tank(rows: list[dict], hour_of, *, dhw_on_kw: float, now: float | None = None) -> TankModel:
-    """The tank model from 5-minute rows (sorted by ts, the period's start) with tank (°C, TOP10), dhw (kW of
-    hot-water heat, TOP40), out (°C) and, where sourced, dhw_pel (kW of hot-water electricity, TOP41) and f (the
-    compressor frequency, TOP8) and mode (the run mode's state); hour_of(ts): the local hour of the day. A row counts as a Tank run while its
-    hot-water heat is above dhw_on_kw (the 3-way valve on the tank).
+    """The tank model from 5-minute rows (sorted by ts, the period's start) with tank (°C, TOP10), dhw (kW of hot-water
+    heat, TOP40), out (°C) and, where sourced, dhw_pel (kW of hot-water electricity, TOP41) and f (the compressor
+    frequency, TOP8) and mode (the run mode's state); hour_of(ts): the local hour of the day. A row counts as a Tank run
+    while its hot-water heat is above dhw_on_kw (the 3-way valve on the tank).
 
     * Outside runs (and settle_rows after one): the fall per 5 minutes, per hour of the day. The standing loss is the
       mean of the loss_hours slowest hours (the night without draws); each hour's use is its fall above that,

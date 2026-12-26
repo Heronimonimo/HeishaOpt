@@ -1,7 +1,8 @@
 """The alternative-sensor boost's gate: it may only be on while HeishaMon runs HeishaOpt's defrost guard for this Model
 and the current alternative-sensor offset and slope (heatpump/heishamon_rules.py). A part of WpoCoordinator (part.py).
 
-* Switching *Use the alternative outdoor sensor* (the panel's Settings → Advanced; before step 8 switch.wpo_use_alt) on reads HeishaMon's rules first (read-only
+* Switching *Use the alternative outdoor sensor* (the panel's Settings → Advanced; before step 8 switch.wpo_use_alt) on
+  reads HeishaMon's rules first (read-only
   ``GET http://<HeishaMon>/rules``; HeishaMon's address from the option *HeishaMon address*, else the HeishaMon device's
   configuration URL in the device registry). Guard missing or outdated, HeishaMon unreachable or its address unknown,
   or a Model without a known deice line: the switch stays off, the frontend shows why (HomeAssistantError) and the
@@ -40,19 +41,23 @@ ISSUE = "alt_sensor_no_defrost_guard"
 OPT_HOST = HR.OPT_HOST
 # what the user does, per status
 ACTION = {
-    "missing": "Paste HeishaOpt's rules with the defrost guard (in this repair issue, and in the HeishaOpt panel → Settings → Advanced) into "
+    "missing": "Paste HeishaOpt's rules with the defrost guard (in this repair issue, and in the HeishaOpt panel → "
+               "Settings → Advanced) into "
                "HeishaMon (its web page → Rules), press Save Rules (or let HeishaOpt install them: the same place, "
                "Install on HeishaMon), then switch "
                "*Use the alternative outdoor sensor* on again. Other rules of your own can stay; HeishaOpt's use "
                "timers 91-95.",
     "outdated": "Replace HeishaOpt's part of HeishaMon's rules (from the block `on heishaopt_r…` to the block "
-                "`on curveTarget`) with HeishaOpt's rules with the defrost guard (in this repair issue, and in the HeishaOpt panel → "
+                "`on curveTarget`) with HeishaOpt's rules with the defrost guard (in this repair issue, and in the "
+                "HeishaOpt panel → "
                 "Settings → advanced; HeishaMon's web page → Rules, Save Rules), then switch *Use "
                 "the alternative outdoor sensor* on again.",
     "unreachable": "Check that HeishaMon answers at {url} (its web page → Rules), or set its address under Settings → "
-                   "Devices & services → HeishaOpt → Reconfigure → More settings → HeishaMon address; then switch the boost on again.",
+                   "Devices & services → HeishaOpt → Reconfigure → More settings → HeishaMon address; then switch the "
+                   "boost on again.",
     "unknown": "Set HeishaMon's address (e.g. 192.168.1.50) under Settings → Devices & services → HeishaOpt → "
-               "Reconfigure → More settings → HeishaMon address, then switch *Use the alternative outdoor sensor* on again.",
+               "Reconfigure → More settings → HeishaMon address, then switch *Use the alternative outdoor sensor* on "
+               "again.",
     "unavailable": "The boost cannot be used with this heat pump until its defrost condition is known (a hardware "
                    "file contribution, see the README).",
 }
@@ -71,13 +76,15 @@ class DefrostGuard(Part):
         self._guard_lock = asyncio.Lock()
         self._guard_retry = None
         self._guard_soon = None
-        self._rules_get = None          # tests: async (url) -> page text; else the shared HeishaMon client (_rules_http_get)
+        # tests: async (url) -> page text; else the shared HeishaMon client (_rules_http_get)
+        self._rules_get = None
 
     # ------------------------------------------------------------------------------------------- inputs of the check
     def guard_rules(self, guard: bool | None = None) -> tuple[HR.Rules | None, str | None]:
-        """The rules HeishaOpt wants on HeishaMon now, or why there are none. guard: with the defrost guard (this Model's
-        deice values, the current offset and slope); None: only when the alternative-sensor boost is on, or was just
-        refused because its guard is not there (owner, 25 Dec 2026). Without it: the fallback alone, for every Model."""
+        """The rules HeishaOpt wants on HeishaMon now, or why there are none. guard: with the defrost guard (this
+        Model's deice values, the current offset and slope); None: only when the alternative-sensor boost is on, or was
+        just refused because its guard is not there (owner, 25 Dec 2026). Without it: the fallback alone, for every
+        Model."""
         if guard is None:
             guard = (bool(self.settings.get("use_alt")) or self._boost_asked) and self.coord.live.alt_boost()
         try:
@@ -86,12 +93,14 @@ class DefrostGuard(Part):
             pass
         code = getattr(self.coord.local_fit, "model_code", None)
         cond = (MF.entry_for(code) or {}).get("deice")      # the manifest: the service manual's defrost condition
-        a, b, _src = self.coord.live.alt_params()                  # learned, else the settings (a learned change: rules outdated)
+        # learned, else the settings (a learned change: rules outdated)
+        a, b, _src = self.coord.live.alt_params()
         v, why = HR.guard_values(code, cond, a, b) if guard else HR.fallback_values(code, a, b)
         if v is None:
             return None, why
         duty = getattr(self.coord.pump, "pump_base", None)
-        # with a tank and its Tank target source the fallback sets the Normal tank target back (Plan hot water, ADR-0012)
+        # with a tank and its Tank target source the fallback sets the Normal tank target back (Plan hot water,
+        # ADR-0012)
         tank = (self.settings.get("tank_target_normal") if (self.coord.sources or {}).get(SRC_TANK_TARGET)
                 and self.coord.local_fit.tank_present() else None)
         curve, known = self.coord.heat_curve.rules_curve()         # the fallback follows this curve, from the rules
@@ -99,7 +108,8 @@ class DefrostGuard(Part):
                             None if tank is None else float(tank), curve,
                             float(self.settings["flow_max"]) - self.coord.heishamon.buffer_offset(), known,
                             self.coord.live.park.normal if self.settings.get("control_dhw_only")
-                            and self.coord.local_fit.tank_present() else None, guard=guard, alt_back=self.coord.live.alt_boost())
+                            and self.coord.local_fit.tank_present() else None, guard=guard,
+                            alt_back=self.coord.live.alt_boost())
         if guard:
             self._guard_rules = rules
         return rules, None

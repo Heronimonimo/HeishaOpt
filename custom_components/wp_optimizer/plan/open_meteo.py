@@ -5,7 +5,8 @@ from __future__ import annotations
 from ..config import CFG
 
 URL = "https://api.open-meteo.com/v1/forecast"
-SKY_FIELDS = "weather_code,precipitation,snowfall,cloud_cover,visibility,snow_depth"   # the panel's weather drawing (issue #32)
+# the panel's weather drawing (issue #32)
+SKY_FIELDS = "weather_code,precipitation,snowfall,cloud_cover,visibility,snow_depth"
 _F = CFG["forecast"]
 
 
@@ -40,9 +41,10 @@ def parse(data: dict) -> tuple[list, tuple]:
 
 
 def parse_sky(data: dict) -> dict[int, dict]:
-    """Open-Meteo JSON → {hour start (unix s): {"code", "rain", "snow", "cloud", "vis", "depth"}} for the panel's weather
-    drawing: the WMO weather code, precipitation (mm) and snowfall (cm) of the hour (Open-Meteo stamps them at the hour's
-    end), cloud cover (%), visibility (m) and the snow lying on the ground (m) at its start. Not used by the plan."""
+    """Open-Meteo JSON → {hour start (unix s): {"code", "rain", "snow", "cloud", "vis", "depth"}} for the panel's
+    weather drawing: the WMO weather code, precipitation (mm) and snowfall (cm) of the hour (Open-Meteo stamps them at
+    the hour's end), cloud cover (%), visibility (m) and the snow lying on the ground (m) at its start. Not used by the
+    plan."""
     h = (data or {}).get("hourly") or {}
     ts = h.get("time") or []
     col = lambda k, i: (h.get(k) or [])[i] if i < len(h.get(k) or []) else None

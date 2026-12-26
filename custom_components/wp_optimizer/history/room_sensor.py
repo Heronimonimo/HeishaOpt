@@ -1,7 +1,7 @@
 """Whether the room sensor is good enough to learn the house from and to plan on: its steps and how often it changes,
 from the recorder's state history, checked after a start and every night. Too coarse (a whole-degree thermostat jumping
-20 ↔ 21 °C looks like a house that stores and loses kilowatts: rube on Tweakers, no fit at all) or too slow (a reading an
-hour, skipping values): a repair issue each, gone at the first check that finds the sensor good."""
+20 ↔ 21 °C looks like a house that stores and loses kilowatts: rube on Tweakers, no fit at all) or too slow (a reading
+an hour, skipping values): a repair issue each, gone at the first check that finds the sensor good."""
 from __future__ import annotations
 
 import logging

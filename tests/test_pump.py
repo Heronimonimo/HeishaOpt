@@ -1,5 +1,5 @@
 """Pump duty: the curve fit on the calibration measured on 3 Dec 2026 (WH-MDC05J3E5, compressor off), the plan's pump
-flow (optimizer.pump_choice: least heat pump + pump electricity), the calibration sequence against a simulated pump,
+flow (step_physics.pump_choice: least heat pump + pump electricity), the calibration sequence against a simulated pump,
 and steering through the coordinator (the duty for the plan's flow)."""
 import asyncio, os, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__))

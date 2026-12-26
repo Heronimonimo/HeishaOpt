@@ -40,7 +40,8 @@ def _converted(hass, entry) -> dict:
         return {}
     new = {f"{k}_start": v for k, v in convert_centred(times, trans, red).items()}
     if new:
-        _LOGGER.warning("Day/night start times moved once for the new transition (warm by the day start, cooling from the "
+        _LOGGER.warning("Day/night start times moved once for the new transition (warm by the day start, cooling from "
+                        "the "
                      "night start; it was centred on them), so the ramps stay where they were: %s → %s",
                      {k: f"{t:%H:%M}" for k, t in times.items()}, {k: f"{t:%H:%M}" for k, t in new.items()})
     return new

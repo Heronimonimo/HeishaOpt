@@ -253,7 +253,8 @@ def heat_now(src: dict, on: bool | None, elec_kw: float | None, t_out: float | N
         scale = learned.get("scale") or 1.0
         return heat_from_power(src["kind"], elec_kw, t_out, scale), "measured"
     if learned.get("warm") and learned.get("kw") is not None:
-        return (None, "unknown") if share is None else (float(learned["kw"]) * share, "temperature" if share > 0 else "off")
+        return (None, "unknown") if share is None else (float(learned["kw"]) * share,
+                                                        "temperature" if share > 0 else "off")
     if on is None:
         return None, "unknown"
     if not on:
@@ -313,7 +314,8 @@ class HeatSourceLog:
             self.hours[sid] = {h: v for h, v in self.hours[sid].items() if h >= cut}
 
     def to_dict(self) -> dict:
-        return {sid: [[h, round(v[0]), round(v[1]), None if v[2] is None else rnd(v[2], "energy_kwh")] for h, v in sorted(d.items())]
+        return {sid: [[h, round(v[0]), round(v[1]), None if v[2] is None else rnd(v[2], "energy_kwh")]
+                      for h, v in sorted(d.items())]
                 for sid, d in self.hours.items()}
 
     @classmethod
@@ -328,7 +330,8 @@ class HeatSourceLog:
         return log
 
 
-def hourly_from_timeline(events: list[tuple[float, bool | None, float | None]], start: float, end: float) -> dict[int, list]:
+def hourly_from_timeline(events: list[tuple[float, bool | None, float | None]], start: float,
+                         end: float) -> dict[int, list]:
     """Hourly [on s, seen s, heat kWh] from a step timeline [(ts, on, heat kW), ...] (sorted; each value holds until the
     next event; on None: not seen) over [start, end)."""
     out: dict[int, list] = {}

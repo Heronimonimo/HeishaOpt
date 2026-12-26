@@ -46,14 +46,17 @@ class Params:
     mass_coupling: float = _D["mass_coupling"]    # Hm, kW/K between the room air and the building mass (0: one node)
     off_drop: float = _D["off_drop"]              # K the room reading drops extra within ~1 h after the heat stops
     water_mass: float = _D["water_mass"]          # kWh/K: the heating water (and radiator steel); 0: no water node
-    water_resistance: float = _D["water_resistance"]   # K per kW: the water above its store (a floor's screed) per kW of heat (water_rise)
-    internal_heat_gain_c1: float = _D["internal_heat_gain_c1"]                # kW: the internal heat gains' daily profile (internal_heat_gain_profile): 24 h cos ...
+    # K per kW: the water above its store (a floor's screed) per kW of heat (water_rise)
+    water_resistance: float = _D["water_resistance"]
+    # kW: the internal heat gains' daily profile (internal_heat_gain_profile): 24 h cos ...
+    internal_heat_gain_c1: float = _D["internal_heat_gain_c1"]
     internal_heat_gain_s1: float = _D["internal_heat_gain_s1"]                # ... 24 h sin
     internal_heat_gain_c2: float = _D["internal_heat_gain_c2"]                # ... 12 h cos
     internal_heat_gain_s2: float = _D["internal_heat_gain_s2"]                # ... 12 h sin
     emitter_u: float = _D["emitter_u"]            # kW per K^n
     emitter_n: float = _D["emitter_n"]            # radiators ≈ 1.3, underfloor ≈ 1.1, fancoils ≈ 1.0 (set, not fitted)
-    air_offset: float = _D["air_offset"]          # K: air at the outdoor unit − station (its own reading, alternative sensor off)
+    # K: air at the outdoor unit − station (its own reading, alternative sensor off)
+    air_offset: float = _D["air_offset"]
     air_sun: float = _D["air_sun"]                # K per 100 W/m² irradiance
     air_wind: float = _D["air_wind"]              # K per 10 km/h wind above WIND_REF
     # not a setting: the heat pump's ΔT (outlet − inlet, K) at heat q (kW) for the pump flow it runs at, as
@@ -215,11 +218,11 @@ WATER_TRACK_H = CFG["house"]["water_track_h"]
 
 
 def water_track(p: Params, x: float | None, measured: float, q_in: float | None, dt_h: float) -> float:
-    """The live water excess (K) the plan starts from: carried on with the heat delivered (water_step) and moved to
-    the measured excess with the time constant WATER_TRACK_H. The node is the water and what it heats (a floor's
-    screed): after a start the water at the unit is hot long before that is, and after a stop cold before it, so the
-    reading alone is not the heat stored (#101). In steady heating both agree. A store slower than WATER_TRACK_H moves at
-    its own pace (water_delay_h): its reading is less certain. No earlier value or unknown heat: the reading."""
+    """The live water excess (K) the plan starts from: carried on with the heat delivered (water_step) and moved to the
+    measured excess with the time constant WATER_TRACK_H. The node is the water and what it heats (a floor's screed):
+    after a start the water at the unit is hot long before that is, and after a stop cold before it, so the reading
+    alone is not the heat stored (#101). In steady heating both agree. A store slower than WATER_TRACK_H moves at its
+    own pace (water_delay_h): its reading is less certain. No earlier value or unknown heat: the reading."""
     if x is None or q_in is None:
         return measured
     carried = water_step(p, x, max(0.0, q_in), dt_h)[0] if dt_h > 0 else x
@@ -258,7 +261,8 @@ def internal_heat_gain_profile(p: Params, hour: float | None) -> float:
     if hour is None:
         return 0.0
     a = 2.0 * math.pi * hour / 24.0
-    return p.internal_heat_gain_c1 * math.cos(a) + p.internal_heat_gain_s1 * math.sin(a) + p.internal_heat_gain_c2 * math.cos(2 * a) + p.internal_heat_gain_s2 * math.sin(2 * a)
+    return (p.internal_heat_gain_c1 * math.cos(a) + p.internal_heat_gain_s1 * math.sin(a)
+            + p.internal_heat_gain_c2 * math.cos(2 * a) + p.internal_heat_gain_s2 * math.sin(2 * a))
 
 
 def room_step(p: Params, t: float, q: float, t_out: float, wind: float, irr: float, dt_h: float,
@@ -269,7 +273,8 @@ def room_step(p: Params, t: float, q: float, t_out: float, wind: float, irr: flo
     radiators' output, model.water_step)."""
     h = p.heat_loss + p.heat_loss_wind * wind
     m = 0.0 if t_mass is None else p.mass_coupling * (t_mass - t)
-    return t + dt_h * (h * (t_out - t) + q + sun_kw(p, irr, irr_slow) + p.internal_heat_gain + internal_heat_gain_profile(p, hour) + m) / p.thermal_mass
+    return t + dt_h * (h * (t_out - t) + q + sun_kw(p, irr, irr_slow) + p.internal_heat_gain
+                       + internal_heat_gain_profile(p, hour) + m) / p.thermal_mass
 
 
 OFF_DROP_TAU_H = CFG["house"]["off_drop_tau_h"]
@@ -324,12 +329,12 @@ def water_delay_h(p: Params) -> float:
 
 def water_step(p: Params, x: float, q_in: float, dt_h: float) -> tuple[float, float]:
     """The heating water as a node: heat q_in (heat pump + boiler) goes into the water (water_mass, kWh/K), the
-    radiators give emit(x) to the room. x: water excess over the room (water − room, K; water_reading) at the start. Returns (x at
-    the end, the radiators' mean heat to the room over the step, kW). Integrated in WATER_SUBSTEPS pieces, each
-    exact for the emitter law linearised at its start: the energy balance holds exactly. The capacity: water_mass(p)
-    (the default before a fit finds it; before 0.28 a missing one let the water follow at once).
-    Measured here: about 0.16 kWh/K, flow time constant ~25 min at minimum load (starts after an off block, the
-    return temperature after a stop); after a stop the water gives most of its heat to the rooms within ~40 min."""
+    radiators give emit(x) to the room. x: water excess over the room (water − room, K; water_reading) at the start.
+    Returns (x at the end, the radiators' mean heat to the room over the step, kW). Integrated in WATER_SUBSTEPS pieces,
+    each exact for the emitter law linearised at its start: the energy balance holds exactly. The capacity:
+    water_mass(p) (the default before a fit finds it; before 0.28 a missing one let the water follow at once). Measured
+    here: about 0.16 kWh/K, flow time constant ~25 min at minimum load (starts after an off block, the return
+    temperature after a stop); after a stop the water gives most of its heat to the rooms within ~40 min."""
     C = water_mass(p)
     n = max(1, WATER_SUBSTEPS)
     h = dt_h / n

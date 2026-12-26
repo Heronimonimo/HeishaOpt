@@ -115,7 +115,8 @@ class AuxLoads:
         if air is not None:
             on, off = self.heaters_kw(air, True), self.heaters_kw(air, False)
             d["now"] = {"running_kw": rnd(on.kw, "power_kw"), "off_kw": rnd(off.kw, "power_kw"),
-                        "missing": sorted(set(on.missing + off.missing)), "assumed": sorted(set(on.assumed + off.assumed))}
+                        "missing": sorted(set(on.missing + off.missing)),
+                        "assumed": sorted(set(on.assumed + off.assumed))}
         return d
 
 
@@ -179,5 +180,6 @@ def fit_passive_pump(rows: list[dict], aux: AuxLoads, now: float | None = None) 
     else:                                              # one flow: the median, no slope
         k, p0 = 0.0, sorted(p[1] for p in pts)[len(pts) // 2]
     rmse = math.sqrt(sum((p0 + k * x ** 3 - y) ** 2 for x, y in pts) / len(pts))
-    return PassivePump(rnd(p0, "power_w"), k, len(pts), rnd(rmse, "power_w"), (rnd(lo, "flow_lpm"), rnd(hi, "flow_lpm")),
+    return PassivePump(rnd(p0, "power_w"), k, len(pts), rnd(rmse, "power_w"),
+                       (rnd(lo, "flow_lpm"), rnd(hi, "flow_lpm")),
                        now)

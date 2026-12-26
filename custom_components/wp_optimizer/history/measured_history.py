@@ -25,7 +25,8 @@ from ..config import CFG
 from ..models.power_units import unit_kind
 from ..const import (SRC_BOILER_ACTIVE, SRC_BOILER_HEAT, SRC_DHW, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_OUTDOOR,
                     SRC_HEATER_H, SRC_HP_PRESSURE, SRC_OUT_HP, SRC_OUTLET, SRC_ROOM, SRC_PUMP,
-                    SRC_PUMP_SPEED, SRC_PIPE, SRC_HEX_OUT, SRC_DISCHARGE, SRC_INSIDE_PIPE, SRC_EVA_OUT, SRC_IPM, SRC_FAN,
+                    SRC_PUMP_SPEED, SRC_PIPE, SRC_HEX_OUT, SRC_DISCHARGE, SRC_INSIDE_PIPE, SRC_EVA_OUT, SRC_IPM,
+                     SRC_FAN,
                     SRC_TANK_DELTA, SRC_TANK_ELEC, SRC_TANK_RUN_MODE, SRC_TANK_TARGET, SRC_TANK_TEMP, SRC_VALVE)
 from ..models.rounding import rnd
 from . import heat_meter as _hm
@@ -157,7 +158,8 @@ def zeros_from_hours(rows: list[dict]) -> list[tuple[float, float]]:
     """Zero events from history: hours (or 5-minute periods) with the pump fully off (max rpm 0) and the compressor
     off; rows need ts, lpm, rpm_max, hz_max. One event per period, its median flow."""
     return [(r["ts"], r["lpm"]) for r in rows
-            if r.get("lpm") is not None and r.get("rpm_max") is not None and r["rpm_max"] < 1 and (r.get("hz_max") or 0) < 1]
+            if r.get("lpm") is not None and r.get("rpm_max") is not None and r["rpm_max"] < 1
+            and (r.get("hz_max") or 0) < 1]
 
 
 def seed_from_rows(fz: FlowZero, rows: list[dict], min_gap_s: float = 3600.0) -> int:
@@ -187,8 +189,8 @@ def seed_history(fz: FlowZero, *row_sets: list[dict]) -> int:
 
 def correct_rows(rows: list[dict], fz: FlowZero, skip_house_since: float | None = None) -> int:
     """Correct the pump flow (lpm) and the flow-based heat (q = flow × cp × ΔT, HeishaMon's and the house heat power) of
-    history rows for the flow sensor's zero offset. Rows marked q_house (the integration's own house heat power) at or after
-    skip_house_since were recorded with the corrected flow already and keep their heat. Returns rows corrected."""
+    history rows for the flow sensor's zero offset. Rows marked q_house (the integration's own house heat power) at or
+    after skip_house_since were recorded with the corrected flow already and keep their heat. Returns rows corrected."""
     n = 0
     for r in rows:
         lpm, ts = r.get("lpm"), r.get("ts")
@@ -200,7 +202,8 @@ def correct_rows(rows: list[dict], fz: FlowZero, skip_house_since: float | None 
             continue
         k = (lpm - off) / lpm
         r["lpm"] = lpm - off
-        if r.get("q") is not None and not (r.get("q_house") and skip_house_since is not None and ts >= skip_house_since):
+        if (r.get("q") is not None and not (r.get("q_house") and skip_house_since is not None
+                                            and ts >= skip_house_since)):
             r["q"] *= k
         n += 1
     return n
@@ -210,16 +213,19 @@ def correct_rows(rows: list[dict], fz: FlowZero, skip_house_since: float | None 
 # The water side as its own model with its own short window (the last days of 5-minute data; the circuit changes:
 # valves, a fancoil on or off, the pump steering): the water's heat capacity and the emitter law (model.water_step),
 # the circuit as flow per pump rpm (a bypass or closing valves shift it), and the range it was fitted on.
-CIRCUIT_SHIFT = CFG["flow_zero"]["circuit_shift"]   # a relative change of flow per rpm against the fit's median: the circuit has changed
+# a relative change of flow per rpm against the fit's median: the circuit has changed
+CIRCUIT_SHIFT = CFG["flow_zero"]["circuit_shift"]
 
 
 def circuit_ratio(rows: list[dict]) -> dict | None:
     """Flow (l/min, corrected) per 1000 pump rpm over the rows with the pump running: median, spread, n."""
     v = sorted(r["lpm"] / r["prpm"] * 1000 for r in rows
-               if r.get("lpm") is not None and r.get("prpm") and r["prpm"] > CFG["pump"]["running_rpm_min"] and r["lpm"] > 3)
+               if r.get("lpm") is not None and r.get("prpm") and r["prpm"] > CFG["pump"]["running_rpm_min"]
+               and r["lpm"] > 3)
     if len(v) < 24:
         return None
-    return {"lpm_per_krpm": rnd(v[len(v) // 2], "flow_lpm"), "p10": rnd(v[len(v) // 10], "flow_lpm"), "p90": rnd(v[9 * len(v) // 10], "flow_lpm"),
+    return {"lpm_per_krpm": rnd(v[len(v) // 2], "flow_lpm"), "p10": rnd(v[len(v) // 10], "flow_lpm"),
+            "p90": rnd(v[9 * len(v) // 10], "flow_lpm"),
             "n": len(v)}
 
 
@@ -228,7 +234,8 @@ def house_envelope(rows: list[dict], days: int) -> dict:
     def rng(k, on=False):
         v = sorted(r[k] for r in rows if r.get(k) is not None and (not on or (r.get("q") or 0) > 0.2))
         return [rnd(v[len(v) // 50], "envelope"), rnd(v[-1 - len(v) // 50], "envelope")] if len(v) >= 24 else None
-    return {"outdoor": rng("out"), "heat_kw": rng("q", True), "room": rng("room"), "wind": rng("wind"), "sun": rng("irr"),
+    return {"outdoor": rng("out"), "heat_kw": rng("q", True), "room": rng("room"), "wind": rng("wind"),
+            "sun": rng("irr"),
             "window_days": days, "hours": len(rows)}
 
 
@@ -297,7 +304,8 @@ class WaterCal:
     """Daily estimates [(day start ts, offset K, n)] and the offset in use at a time."""
 
     def __init__(self) -> None:
-        self.tsat = None                           # the Model's refrigerant saturation curve (tsat_from); None: no bound
+        # the Model's refrigerant saturation curve (tsat_from); None: no bound
+        self.tsat = None
         self.low_hz: tuple[float, float] | None = None   # (running from, low output up to) Hz: set_model_range
         self.days: list[tuple[float, float, int]] = []
         self.note = "no estimate yet (needs circulation with the compressor off and the exchanger sensor)"
@@ -311,7 +319,8 @@ class WaterCal:
     # -------------------------------------------------------------------------------- estimation (5-minute rows)
     def _heats(self, r: dict) -> bool:
         """The compressor runs the whole row and the heat goes into the house (no tank run)."""
-        return self.low_hz is not None and (r.get("f") or 0.0) >= self.low_hz[0] and (r.get("dhw") or 0) <= _WC["dhw_off_kw"]
+        return self.low_hz is not None and (r.get("f")
+                                            or 0.0) >= self.low_hz[0] and (r.get("dhw") or 0) <= _WC["dhw_off_kw"]
 
     def estimate(self, rows: list[dict]) -> None:
         """From 5-minute rows (ts, f, flow, inlet, hex, lpm, hp_p (kPa gauge), dhw): per day the circulation estimate,
@@ -331,12 +340,14 @@ class WaterCal:
                 off_since = r["ts"]
             if (r["ts"] - off_since) / 60.0 + 5.0 < CIRC_AFTER_MIN:
                 continue
-            if any(r.get(k) is None for k in ("flow", "inlet", "hex")) or (r.get("lpm") or 0) < CFG["house"]["water_pump_min_lpm"] or (r.get("dhw") or 0) > _WC["dhw_off_kw"]:
+            if (any(r.get(k) is None for k in ("flow", "inlet", "hex"))
+                or (r.get("lpm") or 0) < CFG["house"]["water_pump_min_lpm"] or (r.get("dhw") or 0) > _WC["dhw_off_kw"]):
                 continue
             per_day.setdefault(int(r["ts"] // 86400), []).append(0.5 * (r["flow"] + r["inlet"]) - r["hex"])
         est = [(d * 86400.0, _st.median(v), len(v)) for d, v in sorted(per_day.items()) if len(v) >= 2]
         if sum(n for _, _, n in est) < CIRC_MIN_ROWS:
-            self.note = (f"too little circulation with the compressor off ({sum(n for _, _, n in est)} periods of 5 min, "
+            self.note = (f"too little circulation with the compressor off ({sum(n for _, _, n in est)} periods of 5 "
+                         f"min, "
                          f"{CIRC_MIN_ROWS} needed)")
             return
         # the physics bound: at low output the corrected outlet must stay below the condensing temperature
@@ -351,7 +362,8 @@ class WaterCal:
             if since is None or r["ts"] - last > STEADY_GAP_S:
                 since = r["ts"]
             last = r["ts"]
-            if last - since < STEADY_AFTER_MIN * 60 or nxt is None or not self._heats(nxt) or nxt["ts"] - last > STEADY_GAP_S:
+            if (last - since < STEADY_AFTER_MIN * 60 or nxt is None or not self._heats(nxt)
+                or nxt["ts"] - last > STEADY_GAP_S):
                 continue
             if (self.tsat is None or self.low_hz is None or f is None or not (self.low_hz[0] <= f <= self.low_hz[1])
                     or p is None or r.get("flow") is None
@@ -363,9 +375,11 @@ class WaterCal:
         if len(slack) >= CIRC_MIN_ROWS:              # fewer: nothing to judge by, the estimate is used
             slack.sort()
             p90 = slack[int(_WC["check_pct"] * (len(slack) - 1))]
-            self.check = {"periods": len(slack), "outlet_over_bound_p90_k": rnd(p90, "temperature"), "ok": p90 <= APPROACH_TOL}
+            self.check = {"periods": len(slack), "outlet_over_bound_p90_k": rnd(p90, "temperature"),
+                          "ok": p90 <= APPROACH_TOL}
             if p90 > APPROACH_TOL:
-                self.note = (f"estimate {est[-1][1]:+.2f} K not used: with it the outlet would still be {p90:.1f} K above "
+                self.note = (f"estimate {est[-1][1]:+.2f} K not used: with it the outlet would still be {p90:.1f} K "
+                             f"above "
                              f"what the condenser can give (check the high-pressure and exchanger sensors)")
                 self.days = []
                 return
@@ -373,7 +387,8 @@ class WaterCal:
             self.check = {"periods": len(slack), "ok": None}
         self.days = est
         jumps = self._stretches(est)[1:]
-        self.note = (f"water readings {est[-1][1]:+.2f} K against the exchanger sensor ({sum(n for _, _, n in est)} periods "
+        self.note = (f"water readings {est[-1][1]:+.2f} K against the exchanger sensor ({sum(n for _, _, n in est)} "
+                     f"periods "
                      f"of circulation over {len(est)} days)" + (f"; a change on {len(jumps)} day(s)" if jumps else ""))
 
     # -------------------------------------------------------------------------------- use
@@ -430,7 +445,8 @@ class WaterCal:
         return n
 
     def info(self, now: float) -> dict:
-        return {"offset_k": rnd(self.offset(now), "temperature") if self.days else None, "note": self.note, "physics_check": self.check,
+        return {"offset_k": rnd(self.offset(now), "temperature") if self.days else None, "note": self.note,
+                "physics_check": self.check,
                 "days": [(round(d), rnd(o, "temperature"), n) for d, o, n in self.days[-14:]],
                 "advice": self.advice(now)}
 
@@ -443,8 +459,10 @@ class WaterCal:
             return None
         step = round(o * 2) / 2
         return (f"inlet and outlet read {o:+.1f} K against the exchanger sensor: in the heat pump's maintenance menu "
-                f"(Back + Confirm + Right, 5 s → Sensor setup) lower both the inlet's and the outlet's offset by {step:.1f} K "
-                f"(the same amount, so ΔT and the heat stay right); it changes the heat pump's own control, so afterwards "
+                f"(Back + Confirm + Right, 5 s → Sensor setup) lower both the inlet's and the outlet's offset by "
+                f"{step:.1f} K "
+                f"(the same amount, so ΔT and the heat stay right); it changes the heat pump's own control, so "
+                f"afterwards "
                 f"press Fit now and Apply")
 
 
@@ -472,14 +490,16 @@ HEATER_MIN_H = CFG["statistics"]["heater_min_h"]     # heater hours rose by more
 POWER_SOURCES = {SRC_HEAT, SRC_ELEC, SRC_DHW, SRC_TANK_ELEC, _hm.SRC_M_HEAT}
 # wind, sun ("irr") and humidity ("rh") come only from Open-Meteo's history (weather_history.apply), "out" first from it
 ROW_KEYS = {SRC_ROOM: "room", SRC_OUTDOOR: "out",
-            SRC_HEAT: "q", SRC_ELEC: "pel", SRC_DHW: "dhw", SRC_OUTLET: "flow", SRC_FREQ: "f", SRC_INLET: "inlet", SRC_HEATER_H: "hh",
+            SRC_HEAT: "q", SRC_ELEC: "pel", SRC_DHW: "dhw", SRC_OUTLET: "flow", SRC_FREQ: "f", SRC_INLET: "inlet",
+            SRC_HEATER_H: "hh",
             SRC_OUT_HP: "hp_out", SRC_BOILER_HEAT: "boiler", SRC_BOILER_ACTIVE: "bact",
             SRC_HP_PRESSURE: "hp_p", SRC_PUMP: "lpm", SRC_PUMP_SPEED: "prpm", **_hm.ROW_KEYS}   # + the heat meter's
 FIT_KEYS = set(ROW_KEYS)                         # the house/heat pump fit's sources (fetch_rows)
 ROW_KEYS.update({SRC_PIPE: "pipe", SRC_HEX_OUT: "hex", SRC_DISCHARGE: "dis", SRC_INSIDE_PIPE: "ipipe",
                  SRC_EVA_OUT: "eva", SRC_IPM: "ipm", SRC_FAN: "fan",
                  # the hot-water tank (ADR-0012): its temperature, target and reheat delta, for the tank model
-                 SRC_TANK_TEMP: "tank", SRC_TANK_TARGET: "tank_set", SRC_TANK_DELTA: "tank_delta", SRC_TANK_ELEC: "dhw_pel",
+                 SRC_TANK_TEMP: "tank", SRC_TANK_TARGET: "tank_set", SRC_TANK_DELTA: "tank_delta",
+                 SRC_TANK_ELEC: "dhw_pel",
                  SRC_VALVE: "valve"})   # the 3-way valve (TOP20, 1 = hot water) where it has statistics
 # fetch_rows_5min_tank: with the compressor frequency (TOP8) and the hot-water electricity (TOP41) a run as measured
 TANK_KEYS = (SRC_TANK_TEMP, SRC_TANK_TARGET, SRC_TANK_DELTA, SRC_TANK_ELEC, SRC_DHW, SRC_FREQ, SRC_OUTDOOR)
@@ -580,7 +600,8 @@ def unreadable_note(report: list | None) -> str:
     ents = sorted({x["entity"] for x in report})
     since = max(x["readable_from"] for x in report)
     return (f"Recorder database partly unreadable ({', '.join(ents)}): fitted only from {_day(since)} on; "
-            "check the result and use it with *Use the learned values*; Home Assistant's Recorder database may need a repair")
+            "check the result and use it with *Use the learned values*; Home Assistant's Recorder database may need a "
+            "repair")
 
 
 async def _fetch(hass, sources: dict, keys, start, end, period: str,
@@ -685,8 +706,10 @@ class _Rows:
     def finish(self, ids: dict, since: float | None, fill: tuple) -> tuple[list[dict], list[str]]:
         """(the rows from since on, the sensors without statistics there). The rows are moved out of here."""
         missing = [eid for key, eid in ids.items()
-                   if self.units[key][1] is None or eid not in self.last or (since is not None and self.last[eid] < since)]
-        names = dict.fromkeys([*(ROW_KEYS[k] for k in ids), *(f for k, more in _MORE.items() if k in ids for f in more), *fill])
+                   if self.units[key][1] is None or eid not in self.last
+                   or (since is not None and self.last[eid] < since)]
+        names = dict.fromkeys([*(ROW_KEYS[k] for k in ids),
+                               *(f for k, more in _MORE.items() if k in ids for f in more), *fill])
         rows = []
         for ts in sorted(self.by_ts):
             d = self.by_ts.pop(ts)
@@ -757,7 +780,8 @@ async def fetch_rows_5min(hass, sources: dict, report: list | None = None) -> li
         return []
     end = dt_util.utcnow()
     end = end.replace(minute=end.minute - end.minute % 5, second=0, microsecond=0)
-    rows, _ = await _fetch(hass, sources, {SRC_HEAT, SRC_ELEC, SRC_DHW, SRC_FREQ, SRC_HP_PRESSURE, SRC_PUMP, SRC_PUMP_SPEED,
+    rows, _ = await _fetch(hass, sources, {SRC_HEAT, SRC_ELEC, SRC_DHW, SRC_FREQ, SRC_HP_PRESSURE, SRC_PUMP,
+                                           SRC_PUMP_SPEED,
                                            SRC_OUTLET, SRC_INLET, SRC_HEX_OUT, SRC_OUTDOOR, *_hm.METER_SOURCES},
                            end - timedelta(days=FIVE_MIN_DAYS), end, "5minute", report)
     return rows
@@ -808,12 +832,13 @@ async def fetch_states(hass, entity_id: str | None, start, end) -> list[tuple[fl
 
 
 # ================================================================================ 5-minute rows for the measured saving
-# The measured saving (history/saving.py) reads per day 5-minute rows in these fields (lists, ts the slot's end) from the
-# recorder's 5-minute statistics (kept purge_keep_days, default 10): HeishaOpt keeps no history file of its own.
+# The measured saving (history/saving.py) reads per day 5-minute rows in these fields (lists, ts the slot's end) from
+# the recorder's 5-minute statistics (kept purge_keep_days, default 10): HeishaOpt keeps no history file of its own.
 _S = CFG["statistics"]
-# tank, tank_delta, dhw_pel: the hot-water tank (ADR-0012 stage 3): its temperature (TOP10), the reheat delta (TOP22) and
-# a run's electricity (TOP41); None without those sources
-FIELDS = ["ts", "room", "out", "wind", "irr", "heat", "elec", "dhw", "rh", "boiler", "bact", "tank", "tank_delta", "dhw_pel"]
+# tank, tank_delta, dhw_pel: the hot-water tank (ADR-0012 stage 3): its temperature (TOP10), the reheat delta (TOP22)
+# and a run's electricity (TOP41); None without those sources
+FIELDS = ["ts", "room", "out", "wind", "irr", "heat", "elec", "dhw", "rh", "boiler", "bact", "tank", "tank_delta",
+          "dhw_pel"]
 MAX_GAP_S = _S["history_max_gap_s"]   # a longer gap between samples is not integrated (HA was down)
 DHW_ON_KW = CFG["statistics"]["dhw_on_kw"]   # kW of hot-water heat in a 5-minute slot: the slot counts as hot water
 
@@ -828,7 +853,8 @@ async def fetch_saving_rows(hass, sources: dict, start, end, house_heat: str | N
     covers the rows (the only source of wind, sun and humidity); elsewhere the heat pump's outdoor sensor."""
     keys = {SRC_ROOM, SRC_OUTDOOR, SRC_HEAT, SRC_ELEC, SRC_DHW, SRC_BOILER_HEAT, SRC_BOILER_ACTIVE, SRC_TANK_TEMP,
             SRC_TANK_DELTA, SRC_TANK_ELEC}
-    rows, _ = await _fetch(hass, {**sources, **({SRC_HEAT: house_heat} if house_heat else {})}, keys, start, end, "5minute")
+    rows, _ = await _fetch(hass, {**sources, **({SRC_HEAT: house_heat} if house_heat else {})}, keys, start, end,
+                           "5minute")
     if weather is not None:
         weather.apply(rows, 300)
     out = []
@@ -877,7 +903,8 @@ class HeatCounters:
         self._last = (now, heat_kw, "defrost" if defrosting else ("cooling" if running else None), tank)
 
     def to_list(self) -> list[float]:
-        return [rnd(self.delivered, "energy_kwh"), rnd(self.cooling, "energy_kwh"), rnd(self.defrost, "energy_kwh"), rnd(self.house, "energy_kwh"),
+        return [rnd(self.delivered, "energy_kwh"), rnd(self.cooling, "energy_kwh"), rnd(self.defrost, "energy_kwh"),
+                rnd(self.house, "energy_kwh"),
                 rnd(self.hot_water, "energy_kwh")]
 
     @classmethod

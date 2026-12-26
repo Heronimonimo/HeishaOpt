@@ -57,15 +57,18 @@ _LOGGER = logging.getLogger(__name__)
 VERSION = 1                 # of the computation: stored with each day (a change recomputes nothing by itself)
 STEP_S = CFG["saving"]["step_s"]   # the baseline's simulation step (s)
 MIN_COVER = CFG["saving"]["min_cover"]   # share of a day's 5-minute rows that must be complete
-FACTOR_RANGE = tuple(CFG["saving"]["factor_range"])   # Model factor (measured ÷ modelled electricity) outside this: not compared
-ROOM_INFLUENCE = CFG["saving"]["room_influence"]   # K of water per K the room is below the reference (a plain thermostat's room influence)
+# Model factor (measured ÷ modelled electricity) outside this: not compared
+FACTOR_RANGE = tuple(CFG["saving"]["factor_range"])
+# K of water per K the room is below the reference (a plain thermostat's room influence)
+ROOM_INFLUENCE = CFG["saving"]["room_influence"]
 NO_HEAT_KWH = CFG["saving"]["no_heat_kwh"]   # both sides below this much heat: a day without heating (saving 0)
 KEEP_DAYS = CFG["saving"]["keep_days"]   # days kept
 PRICE_KEEP_S = CFG["saving"]["price_keep_s"]   # the price log keeps this much (the night run needs yesterday's)
 ON_KW = CFG["saving"]["on_kw"]   # kW: heat or the second heat source above this counts as on
 MIN_CHECK_KWH = CFG["saving"]["min_check_kwh"]   # kWh: the model check needs this much
 HOURLY_AT, NIGHTLY_AT = CFG["saving"]["hourly_at"], CFG["saving"]["nightly_at"]
-RECOMPUTE_DAYS = CFG["saving"]["recompute_days"]   # days back the saving is computed (and a "missing" day tried again): the recorder's 5-minute statistics
+# days back the saving is computed (and a "missing" day tried again): the recorder's 5-minute statistics
+RECOMPUTE_DAYS = CFG["saving"]["recompute_days"]
 REHEAT_DELTA_K = CFG["tank"]["reheat_delta_k"]   # K: the reheat delta when TOP22 is not in the rows
 WATER_K = CFG["tank"]["run_water_k"]     # K: a run's water above the tank (the unit map's COP without a learned run)
 I = {k: n for n, k in enumerate(FIELDS)}
@@ -200,7 +203,8 @@ def compute_day(p, s, rows: list[list], price, t0: float, t1: float, settings: d
             continue
         rh = r[I["rh"]]
         if q > ON_KW:
-            res = heat_at(p, s, q, r[I["room"]], air(r[I["out"]], r[I["irr"]], r[I["wind"]]), rh, r[I["irr"]], r[I["wind"]])
+            res = heat_at(p, s, q, r[I["room"]], air(r[I["out"]], r[I["irr"]], r[I["wind"]]), rh, r[I["irr"]],
+                          r[I["wind"]])
             if res is None:
                 continue
             mel = res[2]
@@ -227,7 +231,8 @@ def compute_day(p, s, rows: list[list], price, t0: float, t1: float, settings: d
     t_room = first[I["room"]]
     tm = t_room if p.mass_coupling else None
     irr_slow = None
-    prev = {"out": first[I["out"]], "wind": first[I["wind"]] or 0.0, "irr": first[I["irr"]] or 0.0, "rh": first[I["rh"]]}
+    prev = {"out": first[I["out"]], "wind": first[I["wind"]] or 0.0, "irr": first[I["irr"]] or 0.0,
+            "rh": first[I["rh"]]}
     el_b = cost_b = heat_b = below_b = below_m = room_b_sum = room_m_sum = 0.0
     n_b = n_m = 0
     # the baseline's tank: the heat pump's own reheat from the tank measured at midnight; the use profile scaled to
@@ -312,9 +317,11 @@ def compute_day(p, s, rows: list[list], price, t0: float, t1: float, settings: d
 
     last = max(ok, key=lambda r: r[0])
     rec = {"date": day, "version": VERSION, "cover": _r(cover, "ratio"),
-           "measured_kwh": _r(el_m, "energy_kwh"), "measured_cost": _r(cost_m, "money"), "measured_heat_kwh": _r(heat_m, "energy_kwh"),
+           "measured_kwh": _r(el_m, "energy_kwh"), "measured_cost": _r(cost_m, "money"),
+           "measured_heat_kwh": _r(heat_m, "energy_kwh"),
            "baseline_model_kwh": _r(el_b, "energy_kwh"), "baseline_heat_kwh": _r(heat_b, "energy_kwh"),
-           "room_measured": _r(room_m_sum / max(1, n_m), "temperature"), "room_baseline": _r(room_b_sum / max(1, n_b), "temperature"),
+           "room_measured": _r(room_m_sum / max(1, n_m), "temperature"),
+           "room_baseline": _r(room_b_sum / max(1, n_b), "temperature"),
            "below_kh_measured": _r(below_m, "temperature"), "below_kh_baseline": _r(below_b, "temperature"),
            "end_room_measured": _r(last[I["room"]], "temperature"), "end_room_baseline": _r(t_room, "temperature")}
     credit_t = credit_t_kwh = 0.0
@@ -355,7 +362,8 @@ def compute_day(p, s, rows: list[list], price, t0: float, t1: float, settings: d
     # the same in electricity: the baseline's kWh (scaled) less the measured, the held heat at the baseline's kWh of
     # electricity per kWh of heat. With a fixed tariff this is the saving (€ = kWh × the price)
     credit_kwh = held * (el_b * factor / heat_b if heat_b > MIN_CHECK_KWH else 0.0)
-    rec.update(status="ok", factor=_r(factor, "ratio"), baseline_kwh=_r(el_b * factor + el_bt, "energy_kwh"), baseline_cost=_r(base_cost, "money"),
+    rec.update(status="ok", factor=_r(factor, "ratio"), baseline_kwh=_r(el_b * factor + el_bt, "energy_kwh"),
+               baseline_cost=_r(base_cost, "money"),
                stored_heat_credit=_r(credit, "money"), saving=_r(base_cost - cost_m + credit + credit_t, "money"),
                stored_heat_credit_kwh=_r(credit_kwh, "energy_kwh"),
                saving_kwh=_r(el_b * factor + el_bt - el_m + credit_kwh + credit_t_kwh, "energy_kwh"))
@@ -385,7 +393,8 @@ def compute_days(p, s, rows: list[list], prices: list, days: list[date], setting
         t0, t1 = day_bounds(d, tz)
         part = rows[bisect.bisect_right(ts, t0):bisect.bisect_right(ts, t1)]
         try:
-            out[d.isoformat()] = compute_day(p, s, part, at, t0, t1, settings, tz, wind_ref, hybrid, d.isoformat(), air_shift,
+            out[d.isoformat()] = compute_day(p, s, part, at, t0, t1, settings, tz, wind_ref, hybrid, d.isoformat(),
+                                             air_shift,
                                               tank)
         except Exception as err:  # noqa: BLE001 - one bad day must not stop the rest
             _LOGGER.warning("Measured saving for %s failed: %s", d, err)
@@ -398,7 +407,8 @@ def price_value(v: float, unit: str | None) -> float:
     u = (unit or "").lower()
     if "mwh" in u or (not u and abs(v) > 5):
         return v / 1000.0
-    if "ct" in u or "cent" in u or u.split("/")[0] in ("p", "pence", "gbx", "gr", "öre", "øre"):   # pence, grosze, öre as cents
+    # pence, grosze, öre as cents
+    if "ct" in u or "cent" in u or u.split("/")[0] in ("p", "pence", "gbx", "gr", "öre", "øre"):
         return v / 100.0
     return v
 
@@ -430,8 +440,10 @@ class SavingTracker:
         self.prices = data.get("prices") or {}
         self.updated_at = data.get("updated_at")
         self._unsubs.append(async_track_time_change(self.hass, self._on_hour, minute=HOURLY_AT[0], second=HOURLY_AT[1]))
-        self._unsubs.append(async_track_time_change(self.hass, self._on_night, hour=NIGHTLY_AT[0], minute=NIGHTLY_AT[1], second=NIGHTLY_AT[2]))
-        self._unsubs.append(async_call_later(self.hass, CFG["saving"]["startup_delay_s"], self._on_night))   # after start-up: the days not stored
+        self._unsubs.append(async_track_time_change(self.hass, self._on_night, hour=NIGHTLY_AT[0],
+                                                    minute=NIGHTLY_AT[1], second=NIGHTLY_AT[2]))
+        # after start-up: the days not stored
+        self._unsubs.append(async_call_later(self.hass, CFG["saving"]["startup_delay_s"], self._on_night))
         self._log_prices()
 
     def stop(self) -> None:

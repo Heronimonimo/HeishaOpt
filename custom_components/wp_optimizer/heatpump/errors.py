@@ -2,11 +2,11 @@
 HeishaMon integration's error sensor) watched for new codes; shown at the top of the panel and as a repair issue
 with the code, its meaning from the service manuals (error_codes.yaml: one list for every Series) and when it was
 first and last seen.
-
-TOP44 is the heat pump's *last* error: it keeps the code after the error is gone. So a code counts as new when the
+ TOP44 is the heat pump's *last* error: it keeps the code after the error is gone. So a code counts as new when the
 reading changes to it while HeishaOpt watches (or differs from the last one stored before a restart); a code already
-there at the very first start is kept in the history as "present at the first start", without a banner. A new code
-shows for SHOW_H hours after it was first seen, or until HeishaMon reports "No error" again (cleared, #45). HeishaOpt never acts on an error (no steering changes)."""
+there at the very first start is kept in the history as "present at the first start", without a banner. A new code shows
+for SHOW_H hours after it was first seen, or until HeishaMon reports "No error" again (cleared, #45). HeishaOpt never
+acts on an error (no steering changes)."""
 from __future__ import annotations
 
 import logging
@@ -162,11 +162,12 @@ class HeatPumpErrors:
             return
         m = meaning(h["code"])
         from homeassistant.util import dt as dt_util
+        since = dt_util.as_local(dt_util.utc_from_timestamp(h["first_seen"]))
         ir.async_create_issue(self.hass, DOMAIN, "heat_pump_error", is_fixable=False, is_persistent=False,
                               severity=ir.IssueSeverity.ERROR, translation_key="heat_pump_error",
                               translation_placeholders={"code": h["code"], "meaning": m["meaning"],
                                                         "source": m["source"] or "unknown",
-                                                        "first_seen": f"{dt_util.as_local(dt_util.utc_from_timestamp(h['first_seen'])):%Y-%m-%d %H:%M}"})
+                                                        "first_seen": f"{since:%Y-%m-%d %H:%M}"})
 
     def state(self, now: float | None = None) -> str:
         now = _time.time() if now is None else now

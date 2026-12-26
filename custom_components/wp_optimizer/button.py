@@ -1,4 +1,5 @@
-"""Buttons: fit now, apply fit, replan now, calibrate the pump, the pump's max duty mode, share heat pump data, resume steering."""
+"""Buttons: fit now, apply fit, replan now, calibrate the pump, the pump's max duty mode, share heat pump data, resume
+steering."""
 from __future__ import annotations
 
 from homeassistant.components.button import ButtonEntity
@@ -13,8 +14,10 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
         WpoButton(c, "fit_now", "Fit now", "mdi:chart-line", _fit),
         WpoButton(c, "apply_fit", "Apply fitted parameters", "mdi:check-all", _apply),
         WpoButton(c, "replan_now", "Replan now", "mdi:refresh", _replan),
-        WpoButton(c, "calibrate_pump", "Calibrate the pump (turns the compressor off for about 15 minutes; mode on)", "mdi:pump", _calibrate),
-        WpoButton(c, "pump_max_duty_mode", "Switch the pump to max duty mode (HeishaMon SET42)", "mdi:pump", _pump_mode),
+        WpoButton(c, "calibrate_pump", "Calibrate the pump (turns the compressor off for about 15 minutes; mode on)",
+                  "mdi:pump", _calibrate),
+        WpoButton(c, "pump_max_duty_mode", "Switch the pump to max duty mode (HeishaMon SET42)", "mdi:pump",
+                  _pump_mode),
         WpoButton(c, "report_model_accuracy", "Share heat pump data", "mdi:clipboard-check-outline", _report),
         WpoButton(c, "resume_steering", "Resume steering", "mdi:play-circle-outline", _resume),
     ])
@@ -62,18 +65,22 @@ async def _pump_mode(c) -> None:
 
 
 async def _report(c) -> None:
-    """Share heat pump data (opt-in): a notification with the prefilled GitHub issue link and the text it holds (accuracy
-    numbers, frequency limits, the Model and the version; no location, no raw data). The user reviews and submits it."""
+    """Share heat pump data (opt-in): a notification with the prefilled GitHub issue link and the text it holds
+    (accuracy numbers, frequency limits, the Model and the version; no location, no raw data). The user reviews and
+    submits it."""
     from homeassistant.components import persistent_notification
     from .ha.model_report import heat_pump_report
     r = heat_pump_report(c)
     if not r["url"]:
-        raise HomeAssistantError("Nothing to share yet: HeishaOpt needs a day of heating to compare with the unit map, or enough "
+        raise HomeAssistantError("Nothing to share yet: HeishaOpt needs a day of heating to compare with the unit map, "
+                                 "or enough "
                                  "running hours in the history")
     persistent_notification.async_create(
-        c.hass, "Thank you! [Open the prefilled Heat pump report on GitHub](" + r["url"] + ") , review it and submit it "
+        c.hass, "Thank you! [Open the prefilled Heat pump report on GitHub](" + r["url"]
+                                         + ") , review it and submit it "
         "yourself (a GitHub account is needed). It holds only the numbers below, the Model and the HeishaOpt version "
-        "(no location, no entity names, no raw data; https://heronimonimo.github.io/HeishaOpt/model-reports/):\n\n" + r["text"],
+        "(no location, no entity names, no raw data; https://heronimonimo.github.io/HeishaOpt/model-reports/):\n\n"
+                                         + r["text"],
         title="HeishaOpt: share heat pump data", notification_id="wp_optimizer_model_report")
 
 

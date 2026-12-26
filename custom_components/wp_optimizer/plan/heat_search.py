@@ -6,11 +6,20 @@ from typing import NamedTuple
 
 import numpy as np
 
+from ..config import CFG
 from .options import BIG
 from .state_space import REAL, StateSpace
 from .step_values import StepValues
 
+_P = CFG["plan"]
 BATCH = 32768                          # numbers read at a time: 128 kB, within the cache of small processors too
+
+
+class TankPlaces(NamedTuple):
+    """Where the tank is after the step, per tank node before it."""
+    node: np.ndarray                                   # the node below its temperature then ...
+    share: np.ndarray                                  # ... the part of the way to the next (node, 1) ...
+    below: np.ndarray                                  # ... and the penalty for ending below the axis, € (node, 1)
 
 
 class LookUps(NamedTuple):
@@ -27,9 +36,9 @@ class Table:
     action, tank node) before it, with the drop's and the tank's own change in the step already in it. Equal columns are
     kept, and read, once: many timer states are worth the same."""
 
-    def __init__(self, sp: StateSpace, after: StepValues, bases, tank, drops):
-        """bases: per (action, tank node) the timer base; tank: _TankStep._nodes(); drops: per drop level the next
-        one."""
+    def __init__(self, sp: StateSpace, after: StepValues, bases, tank: TankPlaces | None, drops):
+        """bases: per (action, tank node) the timer base; tank: where the tank goes (None: no tank); drops: per
+        drop level the next one."""
         self.drops = drops
         node, share, below = tank if tank is not None else (np.zeros(1, np.intp), None, None)
         first = (bases[None] * sp.ND + np.arange(sp.ND)[:, None, None]) * sp.NT + node       # (drop, action, tank node)
@@ -95,9 +104,8 @@ class HeatSearch:
     rises, mostly with one valley, at about the same heat for all columns. A sample of the columns, read at every
     STRIDE-th heat, gives each point's best heat and its other valleys. All columns are read at the best, then at the
     others and both ends, and on from each heat that made a column better."""
-    STRIDE = 3
-    # columns in the sample; a table with no more is read at every heat
-    FEW = 12
+    STRIDE = _P["search_stride"]
+    FEW = _P["search_sample"]                          # a table with no more columns is read at every heat
 
     def __init__(self, table: Table, look: LookUps):
         self.table, self.look = table, look

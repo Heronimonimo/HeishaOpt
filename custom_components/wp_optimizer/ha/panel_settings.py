@@ -2,9 +2,9 @@
 device, the Model, the room, the tariff with its prices or price sensor, the sources, HeishaMon's address, the hybrid,
 the other heat sources; the panel shows those read-only). Here: the advanced settings (settings.yaml place "options"),
 the learned values (a manual override), the Power limit schedules, the panel's own visibility, and the two HeishaMon
-actions (the HeishaMon setup and HeishaOpt's rules). The same checks as the options flow had; an options change
-reloads the integration (once, shortly after the last change), a learned value is set at once (no reload). The panel never sees a
-password: the HeishaMon actions run here."""
+actions (the HeishaMon setup and HeishaOpt's rules). The same checks as the options flow had; an options change reloads
+the integration (once, shortly after the last change), a learned value is set at once (no reload). The panel never sees
+a password: the HeishaMon actions run here."""
 from __future__ import annotations
 
 from ..const import (LEARNED_KEYS, NUM_BY_KEY, OPT_DEVICE, OPT_SETTINGS, OPTION_KEYS, REQUIRED_SOURCES, SELECTS,
@@ -216,5 +216,6 @@ async def heishamon(hass, entry, action: str, overwrite: bool = False) -> tuple[
         return await panel_setup(hass, entry, turn_on=action == "setup_turn_on")
     if action in ("rules_view", "rules_check", "rules_install"):
         from ..heatpump.rules_delivery import panel_rules
-        return await panel_rules(hass, getattr(entry, "runtime_data", None), action.split("_", 1)[1], overwrite=overwrite)
+        return await panel_rules(hass, getattr(entry, "runtime_data", None), action.split("_", 1)[1],
+                                 overwrite=overwrite)
     return None, f"{action} is not a HeishaMon action"

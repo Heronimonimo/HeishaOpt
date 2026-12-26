@@ -1,6 +1,6 @@
 """The link to the heat pump through the HeishaMon integration: what HeishaOpt writes and how often, the alternative
-sensor's fail-safe, and whether HeishaMon publishes its "Installer settings" topics. A part of WpoCoordinator (part.py); the heating curve is
-coord.heat_curve (heatpump/heat_curve_live.py).
+sensor's fail-safe, and whether HeishaMon publishes its "Installer settings" topics. A part of WpoCoordinator (part.py);
+the heating curve is coord.heat_curve (heatpump/heat_curve_live.py).
 
 Writes: every value HeishaMon sends to the heat pump ends up in its EEPROM; HeishaMon's README asks for "a few writes
 per hour per setting". WriteCounter counts HeishaOpt's commands and the HeishaMon integration's own resends (its retry
@@ -15,12 +15,12 @@ switched off when the integration unloads, when Home Assistant stops, and at sta
 Installer settings: without HeishaMon's "Installer settings" topic group (Advanced settings, off by default) TOP95
 (max pump duty), TOP108 (alternative sensor) and 32 more are never published, so the integration cannot confirm a
 command: it resends it three times and its switch shows only the last command.
-
-Buffer tank: with one installed (TOP99) the heat pump adds the buffer delta (TOP113) and a fixed 2 K to the water target it
-is given and to its heating curve (the service manuals: target water temperature = target buffer tank temperature + 2 °C,
-that one = zone target + buffer delta; #89: a zone target of 29 °C, a delta of 5 K, 36 °C asked). HeishaOpt reckons with the water target the
-heat pump really follows: that is added where the target is read and taken off where it is written (heatpump/live.py),
-and taken off the heating curve and the fallback rules' curve (heat_curve_live.py)."""
+ Buffer tank: with one installed (TOP99) the heat pump adds the buffer delta (TOP113) and a fixed 2 K to the water
+target it is given and to its heating curve (the service manuals: target water temperature = target buffer tank
+temperature + 2 °C, that one = zone target + buffer delta; #89: a zone target of 29 °C, a delta of 5 K, 36 °C asked).
+HeishaOpt reckons with the water target the heat pump really follows: that is added where the target is read and taken
+off where it is written (heatpump/live.py), and taken off the heating curve and the fallback rules' curve
+(heat_curve_live.py)."""
 from __future__ import annotations
 
 from collections import deque
@@ -30,7 +30,8 @@ import time as _time
 from homeassistant.core import callback
 
 from ..config import CFG
-from ..const import (DOMAIN, SRC_ALT, SRC_FORCE_DHW, SRC_OPERATING_MODE, SRC_HEATER_OUTDOOR, SRC_HEATER_SET, SRC_HP_SWITCH, SRC_PUMP_DUTY,
+from ..const import (DOMAIN, SRC_ALT, SRC_FORCE_DHW, SRC_OPERATING_MODE, SRC_HEATER_OUTDOOR, SRC_HEATER_SET,
+                     SRC_HP_SWITCH, SRC_PUMP_DUTY,
                      SRC_TANK_TARGET, SRC_TARGET_SET)
 from ..part import Part
 
@@ -43,9 +44,11 @@ WRITE_SINKS = {"target": SRC_TARGET_SET, "alt": SRC_ALT, "pump": SRC_PUMP_DUTY, 
                "heater": SRC_HEATER_SET, "heater_outdoor": SRC_HEATER_OUTDOOR,
                "tank": SRC_TANK_TARGET, "force": SRC_FORCE_DHW,   # Plan hot water (ADR-0012 stage 4)
                "mode": SRC_OPERATING_MODE}   # DHW only between runs (dhw_only.py)
-INSTALLER_ITEMS = ("alt", "pump")      # of these, the ones HeishaMon confirms on an Installer settings topic (TOP108, TOP95)
+# of these, the ones HeishaMon confirms on an Installer settings topic (TOP108, TOP95)
+INSTALLER_ITEMS = ("alt", "pump")
 HOUR, DAY = 3600.0, 86400.0
-BUFFER_FIXED_K = 2.0                         # with a buffer tank: target = zone target + delta + this (service manuals, 14.1.5)
+# with a buffer tank: target = zone target + delta + this (service manuals, 14.1.5)
+BUFFER_FIXED_K = 2.0
 BUFFER_DELTA_MAX_K = 10.0                    # HeishaMon's range of the buffer tank delta (SET27: 0-10 K)
 
 
@@ -146,13 +149,15 @@ def installer_topics_missing(readonly_state: str | None, readonly_exists: bool, 
                              since_start_s: float) -> str | None:
     """Why HeishaMon's Installer settings topics look off (None: fine). The alternative sensor's read-only twin (TOP108)
     decides: a state means the topics are on, whatever command got lost; none after the grace period means they are off.
-    Without that entity: commands that need these topics (INSTALLER_ITEMS) the HeishaMon integration could not confirm."""
+    Without that entity: commands that need these topics (INSTALLER_ITEMS) the HeishaMon integration could not
+    confirm."""
     if since_start_s < INSTALLER_GRACE_S:
         return None
     if readonly_exists:
         return None if readonly_state in ("on", "off") else "TOP108 (alternative outdoor sensor) is not published"
     if failed_24h > 0:
-        return f"{failed_24h} command{'' if failed_24h == 1 else 's'} in 24 h {'was' if failed_24h == 1 else 'were'} not confirmed by the heat pump"
+        return (f"{failed_24h} command{'' if failed_24h == 1 else 's'} in 24 h {'was' if failed_24h == 1 else 'were'} "
+                f"not confirmed by the heat pump")
     return None
 
 
@@ -179,7 +184,8 @@ class HeishaMonLink(Part):
         self.writes.load(d.get("writes"), _time.time())
         self.coord.alt_on_by_us = bool(d.get("alt_on_by_us"))
         ts = getattr(self.coord.live, "tank_steer", None)
-        if ts is not None:                         # the Tank target steered before a restart: handed back if no longer on
+        # the Tank target steered before a restart: handed back if no longer on
+        if ts is not None:
             ts.steered = bool(d.get("tank_by_us"))
 
     def count_command(self, now: float, item: str, value) -> None:
@@ -210,13 +216,15 @@ class HeishaMonLink(Part):
                                   severity=ir.IssueSeverity.WARNING, translation_key="too_many_writes",
                                   translation_placeholders={"count": str(self.writes.last_hour(now)),
                                                             "limit": str(WRITES_LIMIT),
-                                                            "items": ", ".join(f"{k}: {v}" for k, v in info["per_item"].items())})
+                                                            "items": ", ".join(f"{k}: {v}"
+                                                                               for k, v in info["per_item"].items())})
         elif changed is False:
             ir.async_delete_issue(self.hass, DOMAIN, "too_many_writes")
         ro = self.coord.live._alt_readonly_id()
         rst = self.hass.states.get(ro) if ro else None
         problem = installer_topics_missing(None if rst is None else str(rst.state), rst is not None,
-                                           self.retry_watch.failed_24h(now, {raw.get(WRITE_SINKS[i]) for i in INSTALLER_ITEMS}),
+                                           self.retry_watch.failed_24h(now, {raw.get(WRITE_SINKS[i])
+                                                                             for i in INSTALLER_ITEMS}),
                                            now - self.coord._started)
         if problem != self.installer_problem:
             if problem:
@@ -243,9 +251,10 @@ class HeishaMonLink(Part):
 
     def buffer_offset(self) -> float:
         """K the heat pump adds to the water target (and to its heating curve) for a buffer tank: its delta (TOP113) +
-        BUFFER_FIXED_K while a buffer tank is installed (TOP99), else 0. Delta not known: the fixed part alone. The last known values count while HeishaMon is away. buffer_seen: "ok",
-        "wait" (the delta has an entity but no value yet) or "missing" (a buffer tank, but the delta has no entity: the
-        HeishaMon integration switches it off by default)."""
+        BUFFER_FIXED_K while a buffer tank is installed (TOP99), else 0. Delta not known: the fixed part alone. The last
+        known values count while HeishaMon is away. buffer_seen: "ok", "wait" (the delta has an entity but no value yet)
+        or "missing" (a buffer tank, but the delta has no entity: the HeishaMon integration switches it off by
+        default)."""
         def state(suffix: str, *domains: str):
             for dom in domains:
                 eid = self.entity(suffix, dom)
@@ -292,7 +301,8 @@ class HeishaMonLink(Part):
         return True
 
     async def async_alt_failsafe(self, why: str) -> bool:
-        """Switch the alternative sensor off if HeishaOpt switched it on and it is still on. True: a command was sent."""
+        """Switch the alternative sensor off if HeishaOpt switched it on and it is still on. True: a command was
+        sent."""
         eid = (getattr(self.coord, "_sources", None) or {}).get(SRC_ALT)
         if not self.coord.alt_on_by_us or not eid:
             return False

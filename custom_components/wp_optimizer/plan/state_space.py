@@ -141,5 +141,5 @@ def water_table(p: Params, s: Settings, steps: list[Step], blev: list[float]):
         e = (E0[ib] * (1 - fv) + E0[ib + 1] * fv) * (1 - fu) + (E1[ib] * (1 - fv) + E1[ib + 1] * fv) * fu
         return x2, e
 
-    wtab.tables = (WTX, WTE)                          # for the numpy pass (_wtab_nodes)
+    wtab.tables = (WTX, WTE)                          # for the numpy pass (water_table_np)
     return wtab

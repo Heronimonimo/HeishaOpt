@@ -1,13 +1,12 @@
 """The HeishaMon rules HeishaOpt generates, and the check whether HeishaMon runs them.
-
-The alternative-sensor boost (HeishaOpt switches HeishaMon's alternative outdoor sensor on, so the unit reads 4-7 K
+ The alternative-sensor boost (HeishaOpt switches HeishaMon's alternative outdoor sensor on, so the unit reads 4-7 K
 colder and allows a higher compressor frequency) makes the heat pump judge its defrosts at the lowered reading: they
 come late. The safety lives on HeishaMon itself, in its rules engine: the **defrost guard** evaluates the Model's deice
-condition from the service manual (the manifest's ``deice``, models/unit_map.py) on the real outdoor temperature behind the lowered
-reading ((reading - offset) / (1 + slope)) and forces a defrost (@SetForceDefrost); a dead-man fallback puts the
-alternative sensor back and follows HeishaOpt's heating curve (its points are in the rules: in direct mode the heat
-pump's own curve values hold the water target, #52) when HeishaOpt falls silent (and, with a tank, sets the Normal
-tank target back: *Plan hot water* may have left the Tank floor). HeishaOpt never steers defrosts.
+condition from the service manual (the manifest's ``deice``, models/unit_map.py) on the real outdoor temperature behind
+the lowered reading ((reading - offset) / (1 + slope)) and forces a defrost (@SetForceDefrost); a dead-man fallback puts
+the alternative sensor back and follows HeishaOpt's heating curve (its points are in the rules: in direct mode the heat
+pump's own curve values hold the water target, #52) when HeishaOpt falls silent (and, with a tank, sets the Normal tank
+target back: *Plan hot water* may have left the Tank floor). HeishaOpt never steers defrosts.
 
 A sensor without an offset is a normal outdoor sensor (models/alt_offset.py): no guard, and the fallback leaves it on.
 
@@ -88,7 +87,8 @@ def fallback_values(model: str | None, offset: float, slope: float) -> tuple[dic
     if not model:
         return None, "the heat pump's Model is not known (HeishaMon's model sensor, or Settings → Heat pump model)"
     if abs(1.0 + float(slope)) < _R["slope_tol"]:
-        slope = 0.0                    # (only for a reading of the alternative sensor, which the fallback puts back first)
+        # (only for a reading of the alternative sensor, which the fallback puts back first)
+        slope = 0.0
     return {"model": model, "offset": float(offset), "slope": float(slope)}, None
 
 
@@ -131,26 +131,30 @@ class Rules:
     boot_guard: dict = field(default_factory=dict)   # normalized guard statement in System#Boot → its readable form
     values: dict = field(default_factory=dict)
     has_guard: bool = True     # False: the fallback alone (guard, boot_guard: what the check holds against it)
-    firsts: tuple = ()         # the fallback's first step with and without switching the alternative sensor off: both good
+    # the fallback's first step with and without switching the alternative sensor off: both good
+    firsts: tuple = ()
     ticks: tuple = ()          # the minute block with and without the guard: the fallback in it is the same
 
 
 def generate(v: dict, user_duty: int | None = None, tank_normal: float | None = None,
              curve: list | None = None, w_max: float | None = None, curve_known: bool = True,
              mode_normal: int | None = None, guard: bool = True, alt_back: bool = True) -> Rules:
-    """The rules for these guard values (guard_values; guard False: the fallback alone, for fallback_values) and the user's pump duty (the dead-man fallback puts it back;
-    None: that step is left out); tank_normal: the Normal tank target the fallback sets back (ADR-0012 stage 4, a tank
-    with its Tank target source; None: no tank step, the rules as without a tank); curve: the fallback's water per
-    outdoor temperature (heat_curve.rules_points; None: flat at the *Fallback water target*), never above w_max (*Max
-    flow temperature*); curve_known False: a guess, not held against installed rules (curve_fallback).
-    alt_back: the fallback switches the alternative sensor off (not a normal outdoor sensor: that one stays on).
-    mode_normal: the operating mode (4 or 6) the fallback puts back from DHW only (dhw_only.py; None: no such step)."""
+    """The rules for these guard values (guard_values; guard False: the fallback alone, for fallback_values) and the
+    user's pump duty (the dead-man fallback puts it back; None: that step is left out); tank_normal: the Normal tank
+    target the fallback sets back (ADR-0012 stage 4, a tank with its Tank target source; None: no tank step, the rules
+    as without a tank); curve: the fallback's water per outdoor temperature (heat_curve.rules_points; None: flat at the
+    *Fallback water target*), never above w_max (*Max flow temperature*); curve_known False: a guess, not held against
+    installed rules (curve_fallback). alt_back: the fallback switches the alternative sensor off (not a normal outdoor
+    sensor: that one stays on). mode_normal: the operating mode (4 or 6) the fallback puts back from DHW only
+    (dhw_only.py; None: no such step)."""
     pts = [(float(x), float(y)) for x, y in curve] if curve else [(0.0, float(setting_default("fallback_target")))]
     top = float(setting_default("flow_max") if w_max is None else w_max)
-    t = [T0 + k for k in range(7)]     # tick, alternative sensor back, heat pump on, pump duty, curve target, tank, mode
+    # tick, alternative sensor back, heat pump on, pump duty, curve target, tank, mode
+    t = [T0 + k for k in range(7)]
     lock = _n(LOCK_MIN)
     boot_guard = ([f"#altA = {_n(v['offset'])};", f"#altB = {_n(v['slope'])};"]
-                  + (["#runMin = 0;", "#dfLock = 0;", "#pipeMin = 0;"] if guard else []) + [f"setTimer({t[0]}, {TICK_S});"])
+                  + (["#runMin = 0;", "#dfLock = 0;", "#pipeMin = 0;"] if guard else [])
+                  + [f"setTimer({t[0]}, {TICK_S});"])
     boot = (["on System#Boot then"] + ["   " + s for s in boot_guard[:2]]
             + ([f"   #userDuty = {int(user_duty)};"] if user_duty is not None else [])
             + [f"   #quietLimit = {DEADMAN_MIN};", "   #quiet = 0;", "   #fallback = 0;", "   #ruleTarget = -100;"]
@@ -208,7 +212,8 @@ def generate(v: dict, user_duty: int | None = None, tank_normal: float | None = 
             "end"]
     tick = tick_a + (tick_g if guard else []) + tick_b
     ind = " " * 21
-    gv = v if guard else {"min_heating_min": 0, "pipe_below_min": 0, "line": [[0.0, 0.0]]}     # (unused without the guard)
+    # (unused without the guard)
+    gv = v if guard else {"min_heating_min": 0, "pipe_below_min": 0, "line": [[0.0, 0.0]]}
     force = [f"{ind}if #runMin > {_n(gv['min_heating_min'])} then",
              f"{ind}   if #pipeMin >= {_n(gv['pipe_below_min'])} then",
              f"{ind}      #dfLock = {lock};",
@@ -261,7 +266,8 @@ def generate(v: dict, user_duty: int | None = None, tank_normal: float | None = 
         fb.append([f"on timer={t[4]} then", "   curveTarget();"] + more + ["end"])
     else:                              # the Normal tank target back (Plan hot water leaves the Tank floor between runs)
         tn = _n(round(float(tank_normal)))
-        fb.append([f"on timer={t[4]} then", "   curveTarget();", f"   setTimer({t[5]}, {STEP_GAP_S});"] + more + ["end"])
+        fb.append([f"on timer={t[4]} then", "   curveTarget();", f"   setTimer({t[5]}, {STEP_GAP_S});"] + more
+                  + ["end"])
         fb.append([f"on timer={t[5]} then",
                    f"   if @DHW_Target_Temp != {tn} then",
                    f"      @SetDHWTemp = {tn};",
@@ -309,7 +315,8 @@ def generate(v: dict, user_duty: int | None = None, tank_normal: float | None = 
     if guard:
         bg = {normalize(s): s for s in boot_guard}
         stamp = [f"v{VERSION}"] + [parts[k] for k in GUARD_BLOCKS] + list(bg)
-    else:                              # the alternative sensor's line is not held against them: the fallback puts it back
+    # the alternative sensor's line is not held against them: the fallback puts it back
+    else:
         bg = {normalize(s): s for s in [f"#quietLimit = {DEADMAN_MIN};", boot_guard[-1]]}
         stamp = [f"v{VERSION} fallback"] + list(parts.values()) + list(bg)
     digest = hashlib.sha256("\n".join(stamp).encode()).hexdigest()[:8]
@@ -351,7 +358,8 @@ def mode_fallback(text: str | None, want: Rules) -> str | None:
     if f"timer={T0 + 6}" not in have:
         return "the fallback has no step that puts the operating mode back"
     # the whole chain that leads to it: the minute counter, the steps before it and its own
-    chain = ["system#boot", f"timer={T0}", f"timer={T0 + 1}", f"timer={T0 + 2}", f"timer={T0 + 4}", f"timer={T0 + 6}", "@z1_heat_request_temp"]
+    chain = ["system#boot", f"timer={T0}", f"timer={T0 + 1}", f"timer={T0 + 2}", f"timer={T0 + 4}", f"timer={T0 + 6}",
+             "@z1_heat_request_temp"]
     if f"timer={T0 + 3}" in wb:
         chain.append(f"timer={T0 + 3}")
     # the guard's counters and minute lines may be there or not: the fallback is the same
@@ -384,7 +392,8 @@ def _read_curve(body: str) -> tuple[list, float] | None:
     cap = re.search(rf"\$w = min \( \$line , {_NUM} \) ;", body)
     if cap is None:
         return None
-    ends = re.search(rf"if #realT <= {_NUM} then \$line = {_NUM} ; elseif #realT >= {_NUM} then \$line = {_NUM} ;", body)
+    ends = re.search(rf"if #realT <= {_NUM} then \$line = {_NUM} ; elseif #realT >= {_NUM} then \$line = {_NUM} ;",
+                     body)
     if ends is None:
         flat = re.search(rf"then \$line = {_NUM} ;", body)
         return None if flat is None else ([(0.0, num(flat.group(1)))], num(cap.group(1)))
@@ -405,7 +414,8 @@ def curve_fallback(text: str | None, want: Rules) -> str | None:
     if have[0] == wb[0]:
         return None
     if "@z1_heat_curve_" in have[0]:
-        return ("the fallback reads the heat pump's own curve values, but in direct mode one of them is the water target "
+        return ("the fallback reads the heat pump's own curve values, but in direct mode one of them is the water "
+                "target "
                 "itself: after some hours without HeishaOpt the water gets too warm, or too cold in frost")
     got = _read_curve(have[0])
     if got is None:
@@ -532,11 +542,13 @@ def _boot_value(stmts: list[str], var: str) -> str | None:
 
 
 def _check_fallback(names: dict, markers: list[str], problem: str | None, want: Rules) -> GuardCheck:
-    """check for rules without the guard: HeishaOpt's fallback runs, from these rules or from older ones with a guard."""
+    """check for rules without the guard: HeishaOpt's fallback runs, from these rules or from older ones with a
+    guard."""
     what, found = "the fallback", markers[0] if markers else None
     if not markers:
         why = "HeishaMon's rules hold no fallback of HeishaOpt (no heishaopt_r… version block)"
-        return GuardCheck("missing", [why + (f"; the rules could not be read completely: {problem}" if problem else "")],
+        return GuardCheck("missing", [why + (f"; the rules could not be read completely: {problem}" if problem
+                                             else "")],
                           None, problem, what)
     reasons = []
     if len(markers) > 1:
@@ -571,7 +583,8 @@ def check(text: str | None, want: Rules) -> GuardCheck:
     found = markers[0] if markers else None
     if "deice" not in names and not markers:
         why = "HeishaMon's rules hold no defrost guard (no 'on deice' block)"
-        return GuardCheck("missing", [why + (f"; the rules could not be read completely: {problem}" if problem else "")],
+        return GuardCheck("missing", [why + (f"; the rules could not be read completely: {problem}" if problem
+                                             else "")],
                           None, problem)
     reasons: list[str] = []
     if not markers:
@@ -598,7 +611,8 @@ def check(text: str | None, want: Rules) -> GuardCheck:
     if len(boot) > 1:
         reasons.append("System#Boot is there more than once")
     have = set(s + " ;" for s in stmts)
-    labels = {"#altA": ("alternative-sensor offset", "offset", "K"), "#altB": ("alternative-sensor slope", "slope", "K/K")}
+    labels = {"#altA": ("alternative-sensor offset", "offset", "K"),
+              "#altB": ("alternative-sensor slope", "slope", "K/K")}
     for norm, readable in want.boot_guard.items():
         if norm in have:
             continue
@@ -607,7 +621,8 @@ def check(text: str | None, want: Rules) -> GuardCheck:
             got = _boot_value(stmts, var)
             lab, key, unit = labels[var]
             reasons.append(f"{lab} in the rules {got if got is not None else 'not set'}"
-                           f"{' ' + unit if got is not None else ''}, in HeishaOpt {_n(want.values.get(key, 0))} {unit}")
+                           f"{' ' + unit if got is not None else ''}, in HeishaOpt {_n(want.values.get(key, 0))} "
+                           f"{unit}")
         else:
             reasons.append(f"System#Boot lacks '{readable}'")
     if problem:

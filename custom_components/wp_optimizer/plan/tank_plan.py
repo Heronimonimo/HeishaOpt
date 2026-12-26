@@ -34,7 +34,8 @@ _T = CFG["tank"]
 NODE_K = _T["plan_node_k"]          # K: the plan's tank nodes between the floor and the target at most this far apart
 BELOW_K = _T["run_below_k"]         # K: a run starts or goes on only with the tank this far below the target
 WATER_K = _T["run_water_k"]         # K: the water a run heats with above the tank (the unit map's COP there)
-RESCUE_K = _T["rescue_k"]           # K: outside the hot-water hours a run only for a tank that would fall below the floor + this
+# K: outside the hot-water hours a run only for a tank that would fall below the floor + this
+RESCUE_K = _T["rescue_k"]
 RESCUE_EUR = _T["rescue_eur"]       # €: what such a run counts extra in the plan's choice (not in its cost)
 AMBIENT_C = _T["ambient_c"]         # °C: the tank's surroundings (the standing loss above the Normal tank target)
 
@@ -124,11 +125,13 @@ def tank_input(model, steps: list, p, *, floor: float, target: float, min_run_mi
                     hi = lo = None
             if learned:
                 e0, e1 = e, 0.0                        # the learned run: its measured electricity
-                if pre and hi is not None and hi > 0:  # above the target the map's rise per K, relative to its value there
+                # above the target the map's rise per K, relative to its value there
+                if pre and hi is not None and hi > 0:
                     e2 = max(0.0, e * (hi - lo) / (target - floor) / hi)
             elif hi is not None:                       # else the map's, linear between the floor and the target and on
                 e0, e1 = hi, (hi - lo) / (target - floor)
-        peak = None if e0 is None else max(e0 + e1 * (y - target) + e2 * max(0.0, y - target) for y in (nodes[0], nodes[-1]))
+        peak = None if e0 is None else max(e0 + e1 * (y - target) + e2 * max(0.0, y - target)
+                                           for y in (nodes[0], nodes[-1]))
         ok = peak is not None and peak > 0 and (st.p_limit is None or peak + st.aux_on_kw <= st.p_limit)
         gain.append(model.gain_k(q, st.dt_h) if ok else 0.0)
         pel0.append(e0 if ok else 0.0)

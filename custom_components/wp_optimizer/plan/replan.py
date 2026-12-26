@@ -105,10 +105,12 @@ class Planner(Part):
         steps = await self._steps(forecast, current)
         self._need_unit_map()
         coord.local_fit._set_capacity(steps)
-        coord._loop_dt = coord.pump.loop_dt_table() or []    # the heat pump's ΔT per heat at the pump flow it will run at
+        # the heat pump's ΔT per heat at the pump flow it will run at
+        coord._loop_dt = coord.pump.loop_dt_table() or []
         p, s = coord.local_fit.params(), self.opt_settings()
         await self._resolve_schedules()                # *Power limit schedules*: their blocks over the horizon
-        self._apply_plan_limit(steps, p, s)            # *Power limit for the plan* and the schedules: each step's maximum
+        # *Power limit for the plan* and the schedules: each step's maximum
+        self._apply_plan_limit(steps, p, s)
         start, mass = self._room_start(steps, p, room)
         coord.other_heat.apply(steps)                  # Other heat sources: their heat now, fading out
         nominal = {st["ts"]: st["t_room"] - st.get("drop", 0.0) for st in (self.plan.steps if self.plan else [])}
@@ -118,7 +120,8 @@ class Planner(Part):
         # the first step has begun (a catch-up or first plan, not the one made just before its quarter hour): keep the
         # heat pump as it is in it
         hold = _time.time() - steps[0].ts > HOLD_FIRST_S
-        if self.plan is None or self.plan_restored:    # the first plan takes minutes: say so (the old message stood still)
+        # the first plan takes minutes: say so (the old message stood still)
+        if self.plan is None or self.plan_restored:
             coord.plan_message = coord._restored_note() + "start-up: computing the first plan (2-5 min)"
             coord._notify()
         tank = self.tank_input(steps, p)
@@ -193,8 +196,8 @@ class Planner(Part):
         raise _NoPlan(f"the unit map of {fit.model_code} is not loaded yet ({unit_map._mapfile_note})")
 
     def _room_start(self, steps: list, p, room: float) -> tuple[float, float | None]:
-        """(the room temperature the plan starts from, the building mass now). On the way: the smoothed sun of every step,
-        and the heat the room shows but the model does not know (the observer) into p."""
+        """(the room temperature the plan starts from, the building mass now). On the way: the smoothed sun of every
+        step, and the heat the room shows but the model does not know (the observer) into p."""
         first, live, now = steps[0], self.coord.live, _time.time()
         # the smoothed sun: carried from replan to replan (after a restart it starts at the current value, and is fully
         # settled after a few hours)
@@ -261,10 +264,10 @@ class Planner(Part):
 
     def tank_input(self, steps: list, p):
         """The hot-water tank for the optimiser (plan/tank_plan.py; ADR-0012), None when the plan leaves it out: no tank
-        (tank_present), no usable Tank model, no tank temperature now. Only with *Plan hot water* on: the tank makes a plan
-        several times slower (#109). In mode on only while it steers the
-        runs (heatpump/tank_control.py) and not blocked by runs that did not start today: without it a plan with runs
-        would keep the house unheated through runs that do not happen. In shadow the runs are shown."""
+        (tank_present), no usable Tank model, no tank temperature now. Only with *Plan hot water* on: the tank makes a
+        plan several times slower (#109). In mode on only while it steers the runs (heatpump/tank_control.py) and not
+        blocked by runs that did not start today: without it a plan with runs would keep the house unheated through runs
+        that do not happen. In shadow the runs are shown."""
         lf, lv = self.coord.local_fit, self.coord.live
         if not lf.tank_present():
             return None
@@ -275,7 +278,8 @@ class Planner(Part):
             if not hasattr(lv, "tank_steering_on") or not lv.tank_steering_on() or (ts is not None and ts.blocked):
                 return None
         st = self.settings
-        return tank_plan.tank_input(lf.tank, steps, p, floor=float(st["tank_floor"]), target=float(st["tank_target_normal"]),
+        return tank_plan.tank_input(lf.tank, steps, p, floor=float(st["tank_floor"]),
+                                    target=float(st["tank_target_normal"]),
                                     min_run_min=float(st["tank_min_run"]), t0=getattr(lv, "tank_temp", None),
                                     running=bool(getattr(lv, "dhw_now", False)),
                                     mode=run_mode_key(getattr(lv, "tank_run_mode", None)),
@@ -353,8 +357,10 @@ class Planner(Part):
                         terminal_below=s["terminal_below"], flow_min=s["flow_min"], flow_max=s["flow_max"],
                         min_on_steps=max(1, math.ceil(s["min_on"] / step)),
                         min_off_steps=max(1, math.ceil(s["min_off"] / step)),
-                        ramp=self.coord.local_fit.build_ramp(step), lowload=bool(s["lowload"]), minload_margin=s["minload_margin"],
-                        off_kw=self.coord.pump.off_step_kw(self.coord.frequency_report.steering_live() and self.coord.pump.pump_stops()),
+                        ramp=self.coord.local_fit.build_ramp(step), lowload=bool(s["lowload"]),
+                        minload_margin=s["minload_margin"],
+                        off_kw=self.coord.pump.off_step_kw(self.coord.frequency_report.steering_live()
+                                                           and self.coord.pump.pump_stops()),
                         hybrid=bool(s["hybrid"]),
                         # an electric element supplements the heat pump: always alongside it (a room source too)
                         hybrid_parallel=bool(s["hybrid_parallel"]) or s.get("hybrid_source") == "electric_element",
@@ -374,7 +380,8 @@ class Planner(Part):
 
     def target_settings(self) -> TargetSettings:
         s = self.settings
-        # the heat pump takes 20 °C or more and adds its buffer delta: with one, the lowest target it can follow is higher
+        # the heat pump takes 20 °C or more and adds its buffer delta: with one, the lowest target it can follow is
+        # higher
         t_low = max(float(s["target_low"]), DIRECT_MIN_C + self.coord.heishamon.buffer_offset())
         return TargetSettings(start_boost=s["start_boost"], soft_below=s["soft_below"], step_down=s["step_down"],
                               minload_margin=s["minload_margin"], t_low=t_low,
@@ -424,8 +431,10 @@ class Planner(Part):
         return min(lims) if lims else 0.0
 
     def schedule_links(self) -> list[dict]:
-        """The linked *Power limit schedules* from the options: [{"entity_id", "kw"}] (power_limit_schedule.parse_links)."""
-        return power_limit_schedule.parse_links((getattr(self.entry, "options", None) or {}).get(power_limit_schedule.OPT_KEY))
+        """The linked *Power limit schedules* from the options: [{"entity_id", "kw"}]
+        (power_limit_schedule.parse_links)."""
+        return power_limit_schedule.parse_links((getattr(self.entry, "options", None)
+                                                 or {}).get(power_limit_schedule.OPT_KEY))
 
     def schedules_on_now(self) -> list[tuple[str, float]]:
         """(entity id, kW) of the linked schedules that are on now (their state; a missing or unavailable one is
@@ -438,8 +447,9 @@ class Planner(Part):
         return out
 
     async def _resolve_schedules(self) -> None:
-        """Each linked schedule with its weekly blocks (the service schedule.get_schedule; power_limit_schedule.py) or, when
-        those cannot be read, its state until next_event. Kept on self.power_schedules for the plan and the sensors."""
+        """Each linked schedule with its weekly blocks (the service schedule.get_schedule; power_limit_schedule.py) or,
+        when those cannot be read, its state until next_event. Kept on self.power_schedules for the plan and the
+        sensors."""
         links = self.schedule_links()
         conf: dict = {}
         if links:
@@ -463,15 +473,17 @@ class Planner(Part):
             st = self.hass.states.get(lk["entity_id"])
             s = None if st is None else str(st.state).lower()
             r = res.get(lk["entity_id"]) or {}
-            note = ("not found: ignored" if st is None else f"{s}: ignored" if s not in ("on", "off") else r.get("note"))
-            out.append({"entity_id": lk["entity_id"], "kw": lk["kw"], "on": None if s not in ("on", "off") else s == "on",
+            note = ("not found: ignored" if st is None else f"{s}: ignored" if s not in ("on", "off")
+                    else r.get("note"))
+            out.append({"entity_id": lk["entity_id"], "kw": lk["kw"],
+                        "on": None if s not in ("on", "off") else s == "on",
                         "blocks_from": r.get("blocks_from"), "note": note})
         return out
 
     def _apply_plan_limit(self, steps: list, p, s) -> None:
-        """*Power limit for the plan* (W, 0: none) and the *Power limit schedules* (power_limit_schedule.step_limits): each step's
-        limit is the lowest of the plan's limit and every schedule on in that step. Each step may only plan heat
-        whose expected electricity (the plan's own model: heat ÷ COP at the water temperature it needs, the step's
+        """*Power limit for the plan* (W, 0: none) and the *Power limit schedules* (power_limit_schedule.step_limits):
+        each step's limit is the lowest of the plan's limit and every schedule on in that step. Each step may only plan
+        heat whose expected electricity (the plan's own model: heat ÷ COP at the water temperature it needs, the step's
         outdoor air) fits under its limit: its maximum output is capped there; a step where even the minimum load does
         not fit cannot run (maximum 0)."""
         plan_kw = float(self.settings.get("power_limit_plan") or 0.0) / 1000.0
@@ -514,9 +526,9 @@ class Planner(Part):
             self._plan_limit_steps += 1
 
     def pel_model(self, st: dict | None):
-        """The plan's own model of the electricity for heat q in this step (step_physics.heat_at: heat ÷ COP at the water
-        temperature that heat needs, the outdoor air, the low-output gain): a function q → kW, None where the radiators
-        cannot take that heat. For the power limit. The model's settings are cached for a minute."""
+        """The plan's own model of the electricity for heat q in this step (step_physics.heat_at: heat ÷ COP at the
+        water temperature that heat needs, the outdoor air, the low-output gain): a function q → kW, None where the
+        radiators cannot take that heat. For the power limit. The model's settings are cached for a minute."""
         now = _time.time()
         cache = getattr(self, "_pel_cache", None)
         if cache is None or now - cache[0] > 60:

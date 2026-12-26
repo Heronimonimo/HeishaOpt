@@ -31,9 +31,15 @@ def soft_penalty(d: float, w: float) -> float:
     return d * d / (2 * w) if d <= w else d - w / 2
 
 
+def soft_widths(st: Step) -> tuple[float, float]:
+    """K from the comfort band to the hard limits, below and above it: the penalty grows gently within them."""
+    return (0.0 if st.hmin is None else max(0.0, st.tmin - st.hmin),
+            0.0 if st.hmax is None else max(0.0, st.hmax - st.tmax))
+
+
 def comfort_cost(s: Settings, st: Step, t: float, q: float) -> float:
-    w_lo = max(0.0, st.tmin - st.hmin) if st.hmin is not None else 0.0
-    w_hi = max(0.0, st.hmax - st.tmax) if st.hmax is not None else 0.0
+    """€: a step's comfort penalty at room t and the tie-break on its heat q, as Options and the backward pass count."""
+    w_lo, w_hi = soft_widths(st)
     pen = soft_penalty(st.tmin - t, w_lo) + soft_penalty(t - st.tmax, w_hi)
     return s.below_min_penalty * pen * st.dt_h + TIE_BREAK * q * st.dt_h
 
@@ -221,9 +227,7 @@ class StepPhysics:
         self.cop = cop
         self._q0, self._qspan, self._nq = self.qs[0], self.qs[-1] - self.qs[0], len(self.qs)
         self._nf = len(self.fs)
-        # the comfort penalty's step constants (comfort_cost)
-        self.w_lo = max(0.0, st.tmin - st.hmin) if st.hmin is not None else 0.0
-        self.w_hi = max(0.0, st.hmax - st.tmax) if st.hmax is not None else 0.0
+        self.w_lo, self.w_hi = soft_widths(st)
 
     def cop_at(self, q: float, f: float) -> float:
         nq = self._nq

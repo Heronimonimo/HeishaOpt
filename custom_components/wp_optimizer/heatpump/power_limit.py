@@ -63,7 +63,8 @@ class PowerLimiter:
         self.off = False
         return step
 
-    def hz_limit(self, limit_w: float, hz_lo: float, hz_hi: float, elec_of_hz: Callable[[float], float | None]) -> float | None:
+    def hz_limit(self, limit_w: float, hz_lo: float, hz_hi: float,
+                 elec_of_hz: Callable[[float], float | None]) -> float | None:
         """The highest frequency in [hz_lo, hz_hi] whose expected electricity (× the correction) fits under the limit;
         hz_lo when none does (the step is then off by apply, or the measured minimum fits), None when all of it fits."""
         if not limit_w or limit_w <= 0 or hz_hi <= hz_lo:
@@ -88,7 +89,8 @@ class PowerLimiter:
     def sample(self, now: float, elec_kw: float | None, expected_kw: float | None, steady: bool) -> None:
         """Learn the correction measured ÷ expected while the heat pump runs steadily (expected: the model's
         electricity at the frequency it runs now)."""
-        if not steady or elec_kw is None or elec_kw <= _PL["min_elec_kw"] or expected_kw is None or expected_kw <= _PL["min_expected_kw"]:
+        if (not steady or elec_kw is None or elec_kw <= _PL["min_elec_kw"] or expected_kw is None
+            or expected_kw <= _PL["min_expected_kw"]):
             self._ts = None
             return
         if self._ts is None or now - self._ts > TRIM_MAX_GAP_S or now <= self._ts:
