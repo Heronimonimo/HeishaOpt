@@ -11,6 +11,7 @@ from .linalg import _ok, _pct, _solve_normal
 from .house_model import (WATER_MASS_DEFAULT, Params, local_hour, mass_rows, mass_step, room_step, smooth_irr_rows,
                           water_delay_h)
 from .rounding import rnd
+from .units import ROW_S
 
 _FIT = CFG["fit"]
 
@@ -644,7 +645,7 @@ def fit_off_drop(rows5: list[dict], p: Params, min_off_min: float = OFF_DROP_MIN
                     x, q_room = water_step(p, x, r["q"], 1 / 12)
                 t = room_step(p, t, q_room + extra, r["out"], r.get("wind") or 0.0, r.get("irr") or 0.0, 1 / 12, r.get("sl"),
                               tmm,
-                              local_hour(r["ts"] + 150))
+                              local_hour(r["ts"] + ROW_S / 2))
                 tmm = mass_step(tmm, t, 1 / 12)
                 g = drop_step(g, off(r), unit, 1 / 12)
                 y = rr[j + 1].get("room")
@@ -789,7 +790,7 @@ def fit_start_profile(rows5: list[dict], bins: int = START_BINS, steady=START_ST
         prev, win = rows5[i - 1], rows5[i:i + n_need]
         if not _ok(prev.get("fmax")) or prev["fmax"] > 0 or not _ok(win[0].get("fmax")) or win[0]["fmax"] <= 0:
             continue
-        if any(b["ts"] - a["ts"] != 300 for a, b in zip([prev] + win, win)):
+        if any(b["ts"] - a["ts"] != ROW_S for a, b in zip([prev] + win, win)):
             continue
         if any(not _ok(r.get("fmin"), r.get("q"), r.get("pel")) or r["fmin"] <= 0 for r in win[1:]):
             continue

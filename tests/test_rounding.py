@@ -1,7 +1,7 @@
-"""One rounding rule (models/rounding.py, settings.yaml `rounding`): every value shown or stored is rounded by its kind.
+"""One rounding rule (models/rounding.py, tuning.yaml `rounding`): every value shown or stored is rounded by its kind.
 Every rnd() names a kind of the table, and no module rounds to its own number of decimals (round(x, n)); the only
 round(x, n) left are the optimiser's and the check controller's cache keys (a grid, not a rounding of a value), the
-home location (settings.yaml forecast.location_decimals: privacy) and the numbers written into HeishaMon's rules."""
+home location (tuning.yaml forecast.location_decimals: privacy) and the numbers written into HeishaMon's rules."""
 import ast, glob, importlib, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as _T          # noqa: F401  the package as "wpo"

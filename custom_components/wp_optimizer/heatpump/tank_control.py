@@ -102,7 +102,7 @@ class TankSteer:
     day: str = ""
     fails_today: int = 0
     blocked: bool = False           # fail_limit runs did not start today: no more runs planned today
-    fails: deque = field(default_factory=lambda: deque(maxlen=20))   # [{"ts", "hour", "night"}] runs not started
+    fails: deque = field(default_factory=lambda: deque(maxlen=_T["fails_kept"]))  # {"ts", "hour", "night"}: not started
     last: TankWant = field(default_factory=TankWant)
 
     def _force_reset(self, n: TankNow) -> bool | None:

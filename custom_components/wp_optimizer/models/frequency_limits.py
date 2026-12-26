@@ -25,7 +25,6 @@ from ..config import CFG
 from .rounding import rnd
 
 RUN_HZ_DEFAULT = CFG["unit_map"]["run_hz_default"]   # a row's mean below the run frequency: off for part of the row
-ROW_S = 300                 # the recorder's 5-minute rows (s)
 
 ORIGIN_MODEL, ORIGIN_SERIES, ORIGIN_INTERP = "model file", "series file", "interpolated"
 LIMIT_KEYS = ("min_hz", "max_hz", "min_stable_hz")

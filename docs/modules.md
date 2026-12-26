@@ -4,11 +4,11 @@ Where each part of the integration (`custom_components/wp_optimizer/`) lives: on
 
 ## Root
 
-What Home Assistant loads by fixed name (setup, config flow, repairs, the entity platforms), the coordinator that owns every part, the settings (settings.yaml via config.py) and the constants.
+What Home Assistant loads by fixed name (setup, config flow, repairs, the entity platforms), the coordinator that owns every part, the settings (settings.yaml and tuning.yaml via config.py) and the constants.
 
 - `__init__.py`: HeishaOpt (heat pump optimiser): fits the House and Water loop models on recorder statistics and plans the heating against prices and the weather forecast.
 - `button.py`: Buttons: fit now, apply fit, replan now, calibrate the pump, the pump's max duty mode, share heat pump data, resume steering.
-- `config.py`: The tunable values and the setting definitions, from settings.yaml (next to this file).
+- `config.py`: The settings a user can change (settings.yaml) and the tuning values (tuning.yaml), read as one: CFG.
 - `config_flow.py`: Setup and Reconfigure (step 8, docs/settings-placement.md).
 - `const.py`: Constants and the single list of all settings (one entity each).
 - `coordinator.py`: Holds settings and every part, runs the Local fit (nightly) and the replan, notifies entities.
@@ -43,10 +43,11 @@ Pure Python, no Home Assistant: the physics, the house and unit models and the f
 - `models/physics.py`: Physical constants (physics.yaml, next to this file) and the moist-air formulas built on them: the one definition for the integration and the model build (tools load it with core.load_module('models.physics')).
 - `models/power_units.py`: Power sources may be power sensors (W, kW) or energy meters (Wh, kWh), e.g.
 - `models/pump_model.py`: The heat pump's own circulation pump: measured (calibration) and steered (pump duty per plan step).
-- `models/rounding.py`: The one rounding rule: every value HeishaOpt shows or stores is rounded by its kind of quantity, with the decimals of settings.yaml `rounding` (temperature, power_kw, frequency_hz, ...).
+- `models/rounding.py`: The one rounding rule: every value HeishaOpt shows or stores is rounded by its kind of quantity, with the decimals of tuning.yaml `rounding` (temperature, power_kw, frequency_hz, ...).
 - `models/tank_model.py`: The hot-water tank model (ADR-0012): the tank temperature (HeishaMon TOP10) falls by a standing loss and by use per hour of the day (the draws), and a Tank run heats it by the run's heat over the tank's heat capacity.
 - `models/unit_map.py`: The supported Models and their unit maps (ADR-0009): the manifest, identifying a Model and loading its map.
 - `models/unit_view.py`: The heat pump as the plan and the steering see it: heat per Hz, the electricity (COP), the minimum and the maximum output.
+- `models/units.py`: The fixed lengths of time (the recorder's rows, a price slot, the plan's step) and reading a number from text: one definition each.
 - `models/water_loop_fit.py`: The Water loop model's fit: the heating water's heat capacity and the emitter law (U, n) together, on the integration's own 5-minute rows.
 
 ## `plan/`

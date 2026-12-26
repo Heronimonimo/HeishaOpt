@@ -29,8 +29,8 @@ ERROR_K = _C["house_error_k"]
 LARGE_ERROR_K = _C["house_large_error_k"]
 LOOP_ERROR_K = _C["loop_error_k"]
 LOOP_LARGE_ERROR_K = _C["loop_large_error_k"]
-_STEP = 1e-3                    # of a spread: the finite difference of the Jacobian
-_ITERATIONS = 40
+_SEARCH = _C["house_search"]
+_STEP = _SEARCH["slope_step"]    # of a spread: the finite difference of the Jacobian
 
 
 @dataclass
@@ -147,12 +147,13 @@ def fit_house(d: HouseData, fixed: dict | None = None, extra_normal: list | None
     size = len(names) + ne
     x = np.zeros(size)
     r = residuals(x)
-    cost, damp = float(r @ r), 1e-2
-    for _ in range(_ITERATIONS):            # Levenberg-Marquardt from the normal house
+    cost, damp = float(r @ r), _SEARCH["damping"]
+    for _ in range(_SEARCH["steps"]):            # Levenberg-Marquardt from the normal house
         jac = np.stack([(residuals(x + _STEP * np.eye(size)[j]) - r) / _STEP for j in range(size)], 1)
         a, g = jac.T @ jac, jac.T @ r
-        for _try in range(8):
-            xn = x + np.clip(np.linalg.solve(a + damp * np.diag(np.diag(a)), -g), -1.5, 1.5)
+        for _try in range(_SEARCH["tries"]):
+            move = np.linalg.solve(a + damp * np.diag(np.diag(a)), -g)
+            xn = x + np.clip(move, -_SEARCH["max_move"], _SEARCH["max_move"])
             rn = residuals(xn)
             cn = float(rn @ rn)
             if cn < cost:
@@ -160,7 +161,7 @@ def fit_house(d: HouseData, fixed: dict | None = None, extra_normal: list | None
             damp *= 4.0
         else:
             break
-        done = cost - cn < 1e-5 * cost
+        done = cost - cn < _SEARCH["tolerance"] * cost
         x, r, cost, damp = xn, rn, cn, damp / 3.0
         if done:
             break

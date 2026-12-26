@@ -21,6 +21,7 @@ from ..config import CFG
 from ..models.energy_balance import IN_KEYS, OUT_KEYS, hardware, house_balance, mean_rows, store_levels
 from ..models.house_model import local_air, local_hour, mass_rows, outlet_rise, smooth_irr, smooth_irr_rows
 from ..models.rounding import rnd
+from ..models.units import HOUR_S, PLAN_STEP_S
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -111,7 +112,7 @@ def plan_frames(p, steps: list[dict], room0: float | None, irr_slow0: tuple | No
     plan covers it. room0: the room the plan starts from (its first step's start); irr_slow0: (ts, smoothed sun)."""
     if not steps:
         return []
-    dt = (steps[1]["ts"] - steps[0]["ts"]) if len(steps) > 1 else 900.0
+    dt = (steps[1]["ts"] - steps[0]["ts"]) if len(steps) > 1 else PLAN_STEP_S
     per = []
     prev = room0
     fs = None if irr_slow0 is None else irr_slow0[1]
@@ -255,7 +256,7 @@ async def _past_rows(hass, coord, ents: dict) -> list[dict]:
         r["q_house"] = hq.get(r["ts"])
     wx = getattr(coord, "wx_hist", None)
     if wx is not None:
-        wx.apply(rows, 3600.0)
+        wx.apply(rows, HOUR_S)
     return rows
 
 
@@ -281,7 +282,7 @@ async def async_energy_flow(hass, entry, ents: dict | None = None, now: float | 
             past = []
         cache.update(key=key, past=past)
     plan = getattr(coord.planner, "plan", None)
-    steps = [s for s in (plan.steps if plan else []) if s["ts"] + 900 > now]
+    steps = [s for s in (plan.steps if plan else []) if s["ts"] + PLAN_STEP_S > now]
     room0 = getattr(coord.room_filter, "value", None)
     fut = plan_frames(p, steps, room0, getattr(coord.planner, "_irr_slow", None), is_fitted)
     frames, nf = past + fut, now_frame(coord, p, is_fitted, now)

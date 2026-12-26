@@ -66,7 +66,7 @@ def zone1_sensor(state) -> str | None:
 @dataclass
 class ControlSettings:
     # t_low, flow_max and fallback_target: filled by the coordinator (the settings' defaults here);
-    # the rest: settings.yaml, control
+    # the rest: tuning.yaml, control
     t_low: float = CFG["target"]["t_low"]
     flow_max: float = float(setting_default("flow_max"))
     alt_min_dwell_s: float = _C["alt_min_dwell_s"]
@@ -121,7 +121,7 @@ HP_SWITCH_SETTLE_S = CFG["control"]["hp_switch_settle_s"]
 
 @dataclass
 class Controller:
-    log: deque = field(default_factory=lambda: deque(maxlen=30))
+    log: deque = field(default_factory=lambda: deque(maxlen=_C["log_entries"]))
     # the same entries, drained into the 7-day write log (history/write_log.py)
     journal: list = field(default_factory=list)
     sent: dict = field(default_factory=dict)        # item -> (ts, value) of our last command

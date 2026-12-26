@@ -35,6 +35,7 @@ from ..heatpump.model_bytes import effective_raw
 from ..heatpump.water_target import DIRECT_MIN_C
 from ..plan import tank_plan
 from ..models.rounding import rnd
+from ..models.units import HOUR_S, ROW_S
 from ..part import Part
 
 # the parts of the coordinator log under its name, as before the split into modules
@@ -48,7 +49,7 @@ REUSE_S = _FIT["reuse_h"] * 3600.0
 # the off blocks of the drop's fit: the next daily fit takes them)
 REUSE_SETTINGS = ("fit_days", "correct_water_temps", "glycol_pct", "hp_model")
 # hourly statistics fetched for the fit (it uses the last fit_days heating days of them)
-FIT_FETCH_DAYS = _FIT["fetch_days"]
+FIT_FETCH_DAYS = CFG["statistics"]["history_days"]
 # a building-mass temperature older than this is taken again from the statistics
 MASS_INIT_H = CFG["house"]["mass_init_h"]
 RAMP_TRIM = (_LIVE["ramp_trim_heat"], _LIVE["ramp_trim_elec"])  # trailing ramp steps this close to steady are dropped
@@ -322,8 +323,8 @@ class LocalFit(Part):
         # one weather source (step 7): the fit's outdoor temperature, wind and sun from the local weather history
         # (Open-Meteo, history/weather_history.py) where it covers the hours; elsewhere the heat pump's outdoor reading
         if wx is not None:
-            n_wx = wx.apply(rows, 3600.0)
-            wx.apply(rows5, 300.0)
+            n_wx = wx.apply(rows, HOUR_S)
+            wx.apply(rows5, ROW_S)
             used += f"; weather from Open-Meteo's history in {n_wx} of {len(rows)} h"
         return used, ratio, house_q
 
@@ -337,7 +338,7 @@ class LocalFit(Part):
         # the one correction (measured_history)
         await job(self.coord.correct_history, rows5h, self.coord.flow_corr_since)
         if wx is not None:
-            await job(wx.apply, rows5h, 300.0)
+            await job(wx.apply, rows5h, ROW_S)
         lpm_run = [r["lpm"] for r in rows5h if (r.get("f") or 0) >= self.coord.unit_map.run_hz()
                    and (r.get("lpm") or 0) >= CFG["house"]["water_pump_min_lpm"]
                    and not (r.get("dhw") or 0) > CFG["statistics"]["dhw_on_kw"]]

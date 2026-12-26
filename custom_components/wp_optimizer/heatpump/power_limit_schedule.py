@@ -22,9 +22,10 @@ from __future__ import annotations
 
 from datetime import datetime, time as dtime, timedelta, tzinfo
 
+from ..models.units import DAY_S
+
 OPT_KEY = "power_schedules"           # options: [{entity_id, kw}]
 WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
-DAY_S = 86400.0
 
 
 def parse_links(raw) -> list[dict]:

@@ -8,10 +8,10 @@ from typing import NamedTuple
 
 from ..config import CFG
 from ..const import PERIODS
-from ..models.frequency_limits import ROW_S   # the recorder's 5-minute rows
 from ..models.house_model import local_air, mass_step, qmin_at, room_step, smooth_irr, water_steady
 from ..models.rounding import rnd
 from ..models.tank_model import TankModel
+from ..models.units import HOUR_S, ROW_S
 from ..plan.inputs import band_at
 from ..plan.optimizer import BASELINE_BACKOFF
 from ..plan.step_physics import heat_at, qmax_at
@@ -28,7 +28,7 @@ ON_KW = _S["on_kw"]                        # kW: heat or the second heat source 
 MIN_CHECK_KWH = _S["min_check_kwh"]        # kWh: the model check needs this much
 REHEAT_DELTA_K = CFG["tank"]["reheat_delta_k"]   # K: the reheat delta when TOP22 is not in the rows
 WATER_K = CFG["tank"]["run_water_k"]       # K: a run's water above the tank (the unit map's COP without a learned run)
-ROW_H = ROW_S / 3600
+ROW_H = ROW_S / HOUR_S
 I = {k: n for n, k in enumerate(FIELDS)}
 
 

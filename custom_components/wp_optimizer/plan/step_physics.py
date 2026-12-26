@@ -8,6 +8,7 @@ import math
 from ..config import CFG
 from ..models.house_model import (COP_RANGE, OFF_DROP_RECOVER_H, OFF_DROP_TAU_H, Params, flow_for, hz_at, local_hour,
                                   mass_step, qmin_at, room_step, unit_air, unit_of, water_rise)
+from ..models.physics import cop_line
 from ..models.rounding import rnd
 from ..models.unit_view import cw                    # the heating liquid: kW per (l/min · K)
 from .plan_types import Settings, Step
@@ -101,7 +102,7 @@ def boiler_levels(s: Settings) -> list[float]:
 
 def src_cop_at(s: Settings, t_out: float) -> float:
     """COP of an electric second heat source at this outdoor temperature: linear through −7 and +7 °C, at least 1."""
-    return max(1.0, s.src_copm7 + (s.src_cop7 - s.src_copm7) * (t_out + 7.0) / 14.0)
+    return cop_line(t_out, s.src_cop7, s.src_copm7)
 
 
 def src_eur_kwh(s: Settings, st: Step) -> float:

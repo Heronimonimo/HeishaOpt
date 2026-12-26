@@ -68,7 +68,7 @@ STEPDOWN_END_HZ = _T["stepdown_end_hz"]  # a step-down in progress goes on until
 @dataclass
 class TargetSettings:
     # the coordinator fills the first five, t_low and control (the settings' defaults here);
-    # the rest: settings.yaml, target
+    # the rest: tuning.yaml, target
     start_boost: float = float(setting_default("start_boost"))        # K above outlet to start
     # K below outlet while holding minimum frequency (< 2 K!)
     soft_below: float = float(setting_default("soft_below"))

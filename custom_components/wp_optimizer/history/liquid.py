@@ -9,10 +9,11 @@ HeishaMon's own heat (TOP15) is the heat pump's figure, left as it is (the unit 
 Pure Python: the coordinator calls apply on every live update and set_liquid follows."""
 from __future__ import annotations
 
+from ..config import CFG
 from ..models.physics import glycol_ratio, set_liquid
 from ..models.rounding import rnd
 
-MAX_CHANGES = 20
+MAX_CHANGES = CFG["statistics"]["liquid_changes"]   # changes of the heating liquid kept
 
 
 def kind_from(reading, last: str = "water") -> tuple[str, str]:

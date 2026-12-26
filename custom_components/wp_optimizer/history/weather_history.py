@@ -9,7 +9,7 @@ from ..config import CFG
 _W = CFG["weather_history"]
 PAST_DAYS_FIRST = _W["past_days_first"]   # days asked back when the history is empty or has a gap
 PAST_DAYS = _W["past_days"]               # days asked back otherwise
-KEEP_DAYS = _W["keep_days"]
+KEEP_DAYS = CFG["statistics"]["history_days"]
 GAP_S = _W["gap_h"] * 3600                # newest hour older than this: ask PAST_DAYS_FIRST again
 
 

@@ -46,7 +46,7 @@ t0 = 1_000_000.0
 for k in range(5):                                                      # 5 readings over 240 s: span too short
     assert c.live._cop(t0 + 60 * k, 3.0, 1.0) is None
 assert c.live._cop(t0 + 300, 3.0, 1.0) == 3.0                                # 6 readings over 300 s
-assert c.live._cop(t0 + 360, 6.0, 1.0) == 3.43                                # net heat / electricity, to the cop decimals (settings.yaml rounding)
+assert c.live._cop(t0 + 360, 6.0, 1.0) == 3.43                                # net heat / electricity, to the cop decimals (tuning.yaml rounding)
 assert c.live._cop(t0 + 420, None, 1.0) == 3.43 and c.live._cop(t0 + 430, 3.0, None) == 3.43   # a missing value is skipped
 n = len(c.live._cop_win)
 assert c.live._cop(t0 + 440, -2.0, 1.0) == 3.43 and len(c.live._cop_win) == n     # a defrost (negative heat) is skipped

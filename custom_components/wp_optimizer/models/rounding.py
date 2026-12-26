@@ -1,5 +1,5 @@
 """The one rounding rule: every value HeishaOpt shows or stores is rounded by its kind of quantity, with the decimals
-of settings.yaml `rounding` (temperature, power_kw, frequency_hz, ...). Pure Python."""
+of tuning.yaml `rounding` (temperature, power_kw, frequency_hz, ...). Pure Python."""
 from __future__ import annotations
 
 from ..config import CFG

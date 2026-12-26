@@ -15,7 +15,10 @@ from .models.defrost import OFFSET_MIN_H
 from .models.house_model import emit, unit_air
 from .ha.entity import WpoListeningEntity
 from .ha.states import iso_time as _iso
+from .models.physics import cop_line
 from .models.rounding import rnd
+from .models.units import PLAN_STEP_S
+from .plan.tariff import gas_heat_price
 from .ha import currency as CUR
 
 
@@ -161,7 +164,7 @@ def _hours(p) -> float:
     st = p.steps
     if not st:
         return 0.0
-    dt = (st[1]["ts"] - st[0]["ts"]) if len(st) > 1 else 900
+    dt = (st[1]["ts"] - st[0]["ts"]) if len(st) > 1 else PLAN_STEP_S
     return len(st) * dt / 3600
 
 
@@ -218,17 +221,14 @@ def _boiler_attrs(c) -> dict:
     kind = s.get("hybrid_source") or "gas_boiler"
     steps = c.planner.plan.steps if c.planner.plan else []
     now = _time.time()
-    cur = next((x for x in steps if x["ts"] <= now < x["ts"] + 900), None)
+    cur = next((x for x in steps if x["ts"] <= now < x["ts"] + PLAN_STEP_S), None)
     nxt = next((x for x in steps if x["ts"] > now and ((x.get("q_boiler") or 0) > 0) != bool(b.get("on"))), None)
     if kind in ("electric_element", "airco"):
         t = cur.get("t_out") if cur else None
-        cop = None if t is None else max(1.0, float(s.get("hybrid_cop_m7") or 1) + (float(s.get("hybrid_cop_7") or 1)
-                                                                                   - float(s.get("hybrid_cop_m7")
-                                                                                           or 1)) * (t + 7) / 14)
+        cop = None if t is None else cop_line(t, float(s.get("hybrid_cop_7") or 1), float(s.get("hybrid_cop_m7") or 1))
         cost = {"cop_now": _r(cop, "cop"), "eur_kwh_heat_now": _r(cur["price"] / cop, "price") if cur and cop else None}
     else:
-        cost = {"eur_kwh_heat": _r(float(s["hybrid_gas_price"]) / max(0.1, float(s["hybrid_gas_kwh_m3"])
-                                                                       * float(s["hybrid_boiler_eff"]) / 100), "price")}
+        cost = {"eur_kwh_heat": _r(gas_heat_price(s), "price")}
     return {"kind": kind, "in": "room" if b.get("room") else "water",
             "available": bool(s.get("hybrid_available", True)),
             "source": b.get("source"),

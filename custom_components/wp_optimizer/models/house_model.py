@@ -36,7 +36,7 @@ _HP, _D = CFG["heat_pump"], CFG["model_defaults"]
 @dataclass
 class Params:
     """Model parameters used by the optimiser (all editable in HA)."""
-    # initial values: settings.yaml, model_defaults
+    # initial values: tuning.yaml, model_defaults
     heat_loss: float = _D["heat_loss"]            # H, kW/K
     heat_loss_wind: float = _D["heat_loss_wind"]  # Hw, kW/K per km/h
     thermal_mass: float = _D["thermal_mass"]      # C, kWh/K

@@ -266,7 +266,7 @@ def comfort_from_old(old: dict) -> dict:
         return {}
     hard = (top - day) / 2
     out = {"target_temp": rnd(day + hard, "temperature"), "hard_band": rnd(hard, "temperature"),
-           "soft_band": rnd(max(0.05, hard - 0.2), "temperature")}
+           "soft_band": rnd(max(CFG["plan"]["band_min_gap_k"], hard - 0.2), "temperature")}
     if night is not None:
         out["night_reduction"] = rnd(max(0.0, day - night), "temperature")
     return out

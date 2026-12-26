@@ -31,8 +31,10 @@ import math
 import re
 
 from ..config import CFG
+from .physics import cop_line
 from .power_units import POWER_UNITS
 from .rounding import rnd
+from .units import to_float
 
 OPT_KEY = "heat_sources"
 KINDS = ("electric", "airco", "fuel")
@@ -89,12 +91,6 @@ def parse_sources(raw) -> list[dict]:
     return out
 
 
-def _num(v) -> float | None:
-    try:
-        f = float(v)
-    except (TypeError, ValueError):
-        return None
-    return f if math.isfinite(f) else None
 
 
 def clean_sources(raw) -> list[dict]:
@@ -173,7 +169,7 @@ def temp_c(state, unit: str | None) -> float | None:
     """A temperature reading in °C; None: not a temperature, or no value."""
     if unit not in _TEMP_UNITS:
         return None
-    v = _num(state)
+    v = to_float(state)
     if v is None:
         return None
     return (v - 32.0) / 1.8 if unit == "°F" else v - 273.15 if unit == "K" else v
@@ -242,9 +238,7 @@ def tail(fracs: list[float | None], tau_h: float) -> list[float | None]:
 
 def airco_cop(t_out: float | None) -> float:
     """The default airco COP at this outdoor temperature: linear through −7 and +7 °C, never below 1."""
-    if t_out is None:
-        t_out = 0.0
-    return max(1.0, AIRCO_COP_M7 + (AIRCO_COP_7 - AIRCO_COP_M7) * (t_out + 7.0) / 14.0)
+    return cop_line(0.0 if t_out is None else t_out, AIRCO_COP_7, AIRCO_COP_M7)
 
 
 def heat_from_power(kind: str, elec_kw: float | None, t_out: float | None, scale: float = 1.0) -> float | None:

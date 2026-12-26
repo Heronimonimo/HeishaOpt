@@ -12,7 +12,7 @@ W = os.path.join(ROOT, 'custom_components', 'wp_optimizer')
 OUT = os.path.join(ROOT, 'docs', 'modules.md')
 FOLDERS = ('models', 'plan', 'heatpump', 'history', 'ha')
 ROOT_DOC = ('What Home Assistant loads by fixed name (setup, config flow, repairs, the entity platforms), the coordinator '
-            'that owns every part, the settings (settings.yaml via config.py) and the constants.')
+            'that owns every part, the settings (settings.yaml and tuning.yaml via config.py) and the constants.')
 
 
 def _doc(path: str) -> str:

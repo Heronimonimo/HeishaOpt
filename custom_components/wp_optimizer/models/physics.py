@@ -70,3 +70,8 @@ def humidity_ratio(pv: float, p: float = P_ATM) -> float:
 def h_air(t: float, w: float) -> float:
     """Moist-air enthalpy, J per kg dry air, at t °C and humidity ratio w."""
     return CP_AIR * t + w * (H_VAP + CP_VAP * t)
+
+
+def cop_line(t_out: float, cop_7: float, cop_m7: float) -> float:
+    """An airco's or electric heater's COP at this outdoor temperature: linear through −7 and +7 °C, at least 1."""
+    return max(1.0, cop_m7 + (cop_7 - cop_m7) * (t_out + 7.0) / 14.0)

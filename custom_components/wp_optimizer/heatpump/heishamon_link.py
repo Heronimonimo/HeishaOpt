@@ -33,6 +33,7 @@ from ..config import CFG, setting_default
 from ..const import (DOMAIN, SRC_ALT, SRC_FORCE_DHW, SRC_OPERATING_MODE, SRC_HEATER_OUTDOOR, SRC_HEATER_SET,
                      SRC_HP_SWITCH, SRC_PUMP_DUTY,
                      SRC_TANK_TARGET, SRC_TARGET_SET)
+from ..models.units import DAY_S, HOUR_S
 from ..part import Part
 
 _LOGGER = logging.getLogger(__name__.rsplit(".", 2)[0] + ".coordinator")
@@ -46,7 +47,6 @@ WRITE_SINKS = {"target": SRC_TARGET_SET, "alt": SRC_ALT, "pump": SRC_PUMP_DUTY, 
                "mode": SRC_OPERATING_MODE}   # DHW only between runs (dhw_only.py)
 # of these, the ones HeishaMon confirms on an Installer settings topic (TOP108, TOP95)
 INSTALLER_ITEMS = ("alt", "pump")
-HOUR, DAY = 3600.0, 86400.0
 # with a buffer tank: target = zone target + delta + this (service manuals, 14.1.5)
 BUFFER_FIXED_K = 2.0
 BUFFER_DELTA_MAX_K = 10.0                    # HeishaMon's range of the buffer tank delta (SET27: 0-10 K)
@@ -68,12 +68,12 @@ class WriteCounter:
             self.events.append((ts, item, kind))
 
     def _prune(self, now: float) -> None:
-        while self.events and now - self.events[0][0] > DAY:
+        while self.events and now - self.events[0][0] > DAY_S:
             self.events.popleft()
 
     def hour(self, now: float) -> list[tuple]:
         self._prune(now)
-        return [e for e in self.events if now - e[0] <= HOUR]
+        return [e for e in self.events if now - e[0] <= HOUR_S]
 
     def last_hour(self, now: float) -> int:
         return len(self.hour(now))
@@ -114,7 +114,7 @@ class WriteCounter:
 
     def load(self, rows, now: float) -> None:
         self.events = deque(tuple(r) for r in (rows or []) if isinstance(r, (list, tuple)) and len(r) == 3
-                            and now - float(r[0]) <= DAY)
+                            and now - float(r[0]) <= DAY_S)
 
 
 class RetryWatch:
@@ -140,7 +140,7 @@ class RetryWatch:
 
     def failed_24h(self, now: float, eids) -> int:
         """Failed commands of these entities in the last 24 h."""
-        self.failed = [x for x in self.failed if now - x[0] <= DAY]
+        self.failed = [x for x in self.failed if now - x[0] <= DAY_S]
         return sum(1 for _t, e in self.failed if e in eids)
 
 

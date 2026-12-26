@@ -8,13 +8,12 @@ import math
 import re
 
 from ..config import CFG
+from ..models.units import HOUR_S, PRICE_SLOT_S as SLOT_S
 
 URL = "https://epexpredictor.batzill.com/prices_short"
 RATES_URL = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml"
 AUTO = "auto"
 ZONES = tuple(z for z in CFG["settings_selects"]["price_zone"]["options"] if z != AUTO)
-SLOT_S = 900
-HOUR_S = 3600
 # the zone of a country with one; Denmark and Sweden have several, so there the zone must be chosen
 COUNTRY_ZONE = {"NL": "nl", "DE": "de", "LU": "de", "AT": "at", "BE": "be", "FR": "fr", "ES": "es", "PT": "pt"}
 

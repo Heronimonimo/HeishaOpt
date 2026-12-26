@@ -14,6 +14,7 @@ from .rounding import rnd
 
 _MAX_GAP_S = CFG["statistics"]["max_gap_s"]
 _SEARCH = CFG["fit"]["water_loop_search"]
+_START = CFG["model_defaults"]                         # U and n before a fit: the search's centre
 _MIN_HOURS = CFG["house"]["water_min_hours"]
 _EM = CFG["emitters"]
 EMITTER_U_REL_SD = _EM["u_rel_sd"]                     # a fit with U less certain than this (relative) is not used
@@ -21,7 +22,7 @@ EMITTER_DESIGN_OUT = _EM["design_outdoor_c"]           # °C: Q_design = the hou
 EMITTER_DESIGN_ROOM = _EM["design_room_c"]
 EMITTER_DESIGN_DT = tuple(_EM["design_dt_k"])          # K: the mean water − room at the design heat, a logical range
 EMITTER_EN442 = tuple(_EM["en442_kw"])                 # kW at 50 K (EN 442 rating) without a house model yet
-EMITTER_N_GRID = tuple(_EM["n_grid"])                  # the emitter exponents tried (settings.yaml: why)
+EMITTER_N_GRID = tuple(_EM["n_grid"])                  # the emitter exponents tried (tuning.yaml: why)
 EMITTER_N_MAX_SD = _EM["n_max_sd"]                     # the fitted n is used only when this certain, else the start
 EMITTER_N_START = _EM["n_start"]                       # n until the fit is certain (the type is fitted, not asked)
 
@@ -152,7 +153,7 @@ class _Search:
         self.found: dict[float, list[float]] = {}      # per exponent done: log U step, log capacity
         # kW at 12 K: it hardly changes with n
         self.output12 = (p.emitter_u * 12.0 ** p.emitter_n if p.emitter_u > 0
-                         else _SEARCH["start_u"] * 12.0 ** _SEARCH["start_n"])
+                         else _START["emitter_u"] * 12.0 ** _START["emitter_n"])
         self.limits = [tuple(math.log(v) for v in _SEARCH[k]) for k in ("u_factor_range", "mass_range")]
         self.first = [0.0, math.log(p.water_mass if p.water_mass and p.water_mass > 0 else WATER_MASS_DEFAULT)]
 

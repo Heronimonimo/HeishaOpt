@@ -29,6 +29,7 @@ from ..const import (SRC_BOILER_ACTIVE, SRC_BOILER_HEAT, SRC_DHW, SRC_ELEC, SRC_
                      SRC_FAN,
                     SRC_TANK_DELTA, SRC_TANK_ELEC, SRC_TANK_RUN_MODE, SRC_TANK_TARGET, SRC_TANK_TEMP, SRC_VALVE)
 from ..models.rounding import rnd
+from ..models.units import ROW_S
 from . import heat_meter as _hm
 
 _LOGGER = logging.getLogger(__name__)
@@ -37,6 +38,12 @@ HEAT_POWER_ENTITY = "sensor.wpo_heat_power"   # the integration's own Heat power
 # (flow × ΔT, corrected; sensor.py). Until 0.28 it held the heat into the house only (0 while heating the tank).
 HOUSE_HEAT_POWER_ENTITY = "sensor.wpo_house_heat_power"   # the House heat power: into the house only (the house fits);
 # its statistics are completed before they begin from HEAT_POWER_ENTITY, which then had this meaning (_fetch)
+
+
+# the ranges a fit saw (house_envelope, envelope)
+HEATING_KW = CFG["fit"]["heating_kw"]                  # kW: less heat in an hour is not heating
+ENVELOPE_MIN_H = CFG["fit"]["envelope_min_h"]
+ENVELOPE_MIN_ROWS = CFG["fit"]["envelope_min_rows"]
 
 
 # ========================================================================================== the pump and the circuit
@@ -229,11 +236,16 @@ def circuit_ratio(rows: list[dict]) -> dict | None:
             "n": len(v)}
 
 
+def _range(v: list, least: int) -> list | None:
+    """[low, high] of the sorted values without the outer 2 % at each end; None with fewer than `least`."""
+    return [rnd(v[len(v) // 50], "envelope"), rnd(v[-1 - len(v) // 50], "envelope")] if len(v) >= least else None
+
+
 def house_envelope(rows: list[dict], days: int) -> dict:
     """The range the house fit saw (hourly rows of its window, the heat on): outdoor, heat, room, wind, sun."""
     def rng(k, on=False):
-        v = sorted(r[k] for r in rows if r.get(k) is not None and (not on or (r.get("q") or 0) > 0.2))
-        return [rnd(v[len(v) // 50], "envelope"), rnd(v[-1 - len(v) // 50], "envelope")] if len(v) >= 24 else None
+        v = sorted(r[k] for r in rows if r.get(k) is not None and (not on or (r.get("q") or 0) >= HEATING_KW))
+        return _range(v, ENVELOPE_MIN_H)
     return {"outdoor": rng("out"), "heat_kw": rng("q", True), "room": rng("room"), "wind": rng("wind"),
             "sun": rng("irr"),
             "window_days": days, "hours": len(rows)}
@@ -244,7 +256,7 @@ def envelope(rows: list[dict]) -> dict:
     on = [r for r in rows if (r.get("q") or 0) >= 0.5]
     def rng(k):
         v = sorted(r[k] for r in on if r.get(k) is not None)
-        return [rnd(v[len(v) // 50], "envelope"), rnd(v[-1 - len(v) // 50], "envelope")] if len(v) >= 20 else None
+        return _range(v, ENVELOPE_MIN_ROWS)
     ts = [r["ts"] for r in rows if r.get("ts")]
     return {"lpm": rng("lpm"), "outlet": rng("flow"), "inlet": rng("inlet"), "heat_kw": rng("q"), "room": rng("room"),
             "days": rnd((max(ts) - min(ts)) / 86400, "duration") if ts else 0.0}
@@ -804,7 +816,7 @@ async def fetch_rows_5min_tank(hass, sources: dict, days: float) -> list[dict]:
     for r in rows:
         for k in ("tank", "tank_set", "tank_delta", "dhw", "dhw_pel", "f", "out"):
             r.setdefault(k, None)
-        while i < len(states) and states[i][0] <= r["ts"] + 150:
+        while i < len(states) and states[i][0] <= r["ts"] + ROW_S / 2:
             cur, i = states[i][1], i + 1
         r["mode"] = cur
     return rows
@@ -857,11 +869,11 @@ async def fetch_saving_rows(hass, sources: dict, start, end, house_heat: str | N
     rows, _ = await _fetch(hass, {**sources, **({SRC_HEAT: house_heat} if house_heat else {})}, keys, start, end,
                            "5minute")
     if weather is not None:
-        weather.apply(rows, 300)
+        weather.apply(rows, ROW_S)
     out = []
     for r in rows:
         dhw = r.get("dhw")
-        out.append([r["ts"] + 300, r.get("room"), r.get("out"), r.get("wind"), r.get("irr"), r.get("q"), r.get("pel"),
+        out.append([r["ts"] + ROW_S, r.get("room"), r.get("out"), r.get("wind"), r.get("irr"), r.get("q"), r.get("pel"),
                     None if dhw is None else (1.0 if dhw > DHW_ON_KW else 0.0), r.get("rh"), r.get("boiler"),
                     r.get("bact"), r.get("tank"), r.get("tank_delta"), r.get("dhw_pel")])
     return out
