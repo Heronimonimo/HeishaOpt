@@ -12,7 +12,8 @@ OFF_KW_STOPPED = CFG["heat_pump"]["off_kw_stopped"]  # kW with the heat pump swi
 @dataclass
 class Settings:
     # the coordinator fills these from the setting entities: the defaults are theirs (min_on / min_off at 15-min steps)
-    below_min_penalty: float = float(setting_default("below_min_penalty"))  # €/K·h: the slope at and beyond the hard limits
+    # €/K·h: the slope at and beyond the hard limits
+    below_min_penalty: float = float(setting_default("below_min_penalty"))
     terminal_below: float = float(setting_default("terminal_below"))  # K below reference allowed at horizon end
     flow_min: float = float(setting_default("flow_min"))
     flow_max: float = float(setting_default("flow_max"))
@@ -20,8 +21,10 @@ class Settings:
     min_off_steps: int = 1
     ramp: list | None = None         # [(heat fraction, electricity fraction)] per step after a start
     lowload: bool = bool(setting_default("lowload"))  # low-load mode: Q_min at minimum frequency (soft-start target)
-    minload_margin: float = float(setting_default("minload_margin"))  # kW above Q_min still counted as minimum load (block averages land there)
-    off_kw: float = OFF_KW           # kW in an off step: the water pump running, or the unit idle when it is switched off
+    # kW above Q_min still counted as minimum load (block averages land there)
+    minload_margin: float = float(setting_default("minload_margin"))
+    # kW in an off step: the water pump running, or the unit idle when it is switched off
+    off_kw: float = OFF_KW
     # the pump flows the pump steering can set while heating, with the pump's electricity at each: ((l/min, kW), ...)
     # from the calibrated pump curve (Pump: steer pump duty on); the plan takes per step the one with the least heat
     # pump + pump electricity (the unit map has the flow as an axis). Empty: the pump's usual flow (the map's lpm)
@@ -37,7 +40,8 @@ class Settings:
     source_elec: bool = False        # the source runs on electricity: each step's price ÷ its COP (src_cop_at)
     src_cop7: float = 1.0            # COP of an electric source at +7 °C outdoor ...
     src_copm7: float = 1.0           # ... and at −7 °C (linear in between and beyond; never below 1); element: 1, 1
-    source_available: bool = True    # the source may be used (Hybrid: second heat source available now; off: the plan leaves it off)
+    # the source may be used (Hybrid: second heat source available now; off: the plan leaves it off)
+    source_available: bool = True
     src_min_on_steps: int | None = None   # the source's own minimum on / off time in steps (None: the heat pump's)
     src_min_off_steps: int | None = None
     gas_kwh_m3: float = 9.77         # kWh per m³ (for the m³ in the plan)
@@ -65,7 +69,8 @@ class Step:
     qmax_off: float | None = None    # learned max output without the alternative sensor
     q_limit: float | None = None     # the max output *Power limit for the plan* allows (None: no limit or it fits)
     qmax_cond: float | None = None   # the max output under the conditions alone, before the plan limit capped qmax
-    p_limit: float | None = None     # kW: the step's power limit (*Power limit for the plan* and the schedules on in it)
+    # kW: the step's power limit (*Power limit for the plan* and the schedules on in it)
+    p_limit: float | None = None
     limit_by: tuple = ()             # what sets it: "plan" and / or schedule entity ids
     q_other: float = 0.0             # kW: the Other heat sources' heat into the room (observed now, fading out)
     hz_lim: float | None = None      # the frequency limit behind qmax: the unit's step at the reading it will see
@@ -78,8 +83,8 @@ class Step:
                                      # off: the forecast + the local shift (model.local_air, learned from that reading,
                                      # so = t_air_unit); the frequency limits (minimum, maximum) go by it.
                                      # None: t_out (fitting._set_readings sets it)
-    t_reading_alt: float | None = None  # the same with the alternative sensor on: T + offset + slope·T (live.alt_expect;
-                                        # None: no sensor in use)
+    # the same with the alternative sensor on: T + offset + slope·T (live.alt_expect; None: no sensor in use)
+    t_reading_alt: float | None = None
     price_est: bool = False          # price from a forecast, not yet published
     rh: float | None = None          # outdoor relative humidity (%), None: not known (COP at the dry temperature)
     aux_on_kw: float = 0.0           # kW: the Unit heaters that run in this step with the compressor running (ADR-0010;
@@ -128,7 +133,8 @@ class TankIn:
     pel0: list
     pel1: list
     heat: list
-    end_k: float = 0.0               # €/K: the tank's shortfall below the target at the horizon end (the cost to reheat)
+    # €/K: the tank's shortfall below the target at the horizon end (the cost to reheat)
+    end_k: float = 0.0
     below_k: float = 0.5             # K: a run starts or continues only with the tank this far below the target
     run0: int = 0                    # plan steps a run in progress has run (0: none)
     top: float | None = None         # °C: the Maximum tank target (a run ends there; None: the target, no preloading)

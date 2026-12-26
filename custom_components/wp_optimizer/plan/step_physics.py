@@ -1,5 +1,5 @@
-"""One plan step's physics: the heat the heat pump can give, its COP and electricity, the second heat source and the cost
-of comfort; StepPhysics holds them for a step, ready for the plan's many look-ups."""
+"""One plan step's physics: the heat the heat pump can give, its COP and electricity, the second heat source and the
+cost of comfort; StepPhysics holds them for a step, ready for the plan's many look-ups."""
 from __future__ import annotations
 
 import bisect
@@ -16,7 +16,8 @@ _P = CFG["plan"]
 TIE_BREAK = _P["tie_break"]          # €/kWh heat, makes equal-cost plans unique (prefers less heat)
 COP_Q_POINTS = _P["cop_q_points"]    # the COP per step between this many heats from minimum load to maximum ...
 COP_FLOW_LO = _P["cop_flow_lo"]      # ... and flows from this (°C) in 1 K steps to the highest flow (linear between)
-BOILER_LEVELS = CFG["hybrid"]["boiler_levels"]      # output levels of a modulating boiler between its minimum and maximum
+# output levels of a modulating boiler between its minimum and maximum
+BOILER_LEVELS = CFG["hybrid"]["boiler_levels"]
 
 
 def soft_penalty(d: float, w: float) -> float:
@@ -70,7 +71,9 @@ def max_rows(p: Params, s: Settings, st: Step) -> dict:
         return None if r is None else rnd(r[2], "power_kw")
     # the maximum frequency: the unit's limit at the reading it will see (with the alternative sensor its lower
     # reading: a higher step) when the capacity comes from the limit; else the frequency for that heat
-    hz_max = (round(st.hz_lim) if st.hz_lim is not None else round(hz_at(p, q_cond, unit_air(st), None, st.rh))) if q_cond > 0 else 0
+    hz_max = 0
+    if q_cond > 0:
+        hz_max = round(st.hz_lim if st.hz_lim is not None else hz_at(p, q_cond, unit_air(st), None, st.rh))
     return {"q_max_cond": rnd(q_cond, "power_kw"), "hz_max": hz_max,
             "hz_max_off": None if st.hz_lim_off is None else (round(st.hz_lim_off) if q_cond > 0 else 0),
             "p_el_max": pel(q_cond), "p_el_limit": None if st.q_limit is None else pel(st.q_limit)}

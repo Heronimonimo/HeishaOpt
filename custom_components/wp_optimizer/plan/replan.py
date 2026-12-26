@@ -462,7 +462,7 @@ class Planner(Part):
             self._plan_limit_steps += 1
 
     def pel_model(self, st: dict | None):
-        """The plan's own model of the electricity for heat q in this step (optimizer._heat: heat ÷ COP at the water
+        """The plan's own model of the electricity for heat q in this step (step_physics.heat_at: heat ÷ COP at the water
         temperature that heat needs, the outdoor air, the low-output gain): a function q → kW, None where the radiators
         cannot take that heat. For the power limit. The model's settings are cached for a minute."""
         now = _time.time()

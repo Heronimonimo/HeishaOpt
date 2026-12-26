@@ -1,7 +1,7 @@
 """A plan works out only the states it can get to (reach.py): the same plan as from every state, over many
 different houses, settings and starts, with few values kept (so most steps are worked out a second time, from where the
 plan is by then); and when an area proves too small, everything is worked out and the plan is still the same.
-The quick search for the best heat (backward._HeatSearch) gives a plan as cheap as with every heat tried.
+The quick search for the best heat (heat_search.HeatSearch) gives a plan as cheap as with every heat tried.
 `python tests/test_plan_reach.py 200` tries that many cases (after a change to either)."""
 import importlib, os, random, sys
 from dataclasses import replace
@@ -10,13 +10,14 @@ import test_coordinator_smoke as S  # noqa: E402,F401  (stand-in HA, the package
 from unit_fixture import DefaultUnit  # noqa: E402
 O = importlib.import_module("wpo.plan.optimizer")
 RE = importlib.import_module("wpo.plan.reach")
-BW = importlib.import_module("wpo.plan.backward")
+HS = importlib.import_module("wpo.plan.heat_search")
+VA = importlib.import_module("wpo.plan.values")
 M = importlib.import_module("wpo.models.house_model")
 T = importlib.import_module("wpo.plan.tank_plan")
 TM = importlib.import_module("wpo.models.tank_model")
 
 WHOLE = [0]                             # how often every state had to be worked out after all
-PLAN_VALUES, work_out_whole = O.PlanValues, BW.PlanValues._work_out_whole
+PLAN_VALUES, work_out_whole = O.PlanValues, VA.PlanValues._work_out_whole
 
 
 def counted(self, k):
@@ -24,7 +25,7 @@ def counted(self, k):
     return work_out_whole(self, k)
 
 
-BW.PlanValues._work_out_whole = counted
+VA.PlanValues._work_out_whole = counted
 
 
 def case(rnd):
@@ -57,7 +58,7 @@ def plan(a, reach):
     return r.ok, r.message, r.cost, r.starts, r.tank_runs, r.steps
 
 
-MB, BW.VALUES_MB, STRIDE = BW.VALUES_MB, .001, BW._HeatSearch.STRIDE
+MB, VA.VALUES_MB, STRIDE = VA.VALUES_MB, .001, HS.HeatSearch.STRIDE
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 12
 ok = 0
 for i in range(N):
@@ -65,9 +66,9 @@ for i in range(N):
     x, y = plan(a, True), plan(a, False)
     assert x == y, (i, x[:5], y[:5])
     ok += x[0]
-    BW._HeatSearch.STRIDE = 1000                       # every heat read, not only around the valleys of a sample (_HeatSearch)
+    HS.HeatSearch.STRIDE = 1000                       # every heat read, not only around the valleys of a sample (HeatSearch)
     z = plan(a, True)
-    BW._HeatSearch.STRIDE = STRIDE
+    HS.HeatSearch.STRIDE = STRIDE
     assert x[0] == z[0] and x[3:5] == z[3:5] and (not x[0] or abs(x[2] - z[2]) < 5e-4), (i, x[:5], z[:5])
 print(f"only the states a plan can get to: the same plan, {N} cases ({ok} with a plan), {WHOLE[0]} times everything after all")
 assert ok > .7 * N and WHOLE[0] <= .15 * N, (ok, WHOLE)
@@ -88,6 +89,6 @@ RE.Reach.areas = small
 for i in range(min(N, 5)):
     a = case(random.Random(i))
     assert plan(a, True) == plan(a, False), i
-RE.Reach.areas, BW.VALUES_MB = areas, MB
+RE.Reach.areas, VA.VALUES_MB = areas, MB
 assert WHOLE[0] >= 3, WHOLE
 print("an area too small: everything worked out, the same plan ok")

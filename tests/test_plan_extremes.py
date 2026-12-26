@@ -9,7 +9,7 @@ import test_coordinator_smoke as S  # noqa: E402,F401  (stand-in HA, the package
 from unit_fixture import DefaultUnit  # noqa: E402
 O = importlib.import_module("wpo.plan.optimizer")
 SS = importlib.import_module("wpo.plan.state_space")
-BW = importlib.import_module("wpo.plan.backward")
+VA = importlib.import_module("wpo.plan.values")
 M = importlib.import_module("wpo.models.house_model")
 T = importlib.import_module("wpo.plan.tank_plan")
 TM = importlib.import_module("wpo.models.tank_model")
@@ -77,9 +77,9 @@ usual = dict(band=0.5, hard=1.0, night=0.5, floor=40.0, top=53.0, flow=40.0)
 
 
 def values_mb(sp, n):
-    """The most a plan keeps (backward.Checkpoints): all, or the limit, or what two levels need."""
+    """The most a plan keeps (values.Checkpoints): all, or the limit, or what two levels need."""
     least = 2 * (math.isqrt(n) + 1) + 2
-    return min((n + 1) * sp.step_mb(), max(BW.VALUES_MB, least * sp.step_mb()))
+    return min((n + 1) * sp.step_mb(), max(VA.VALUES_MB, least * sp.step_mb()))
 
 
 def peak(sp, n):

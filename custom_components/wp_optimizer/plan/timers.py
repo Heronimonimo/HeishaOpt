@@ -1,0 +1,88 @@
+"""The plan's minimum times: a number per heat pump, second heat source and Tank run that says how long each has been on
+or off, as far as it matters, and how that goes on in a step."""
+from __future__ import annotations
+
+from typing import NamedTuple
+
+from .plan_types import Settings, TankIn
+
+
+class TimerState(NamedTuple):
+    """One situation of the minimum times (Timers has the numbers' meaning)."""
+    heat_pump: int
+    source: int
+    run: int
+
+
+class Timers:
+    """heat pump: 0 … off − 1 off for so many steps (the last: long enough), off … off + on − 1 on for so many (the
+    last: long enough, and past the start-up profile). Second heat source: the same with its own minimum times; without
+    one only 0. Tank run: 0 none, 1 … RUN − 2 one that may not pause yet, RUN − 1 one that may; a Minimum run time of
+    one step needs none."""
+
+    def __init__(self, s: Settings, second_source: bool, tank: TankIn | None, water: bool):
+        profile = list(s.ramp or [])
+        self.steady = len(profile)                     # the ramp step of a heat pump past its start-up
+        # with the water node the COP follows from the water's temperature: the electricity then falls as the heat does
+        self._shares = [(heat, heat if water else power) for heat, power in profile] + [(1.0, 1.0)]
+        self.off, self.min_on = max(1, s.min_off_steps), max(1, s.min_on_steps)
+        self.on = max(self.min_on, self.steady + 1)
+        self.heat_pumps = self.off + self.on
+        # the source's own times ...
+        self.source_off = max(1, s.src_min_off_steps) if s.src_min_off_steps else self.off
+        self.source_on = max(1, s.src_min_on_steps) if s.src_min_on_steps else self.min_on    # ... else the heat pump's
+        self.sources = self.source_off + self.source_on if second_source else 1
+        run = max(1, int(tank.min_run_steps)) if tank is not None else 1
+        self.runs = run + 1 if run > 1 else 1
+        self.count = self.heat_pumps * self.sources * self.runs
+
+    def base(self, heat_pump: int, source: int, run: int = 0) -> int:
+        """The number of a timer state."""
+        return (heat_pump * self.sources + source) * self.runs + run
+
+    def heat_pump_after(self, heat_pump: int, on: bool) -> tuple[int | None, bool]:
+        """(the heat pump's timer after a step on or off, None: not allowed yet; whether it starts)."""
+        long_off = self.off - 1
+        if heat_pump <= long_off:
+            if on:
+                return (self.off, True) if heat_pump == long_off else (None, False)
+            return min(heat_pump + 1, long_off), False
+        steps_on = heat_pump - self.off + 1
+        if not on:
+            return (0 if steps_on >= self.min_on else None), False
+        return self.off + min(steps_on, self.on - 1), False
+
+    def source_after(self, source: int, on: bool) -> int | None:
+        """The second heat source's timer after a step on or off, None: not allowed yet."""
+        if self.sources == 1:
+            return None if on else 0
+        long_off = self.source_off - 1
+        if source <= long_off:
+            if on:
+                return self.source_off if source == long_off else None
+            return min(source + 1, long_off)
+        steps_on = source - self.source_off + 1
+        if not on:
+            return 0 if steps_on >= self.source_on else None
+        return self.source_off + min(steps_on, self.source_on - 1)
+
+    def run_after(self, run: int) -> int:
+        """The Tank run's timer after a step more of it."""
+        return min(run + 1, self.runs - 1)
+
+    def run_locked(self, run: int) -> bool:
+        """Whether a Tank run is within its Minimum run time."""
+        return 0 < run < self.runs - 1
+
+    def ramp_step(self, heat_pump: int) -> int:
+        """The step of the start-up profile a heat pump with this timer has just done."""
+        return min(heat_pump - self.off, self.steady) if heat_pump >= self.off else self.steady
+
+    def shares(self, ramp_step: int) -> tuple[float, float]:
+        """The share of the heat and of the electricity in a step of the start-up profile."""
+        return self._shares[ramp_step]
+
+    @property
+    def long_on(self) -> int:
+        """A heat pump on for long enough."""
+        return self.heat_pumps - 1

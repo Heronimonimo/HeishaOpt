@@ -1,4 +1,4 @@
-"""The hot-water tank in the plan (ADR-0012 stage 2): the optimiser's tank input (optimizer.TankIn) from the Tank model
+"""The hot-water tank in the plan (ADR-0012 stage 2): the optimiser's tank input (plan_types.TankIn) from the Tank model
 (models/tank_model.py), the tank settings and the plan steps. Pure logic, no Home Assistant.
 
 Per plan step: the tank's fall outside a run (the model's standing loss and use for that hour), what a whole run step

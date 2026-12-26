@@ -1,23 +1,16 @@
-"""Which states a plan can get to from where it starts, so that the backward pass works out only those: the timer states that
-can occur, and per step an area of rooms and water temperatures. The areas are bounds from the least and the most heat a step
-can have, not a search; whoever uses them checks them (PlanValues.at, _BackwardPass.step)."""
+"""Which states a plan can get to from where it starts, so that the backward pass works out only those: the timer states
+that can occur, and per step an area of rooms and water temperatures. The areas are bounds from the least and the most
+heat a step can have, not a search; whoever uses them checks them (PlanValues.at, _BackwardPass.step)."""
 from __future__ import annotations
 
 import bisect
+import itertools
 from typing import NamedTuple
 
 from ..models.house_model import qmin_at, unit_air, water_steady, water_step
 from .plan_types import Step
-from .state_space import GRID_STEP, StateSpace, timers
-
-
-class Start(NamedTuple):
-    """The state a plan starts from."""
-    heat_pump: int                                     # the timers' states
-    source: int
-    run: int
-    room: float
-    excess: float                                      # K: the water over the room
+from .state_space import GRID_STEP, State, StateSpace
+from .timers import TimerState
 
 
 class Area(NamedTuple):
@@ -39,46 +32,49 @@ class Area(NamedTuple):
         return Area(w0, w1, g0, g1) if wide else other
 
 
-def start_state(sp: StateSpace, step: Step, room: float, excess: float | None, on: bool, source_on: bool,
-                run0: int | None) -> Start:
-    """The state now. excess None: steady for minimum load, or a little warm water after a stop; run0: the steps the heat
-    pump has been on or off (None: long enough; 0: it starts or stops with the first step)."""
-    tank = sp.tank
+def start_state(sp: StateSpace, step: Step, room: float, excess: float | None, drop: float, on: bool, source_on: bool,
+                steps_done: int | None) -> State:
+    """The state now. room: as measured, the drop included. excess None: steady for minimum load, or a little warm water
+    after a stop; steps_done: how long the heat pump has been on or off (None: long enough; 0: it starts or stops with
+    the first step)."""
+    tank, times = sp.tank, sp.timers
+    drop = min(0.0, drop) if sp.ND > 1 else 0.0
     if excess is None or not sp.water:
         least = qmin_at(sp.p, unit_air(step), None, step.rh, step.t_reading)
         excess = water_steady(sp.p, least) if on else 2.0
-    longest_off, longest_on = sp.noff - 1, sp.noff + sp.mon - 1
-    if run0 is None:
-        heat_pump = longest_on if on else longest_off
+    long_off = times.off - 1
+    if steps_done is None:
+        heat_pump = times.long_on if on else long_off
     elif on:
-        heat_pump = min(sp.noff + run0 - 1, longest_on)            # 0: still off, long enough to start
+        heat_pump = min(long_off + steps_done, times.long_on)      # 0: still off, long enough to start
     else:
-        heat_pump = min(run0 - 1, longest_off) if run0 > 0 else longest_on
-    source = 0 if sp.MB == 1 else sp.bnoff + sp.bnon - 1 if source_on else sp.bnoff - 1
-    run = min(tank.run0, sp.TR - 1) if tank is not None and tank.run0 > 0 and sp.TR > 1 else 0
-    return Start(heat_pump, source, run, room, excess)
+        heat_pump = min(steps_done - 1, long_off) if steps_done > 0 else times.long_on
+    source = 0 if times.sources == 1 else times.sources - 1 if source_on else times.source_off - 1
+    run = min(tank.run0, times.runs - 1) if tank is not None else 0
+    return State(heat_pump, source, run, room - drop, excess, drop, tank.t0 if tank is not None else 0.0)
 
 
-def reachable_timers(sp: StateSpace, start: Start | None) -> list[tuple]:
-    """The timer states (heat pump, second heat source, Tank run) a plan from start can get to; None: all of them."""
+def reachable_timers(sp: StateSpace, start: State | None) -> list[TimerState]:
+    """The timer states a plan from start can get to; None: all of them."""
+    times = sp.timers
     if start is None:
-        return [(m, mb, run) for m in range(sp.M) for mb in range(sp.MB) for run in range(sp.TR)]
-    go_on, source_on, _, _ = timers(sp)
+        return [TimerState(*state) for state in
+                itertools.product(range(times.heat_pumps), range(times.sources), range(times.runs))]
     # the forward pass' way out when nothing is allowed: on for long enough, no Tank run
-    todo, seen = [start[:3]] + [(sp.noff + sp.mon - 1, mb, 0) for mb in range(sp.MB)], set()
+    todo = [start.timers] + [TimerState(times.long_on, source, 0) for source in range(times.sources)]
+    seen = set()
     while todo:
         state = todo.pop()
         if state in seen:
             continue
         seen.add(state)
-        m, mb, run = state
-        for mb2 in {source_on(mb, False), source_on(mb, True)} - {None}:
+        for source in {times.source_after(state.source, False), times.source_after(state.source, True)} - {None}:
             for on in (False, True):
-                m2, _ = go_on(m, on)
-                if m2 is not None:
-                    todo.append((m2, mb2, 0))
+                heat_pump, _ = times.heat_pump_after(state.heat_pump, on)
+                if heat_pump is not None:
+                    todo.append(TimerState(heat_pump, source, 0))
                     if on and sp.tank is not None:
-                        todo.append((m2, mb2, min(run + 1, sp.TR - 1)))
+                        todo.append(TimerState(heat_pump, source, times.run_after(state.run)))
     return sorted(seen)
 
 

@@ -169,7 +169,7 @@ house:
   sun_tau_h: 3.0                 # h: time constant of the smoothed irradiance (sun warms the room quickly, but part
                                  # of that heat goes into the building mass and comes back later)
 
-# ---------------------------------------------------------------- plan (plan/optimizer.py, plan/inputs.py, coordinator.py)
+# ---------------------------------------------------------------- plan (plan/, coordinator.py)
 plan:
   grid_step: 0.05                # K: room-temperature grid of the dynamic programming (linear in between; the soft zone
                                  # of 0.2 K needs this: at 0.1 K the plan started with a burst from just inside it)
@@ -187,14 +187,14 @@ plan:
   cop_flow_lo: 15                # ... and flows from this °C in 1 K steps (linear in between)
   water_nodes: [0, 1, 2, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 10, 12, 14, 16, 19, 24]   # K: the water's excess over the
                                  # room at the plan's nodes (linear in between), one grid for every house; the hottest at most the warmest
-                                 # water Max flow temperature allows (optimizer._water_nodes, #101). Close where the water of a short run
+                                 # water Max flow temperature allows (state_space.water_nodes, #101). Close where the water of a short run
                                  # and a heavy floor usually are: a run's first step aimed at the node at 5 of 0, 5, 12, 24, above minimum
                                  # load, and a heavy floor moves tenths of a K a step (every 2 K: 3-5 % dearer there; 24 Dec)
   water_top_min_k: 3             # K: ... but at least this
   water_near_k: 0.5              # K: a node nearer to the hottest than this is left out
   water_table: [0.25, 40, 0.1]   # the water step per plan: a table over excess (step, top, K) and heat (step, kW)
-  values_mb: 128                # MB: the values a plan keeps in memory; the rest it works out again (optimizer._Values, #141)
-  step_mb: 16                   # MB: the most one step's values may take; above it no plan (optimizer._optimise, #141; its time counts too)
+  values_mb: 64                 # MB: the values a plan keeps in memory; the rest it works out again (values.Checkpoints, #141)
+  step_mb: 16                   # MB: the most one step's values may take; above it no plan (optimizer.py, #141; its time counts too)
   grid_below_k: 1.5              # K: the grid reaches this far below the lowest (hard) minimum ...
   grid_above_k: 1.0              # K: ... and this far above the highest maximum
   grid_start_k: 0.5              # K: ... and at least this far around the start temperature
@@ -489,7 +489,7 @@ pump:
   live_cap_rpm: 80               # rpm: a duty this far below the others' offset marks a ceiling (8 Dec: 130 was 107 below)
   live_flow_range: [0.8, 1.25]   # the flow per speed (measured ÷ calibrated) learned within this range
   plan_look_s: 300.0             # the plan is looked at every 5 minutes ahead to see that it stays off
-  plan_flows: 8                  # pump flows the plan chooses from (optimizer.Settings.pump_flows)
+  plan_flows: 8                  # pump flows the plan chooses from (plan_types.Settings.pump_flows)
   duty_judge_s: 90.0             # s a differing duty reading must stand before the pump's flow judges it (stale or real)
   loop_dt_table_step_kw: 0.5    # kW: the ΔT table (Params.loop_dt) at these heat steps ...
   loop_dt_table_points: 24      # ... this many (0.5 … 12 kW)
@@ -498,7 +498,7 @@ pump:
   duty_range_default: [64, 254]  # HeishaMon max pump duty range when the number entity does not report one
   flow_fresh_s: 120              # s: a flow reading this recent pairs with the pump speed
 
-# ---------------------------------------------------------------- hybrid: a gas boiler as a second heat source (plan/optimizer.py)
+# ---------------------------------------------------------------- hybrid: a gas boiler as a second heat source (plan/step_physics.py)
 hybrid:
   boiler_levels: 4               # output levels of a modulating boiler between its minimum and maximum
   boiler_on_kw: 0.05             # kW: an hour with more planned boiler heat than this is left out of the fits (the

@@ -52,15 +52,28 @@ Pure Python, no Home Assistant: the physics, the house and unit models and the f
 
 Making the plan: inputs, forecasts, prices, the optimiser and the replan.
 
+- `plan/array_physics.py`: The step physics over whole arrays, for the backward pass: the same arithmetic as house_model.py and step_physics.py have for one value (tests/test_plan_numpy.py compares the two).
+- `plan/backward.py`: The plan's backward pass: what every state a plan can get to is worth (the least cost from there to the horizon's end), worked out from the end to now, a whole step at once in numpy.
 - `plan/forecast.py`: Forecasts for the plan: the hourly weather (Open-Meteo, the only weather source since 2026.12) and the day-ahead price forecast.
+- `plan/heat_search.py`: The best of the heats for many states at once: where each heat leads (LookUps), the values there (Table), and which heats to read (HeatSearch).
 - `plan/inputs.py`: Turn HA states (prices, weather forecast, settings) into optimiser steps.
+- `plan/interpolation.py`: Reading the plan's values between their nodes: linear in the room, the drop, the water's excess and the tank.
 - `plan/open_meteo.py`: Hourly forecast from Open-Meteo (free, no key): temperature, wind, solar radiation and relative humidity; and for the panel's drawing only (parse_sky) the weather code, rain, snowfall, cloud cover, visibility and snow depth.
-- `plan/optimizer.py`: Heating schedule optimiser: dynamic programming over a room-temperature grid.
+- `plan/optimizer.py`: The heating plan: dynamic programming over the room temperature and everything else the plan tells apart (state_space.py).
+- `plan/options.py`: The choices from one state of the plan, with their cost: heat pump off, on at its best heat, the second heat source, a hot-water run.
 - `plan/plan_process.py`: The plan's calculation in a Python process of its own (#109).
+- `plan/plan_rows.py`: The Plan as everything else reads it: a row per plan step from the choices of the forward pass, and the totals.
+- `plan/plan_types.py`: What goes into a plan and what comes out: the settings, the steps, the hot-water tank and the plan itself.
 - `plan/price_forecast.py`: Price forecast to extend the plan past the last known price: EpexPredictor (github.com/b3nn0/EpexPredictor, open source, a free public server without a key), about 7 days of day-ahead prices per quarter hour for 13 price zones.
+- `plan/reach.py`: Which states a plan can get to from where it starts, so that the backward pass works out only those: the timer states that can occur, and per step an area of rooms and water temperatures.
 - `plan/replan.py`: Planning: the replan (forecasts, prices, steps, the optimiser), when it is due, the settings handed to the optimiser and the water target, and the plan step in force.
-- `plan/tank_plan.py`: The hot-water tank in the plan (ADR-0012 stage 2): the optimiser's tank input (optimizer.TankIn) from the Tank model (models/tank_model.py), the tank settings and the plan steps.
+- `plan/state_space.py`: The plan's state space: every situation the plan tells apart, which is the room, the heating water, the drop after the heat stops, the tank and the minimum times' timers (timers.py).
+- `plan/step_physics.py`: One plan step's physics: the heat the heat pump can give, its COP and electricity, the second heat source and the cost of comfort; StepPhysics holds them for a step, ready for the plan's many look-ups.
+- `plan/step_values.py`: The values of all states at one step of a plan, kept small.
+- `plan/tank_plan.py`: The hot-water tank in the plan (ADR-0012 stage 2): the optimiser's tank input (plan_types.TankIn) from the Tank model (models/tank_model.py), the tank settings and the plan steps.
 - `plan/tariff.py`: Tariff (GLOSSARY: *Tariff*): where each plan step's electricity price comes from.
+- `plan/timers.py`: The plan's minimum times: a number per heat pump, second heat source and Tank run that says how long each has been on or off, as far as it matters, and how that goes on in a step.
+- `plan/values.py`: The values of a plan's states, step by step, kept small (#141): StepValues for one step, Checkpoints for which steps are kept, PlanValues for the forward pass to read.
 
 ## `heatpump/`
 

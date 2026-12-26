@@ -1,5 +1,5 @@
-"""The step physics over whole arrays, for the backward pass: the same arithmetic as house_model.py and step_physics.py have
-for one value (tests/test_plan_numpy.py compares the two)."""
+"""The step physics over whole arrays, for the backward pass: the same arithmetic as house_model.py and step_physics.py
+have for one value (tests/test_plan_numpy.py compares the two)."""
 from __future__ import annotations
 
 import numpy as np
@@ -30,8 +30,8 @@ def rise_np(p: Params):
 
 
 def water_table_np(wtab, XN, G: int):
-    """state_space.water_table() over arrays for the plan's points, whose water excess is always a node (XN, each G points):
-    the table read at the nodes once, then linear in the heat (the same clamps and bilinear weights)."""
+    """state_space.water_table() over arrays for the plan's points, whose water excess is always a node (XN, each G
+    points): the table read at the nodes once, then linear in the heat (the same clamps and bilinear weights)."""
     WTX, WTE = (np.array(a, XN.dtype) for a in wtab.tables)
     nX, nQ = WTX.shape[0] - 1, WTX.shape[1] - 1
     ia, fu = whole_and_rest(np.clip(XN / WT_X_STEP, 0.0, nX - 1e-9), nX - 1)

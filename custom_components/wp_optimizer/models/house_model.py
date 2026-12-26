@@ -114,7 +114,7 @@ def local_air(p: Params, irr: float | None, wind: float | None) -> float:
 
 
 def unit_air(st) -> float | None:
-    """The air at the outdoor unit in a plan step (an optimizer.Step or a plan row): every unit-map lookup for the step
+    """The air at the outdoor unit in a plan step (a plan_types.Step or a plan row): every unit-map lookup for the step
     is read there (Step.t_air_unit: the forecast + local_air); the house's weather stays the forecast t_out. Without it
     (a step made before the readings were set, an older stored plan) t_out."""
     if isinstance(st, dict):

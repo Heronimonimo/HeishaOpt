@@ -7,7 +7,7 @@ and returns to it. It stops (and returns to the user's duty) when the compressor
 begins, or the mode leaves on. The user's duty is stored first, so a restart in between puts it back.
 
 Steering: the user's own duty is kept as the base. Planned off (compressor off): the floor duty. Running or
-about to run: the duty for the plan's pump flow (the plan chooses it per step: optimizer.pump_choice). Hot water, defrost, test mode, or no curve:
+about to run: the duty for the plan's pump flow (the plan chooses it per step: step_physics.pump_choice). Hot water, defrost, test mode, or no curve:
 the base. Switched off: back to the base once.
 
 Stop in off steps (switch "Stop the heat pump and its pump in planned off steps", the user's Node-RED rule): the
@@ -49,7 +49,7 @@ LOOP_DT_Q = [CFG["pump"]["loop_dt_table_step_kw"] * k for k in range(1, CFG["pum
 WATER_PUMP_MIN = CFG["house"]["water_pump_min_lpm"]   # l/min: a pump flow this high or more counts as running
 
 
-PUMP_PLAN_FLOWS = CFG["pump"]["plan_flows"]   # pump flows the plan chooses from (optimizer.Settings.pump_flows)
+PUMP_PLAN_FLOWS = CFG["pump"]["plan_flows"]   # pump flows the plan chooses from (plan_types.Settings.pump_flows)
 DUTY_RANGE = CFG["pump"]["duty_range_default"]   # HeishaMon's max pump duty range when not reported
 DUTY_JUDGE_S = CFG["pump"]["duty_judge_s"]   # s a differing duty reading must stand before the pump's flow judges it (stale or real)
 
@@ -568,7 +568,7 @@ class Pump(Part):
         return out
 
     def pump_flows(self) -> tuple:
-        """The pump flows the steering can set while heating, with the pump's electricity at each (optimizer.Settings
+        """The pump flows the steering can set while heating, with the pump's electricity at each (plan_types.Settings
         .pump_flows): the calibrated curve's duties from the minimum flow up to the maximum flow (_heating_duties), about PUMP_PLAN_FLOWS of them evenly
         spread; the pump's kW from the curve's power, else None (the unit map's own pump). Empty when the pump is not
         steered or has no curve."""

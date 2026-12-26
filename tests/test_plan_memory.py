@@ -1,4 +1,4 @@
-"""The memory a plan's values take (backward.py, #141: with a hot-water tank and longer minimum times 1.8 GB, and Home
+"""The memory a plan's values take (values.py, #141: with a hot-water tank and longer minimum times 1.8 GB, and Home
 Assistant was killed): within VALUES_MB, or the least two levels allow; exactly the same values and the same plan."""
 import importlib, math, os, sys
 from dataclasses import replace
@@ -9,11 +9,13 @@ from unit_fixture import DefaultUnit  # noqa: E402
 O = importlib.import_module("wpo.plan.optimizer")
 SS = importlib.import_module("wpo.plan.state_space")
 RE = importlib.import_module("wpo.plan.reach")
-BW = importlib.import_module("wpo.plan.backward")
+OP = importlib.import_module("wpo.plan.options")
+SV = importlib.import_module("wpo.plan.step_values")
+VA = importlib.import_module("wpo.plan.values")
 M = importlib.import_module("wpo.models.house_model")
 T = importlib.import_module("wpo.plan.tank_plan")
 TM = importlib.import_module("wpo.models.tank_model")
-MB = BW.VALUES_MB
+MB = VA.VALUES_MB
 
 # 1. the values alone: every step the same as with all of them kept, forwards and in any order, and never too many kept
 for n in (1, 5, 48, 96, 192, 200):
@@ -24,12 +26,12 @@ for n in (1, 5, 48, 96, 192, 200):
             calls[0] += 1
             return v * 1.01 + k
 
-        BW.VALUES_MB = room * 800 / 1e6                 # rows of 100 floats: 800 bytes
+        VA.VALUES_MB = room * 800 / 1e6                 # rows of 100 floats: 800 bytes
         end = np.arange(100.0)[None]
         full = [end]
         for k in range(n - 1, -1, -1):
             full.insert(0, full[0] * 1.01 + k)
-        v = BW.Checkpoints(n, end, step)
+        v = VA.Checkpoints(n, end, step)
         assert v.fill(0)
         least = 2 * (math.isqrt(n) + 1) + 2
         assert len(v.kept) <= max(room, least) + 1, (n, room, len(v.kept))
@@ -39,7 +41,7 @@ for n in (1, 5, 48, 96, 192, 200):
             assert v.fill(k) and np.array_equal(v.kept[k], full[k]), (n, room, k)
             most[0] = max(most[0], len(v.kept))
         assert most[0] <= max(room, least) + 1 and calls[0] <= 2 * n, (n, room, most, calls)
-BW.VALUES_MB = MB
+VA.VALUES_MB = MB
 print("the values: the same with fewer kept ok")
 
 # equal rows are kept once, and come back in their places; outside the area, and for an impossible state, there is no value
@@ -51,15 +53,15 @@ sp = SS.StateSpace(p, O.Settings(flow_max=45, min_on_steps=4, min_off_steps=2), 
 area = RE.Area(2, 5, 10, 20)
 bases = np.array([0, 2, 3, 5])
 a = rng.random((len(bases), sp.ND, sp.NT, area.size)).astype(np.float32)
-a[1], a[3] = a[0], BW.BIG
-v = BW.StepValues.pack(sp, area, a, bases)
+a[1], a[3] = a[0], OP.BIG
+v = SV.StepValues.pack(sp, area, a, bases)
 assert len(v.rows) <= 4 and v.nbytes == len(v.rows) * area.size * 4, v.rows.shape     # two different ones and impossible ones
 full = v.full()
 want = np.full((sp.NB, sp.NW, sp.G), np.inf, np.float32)
 want[bases[:3], 2:5, 10:20] = a[:3, 0, 0].reshape(3, 3, 10)
 assert np.array_equal(full, want.reshape(-1, sp.G))
 for state in (0, sp.NW * 2 + 3, sp.NW * 5 + 4, sp.NW * 1 + 3):                    # as the forward pass reads one
-    assert np.array_equal(v[state], np.minimum(full[state], BW.BIG)), state
+    assert np.array_equal(v[state], np.minimum(full[state], OP.BIG)), state
 print("equal rows kept once ok")
 
 # 2. a plan with a tank: the same with all values kept as with the fewest
@@ -72,27 +74,28 @@ tank = T.tank_input(TM.TankModel(ok=True, loss_k=0.15, use_h=[0.2] * 24, capacit
 for tk in (None, tank):
     plans = []
     for mb in (1e6, 0.001):
-        BW.VALUES_MB = mb
+        VA.VALUES_MB = mb
         plans.append(O.optimise(p, O.Settings(flow_max=45, min_on_steps=4, min_off_steps=2), steps, 20.8, False, None, False, 0.0,
                                 None, False, tk))
     a, b = plans
     assert a.ok and a.steps == b.steps and a.cost == b.cost and a.tank_runs == b.tank_runs, tk is not None
-BW.VALUES_MB = MB
+VA.VALUES_MB = MB
 print("the plan: the same with fewer values kept ok")
 
 # 3. in half precision (float32) the plan costs the same to a tenth of a cent, with the same starts. Shown once (25 Dec 2026);
 #    not in every run (owner): run this file with --float32 after a change to the backward pass's arithmetic
 if "--float32" in sys.argv:
-    assert BW.REAL is np.float32
+    from plan_reference import set_real
+    assert SS.REAL is np.float32
     for tk in (None, tank):
         for shift in (0, 20, 45):
             st = [replace(x, price=0.25 + 0.1 * math.sin((k + shift) / 9)) for k, x in enumerate(steps)]
             pl = {}
             for real in (np.float32, np.float64):
-                BW.REAL = real
+                set_real(real)
                 pl[real] = O.optimise(p, O.Settings(flow_max=45, min_on_steps=4, min_off_steps=2), st, 20.8, False, None, False, 0.0, None,
                                       False, tk)
             a, b = pl.values()
             assert a.ok and abs(a.cost - b.cost) < 1e-3 and (a.starts, a.tank_runs) == (b.starts, b.tank_runs), (a.cost, b.cost, shift)
-    BW.REAL = np.float32
+    set_real(np.float32)
     print("the plan in float32: the same cost and starts ok")

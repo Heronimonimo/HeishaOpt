@@ -5,8 +5,7 @@ model whose afternoon is cheap and warm.
   (pre-heated); the tank never falls below the Tank floor; every run lasts the Minimum run time unless it ends at the
   Normal tank target (or the horizon); a power limit below the run's electricity blocks runs in its steps; a tank
   below the floor now is reheated at once.
-* The numpy backward pass equals the pure-Python reference (_backward_py through options(), which now holds the tank
-  too) on the tank path: the learned run, the unit-map run (electricity linear in the tank), drop levels, a power
+* The backward pass equals the slow and simple reference (plan_reference.py) on the tank path: the learned run, the unit-map run (electricity linear in the tank), drop levels, a power
   limit, a 45-minute Minimum run time (four run-timer states) and a second heat source.
 * Without the tank the plans are bit for bit those of the planner before the tank (fingerprints of the rounded plan
   rows from commit b8c7a5a), and the replan gives the optimiser no tank without a tank source, without a usable model
@@ -20,9 +19,7 @@ import test_coordinator_smoke as S  # noqa: E402  (stand-in HA, the package as "
 from unit_fixture import DefaultUnit  # noqa: E402
 O = importlib.import_module("wpo.plan.optimizer")
 SP = importlib.import_module("wpo.plan.step_physics")
-BW = importlib.import_module("wpo.plan.backward")
-OP = importlib.import_module("wpo.plan.options")
-BW.REAL = O.np.float64                    # all of it in the reference's own precision (float32: test_plan_memory.py)
+R = importlib.import_module("plan_reference")
 M = importlib.import_module("wpo.models.house_model")
 TM = importlib.import_module("wpo.models.tank_model")
 TP = importlib.import_module("wpo.plan.tank_plan")
@@ -182,40 +179,14 @@ assert um.pel1[0] > 0 and um.pel0[0] > 0, (um.pel0[0], um.pel1[0])  # no run lea
 assert um.pel0[0] > um.pel0[14 * 4] > 0                              # warmer: a better COP
 print(f"unit-map run at 0 °C: {um.pel0[0]:.3f} kW at the target, {um.pel1[0]:.4f} kW/K ok")
 
-# ---------------------------------------------------------------- 5. numpy = the pure-Python reference on the tank path
-PLAN_VALUES = O.PlanValues
-STRIDE, BW._HeatSearch.STRIDE = BW._HeatSearch.STRIDE, 1000             # every heat, as the reference
-
-
+# ---------------------------------------------------------------- 5. the same values as the slow and simple reference
 def same_as_reference(name, p_, s_, st_, tk_, t0=21.0, on0=False, **kw):
-    stats = {"diff": 0.0, "mism": 0}
-    ref = []
-
-    def both(sp, steps_, mnom, V_end, _start=None):
-        Vn = PLAN_VALUES(sp, steps_, mnom, V_end)
-        Vp = OP.reference_values(sp, steps_, mnom, OP.make_options(sp, OP.value_at(sp)), V_end)
-        for A, B in zip(Vn, Vp):
-            for ra, rb in zip(A.tolist(), B):
-                for a, b in zip(ra, rb):
-                    if math.isfinite(a) and math.isfinite(b):
-                        stats["diff"] = max(stats["diff"], abs(a - b))
-                    elif not (math.isnan(a) and math.isnan(b)) and a != b:
-                        stats["mism"] += 1
-        stats["states"] = (sp.NB, sp.NC, sp.TR, sp.NT)
-        ref.append(Vp)
-        return Vn
-    try:
-        O.PlanValues = both
-        a = O.optimise(p_, s_, st_, t0, on0, tank=tk_, **kw)
-        O.PlanValues = lambda *x: ref.pop(0)
-        b = O.optimise(p_, s_, st_, t0, on0, tank=tk_, **kw)
-    finally:
-        O.PlanValues = PLAN_VALUES
-    assert a.ok and b.ok, (name, a.message, b.message)
-    print(f"{name:42s} states {stats['states']}: max value diff {stats['diff']:.1e}, inf mismatches {stats['mism']}, "
+    checked = R.Checked(O)
+    a = checked.plan(p_, s_, st_, t0, on0, tank=tk_, **kw)
+    assert a.ok, (name, a.message)
+    print(f"{name:42s} {checked.sp.NS} states: max value diff {checked.diff:.1e}, {checked.only_one} possible in only one, "
           f"runs {runs_of(a)}")
-    assert stats["diff"] <= 1e-9 and stats["mism"] == 0, (name, stats)
-    assert a.steps == b.steps and a.cost == b.cost, name
+    assert checked.diff <= 1e-9 and checked.only_one == 0, name
     return a
 
 
@@ -393,7 +364,7 @@ every = tank_h(nights, ("00:00", "23:59"))
 assert every.start_ok is not None                                                        # a limit, however long
 print("the same time in both: the plan as without the hours ok")
 
-# hours 5: numpy = the reference
+# hours 5: the same values as the reference
 for name, kw in (("inside and outside", dict(hours=("01:00", "02:30"), t0=43.0)),
                  ("the tank near its floor", dict(hours=("02:00", "03:00"), t0=40.6)),
                  ("45-minute runs, a run in progress", dict(hours=("00:00", "00:30"), t0=41.0, n=45, running=True)),

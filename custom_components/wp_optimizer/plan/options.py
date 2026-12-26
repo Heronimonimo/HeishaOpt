@@ -1,387 +1,294 @@
-"""The choices from one state of the plan, with their cost: heat pump off, on at its best heat, the second heat source, a hot-water
-run. The forward pass reads them, and so does the reference backward pass (reference_values: slow and simple, for the tests)."""
+"""The choices from one state of the plan, with their cost: heat pump off, on at its best heat, the second heat source,
+a hot-water run. The forward pass takes the best of them; the backward pass (backward.py) works out the same for all
+states at once, and tests/plan_reference.py checks it with this one."""
 from __future__ import annotations
 
-import bisect
 import math
-
-import numpy as np
+from typing import NamedTuple
 
 from ..config import CFG
 from ..models.house_model import water_steady, water_step
-from .plan_types import Step
-from .state_space import GRID_STEP, StateSpace, tank_floor_penalty, timers
-from .step_physics import TIE_BREAK, rise_function, StepPhysics
+from .interpolation import Interpolation
+from .state_space import State, StateSpace
+from .step_physics import TIE_BREAK, StepPhysics, soft_penalty
 
 _P = CFG["plan"]
-START_TIE_KWH = _P["start_tie_kwh"]  # kWh of electricity (at the step's price) per compressor start: prefers fewer starts
-SEARCH_TOL = _P["search_tol_kw"]     # kW: the backward pass tries the heat in levels at most this far apart ...
-LEVELS_MAX = _P["search_levels_max"]  # ... at most this many; the forward pass searches it to a quarter of the tolerance
+# kWh of electricity (at the step's price) per compressor start: prefers fewer starts
+START_TIE_KWH = _P["start_tie_kwh"]
+SEARCH_TOL = _P["search_tol_kw"]      # kW: the backward pass tries the heat in levels at most this far apart ...
+# ... at most this many; the forward pass searches it to a quarter of the tolerance
+LEVELS_MAX = _P["search_levels_max"]
 INF = float("inf")
 BIG = 1e9                             # an impossible state's value in the arithmetic (INF · 0 would be no number)
+GOLDEN = 0.6180339887
+HALVINGS = 8                          # to find the highest possible heat
 
 
-def value_at(sp: StateSpace):
-    """vat(V, base, d, x, t, y): the value at timer base, drop d, water excess x, room t and tank y (linear between
-    the nodes; below the grid, and below the tank axis, the terminal penalty per K)."""
-    pen_lo = sp.pen_lo
-    lo, G, A, ND, NW, XN, NT, TN = sp.lo, sp.G, sp.A, sp.ND, sp.NW, sp.XN, sp.NT, sp.TN
-
-    NWND = sp.NC
-
-    def weights(d: float, x: float, t: float, yt: float = 0.0):
-        """The interpolation weights at drop d, water excess x, room t and tank y: (grid index, fraction, penalty below
-        the grid, ((row offset, weight), ...), penalty below the tank axis or None); the same for every target
-        state."""
-        xg = (t - lo) / GRID_STEP
-        if xg <= 0:
-            i, f, extra = 0, 0.0, -xg * GRID_STEP * pen_lo
-        elif xg >= G - 1:
-            i, f, extra = G - 2, 1.0, 0.0
-        else:
-            i = int(xg)
-            f, extra = xg - i, 0.0
-        if ND > 1:
-            y = -d / A * (ND - 1)
-            y = 0.0 if y < 0 else (ND - 1.0 if y > ND - 1 else y)
-            jd = int(y)
-            if jd > ND - 2:
-                jd = ND - 2
-            dws = ((jd, 1.0 - (y - jd)), (jd + 1, y - jd))
-        else:
-            dws = ((0, 1.0),)
-        if NW > 1:
-            if x <= 0:
-                w, fw = 0, 0.0
-            elif x >= XN[-1]:
-                w, fw = NW - 2, 1.0
-            else:
-                w = bisect.bisect_right(XN, x) - 1
-                fw = (x - XN[w]) / (XN[w + 1] - XN[w])
-            wws = ((w, 1.0 - fw), (w + 1, fw))
-        else:
-            wws = ((0, 1.0),)
-        if NT == 1:
-            return i, f, extra, tuple((jd * NW + w, wd * ww) for jd, wd in dws if wd != 0.0 for w, ww in wws if ww != 0.0), None
-        if yt <= TN[0]:                                # below the tank axis: its lowest node + the penalty per K
-            it, ft, ext = 0, 0.0, (TN[0] - yt) * pen_lo
-        elif yt >= TN[-1]:
-            it, ft, ext = NT - 2, 1.0, 0.0
-        else:
-            it = bisect.bisect_right(TN, yt) - 1
-            ft, ext = (yt - TN[it]) / (TN[it + 1] - TN[it]), 0.0
-        tws = ((it, 1.0 - ft), (it + 1, ft))
-        return i, f, extra, tuple(((jd * NW + w) * NT + jt, wd * ww * wt) for jd, wd in dws if wd != 0.0
-                                  for w, ww in wws if ww != 0.0 for jt, wt in tws if wt != 0.0), ext
-
-    def vat_w(Vl: list, base: int, W) -> float:
-        """The value at timer base with the weights W (weights())."""
-        i, f, extra, comb, ext = W
-        b0 = base * NWND
-        v = 0.0
-        g = 1 - f
-        for off, wt in comb:
-            row = Vl[b0 + off]
-            v += wt * (row[i] * g + row[i + 1] * f)
-        return v + extra if ext is None else v + extra + ext
-
-    def vat(Vl: list, base: int, d: float, x: float, t: float, y: float = 0.0) -> float:
-        return vat_w(Vl, base, weights(d, x, t, y))
-
-    vat.weights, vat.at = weights, vat_w
-    return vat
+class Stage(NamedTuple):
+    """What one step does."""
+    cost: float                                        # €: electricity and the second heat source
+    comfort: float                                     # €: the comfort penalty and the tie-break
+    room: float                                        # °C after the step
+    excess: float                                      # K: the water over that room
+    drop: float                                        # K: the drop after the heat stops
+    outlet: float | None                               # °C: the heat pump's water, None: off
+    cop: float
+    power: float                                       # kW of electricity
+    source_flow: float | None                          # °C: the second heat source's water
+    heat: float                                        # kW the heat pump gives, start-up profile included
 
 
-def _soft_pen(d: float, w: float) -> float:
-    return 0.0 if d <= 0 else (d if w <= 1e-6 else (d * d / (2 * w) if d <= w else d - w / 2))   # soft_penalty
+class TankStep(NamedTuple):
+    """What the tank does in a step."""
+    run: bool = False
+    power: float = 0.0                                 # kW of electricity
+    share: float = 0.0                                 # of the step the run takes
 
 
-def heat_levels(qlo: float, qhi: float) -> list[float]:
+class Option(NamedTuple):
+    """A choice in a step."""
+    value: float                                       # €: what it costs from here to the horizon's end
+    heat: float                                        # kW: the heat pump's, at full power
+    source: float                                      # kW: the second heat source's
+    after: State
+    starts: bool                                       # the heat pump
+    stage: Stage
+    tank: TankStep | None                              # None: no tank in the plan
+
+    @property
+    def heat_pump_on(self) -> bool:
+        return self.heat > 0 or (self.tank is not None and self.tank.run)
+
+
+def heat_levels(low: float, high: float) -> list[float]:
     """The heats the backward pass tries in a step: from minimum load to the maximum at most SEARCH_TOL apart (a wide
     range: LEVELS_MAX of them)."""
-    if qhi - qlo < SEARCH_TOL:
-        return [qlo]
-    n = min(LEVELS_MAX, int(math.ceil((qhi - qlo) / SEARCH_TOL - 1e-9)) + 1)
-    return [qlo + (qhi - qlo) * j / (n - 1) for j in range(n)]
+    if high - low < SEARCH_TOL:
+        return [low]
+    n = min(LEVELS_MAX, int(math.ceil((high - low) / SEARCH_TOL - 1e-9)) + 1)
+    return [low + (high - low) * j / (n - 1) for j in range(n)]
 
 
-def make_options(sp: StateSpace, vat):
-    """options(pr, k, m, mb, t, x, d, Vn, tol, cache, y, rt) → every allowed action from timer state (m, mb) and run
-    timer rt at room t, water excess x, drop d and tank y: [(value, q, b, m2, mb2, start, stage, tank)], with the heat
-    pump's best continuous heat per action; tank: None without a tank, else (a Tank run, next tank, next run timer,
-    the run's kW, the share of the step it runs)."""
-    p, s, wtab = sp.p, sp.s, sp.wtab
-    trans, btrans, ridx, factors = timers(sp)
-    R, MB, ND, blev, water, TR, tk = sp.R, sp.MB, sp.ND, sp.blev, sp.water, sp.TR, sp.tank
-    WT_DT = sp.wt_dt
-    rise_of = rise_function(p)
-    weights, vat_w = vat.weights, vat.at
-    fac = [factors(r) for r in range(R + 1)]           # the start-up profile's (heat, electricity) fractions
-    source_room, flow_max, flow_min, boiler_flow_max, off_kw = (s.source_room, s.flow_max, s.flow_min,
-                                                               s.boiler_flow_max, s.off_kw)
-    penalty = s.below_min_penalty
+def highest_possible(value, low: float, high: float) -> float:
+    """The highest heat with a finite value, from a possible and an impossible one."""
+    for _ in range(HALVINGS):
+        middle = 0.5 * (low + high)
+        low, high = (low, middle) if value(middle) == INF else (middle, high)
+    return low
 
-    def stage(pr, q: float, r: int, t: float, x: float, d: float, b: float = 0.0, pel_t: float | None = None):
-        """One step from room t, water excess x, drop d with heat pump heat q (ramp step r) and second-source heat b
-        (into the water, or with s.source_room straight into the room): (energy cost, comfort, next room, next water
-        excess, next drop, (flow, cop, pel), source flow) or None. pel_t: a Tank run's electricity (q 0: the house
-        gets no heat pump heat, the compressor runs for the tank)."""
-        st = pr.st
-        hf, ef = fac[r] if q > 0 else (1.0, 1.0)
-        qe = q * hf
-        b_room = b if source_room else 0.0
-        qin = qe + (b - b_room)
-        rise = rise_of(qin)                            # the outlet above the water's mean while heating (outlet_rise)
-        if water:
-            x2, qroom = wtab(x, qin) if st.dt_h == WT_DT else water_step(p, x, qin, st.dt_h)
-            flow_end = t + x2 + rise
-            f_cop = t + 0.5 * (x + x2) + rise
-        else:
-            x2 = water_steady(p, qin)
-            qroom = qin
-            flow_end = f_cop = t + x2 + rise
-        if qin > 0 and flow_end > (boiler_flow_max if qin - qe > 0 and q <= 0 else flow_max) + 1e-9:
+
+def best_heat(value, low: float, high: float) -> float | None:
+    """The heat with the least value (INF: not possible) by a golden section search: the cost is convex in the heat, as
+    the electricity rises faster than the heat. To a quarter of the backward pass's levels. None: none is possible."""
+    tolerance = SEARCH_TOL / 4
+    if high - low < tolerance:
+        return low if value(low) < INF else None
+    if value(high) == INF:
+        if value(low) == INF:
             return None
-        if q > 0:
-            f_cop = (f_cop if f_cop >= flow_min else flow_min) if not water else f_cop
-            c = pr.cop_at(q, f_cop)
-            pel = q / c * ef + st.aux_on_kw            # the ramp's electricity fraction of the full heat's
-        elif pel_t is not None:
-            c, pel = 0.0, pel_t + st.aux_on_kw
+        high = highest_possible(value, low, high)
+    if value(low) == INF:
+        return high
+    a, b = low, high
+    c, d = b - GOLDEN * (b - a), a + GOLDEN * (b - a)
+    while b - a > tolerance:
+        if value(c) <= value(d):
+            b, d = d, c
+            c = b - GOLDEN * (b - a)
         else:
-            c, pel = 0.0, off_kw + st.aux_off_kw
-        t2 = pr.a * t + pr.b * (qroom + b_room) + pr.c
-        d2 = (pr.d_off if q <= 0 and b <= 0 else pr.d_on)(d) if ND > 1 else 0.0
-        dt_h = st.dt_h
-        cost = st.price * pel * dt_h + pr.src_eur * b * dt_h
-        tc = t2 + d2                                   # comfort_cost, inlined
-        com = penalty * (_soft_pen(st.tmin - tc, pr.w_lo) + _soft_pen(tc - st.tmax, pr.w_hi)) * dt_h \
-            + TIE_BREAK * (qin + b_room) * dt_h
-        flow_out = (flow_end if flow_end >= flow_min else flow_min) if q > 0 else None
-        bflow = (flow_min if flow_min >= flow_end else flow_end) if b > 0 and not source_room else None
-        return cost, com, t2, (t + x2) - t2, d2, (flow_out, c, pel), bflow, qe
+            a, c = c, d
+            d = a + GOLDEN * (b - a)
+    return min((low, b, c, d), key=value)
 
-    def best_q(pr, r: int, t: float, x: float, d: float, Vn: list, base2: int, tol: float, b: float = 0.0,
-               memo: dict | None = None, yn: float = 0.0, levels: bool = False):
-        """The best continuous heat for staying / turning on into state base2 (with second-source heat b alongside):
-        (value, q, stage) or None. memo: the stage results at this room, water and drop, shared by every target state
-        (a stage does not depend on it; every search starts at the same heats). levels: the best of heat_levels() and the
-        highest feasible heat instead of the search (the backward pass)."""
-        qa, qb = pr.qlo, pr.qhi
-        if qb <= 0:
+
+class Options:
+    """at(…) → the choices from a state; search: how the best heat is found (best_heat's signature)."""
+
+    def __init__(self, sp: StateSpace, search=best_heat):
+        self.sp, self.search = sp, search
+        self.between = Interpolation(sp)
+        # the heat pump and the second source at the same time
+        self.both = sp.s.source_room or sp.s.hybrid_parallel
+
+    def at(self, physics: StepPhysics, k: int, state: State, values) -> list[Option]:
+        """Every allowed choice at step k (its physics); values: those of step k + 1."""
+        return Here(self, physics, k, values, state).options(state)
+
+
+class Here:
+    """One room, water excess, drop and tank in a step: what each choice does from there, worked out once for all timer
+    states."""
+
+    def __init__(self, options: Options, physics: StepPhysics, k: int, values, state: State):
+        self.sp, self.both, self.search, self.between = options.sp, options.both, options.search, options.between
+        self.physics, self.values = physics, values
+        self.room, self.excess, self.drop = state.room, state.excess, state.drop
+        self.tank = _TankHere(self.sp, physics, k, state) if self.sp.tank is not None else None
+        self.tank_after = self.tank.fallen if self.tank else 0.0
+        self._stages: dict = {}
+        self._heats: dict = {}
+
+    def options(self, timers) -> list[Option]:
+        """The choices from these timers (heat_pump, source, run)."""
+        found = []
+        if self.tank is None or self.tank.may_heat_house(timers.run):
+            for source in self.sp.blev:
+                found += [self._off(timers, source), self._on(timers, source)]
+        if self.tank is not None and self.tank.may_run(timers.run):
+            found += [self._run(timers, source) for source in self.sp.blev]
+        return [option for option in found if option is not None]
+
+    # ------------------------------------------------------------------------------------------------ the choices
+    def _off(self, timers, source: float) -> Option | None:
+        """The house without the heat pump."""
+        after, _ = self.sp.timers.heat_pump_after(timers.heat_pump, False)
+        source_after = self.sp.timers.source_after(timers.source, source > 0)
+        if after is None or source_after is None:
             return None
+        return self._house(0.0, self.sp.timers.steady, source, after, source_after, False)
 
-        mq = None if memo is None else memo.get((r, b))
-        if memo is not None and mq is None:
-            mq = memo[(r, b)] = {}
+    def _on(self, timers, source: float) -> Option | None:
+        """The house with the heat pump at its best heat, next to a second heat source where both may run (until 0.28 it
+        was fixed at its maximum then, which the warmer water made impossible: "both" never came out)."""
+        times, physics = self.sp.timers, self.physics
+        after, starts = times.heat_pump_after(timers.heat_pump, True)
+        source_after = times.source_after(timers.source, source > 0)
+        if after is None or source_after is None or physics.qhi <= 0 or (source > 0 and not self.both):
+            return None
+        ramp, base = times.ramp_step(after), times.base(after, source_after)
+        if (base, source) not in self._heats:
+            self._heats[base, source] = self.search(lambda heat: self._value(heat, ramp, source, base),
+                                                    physics.qlo, physics.qhi)
+        heat = self._heats[base, source]
+        return None if heat is None else self._house(heat, ramp, source, after, source_after, starts)
 
-        def val(q):
-            if mq is None:
-                sp = stage(pr, q, r, t, x, d, b)
-                W = None if sp is None else weights(sp[4], sp[3], sp[2], yn)
-            else:
-                e = mq.get(q)
-                if e is None:
-                    sp = stage(pr, q, r, t, x, d, b)
-                    e = mq[q] = (sp, None if sp is None else weights(sp[4], sp[3], sp[2], yn))
-                sp, W = e
-            if sp is None:
-                return INF, None
-            return sp[0] + sp[1] + vat_w(Vn, base2, W), sp
+    def _house(self, heat: float, ramp: int, source: float, heat_pump: int, source_after: int,
+               starts: bool) -> Option | None:
+        """The option of a house step with this heat, and the timers after it."""
+        value = self._value(heat, ramp, source, self.sp.timers.base(heat_pump, source_after))
+        if value == INF:
+            return None
+        # a little electricity: a plan that differs only by an extra stop and
+        if starts:
+            # start keeps running, with a flat price too
+            value += START_TIE_KWH * self.physics.st.price
+        stage, _ = self._stage(heat, ramp, source)
+        after = State(heat_pump, source_after, 0, stage.room, stage.excess, stage.drop, self.tank_after)
+        return Option(value, heat, source, after, starts, stage, TankStep() if self.tank else None)
 
-        va, spa = val(qa)
-        if levels:
-            best = None
-            top = heat_levels(qa, qb)
-            if len(top) > 1 and spa is not None and val(qb)[1] is None:
-                ok_, bad = qa, qb
-                for _ in range(8):
-                    mid = 0.5 * (ok_ + bad)
-                    ok_, bad = (ok_, mid) if val(mid)[1] is None else (mid, bad)
-                top.append(ok_)
-            for q in top:
-                v, sp_ = val(q)
-                if sp_ is not None and (best is None or v < best[0]):
-                    best = (v, q, sp_)
-            return best
-        if qb - qa < tol:
-            return (va, qa, spa) if spa is not None else None
-        vb, spb = val(qb)
-        if spb is None:                                # beyond the flow limit at full heat: find the highest feasible
-            if spa is None:
-                return None
-            ok_, bad = qa, qb
-            for _ in range(8):
-                mid = 0.5 * (ok_ + bad)
-                if val(mid)[1] is None:
-                    bad = mid
-                else:
-                    ok_ = mid
-            qb = ok_
-            vb, spb = val(qb)
-        if spa is None:
-            return (vb, qb, spb) if spb is not None else None
-        g = 0.6180339887
-        c1, c2 = qb - g * (qb - qa), qa + g * (qb - qa)
-        v1, s1 = val(c1)
-        v2, s2 = val(c2)
-        while qb - qa > tol:
-            if v1 <= v2:
-                qb, c2, v2, s2 = c2, c1, v1, s1
-                c1 = qb - g * (qb - qa)
-                v1, s1 = val(c1)
-            else:
-                qa, c1, v1, s1 = c1, c2, v2, s2
-                c2 = qa + g * (qb - qa)
-                v2, s2 = val(c2)
-        best = None
-        for c in ((va, pr.qlo, spa), (vb, qb, spb), (v1, c1, s1), (v2, c2, s2)):
-            if c[2] is not None and (best is None or c[0] < best[0]):    # the first of equal values, as min()
-                best = c
-        return best
+    def _run(self, timers, source: float) -> Option | None:
+        """A Tank run: the compressor on, no heat of it for the house."""
+        times, tank = self.sp.timers, self.tank
+        after, starts = times.heat_pump_after(timers.heat_pump, True)
+        source_after = times.source_after(timers.source, source > 0)
+        if after is None or source_after is None or (source > 0 and not self.both):
+            return None
+        stage = self.stage(0.0, times.steady, source, tank.power)
+        if stage is None:
+            return None
+        run = 0 if tank.reached else times.run_after(timers.run)
+        place = self.between.place(stage.room, stage.excess, stage.drop, tank.warmed)
+        # each piece of a run costs a valve switch like a start, and a start when the compressor was off
+        extra = START_TIE_KWH * self.physics.st.price * ((1.0 if starts else 0.0) + (1.0 if timers.run == 0 else 0.0))
+        later = self.between.read(self.values, times.base(after, source_after, run), place)
+        value = (stage.cost + stage.comfort + later
+                 + extra + tank.late_cost(timers.run))
+        return Option(value, 0.0, source, State(after, source_after, run, *stage[2:5], tank.warmed), starts, stage,
+                      TankStep(True, tank.power, tank.share))
 
-    def options(pr, k: int, m: int, mb: int, t: float, x: float, d: float, Vn: list, tol: float, cache: dict,
-                y: float = 0.0, rt: int = 0, levels: bool = False):
-        """All allowed actions from timer state (m, mb) and run timer rt: [(value, q, b, m2, mb2, start, stage, tank)]."""
-        out = []
-        start_cost = START_TIE_KWH * pr.st.price
-        memo = cache.get(None)
-        if memo is None:
-            memo = cache[None] = {}
-        if tk is not None:
-            # the tank: it falls in a house step; a run (allowed in the step and below the target) gains, up to the
-            # target, where the heat pump ends it. Within the Minimum run time the run goes on, unless it may not run
-            # (the power limit, the target) or the room is below its hard minimum (ADR-0012 decision 4)
-            hm = pr.st.hmin
-            gk = tk.gain[k]
-            can_run = gk > 0 and y < tk.top - tk.below_k
-            y1 = y - (tk.fall[k] + tk.fall2[k] * max(0.0, y - tk.target))
-            # a run may end at the Normal tank target also within the Minimum run time (as before Tank preloading,
-            # when the heat pump ended it there): going on above it is the plan's choice, never forced
-            house = rt == 0 or rt == TR - 1 or not can_run or y >= tk.target - tk.below_k or (hm is not None and t + d < hm)
-            tkh = (False, y1, 0, 0.0, 0.0)
-            # outside the hot-water hours: only a tank about to fall below its floor (a run within its Minimum run
-            # time goes on)
-            late = 0.0
-            if tk.start_ok is not None and not (tk.start_ok[k] if rt == 0 else rt < TR - 1 or tk.go_ok[k]):
-                can_run = can_run and y1 < tk.floor + tk.rescue_k
-                late = tk.rescue_eur if rt == 0 else 0.0
+    # ------------------------------------------------------------------------------------------------ what a heat does
+    def _value(self, heat: float, ramp: int, source: float, base: int) -> float:
+        """The cost of a house step with this heat and of everything after it; INF: not possible."""
+        stage, place = self._stage(heat, ramp, source)
+        if stage is None:
+            return INF
+        return stage.cost + stage.comfort + self.between.read(self.values, base, place)
+
+    def _stage(self, heat: float, ramp: int, source: float):
+        """(stage(), its Place) of a house step, once."""
+        found = self._stages.get((heat, ramp, source))
+        if found is None:
+            stage = self.stage(heat, ramp, source)
+            place = stage and self.between.place(stage.room, stage.excess, stage.drop, self.tank_after)
+            found = self._stages[heat, ramp, source] = stage, place
+        return found
+
+    def stage(self, heat: float, ramp: int, source: float, run_power: float | None = None) -> Stage | None:
+        """One step with this heat from the heat pump (in a step of its start-up profile) and the second heat source
+        (into the water, or straight into the room). run_power: a Tank run's electricity. None: the water would get too
+        warm."""
+        sp, s, physics, st = self.sp, self.sp.s, self.physics, self.physics.st
+        heat_share, power_share = sp.timers.shares(ramp) if heat > 0 else (1.0, 1.0)
+        given = heat * heat_share
+        to_room = source if s.source_room else 0.0
+        into_water = given + (source - to_room)
+        rise = sp.rise(into_water)                     # the outlet above the water's mean
+        if not sp.water:
+            excess, warmth = water_steady(sp.p, into_water), into_water
+            outlet = self.room + excess + rise
+            cop_water = outlet if outlet >= s.flow_min else s.flow_min
         else:
-            can_run, y1, house, tkh, late = False, 0.0, True, None, 0.0
-        for b in (blev if house else ()):
-            mb2 = btrans(mb, b > 0)
-            if mb2 is None:
-                continue
-            m2, start = trans(m, False)                # heat pump off (boiler b or nothing)
-            if m2 is not None:
-                key = ("off", m2, mb2, b)
-                if key not in cache:
-                    mq = memo.get((R, b))              # the stage itself is the same for every target state
-                    if mq is None:
-                        mq = memo[(R, b)] = {}
-                    e = mq.get(0.0)
-                    if e is None:
-                        sp = stage(pr, 0.0, R, t, x, d, b)
-                        e = mq[0.0] = (sp, None if sp is None else weights(sp[4], sp[3], sp[2], y1))
-                    sp, W = e
-                    cache[key] = None if sp is None else (sp[0] + sp[1] + vat_w(Vn, (m2 * MB + mb2) * TR, W), 0.0, sp)
-                if cache[key] is not None:
-                    out.append((cache[key][0], 0.0, b, m2, mb2, False, cache[key][2], tkh))
-            m2, start = trans(m, True)                 # heat pump on
-            if m2 is None:
-                continue
-            r = ridx(m2)
-            if b > 0:
-                # both at once: a room source always may, a water source with Hybrid: ... may run at the same time.
-                # The heat pump gets its best heat alongside the source's (until 0.28 it was fixed at its maximum,
-                # which a water source's extra heat made infeasible: the warmer water cut the heat pump's capacity
-                # below it, so "both" never came out)
-                if not (s.source_room or s.hybrid_parallel):
-                    continue
-                key = ("both", m2, mb2, b, r)
-                if key not in cache:
-                    cache[key] = best_q(pr, r, t, x, d, Vn, (m2 * MB + mb2) * TR, tol, b, memo, y1, levels)
-            else:
-                key = ("on", m2, mb2, r)
-                if key not in cache:
-                    cache[key] = best_q(pr, r, t, x, d, Vn, (m2 * MB + mb2) * TR, tol, 0.0, memo, y1, levels)
-            if cache[key] is not None:
-                # a start (only from off: m2 == noff) costs a little electricity, so a plan that only differs by an extra
-                # stop and start keeps running (the start's own loss; with a flat price the decisive tie-breaker)
-                v = cache[key][0] + (start_cost if start else 0.0)
-                out.append((v, cache[key][1], b, m2, mb2, start, cache[key][2], tkh))
-        if can_run:
-            m2, start = trans(m, True)                 # a Tank run: the compressor on, the house gets no heat pump heat
-            if m2 is not None:
-                y2 = y1 + gk
-                if y2 >= tk.top:                       # the heat pump ends the run at its target: a partial step
-                    frac, y2, r2 = (tk.top - y1) / gk, tk.top, 0
-                else:
-                    frac, r2 = 1.0, (rt + 1 if rt + 1 < TR - 1 else TR - 1)
-                pel_t = (tk.pel0[k] + tk.pel1[k] * (y - tk.target) + tk.pel2[k] * max(0.0, y - tk.target)) * frac
-                sw = (1.0 if start else 0.0) + (1.0 if rt == 0 else 0.0)
-                for b in blev:
-                    mb2 = btrans(mb, b > 0)
-                    if mb2 is None or (b > 0 and not (s.source_room or s.hybrid_parallel)):
-                        continue
-                    key = ("tank", b)
-                    if key not in cache:
-                        sp = stage(pr, 0.0, R, t, x, d, b, pel_t)
-                        cache[key] = None if sp is None else (sp, weights(sp[4], sp[3], sp[2], y2))
-                    if cache[key] is not None:
-                        sp, W = cache[key]
-                        # each run piece costs a valve switch like a start, and a start when the compressor was off
-                        v = sp[0] + sp[1] + vat_w(Vn, (m2 * MB + mb2) * TR + r2, W) + start_cost * sw + late
-                        out.append((v, 0.0, b, m2, mb2, start, sp, (True, y2, r2, pel_t, frac)))
-        return out
-
-    return options
+            excess, warmth = (sp.wtab(self.excess, into_water) if st.dt_h == sp.wt_dt
+                              else water_step(sp.p, self.excess, into_water, st.dt_h))
+            outlet = self.room + excess + rise
+            cop_water = self.room + 0.5 * (self.excess + excess) + rise
+        hottest = s.boiler_flow_max if into_water - given > 0 and heat <= 0 else s.flow_max
+        if into_water > 0 and outlet > hottest + 1e-9:
+            return None
+        cop = 0.0
+        if heat > 0:
+            cop = physics.cop_at(heat, cop_water)
+            power = heat / cop * power_share + st.aux_on_kw
+        elif run_power is not None:
+            power = run_power + st.aux_on_kw
+        else:
+            power = s.off_kw + st.aux_off_kw
+        room = physics.a * self.room + physics.b * (warmth + to_room) + physics.c
+        drop = (physics.d_on if heat > 0 or source > 0 else physics.d_off)(self.drop) if sp.ND > 1 else 0.0
+        felt = room + drop
+        discomfort = soft_penalty(st.tmin - felt, physics.w_lo) + soft_penalty(felt - st.tmax, physics.w_hi)
+        warmest = max(outlet, s.flow_min)
+        return Stage(st.price * power * st.dt_h + physics.src_eur * source * st.dt_h,
+                     s.below_min_penalty * discomfort * st.dt_h + TIE_BREAK * (into_water + to_room) * st.dt_h,
+                     room, (self.room + excess) - room, drop, warmest if heat > 0 else None, cop, power,
+                     warmest if source > 0 and not s.source_room else None, given)
 
 
-class ReferenceValues(list):
-    """reference_values()' result: per step the values (state index, room), read by the forward pass as PlanValues is."""
+class _TankHere:
+    """The tank in a step, from one temperature: what it falls to, and what a run does. A run gains up to the top (the
+    target, or the Maximum tank target), where the heat pump ends it."""
 
-    def at(self, k: int, *_state) -> list:
-        return [[min(v, BIG) for v in row] for row in self[k]]
+    def __init__(self, sp: StateSpace, physics: StepPhysics, k: int, state: State):
+        tank, now = sp.tank, state.tank
+        over = max(0.0, now - tank.target)
+        self.times = sp.timers
+        self.fallen = now - (tank.fall[k] + tank.fall2[k] * over)
+        gain = tank.gain[k]
+        self.possible = gain > 0 and now < tank.top - tank.below_k
+        # a run within its Minimum run time goes on, unless it cannot, the tank is at its target (going on above that is
+        # the plan's choice, never forced), or the room is below its hard minimum (ADR-0012 decision 4)
+        coldest = physics.st.hmin
+        self.may_stop = (not self.possible or now >= tank.target - tank.below_k
+                         or (coldest is not None and state.room + state.drop < coldest))
+        # outside the hot-water hours a run starts or goes on only for a tank about to fall below its floor
+        self.may_start = tank.start_ok is None or tank.start_ok[k]
+        self.may_go_on = tank.start_ok is None or tank.go_ok[k]
+        self.low, self.rescue_eur = self.fallen < tank.floor + tank.rescue_k, tank.rescue_eur
+        if self.possible:
+            self.reached = self.fallen + gain >= tank.top
+            self.share = (tank.top - self.fallen) / gain if self.reached else 1.0
+            self.warmed = tank.top if self.reached else self.fallen + gain
+            self.power = (tank.pel0[k] + tank.pel1[k] * (now - tank.target) + tank.pel2[k] * over) * self.share
 
+    def _in_hours(self, run: int) -> bool:
+        return self.may_start if run == 0 else self.may_go_on or self.times.run_locked(run)
 
-def reference_values(sp: StateSpace, steps: list[Step], mnom: list, options, V_end) -> ReferenceValues:
-    """The reference backward pass in pure Python through options() (the numpy pass _backward must give the same
-    values: tests/test_plan_numpy.py): the value of every state at every step (Vs[k]: per state index a row over the
-    grid)."""
-    p, s = sp.p, sp.s
-    V_end = V_end.tolist() if isinstance(V_end, np.ndarray) else V_end
-    M, MB, ND, NW, NS, G, DL, XN, grid = sp.M, sp.MB, sp.ND, sp.NW, sp.NS, sp.G, sp.DL, sp.XN, sp.grid
-    NT, TN, TR, NC = sp.NT, sp.TN, sp.TR, sp.NC
-    Vs = [None] * (len(steps) + 1)
-    Vs[len(steps)] = V_end
-    for k in range(len(steps) - 1, -1, -1):
-        pr = StepPhysics(p, s, sp.A, steps[k], mnom[k], sp.cop_memo)
-        Vn = [[min(v, BIG) for v in row] for row in Vs[k + 1]]
-        Vk = [None] * NS
-        fl = tank_floor_penalty(sp, steps[k])
-        for jd in range(ND):
-            d = DL[jd]
-            for w in range(NW):
-                x = XN[w]
-                for it in range(NT):
-                    y = TN[it]
-                    rows = [(m, mb, r, [INF] * G) for m in range(M) for mb in range(MB) for r in range(TR)]
-                    for m, mb, r, row in rows:
-                        Vk[((m * MB + mb) * TR + r) * NC + (jd * NW + w) * NT + it] = row
-                    for i in range(G):
-                        t = grid[i]
-                        cache = {}
-                        for m, mb, r, row in rows:
-                            opts = options(pr, k, m, mb, t, x, d, Vn, SEARCH_TOL, cache, y, r, True)
-                            if opts:
-                                v = opts[0][0]
-                                for o in opts:
-                                    if o[0] < v:
-                                        v = o[0]
-                                row[i] = v if v < BIG / 1e3 else INF
-                    if fl is not None:                 # the tank below its floor: the penalty for being there
-                        for m, mb, r, row in rows:
-                            row[:] = [v + fl[it] for v in row]
-        Vs[k] = Vk
-    return ReferenceValues(Vs)
+    def may_heat_house(self, run: int) -> bool:
+        return self.may_stop or not self.times.run_locked(run)
+
+    def may_run(self, run: int) -> bool:
+        return self.possible and (self.low or self._in_hours(run))
+
+    def late_cost(self, run: int) -> float:
+        """€: a start outside the hours counts extra, so the plan does not let the tank run down for it."""
+        return self.rescue_eur if run == 0 and not self.may_start else 0.0
