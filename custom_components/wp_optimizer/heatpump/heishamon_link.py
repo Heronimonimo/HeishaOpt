@@ -15,12 +15,12 @@ switched off when the integration unloads, when Home Assistant stops, and at sta
 Installer settings: without HeishaMon's "Installer settings" topic group (Advanced settings, off by default) TOP95
 (max pump duty), TOP108 (alternative sensor) and 32 more are never published, so the integration cannot confirm a
 command: it resends it three times and its switch shows only the last command.
- Buffer tank: with one installed (TOP99) the heat pump adds the buffer delta (TOP113) and a fixed 2 K to the water
-target it is given and to its heating curve (the service manuals: target water temperature = target buffer tank
-temperature + 2 °C, that one = zone target + buffer delta; #89: a zone target of 29 °C, a delta of 5 K, 36 °C asked).
-HeishaOpt reckons with the water target the heat pump really follows: that is added where the target is read and taken
-off where it is written (heatpump/live.py), and taken off the heating curve and the fallback rules' curve
-(heat_curve_live.py)."""
+
+Buffer tank: with one installed (TOP99) the heat pump adds the buffer delta (TOP113) and a fixed 2 K to the water target
+it is given and to its heating curve (the service manuals: target water temperature = target buffer tank temperature + 2
+°C, that one = zone target + buffer delta; #89: a zone target of 29 °C, a delta of 5 K, 36 °C asked). HeishaOpt reckons
+with the water target the heat pump really follows: that is added where the target is read and taken off where it is
+written (heatpump/live.py), and taken off the heating curve and the fallback rules' curve (heat_curve_live.py)."""
 from __future__ import annotations
 
 from collections import deque

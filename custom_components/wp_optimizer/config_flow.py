@@ -1,13 +1,17 @@
 """Setup, Reconfigure and Configure (step 8, docs/settings-placement.md).
- Setup (also Reconfigure, for an existing install: the same questions with its values; entity ids and data are kept): 1.
-main: the HeishaMon device, confirm the Model it reports (supported or not), the room sensor, the tariff kind; a box for
-more (Advanced); a Model that is not Steerable (or none reported) gets a warning first (model_check: continue anyway, or
-back); then the tariff: dynamic (price sensor, tax included?, price forecast), fixed (one price) or two-rate (two
-prices, off-peak hours, weekends, holidays); 2. prices: markup, energy tax and VAT (only when the price excludes them);
-3. sources (Advanced, or when a required source was not found): every source, empty = automatic, and the price forecast;
-4. hybrid (its box *I have a second heat source* on the first screen): the second heat source; 5. heat_meter (its box *I
-have a heat meter* on the first screen): the meter's flow, outlet and inlet (and heat); unticked, nothing about a meter
-is asked and HeishaMon's readings are used (history/heat_meter.py); 6. other_heat (Advanced): other heat sources.
+
+Setup (also Reconfigure, for an existing install: the same questions with its values; entity ids and data are kept):
+  1. main: the HeishaMon device, confirm the Model it reports (supported or not), the room sensor, the tariff kind; a
+     box for more (Advanced); a Model that is not Steerable (or none reported) gets a warning first (model_check:
+     continue anyway, or back); then the tariff: dynamic (price sensor, tax included?, price forecast), fixed (one
+     price) or two-rate (two prices, off-peak hours, weekends, holidays);
+  2. prices: markup, energy tax and VAT (only when the price excludes them);
+  3. sources (Advanced, or when a required source was not found): every source, empty = automatic, and the price
+     forecast;
+  4. hybrid (its box *I have a second heat source* on the first screen): the second heat source;
+  5. heat_meter (its box *I have a heat meter* on the first screen): the meter's flow, outlet and inlet (and heat);
+     unticked, nothing about a meter is asked and HeishaMon's readings are used (history/heat_meter.py);
+  6. other_heat (Advanced): other heat sources.
 Everything else is found automatically (ha/discovery.py). A new install ends with a notification: shadow mode, the
 panel, the first plan and the first fit, a link to the First days page.
 

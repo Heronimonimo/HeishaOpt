@@ -126,6 +126,9 @@ fit:
     start_n: 1.3
     u_factor_range: [0.2, 5.0]    # U searched from this factor below to above the centre
     mass_range: [0.02, 0.6]       # kWh/K: water capacity searched in this range
+    mass_starts: [0.04, 0.6]      # kWh/K: each exponent n is searched from these too, as the error can have two valleys (0 of
+                                  # 1190 test searches missed the lowest; from one start 1 in 60, from 0.04 and 0.3 1 in 400)
+    same_valley: 0.05             # a search this close (parts of U and of the capacity) to an end already found stops
     steps: 12                     # at most this many steps per exponent n
     tolerance: 0.002              # done when both change less than this part in a step
 

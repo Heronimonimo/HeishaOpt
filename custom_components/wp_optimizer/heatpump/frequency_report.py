@@ -6,7 +6,8 @@ frequency limits come with it: HeishaOpt plans, shadow mode); it steers (mode on
 Supported Model with mode on runs as shadow and a repair issue says why and how to help (the frequency report). An
 entry without a state (a manifest from before ADR-0011) counts as Supported: steering needs verified limits. A Model
 not in the manifest is Unsupported: no plan and no steering.
- Frequency report: from the recorder's hourly long-term statistics (years, not the ~10 days of 5-minute statistics):
+
+Frequency report: from the recorder's hourly long-term statistics (years, not the ~10 days of 5-minute statistics):
 whole running heating hours (the hour's lowest frequency ≥ min_run_hz: no stop; hot water, backup heater and a jump of
 the outdoor reading left out; hot water by any signal that has statistics: its heat power (TOP40), the 3-way valve
 (TOP20) or the tank temperature's span (TOP10), and the report says which did and how many hours had none of them: a

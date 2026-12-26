@@ -112,6 +112,7 @@ class Planner(Part):
         # *Power limit for the plan* and the schedules: each step's maximum
         self._apply_plan_limit(steps, p, s)
         start, mass = self._room_start(steps, p, room)
+        own_room = coord.other_heat.own_room           # now: the plan takes minutes, a stove can go off meanwhile
         coord.other_heat.apply(steps)                  # Other heat sources: their heat now, fading out
         nominal = {st["ts"]: st["t_room"] - st.get("drop", 0.0) for st in (self.plan.steps if self.plan else [])}
         for st in steps:                               # the previous plan's room path for the building mass
@@ -132,7 +133,7 @@ class Planner(Part):
             self._compare_tank(plan, tank, steps)
         self._add_targets(plan, p)
         self._take(plan)
-        coord.plan_message = self._made_note(plan, steps, start, bool(forecast))
+        coord.plan_message = self._made_note(plan, steps, start, own_room, bool(forecast))
         first, price = steps[0], sum(st.price for st in steps) / len(steps)
         self.saving_k_day = saving_per_k_day(p, s, first.t_out, first.target, price, first.rh, first.irr, first.wind,
                                              unit_air(first))
@@ -248,10 +249,10 @@ class Planner(Part):
         if plan.ok:
             self.coord.save_plan()
 
-    def _made_note(self, plan, steps: list, start: float, forecast: bool) -> str:
+    def _made_note(self, plan, steps: list, start: float, own_room, forecast: bool) -> str:
         if not plan.ok:
             return plan.message
-        dt_h, own_room = steps[0].dt_h, self.coord.other_heat.own_room
+        dt_h = steps[0].dt_h
         note = f"ok, {len(steps) * dt_h:g} h"
         if not forecast:
             note += ", no weather forecast (current values held)"

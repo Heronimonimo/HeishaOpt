@@ -44,7 +44,14 @@ async def _run():
     # the room at 24 °C from the stove: planned from the target, its heat not in the steps, the heat pump heats as without it
     hass.states.set("sensor.room", 24.0, {"unit_of_measurement": "°C"})
     c.room_filter.reset()
+    # the stove goes off while the plan is worked out (minutes): the message is about what it was planned with
+    run = c.planner.process.run
+    def stove_off(*args, **more):
+        c.other_heat.own_room = []
+        return run(*args, **more)
+    c.planner.process.run = stove_off
     await c.planner.async_replan()
+    c.planner.process.run = run
     steps = c.planner.plan.steps
     assert all(r["q_other"] == 0.0 for r in steps), [r["q_other"] for r in steps[:4]]
     assert f"Stove heats only its own room: planned from {target:.1f} °C" in c.plan_message, c.plan_message

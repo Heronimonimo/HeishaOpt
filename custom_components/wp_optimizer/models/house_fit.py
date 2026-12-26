@@ -1,5 +1,6 @@
 """The House model's fit: from a normal house, moved only as far as the measured days ask, on whole-day predictions.
- Every third hour a prediction starts at the measured room temperature and runs up to 24 h ahead with the measured heat
+
+Every third hour a prediction starts at the measured room temperature and runs up to 24 h ahead with the measured heat
 and weather (house_model.room_step, the same steps as the plan's); the parameters are those with the smallest error over
 all of them, each held to a normal house (settings: fit.house_normal) with its spread. What the data do not show stays
 normal instead of taking an impossible value, and the ones that can only be positive (heat loss, wind, thermal masses,

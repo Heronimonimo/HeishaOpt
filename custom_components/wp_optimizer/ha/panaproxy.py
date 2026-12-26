@@ -2,7 +2,8 @@
 HeishaMon (#95). It reads and writes the same data, but comes into Home Assistant through the ESPHome integration, with
 names of its own. Here those names are matched to HeishaOpt's sources; the few values that differ are understood where
 they are read (heatpump/live.py: the three-way valve says "DHW Tank").
- Shadow only: HeishaOpt sends nothing to a PanaProxy (heatpump/frequency_report.steering_support). In direct mode the
+
+Shadow only: HeishaOpt sends nothing to a PanaProxy (heatpump/frequency_report.steering_support). In direct mode the
 last water target would stay when Home Assistant stops, and PanaProxy has no fallback rules like HeishaOpt's on
 HeishaMon.
 

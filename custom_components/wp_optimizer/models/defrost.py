@@ -5,12 +5,12 @@ no longer counts defrosts or prices them in the plan: when the coil ices up, the
 heat humid air gives the evaporator cancel (measured over three winters), above it there are hardly
 any; the unit map has the defrosts in on average. What remains: the heat power (negative while defrosting) and the
 defrost hours, which the fits leave out.
- The service manual's deice condition is in the Series files of the model build
+
+The service manual's deice condition is in the Series files of the model build
 (tools/modelbuild/hw/hardware/series/*.yaml, deice) and reaches the integration through the manifest: the Defrost guard
 (HeishaOpt's HeishaMon rules) forces a defrost with it at the real outdoor temperature while the alternative outdoor
 sensor lowers the heat pump's own reading. The integration itself does not steer defrosts (removed in 0.29); a forced
-defrost is a defrost like any other here.
-"""
+defrost is a defrost like any other here."""
 from __future__ import annotations
 
 from dataclasses import dataclass

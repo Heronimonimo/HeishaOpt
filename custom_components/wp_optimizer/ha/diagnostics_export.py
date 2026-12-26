@@ -5,10 +5,11 @@ valve, the water target sent, the switches), the prices HeishaOpt logged, the wr
 current plan and the steering's state now; and per hour the last 60 days of what the House model learns from (HOURLY: a
 fit can be repeated on it, #117). The panel packs it (.json.gz) and the user attaches it to the issue by hand: GitHub
 takes no file through a new-issue link, and nothing is sent anywhere else.
- Privacy (the issues are public): no location, no HeishaMon address or device, no entity ids: every entity id is
-replaced by its role (such as <outlet> or <room>), any other by <entity>; the hourly weather is rounded (WEATHER_STEP),
-so 60 days of them do not point to a place; the panel says before the download that room temperature and energy use show
-when people are home."""
+
+Privacy (the issues are public): no location, no HeishaMon address or device, no entity ids: every entity id is replaced
+by its role (such as <outlet> or <room>), any other by <entity>; the hourly weather is rounded (WEATHER_STEP), so 60
+days of them do not point to a place; the panel says before the download that room temperature and energy use show when
+people are home."""
 from __future__ import annotations
 
 import logging

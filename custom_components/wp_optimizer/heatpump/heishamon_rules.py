@@ -1,5 +1,6 @@
 """The HeishaMon rules HeishaOpt generates, and the check whether HeishaMon runs them.
- The alternative-sensor boost (HeishaOpt switches HeishaMon's alternative outdoor sensor on, so the unit reads 4-7 K
+
+The alternative-sensor boost (HeishaOpt switches HeishaMon's alternative outdoor sensor on, so the unit reads 4-7 K
 colder and allows a higher compressor frequency) makes the heat pump judge its defrosts at the lowered reading: they
 come late. The safety lives on HeishaMon itself, in its rules engine: the **defrost guard** evaluates the Model's deice
 condition from the service manual (the manifest's ``deice``, models/unit_map.py) on the real outdoor temperature behind

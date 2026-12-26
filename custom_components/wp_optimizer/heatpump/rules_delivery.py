@@ -1,5 +1,6 @@
 """HeishaOpt's rules on HeishaMon: delivery and a read-only conflict check (refactor step 8).
- The rules text comes from heishamon_rules.generate (via the coordinator's guard_rules: the fallback, with the user's
+
+The rules text comes from heishamon_rules.generate (via the coordinator's guard_rules: the fallback, with the user's
 pump duty; with the alternative-sensor boost also the defrost guard with this Model's deice values, the offset and
 slope). This module never generates rules itself.
 

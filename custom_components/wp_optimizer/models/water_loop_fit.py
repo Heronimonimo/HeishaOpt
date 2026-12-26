@@ -147,7 +147,9 @@ class _Found(NamedTuple):
 
 class _Search:
     """The U and the capacity with the least squared error at an exponent n (Levenberg-Marquardt, over the logs of
-    both together). One after the other they stop too early: a larger capacity goes with a smaller U."""
+    both together). One after the other they stop too early: a larger capacity goes with a smaller U. The error can have
+    more than one valley (little water with its own U, much water with another), so each exponent is searched from
+    several capacities and the least error counts."""
 
     def __init__(self, rows: Stretches, p: Params):
         self.rows, self.p = rows, p
@@ -165,7 +167,7 @@ class _Search:
         return self.rows.errors(self.u(at[0], n), n, math.exp(at[1]))
 
     def best(self, n: float) -> _Found:
-        at = self.found[n] = self._descend(n) if self.rows.days else self.first
+        at = self.found[n] = self._least(n) if self.rows.days else self.first
         u, mass = self.u(at[0], n), math.exp(at[1])
         p = Params(**{**self.p.as_dict(), "emitter_u": u, "emitter_n": n})
         return _Found(at[0], mass, u, self.rows.result(p, mass))
@@ -178,8 +180,18 @@ class _Search:
         (a, b), part = (self.found[done] for done in near), (n - near[0]) / (near[1] - near[0])
         return [v + part * (w - v) for v, w in zip(a, b)]
 
-    def _descend(self, n: float) -> list[float]:
-        at = [min(high, max(low, v)) for v, (low, high) in zip(self._start(n), self.limits)]
+    def _least(self, n: float) -> list[float]:
+        near = self._start(n)
+        ends: list = []
+        for start in [near] + [[near[0], math.log(mass)] for mass in _SEARCH["mass_starts"]]:
+            end = self._descend(n, start, [at for _, at in ends])
+            if end is not None:
+                ends.append(end)
+        return min(ends, key=lambda end: end[0])[1]
+
+    def _descend(self, n: float, start: list[float], known: list) -> tuple[float, list[float]] | None:
+        """From start to the bottom of its valley: (the squared error there, where); None when that is a known one."""
+        at = [min(high, max(low, v)) for v, (low, high) in zip(start, self.limits)]
         errors = self.errors(at, n)
         square, damping = _squares(errors), 1e-6
         for _ in range(_SEARCH["steps"]):
@@ -194,9 +206,11 @@ class _Search:
             if gain < 0:
                 break
             at, errors, square, damping = to, new, square - gain, damping / 10.0
+            if any(max(abs(a - b) for a, b in zip(at, end)) < _SEARCH["same_valley"] for end in known):
+                return None
             if moved < _SEARCH["tolerance"] or gain <= 1e-6 * square:
                 break
-        return at
+        return square, at
 
     def _slope(self, at: list[float], i: int, errors: list[float], n: float) -> list[float]:
         """How each error changes with value i."""

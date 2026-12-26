@@ -91,6 +91,19 @@ for u, n, c in ((0.16, 1.3, 0.2), (0.08, 1.4, 0.45), (0.3, 1.0, 0.05), (0.45, 1.
     err = lambda a, b: WL.water_loop_error(rows, M.Params(**{**p.as_dict(), "emitter_u": u1 * a}), c1 * b)["rmse"]
     assert all(err(a, b) > err(1, 1) for a, b in ((0.97, 1), (1.03, 1), (1, 0.95), (1, 1.05), (0.97, 1.06), (1.03, 0.94))), (u, c)
 
+# ---- two valleys: much water, noisy, from a start with little water and too good emitters. From one start the search ended
+# at the least water allowed (0.02 kWh/K, error 1.59 K)
+truth, g = M.Params(water_mass=0.45, emitter_u=2 / 12 ** 1.4, emitter_n=1.4), random.Random(0)
+rows, x = [], 12.0
+for k in range(288 * 3):
+    q = 2.0 * (1 + 0.3 * g.random()) if (k // 12) % 6 != 5 else 0.0
+    x2, _ = M.water_step(truth, x, q, 1 / 12)
+    w, half, x = 20.5 + 0.5 * (x + x2) + g.gauss(0, 1.0), q / (14 * 4.186 / 60) / 2, x2
+    rows.append({"ts": 1.79e9 + 300 * k, "room": 20.5, "q": q, "flow": w + half, "inlet": w - half, "flow_min": w + half - 0.1,
+                 "dhw": 0.0, "lpm": 14.0})
+r = WL.fit_water_loop(rows, M.Params(water_mass=0.1, emitter_u=3 / 12 ** 1.4, emitter_n=1.4, heat_loss=0.22, loop_dt=loop), 1.2)
+assert r["rmse"] < 1.1 and 0.35 < r["water_mass"] < 0.55, r
+
 # ---- the whole fit, over every exponent
 rows = series(7, 5, True)
 start = M.Params(water_mass=0.1, emitter_u=0.11, emitter_n=1.3, heat_loss=0.22, loop_dt=loop)
