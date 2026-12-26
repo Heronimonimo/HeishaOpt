@@ -13,7 +13,7 @@ import numpy as np
 from ..config import CFG
 from ..models.house_model import (Params, flow_for, local_hour, mass_step, qmin_at, room_step, sun_kw, unit_air)
 from .options import Options
-from .plan_rows import Chosen, plan_from
+from .plan_rows import Chosen, nominal, plan_from
 from .plan_types import Plan, Settings, Step, TankIn
 from .reach import start_state
 from .state_space import State, StateSpace, tank_floor_penalty
@@ -45,7 +45,7 @@ def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m0
     if m0 is not None and steps and all(st.t_nom is None for st in steps):
         first = _optimise(p, s, steps, t0, on0, m0, b_on0, d0, x0, hold_first, cop_memo, tank, run0, heating0)
         if first.ok:
-            steps = [replace(st, t_nom=row["t_room"] - row.get("drop", 0.0)) for st, row in zip(steps, first.steps)]
+            steps = [replace(st, **nominal(p, row)) for st, row in zip(steps, first.steps)]
     return _optimise(p, s, steps, t0, on0, m0, b_on0, d0, x0, hold_first, cop_memo, tank, run0, heating0)
 
 
@@ -57,7 +57,7 @@ def _forward(sp: StateSpace, steps: list[Step], values, start: State, mass: floa
     chosen, state = [], start
     for k, st in enumerate(steps):
         physics = StepPhysics(sp.p, sp.s, sp.A, st, mass, sp.cop_memo)
-        after = values.at(k + 1, physics, state.room, state.excess)
+        after = values.at(k + 1, physics, state)
         found = options.at(physics, k, state, after)
         if k == 0 and hold_first is not None:
             # a plan made during a step that has begun keeps the heat pump on or off in it: a start or stop only on

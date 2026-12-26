@@ -90,6 +90,11 @@ class Step:
     aux_on_kw: float = 0.0           # kW: the Unit heaters that run in this step with the compressor running (ADR-0010;
     aux_off_kw: float = 0.0          # ... and with it off); a heater of unknown power is not in them (unit map info)
     t_nom: float | None = None       # nominal room temperature (the previous plan's) for the building mass in the
+                                     # backward pass (None: the target)
+    # where the previous plan is after this step: the water's excess over the room (K) and the tank (°C). Only for
+    # which values this plan keeps (values.PlanValues); None: not known
+    x_nom: float | None = None
+    tank_nom: float | None = None
 
 
 @dataclass
@@ -154,3 +159,8 @@ class TankIn:
         n = len(self.fall)
         self.fall2 = list(self.fall2) if self.fall2 is not None else [0.0] * n
         self.pel2 = list(self.pel2) if self.pel2 is not None else [0.0] * n
+
+    def after(self, k: int, tank: float) -> tuple[float, float]:
+        """°C: the lowest and the highest the tank can be after step k from here (without and with a run)."""
+        fallen = tank - (self.fall[k] + self.fall2[k] * max(0.0, tank - self.target))
+        return fallen, max(fallen, min(self.top, fallen + self.gain[k]))

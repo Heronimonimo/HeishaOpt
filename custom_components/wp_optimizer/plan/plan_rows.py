@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import NamedTuple
 
-from ..models.house_model import hz_at, unit_air
+from ..models.house_model import Params, hz_at, unit_air
 from ..models.rounding import rnd
 from .options import Option
 from .plan_types import Plan, Settings, Step
@@ -59,6 +59,13 @@ def plan_from(sp: StateSpace, chosen: list[Chosen]) -> Plan:
     if sp.tank is not None:
         _mark_run_ends(plan.steps)
     return plan
+
+
+def nominal(p: Params, row: dict) -> dict:
+    """What a plan's row says of where the plan is after the step, as the next plan's Step has it."""
+    room, water = row["t_room"] - row.get("drop", 0.0), row.get("water")
+    excess = None if water is None else water - room - p.water_resistance * row["q"]
+    return {"t_nom": room, "x_nom": excess, "tank_nom": row.get("tank_temp")}
 
 
 def _source_use(s: Settings, st: Step, heat: float) -> _Source:

@@ -35,6 +35,18 @@ class StepValues:
         v = np.asarray(values, REAL).reshape(sp.NB, sp.ND, sp.NW, sp.NT, sp.G).transpose(0, 1, 3, 2, 4)
         return cls.pack(sp, Area(0, sp.NW, 0, sp.G), np.minimum(np.ascontiguousarray(v), BIG), np.arange(sp.NB))
 
+    def around(self, area: Area, tanks: range) -> StepValues:
+        """A small copy: only this part of the area, and these tank nodes (the others become impossible)."""
+        sp, own = self.sp, self.area
+        columns = np.arange(own.size).reshape(own.w1 - own.w0, own.g1 - own.g0)
+        columns = columns[area.w0 - own.w0:area.w1 - own.w0, area.g0 - own.g0:area.g1 - own.g0].ravel()
+        place = np.full(len(self.place), len(self.rows) - 1, np.intp)
+        node = np.arange(len(place)) % sp.NT
+        kept = (node >= tanks.start) & (node < tanks.stop)
+        place[kept] = self.place[kept]
+        used, place = np.unique(place, return_inverse=True)
+        return StepValues(sp, area, place, self.rows[np.ix_(used, columns)])
+
     def __getitem__(self, state: int) -> list:
         """The values of a state index over the rooms, as the forward pass reads them (lists: faster per value)."""
         row = self._lists.get(state)
