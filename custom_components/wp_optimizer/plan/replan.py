@@ -138,7 +138,7 @@ class Planner(Part):
                                                  *self._run_steps(steps, on0))
         if tank is not None and plan.ok and plan.steps:
             self._compare_tank(plan, tank, steps)
-        self._add_targets(plan, p)
+        self._add_targets(plan)
         self._take(plan)
         coord.plan_message = self._made_note(plan, steps, start, own_room, bool(forecast))
         first, price = steps[0], sum(st.price for st in steps) / len(steps)
@@ -242,13 +242,12 @@ class Planner(Part):
                                                         plan.steps[-1].get("tank_temp"))
         plan.baseline_cost += plan.baseline_tank_cost
 
-    def _add_targets(self, plan, p) -> None:
+    def _add_targets(self, plan) -> None:
         """What each planned step sends and shows: the water target, the frequency at minimum load, the expected pump
         flow and return temperature."""
         ts, lowest, off = self.target_settings(), self._min_freq(), self.coord.water_off()
         for st in plan.steps:
-            least = qmin_at(p, unit_air(st), None, st.get("rh"), st.get("t_reading"))
-            st["water_target"] = planned_target(as_sent(st, off), least, ts)     # as sent (water_target.as_sent)
+            st["water_target"] = planned_target(as_sent(st, off), ts)     # as sent (water_target.as_sent)
             if st.get("mode") == "low" and lowest is not None:
                 st["hz"] = round(lowest)               # minimum load is the minimum frequency by definition
             st["pump_lpm"], st["ret"] = self.coord.pump.plan_pump(st)
