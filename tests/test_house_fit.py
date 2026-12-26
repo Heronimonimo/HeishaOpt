@@ -41,7 +41,7 @@ assert r.ok and abs(p["heat_loss"] - 0.26) < 0.03 and abs(p["thermal_mass"] - 18
 assert abs(2 * p["sun_heat_gain"] - 0.006) < 0.002 and r.house_r2 > 0.8 and r.house_rmse_24h < 0.1, (p, r.house_r2)
 assert 0 < r.stderr["heat_loss"] < 0.05 and set(r.stderr) >= {"heat_loss", "heat_loss_wind", "thermal_mass", "mass_coupling",
                                                               "internal_heat_gain", "sun_heat_gain", "sun_heat_gain_slow"}
-assert p["internal_heat_gain_c2"] == p["internal_heat_gain_s2"] == 0.0     # one wave a day
+assert "internal_heat_gain_c2" not in p                                   # one wave a day
 
 # a few days: a fit, near the normal house, less certain than with 40 days
 r3 = fit(rows_of(true, 4))

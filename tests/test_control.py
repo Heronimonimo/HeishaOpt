@@ -126,7 +126,7 @@ assert c.decide(60, C.Want(target=20.0), C.Now(target=20.0, running=False), CS, 
 assert c.decide(60 + H - 10, C.Want(target=20.0), C.Now(target=20.0, running=False), CS, dry=False) == []
 hb = c.decide(60 + H, C.Want(target=20.0), C.Now(target=20.0, running=False), CS, dry=False)
 assert hb == [("target", 21.0)], hb                     # stopped at the lowest target: down is not allowed, so up
-assert c.heartbeats == 1 and "heartbeat" in c.log[0]["action"]
+assert "heartbeat" in c.log[0]["action"]
 # the plan still wants 20: the heartbeat value stands (no return write) until the next heartbeat
 assert c.decide(60 + H + 400, C.Want(target=20.0), C.Now(target=21.0, running=False), CS, dry=False) == []
 assert c.decide(60 + H + 400 + H - 10, C.Want(target=20.0), C.Now(target=21.0, running=False), CS, dry=False) == []

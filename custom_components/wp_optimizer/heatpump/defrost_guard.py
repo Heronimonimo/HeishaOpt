@@ -31,7 +31,7 @@ from ..part import Part
 
 _LOGGER = logging.getLogger(__name__.rsplit(".", 2)[0] + ".coordinator")
 _R = CFG["heishamon_rules"]
-HTTP_TIMEOUT_S = float(_R["http_timeout_s"])   # s: GET /rules on HeishaMon
+HTTP_TIMEOUT_S = float(CFG["heishamon_web"]["timeout_s"])   # s: GET /rules on HeishaMon
 START_DELAY_S = float(_R["start_delay_s"])     # s: the first check after a start (boost on)
 CHECK_HOUR, CHECK_MINUTE = int(_R["check_hour"]), int(_R["check_minute"])   # the daily check (local time)
 RETRY_S = float(_R["retry_s"])                 # s: unreachable while on: next try

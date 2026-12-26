@@ -192,11 +192,9 @@ def entry_setting_defaults() -> dict:
     return {k: e["default"] for k, e in _ALL.items() if k in ENTRY_SETTING_KEYS}
 
 
-FITTED_KEYS = ["heat_loss", "heat_loss_wind", "thermal_mass", "mass_coupling", "sun_heat_gain", "sun_heat_gain_slow",
-               "internal_heat_gain",
+FITTED_KEYS = ["heat_loss", "heat_loss_wind", "thermal_mass", "mass_coupling", "sun_heat_gain", "internal_heat_gain",
                "air_offset", "air_sun", "air_wind",
                "off_drop", "water_mass", "water_resistance", "internal_heat_gain_c1", "internal_heat_gain_s1",
-               "internal_heat_gain_c2", "internal_heat_gain_s2",
                "emitter_u"]
 FIT_UNITS = {k: NUM_BY_KEY[f"p_{k}"].unit for k in FITTED_KEYS}
 
@@ -226,6 +224,10 @@ REMOVED_ENTITIES = (*STEP7_SETTINGS, *STEP8_MOVED, ("number", "p_cop_k"), ("numb
                     ("sensor", "next_defrost"), ("sensor", "defrost_model"), ("sensor", "defrost_rate"),
                     ("number", "frost_cop_loss"), ("number", "start_penalty"),
                     ("number", "levels"), ("number", "flow_min"), ("number", "target_low"),
+                    # 26 Dec 2026: settings review
+                    ("number", "pump_dt_k"), ("number", "heater_kw"), ("select", "heating_liquid"),
+                    ("number", "p_internal_heat_gain_c2"), ("number", "p_internal_heat_gain_s2"),
+                    ("number", "p_sun_heat_gain_slow"), ("sensor", "fit_sun_heat_gain_slow"),
                     ("select", "cop_source"), ("select", "control_by"), ("button", "export_hardware_data"),
                     ("sensor", "refrigerant_model"), ("switch", "refrigerant_shadow"),
                     # no unit level factors (ADR-0009)

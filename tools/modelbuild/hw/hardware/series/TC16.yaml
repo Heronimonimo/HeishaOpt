@@ -1,5 +1,5 @@
 # A Series file (ADR-0001, ADR-0004): every value with its source; an unknown value is null with a note.
-# Contribute a missing value with the "Hardware data" issue form or a pull request (sources required).
+# Contribute a missing value with an issue or a pull request (sources required).
 series: "TC16"
 name: "Aquarea T-CAP J generation monobloc 16 kW (WH-MXC16J9E8: larger compressor and plate exchanger than the 9/12)"
 models: ["MXC16J9E8"]

@@ -6,7 +6,7 @@ import test_coordinator_smoke as T          # stand-in HA, the package as "wpo"
 HC = importlib.import_module("wpo.heatpump.heater_control")
 C = importlib.import_module("wpo.heatpump.controller")
 
-# the heater's power: the setting, the installer menu (TOP147), the Model's (manifest backup_heater_kw, Model file)
+# the heater's power: the installer menu (TOP147), the Model's (manifest backup_heater_kw, Model file)
 MF = importlib.import_module("wpo.models.unit_map")
 assert all(e.get("backup_heater_kw") == 3.0 for e in MF.models() if e["series"] == "J")   # the J monoblocs: 3 kW
 assert all(e.get("backup_heater_kw") is None for e in MF.models() if e["series"] == "L")  # L: 3 or 6 kW by indoor unit (TOP147, else the default)
@@ -55,7 +55,6 @@ async def _coord():
     hass.states.set("sensor.model", "WH-MDC05J3E5 5 1ph HP")
     await c.planner.async_replan()
     assert c.live.heater_kw() == 3.0
-    c.set_setting("heater_kw", 6.0); assert c.live.heater_kw() == 6.0; c.set_setting("heater_kw", 0)
     now = _t.time()
     st = c.planner.step_at(now)
     st.update(q_set=6.0, q_max=6.0, tmin=21.0, mode="normal")

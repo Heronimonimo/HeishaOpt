@@ -20,7 +20,6 @@ async def _run():
     lim_w = round(pel_base * 1000 * 0.7 / 50) * 50
     c.set_setting("power_limit_plan", float(lim_w))
     await c.planner.async_replan()
-    assert c.planner._plan_limit_steps > 0, c.planner._plan_limit_steps
     over = [st for st in c.planner.plan.steps if st["q_set"] > 0 and st["p_el"] * 1000 > lim_w + 5]
     assert not over, [(st.get("ts"), st["q_set"], st["p_el"], st.get("q_max"), st.get("mode"), st.get("t_room"), st.get("target")) for st in over[:4]] + [lim_w]
     assert max(st["q_set"] for st in c.planner.plan.steps) <= base + 1e-6

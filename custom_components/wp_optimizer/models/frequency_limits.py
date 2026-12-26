@@ -91,21 +91,6 @@ def resolve(model_rows: list | None, series_rows: list | None, grid: list, model
     return enforce_monotonic(out) if monotonic else out
 
 
-def max_hz_at(rows: list[dict], reading: float | None, steps: list | None = None) -> float | None:
-    """The maximum at a reading: from the Model file's steps when given, else from grid rows, conservatively: the
-    value at the nearest grid point at or above the reading (the warmer neighbour: the limit is a step function whose
-    steps fall between grid points, and the warmer point's maximum is never above the true one)."""
-    if not _num(reading):
-        return None
-    if steps:
-        return step_at(steps, reading)
-    pts = [(r["outdoor_c"], r["max_hz"]) for r in rows if _num(r.get("max_hz"))]
-    if not pts:
-        return None
-    warmer = [p for p in pts if p[0] >= reading]
-    return (warmer[0] if warmer else pts[-1])[1]
-
-
 def file_steps(steps) -> list[tuple[float | None, float]] | None:
     """A Model file's frequency_max_steps as [(up_to_c or None, max_hz)], or None."""
     out = []
@@ -126,7 +111,7 @@ def step_at(steps: list | None, reading: float) -> float | None:
 
 def steps_from_grid(rows: list[dict]) -> list[tuple[float | None, float]] | None:
     """The grid as frequency steps (reading <= threshold -> max Hz), the shape capacity.freq_limit() reads: a reading up
-    to a grid point takes that point's maximum (conservative, see max_hz_at); warmer than the last point: the last."""
+    to a grid point takes that point's maximum (conservative: the warmer neighbour's maximum is never above the true one); warmer than the last point: the last."""
     pts = [(r["outdoor_c"], float(r["max_hz"])) for r in rows if _num(r.get("max_hz"))]
     if not pts:
         return None

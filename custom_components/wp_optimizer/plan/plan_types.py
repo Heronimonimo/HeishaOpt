@@ -14,13 +14,11 @@ class Settings:
     # the coordinator fills these from the setting entities: the defaults are theirs (min_on / min_off at 15-min steps)
     # €/K·h: the slope at and beyond the hard limits
     below_min_penalty: float = float(setting_default("below_min_penalty"))
-    terminal_below: float = float(setting_default("terminal_below"))  # K below reference allowed at horizon end
     flow_min: float = CFG["target"]["t_low"]
     flow_max: float = float(setting_default("flow_max"))
     min_on_steps: int = 2
     min_off_steps: int = 1
     ramp: list | None = None         # [(heat fraction, electricity fraction)] per step after a start
-    lowload: bool = bool(setting_default("lowload"))  # low-load mode: Q_min at minimum frequency (soft-start target)
     # kW above Q_min still counted as minimum load (block averages land there)
     minload_margin: float = float(setting_default("minload_margin"))
     # kW in an off step: the water pump running, or the unit idle when it is switched off
@@ -44,11 +42,12 @@ class Settings:
     source_available: bool = True
     src_min_on_steps: int | None = None   # the source's own minimum on / off time in steps (None: the heat pump's)
     src_min_off_steps: int | None = None
-    gas_kwh_m3: float = 9.77         # kWh per m³ (for the m³ in the plan)
-    boiler_eff: float = 0.9
-    boiler_min_kw: float = 4.0
-    boiler_max_kw: float = 20.0
-    boiler_flow_max: float = 60.0    # °C: the highest water temperature the boiler is asked for
+    gas_kwh_m3: float = float(setting_default("hybrid_gas_kwh_m3"))         # kWh per m³ (for the m³ in the plan)
+    boiler_eff: float = float(setting_default("hybrid_boiler_eff")) / 100
+    boiler_min_kw: float = float(setting_default("hybrid_boiler_min_kw"))
+    boiler_max_kw: float = float(setting_default("hybrid_boiler_max_kw"))
+    # °C: the highest water temperature the boiler is asked for
+    boiler_flow_max: float = float(setting_default("hybrid_boiler_flow_max"))
 
 
 @dataclass
@@ -110,7 +109,6 @@ class Plan:
     comfort_kh_below: float = 0.0    # K·h below target
     gas_cost: float = 0.0            # € of the second heat source (fuel or electricity; included in cost)
     gas_m3: float = 0.0              # fuel units of the second heat source (m³ gas, kg pellets)
-    src_el_kwh: float = 0.0          # kWh of electricity of an electric second heat source (element, airco)
     tank_cost: float = 0.0           # € of the planned Tank runs' electricity (included in cost; ADR-0012)
     tank_el_kwh: float = 0.0         # kWh of electricity of the planned Tank runs (included in energy_el)
     tank_heat_kwh: float = 0.0       # kWh of heat the planned Tank runs give the tank
@@ -140,7 +138,8 @@ class TankIn:
     heat: list
     # €/K: the tank's shortfall below the target at the horizon end (the cost to reheat)
     end_k: float = 0.0
-    below_k: float = 0.5             # K: a run starts or continues only with the tank this far below the target
+    # K: a run starts or continues only with the tank this far below the target
+    below_k: float = float(CFG["tank"]["run_below_k"])
     run0: int = 0                    # plan steps a run in progress has run (0: none)
     top: float | None = None         # °C: the Maximum tank target (a run ends there; None: the target, no preloading)
     fall2: list | None = None        # K per K above the target: the extra fall there (None: 0)
@@ -150,7 +149,7 @@ class TankIn:
     # the floor + rescue_k, and such a start counts as rescue_eur, so the plan doesn't let the tank run down for it
     start_ok: list | None = None
     go_ok: list | None = None
-    rescue_k: float = 0.5
+    rescue_k: float = float(CFG["tank"]["rescue_k"])
     rescue_eur: float = 0.0
 
     def __post_init__(self):

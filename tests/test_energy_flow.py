@@ -19,9 +19,16 @@ M = importlib.import_module("wpo.models.house_model")
 EB = importlib.import_module("wpo.models.energy_balance")
 EF = importlib.import_module("wpo.ha.energy_flow")
 
+
+def closes(b, tol=1e-6):
+    """in = out + stored (the balance as rounded)."""
+    return abs(sum(b[k] for k in EB.IN_KEYS) - sum(b[k] for k in EB.OUT_KEYS) - b["stored_kw"]) <= tol
+
+
+
 p = M.Params(heat_loss=0.233, heat_loss_wind=0.0015, thermal_mass=19.3, sun_heat_gain=0.004, sun_heat_gain_slow=0.002,
              internal_heat_gain=0.45, mass_coupling=4.4, internal_heat_gain_c1=0.1, internal_heat_gain_s1=-0.05,
-             internal_heat_gain_c2=0.0, internal_heat_gain_s2=0.0, emitter_u=0.27, emitter_n=1.25)
+             emitter_u=0.27, emitter_n=1.25)
 
 # ---- the balance: every term from the model, stored = in − out, and it closes as rounded
 b = EB.house_balance(p, room=21.0, t_out=2.0, wind=20.0, irr=300.0, irr_slow=200.0, hour=12.0, q_emit=4.2,
@@ -29,7 +36,7 @@ b = EB.house_balance(p, room=21.0, t_out=2.0, wind=20.0, irr=300.0, irr_slow=200
 assert abs(b["trans_kw"] - round(0.233 * 19.0, 3)) < 1e-9 and abs(b["wind_kw"] - round(0.0015 * 20 * 19.0, 3)) < 1e-9
 assert abs(b["sun_kw"] - round(M.sun_kw(p, 300.0, 200.0), 3)) < 1e-9 and b["emit_kw"] == 4.2
 assert abs(b["internal_kw"] - round(0.45 + M.internal_heat_gain_profile(p, 12.0), 3)) < 1e-9
-assert EB.closes(b), b
+assert closes(b), b
 ins = sum(b[k] for k in EB.IN_KEYS)
 outs = sum(b[k] for k in EB.OUT_KEYS)
 assert abs(ins - outs - b["stored_kw"]) < 1e-9
@@ -49,10 +56,10 @@ for q, t_out, wind, irr in [(0.0, -3.0, 30.0, 0.0), (5.5, 8.0, 5.0, 450.0), (2.3
     t1 = M.room_step(p, 20.5, q, t_out, wind, irr, 1e-4, 60.0, None, 9.0)
     bb = EB.house_balance(p, room=20.5, t_out=t_out, wind=wind, irr=irr, irr_slow=60.0, hour=9.0, q_emit=q)
     assert abs(p.thermal_mass * (t1 - 20.5) / 1e-4 - bb["stored_kw"]) < 0.002, (q, bb)
-    assert EB.closes(bb)
+    assert closes(bb)
 # heat out when the house is warmer than outside, in (negative loss) when it is colder; the sun never negative
 warm = EB.house_balance(p, room=21.0, t_out=30.0, wind=10.0, irr=0.0)
-assert warm["trans_kw"] < 0 and warm["wind_kw"] < 0 and warm["sun_kw"] == 0 and EB.closes(warm)
+assert warm["trans_kw"] < 0 and warm["wind_kw"] < 0 and warm["sun_kw"] == 0 and closes(warm)
 
 # ---- the heat pump's split
 hw = EB.hardware(4.5, 1.2)
@@ -73,7 +80,7 @@ fr = EF.measured_frames(p, rows, 21.0, True)
 assert len(fr) == EF.PAST_H and fr[0]["kind"] == "measured" and fr[-1]["ts"].startswith(
     __import__("datetime").datetime.fromtimestamp(t0 + 47 * H, __import__("datetime").timezone.utc).isoformat()[:13])
 for f in fr:
-    assert f["house"] and EB.closes(f["house"]) and abs(f["air_kw"] + f["elec_kw"] - f["heat_kw"]) < 0.002
+    assert f["house"] and closes(f["house"]) and abs(f["air_kw"] + f["elec_kw"] - f["heat_kw"]) < 0.002
     assert f["house"]["emit_kw"] == round(f["house_kw"], 3) and "stored_kwh" in f["house"]
 assert [f for f in fr if f["dhw_kw"] and f["dhw_kw"] > 1][0]["ts"] == fr[30 - 24]["ts"]     # the hot water hour
 assert fr[-1]["house"].get("stored_air_kw") is None                                        # no next hour: no split
@@ -95,7 +102,7 @@ p.loop_dt = [[2.0, 2.5], [6.0, 4.5]]
 pf = EF.plan_frames(p, steps, 20.9, (t0 + 48 * H - 900, 80.0), True)
 assert len(pf) == 4 and all(f["kind"] == "plan" and f["hours"] == 1.0 for f in pf)
 for f in pf:
-    assert EB.closes(f["house"]) and abs(f["house"]["emit_kw"] - 2.25) < 1e-9 and abs(f["heat_kw"] - 2.25) < 1e-9
+    assert closes(f["house"]) and abs(f["house"]["emit_kw"] - 2.25) < 1e-9 and abs(f["heat_kw"] - 2.25) < 1e-9
     assert f["ret"] < f["flow"] and f["t_air"] == 2.4 and abs(f["house"]["stored_air_kw"] - 19.3 * 0.08) < 1e-6
 assert all(f["house"] is None for f in EF.plan_frames(p, steps, 20.9, None, False))
 assert EF.plan_frames(p, [], 20.9, None, True) == []
@@ -113,7 +120,7 @@ coord = NS(local_fit=NS(params=lambda: p, fit_applied_at=1.0, water_loop={"emitt
            other_heat=NS(kw=None), meter_on=False, sources={})
 now = EF.now_frame(coord, p, True, t0 + 48 * H + 600)
 assert now["kind"] == "now" and now["emit_from"] == "radiators" and abs(now["radiators_kw"] - round(M.emit(p, 10.0), 3)) < 1e-9
-assert EB.closes(now["house"]) and now["house"]["emit_kw"] == now["radiators_kw"] and now["t_out"] == 2.0
+assert closes(now["house"]) and now["house"]["emit_kw"] == now["radiators_kw"] and now["t_out"] == 2.0
 coord.local_fit.water_loop = {"emitter_u": None}                                     # the emitter law not learned (or not used)
 nl = EF.now_frame(coord, p, True, t0 + 48 * H + 600)
 assert nl["emit_from"] == "house heat power" and nl["house"]["emit_kw"] == 3.1 and nl["radiators_kw"] is None, nl

@@ -17,14 +17,16 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 
+from ..config import CFG
 from .rounding import rnd
 
 PAD_MODES = {"0": None, "1": "A", "2": "B", "disabled": None, "off": None, "type-a": "A", "type a": "A", "a": "A",
              "type-b": "B", "type b": "B", "b": "B"}
-PASSIVE_MIN_ROWS = 12          # 5-minute rows (an hour) before a passive pump fit counts
-PASSIVE_MIN_SPAN = 1.3         # the highest flow at least this times the lowest before the cube term is fitted
-PASSIVE_DHW_KW = 0.05          # a row with more hot-water heat than this is left out
-PASSIVE_MIN_LPM = 3.0          # l/min: below this the pump is not running
+PASSIVE_MIN_ROWS = CFG["passive_pump"]["min_rows"]   # 5-minute rows (an hour) before a passive pump fit counts
+# the highest flow at least this times the lowest before the cube term is fitted
+PASSIVE_MIN_SPAN = CFG["passive_pump"]["min_span"]
+PASSIVE_DHW_KW = CFG["fit"]["dhw_max_kw"]   # a row with more hot-water heat than this is left out
+PASSIVE_MIN_LPM = CFG["flow_zero"]["max_lpm"]   # l/min: below this the pump is not running
 
 
 def pad_mode(state) -> str | None:

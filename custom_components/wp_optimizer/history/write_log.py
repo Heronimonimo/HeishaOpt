@@ -5,12 +5,14 @@ the panel's own action list keeps only the last 30 in memory and a reload clears
 dated to the second afterwards (20 Dec 2026, a 5H: ten water targets in three minutes after two reloads)."""
 from __future__ import annotations
 
+from ..config import CFG
 from ..models.rounding import rnd
 
-KEEP_S = 7 * 86400          # s: entries older than this are dropped
-MAX_ENTRIES = 20000         # at most this many (a write every 30 s for a week stays under it)
-SAVE_S = 120.0              # s: the store is written at most this often (and when HeishaOpt stops)
-REASON_MAX = 240            # characters of the steering's reason kept per entry
+_C = CFG["write_log"]
+KEEP_S = _C["keep_d"] * 86400   # s: entries older than this are dropped
+MAX_ENTRIES = _C["max_entries"]   # at most this many (a write every 30 s for a week stays under it)
+SAVE_S = _C["save_s"]       # s: the store is written at most this often (and when HeishaOpt stops)
+REASON_MAX = _C["reason_max"]   # characters of the steering's reason kept per entry
 
 
 class WriteLog:

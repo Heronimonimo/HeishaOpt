@@ -6,6 +6,12 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as T  # noqa: F401  (stand-in HA, the package as "wpo")
 F = importlib.import_module("wpo.models.fit"); WL = importlib.import_module("wpo.models.water_loop_fit"); M = importlib.import_module("wpo.models.house_model")
 
+
+def loop_error(rows, p, c):
+    return WL.Stretches(rows, p).result(p, c)
+
+
+
 TRUTH = M.Params(water_mass=0.2, emitter_u=0.16, emitter_n=1.3)
 def series(days, seed, rough, truth=TRUTH):
     g, out, x, ts = random.Random(seed), [], 12.0, 1.79e9
@@ -35,7 +41,7 @@ loop = [[0.0, 0.0], [3.0, 3.0 / (14 * 4.186 / 60)], [6.0, 6.0 / (14 * 4.186 / 60
 
 
 def row_by_row(rows5, p, c):
-    """water_loop_error as simply as it can be written."""
+    """Stretches.result as simply as it can be written."""
     ok = lambda *vs: all(isinstance(v, (int, float)) and math.isfinite(v) for v in vs)
     heats = lambda r: ok(r["q"]) and r["q"] >= F.HEATING_KW
     skip = lambda r: (ok(r["flow_min"], r["inlet"]) and r["flow_min"] < r["inlet"] - 1.0) or r["dhw"] > F.DHW_MAX_KW \
@@ -68,13 +74,13 @@ for days, seed, rough in ((3, 1, False), (5, 2, True), (8, 3, True)):
     for lp in (loop, []):
         for u, n, c in ((0.16, 1.3, 0.2), (0.05, 1.0, 0.02), (0.4, 1.6, 0.6), (0.11, 1.2, 0.0), (1.5, 1.1, 0.35)):
             p = M.Params(emitter_u=u, emitter_n=n, heat_loss=0.22, loop_dt=lp)
-            a, (rmse, steady, hours, per_day) = WL.water_loop_error(rows, p, c), row_by_row(rows, p, c)
+            a, (rmse, steady, hours, per_day) = loop_error(rows, p, c), row_by_row(rows, p, c)
             assert abs(a["rmse"] - rmse) < 1e-9 * rmse and abs(a["rmse_steady"] - steady) < 0.01, (days, seed, u, n, c)
             assert abs(a["hours"] - hours) <= 0.05 and a["enough"] == (hours >= 24.0), (a["hours"], hours)
             assert a["days"].keys() == per_day.keys(), (a["days"], per_day)
             assert all(a["days"][d][1] == v[1] and abs(a["days"][d][0] - v[0]) < 1e-9 * v[0] for d, v in per_day.items())
             cases += 1
-assert WL.water_loop_error([], M.Params(), 0.2)["rmse"] is None
+assert loop_error([], M.Params(), 0.2)["rmse"] is None
 
 # ---- the search: the water that made the rows (U within 5 %, the capacity 10 % + 0.01), from any start the same, and nothing beside it is better
 t0 = _t.perf_counter()
@@ -88,7 +94,7 @@ for u, n, c in ((0.16, 1.3, 0.2), (0.08, 1.4, 0.45), (0.3, 1.0, 0.05), (0.45, 1.
     (u1, c1), p = found[0], M.Params(emitter_n=n, heat_loss=0.22, loop_dt=loop)
     assert all(abs(a / u1 - 1) < 0.01 and abs(b / c1 - 1) < 0.02 for a, b in found), found
     assert abs(u1 / u - 1) < 0.05 and abs(c1 - c) < 0.01 + 0.1 * c, (u, c, found)
-    err = lambda a, b: WL.water_loop_error(rows, M.Params(**{**p.as_dict(), "emitter_u": u1 * a}), c1 * b)["rmse"]
+    err = lambda a, b: loop_error(rows, M.Params(**{**p.as_dict(), "emitter_u": u1 * a}), c1 * b)["rmse"]
     assert all(err(a, b) > err(1, 1) for a, b in ((0.97, 1), (1.03, 1), (1, 0.95), (1, 1.05), (0.97, 1.06), (1.03, 0.94))), (u, c)
 
 # ---- two valleys: much water, noisy, from a start with little water and too good emitters. From one start the search ended

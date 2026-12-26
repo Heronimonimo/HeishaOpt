@@ -58,7 +58,8 @@ print("price sources ok: ENTSO-e", len(pe), "GE-Spot", len(pg), "Energi Data Ser
 print("plain lists", len(plain), "slot today", plain[1][0] - plain[0][0], "tomorrow", plain[-1][1] - plain[-1][0])
 fc_items = [{"datetime": (now.replace(minute=0) + timedelta(hours=h + 1)).astimezone(timezone.utc).isoformat(),
              "temperature": 5 - h * 0.1, "wind_speed": 4, "solar_irradiance": 50} for h in range(24)]
-fc = inp.parse_forecast(fc_items, "m/s")
+fc = [(datetime.fromisoformat(x["datetime"]).timestamp(), x["temperature"], 3.6 * x["wind_speed"], x["solar_irradiance"], None)
+      for x in fc_items]
 print("forecast", len(fc), "wind km/h", fc[0][2])
 s = {n.key: n.default for n in const.NUMBERS}
 s.update({k: time.fromisoformat(v[1]) for k, v in const.TIMES.items()})

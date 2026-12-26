@@ -194,17 +194,6 @@
       "price_zone": "Prognoza cen wymaga strefy cenowej, a dla Twojego kraju nie można jej ustalić automatycznie. Wybierz swoją strefę albo wyłącz prognozę cen, jeśli Twojej nie ma na liście."
     }
   },
-  "options": {
-    "step": {
-      "init": {
-        "title": "Pokaż lub ukryj panel",
-        "description": "Wszystkie ustawienia zmienia się w panelu HeishaOpt na karcie **Ustawienia** (wybory z konfiguracji: **Skonfiguruj ponownie**). Tutaj ustawisz tylko widoczność panelu na pasku bocznym, aby można go było przywrócić, gdy jest ukryty.",
-        "data": {
-          "hide_panel": "Ukryj panel HeishaOpt na pasku bocznym"
-        }
-      }
-    }
-  },
   "issues": {
     "no_weather_forecast": {
       "title": "HeishaOpt nie ma prognozy pogody",

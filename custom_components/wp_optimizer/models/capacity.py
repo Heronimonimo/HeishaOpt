@@ -52,7 +52,6 @@ class AltState:
         self.source = "none"
         self.diff: float | None = None
         self._hist: list[tuple[float, float]] = []
-        self.last_jump: tuple[float, str] | None = None
 
     def update(self, reading: float | None, real: float | None, offsets: dict, reported: str | None,
                now: float | None = None, trusted: bool = False) -> str | None:
@@ -97,7 +96,6 @@ class AltState:
         else:
             return None
         self._hist = [(now, reading)]
-        self.last_jump = (now, out)
         return out
 
 

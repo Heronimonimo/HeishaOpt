@@ -8,6 +8,16 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Changed
 
+- **Fewer settings:** a review of every setting against the diagnostics you shared. Thank you for those! What is gone, and what happens instead:
+  - *Hide the HeishaOpt panel in the sidebar*, and the *Configure* button that only held it. If you had hidden the panel, it shows again after the update; you can hide it for yourself in Home Assistant's own sidebar settings.
+  - *Heating liquid*: HeishaOpt always uses what HeishaMon reports (*Liquid type*, TOP107). *Glycol share* is shown when that is glycol. If you had set water or glycol yourself, check the liquid type set on the heat pump.
+  - *ΔT to aim for without a pump curve*: HeishaOpt uses the flow it has measured instead.
+  - *Backup heater power*: the capacity HeishaMon reports (TOP147), else the one known for your model.
+  - *Internal heat gains, daily profile (12 h cos / sin)*: the daily fit always set these to zero.
+  - The outdoor temperature below which a stove *Heats only its own room*: with the box ticked it now always does while it burns.
+  - *Delayed sun heat gain* under *Learned values*: it was always equal to *Sun heat gain*, so that one now stands for both.
+  - The *Hardware data* form for new issues, and its card on *Contribute*: nobody used it. If you find a wrong value, open a normal issue.
+- **The settings of a second heat source are only shown when you have one** (Reconfigure → *Hybrid: a second heat source*).
 - **The *Tank floor* can be set lower, down to 30 °C** (#146, asked by tonny147): it was 40 °C at least, and the default stays 40 °C. With a lower floor HeishaOpt starts fewer hot-water runs outside your hours, with more chance of lukewarm water. The heat pump still starts by itself when the tank is its reheat delta below 40 °C, so at 32 °C with a delta of 8. You can't set the floor lower than that.
 - **Planning again takes about a third less time with hot water in a long plan:** HeishaOpt no longer works out half of the plan twice. The plan itself stays exactly the same. The first plan after installing takes as long as before (#109).
 - **The tank targets go up to what your heat pump reaches by itself, at most 60 °C:** 51 °C for the H, 52 °C for the J, K and T-CAP J (from the service manuals), 60 °C for the L and for heat pumps whose maximum isn't known. The *Maximum tank target* was 55 °C at most. A higher target you had set, or the default of 53 °C, becomes that maximum.

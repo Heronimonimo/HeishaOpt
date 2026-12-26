@@ -11,13 +11,15 @@ from __future__ import annotations
 
 from collections import deque
 
+from ..config import CFG
 from ..models.rounding import rnd
 
-WINDOW_S = 6 * 3600          # s: the window looked at
-MIN_RUN_S = 1800             # s: at least this much running in the window before judging
-ZERO_SHARE = 0.5             # the share of the running time at 0 that raises the banner
-ZERO_KW = 0.02               # kW: below this counts as 0 (20 W: the 0 step of a 200 W-step estimate)
-MAX_DT_S = 300               # s: a longer gap between samples counts as this (a restart, a sensor gap)
+_C = CFG["elec_check"]
+WINDOW_S = _C["window_h"] * 3600   # s: the window looked at
+MIN_RUN_S = _C["min_run_s"]  # s: at least this much running in the window before judging
+ZERO_SHARE = _C["zero_share"]   # the share of the running time at 0 that raises the banner
+ZERO_KW = _C["zero_kw"]      # kW: below this counts as 0 (20 W: the 0 step of a 200 W-step estimate)
+MAX_DT_S = _C["max_dt_s"]    # s: a longer gap between samples counts as this (a restart, a sensor gap)
 
 
 class ElecCheck:

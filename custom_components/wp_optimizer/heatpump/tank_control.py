@@ -46,13 +46,13 @@ FAIL_LIMIT = int(_T["fail_limit"])         # runs not started in a day: then no 
 FORCE_AFTER_S = float(_T["force_after_s"])   # s: Force DHW at most this long after the Normal tank target
 CALM_TOP_C = float(_T["calm_top_c"])       # °C: the calm start raises the Tank target to at most this
 CALM_MARGIN_K = float(_T["calm_margin_k"])
-CALM_DELTA_K = float(_T["calm_delta_k"])   # K: the reheat delta when it is not known
+CALM_DELTA_K = float(_T["reheat_delta_k"])   # K: the reheat delta when it is not known
 CALM_WAIT_S = float(_T["calm_wait_s"])     # s: a calm start not on the tank within this gets Force DHW
 CALM_LOWER_S = float(_T["calm_lower_s"])   # s: the valve on the tank this long, then the run's own Tank target
 STOPPED_S = float(_T["stopped_s"])         # s: the compressor off this long in a run: the heat pump is at its maximum
 CALM_FAIL_LIMIT = int(_T["calm_fail_limit"])
 # L all-in-one *Smart DHW*: no tank heating 20:00-05:00 (ADR-0012 decision 10)
-NIGHT_BLOCK = (20, 5)
+NIGHT_BLOCK = tuple(_T["night_block_h"])
 
 
 @dataclass

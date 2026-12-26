@@ -104,7 +104,7 @@ class WpoLiveSensor(WpoSensor):
     """Sensor with live diagnostics that change with every reading: shown, but kept out of the recorder (they
     made 1400 history rows an hour; charts use the small frequency sensors instead)."""
     _unrecorded_attributes = frozenset({"freq_estimate", "freq_estimate_sd", "minutes_since_start", "compressor_freq",
-                                        "freq_30s", "freq_rate_per_min", "check_clock",
+                                        "freq_30s", "check_clock",
                                         "recent_moves", "test", "outlet", "min_heat_kw_now", "rule", "plan_age_min",
                                         "flow_now", "speed_now", "calibration"})
 

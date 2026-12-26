@@ -46,7 +46,7 @@ STATS_BLOCKING = {SRC_ROOM, SRC_OUTDOOR, SRC_HEAT}   # without these the House m
 REUSE_S = _FIT["reuse_h"] * 3600.0
 # the settings a fit is made with: another value makes the stored fit's inputs different (min on / off time only select
 # the off blocks of the drop's fit: the next daily fit takes them)
-REUSE_SETTINGS = ("fit_days", "correct_water_temps", "heating_liquid", "glycol_pct", "hp_model")
+REUSE_SETTINGS = ("fit_days", "correct_water_temps", "glycol_pct", "hp_model")
 # hourly statistics fetched for the fit (it uses the last fit_days heating days of them)
 FIT_FETCH_DAYS = _FIT["fetch_days"]
 # a building-mass temperature older than this is taken again from the statistics
@@ -55,12 +55,13 @@ RAMP_TRIM = (_LIVE["ramp_trim_heat"], _LIVE["ramp_trim_elec"])  # trailing ramp 
 # d of the recorder's 5-minute statistics for the Water loop model and the off-drop fit
 WATER_LOOP_DAYS = _FIT["water_loop_days"]
 STORE_SAVE_FIT_S = CFG["timing"]["store_save_fit_s"]  # store write delay after Apply fit
-NO_TARGET_ROOM_C = 20.0                     # °C: the room for the maximum heat of a step without any room target
+# °C: the room for the maximum heat of a step without any room target
+NO_TARGET_ROOM_C = CFG["plan"]["no_target_room_c"]
 CAPACITY_ITER = CFG["capacity"]["max_heat_iter"]   # the plan's maximum heat: outlet ↔ heat at the frequency limit
 TANK_FIT_DAYS = CFG["tank"]["fit_days"]     # d of 5-minute statistics for the tank model (models/tank_model.py)
 
 
-BALANCE_CACHE_S = 900.0                     # s: the heat balance is computed again at most this often (same fit)
+BALANCE_CACHE_S = CFG["heat_balance"]["cache_s"]   # s: the heat balance is computed again at most this often (same fit)
 
 _NAN_FIELDS = {k for k, v in FitResult.__dataclass_fields__.items() if isinstance(v.default, float)
                and math.isnan(v.default)}
@@ -338,8 +339,8 @@ class LocalFit(Part):
         if wx is not None:
             await job(wx.apply, rows5h, 300.0)
         lpm_run = [r["lpm"] for r in rows5h if (r.get("f") or 0) >= self.coord.unit_map.run_hz()
-                   and (r.get("lpm") or 0) >= 5.0
-                   and not (r.get("dhw") or 0) > 0.3]
+                   and (r.get("lpm") or 0) >= CFG["house"]["water_pump_min_lpm"]
+                   and not (r.get("dhw") or 0) > CFG["statistics"]["dhw_on_kw"]]
         if len(lpm_run) >= 12:
             # the unit map's flow (heatpump/unit_live.py)
             self.coord.usual_lpm = rnd(float(statistics.median(lpm_run)), "flow_lpm")
@@ -518,12 +519,6 @@ class LocalFit(Part):
         self.coord.t_mass, self.coord.mass_seeded = last, True
         _LOGGER.info("Building-mass temperature from the statistics: %.2f °C", last[1])
 
-    def mass_from_rows(self, rows: list[dict]) -> None:
-        """Building-mass temperature from the hourly room statistics, when there is none yet or it is older
-        than MASS_INIT_H (after a restart): the last statistics hour, carried to now with the current reading."""
-        if self._mass_due():
-            self._seed_mass(self._mass_last(rows))
-
     @callback
     def apply_fit(self) -> bool:
         if not self.fit or not self.fit.ok:
@@ -554,7 +549,8 @@ class LocalFit(Part):
 
     def params_set(self) -> Params:
         """The model parameters as set (the p_ numbers), without the heat pump's ΔT table."""
-        return Params(**{f.removeprefix("p_"): self.settings[f] for f in self.settings if f.startswith("p_")})
+        v = {f.removeprefix("p_"): self.settings[f] for f in self.settings if f.startswith("p_")}
+        return Params(**v, sun_heat_gain_slow=v["sun_heat_gain"])      # half at once, half over 3 h (fit.py)
 
     def params(self) -> Params:
         """The model parameters, with the heat pump's ΔT per heat (Params.loop_dt: made with each plan and each fit,

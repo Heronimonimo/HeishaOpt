@@ -16,13 +16,14 @@ import pickle
 import subprocess
 import sys
 
+from ..config import CFG
 from ..models import physics
 from .optimizer import Plan, optimise
 
 _LOGGER = logging.getLogger(__name__.rsplit(".", 2)[0] + ".coordinator")
 THREAD_ENV = "HEISHAOPT_PLAN_IN_THREAD"      # set (the tests): always in the thread
-TIMEOUT_S = 1800.0                           # a child that takes longer hangs: stopped, the next plan starts a new one
-NICE = 5                                     # the child's lower priority: Home Assistant and the add-ons go first
+TIMEOUT_S = CFG["plan"]["process_timeout_s"]  # a child that takes longer hangs: stopped, the next plan starts a new one
+NICE = CFG["plan"]["process_nice"]            # the child's lower priority: Home Assistant and the add-ons go first
 _SECRETS = ("_TOKEN", "_KEY", "_SECRET", "_PASSWORD")      # the environment's names the child does not get
 # the child: the package's folder under its own name, without its __init__ (which needs Home Assistant), then main()
 _BOOT = """\

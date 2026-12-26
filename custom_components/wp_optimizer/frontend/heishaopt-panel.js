@@ -1614,8 +1614,8 @@
         if (head) head.textContent = L(title);
         if (el.contains(self.shadowRoot.activeElement) || (self._tipAt && el.contains(self._tipAt))) return;      // do not disturb typing or an open tooltip
         swap(el, rows.map((r) => {
-          if (r.section) return h('div', { class: 'ssec' }, L(r.section));
           if (r.when && !r.when(self)) return null;
+          if (r.section) return h('div', { class: 'ssec' }, L(r.section));
           const eid = self.Ed(r.key, r.dom), s = self.liveSt(r.key, r.dom);
           if (!s) {                                 // an advanced / learned setting (no entity): edited through the panel
             const v = (self.ws.settings || {})[r.key], m = (self.ws.setting_meta || {})[r.key];
@@ -1692,7 +1692,7 @@
       const set = (value) => this.setOpt('set_setting', { key, value });
       if (m.dom === 'number') return h('input', { type: 'number', value: v == null ? '' : v, min: m.min, max: m.max, step: m.step || 'any', onchange: (e) => { if (e.target.value !== '') set(Number(e.target.value)); } });
       if (m.dom === 'switch') return h('input', { type: 'checkbox', checked: v === true, onchange: (e) => set(e.target.checked) });
-      if (m.dom === 'select') return h('select', { onchange: (e) => set(e.target.value) }, (m.options || []).map((o) => h('option', { value: o, selected: o === v }, key === 'hybrid_source' && SRC_KINDS[o] ? SRC_KINDS[o][0] : key === 'heating_liquid' && LIQUID_KINDS[o] ? LIQUID_KINDS[o] : o)));
+      if (m.dom === 'select') return h('select', { onchange: (e) => set(e.target.value) }, (m.options || []).map((o) => h('option', { value: o, selected: o === v }, key === 'hybrid_source' && SRC_KINDS[o] ? SRC_KINDS[o][0] : o)));
       if (m.dom === 'time') return h('input', { type: 'time', value: v ? String(v).slice(0, 5) : '', onchange: (e) => { if (e.target.value) set(e.target.value); } });
       return h('span', {}, String(v));
     }
@@ -1723,7 +1723,7 @@
       const KIND = { electric: 'electric heater', airco: 'airco', fuel: 'stove / fuel' };
       return this.text(() => { const l = (this.ws.options || {}).heat_sources || [];
         return l.length ? md(l.map((x) => '- **' + (x.name || '–') + '** (' + (KIND[x.kind] || x.kind || '') + T('): on when ') + (x.on_entity || '–') + (x.power_entity ? T(', electricity ') + x.power_entity : '')
-          + (x.own_room ? (x.own_room_below_c == null ? T(', heats only its own room') : T(', heats only its own room below @1 °C').split('@1').join(x.own_room_below_c)) : '')).join('\n')) : 'none'; }, 'note');
+          + (x.own_room ? T(', heats only its own room') : '')).join('\n')) : 'none'; }, 'note');
     }
     // HeishaMon's setup and HeishaOpt's rules on HeishaMon (wp_optimizer/heishamon): read first, change only after a confirmation
     heishamonBox() {
@@ -1960,6 +1960,7 @@
   const PRICE_ROWS = [{ key: 'price_incl', dom: 'switch', name: 'Price already includes tax and VAT', tip: 'On: the price sensor holds the all-in price already; markup, energy tax and VAT are not added.' }, { key: 'markup', dom: 'number', name: 'Supplier markup', tip: 'All-in price per kWh = (price + markup + energy tax) × (1 + VAT).' },
     { key: 'energy_tax', dom: 'number', name: 'Energy tax', tip: 'Per kWh, before VAT.' }, { key: 'vat', dom: 'number', name: 'VAT', tip: 'On the price + markup + energy tax.' }, { key: 'price_forecast', dom: 'switch', name: 'Plan past the last known price with a price forecast', tip: 'Day-ahead prices come around 13:00; until then the plan continues with the forecast of [EpexPredictor](https://github.com/b3nn0/EpexPredictor), dashed in the graphs.', when: (p) => p.tariffKind() === 'dynamic' },
     { key: 'price_zone', dom: 'select', name: 'Price zone of the price forecast', tip: 'auto: from the country set in Home Assistant. Denmark and Sweden have several zones: choose yours.', when: (p) => p.tariffKind() === 'dynamic' }];
+  const hybridOn = (p) => (p.ws.settings || {}).hybrid === true;   // the rest of the section only with a second heat source
   const HYBRID_SETUP_ROWS = [{ key: 'hybrid', dom: 'switch', name: 'Hybrid: a second heat source', tip: 'A second heat source the plan may use: a gas boiler, an electric element, a pellet stove or an airco.' }, { key: 'hybrid_source', dom: 'select', name: 'Kind (gas boiler, electric element, pellet stove, airco)' },
     { key: 'hybrid_modulating', dom: 'switch', name: 'Takes a level or water temperature (off: on/off)', tip: 'On: it takes a level or a water temperature. Off: on/off only, at its maximum.' }, { key: 'hybrid_boiler_min_kw', dom: 'number', name: 'Minimum output' },
     { key: 'hybrid_boiler_max_kw', dom: 'number', name: 'Maximum output' }, { key: 'hybrid_min_on', dom: 'number', name: 'Own minimum on time (0: as the heat pump)' },
@@ -1972,10 +1973,9 @@
     { section: 'Controller' }, { key: 'min_on', dom: 'number', name: 'Run at least', tip: 'Also enforced live on the heat pump.' }, { key: 'min_off', dom: 'number', name: 'Stay off at least', tip: 'Also enforced live on the heat pump.' },
     { key: 'override_pause_min', dom: 'number', name: 'Pause after a change by someone else', tip: 'Mode on: when someone else changes a value HeishaOpt steers (another automation, a HeishaMon rule, the heat pump\'s own controls), HeishaOpt leaves that value alone this long. Resume steering ends the pause at once.' },
     { key: 'resume_steering', dom: 'button', name: 'Resume steering', tip: 'Ends every pause after a change by someone else at once: HeishaOpt steers with the plan again.' },
-    { section: 'Pump' }, { key: 'pump_min_flow', dom: 'number', name: 'Minimum flow while running', tip: 'The pump steering never sets less while the heat pump runs.' }, { key: 'pump_max_flow', dom: 'number', name: 'Maximum flow while heating', tip: '0: no limit. The pump steering never sets more while heating, for example against flow noise in radiators. The minimum flow wins if the two clash. Hot water and defrost keep your own duty.' }, { key: 'pump_dt_k', dom: 'number', name: 'ΔT to aim for without a pump curve', tip: 'Without a pump calibration the pump steering aims for this difference between flow and return.' },
+    { section: 'Pump' }, { key: 'pump_min_flow', dom: 'number', name: 'Minimum flow while running', tip: 'The pump steering never sets less while the heat pump runs.' }, { key: 'pump_max_flow', dom: 'number', name: 'Maximum flow while heating', tip: '0: no limit. The pump steering never sets more while heating, for example against flow noise in radiators. The minimum flow wins if the two clash. Hot water and defrost keep your own duty.' }, 
     { key: 'calibrate_pump', dom: 'button', info: (q) => { const at = isoS(q.attr('pump').calibrated); return at ? T('last calibrated') + ' ' + tf(at, 'dmhm') + ' (' + ago(at) + ')' : T('not calibrated yet') + (q.attr('pump').duty_is_cap ? '. ' + T('On the H series the heat pump sets the pump speed itself; the max pump duty is probably only an upper limit. The calibration may stop without a result.') : ''); }, name: 'Calibrate the pump (turns the compressor off for about 15 minutes)', confirm: 'The pump calibration turns the compressor off for about 15 minutes. Start it now?', tip: 'Starts at once (mode on): HeishaOpt turns the compressor off, then steps the max pump duty through about ten values, about a minute each, and measures the speed and the flow, so *Steer the pump duty* can aim for a flow. The chip at the top shows its progress.' },
     { key: 'pump_max_duty_mode', when: pumpDeltaT, dom: 'button', name: 'Switch the pump to maximum duty mode', confirm: 'Switch HeishaMon\'s pump flow rate mode from ΔT to maximum duty? The pump then always runs at the max pump duty, also when HeishaOpt is off or paused; set it back on the heat pump or in HeishaMon (SetPumpFlowrateMode).', tip: 'HeishaMon reports the pump flow rate mode (TOP106) as ΔT: the unit then runs the pump itself and the max pump duty only caps it, so the calibration and *Steer the pump duty* cannot set the flow.' },
-    { section: 'Backup heater' }, { key: 'heater_kw', dom: 'number', name: 'Backup heater power (0: from HeishaMon or the model code)', tip: '0: the capacity set on the heat pump (HeishaMon TOP147), else the Model\'s.' },
     { section: 'Alternative outdoor sensor' }, { key: 'use_alt', dom: 'switch', name: 'Use the alternative outdoor sensor (see README)', tip: 'An NTC on the heat pump\'s alternative outdoor input reads about 4–5 K low, which unlocks higher frequency steps at a lower COP. At your own risk (README).' }, { key: 'control_alt', when: altOn, dom: 'switch', name: 'Steer the alternative outdoor sensor', tip: 'Let HeishaOpt switch the alternative sensor on and off in mode on; needs the defrost guard on HeishaMon.' },
     { key: 'alt_offset_k', when: altOn, dom: 'number', name: 'Reading offset at 0 °C', tip: 'Learned: how far the alternative sensor reads from the real outdoor temperature at 0 °C (its reading = T + offset + slope × T). Used only with the alternative sensor on. 0: it counts as a normal outdoor sensor until HeishaOpt measures an offset.' }, { key: 'alt_slope', when: altOn, dom: 'number', name: 'Offset slope per K outdoor', tip: 'Learned: how the offset changes per degree outdoor (its reading = T + offset + slope × T). Used only with the alternative sensor on.' }];
   // *Plan hot water* (ADR-0012 stage 4; panel_data tank.steer): switched on or off, available or why not, what it does
@@ -2022,16 +2022,14 @@
     p.blocks.push({ update: () => el.classList.toggle('hide', !p.ws.tank) });
     return el;
   }
-  const LIQUID_KINDS = { auto: 'Auto (HeishaMon)', water: 'Water', glycol: 'Glycol' };   // the Heating liquid select's labels
-  // the Glycol share only with glycol: chosen, or auto with HeishaMon reporting glycol (with water it does nothing)
-  const glycolOn = (p) => { const k = p.setting('heating_liquid', 'select'); return k === 'glycol' || ((k == null || k === 'auto') && (p.ws.liquid || {}).kind === 'glycol'); };
+  // the Glycol share only when HeishaMon reports glycol (with water it does nothing)
+  const glycolOn = (p) => (p.ws.liquid || {}).kind === 'glycol';
   const OPTIONS_ROWS_2 = [{ section: 'Fitting' }, { key: 'fit_days', dom: 'number', name: 'Fit window: the last … heating days', tip: 'The House and Water loop model fits use the last this many heating days.' }, { key: 'fit_auto_apply', dom: 'switch', name: 'Apply a fit automatically', tip: 'Use a new fit at once. Off: press *Use the learned values* (What it learned).' },
     { key: 'correct_water_temps', dom: 'switch', name: 'Correct the water temperatures for the sensors\' offset (models)', tip: 'The heat pump\'s water sensors read a little off. On: HeishaOpt corrects them in its models (the heat, the COP) and in the panel. The heat pump and the steering keep the heat pump\'s own readings.' },
-    { key: 'heating_liquid', dom: 'select', name: 'Heating liquid', tip: 'Water or glycol in the heating loop. Glycol carries less heat per litre than water, so HeishaOpt corrects the heat it calculates from the flow and the temperature difference (the House model, the COP, the planned flow temperatures). **auto**: from HeishaMon (TOP107 Liquid type).' },
     { key: 'glycol_pct', when: glycolOn, dom: 'number', name: 'Glycol share', tip: 'Propylene glycol in the heating liquid, % by volume (your installer knows it; 30 % is common). Used only when the liquid is glycol: 30 % carries about 5 % less heat per litre than water.' }];
   const LEARNED = [['House model', [['heat_loss', 'Heat loss', 'kW/K'], ['heat_loss_wind', 'Extra heat loss per km/h wind', 'kW/K/(km/h)'], ['thermal_mass', 'Thermal mass (room air and furnishings)', 'kWh/K'],
-    ['mass_coupling', 'Building-mass coupling', 'kW/K'], ['internal_heat_gain', 'Internal heat gain', 'kW'], ['sun_heat_gain', 'Sun heat gain', 'kW/(W/m²)'], ['sun_heat_gain_slow', 'Delayed sun heat gain (3 h)', 'kW/(W/m²)'],
-    ['internal_heat_gain_c1', 'Internal heat gains, daily profile (24 h cos)', 'kW'], ['internal_heat_gain_s1', '… (24 h sin)', 'kW'], ['internal_heat_gain_c2', '… (12 h cos)', 'kW'], ['internal_heat_gain_s2', '… (12 h sin)', 'kW']], 'fit_status'],
+    ['mass_coupling', 'Building-mass coupling', 'kW/K'], ['internal_heat_gain', 'Internal heat gain', 'kW'], ['sun_heat_gain', 'Sun heat gain', 'kW/(W/m²)'],
+    ['internal_heat_gain_c1', 'Internal heat gains, daily profile (24 h cos)', 'kW'], ['internal_heat_gain_s1', '… (24 h sin)', 'kW']], 'fit_status'],
     ['Water loop model', [['water_mass', 'Heat store: the water and the floor', 'kWh/K'], ['water_resistance', 'Water temperature above the store', 'K/kW'], ['emitter_u', 'Emitter coefficient U', 'kW/K^n'], ['emitter_n', 'Emitter exponent n', ''], ['off_drop', 'Drop after the heat stops', 'K']], 'water_loop_model'],
     ['Air at the outdoor unit', [['air_offset', 'Offset to Open-Meteo', 'K'], ['air_sun', 'Change per 100 W/m² sun', 'K'], ['air_wind', 'Change per 10 km/h wind', 'K']], 'fit_status']];
   // Contribute: the ways a user helps HeishaOpt support more Models and model them better (GitHub issues the user reviews
@@ -2151,8 +2149,6 @@ function freqStatus(s) {
       freqCp.classList.toggle('hide', !(ok && x.text)); freqApp.classList.toggle('hide', !(ok && x.text)); } });
     pg.append(h('div', { class: 'grid2' },
       card('Your heat pump\'s data', () => md(T('The Model and how well HeishaOpt knows it') + (supportBadge(p) || T(': not known yet')) + T('. Share how it does at your home, in one report with two parts. The first helps your Model become *verified by users*; the second lets HeishaOpt steer it, or checks its limits. The button opens a GitHub issue filled in from your own history; you review and submit it yourself.')), parts, freqNote, freqApp, freq, freqCp, freqBox),
-      card('Hardware data', 'A correction of a value in the hardware files (with its source): the *Hardware data* issue form. Frequency limits go through *Share heat pump data* above.',
-        link(REPO + '/issues/new?template=hardware_data.yml', 'Hardware data form')),
       card('A Model that is not supported yet', 'The list of HeishaMon Models and what is known about each. A Model gets supported once its unit map can be built from public data and its frequency limits are known: share your heat pump data above and ask for it.',
         link(DOCS + 'supported-models/', 'Supported Models'), link(REPO + '/issues/new?template=heat_pump_report.yml', 'Ask for my Model')),
       card('Report a problem', T('Something wrong or unclear? First look at *Troubleshooting*. Then open an issue (the *Bug report* form) with what you saw, the HeishaOpt version (') + (p.ws.version || '?') + T('), the state of sensor.wpo_health and, if you can, the diagnostics (Settings → Devices & services → HeishaOpt → ⋮ → Download diagnostics).'),
@@ -2193,7 +2189,7 @@ function freqStatus(s) {
         sub('Power limit schedules', 'A schedule helper and a kW limit: while the helper is on, the heat pump stays under that limit. Each plan step takes the lowest of the plan\'s limit and the schedules on in that step.'), p.listEditor('schedules')),
       sec('steering', 'Steering (mode on)', false, 'What HeishaOpt may send to the heat pump in mode on. In mode shadow nothing is sent; the Heat pump tab shows what would be.', p.settings(null, STEER_ROWS)),
       sec('hybrid', 'Second heat source: {src}', false, 'A gas boiler, electric element, pellet stove or airco next to the heat pump. Whether it is available now and its fuel price are entities, for automations.',
-        p.settings(null, HYBRID_NOW_ROWS.concat([{ section: 'Setup' }], HYBRID_SETUP_ROWS)), setupHint()),
+        p.settings(null, HYBRID_SETUP_ROWS.slice(0, 1).concat([...HYBRID_NOW_ROWS, { section: 'Setup' }, ...HYBRID_SETUP_ROWS.slice(1)].map((r) => ({ ...r, when: hybridOn })))), setupHint()),
       sec('sources', 'Sources and sensors', false, null,
         sub('Sources'), p.sourcesView(),
         sub('Heat pump', 'The Model comes from HeishaMon, unless the setup chose one. Its Frequency limits are drawn under What it learned.'),
@@ -2204,7 +2200,6 @@ function freqStatus(s) {
       sec('advanced', 'Advanced', false, 'Settings most installs never change.', p.settings(null, OPTIONS_ROWS), tankSettings(p), guardBox(p), p.settings(null, OPTIONS_ROWS_2),
         sub('HeishaMon', '**Check HeishaMon’s settings**: HeishaOpt works best with *Installer settings* and *Publish rule executions to MQTT* on; it can turn them on (it reads HeishaMon’s settings and sends them back unchanged with only these on; passwords stay as they are). **Install HeishaOpt’s rules**: HeishaOpt reads HeishaMon’s rules first and says what installing does (other rules: backed up, then overwritten); nothing changes before you confirm. Only in mode on: the fallback in the rules steers.'),
         p.heishamonBox(),
-        p.settings('Panel', [{ key: 'hide_panel', dom: 'switch', name: 'Hide the HeishaOpt panel in the sidebar', tip: 'Also under Settings → Devices & services → HeishaOpt → Configure, to bring it back while it is hidden.' }]),
         langRow(p)));
   }
 
@@ -2323,7 +2318,7 @@ function freqStatus(s) {
     s += T('\n\n**Flow sensor:** zero offset ') + (fs.zero_offset_lpm != null ? fs.zero_offset_lpm : '–') + ' l/min' + (fs.check_sensor ? T(' ⚠️ *reads flow with the pump off: check the sensor\'s plug and the filter*') : '') + (fs.stale ? T(' · no pump stop measured for a week') : '') + T(' (corrected in every model and the pump steering).');
     const lq = p.ws.liquid;                         // the heating liquid (history/liquid.py): glycol corrects the heat from flow × ΔT
     if (lq) s += T('\n\n**Heating liquid:** ') + (lq.kind === 'glycol' ? T('glycol, ') + lq.glycol_pct + ' %' : T('water'))
-      + (lq.from === 'heishamon' ? T(' (HeishaMon TOP107)') : lq.from === 'setting' ? T(' (the Heating liquid setting)') : T(' (assumed: no TOP107 reading)'))
+      + (lq.from === 'heishamon' ? T(' (HeishaMon TOP107)') : T(' (assumed: no TOP107 reading)'))
       + (lq.kind === 'glycol' && lq.factor != null ? T(': the heat from flow × ΔT is ') + Math.round((1 - lq.factor) * 100) + T(' % lower than it would be with water.') : '.');
     const cn = h2.circuit_now;
     s += T('\n\n**Water loop model:** ') + (h2.status || T('not loaded')) + (cn ? T(' · circuit ') + cn.lpm_per_krpm + T(' l/min per 1000 rpm (') + Math.round(cn.shift * 100) + T(' % vs the fit)') + (cn.changed ? T(' ⚠️ *the circuit changed (a valve, fancoil or bypass?)*') : '') : '') + (h2.inside_envelope === false ? T(' · outside the range it was fitted on') : '');
@@ -3018,7 +3013,7 @@ function freqStatus(s) {
         src: (f) => hpSrc(f, T('corrected flow × corrected ΔT') + (meter ? T(' (the heat meter)') : ''), 'the heat power (corrected)', 'planned heat into the water') });
       // the backup heater: electricity straight into the flow after the heat exchanger, while it is on
       const bhA = arrow(nar ? [O(410, 344), O(410, 196)] : [O(410, 278), O(410, 196)], 'bh', C.elec, (f) => f.kind === 'now' ? f.bh_kw : null, { pill: nar ? O(256, 334) : O(392, 280), name: T('Backup heater'), approx: (f) => f.bh_how === 'setting',
-        src: (f) => T(f.bh_how === 'meter' ? 'Measured by its own meter (Backup heater power).' : f.bh_how === 'total' ? 'Measured: your electricity meter while the compressor stands still (then the heater is nearly all it draws).' : 'On (HeishaMon). Its power is not measured: ~ the Backup heater power setting, else the capacity set on the heat pump, else the Model\'s. What it really draws shows on your electricity meter.') + (f.hex != null && f.flow != null ? T(' Water from the heat exchanger ') + fxD(f.hex, 1) + T(' °C, after the heater ') + fxD(f.flow, 1) + ' °C.' : '') });
+        src: (f) => T(f.bh_how === 'meter' ? 'Measured by its own meter (Backup heater power).' : f.bh_how === 'total' ? 'Measured: your electricity meter while the compressor stands still (then the heater is nearly all it draws).' : 'On (HeishaMon). Its power is not measured: ~ the capacity set on the heat pump, else the Model\'s. What it really draws shows on your electricity meter.') + (f.hex != null && f.flow != null ? T(' Water from the heat exchanger ') + fxD(f.hex, 1) + T(' °C, after the heater ') + fxD(f.flow, 1) + ' °C.' : '') });
       bhA.classList.add('ef-glow');
       const P = lay.parts;
       // the refrigerant circuit: cold after the expansion valve and through the coil, hot after the compressor

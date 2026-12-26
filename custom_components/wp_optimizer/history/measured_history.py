@@ -278,7 +278,8 @@ _WC = CFG["water_cal"]
 CIRC_AFTER_MIN = _WC["circ_after_min"]     # min after the compressor stopped before the water counts as unheated
 CIRC_MIN_ROWS = _WC["circ_min_rows"]       # 5-minute periods of circulation for an estimate
 STEADY_AFTER_MIN = _WC["steady_after_min"]   # min of unbroken heating before a row counts for the physics bound
-STEADY_GAP_S = 600.0                       # s: rows further apart than this do not belong to one run
+DHW_MAX_KW = CFG["fit"]["dhw_max_kw"]      # kW: a row with more hot-water heat is skipped
+STEADY_GAP_S = CFG["statistics"]["max_gap_s"]   # s: rows further apart than this do not belong to one run
 APPROACH_MIN = _WC["approach_min_k"]       # K: the plate condenser's least approach at low output
 APPROACH_TOL = _WC["approach_tol_k"]       # K: the corrected outlet may exceed that bound by this
 JUMP_K = _WC["jump_k"]                     # K: a day's estimate this far from its stretch's median: a change
@@ -320,7 +321,7 @@ class WaterCal:
     def _heats(self, r: dict) -> bool:
         """The compressor runs the whole row and the heat goes into the house (no tank run)."""
         return self.low_hz is not None and (r.get("f")
-                                            or 0.0) >= self.low_hz[0] and (r.get("dhw") or 0) <= _WC["dhw_off_kw"]
+                                            or 0.0) >= self.low_hz[0] and (r.get("dhw") or 0) <= DHW_MAX_KW
 
     def estimate(self, rows: list[dict]) -> None:
         """From 5-minute rows (ts, f, flow, inlet, hex, lpm, hp_p (kPa gauge), dhw): per day the circulation estimate,
@@ -341,7 +342,7 @@ class WaterCal:
             if (r["ts"] - off_since) / 60.0 + 5.0 < CIRC_AFTER_MIN:
                 continue
             if (any(r.get(k) is None for k in ("flow", "inlet", "hex"))
-                or (r.get("lpm") or 0) < CFG["house"]["water_pump_min_lpm"] or (r.get("dhw") or 0) > _WC["dhw_off_kw"]):
+                or (r.get("lpm") or 0) < CFG["house"]["water_pump_min_lpm"] or (r.get("dhw") or 0) > DHW_MAX_KW):
                 continue
             per_day.setdefault(int(r["ts"] // 86400), []).append(0.5 * (r["flow"] + r["inlet"]) - r["hex"])
         est = [(d * 86400.0, _st.median(v), len(v)) for d, v in sorted(per_day.items()) if len(v) >= 2]
@@ -367,7 +368,7 @@ class WaterCal:
                 continue
             if (self.tsat is None or self.low_hz is None or f is None or not (self.low_hz[0] <= f <= self.low_hz[1])
                     or p is None or r.get("flow") is None
-                    or (r.get("dhw") or 0) > _WC["dhw_off_kw"]):
+                    or (r.get("dhw") or 0) > DHW_MAX_KW):
                 continue
             tc = self.tsat(p / 1000.0 + P_ATM_MPA)
             off = self._at(est, r["ts"])
@@ -839,7 +840,7 @@ _S = CFG["statistics"]
 # and a run's electricity (TOP41); None without those sources
 FIELDS = ["ts", "room", "out", "wind", "irr", "heat", "elec", "dhw", "rh", "boiler", "bact", "tank", "tank_delta",
           "dhw_pel"]
-MAX_GAP_S = _S["history_max_gap_s"]   # a longer gap between samples is not integrated (HA was down)
+MAX_GAP_S = _S["max_gap_s"]   # a longer gap between samples is not integrated (HA was down)
 DHW_ON_KW = CFG["statistics"]["dhw_on_kw"]   # kW of hot-water heat in a 5-minute slot: the slot counts as hot water
 
 

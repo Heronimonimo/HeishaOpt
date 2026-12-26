@@ -14,7 +14,6 @@ from ..const import (LEARNED_KEYS, NUM_BY_KEY, OPT_DEVICE, OPT_SETTINGS, OPTION_
 from ..heatpump.heishamon_rules import OPT_HOST
 from ..history import heat_meter
 from . import reload_soon
-from .panel import OPT_HIDE_PANEL               # the options flow's switch: the sidebar entry hidden
 from .settings_migrate import coerce, entry_settings
 
 
@@ -65,7 +64,6 @@ def setting_meta(coord=None) -> dict:
     out["tank_floor"]["min"] = lowest_floor(coord)
     for k in ("tank_target_normal", "tank_target_max"):
         out[k]["max"] = highest_target(coord)
-    out[OPT_HIDE_PANEL] = {"dom": "switch", "place": "panel"}
     return out
 
 
@@ -76,7 +74,7 @@ def options_view(entry) -> dict:
             "host": o.get(OPT_HOST),
             "heat_meter": {k: o.get(k) for k in heat_meter.METER_SOURCES if o.get(k)} if heat_meter.active(o) else None,
             "schedules": list(o.get(_sched_key()) or []),
-            "heat_sources": list(o.get(_heat_key()) or []), "hide_panel": bool(o.get(OPT_HIDE_PANEL)),
+            "heat_sources": list(o.get(_heat_key()) or []),
             "source_info": source_info(), "device_label": source_labels().get(OPT_DEVICE, "HeishaMon device"),
             "schedules_key": _sched_key(), "heat_sources_key": _heat_key()}
 
@@ -139,16 +137,8 @@ async def _reload_first(hass, entry):
 
 
 async def set_setting(hass, entry, key: str, value) -> str | None:
-    """One advanced or learned value setting, or the panel's visibility; None: done, else why not. Setup values are
-    refused (Reconfigure)."""
+    """One advanced or learned value setting; None: done, else why not. Setup values are refused (Reconfigure)."""
     coord = getattr(entry, "runtime_data", None)
-    if key == OPT_HIDE_PANEL:
-        if not isinstance(value, bool):
-            return "hide_panel takes true or false"
-        opts = dict(entry.options or {})
-        opts[OPT_HIDE_PANEL] = value
-        _store(hass, entry, opts)
-        return None
     if key in LEARNED_KEYS:
         if coord is None:
             return "HeishaOpt is not running"

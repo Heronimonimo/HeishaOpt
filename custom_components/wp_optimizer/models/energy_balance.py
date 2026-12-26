@@ -72,11 +72,6 @@ def house_balance(p: Params, *, room: float, t_out: float, wind: float | None, i
     return r
 
 
-def closes(b: dict, tol: float = 1e-6) -> bool:
-    """in = out + stored (the balance as rounded)."""
-    return abs(sum(b[k] for k in IN_KEYS) - sum(b[k] for k in OUT_KEYS) - b["stored_kw"]) <= tol
-
-
 def hardware(heat: float | None, elec: float | None) -> dict:
     """The heat pump's split: heat (kW into the water) = electricity + air (from the outdoor air); COP. Air and COP
     only while it heats (heat > 0 and electricity > 0); air below 0 (a COP under 1, e.g. an hour with a defrost) is

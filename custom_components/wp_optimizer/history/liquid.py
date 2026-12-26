@@ -1,7 +1,7 @@
-"""The heating liquid: water or glycol (HeishaMon TOP107 Liquid_Type, or the *Heating liquid* setting), and its factor
-on the heat from flow × ΔT (models/physics.cw). Glycol carries less heat per litre per K than water (physics.yaml
-glycol), so with water's value the heat came out a few percent high: in the House model fit, the measured COP and the
-unit map's bias correction, and in every planned flow temperature (the water's rise for a given heat).
+"""The heating liquid: water or glycol (HeishaMon TOP107 Liquid_Type), and its factor on the heat from flow × ΔT
+(models/physics.cw). Glycol carries less heat per litre per K than water (physics.yaml glycol), so with water's value
+the heat came out a few percent high: in the House model fit, the measured COP and the unit map's bias correction, and
+in every planned flow temperature (the water's rise for a given heat).
 
 The integration's own house heat power (sensor.wpo_house_heat_power) was recorded with the factor of its time: the
 changes are kept (to_dict) and rescale_rows brings those rows to the factor now. Before the first change it was water.
@@ -15,18 +15,15 @@ from ..models.rounding import rnd
 MAX_CHANGES = 20
 
 
-def kind_from(setting: str | None, reading) -> tuple[str, str]:
-    """(water | glycol, where from): the setting unless auto, else HeishaMon's reading (Water / Glycol, any case);
-    nothing readable: water."""
-    s = str(setting or "auto").lower()
-    if s in ("water", "glycol"):
-        return s, "setting"
+def kind_from(reading, last: str = "water") -> tuple[str, str]:
+    """(water | glycol, where from): HeishaMon's reading (Water / Glycol, any case); nothing readable: the last known
+    one (HeishaMon away for a moment does not turn glycol into water)."""
     r = str(reading or "").strip().lower()
     if "glycol" in r:
         return "glycol", "heishamon"
     if "water" in r:
         return "water", "heishamon"
-    return "water", "default"
+    return last, "default"
 
 
 class Liquid:
@@ -47,9 +44,9 @@ class Liquid:
                 break
         return k
 
-    def apply(self, now: float, setting: str | None, glycol_pct: float | None, reading) -> float:
+    def apply(self, now: float, glycol_pct: float | None, reading) -> float:
         """Decide the liquid, note a change of its factor, and set it for every flow × ΔT. Returns the factor."""
-        self.kind, self.source = kind_from(setting, reading)
+        self.kind, self.source = kind_from(reading, "glycol" if self.k < 1.0 else "water")
         self.glycol_pct = float(glycol_pct if glycol_pct is not None else 30.0) if self.kind == "glycol" else None
         k = glycol_ratio(self.glycol_pct) if self.kind == "glycol" else 1.0
         if abs(k - self.k) > 1e-9:

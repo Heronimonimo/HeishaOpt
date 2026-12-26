@@ -29,7 +29,7 @@ import time as _time
 
 from homeassistant.core import callback
 
-from ..config import CFG
+from ..config import CFG, setting_default
 from ..const import (DOMAIN, SRC_ALT, SRC_FORCE_DHW, SRC_OPERATING_MODE, SRC_HEATER_OUTDOOR, SRC_HEATER_SET,
                      SRC_HP_SWITCH, SRC_PUMP_DUTY,
                      SRC_TANK_TARGET, SRC_TARGET_SET)
@@ -60,7 +60,6 @@ class WriteCounter:
         self.limit, self.clear_s = limit, clear_s
         self.events: deque = deque()
         self.over = False
-        self.over_since: float | None = None
         self._under_since: float | None = None
         self.peak: int = 0
 
@@ -86,14 +85,14 @@ class WriteCounter:
         if n > self.limit:
             self._under_since = None
             if not self.over:
-                self.over, self.over_since = True, now
+                self.over = True
                 return True
             return None
         if not self.over:
             return None
         self._under_since = self._under_since or now
         if now - self._under_since >= self.clear_s:
-            self.over, self.over_since, self._under_since = False, None, None
+            self.over, self._under_since = False, None
             return False
         return None
 
@@ -288,7 +287,8 @@ class HeishaMonLink(Part):
         if ts is None or not ts.steered or not eid:
             return False
         ts.steered = False
-        normal = float(round(float(self.settings.get("tank_target_normal") or 48)))
+        normal = float(round(float(self.settings.get("tank_target_normal")
+                             or setting_default("tank_target_normal"))))
         st = self.hass.states.get(eid)
         try:
             if st is not None and round(float(st.state)) == normal:

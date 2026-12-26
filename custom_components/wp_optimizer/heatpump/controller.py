@@ -133,7 +133,6 @@ class Controller:
     _first_check: float | None = None               # the first override check since the start
     _target_seen: tuple | None = None               # (value, since): the heat pump's target and when it last changed
     _nudge: tuple | None = None                     # (plan value, heartbeat value) while a heartbeat stands
-    heartbeats: int = 0
     # item -> (shown value, our command's ts) already noted as ours, late
     _late_noted: dict = field(default_factory=dict)
 
@@ -271,7 +270,6 @@ class Controller:
                         if hb is not None:
                             self._nudge = None if hb == v else (v, hb)
                             out.append(("target", hb))
-                            self.heartbeats += 1
                             self._note(now, "target", f"heartbeat: unchanged for {cs.heartbeat_s / 60:.0f} min "
                                        "(the HeishaMon fallback rules wait for 180 min)", hb, dry)
         # ---- alternative outdoor sensor

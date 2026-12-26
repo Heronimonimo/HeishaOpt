@@ -51,7 +51,8 @@ fit:
   complete_day_hours: 24         # ... and every fit input (room, outdoor, heat; wind, sun, flow where set) in this many hours
   heating_kw: 0.3                # kW: less heat in an hour (5-min slot for the start-up profile) is not heating: left out of the
                                  # COP, emitter and start-up fits and of the observed heat output
-  dhw_max_kw: 0.05               # kW: an hour with more hot-water heat than this is left out of every fit (also capacity)
+  dhw_max_kw: 0.05               # kW: rows with more hot-water heat than this are left out: of every fit, the water sensors'
+                                 # offset, the frequency report and the pump's power from the history
   house_min_hours: 72            # usable hours needed for the house fit
   house_loss_range: [0.02, 2.0]  # kW/K: a fitted heat loss outside this is not a house: the fit is not used
   house_low_heat_r2: 0.2         # a house with little measured heat (diag_min_*) that the fit explains worse than this keeps the
@@ -77,15 +78,15 @@ fit:
     water_resistance: [0.3, 1.2] # K per kW
   loop_min_kw: 0.8               # kW: hours with at least this heat (and the hour before) compare the water's temperature
   loop_min_hours: 48             # ... and at least this many of them, else the water loop's own fit is used as it is
-  loop_error_k: 2.0              # K: the water's error per reading, against house_error_k of the room (as many a day). Its
+  loop_error_k: 4.0              # K: the water's error, against house_error_k of the room (6 readings a day of 2 K each). Its
                                  # readings are within ~0.8 K, but a change in them (a pump speed, a sensor's offset) looked
-                                 # like a floor: at 0.8 a house with radiators got a store of 1.1-1.8 kWh/K, at 2 0.7-1.4
+                                 # like a floor: at 0.8 K a reading a house with radiators got a store of 1.1-1.8 kWh/K, at 2 K 0.7-1.4
   loop_large_error_k: 1.5        # K: a larger water error counts in proportion
   house_horizon_h: 24            # h ahead that each prediction runs
   house_start_every_h: 3         # h between the predictions' starts
   house_min_run_h: 6             # h: a prediction cut short by a gap before this is left out
-  house_readings_day: 6          # a day of predictions counts as this many independent readings ...
-  house_error_k: 0.25            # K: ... each this uncertain, against the normal house's spreads
+  house_error_k: 0.5             # K: a prediction's uncertainty per hour of the day, against the normal house's spreads (as 6
+                                 # independent readings a day of 0.25 K each: neighbouring hours are alike)
   house_large_error_k: 0.4       # K: a larger error counts in proportion instead of squared (a window open)
   validate_reset_h: 24           # h: the free-running validation simulation is reset to the measurement this often
                                  # (the fit error "24 h simulation", only shown)
@@ -115,12 +116,10 @@ fit:
     min_elec_kw: 0.05            # kW: steady electricity at least
     max_fraction: 1.5            # a bin's fraction of steady state is clamped to 0 .. this
     min_starts: 3                # clean starts needed
-  mass_warm_steps: 144           # 5-minute steps the building-mass temperature settles first (12 h)
   diag_min_heated_share: 0.3     # house fit hint: fewer hours with measured heat than this share ...
   diag_min_heat_kw_per_k: 0.05    # ... or a mean heat below this per K room-outdoor: another heat source?
   off_drop_min_off_min: 15        # min: the drop after the heat stops is fitted on off periods this long ...
   off_drop_min_on_min: 15         # ... after on periods this long
-  water_loop_max_gap_s: 600       # s: the Water loop fit restarts its simulation after a gap in the rows this long
   water_loop_search:              # the Water loop fit's search (the emitters' U and the water capacity together)
     start_u: 0.35                 # kW/K^n: U before a fit (with start_n) for the search's centre
     start_n: 1.3
@@ -159,11 +158,13 @@ house:
   off_drop_horizon_h: 3          # h: each block is followed this long from its start, past the restart
   fit_emitter_heat: true         # the house fit: while heating the room gets the radiators' output from the measured flow
   water_min_hours: 24            # h of heating in the 5-minute data needed to fit the water's heat capacity
-  water_pump_min_lpm: 5          # l/min: live, the outlet reading is the house's water from this pump flow
+  water_pump_min_lpm: 5          # l/min: from this pump flow the outlet reading is the house's water and a heat can be compared
   water_track_h: 2.0             # h: live, the plan's water follows the heat delivered (water_step) and moves to the measured
                                  # water with this time constant. After a start the water at the unit is hot long before a
                                  # floor is (#101: +6.3 K in 15 min at 0.6 kWh/K, 3.8 kWh, for 1.1 kWh delivered): the
                                  # reading taken as the store made the next plan stop the run again
+  water_excess_min_k: 0.3        # K: the emitter law is linearised at no less water above the room than this
+  delay_at_kw: 2.5               # kW: the heat at which the Water loop model's delay is given (mild winter weather)
   water_substeps: 3              # pieces per plan step of the water node's integration (5 min at 15-min steps)
   off_drop_live_min: 15          # min: live, the heat counts as stopped after this long (a defrost does not count)
   mass_tau_h: 12.0              # h: time constant of the building mass (Cm / Hm); 10-16 h tested equal, 8 and 20 worse
@@ -173,6 +174,9 @@ house:
 
 # ---------------------------------------------------------------- plan (plan/, coordinator.py)
 plan:
+  process_timeout_s: 1800.0      # s: a plan's process that takes longer hangs: stopped, the next plan starts a new one
+  process_nice: 5                # its lower priority: Home Assistant and the add-ons go first
+  no_target_room_c: 20.0         # °C: the room for the maximum heat of a step without any room target
   grid_step: 0.05                # K: room-temperature grid of the dynamic programming (linear in between; the soft zone
                                  # of 0.2 K needs this: at 0.1 K the plan started with a burst from just inside it)
   drop_levels: 3                 # levels of the drop after the heat stops (model.drop_step) in the plan, 0 … −off_drop
@@ -226,6 +230,8 @@ timing:
   replan_catchup_s: 60           # s: replan anyway when the last plan is older than the replan interval + this
   store_save_s: 60               # s: delay of the store write at each tick (ΔT offset, capacity, bias, frequency model)
   store_save_fit_s: 5            # s: ... after Apply fit
+  reload_wait_s: 10.0            # s: one reload this long after the last change on the panel's Settings tab (ha/reload_soon.py)
+  first_days: 3                  # d: the first days' notice shows at least this long after the first start
   history_save_s: 3600           # s: the 5-minute model history is written at most this often (flushed on shutdown)
   attr_write_s: 30               # s: an entity whose state is unchanged writes new attributes at most this often (the
                                  # water target's diagnostics changed with every 5-s reading: 1400 rows an hour)
@@ -251,6 +257,8 @@ forecast:
 
 # ---------------------------------------------------------------- live state and steering (coordinator.py)
 live:
+  heater_on_kw: 0.5              # kW: a heater meter (or the total, compressor still) below this: the heater is not running
+  z1_wait_s: 600.0               # s: the water target is held this long at most while zone 1's sensor setting is not read yet
   running_hz: 1                  # Hz: the compressor runs above this frequency ...
   running_heat_kw: 0.2           # kW: ... or, without a frequency, above this HeishaMon heat output (positive also in a
                                  # defrost's reversed run, when the compressor does run)
@@ -317,7 +325,6 @@ heat_curve:
   floor_margin_k: 0.5            # K: the warm point's water temperature is room + Heat_Delta (TOP23) + this
   min_move_k: 0.5                # K: a point is written only when it moves at least this
   default_heat_delta_k: 5.0      # K: Heat_Delta when HeishaMon does not report it
-  default_flow_lpm: 12.0         # l/min: the flow rate for the curve's ΔT until one is seen while running
   lpm_smoothing: 0.9              # the curve's pump flow: this share of the old value per update
 
 # ---------------------------------------------------------------- writes to the heat pump (heatpump/heishamon_link.py)
@@ -351,7 +358,6 @@ heishamon_rules:
   curve_every_min: 30            # min: in the fallback, the water target from the heating curve this often
   curve_tol_k: 2.0               # K: HeishaMon's rules are out of date when the fallback's water is this far from HeishaOpt's curve (at any outdoor temperature from -20 to 20 °C)
   step_gap_s: 35                 # s: between the fallback's commands (HeishaMon: at most two commands in 30 s)
-  http_timeout_s: 10             # s: GET /rules on HeishaMon (an ESP: the page with its editor is ~60 kB, sent in 128-byte chunks)
   start_delay_s: 120             # s: after a start with the boost on, the first check (HeishaMon and the Model sensor are known by then)
   check_hour: 4                  # local hour of the daily check while the boost is on (minute check_minute)
   check_minute: 17
@@ -370,11 +376,9 @@ target:
   pulse_s: 120.0                 # s: a step-down target at most this long ...
   rest_s: 60.0                   # s: ... then this long at the hold (the 3-minute stop rule never completes)
   t_low: 20.0                    # °C: the lowest water target the heat pump takes; also the coolest water a plan counts with
-  t_high: 55.0                   # °C: highest direct target
   hz_band: 2.5                   # Hz: aim at a check when the frequency is further off than this ...
   up_band_max: 2.5               # Hz: ... going up at most this
   min_aim_hz: 0.5                # Hz: minimum load aims this far above the learned minimum frequency
-  cmd_delay_s: 10.0              # s: the command delay: the frequency is projected this far ahead
   warmup_min_target: 25          # °C: after a start the target is at least this ...
   warmup_reset_k: 3.0            # K: write reduction: a start / warm-up target is re-set only when the outlet is this far above it
   start_keep_k: 1.5              # K: ... and a start target (outlet + boost) is kept while it would move at most this
@@ -392,8 +396,8 @@ target:
   min_hold_up_k: 0.5             # K: at minimum load the hold is kept until the lowest outlet of the last minute is this
                                  # far below it (inside the dead band, which steps up only from +1.0 K): a falling outlet
                                  # then costs one write per ~2 K instead of per 1 K; a new hold goes to hold_keep below the highest
-  rise_hz_min: 6.0               # Hz/min: aimed at the checks, up to ~7 Hz per check (one a minute), less at the end
-  fall_hz_min: 6.0               # Hz/min: ... the same going down
+  change_hz_min: 6.0             # Hz/min: how fast the frequency goes up or down: aimed at the checks, up to ~7 Hz per check
+                                 # (one a minute), less at the end
   early_max_s: 180.0             # s: start a change at most this long before the quarter hour
   move_log_keep: 50              # frequency-control moves kept for evaluation
   move_after_s: 60.0             # s: a move's overshoot is watched this long after it stopped
@@ -516,33 +520,17 @@ hybrid:
                                  # boiler's heat is not measured)
   active_min: 0.0                # the source Second heat source active: a period whose maximum is above this counts as boiler on
 
-# ---------------------------------------------------------------- frequency model and estimate (heatpump/frequency_control.py)
-# Model of the heat pump's own controller, identified from 5-second HeishaMon data (7.7 days,
-# 41,605 samples, 2026-11-24 .. 12-01, tested out of sample on the steered days).
+# ---------------------------------------------------------------- frequency estimate (heatpump/frequency_control.py)
 frequency:
-  k_up_lo: 3.6                   # Hz/min per K beyond the band, below split_hz
-  k_up_hi: 5.8                   # ... at or above split_hz
-  k_down_lo: 5.3                 # Hz/min per K going down, below split_hz
-  k_down_hi: 8.4                 # ... at or above split_hz
-  split_hz: 34.0                 # Hz
-  outlet_per_hz: 0.028           # K outlet rise per Hz frequency rise (during a move)
-  scale_start: 1.0               # learned scale of the modelled rate (observed / modelled), start value ...
-  scale_range: [0.5, 2.0]        # ... clamped to this
-  learn_weight: 0.3              # after a move the scale moves this share towards observed / predicted
-  learn_min_rate: 1.0            # Hz/min: only moves predicted at least this fast teach the scale
   q_per_s: 0.02                  # Hz²/s process noise of the Kalman estimate: model error (≈ 1.1 Hz sd after a minute)
   r_meas: 0.35                   # Hz²: a reading alternates ±0.5 Hz around the real value, plus noise
   min_interval_s: 4.0            # s: readings come every ~5 s: count one at most this often
   var_unknown: 25.0              # Hz²: variance of the estimate without a reading
   var_reset: 1.0                 # Hz²: ... right after a reset to a reading
   reading_spread: 0.5            # Hz: the estimate stays within this of the limits (minimum frequency, cap)
-  move_var: 0.1                  # moving: extra variance per (Hz moved)²
   onset_var: 9.0                 # Hz²: added when a step starts (the estimate follows the readings at once)
-  # hold_target: the current target is kept while it is between hold_below below and hold_above above the outlet,
-  # and at least the edge margins inside the dead band
-  hold_below: 1.15               # K
+  # hold_target: the current target is kept while it is inside the dead band, this far from its edges
   hold_edge_down: 0.1            # K
-  hold_above: 0.9                # K
   hold_edge_up: 0.1              # K
 
 # ---------------------------------------------------------------- model-bias correction and room filter (models/observer.py)
@@ -557,7 +545,6 @@ observer:
 defrost:
   offset_tau_h: 6.0              # h of idle circulation: time constant of the ΔT sensor offset
   offset_min_h: 0.5              # h: the offset is applied once learned this long
-  idle_min_flow_lpm: 3           # L/min: idle circulation (compressor off) above this pump flow ...
   idle_max_dt_k: 1.5             # K: ... with outlet − inlet within this
   idle_settle_s: 120             # s: ... for this long already (heat left in the unit, water of another temperature)
   offset_max_dt_s: 300.0         # s: at most this long counts between two samples
@@ -589,7 +576,8 @@ statistics:
   five_min_days: 10              # d of 5-minute statistics fetched for the start-up profile (the recorder keeps ~10)
   read_together: 5               # sensors whose statistics are read at a time: all at once took 150 MB (#141)
   heater_min_h: 0.01             # h: heater hours that rose by more than this in an hour: the backup heater ran
-  history_max_gap_s: 600         # s: a longer gap between samples is not integrated (HA was down)
+  max_gap_s: 600                 # s: a longer gap between samples or rows is not counted (HA was down): the counters, the other
+                                 # heat sources, the Water loop fit and the water sensors' steady runs
   dhw_on_kw: 0.3                 # kW of hot-water heat in a 5-minute slot: the slot counts as hot water
 
 # ---------------------------------------------------------------- the room sensor's quality (history/room_sensor.py)
@@ -637,7 +625,7 @@ tank:
   # the lowest Tank target the heat pump takes (SET11): between runs it is the Tank floor, but never less, so below this
   # less its reheat delta the heat pump starts by itself and a lower Tank floor has no effect (tank_plan.plan_floor)
   target_min_c: 40               # °C
-  reheat_delta_k: 5.0            # K: the reheat delta when TOP22 is not sourced (Panasonic allows 2-15 K)
+  reheat_delta_k: 8.0            # K: the reheat delta when TOP22 is not sourced (Panasonic's initial setting; 2-15 K allowed)
   # steering planned runs (*Plan hot water*, heatpump/tank_control.py, ADR-0012 stage 4)
   start_wait_s: 600              # s: a run started with Force DHW whose valve is not on the tank after this did not start
   fail_limit: 3                  # runs that did not start in a day: no more runs are planned until the next day
@@ -646,10 +634,11 @@ tank:
   # against 35-45 Hz on an H 5 kW)
   calm_top_c: 55                 # °C: never raised above this; a tank too warm to start below it gets Force DHW
   calm_margin_k: 2.0             # K: raised this much more than the reheat delta needs (the tank reads whole degrees)
-  calm_delta_k: 8.0              # K: the reheat delta when TOP22 is not sourced (Panasonic's initial setting)
   calm_wait_s: 600               # s: the valve not on the tank within this: Force DHW after all
   calm_lower_s: 120              # s: the valve on the tank this long: the Tank target down to the run's own
   calm_fail_limit: 2             # calm starts in a row that did not work: Force DHW at once for the rest of the day
+  night_block_h: [20, 5]         # local hours: no tank heating from / until on an L all-in-one with Smart DHW (ADR-0012)
+  temp_range_c: [5.0, 85.0]      # °C: a tank temperature that can be one (HeishaMon gives -128 for a field the heat pump lacks)
   stopped_s: 300                 # s: the compressor off this long in a run, the valve still on the tank: at its maximum
   force_after_s: 60              # s: Force DHW follows the Normal tank target once the heat pump shows it, at most this late
 
@@ -666,13 +655,44 @@ water_cal:
                                  # against the day before; daily estimates scatter about ±0.1 K)
   low_output_ratio: 1.4          # low output for the physics bound: from the running threshold up to this × the
                                  # Model's lowest frequency (J: 19.5 Hz → 27.3; was a fixed 27 Hz)
-  dhw_off_kw: 0.05               # kW: a row with more hot-water heat is skipped
   check_pct: 0.9                 # the condensing-temperature check uses this percentile of the slack
 
 # ---------------------------------------------------------------- energy meters as power (models/power_units.py)
 power:
   rate_min_s: 60.0               # s: kW from a meter over at least this long ...
   rate_max_s: 1800.0             # s: ... a longer gap restarts the measurement
+
+# ---------------------------------------------------------------- the electricity sensor at 0 W (heatpump/elec_check.py)
+elec_check:
+  window_h: 6                    # h: the window looked at
+  min_run_s: 1800                # s: at least this much running in the window before judging
+  zero_share: 0.5                # the share of the running time at 0 that raises the banner
+  zero_kw: 0.02                  # kW: below this counts as 0 (20 W: the 0 step of a 200 W-step estimate)
+  max_dt_s: 300                  # s: a longer gap between samples counts as this (a restart, a sensor gap)
+
+# ---------------------------------------------------------------- the pump's power from the history (models/aux_loads.py)
+passive_pump:
+  min_rows: 12                   # 5-minute rows (an hour) before a passive pump fit counts
+  min_span: 1.3                  # the highest flow at least this times the lowest before the cube term is fitted
+
+# ---------------------------------------------------------------- the write log (history/write_log.py)
+write_log:
+  keep_d: 7                      # d: entries older than this are dropped
+  max_entries: 20000             # at most this many (a write every 30 s for a week stays under it)
+  save_s: 120.0                  # s: the store is written at most this often (and when HeishaOpt stops)
+  reason_max: 240                # characters of the steering's reason kept per entry
+
+# ---------------------------------------------------------------- Diagnostics for an issue (ha/diagnostics_export.py)
+diagnostics:
+  state_days: 7                  # days of 5-minute rows and state changes
+  hourly_days: 60                # days of hourly rows: more than the House model's 40 heating days
+  state_max: 4000                # state changes kept per source (the last ones)
+
+# ---------------------------------------------------------------- the panel's energy flow (ha/energy_flow.py)
+energy_flow:
+  past_h: 24                     # measured hours shown
+  warm_h: 24                     # hours before them for the smoothed sun and the building mass to settle
+  plan_h: 24                     # plan hours shown
 
 # ---------------------------------------------------------------- initial model parameters (model.Params)
 # The defaults of the p_* settings, used until a fit is applied.
@@ -686,10 +706,8 @@ model_defaults:
   mass_coupling: 0.0             # Hm, kW/K room air ↔ building mass (0: one node, until a fit is applied)
   water_resistance: 0.0          # K per kW: the water above its store (0: the water is the store, until a fit finds more)
   off_drop: 0.0                  # K: extra drop of the room reading after the heat stops (0: none, until a fit finds it)
-  internal_heat_gain_c1: 0.0                   # kW: the internal heat gains' daily profile, 24 h cos / sin and 12 h cos / sin (fitted)
+  internal_heat_gain_c1: 0.0                   # kW: the internal heat gains' daily profile, 24 h cos / sin (fitted)
   internal_heat_gain_s1: 0.0
-  internal_heat_gain_c2: 0.0
-  internal_heat_gain_s2: 0.0
   water_mass: 0.16               # kWh/K: heat capacity of the heating water and radiators until a fit finds it
                                  # (measured here 0.14-0.25 from starts and stops); 0 stored: this default is used
   emitter_u: 0.35                # kW per K^n
@@ -712,7 +730,6 @@ unit_map:
   eval_s: 60                     # the live comparison: one model evaluation per minute (in the executor)
   track_s: 86400                 # the live comparison keeps a day
   compare_min_heat_kw: 0.3       # kW: the live comparison of the unit map counts a minute from this heat on
-  compare_min_lpm: 5.0           # l/min: ... and this pump flow
   switch_settle_s: 600           # s: the live comparison waits this long after the valve switched (house ↔ tank)
   by_heat_iter: 4               # Newton steps for the frequency at a heat (unit_view by_heat)
   download_timeout_s: 120         # s: downloading a unit map
@@ -750,6 +767,7 @@ saving:
   startup_delay_s: 600           # ... and this long after a start (days not stored yet)
 # ---------------------------------------------------------------- the heat balance on the panel (history/heat_balance.py)
 heat_balance:
+  cache_s: 900.0                 # s: computed again at most this often (same fit)
   windy_kmh: 30.0                # km/h: a windy day (a daily mean wind this high is a stormy day in the Netherlands)
   sunny_wm2: 80.0                # W/m²: a sunny day (the daily mean irradiance of a clear winter day in the Netherlands)
   water_step_c: 2.0              # °C of water between the readings of the unit map, linear in between (60 balances on real
@@ -773,7 +791,7 @@ flow_zero:
   settle_s: 60.0                 # s after the pump stops before its zero counts
   stale_s: 604800.0              # s: no zero measurement for this long → stale (the last one is held)
   alert_lpm: 0.4                 # l/min of offset: worth checking the sensor's connector / the filter
-  max_lpm: 3.0                   # l/min: a 'zero' above this is water still flowing, not sensor drift (the developer's crept
+  max_lpm: 3.0                   # l/min: the water circulates above this flow; a 'zero' above it is water still flowing, not sensor drift (the developer's crept
                                  # to 1.56; a running pump gives 10-30): no zero sample, no zero event (#50: 20.77 stored)
   circuit_shift: 0.1             # a relative change of flow per rpm against the fit's median: the circuit has changed
   uncertain_gap_days: 7          # d: a zero without a measurement this close is uncertain ...
@@ -789,8 +807,10 @@ heat_meter:
                                  # of the Water loop fit's rows (history/fit_run.emitter_n_choice)
 # ---------------------------------------------------------------- HeishaMon web access (heatpump/heishamon_web.py, heatpump/rules_delivery.py)
 heishamon_web:
-  timeout_s: 10                  # s: one HeishaMon web request (heatpump/heishamon_web.py)
+  timeout_s: 10                  # s: one HeishaMon web request (an ESP: the rules page is ~60 kB, sent in 128-byte chunks)
   save_retry_wait_s: 3           # s: after a POST /savesettings that failed: wait, read back, post once more if still off
+  rules_check_hour: 4            # local hour of the daily check of HeishaOpt's rules (minute rules_check_minute)
+  rules_check_minute: 23
   rules_start_delay_s: 300       # s: the first read-only check after a start
   no_net_delay_s: 900            # s: mode on this long without the fallback rules on HeishaMon: the repair issue no_safety_net
   rules_apply_wait_s: 4          # s: HeishaMon parses saved rules on its next loop (timerqueue 0 s); then read back
@@ -846,7 +866,6 @@ other_heat:
   decay_h_electric: 0.25         # h: the same for an electric heater or an airco (stops at once; within one step)
   keep_days: 120                 # days of the own hourly log (on time, heat) kept for the fit
   backfill_days: 14              # days of the recorder's state history read for hours the own log does not hold
-  max_gap_s: 600                 # s: a longer gap between live samples is not counted
   on_frac: 0.5                   # an hour counts as an on-hour from this share on (for min_on_hours)
   panel_slots: 3                # the panel draws the first this many sources' heat as their own series
 
@@ -869,7 +888,6 @@ errors:                         # heat-pump errors (heatpump/errors.py: HeishaMo
 frequency_report:               # heatpump/frequency_report.py (ADR-0009): steering needs the Model's frequency limits
   days: 1825                    # days of the recorder's hourly long-term statistics read for the report (~5 years)
   refresh_h: 24                 # hours between two reads of them
-  dhw_kw: 0.05                  # kW: an hour with more hot-water heat than this is left out (its own limits)
   dhw_tank_k: 2.0               # K: ... or whose tank temperature (TOP10, whole degrees) spans this much (a reheat; a tap too)
   max_jump_k: 3.0               # K: an hour whose outdoor reading moved more than this is left out (sensor switch)
   near_hz: 1.5                  # Hz: hours within this of a reading's highest / lowest hourly mean count as at it
@@ -880,18 +898,15 @@ internal_settings:              # former settings, fixed since step 7 (no entity
   plan_stale_min: 60            # Plan counts as stale after [min]
   room_filter: 0.5              # Room temperature filter (share of the reading per 15 min; 1 = raw)
   below_min_penalty: 5          # Penalty slope at and beyond the hard limits [€/K·h]
-  terminal_below: 0.0           # End of horizon allowed below target [K]
   start_ramp_min: 10            # Start-up ramp (linear profile) [min]
   start_boost: 5                # Start: target above outlet [K]
   soft_below: 1.5               # Hold: target below outlet [K]
   step_down: 3.0                # Step down: max below the outlet (above the minimum frequency) [K]
-  soft_freq: 0                  # Soft start ends at frequency (0 = learned minimum) [Hz]
   minload_margin: 0.2           # Minimum-load margin [kW]
   bias_gain: 0.05               # Bias correction gain (0 = off)
   bias_max: 1.0                 # Bias correction limit [kW]
   bias_window_min: 120          # Bias correction window [min]
   step_min: 15                  # plan step [min]
-  lowload: true                 # low-load mode: the minimum load at the minimum frequency
 
 # place (step 8, docs/settings-placement.md): "setup" = the setup questions (also Reconfigure), "options" = Configure
 # (the options flow, expert); without it the setting is an entity (daily use, automations). The learned model values
@@ -1074,17 +1089,6 @@ settings_numbers:
     icon: "mdi:pump"
     expert: true
     no_replan: true
-  pump_dt_k:
-    place: "options"
-    name: "Pump: ΔT to aim for without a usable power curve (steer pump duty)"
-    min: 2
-    max: 8
-    step: 0.1
-    unit: "K"
-    default: 3.2
-    icon: "mdi:pump"
-    expert: true
-    no_replan: true
   power_limit:
     name: "Power limit now (0: none)"
     min: 0
@@ -1102,16 +1106,6 @@ settings_numbers:
     unit: "W"
     default: 0
     icon: "mdi:transmission-tower-export"
-  heater_kw:
-    place: "options"
-    name: "Backup heater power (0: the capacity set on the heat pump, HeishaMon TOP147, else the Model's, e.g. WH-MDC05J3E5: 3 kW)"
-    min: 0
-    max: 12
-    step: 0.5
-    unit: "kW"
-    default: 0
-    icon: "mdi:heating-coil"
-    expert: true
   fallback_target:
     place: "options"
     name: "Fallback water target (mode on, no valid plan)"
@@ -1294,15 +1288,9 @@ settings_numbers:
     min: 0
     max: 0.2
     step: 0.0001
+    default: 0.002
     unit: "kW/(W/m²)"
     icon: "mdi:white-balance-sunny"
-  p_sun_heat_gain_slow:
-    name: "House model: delayed sun heat gain (3 h smoothed)"
-    min: -0.2
-    max: 0.2
-    step: 0.0001
-    unit: "kW/(W/m²)"
-    icon: "mdi:weather-sunset-down"
   p_mass_coupling:
     name: "House model: building-mass coupling"
     min: 0
@@ -1319,20 +1307,6 @@ settings_numbers:
     icon: "mdi:home-clock"
   p_internal_heat_gain_s1:
     name: "House model: internal heat gains, daily profile (24 h sin)"
-    min: -3
-    max: 3
-    step: 0.001
-    unit: "kW"
-    icon: "mdi:home-clock"
-  p_internal_heat_gain_c2:
-    name: "House model: internal heat gains, daily profile (12 h cos)"
-    min: -3
-    max: 3
-    step: 0.001
-    unit: "kW"
-    icon: "mdi:home-clock"
-  p_internal_heat_gain_s2:
-    name: "House model: internal heat gains, daily profile (12 h sin)"
     min: -3
     max: 3
     step: 0.001
@@ -1435,13 +1409,6 @@ settings_selects:
     options: ["auto", "nl", "de", "at", "be", "fr", "es", "pt", "dk1", "dk2", "se1", "se2", "se3", "se4"]
     default: "auto"
     icon: "mdi:map-marker-radius"
-  heating_liquid:
-    place: "options"
-    name: "Heating liquid (auto: HeishaMon TOP107 Liquid type; with glycol the heat from flow × ΔT is corrected by the Glycol share)"
-    options: ["auto", "water", "glycol"]
-    default: "auto"
-    icon: "mdi:water-opacity"
-    expert: true
 
 settings_switches:
   price_incl:

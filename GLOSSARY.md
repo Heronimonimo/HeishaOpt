@@ -234,7 +234,7 @@ _Avoid_: Hz log, research notes
 
 **Frequency report**:
 A user's GitHub issue, prepared by the integration, with the lowest and highest hourly compressor frequency per 1 °C of the Unit's outdoor reading; once labelled accepted it is imported into the Frequency log.
-_Avoid_: Hz report, limits report, hardware data (that is another form)
+_Avoid_: Hz report, limits report
 
 **Minimum stable frequency**:
 The lowest compressor frequency a Unit holds steadily, without stopping or stepping, at a given outdoor temperature.

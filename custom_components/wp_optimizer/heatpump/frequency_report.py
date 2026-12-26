@@ -34,7 +34,7 @@ _LOGGER = logging.getLogger(__name__)
 _C = CFG["frequency_report"]
 DAYS = int(_C["days"])
 REFRESH_S = float(_C["refresh_h"]) * 3600.0
-DHW_KW = float(_C["dhw_kw"])
+DHW_KW = float(CFG["fit"]["dhw_max_kw"])
 DHW_TANK_K = float(_C["dhw_tank_k"])
 MAX_JUMP_K = float(_C["max_jump_k"])
 NEAR_HZ = float(_C["near_hz"])
@@ -139,7 +139,6 @@ def unit_codes(raw: str | None) -> list[str]:
 # why HeishaOpt has no Model (model_status: the panel's notice and the report; no entity name): "no_sensor" (no
 # HeishaMon model sensor in the setup), "no_state" (it reports nothing), "not_recognised" (it reports a string no Model
 # matches), "by_hand" (a Model chosen in the setup), "off" (Model none), "auto" (recognised) (#16: an empty report)
-MODEL_STATUSES = ("no_sensor", "no_state", "not_recognised", "by_hand", "off", "auto")
 
 
 def report(model_code: str | None, version: str | None, res: dict, period_dates: tuple[str, str] | None,
@@ -382,7 +381,7 @@ class FrequencyReport(Part):
         return None if raw is None else raw[:80]
 
     def model_status(self) -> str:
-        """Why HeishaOpt has (no) Model: MODEL_STATUSES, without the sensor's name."""
+        """Why HeishaOpt has (no) Model (the statuses above), without the sensor's name."""
         from ..const import SRC_MODEL
         choice = self.settings.get("hp_model") or "auto"
         if choice == "none":

@@ -49,8 +49,9 @@ for k in range(6 * 288):
     rows.append({"ts": 1_700_000_000 + k * 300, "room": t, "q": q, "flow": round(w + rise + rnd.gauss(0, 0.05), 2),
                  "inlet": round(w - rise + rnd.gauss(0, 0.05), 2), "flow_min": None, "f": 0 if off else 20})
     x = x2
-wm_new = WL.water_loop_error(rows, p, 0.16)
-wm_old = WL.water_loop_error(rows, M.Params(**{**p_old.as_dict(), "emitter_u": 0.107}), 0.16)
+wm_new = WL.Stretches(rows, p).result(p, 0.16)
+p_107 = M.Params(**{**p_old.as_dict(), "emitter_u": 0.107})
+wm_old = WL.Stretches(rows, p_107).result(p_107, 0.16)
 print("loop model:", wm_new, "outlet model:", wm_old)
 assert wm_new["rmse"] < 0.15 and wm_new["enough"], wm_new
 assert wm_new["rmse"] < wm_old["rmse"], (wm_new, wm_old)
@@ -92,7 +93,7 @@ class Stub(PM.Pump):
     def __init__(self, **kw):
         flat(self)
         self.sources = {"inlet": "sensor.inlet"}
-        self.settings = {"control_pump": True, "pump_min_flow": 10.0, "pump_dt_k": 3.2}
+        self.settings = {"control_pump": True, "pump_min_flow": 10.0}
         self.pump_curve, self.pump_base, self.plan, self.model_code, self._lpm_heating = None, None, None, None, None
         self.pump_live = PC.LiveTrim()             # the running correction (0.27, Pump._pump_init): none learned yet
         self.__dict__.update(kw)
@@ -100,16 +101,20 @@ class Stub(PM.Pump):
     def unit_model(self):
         return None                                 # no unit map: the table without a pump choice
 
+    def _usual_lpm(self):
+        return 12.0
+
     def params_set(self):
         return M.Params()
 
 
 tb = Stub(pump_curve=Curve()).loop_dt_table()
-assert all(dt == 3.2 for _, dt in tb), tb             # steered but no plan yet (no pump flow chosen): the ΔT aimed for
-tb = Stub(pump_curve=Curve(), pump_base=60, settings={"control_pump": False, "pump_min_flow": 10.0, "pump_dt_k": 3.2}).loop_dt_table()
+USUAL = [round(PC.delta_t(q, 12.0), 2) for q in PM.LOOP_DT_Q]
+assert [dt for _, dt in tb] == USUAL, tb              # steered but no plan yet (no pump flow chosen): the usual flow
+tb = Stub(pump_curve=Curve(), pump_base=60, settings={"control_pump": False, "pump_min_flow": 10.0}).loop_dt_table()
 assert all(abs(dt - round(PC.delta_t(q, 12.0), 2)) < 1e-9 for q, dt in tb)
 assert all(abs(dt - round(PC.delta_t(q, 12.3), 2)) < 1e-9 for q, dt in Stub(_lpm_heating=12.3).loop_dt_table())
-assert all(dt == 3.2 for _, dt in Stub().loop_dt_table())
-assert all(dt == 3.2 for _, dt in Stub(_lpm_heating=1.2).loop_dt_table())      # the slow pump of an off step: not used
+assert [dt for _, dt in Stub().loop_dt_table()] == USUAL
+assert [dt for _, dt in Stub(_lpm_heating=1.2).loop_dt_table()] == USUAL      # the slow pump of an off step: not used
 assert Stub(sources={}).loop_dt_table() is None
 print("water loop tests ok")

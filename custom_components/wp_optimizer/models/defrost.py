@@ -20,7 +20,7 @@ from .unit_view import cw                    # the heating liquid: kW per (l/min
 
 _D = CFG["defrost"]
 OFFSET_MIN_H = _D["offset_min_h"]          # h: the ΔT offset is applied once learned this long
-IDLE_MIN_FLOW = _D["idle_min_flow_lpm"]    # L/min: idle circulation above this pump flow ...
+IDLE_MIN_FLOW = CFG["flow_zero"]["max_lpm"]    # L/min: idle circulation above this pump flow ...
 IDLE_MAX_DT = _D["idle_max_dt_k"]          # K: ... with outlet − inlet within this
 IDLE_SETTLE_S = _D["idle_settle_s"]        # s: ... and going on this long already
 OFFSET_MAX_DT_S = _D["offset_max_dt_s"]    # s: at most this long counts between two samples

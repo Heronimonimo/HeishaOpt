@@ -72,8 +72,8 @@ class Panasonic:
 
 def run(hp, steps, secs, s=None, clock=None, t_start=0.0):
     s = s or T.TargetSettings(control="frequency", t_high=45.0)
-    model, est, pulse, clock = FC.Model(), FC.FreqEstimator(), FC.Pulse(), clock or CK.CheckClock()
-    kind, level, target_now, changed_at, log, changes, kind_t = "none", 0.0, hp.target, -1e9, [], 0, 0.0
+    est, pulse, clock = FC.FreqEstimator(), FC.Pulse(), clock or CK.CheckClock()
+    kind, level, target_now, changed_at, log, changes = "none", 0.0, hp.target, -1e9, [], 0
     t, last_rd, max_gap, outs, o_rd = t_start, None, 0.0, [], hp.outlet_read()
     while t < t_start + secs:
         hp.step(t, 1.0)
@@ -89,7 +89,7 @@ def run(hp, steps, secs, s=None, clock=None, t_start=0.0):
             if est.x is None:
                 est.reset(rd, t)
             else:
-                est.predict(t, model, None, hp.outlet, lo=hp.min_hz, hi=hp.cap)
+                est.predict(t, lo=hp.min_hz, hi=hp.cap)
                 if onset:
                     est.p += 9.0
                 est.measure(t, rd)
@@ -98,8 +98,8 @@ def run(hp, steps, secs, s=None, clock=None, t_start=0.0):
         known = len(outs) >= 6 and t - outs[0][0] >= 30
         live = T.Live(outlet=o_rd, outlet_lo=min(ov) if known else None, outlet_hi=max(ov) if known else None, running=True, freq=est.x, min_freq=hp.min_hz,
                       defrost=False, current=float(hp.target), deep_ok=pulse.ok(t, s), hz_want=want, hz_cap=hp.cap,
-                      prev_kind=kind, move_level=level, model=model, est=est, sent=float(target_now),
-                      kind_age=t - kind_t, clock=clock, now=t)
+                      prev_kind=kind, sent=float(target_now),
+                      clock=clock, now=t)
         d = T.decide(step, 2.7, live, s)
         v = d.value
         if v is not None and v != target_now and d.kind == kind and d.kind in T.HOLD_KINDS and t - changed_at < 15:
@@ -107,8 +107,6 @@ def run(hp, steps, secs, s=None, clock=None, t_start=0.0):
         if v is not None and v != target_now:
             hp.send(t, v); target_now, changed_at = v, t; changes += 1
             max_gap = max(max_gap, v - hp.outlet)
-        if d.kind != kind:
-            kind_t = t
         kind, level = d.kind, d.level
         pulse.update(t, d.kind in T.DEEP_KINDS, s)
         log.append((t, hp.hz, est.x, target_now, kind))

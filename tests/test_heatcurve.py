@@ -42,13 +42,6 @@ assert c.as_dict() == {"outside_low": -12.0, "target_high": 41.0, "outside_high"
 # the fallback rules (max of the two targets) still find it; the floor is not written
 assert c.as_dict(direct=True) == {"outside_low": -12.0, "target_low": 41.0, "outside_high": c.t_warm}
 assert HC.changes(c, {"outside_low": -12.0, "target_low": 35.0, "outside_high": c.t_warm, "target_high": 32.0}, direct=True) == {"target_low": 41.0}
-# reading any four values the way the heat pump and the fallback rules do: #52's unit on its compensation curve
-b = HC.oriented({"target_high": 48, "target_low": 35, "outside_high": 5, "outside_low": -11})
-assert (b.t_cold, b.w_cold, b.t_warm, b.w_warm) == (-11, 48, 5, 35), b
-assert b.water_at(-15) == 48 and b.water_at(10) == 35 and abs(b.water_at(-3) - 41.5) < 1e-9
-assert HC.oriented({"target_high": 35, "target_low": 48, "outside_high": 5, "outside_low": -11}) == b   # names swapped: same curve
-assert HC.oriented({"target_high": 48, "target_low": None, "outside_high": 5, "outside_low": -11}) is None
-assert HC.oriented(c.as_dict()) == c
 # the fallback rules' curve (#52): from -20 °C whatever the weather history, a point half way (one straight line would be
 # short), the floor at the warm end, on the raw scale
 pts = HC.rules_points(heat_delta=5.0, **house)

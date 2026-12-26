@@ -25,7 +25,6 @@ FACTOR = ("heat_loss", "thermal_mass", "mass_coupling", "sun", "wind")   # > 0: 
 HORIZON_H = _C["house_horizon_h"]
 START_EVERY_H = _C["house_start_every_h"]
 MIN_RUN_H = _C["house_min_run_h"]
-READINGS_DAY = _C["house_readings_day"]
 ERROR_K = _C["house_error_k"]
 LARGE_ERROR_K = _C["house_large_error_k"]
 LOOP_ERROR_K = _C["loop_error_k"]
@@ -111,8 +110,8 @@ def fit_house(d: HouseData, fixed: dict | None = None, extra_normal: list | None
     ne = len(extra_normal)
     y = d.room[np.minimum(k[:, None] + 1 + np.arange(HORIZON_H), len(d.ts) - 1)]
     y = np.where(use, y, 0.0)
-    # hourly errors of overlapping predictions are alike: a day counts as READINGS_DAY readings of ERROR_K each
-    w = math.sqrt(READINGS_DAY * START_EVERY_H / 24.0 / HORIZON_H) / ERROR_K
+    # hourly errors of overlapping predictions are alike: an hour of the day counts as one reading of ERROR_K
+    w = math.sqrt(START_EVERY_H / HORIZON_H) / ERROR_K
 
     def values(x) -> tuple[dict, list]:
         v = dict(fixed)
@@ -142,7 +141,7 @@ def fit_house(d: HouseData, fixed: dict | None = None, extra_normal: list | None
             a = np.abs(water) / LOOP_LARGE_ERROR_K
             water = np.where(a > 1.0, np.sign(water) * np.sqrt(np.maximum(2.0 * a - 1.0, 1.0)),
                              water / LOOP_LARGE_ERROR_K) * LOOP_LARGE_ERROR_K
-            return np.concatenate([e.ravel(), water * math.sqrt(READINGS_DAY / 24.0) / LOOP_ERROR_K, x])
+            return np.concatenate([e.ravel(), water / LOOP_ERROR_K, x])
         return np.concatenate([e.ravel(), x])
 
     size = len(names) + ne

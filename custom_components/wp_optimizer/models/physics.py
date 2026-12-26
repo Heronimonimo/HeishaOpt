@@ -41,7 +41,6 @@ P_ATM = float(PHYS["air"]["pressure_pa"])                          # Pa
 P_ATM_MPA = P_ATM / 1e6
 CP_AIR = float(PHYS["air"]["cp_dry_j_per_kg_k"])                   # J/(kg·K)
 CP_VAP = float(PHYS["air"]["cp_vapour_j_per_kg_k"])                # J/(kg·K)
-RHO_AIR_0C = float(PHYS["air"]["density_0c_kg_per_m3"])            # kg/m³
 EPS = float(PHYS["air"]["molar_mass_ratio"])
 PSYCHRO_A = float(PHYS["air"]["psychrometer_coefficient_per_k"])   # 1/K
 H_VAP = float(PHYS["water_phase"]["latent_vaporisation_j_per_kg"])  # J/kg
@@ -49,10 +48,6 @@ H_FUS = float(PHYS["water_phase"]["latent_fusion_j_per_kg"])        # J/kg
 _MW = tuple(float(x) for x in PHYS["water_phase"]["magnus_over_water"])
 _MI = tuple(float(x) for x in PHYS["water_phase"]["magnus_over_ice"])
 T0_K = float(PHYS["temperature"]["zero_celsius_k"])
-
-
-def kelvin(t_c: float) -> float:
-    return t_c + T0_K
 
 
 def psat(t: float) -> float:

@@ -34,13 +34,8 @@ assert ob2.update(model_p, 3600, 20.0, 10, 0, 0.2, 1.0, 1.0) and ob2.bias_kw == 
 p2 = model.Params(heat_loss=0.13, thermal_mass=8, unit=DefaultUnit(qmin=2.0))
 steps = [opt.Step(ts=i * 900, dt_h=0.25, price=0.25, t_out=9, wind=10, irr=0, tmin=20, target=20.5, tmax=21.5)
          for i in range(96)]
-for lowload in (False, True):
-    plan = opt.optimise(p2, opt.Settings(lowload=lowload), steps, 20.5, True)
-    modes = [x["mode"] for x in plan.steps]
-    print(f"lowload={lowload}: low steps {modes.count('low')}, normal {modes.count('normal')}, off {modes.count('off')}, "
-          f"cost €{plan.cost:.3f}, starts {plan.starts}")
-    if lowload:
-        assert modes.count("low") > 0
-    else:
-        assert modes.count("low") == 0
+plan = opt.optimise(p2, opt.Settings(), steps, 20.5, True)
+modes = [x["mode"] for x in plan.steps]
+print(f"low steps {modes.count('low')}, normal {modes.count('normal')}, off {modes.count('off')}, cost €{plan.cost:.3f}, starts {plan.starts}")
+assert modes.count("low") > 0
 print("mismatch + low-load tests ok")

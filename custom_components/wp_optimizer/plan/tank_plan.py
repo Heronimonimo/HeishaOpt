@@ -38,7 +38,7 @@ WATER_K = _T["run_water_k"]         # K: the water a run heats with above the ta
 RESCUE_K = _T["rescue_k"]
 RESCUE_EUR = _T["rescue_eur"]       # €: what such a run counts extra in the plan's choice (not in its cost)
 TARGET_MIN_C = float(_T["target_min_c"])   # °C: the lowest Tank target the heat pump takes (SET11)
-DELTA_K = float(_T["calm_delta_k"])        # K: the reheat delta when it is not known
+DELTA_K = float(_T["reheat_delta_k"])        # K: the reheat delta when it is not known
 AMBIENT_C = _T["ambient_c"]         # °C: the tank's surroundings (the standing loss above the Normal tank target)
 
 

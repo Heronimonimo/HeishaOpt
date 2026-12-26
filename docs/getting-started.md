@@ -1,7 +1,7 @@
 # Getting started
 
 What you need, how to install HeishaOpt and the first setup. Every setup question in detail:
-[Setup, Reconfigure and Configure](setup.md). After the setup: [First days, going live and going back](first-days.md).
+[Setup and Reconfigure](setup.md). After the setup: [First days, going live and going back](first-days.md).
 
 <figure class="hd">
 --8<-- "images/diagrams/overview.svg"

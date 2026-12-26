@@ -20,8 +20,7 @@ cold point), Target_Low the water at Outside_High (the warm point): Panasonic's 
 outdoor temperature. (The HeishaMon integration's entity names say the opposite; its own curve card pairs them this
 way, and a unit on its compensation curve reads 48 °C / −11 °C and 35 °C / +5 °C.) In direct mode Target_High holds
 the direct water target, which the steering owns: the cold point's water then goes to Target_Low, where the fallback
-rules installed before 2026.12.0b33 look for it, and the warm point's water is not written. ``oriented`` reads any four
-values the same way.
+rules installed before 2026.12.0b33 look for it, and the warm point's water is not written.
 
 The fallback rules hold the curve themselves (``rules_points``): in direct mode every water target they send lands in
 Target_High, so a curve read back from the four values crept to the cold point's water within hours (#52)."""
@@ -40,7 +39,7 @@ FLOOR_MARGIN_K = _H["floor_margin_k"]      # K above room + Heat_Delta
 WATER_MIN_C = CFG["target"]["t_low"]       # °C: the lowest water temperature the heat pump takes
 MIN_MOVE_K = _H["min_move_k"]              # K: a point is written only when it moves this much
 DEFAULT_HEAT_DELTA = _H["default_heat_delta_k"]   # K: Heat_Delta when HeishaMon does not report it
-DEFAULT_LPM = _H["default_flow_lpm"]       # l/min: the flow rate before one was seen while running
+DEFAULT_LPM = CFG["unit_map"]["default_lpm"]       # l/min: the flow rate before one was seen while running
 
 
 @dataclass
@@ -57,25 +56,6 @@ class Curve:
             return {"outside_low": self.t_cold, "target_low": self.w_cold, "outside_high": self.t_warm}
         return {"outside_low": self.t_cold, "target_high": self.w_cold,
                 "outside_high": self.t_warm, "target_low": self.w_warm}
-
-    def water_at(self, t_out: float) -> float:
-        """The water temperature at an outdoor temperature: flat beyond the two points, a straight line between."""
-        if t_out <= self.t_cold or self.t_warm <= self.t_cold:
-            return self.w_cold
-        if t_out >= self.t_warm:
-            return self.w_warm
-        return self.w_cold + (self.w_warm - self.w_cold) * (t_out - self.t_cold) / (self.t_warm - self.t_cold)
-
-
-def oriented(values: dict) -> Curve | None:
-    """HeishaMon's four values as a curve, whatever their names say: the higher water temperature at the lower outdoor
-    temperature (as the fallback rules read them). None when one is missing."""
-    try:
-        o = [float(values[k]) for k in ("outside_low", "outside_high")]
-        w = [float(values[k]) for k in ("target_low", "target_high")]
-    except (KeyError, TypeError, ValueError):
-        return None
-    return Curve(min(o), max(w), max(o), min(w))
 
 
 def needed_flow(t_out: float, heat_loss: float, gain: float, room: float, u: float, n: float, lpm: float) -> float:

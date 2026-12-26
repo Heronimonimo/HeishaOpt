@@ -25,7 +25,7 @@ RETRY_S = CFG["unit_map"]["retry_s"]   # without an update yet: try again at mos
 EVAL_S = CFG["unit_map"]["eval_s"]   # the live comparison: one model evaluation per minute (in the executor)
 TRACK_S = CFG["unit_map"]["track_s"]   # the live comparison keeps a day
 MIN_HEAT_KW = CFG["unit_map"]["compare_min_heat_kw"]
-MIN_LPM = CFG["unit_map"]["compare_min_lpm"]
+MIN_LPM = CFG["house"]["water_pump_min_lpm"]
 RUN_SHARE = CFG["unit_map"]["run_share"]
 # s: the live comparison waits this long after the valve switched (house ↔ tank)
 SWITCH_SETTLE_S = CFG["unit_map"]["switch_settle_s"]

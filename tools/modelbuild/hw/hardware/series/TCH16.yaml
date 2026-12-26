@@ -1,5 +1,5 @@
 # A Series file (ADR-0001, ADR-0004): every value with its source; an unknown value is null with a note.
-# Contribute a missing value with the "Hardware data" issue form or a pull request (sources required).
+# Contribute a missing value with an issue or a pull request (sources required).
 # The T-CAP H monobloc 16 kW (R410A): the 9/12 kW's circuit (series/TCH.yaml) with a larger compressor (5JD650XBA22,
 # rated output 4.60 kW), a 52-plate exchanger, a thicker coil (898.8 x 1295.4 x 44 mm) and 2.35 kg. Lower confidence:
 # fitted on its capacity table only (fit round H1).

@@ -12,7 +12,7 @@ part.py).
   history for hours the log does not hold (otherheat.BACKFILL_DAYS). With a temperature sensor on it: from that sensor's
   long-term statistics, as a share of its heat when hot. Hours in which a source that was on now and then is not known
   are left out of the House model's fit ("other_unknown"): counted as off, its heat went into the house (#118).
-* A source that heats only its own room (own_room; otherheat.own_room_now): while it does, `own_room` names it. Its heat
+* A source that heats only its own room (own_room; models/other_heat.py): while it does, `own_room` names it. Its heat
   stays out of the plan's steps; the live total is a gap for the bias observer and the room filter (the bias holds); the
   planner holds the building mass and starts from min(room, target) (plan/replan.py); the fit leaves those hours and its
   fade-out after them out."""
@@ -25,7 +25,7 @@ import math
 import time as _time
 
 from ..models.other_heat import (BACKFILL_DAYS, DECAY_H, OPT_KEY, UNKNOWN_MIN_KNOWN_H, HeatSourceLog, heat_from_power,
-                        heat_now, hourly_from_timeline, is_on, is_power, on_level, own_room_now, parse_sources,
+                        heat_now, hourly_from_timeline, is_on, is_power, on_level, parse_sources,
                                  plan_heat, power_kw, power_level, row_values,
                         tail, temp_c, warm_learn, warm_share)
 from ..config import CFG
@@ -55,7 +55,7 @@ class OtherHeat:
         self.temps: dict = {}                  # id → {hour: °C}, its temperature sensor's past hours (rows)
         # power sensor (on-entity) → W, above which it says on (otherheat.power_level)
         self.level_w: dict = {}
-        self.own_room: list[str] = []          # the names of the sources heating only their own room now (own_room_now)
+        self.own_room: list[str] = []          # the names of the sources heating only their own room now
 
     def sources(self) -> list[dict]:
         return parse_sources((getattr(self.entry, "options", None) or {}).get(OPT_KEY))
@@ -108,7 +108,7 @@ class OtherHeat:
                 fade = last_q * math.exp(-(now - off_since) / (DECAY_H.get(src["kind"], 1.0) * 3600.0))
                 if fade > 0.01:
                     q, how = fade, "fading"
-            local = own_room_now(src, on, t_out)
+            local = src["own_room"] and bool(on)
             if local:
                 own.append(src["name"])
             self.now[sid] = {"on": on, "heat_kw": None if q is None else rnd(q, "power_kw"), "how": how,
@@ -192,7 +192,7 @@ class OtherHeat:
                 "id": src["id"], "name": src["name"], "kind": src["kind"], "mode": src["mode"],
                 "on_entity": src["on_entity"], "power_entity": src["power_entity"], "on": h.get("on"),
                 "heat_kw": h.get("heat_kw"), "how": h.get("how"), "elec_kw": h.get("elec_kw"),
-                "own_room": src["own_room"], "own_room_below_c": src["own_room_below_c"],
+                "own_room": src["own_room"],
                                    "own_room_now": bool(h.get("own_room")),
                 "learned_kw": lr.get("kw"), "by_temperature": bool(lr.get("warm")), "learned_kw_sd": lr.get("kw_sd"),
                                    "cop_scale": lr.get("scale"),
@@ -301,7 +301,7 @@ class OtherHeat:
                     level = on_level(r.get("room"))
                     frac = None if level is None else float(t > level)
                 was_on[s["id"]] |= bool(frac)
-                if s["own_room"] and frac and own_room_now(s, True, r.get("out")):
+                if s["own_room"] and frac:
                     until[s["id"]] = h + 3600.0 * (1 + OWN_ROOM_FADE * DECAY_H.get(s["kind"], 1.0))
                 if s["own_room"] and h < until[s["id"]]:
                     drop = True

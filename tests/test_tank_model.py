@@ -70,13 +70,13 @@ assert abs(TM.TankModel.from_dict(m.to_dict()).end_max - m.end_max) < 0.01, (m.e
 # a run as measured per outdoor band (the first row's ramp left out): heat, electricity, COP and the frequency
 for t in (-2.0, 3.0, 8.0):
     assert abs(m.run_heat(t) - run_kw(t)) < 0.25, (t, m.run_heat(t), run_kw(t))
-    assert abs(m.run_cop(t) - run_cop(t)) < 0.15 and abs(m.run_hz(t) - RUN_HZ) < 0.5, (t, m.run_cop(t), m.run_hz(t))
+    assert abs(m.run_heat(t) / m.run_elec(t) - run_cop(t)) < 0.15 and abs(m.run_hz(t) - RUN_HZ) < 0.5, (t, m.run_elec(t), m.run_hz(t))
     assert abs(m.run_elec(t) - run_kw(t) / run_cop(t)) < 0.1 and m.learned_at(t)
 assert m.run_heat(None) == m.run_all["heat_kw"] > 0 and m.run_all["runs"] >= 12 and m.learned_at(None)
 assert not m.learned_at(40.0)                           # no runs measured near 40 °C outdoors: the unit map there
 # without the electricity and frequency sources: the heat only, no COP or frequency
 mh = TM.fit_tank([{k: v for k, v in r.items() if k not in ("dhw_pel", "f")} for r in rows], hour_of, dhw_on_kw=0.3)
-assert mh.ok and mh.run_heat(3.0) and mh.run_elec(3.0) is None and mh.run_cop(3.0) is None and mh.run_hz(3.0) is None
+assert mh.ok and mh.run_heat(3.0) and mh.run_elec(3.0) is None and mh.run_hz(3.0) is None
 
 # TOP10 is read in whole degrees: the fit still finds the tank roughly
 mq = TM.fit_tank(simulate(quantize=True), hour_of, dhw_on_kw=0.3)
@@ -94,18 +94,18 @@ assert m.step(45.0, 3.0, 0.25, True, t_out=3.0) > t1          # the learned run 
 # stored and restored as it is; a damaged store is no model
 m2 = TM.TankModel.from_dict(m.to_dict())
 assert m2.ok and abs(m2.capacity - m.capacity) < 1e-3 and abs(m2.daily_use_k() - m.daily_use_k()) < 0.05
-assert len(m2.run_bands) == len(m.run_bands) and abs(m2.run_cop(3.0) - m.run_cop(3.0)) < 0.05 and m2.run_hz(3.0) == RUN_HZ
+assert len(m2.run_bands) == len(m.run_bands) and abs(m2.run_elec(3.0) - m.run_elec(3.0)) < 0.05 and m2.run_hz(3.0) == RUN_HZ
 assert TM.TankModel.from_dict(None) is None and TM.TankModel.from_dict({"use_h": "x"}) is None
 assert not TM.TankModel.from_dict({"ok": True, "use_h": [0.1] * 5}).ok
 # per run mode (ADR-0012 decision 10): variable (low power, long) and standard (high power, short) on alternate days
 rm = TM.fit_tank(simulate(days=14, modes=[("Variable", 1.5), ("1", 4.0)]), hour_of, dhw_on_kw=0.3)
 assert rm.ok and set(rm.run_modes) == {"variable", "1"}, rm.run_modes
 assert abs(rm.run_heat(3.0, mode="variable") - 1.5) < 0.1 and abs(rm.run_heat(3.0, mode="1") - 4.0) < 0.15
-assert rm.run_length(None, mode="variable") > 2 * rm.run_length(None, mode="1"), (rm.run_length(None, "variable"), rm.run_length(None, "1"))
+assert rm._run("length_h", None, "variable") > 2 * rm._run("length_h", None, "1"), (rm._run("length_h", None, "variable"), rm._run("length_h", None, "1"))
 assert rm.run_heat(3.0, mode="standard") == rm.run_heat(3.0) == rm.run_heat(3.0, mode=None)   # an unseen mode: all runs
 assert TM.run_mode_key("Variable") == "variable" and TM.run_mode_key("unavailable") is None and TM.run_mode_key(1) == "1"
 r2 = TM.TankModel.from_dict(rm.to_dict())
-assert abs(r2.run_heat(3.0, mode="1") - rm.run_heat(3.0, mode="1")) < 0.01 and abs(r2.run_length(None, "variable") - rm.run_length(None, "variable")) < 0.06
+assert abs(r2.run_heat(3.0, mode="1") - rm.run_heat(3.0, mode="1")) < 0.01 and abs(r2._run("length_h", None, "variable") - rm._run("length_h", None, "variable")) < 0.06
 print("tank model ok")
 
 # too little data: no model, and why

@@ -35,7 +35,7 @@ saving_day.py (pure functions); SavingTracker here runs it nightly in the execut
 reads them through `wp_optimizer/panel_data`."""
 from __future__ import annotations
 
-from ..config import CFG
+from ..config import CFG, setting_default
 
 import bisect
 from datetime import date, datetime, time, timedelta
@@ -298,7 +298,8 @@ class SavingTracker:
         # hot water (ADR-0012 stage 3): only with a tank and a ready Tank model (else left out, as before)
         lf, tank = c.local_fit, None
         if getattr(lf, "tank_present", lambda: False)() and getattr(getattr(lf, "tank", None), "ready", False):
-            tank = {"model": lf.tank, "target": float(settings.get("tank_target_normal") or 48.0),
+            tank = {"model": lf.tank, "target": float(settings.get("tank_target_normal")
+                                                   or setting_default("tank_target_normal")),
                     "mode": run_mode_key(getattr(c.live, "tank_run_mode", None))}
         res = await self.hass.async_add_executor_job(compute_days, p, s, rows, prices, todo, settings, tz, hybrid,
                                                      not own, tank)

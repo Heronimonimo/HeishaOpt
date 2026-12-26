@@ -227,7 +227,7 @@
       ['markup', 0.02, 0, 1, 0.001, '€/kWh'], ['energy_tax', 0.0916, 0, 1, 0.0001, '€/kWh'], ['vat', 21, 0, 50, 1, '%'], ['flow_max', 45, 25, 60, 1, '°C'],
       ['fallback_target', 35, 20, 60, 1, '°C'], ['min_on', 15, 0, 240, 5, 'min'], ['min_off', 15, 0, 120, 5, 'min'], ['pump_min_flow', 10, 5, 30, 0.5, 'L/min'], ['pump_max_flow', 0, 0, 60, 0.5, 'L/min'],
       ['tank_floor', 40, 30, 55, 1, '°C'], ['tank_target_normal', 48, 40, 60, 1, '°C'], ['tank_target_max', 53, 40, 60, 1, '°C'], ['tank_min_run', 30, 15, 120, 15, 'min'],
-      ['pump_dt_k', 3.2, 1, 10, 0.1, 'K'], ['heater_kw', 0, 0, 9, 1, 'kW'], ['alt_offset_k', -6, -15, 5, 0.1, 'K'], ['alt_slope', -0.16, -1, 1, 0.01, 'K/K'], ['fit_days', 40, 7, 120, 1, 'd'],
+      ['alt_offset_k', -6, -15, 5, 0.1, 'K'], ['alt_slope', -0.16, -1, 1, 0.01, 'K/K'], ['fit_days', 40, 7, 120, 1, 'd'],
       ['hybrid_boiler_min_kw', 4, 0, 50, 0.5, 'kW'], ['hybrid_boiler_max_kw', 20, 0, 50, 0.5, 'kW'], ['hybrid_min_on', 0, 0, 240, 5, 'min'], ['hybrid_min_off', 0, 0, 240, 5, 'min'],
       ['hybrid_gas_kwh_m3', 9.77, 1, 15, 0.01, 'kWh'], ['hybrid_boiler_eff', 90, 50, 110, 1, '%'], ['hybrid_cop_7', 1, 1, 6, 0.1, ''], ['hybrid_cop_m7', 1, 1, 6, 0.1, ''], ['hybrid_boiler_flow_max', 60, 30, 80, 1, '°C'],
       ['p_heat_loss', HL, 0, 1, 0.001, 'kW/K'], ['p_heat_loss_wind', HLW, 0, 1, 0.0001, ''], ['p_thermal_mass', CAP, 0, 100, 0.1, 'kWh/K'], ['p_internal_heat_gain', GAIN, -5, 5, 0.01, 'kW'],
@@ -254,9 +254,9 @@
   const SETTING_META = { markup: { dom: 'number', place: 'setup', min: 0, max: 1, step: 0.0001, unit: '€/kWh' }, tariff: { dom: 'select', place: 'setup', options: ['dynamic', 'fixed', 'two_rate'] },
     hp_model: { dom: 'select', place: 'setup', options: ['auto', 'SDC0709J3E5'] }, hybrid_source: { dom: 'select', place: 'setup', options: ['gas_boiler', 'electric_element', 'pellet_stove', 'airco'] },
     flow_max: { dom: 'number', place: 'options', min: 25, max: 65, step: 0.5, unit: '°C' }, use_alt: { dom: 'switch', place: 'options' },
-    p_heat_loss: { dom: 'number', place: 'learned', min: 0.01, max: 2, step: 0.001, unit: 'kW/K' }, hide_panel: { dom: 'switch', place: 'panel' } };
+    p_heat_loss: { dom: 'number', place: 'learned', min: 0.01, max: 2, step: 0.001, unit: 'kW/K' } };
   const OPTIONS_VIEW = { sources: { room: 'sensor.living_room_temperature' }, device: null, host: null, schedules: [{ entity_id: 'schedule.cooking', kw: 2 }], heat_sources: [],
-    hide_panel: false, schedules_key: 'power_schedules', heat_sources_key: 'heat_sources', device_label: 'HeishaMon device',
+    schedules_key: 'power_schedules', heat_sources_key: 'heat_sources', device_label: 'HeishaMon device',
     source_info: [{ key: 'room', label: 'Room temperature', domains: ['sensor'], required: true }, { key: 'price', label: 'Electricity price', domains: ['sensor'], required: true }] };
   const SOURCES = { room: 'sensor.living_room_temperature', outdoor: 'sensor.hp_outside_temp',
     price: 'sensor.nordpool_kwh', heat_power: 'sensor.wpo_heat_power', elec_power: 'sensor.hp_s0_watt', outlet: 'sensor.hp_main_outlet_temp', inlet: 'sensor.hp_main_inlet_temp',

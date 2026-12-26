@@ -1,4 +1,4 @@
-# Setup, Reconfigure and Configure
+# Setup and Reconfigure
 
 The details behind [Getting started](getting-started.md#install-and-set-up). Where every setting lives:
 [settings placement](settings-placement.md).
@@ -94,8 +94,9 @@ and with a dynamic tariff the price sensor.
 - **Heating liquid (optional, found automatically):** HeishaMon's *Liquid type* (TOP107): Water or Glycol. Glycol
   carries less heat per litre per degree than water, so with glycol HeishaOpt corrects the heat it calculates from the
   flow and the temperature difference: the House model, the COP, the unit map's correction and the planned flow
-  temperatures. Settings → Advanced: *Heating liquid* (auto, water or glycol, for a unit without TOP107) and *Glycol
-  share* (propylene glycol, % by volume, 30 % by default: about 5 % less heat per litre; shown only with glycol). The house heat HeishaOpt
+  temperatures. With glycol, set its share under Settings → Advanced: *Glycol share* (propylene glycol, % by volume,
+  30 % by default: about 5 % less heat per litre). Glycol in the system, but HeishaMon says water? Then change it in the
+  heat pump's own settings. The house heat HeishaOpt
   recorded before is brought to the same factor in the fits. HeishaMon's own heat figure (TOP15) is left as the unit
   gives it.
 - **Shown in Energy flows only (optional, found automatically):** HeishaMon's *External heater state* (TOP61),
@@ -116,7 +117,7 @@ measures everything behind it, hot water included; the fits already leave hot-wa
 its kWh total). Energy flows then shows what the heater really draws, the backup heater steering checks the
 *Power limit now* with it, and the live COP leaves the heater's share out. Without one, HeishaOpt measures the heater
 with your own electricity meter (the one set above) while the compressor stands still, when the heater is nearly all
-it draws; with the compressor running too it shows *~* the *Backup heater power* setting, an estimate, and the live
+it draws; with the compressor running too it shows *~* the capacity set on the heat pump (TOP147), else the model's, an estimate, and the live
 COP leaves those minutes out. HeishaMon's own estimate is not used for this.
 
 ### Example: EDF Tempo with a template sensor
@@ -206,9 +207,6 @@ Every setting is edited on the HeishaOpt panel's **Settings** tab (admin only), 
 panel shows those read-only, with a pointer to **Reconfigure**. What is in each fold-out:
 [settings placement](settings-placement.md). A change to an advanced setting or a schedule is saved at once.
 HeishaOpt then reloads (a few seconds), once, about 10 seconds after your last change.
-
-**Configure** (Settings → Devices & services → HeishaOpt → Configure) only has *Hide the HeishaOpt panel in the
-sidebar*, so a hidden panel can be brought back.
 
 ## HeishaMon setup
 

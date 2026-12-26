@@ -2,8 +2,8 @@
 Home Assistant install type without pasting a dashboard or installing HACS cards.
 
 * one sidebar entry "HeishaOpt" with its own icon (heishaopt:logo from frontend/heishaopt-icons.js, else
-  mdi:heat-pump), visible to every user (admin not required); hidden with the
-  option *Hide the HeishaOpt panel* (Settings → Devices & services → HeishaOpt → Configure);
+  mdi:heat-pump), visible to every user (admin not required; each user can hide it in
+  Home Assistant's own sidebar);
 * static files under PANEL_STATIC (the panel's JS, the vendored uPlot chart library and its licence);
 * websocket command ``wp_optimizer/panel_data``: the sources in use (configured or found), this entry's entity ids by
   key, the large attributes the panel draws (plan, fit results, water loop model, frequency limits, …) and the local
@@ -19,6 +19,7 @@ from __future__ import annotations
 import logging
 import os
 
+from ..config import CFG
 from ..const import DOMAIN, NAME
 from .model_report import heat_pump_report
 from . import currency as CUR
@@ -33,7 +34,6 @@ PANEL_ICONS_JS = "heishaopt-icons.js"
 PANEL_STATIC = "/wp_optimizer_panel"         # static files: frontend/
 PANEL_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "frontend")
 PANEL_JS = "heishaopt-panel.js"
-OPT_HIDE_PANEL = "hide_panel"                # options flow: True hides the sidebar entry
 WS_PANEL_DATA = f"{DOMAIN}/panel_data"
 _DATA_KEY = f"{DOMAIN}_panel"                # hass.data: {"static": bool, "ws": bool, "registered": bool}
 
@@ -72,10 +72,6 @@ def asset_tag(folder: str = None) -> str:
 
 def _tag(hass) -> str:
     return hass.data.setdefault(_DATA_KEY, {}).get("tag") or _version()
-
-
-def panel_hidden(entry) -> bool:
-    return bool((getattr(entry, "options", None) or {}).get(OPT_HIDE_PANEL))
 
 
 def panel_config(entry, tag: str | None = None) -> dict:
@@ -139,13 +135,10 @@ def _register_ws(hass) -> None:
 
 
 async def async_setup_panel(hass, entry) -> bool:
-    """Register the static files, the websocket command and (unless hidden) the sidebar panel. False: not shown.
+    """Register the static files, the websocket command and the sidebar panel. False: not shown.
     A failure here never stops the integration: the entities work without the panel."""
     try:
         _register_ws(hass)
-        if panel_hidden(entry):
-            async_remove_panel(hass)
-            return False
         await _register_static(hass)
         icon = PANEL_ICON if _register_icons(hass) else PANEL_ICON_FALLBACK
         from homeassistant.components import panel_custom
@@ -216,7 +209,6 @@ def panel_data(hass, entry) -> dict:
             settings.update({k: v for k, v in entry_settings(entry.options).items() if k in OPTION_KEYS})
             for k in ("tank_target_normal", "tank_target_max"):     # as in use: the Model's own maximum
                 settings[k] = min(settings[k], highest_target(coord))
-        settings[OPT_HIDE_PANEL] = bool((entry.options or {}).get(OPT_HIDE_PANEL))
         for k in LEARNED_KEYS:                       # the learned values (no entities since step 8)
             v = coord.settings.get(k)
             if isinstance(v, (int, float)):
@@ -328,7 +320,8 @@ def panel_data(hass, entry) -> dict:
             "notices": notices(coord)}
 
 
-FIRST_DAYS_S = 3 * 86400                     # the first days' notice shows at least this long after the first start
+# the first days' notice shows at least this long after the first start
+FIRST_DAYS_S = CFG["timing"]["first_days"] * 86400
 
 
 def price_now_info(coord, now: float | None = None) -> dict | None:

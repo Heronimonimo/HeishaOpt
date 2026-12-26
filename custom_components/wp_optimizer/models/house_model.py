@@ -51,8 +51,6 @@ class Params:
     # kW: the internal heat gains' daily profile (internal_heat_gain_profile): 24 h cos ...
     internal_heat_gain_c1: float = _D["internal_heat_gain_c1"]
     internal_heat_gain_s1: float = _D["internal_heat_gain_s1"]                # ... 24 h sin
-    internal_heat_gain_c2: float = _D["internal_heat_gain_c2"]                # ... 12 h cos
-    internal_heat_gain_s2: float = _D["internal_heat_gain_s2"]                # ... 12 h sin
     emitter_u: float = _D["emitter_u"]            # kW per K^n
     emitter_n: float = _D["emitter_n"]            # radiators ≈ 1.3, underfloor ≈ 1.1, fancoils ≈ 1.0 (set, not fitted)
     # K: air at the outdoor unit − station (its own reading, alternative sensor off)
@@ -261,8 +259,7 @@ def internal_heat_gain_profile(p: Params, hour: float | None) -> float:
     if hour is None:
         return 0.0
     a = 2.0 * math.pi * hour / 24.0
-    return (p.internal_heat_gain_c1 * math.cos(a) + p.internal_heat_gain_s1 * math.sin(a)
-            + p.internal_heat_gain_c2 * math.cos(2 * a) + p.internal_heat_gain_s2 * math.sin(2 * a))
+    return (p.internal_heat_gain_c1 * math.cos(a) + p.internal_heat_gain_s1 * math.sin(a))
 
 
 def room_step(p: Params, t: float, q: float, t_out: float, wind: float, irr: float, dt_h: float,
@@ -315,7 +312,10 @@ def water_mass(p: Params) -> float:
     return p.water_mass if p.water_mass > 0 else WATER_MASS_DEFAULT
 
 
-DELAY_AT_KW = 2.5                       # kW: the heat at which water_delay_h is given (mild winter weather)
+# kW: the heat at which water_delay_h is given (mild winter weather)
+DELAY_AT_KW = CFG["house"]["delay_at_kw"]
+# K: the emitter law is linearised at no less water above the room than this
+WATER_EXCESS_MIN_K = CFG["house"]["water_excess_min_k"]
 
 
 def water_delay_h(p: Params) -> float:
@@ -323,7 +323,7 @@ def water_delay_h(p: Params) -> float:
     several hours with a heavy floor."""
     if p.emitter_u <= 0:
         return 0.0
-    x = max(0.3, water_steady(p, DELAY_AT_KW))
+    x = max(WATER_EXCESS_MIN_K, water_steady(p, DELAY_AT_KW))
     return water_mass(p) / (p.emitter_n * p.emitter_u * x ** (p.emitter_n - 1.0))
 
 
@@ -340,7 +340,7 @@ def water_step(p: Params, x: float, q_in: float, dt_h: float) -> tuple[float, fl
     h = dt_h / n
     e_sum = 0.0
     for _ in range(n):
-        xe = max(x, 0.3)
+        xe = max(x, WATER_EXCESS_MIN_K)
         e0 = emit(p, x)
         g = p.emitter_n * p.emitter_u * xe ** (p.emitter_n - 1.0)      # d emit / d x
         xs = x + (q_in - e0) / g

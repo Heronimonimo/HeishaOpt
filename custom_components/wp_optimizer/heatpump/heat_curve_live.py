@@ -6,7 +6,7 @@ from __future__ import annotations
 import logging
 import time as _time
 
-from ..config import CFG
+from ..config import CFG, setting_default
 from ..const import SRC_PUMP
 from ..models import heat_curve as HCV
 from ..models.rounding import rnd
@@ -37,7 +37,7 @@ class HeatCurveLive(Part):
         hd_eid = self.coord.heishamon.entity("heat_delta")
         hd = _float(self.hass, hd_eid) if hd_eid else None
         coldest = self.coord.wx_hist.coldest() if getattr(self.coord, "wx_hist", None) else None
-        room = float(self.settings.get("target_temp") or 21.0)
+        room = float(self.settings.get("target_temp") or setting_default("target_temp"))
         buf = self.coord.heishamon.buffer_offset()      # the heat pump adds it to its curve's water
         # the model's water is true; the heat pump holds its curve by its raw reading
         wo = self.coord.water_off() - buf
@@ -61,10 +61,11 @@ class HeatCurveLive(Part):
         pc = pump.pump_curve_now()
         duty = getattr(pump, "pump_base", None)
         lpm = pc.flow(duty) if pc is not None and duty else None
-        if not lpm or lpm <= 3.0:
+        if not lpm or lpm <= CFG["flow_zero"]["max_lpm"]:
             lpm = self._curve_lpm or getattr(self.coord.live, "_lpm_heating", None)
         hd_eid = self.coord.heishamon.entity("heat_delta")
-        return HCV.rules_points(p.heat_loss, p.internal_heat_gain, float(self.settings.get("target_temp") or 21.0),
+        return HCV.rules_points(p.heat_loss, p.internal_heat_gain, float(self.settings.get("target_temp")
+                                                                           or setting_default("target_temp")),
                                 p.emitter_u, p.emitter_n, lpm or HCV.DEFAULT_LPM,
                                 _float(self.hass, hd_eid) if hd_eid else None,
                                 self.coord.water_off() - self.coord.heishamon.buffer_offset()), bool(lpm)

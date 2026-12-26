@@ -1,5 +1,5 @@
 # A Model file (ADR-0001, ADR-0004): every value with its source; an unknown value is null with a note.
-# Contribute a missing value with the "Hardware data" issue form or a pull request (sources required).
+# Contribute a missing value with an issue or a pull request (sources required).
 model: "WH-WXG12ME5"
 code: "WXG12ME5"
 series: "M"

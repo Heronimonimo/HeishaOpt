@@ -3,7 +3,7 @@ only observes (a wood stove, a fireplace, an airco / split unit, an electric hea
 part is history/other_heat_live.py, the House model fit's in models/fit.py.
 
 Linked in the options flow (*Other heat sources*), stored in the options as a list ``[{name, on_entity, kind,
-power_entity, own_room, own_room_below_c}]``:
+power_entity, own_room}]``:
 
 * ``on_entity``: when it is on: a switch / binary_sensor / input_boolean (state on), a climate entity (``hvac_action``
   heating; without that attribute its state ``heat``), a power sensor clearly above its own standby
@@ -18,10 +18,9 @@ power_entity, own_room, own_room_below_c}]``:
 * ``power_entity`` (optional, electric and airco): the electricity it uses. Then its heat is measured: power × COP.
   Otherwise the House model fit learns its heat output (kW while on) as a gain term.
 * ``own_room`` (optional): it heats only its own room (a stove in the living room, the doors shut: owner, 18 Dec 2026).
-  While it is on (and, with ``own_room_below_c``, the outdoor temperature below that) the plan leaves its heat out and
-  starts from the lower of the room reading and the comfort target, so the heat pump keeps heating the rest of the house
+  While it is on the plan leaves its heat out and starts from the lower of the room reading and the comfort target, so the heat pump keeps heating the rest of the house
   as without the stove; the building-mass estimate and the model-bias correction hold, and the House model fit leaves
-  those hours (and its heat fading out after them) out. Above the threshold the source counts as before.
+  those hours (and its heat fading out after them) out.
 
 The plan does not forecast what people do: while a source is on its heat goes into the live state, and the plan lets
 it fade out from now (on) or from when it went off, with the kind's time constant (DECAY_H: a stove's mass keeps
@@ -32,6 +31,7 @@ import math
 import re
 
 from ..config import CFG
+from .power_units import POWER_UNITS
 from .rounding import rnd
 
 OPT_KEY = "heat_sources"
@@ -50,7 +50,7 @@ SCALE_RANGE = tuple(_C["scale_range"])  # an airco's fitted scale on its default
 DECAY_H = {"fuel": _C["decay_h_fuel"], "electric": _C["decay_h_electric"], "airco": _C["decay_h_electric"]}
 KEEP_DAYS = _C["keep_days"]            # the own hourly log kept this long
 BACKFILL_DAYS = _C["backfill_days"]    # the recorder's state history read for hours the own log does not hold
-MAX_GAP_S = _C["max_gap_s"]            # a longer gap between live samples is not counted
+MAX_GAP_S = CFG["statistics"]["max_gap_s"]            # a longer gap between live samples is not counted
 ON_FRAC = CFG["other_heat"]["on_frac"]   # an hour counts as an on-hour from this share on (for MIN_ON_HOURS)
 WARM_DEAD_K = _C["warm_dead_k"]
 WARM_BASE_PCT, WARM_HOT_PCT = _C["warm_base_pct"], _C["warm_hot_pct"]
@@ -61,7 +61,6 @@ WARM_TAU_PAIRS = _C["warm_tau_pairs"]
 TAIL_MIN = _C["tail_min"]
 UNKNOWN_MIN_KNOWN_H = _C["unknown_min_known_h"]
 
-_POWER_UNITS = {"W": 0.001, "kW": 1.0, "MW": 1000.0}
 _TEMP_UNITS = {"°C", "°F", "K"}
 
 
@@ -70,8 +69,8 @@ def _slug(s: str) -> str:
 
 
 def parse_sources(raw) -> list[dict]:
-    """The options' list as [{"id", "name", "on_entity", "power_entity", "kind", "mode", "own_room",
-    "own_room_below_c"}]: entries without an on-entity are dropped; mode "measured" with a power sensor for an electric
+    """The options' list as [{"id", "name", "on_entity", "power_entity", "kind", "mode",
+    "own_room"}]: entries without an on-entity are dropped; mode "measured" with a power sensor for an electric
     heater or airco, else "learned"."""
     out, ids = [], set()
     for i, e in enumerate(raw or ()):
@@ -86,7 +85,7 @@ def parse_sources(raw) -> list[dict]:
         power = e.get("power_entity") or None
         out.append({"id": sid, "name": name, "on_entity": str(e["on_entity"]), "power_entity": power, "kind": kind,
                     "mode": "measured" if power and kind in ("electric", "airco") else "learned",
-                    "own_room": bool(e.get("own_room")), "own_room_below_c": _num(e.get("own_room_below_c"))})
+                    "own_room": bool(e.get("own_room"))})
     return out
 
 
@@ -98,15 +97,6 @@ def _num(v) -> float | None:
     return f if math.isfinite(f) else None
 
 
-def own_room_now(src: dict, on: bool | None, t_out: float | None) -> bool:
-    """The source heats only its own room now: own_room set, on, and colder outside than own_room_below_c (no threshold:
-    always; outdoor unknown: counts as below)."""
-    if not src.get("own_room") or not on:
-        return False
-    below = src.get("own_room_below_c")
-    return below is None or t_out is None or t_out < below
-
-
 def clean_sources(raw) -> list[dict]:
     """The list as stored: entries with a name and an on-entity, a known kind."""
     out = []
@@ -115,7 +105,7 @@ def clean_sources(raw) -> list[dict]:
             out.append({"name": str(e.get("name") or e["on_entity"]), "on_entity": e["on_entity"],
                         "kind": e.get("kind") if e.get("kind") in KINDS else "fuel",
                         "power_entity": e.get("power_entity") or None,
-                        "own_room": bool(e.get("own_room")), "own_room_below_c": _num(e.get("own_room_below_c"))})
+                        "own_room": bool(e.get("own_room"))})
     return out
 
 
@@ -127,7 +117,7 @@ def power_kw(state: str | None, unit: str | None) -> float | None:
         return None
     if not math.isfinite(v):
         return None
-    return max(0.0, v * _POWER_UNITS.get(unit or "W", 0.001))
+    return max(0.0, v * POWER_UNITS.get(unit or "W", 0.001))
 
 
 def on_level(room: float | None, warm: dict | None = None) -> float | None:
@@ -168,15 +158,15 @@ def is_on(entity_id: str, state: str | None, attrs: dict | None, level: float | 
     except ValueError:
         return s in ("on", "heat", "heating", "true")
     unit = attrs.get("unit_of_measurement")
-    if unit in _POWER_UNITS:
-        return None if level is None else v * _POWER_UNITS[unit] * 1000.0 > level
+    if unit in POWER_UNITS:
+        return None if level is None else v * POWER_UNITS[unit] * 1000.0 > level
     if unit in _TEMP_UNITS:
         return None if level is None else temp_c(v, unit) > level
     return v > 0.0
 
 
 def is_power(unit: str | None) -> bool:
-    return unit in _POWER_UNITS
+    return unit in POWER_UNITS
 
 
 def temp_c(state, unit: str | None) -> float | None:

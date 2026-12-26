@@ -17,15 +17,17 @@ import re
 import time as _time
 from datetime import datetime, timedelta, timezone
 
+from ..config import CFG
 from ..const import SRC_OUTDOOR
 from ..models.rounding import rnd
 
 _LOGGER = logging.getLogger(__name__)
 
 FORMAT = 1
-DAYS = 7
+_C = CFG["diagnostics"]
+DAYS = _C["state_days"]
 STEP_S = 300                      # the Recorder's 5-minute statistics
-HOURLY_DAYS = 60                  # days of hourly rows: more than the House model's 40 heating days
+HOURLY_DAYS = _C["hourly_days"]   # days of hourly rows: more than the House model's 40 heating days
 # the hourly columns: name in the file -> (row key of measured_history, decimals, what it is); outdoor_hp is the heat
 # pump's own outdoor reading (some 6 K too low while the alternative outdoor sensor is on), outdoor_weather Open-Meteo's
 # temperature, which the House model learns from (empty where the weather history has none: the fit then takes the heat
@@ -44,7 +46,7 @@ WEATHER_STEP = {"outdoor_weather": 1, "sun_wm2": 20, "wind_kmh": 5}
 _COUNTER_UNITS = ("wh", "kwh", "mwh", "h", "m³", "m3")
 # HeishaMon's value for a sensor the unit does not have (a tank temperature without a tank)
 NOT_INSTALLED = -128
-STATE_MAX = 4000              # state changes kept per source (the last ones)
+STATE_MAX = _C["state_max"]   # state changes kept per source (the last ones)
 _EID = re.compile(r"\b(?:sensor|binary_sensor|number|switch|select|input_number|input_boolean|input_select|climate|"
                   r"water_heater|weather|text|button)\.[a-z0-9_]+")
 REDACT_KEYS = {"heishamon_host", "heishamon_device"}

@@ -60,7 +60,6 @@ for k in (*K.SETUP_KEYS, *K.OPTION_KEYS, *K.LEARNED_KEYS):
     assert k in meta, k
 assert meta["markup"]["dom"] == "number" and meta["tariff"]["dom"] == "select" and meta["use_alt"]["dom"] == "switch"
 assert meta["tariff_offpeak_start"]["dom"] == "time" and meta["p_heat_loss"]["place"] == "learned"
-assert meta[PS.OPT_HIDE_PANEL] == {"dom": "switch", "place": "panel"}
 print("meta ok")
 
 # an advanced value: stored in the options' settings (the update listener reloads, as the options flow did)
@@ -144,10 +143,9 @@ assert "not a list setting" in PS.set_list(hass, entry, "other", [])
 assert "takes a list" in PS.set_list(hass, entry, SCHED, {"entity_id": "schedule.cooking"})
 print("lists ok")
 
-# the panel's visibility, and the view the editors start from
-assert run(PS.set_setting(hass, entry, PS.OPT_HIDE_PANEL, True)) is None and entry.options[PS.OPT_HIDE_PANEL] is True
+# the view the editors start from
 v = PS.options_view(entry)
-assert v["hide_panel"] is True and v["schedules"] == entry.options[SCHED] and v["schedules_key"] == SCHED
+assert v["schedules"] == entry.options[SCHED] and v["schedules_key"] == SCHED
 info = {x["key"]: x for x in v["source_info"]}
 assert info["room"]["required"] and info["room"]["domains"] == ["sensor"] and info["outdoor_hp"]["required"]
 assert not {"weather", "outdoor", "wind", "irradiance", "humidity"} & set(info), "no weather sources (Open-Meteo only)"
@@ -159,7 +157,7 @@ assert PS.options_view(types.SimpleNamespace(options={"heat_meter": True, "meter
 # options stored before (by the old options flow) keep working: read as they are, untouched by a new change
 hass, entry = fresh()
 entry.options = {K.OPT_SETTINGS: {"markup": 0.03, "flow_max": 48.0}, SCHED: [{"entity_id": "schedule.cooking", "kw": 1.0}],
-                 "room": "sensor.room2", PS.OPT_HIDE_PANEL: False}
+                 "room": "sensor.room2"}
 assert run(PS.set_setting(hass, entry, "min_on", 20)) is None
 st = entry.options[K.OPT_SETTINGS]
 assert (st["markup"], st["flow_max"], st["min_on"]) == (0.03, 48.0, 20), st

@@ -11,13 +11,13 @@ live = T.Live(outlet=30.0, running=True, freq=30.0, min_freq=18.0, defrost=False
 # the refinement hold: the same holding kind within REFINE_S keeps the target sent; a new kind goes through at once
 st = S.Steering()
 st.settle(1000.0, T.Decision(31, "hold", "fhold", 0.0), 31, "hold", ts, live, 30.0)
-assert st.target_now == 31 and st.kind == "fhold" and st.kind_t == 1000.0
+assert st.target_now == 31 and st.kind == "fhold"
 st.settle(1005.0, T.Decision(32, "hold", "fhold", 0.0), 32, "hold", ts, live, 30.0)
 assert st.target_now == 31 and f"next change within {S.REFINE_S} s" in st.target_reason
 st.settle(1000.0 + S.REFINE_S + 1, T.Decision(32, "hold", "fhold", 0.0), 32, "hold", ts, live, 30.0)
 assert st.target_now == 32 and st.target_changed_at == 1000.0 + S.REFINE_S + 1
 st.settle(1020.0, T.Decision(36, "rising", "aimup", 1.0), 36, "rising", ts, live, 30.0)
-assert st.target_now == 36 and st.kind == "aimup" and st.kind_t == 1020.0 and st.level == 1.0
+assert st.target_now == 36 and st.kind == "aimup" and st.level == 1.0
 st.settle(1021.0, T.Decision(None, "leave", "aimup", 1.0), None, "leave", ts, live, 30.0)
 assert st.target_now == 36 and st.target_reason == "leave"          # None: the target stays
 
@@ -34,16 +34,16 @@ assert st.outlets == [(2000.0 + S.OUTLET_WINDOW_S + 100, 31.0)]       # older re
 
 # the frequency estimate: running follows the readings; a stop resets it and forgets the clock's aim
 st = S.Steering()
-hz1, hz30, rate = st.estimate(3000.0, 30.0, True, False, 3000.0, 32.0, 30.0, True, 18.0, 50.0)
-assert hz1 == 30.0 and rate is not None
-hz1, _, rate = st.estimate(3010.0, 0.0, False, False, 3010.0, None, None, True, 18.0, 50.0)
-assert hz1 == 0.0 and rate is None and st.fest.x is None and st.clock.aim is None
+hz1, hz30 = st.estimate(3000.0, 30.0, True, False, 3000.0, 32.0, 30.0, 18.0, 50.0)
+assert hz1 == 30.0
+hz1, _ = st.estimate(3010.0, 0.0, False, False, 3010.0, None, None, 18.0, 50.0)
+assert hz1 == 0.0 and st.fest.x is None and st.clock.aim is None
 
-# persistence: moves, the frequency model and the check clock survive a restart
+# persistence: moves and the check clock survive a restart
 st.moves.done.append({"start_ts": 1.0, "dir": "up"})
 st2 = S.Steering()
 st2.load(st.to_dict(), 4000.0)
-assert st2.moves.done == st.moves.done and st2.fmodel.to_dict() == st.fmodel.to_dict()
+assert st2.moves.done == st.moves.done
 print("steering ok")
 
 # the water offset: a step as the heat pump reads it (one rule for the live decision and the plan's targets)

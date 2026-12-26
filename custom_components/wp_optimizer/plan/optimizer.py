@@ -96,7 +96,7 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
     if sp.step_mb() > STEP_MB:
         return Plan(message=TOO_MANY)
     sp.prepare(steps, cop_memo)
-    ref_end = steps[-1].target - s.terminal_below
+    ref_end = steps[-1].target
     room_end = [sp.pen_lo * max(0.0, ref_end - t) for t in sp.grid]
     if tank is None:
         V_end = np.tile(np.array(room_end), (sp.NS, 1))

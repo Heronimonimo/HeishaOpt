@@ -20,24 +20,23 @@ assert PH.glycol_ratio(0) == 1.0 and close(PH.glycol_ratio(30), 0.95) and close(
 assert close(PH.glycol_ratio(-5), 1.0) and close(PH.glycol_ratio(80), PH.glycol_ratio(60))
 assert all(PH.glycol_ratio(p) > PH.glycol_ratio(p + 10) for p in range(0, 60, 10))
 
-# water or glycol: the setting first, auto from HeishaMon's reading (any case), else water
-assert LQ.kind_from("water", "Glycol") == ("water", "setting") and LQ.kind_from("glycol", None) == ("glycol", "setting")
-assert LQ.kind_from("auto", "Glycol") == ("glycol", "heishamon") and LQ.kind_from(None, "water") == ("water", "heishamon")
-assert LQ.kind_from("auto", "unavailable") == ("water", "default") and LQ.kind_from("auto", None) == ("water", "default")
+# water or glycol: HeishaMon's reading (any case); without one the last known, water at first
+assert LQ.kind_from("Glycol") == ("glycol", "heishamon") and LQ.kind_from("water", "glycol") == ("water", "heishamon")
+assert LQ.kind_from("unavailable") == ("water", "default") and LQ.kind_from(None, "glycol") == ("glycol", "default")
 
 # the factor on every flow × ΔT
 heat_w = DF.heat_power_kw(12.0, 35.0, 30.0)
 meter_w = HM.heat_kw(12.0, 35.0, 30.0)
 lq = LQ.Liquid()
 assert lq.k == 1.0 and lq.info()["kind"] == "water"
-assert lq.apply(1000.0, "auto", 30, "Water") == 1.0 and not lq.changes      # water from the start: no change noted
-k = lq.apply(2000.0, "auto", 30, "Glycol")
+assert lq.apply(1000.0, 30, "Water") == 1.0 and not lq.changes      # water from the start: no change noted
+k = lq.apply(2000.0, 30, "Glycol")
 assert close(k, 0.95) and lq.changes == [(2000.0, k)] and PH.liquid_k() == k and close(PH.cw(), PH.CW * k)
 assert close(DF.heat_power_kw(12.0, 35.0, 30.0), heat_w * k) and close(HM.heat_kw(12.0, 35.0, 30.0), meter_w * k)
 assert close(meter_w, heat_w)                           # the meter's computed heat and the live heat: one formula
 info = lq.info()
 assert info["kind"] == "glycol" and info["from"] == "heishamon" and info["glycol_pct"] == 30.0 and info["since"] == 2000.0
-lq.apply(2100.0, "auto", 30, "Glycol")
+lq.apply(2100.0, 30, "Glycol")
 assert len(lq.changes) == 1                             # the same factor: no new change
 
 # the own house heat (q_house) recorded before the change: water's value, brought to glycol's; after it left alone;
@@ -48,8 +47,8 @@ assert lq.rescale_rows(rows) == 1
 assert close(rows[0]["q"], 2.0 * k) and rows[1]["q"] == 2.0 and rows[2]["q"] == 2.0 and rows[3]["q"] is None
 
 # a second change (40 %): each row by the factor of its own time
-k40 = lq.apply(3000.0, "glycol", 40, None)
-assert close(k40, 0.92) and lq.info()["from"] == "setting"
+k40 = lq.apply(3000.0, 40, None)
+assert close(k40, 0.92) and lq.info()["from"] == "default"      # HeishaMon away: still glycol
 rows = [{"ts": 1500.0, "q": 1.0, "q_house": True}, {"ts": 2500.0, "q": 1.0, "q_house": True},
         {"ts": 3500.0, "q": 1.0, "q_house": True}]
 lq.rescale_rows(rows)
@@ -60,6 +59,7 @@ d = lq.to_dict()
 PH.set_liquid(1.0)
 lq2 = LQ.Liquid(); lq2.load(d)
 assert lq2.changes == lq.changes and close(PH.liquid_k(), k40)
+assert lq2.apply(3100.0, 40, "unavailable") == k40 and lq2.changes == lq.changes      # a restart before HeishaMon is back
 lq2.load("rubbish")
 assert lq2.changes == [] and PH.liquid_k() == 1.0
 

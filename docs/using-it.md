@@ -318,8 +318,7 @@ leaves hours in which it doesn't know whether a source was on out of the house m
 
 **A stove that heats only its own room.** By default a burning stove's heat counts for the whole house: the living
 room gets warm, the plan sees free heat and the heat pump backs off or stops, and with the doors shut the rest of the
-house cools down. Tick *Heats only its own room* for that source (optionally only below an outdoor temperature, so in
-spring and autumn it counts as before). While it is on:
+house cools down. Tick *Heats only its own room* for that source. While it is on:
 
 - the plan leaves its heat out and starts from the lower of the room reading and your comfort target: a cold room
   still gets heated, a room above the target is planned as if it were at the target. The heat pump gives what the house
@@ -368,11 +367,10 @@ While the boost is on, the guard is checked after every start, daily and after y
 is gone or outdated the boost is switched off at once with a repair issue. The status is in `sensor.wpo_alt_sensor`
 (`defrost_guard`).
 
-## Sharing your heat pump's frequency limits and hardware data
+## Sharing your heat pump's frequency limits
 
 HeishaOpt does not learn the compressor's frequency limits from your history: it uses the table it ships with, and
 steers a Model only once its limits there are verified. To get your Model's limits in, send a **Heat pump report**:
 *Share heat pump data* on the panel's *Contribute* tab opens a prefilled GitHub issue with only the lowest and highest
 hourly frequency per 1 °C of your unit's own outdoor reading and how far the unit map is off for your unit (no time series,
 no location, no entity names); you review and submit it ([Model reports](model-reports.md)).
-A correction of a value in the hardware files goes through the **Hardware data** issue form.

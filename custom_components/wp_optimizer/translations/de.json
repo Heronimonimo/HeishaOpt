@@ -194,17 +194,6 @@
       "price_zone": "Die Preisprognose braucht eine Preiszone, und für dein Land lässt sie sich nicht automatisch bestimmen. Wähle deine Zone oder schalte die Preisprognose aus, wenn deine nicht in der Liste steht."
     }
   },
-  "options": {
-    "step": {
-      "init": {
-        "title": "Panel anzeigen oder ausblenden",
-        "description": "Alle Einstellungen bearbeitest du im HeishaOpt-Panel im Tab **Einstellungen** (die Entscheidungen der Einrichtung unter **Neu konfigurieren**). Hier geht es nur um den Platz des Panels in der Seitenleiste, damit du es zurückholen kannst, wenn es ausgeblendet ist.",
-        "data": {
-          "hide_panel": "HeishaOpt-Panel in der Seitenleiste ausblenden"
-        }
-      }
-    }
-  },
   "issues": {
     "no_weather_forecast": {
       "title": "HeishaOpt hat keine Wettervorhersage",

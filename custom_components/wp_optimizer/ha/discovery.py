@@ -14,6 +14,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import re
 
+from ..config import CFG
 from ..const import OPTIONAL_SOURCES, REQUIRED_SOURCES, SRC_OUT_HP, SRC_OUTDOOR
 from ..history import heat_meter
 from . import panaproxy
@@ -244,7 +245,7 @@ def installed(state) -> bool:
 
 
 # °C: a tank temperature that can be one (HeishaMon gives -128 for a field the heat pump lacks)
-TANK_TEMP_C = (5.0, 85.0)
+TANK_TEMP_C = tuple(CFG["tank"]["temp_range_c"])
 
 
 def says(state) -> bool:

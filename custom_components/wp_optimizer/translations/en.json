@@ -194,17 +194,6 @@
       "price_zone": "The price forecast needs a price zone and none fits your country automatically. Choose your zone, or switch the price forecast off if yours is not in the list."
     }
   },
-  "options": {
-    "step": {
-      "init": {
-        "title": "Show or hide the panel",
-        "description": "Every setting is edited on the HeishaOpt panel's **Settings** tab (the setup's choices under **Reconfigure**). Here only the panel's place in the sidebar, so it can be brought back while it is hidden.",
-        "data": {
-          "hide_panel": "Hide the HeishaOpt panel in the sidebar"
-        }
-      }
-    }
-  },
   "issues": {
     "no_weather_forecast": {
       "title": "HeishaOpt has no weather forecast",
