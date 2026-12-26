@@ -51,7 +51,7 @@ the sidebar, the first plan comes within minutes and the house is learned once a
 
 ## Sources
 
-Everything is found automatically; leave a field empty to keep the automatic choice. The *Found* list shows what will
+Everything is found automatically; leave a field as it is, or empty, to keep the automatic choice. The *Found* list shows what will
 be used. `sensor.wpo_sources` shows which entity each source uses and how it was found, and names disabled entities so
 you can enable them.
 
