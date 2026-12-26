@@ -22,12 +22,13 @@ class StepValues:
         """From values (timer base, drop, tank node, point) of these timer bases; the others are impossible."""
         size = sp.ND * sp.NT
         rows = values.reshape(-1, area.size)
-        seen: dict = {}
-        found = np.array([seen.setdefault(row.tobytes(), len(seen)) for row in rows], np.intp)
-        first = np.unique(found, return_index=True)[1]
-        place = np.full((sp.NB, size), len(seen), np.intp)
+        first, found = _equal_rows(rows)
+        place = np.full((sp.NB, size), len(first), np.intp)
         place[bases] = found.reshape(-1, size)
-        return cls(sp, area, place.ravel(), np.vstack([rows[first], np.full((1, area.size), BIG, REAL)]))
+        kept = np.empty((len(first) + 1, area.size), REAL)
+        rows.take(first, axis=0, out=kept[:-1], mode="clip")
+        kept[-1] = BIG
+        return cls(sp, area, place.ravel(), kept)
 
     @classmethod
     def at_end(cls, sp: StateSpace, values) -> StepValues:
@@ -69,3 +70,13 @@ class StepValues:
         v[:, :, :, w0:w1, g0:g1] = self.rows[self.place].reshape(sp.NB, sp.ND, sp.NT, w1 - w0, g1 - g0)
         v[v >= BIG] = INF
         return v.transpose(0, 1, 3, 2, 4).reshape(-1, sp.G)
+
+
+def _equal_rows(rows):
+    """(the first row of each group of equal ones, per row its group). Rows with the same checksum are compared."""
+    bits = rows.view(np.uint32)
+    factors = np.random.default_rng(1).integers(0, 1 << 32, bits.shape[1], np.uint32) | np.uint32(1)
+    _, first, found = np.unique(np.einsum("ij,j->i", bits, factors), return_index=True, return_inverse=True)
+    if any((bits[a:a + 64] != bits[first[found[a:a + 64]]]).any() for a in range(0, len(bits), 64)):
+        _, first, found = np.unique(bits, axis=0, return_index=True, return_inverse=True)     # two of the same checksum
+    return first, found.ravel()
