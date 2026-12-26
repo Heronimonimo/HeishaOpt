@@ -88,6 +88,14 @@ for k, v, ok in (("dhw_until", "16:00", True), ("dhw_from", "15:50", False), ("d
                  ("dhw_until", "00:00", True), ("dhw_from", "00:00", True)):
     r = run(PS.set_setting(hass, entry, k, v))
     assert (r is None) == ok and (ok or "too short" in r) and (entry.options[K.OPT_SETTINGS][k] == v) == ok, (k, v, r)
+# the Tank floor: not below where the heat pump starts by itself, 40 °C less its reheat delta (#146)
+for delta, low in ((-8.0, 32), (8.0, 32), (None, 32), (-12.0, 30), (-2.0, 38)):
+    h2, e2 = fresh()
+    e2.runtime_data.live.tank_delta = delta
+    assert PS.setting_meta(e2.runtime_data)["tank_floor"]["min"] == low, (delta, low)
+    assert run(PS.set_setting(h2, e2, "tank_floor", low)) is None and e2.options[K.OPT_SETTINGS]["tank_floor"] == low
+    r = run(PS.set_setting(h2, e2, "tank_floor", low - 1))
+    assert r and (f"lower than {low} °C" in r or low == 30) and e2.options[K.OPT_SETTINGS]["tank_floor"] == low, (delta, r)
 # setup values: set during setup, refused here (Reconfigure), nothing stored
 for k in ("markup", "tariff", "tariff_offpeak_start", "hp_model", "hybrid"):
     assert "Reconfigure" in run(PS.set_setting(hass, entry, k, K.NUM_BY_KEY[k].min if k in K.NUM_BY_KEY else "x")), k
