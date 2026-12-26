@@ -68,6 +68,14 @@ for i, j in np.ndindex(N, K):
 assert min(seen.values()) >= 20, seen
 print(f"map lookup over arrays: {N * K} points as by definition and as one by one ({seen})")
 
+# ---- the part of the map that some conditions read (what a plan's own process gets): the same numbers
+few = np.flatnonzero((air[:, 0] > 0) & (air[:, 0] < 12) & (rh[:, 0] < 70))
+part = u.cut_to(air[few], rh[few], lpm[few])
+assert len(few) >= 3 and part.v.size < 0.5 * u.v.size, (few, part.v.size, u.v.size)
+for a, b in zip(part.by_heat(q[few], air[few], flow[few], rh[few], lpm=lpm[few]), (found[few], power[few])):
+    assert np.allclose(a, b, rtol=1e-12, atol=0.0, equal_nan=True)
+print("map lookup: the part of the map for some conditions ok")
+
 # ---- a table of heats and outlets in one condition, with the pump flows along an axis of their own; its COP
 heats, outlets, flows = np.array([[2.0], [3.0], [5.0]]), np.array([20.0, 31.0, 44.0, 58.0]), np.array([8.0, 12.0, 17.5])
 table, cops = u.by_heat(heats, 2.0, outlets, 85.0, lpm=flows[:, None, None])[1], u.cop(heats, 2.0, outlets, 85.0)

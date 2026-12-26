@@ -23,6 +23,7 @@ corners are combined at one frequency), for one point or for arrays of them. Num
 from __future__ import annotations
 
 import array
+import copy
 import gzip
 import itertools
 import json
@@ -103,10 +104,15 @@ def write(head: dict, vals: array.array) -> bytes:
 
 
 def _place(axis: np.ndarray, x):
-    """(the axis' point below x, the part of the way from it to the next), x kept between the axis' ends."""
-    at = np.interp(x, axis, np.arange(len(axis)))
-    i = np.minimum(at.astype(int), len(axis) - 2)
-    return i, at - i
+    """(the axis' point below x, the part of the way from it to the next); before the first point and after the last the
+    axis' first and last step go on."""
+    i = axis[1:-1].searchsorted(x, "right")
+    return i, (x - axis[i]) / (axis[i + 1] - axis[i])
+
+
+def _inside(axis: np.ndarray, x):
+    """_place() with x kept between the axis' ends."""
+    return _place(axis, np.minimum(np.maximum(x, axis[0]), axis[-1]))
 
 
 def _between(rows: np.ndarray, j, part):
@@ -147,23 +153,36 @@ class MapUnit(_Unit):
     def __init__(self, head: dict, vals: array.array, entry: dict | None = None, limits=None, lpm: float = DEFAULT_LPM,
                  pump_kw=None, electronics_kw: float | None = None) -> None:
         self.head, self.entry, self.limits = head, entry or {}, limits
-        self.rh, self.lpm_ax, self.air, self.ret, self.hz = (np.array(head["axes"][k], float)
-                                                             for k in ("rh", "lpm", "air", "ret", "hz"))
+        rh, lpm_ax, air, self.ret, self.hz = (np.array(head["axes"][k], float)
+                                              for k in ("rh", "lpm", "air", "ret", "hz"))
         self.lpm = float(lpm)
         self.pump_kw = pump_kw or (lambda _l: 0.0)
         if electronics_kw is None:
             electronics_kw = ((head.get("aux_loads") or {}).get("electronics_kw")) or 0.0
         self.el_kw = float(electronics_kw)
-        rows = _rows(np.asarray(vals).reshape(-1, len(self.hz), 2), self.hz)
-        self.v = rows.reshape(-1, len(self.ret), rows.shape[-1])       # a block per humidity, flow and air
-        flows, airs = len(self.lpm_ax), len(self.air)
-        self._block = np.array([flows * airs, airs, 1])
+        self._take(rh, lpm_ax, air, _rows(np.asarray(vals).reshape(-1, len(self.hz), 2), self.hz))
+
+    def _take(self, rh: np.ndarray, lpm: np.ndarray, air: np.ndarray, rows: np.ndarray) -> None:
+        """The map's conditions and its rows, in a block (a row per return temperature) for each of them."""
+        self.rh, self.lpm_ax, self.air = rh, lpm, air
+        self.v = rows.reshape(-1, len(self.ret), rows.shape[-1])
+        self._block = np.array([len(lpm) * len(air), len(air), 1])
         self._corners = np.array([self._block @ corner for corner in itertools.product((0, 1), repeat=3)])
+
+    def cut_to(self, air, rh, lpm):
+        """A copy with only the part of the map that lookups at these conditions (arrays) read. For a plan's own process
+        (plan_process.py): 1-7 % of the map's 8-15 MB."""
+        unit, axes = copy.copy(self), (self.rh, self.lpm_ax, self.air)
+        below = [_inside(axis, x)[0] for axis, x in zip(axes, (rh, lpm, air))]
+        keep = [slice(i.min(), i.max() + 2) for i in below]
+        rows = self.v.reshape(*map(len, axes), *self.v.shape[1:])
+        unit._take(*(axis[k] for axis, k in zip(axes, keep)), rows[tuple(keep)])
+        return unit
 
     # ---------------------------------------------------------------------------------------------- the interpolation
     def _conditions(self, air, rh, lpm) -> tuple[np.ndarray, np.ndarray]:
         """The map's rows at these conditions, one per return temperature, and the number of each condition's first."""
-        (h, x), (f, y), (a, z) = (_place(axis, value) for axis, value in (
+        (h, x), (f, y), (a, z) = (_inside(axis, value) for axis, value in (
             (self.rh, RH_DEFAULT if rh is None else rh), (self.lpm_ax, lpm), (self.air, air)))
         shares = np.array([u * v * w for u in (1.0 - x, x) for v in (1.0 - y, y) for w in (1.0 - z, z)])
         block = np.asarray(h * self._block[0] + f * self._block[1] + a)
@@ -173,15 +192,10 @@ class MapUnit(_Unit):
     def _at_return(self, rows: np.ndarray, first: np.ndarray, ret) -> np.ndarray:
         """_conditions()' rows at these return temperatures; NaN where no column has values, elsewhere without those
         that have none."""
-        i, part = _place(self.ret, ret)
+        i, part = _inside(self.ret, ret)
         i, part = first + i, part[..., None]
         line = rows[i] * (1.0 - part) + rows[i + 1] * part
         return line / line[..., -1:]
-
-    def _hz_place(self, hz):
-        """_place() on the Hz axis, beyond its ends too: the first and the last step go on."""
-        j = np.clip(np.searchsorted(self.hz, hz, side="right") - 1, 0, len(self.hz) - 2)
-        return j, (hz - self.hz[j]) / (self.hz[j + 1] - self.hz[j])
 
     # ---------------------------------------------------------------------------------------------- the interface
     def at_return(self, hz: float, air: float, ret: float, rh: float | None, lpm: float) -> tuple[float, float] | None:
@@ -189,7 +203,7 @@ class MapUnit(_Unit):
         column is usable. The model build checks the shipped interpolation with this (build_maps.py)."""
         with np.errstate(invalid="ignore"):
             line = self._at_return(*self._conditions(air, rh, lpm), ret)
-        j, part = self._hz_place(hz)
+        j, part = _place(self.hz, hz)
         heat, power = (float(_between(line, j + k, part)) for k in (0, len(self.hz)))
         return None if math.isnan(heat) else (heat, power)
 
@@ -197,7 +211,7 @@ class MapUnit(_Unit):
         """Heat (kW) at this Hz and outlet; 0 where no column is usable."""
         out, lp = REF_FLOW if flow is None else flow, self.lpm if lpm is None else np.maximum(0.5, lpm)
         rows, first = self._conditions(air, rh, lp)
-        j, part = self._hz_place(hz)
+        j, part = _place(self.hz, hz)
         ret = out - 3.0                          # start: the return 3 K below the outlet (iterated)
         with np.errstate(invalid="ignore"):
             for _ in range(4):                   # the return water from the outlet and the heat
