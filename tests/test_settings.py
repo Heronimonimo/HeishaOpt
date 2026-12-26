@@ -12,7 +12,7 @@ import ha_stub
 ha_stub.install()
 PKG = os.path.join(os.path.dirname(__file__), "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools", "modelbuild", "hw")]; sys.modules["wpo"] = pkg
-WHERE = {'activity': 'ha.activity', 'alt_offset': 'models.alt_offset', 'capacity': 'models.capacity', 'check_control': 'heatpump.check_control', 'climate': 'history.climate', 'controller': 'heatpump.controller', 'defrost': 'models.defrost', 'defrost_guard': 'heatpump.defrost_guard', 'discovery': 'ha.discovery', 'entity': 'ha.entity', 'errors': 'heatpump.errors', 'fit': 'models.fit', 'fit_run': 'history.fit_run', 'forecast': 'plan.forecast', 'frequency_control': 'heatpump.frequency_control', 'frequency_limits': 'models.frequency_limits', 'frequency_report': 'heatpump.frequency_report', 'heat_curve': 'models.heat_curve', 'heater_control': 'heatpump.heater_control', 'heishamon_link': 'heatpump.heishamon_link', 'heishamon_rules': 'heatpump.heishamon_rules', 'heishamon_web': 'heatpump.heishamon_web', 'house_model': 'models.house_model', 'inputs': 'plan.inputs', 'linalg': 'models.linalg', 'live': 'heatpump.live', 'measured_history': 'history.measured_history', 'model_report': 'ha.model_report', 'model_support': 'models.model_support', 'observer': 'models.observer', 'open_meteo': 'plan.open_meteo', 'optimizer': 'plan.optimizer', 'other_heat': 'models.other_heat', 'other_heat_live': 'history.other_heat_live', 'panel': 'ha.panel', 'physics': 'models.physics', 'power_limit': 'heatpump.power_limit', 'power_limit_schedule': 'heatpump.power_limit_schedule', 'power_units': 'models.power_units', 'price_forecast': 'plan.price_forecast', 'pump_live': 'heatpump.pump_live', 'pump_model': 'models.pump_model', 'replan': 'plan.replan', 'rules_delivery': 'heatpump.rules_delivery', 'saving': 'history.saving', 'settings_migrate': 'ha.settings_migrate', 'states': 'ha.states', 'steering': 'heatpump.steering', 'tariff': 'plan.tariff', 'test_mode': 'heatpump.test_mode', 'unit_live': 'heatpump.unit_live', 'unit_map': 'models.unit_map', 'unit_view': 'models.unit_view', 'water_target': 'heatpump.water_target', 'weather_history': 'history.weather_history'}   # module name -> its place in the package
+WHERE = {'activity': 'ha.activity', 'alt_offset': 'models.alt_offset', 'capacity': 'models.capacity', 'check_control': 'heatpump.check_control', 'climate': 'history.climate', 'controller': 'heatpump.controller', 'defrost': 'models.defrost', 'defrost_guard': 'heatpump.defrost_guard', 'discovery': 'ha.discovery', 'entity': 'ha.entity', 'errors': 'heatpump.errors', 'fit': 'models.fit', 'fit_run': 'history.fit_run', 'forecast': 'plan.forecast', 'frequency_control': 'heatpump.frequency_control', 'frequency_limits': 'models.frequency_limits', 'frequency_report': 'heatpump.frequency_report', 'heat_curve': 'models.heat_curve', 'heater_control': 'heatpump.heater_control', 'heishamon_link': 'heatpump.heishamon_link', 'heishamon_rules': 'heatpump.heishamon_rules', 'heishamon_web': 'heatpump.heishamon_web', 'house_model': 'models.house_model', 'inputs': 'plan.inputs', 'linalg': 'models.linalg', 'live': 'heatpump.live', 'measured_history': 'history.measured_history', 'model_report': 'ha.model_report', 'model_support': 'models.model_support', 'observer': 'models.observer', 'open_meteo': 'plan.open_meteo', 'optimizer': 'plan.optimizer', 'plan_types': 'plan.plan_types', 'state_space': 'plan.state_space', 'step_physics': 'plan.step_physics', 'other_heat': 'models.other_heat', 'other_heat_live': 'history.other_heat_live', 'panel': 'ha.panel', 'physics': 'models.physics', 'power_limit': 'heatpump.power_limit', 'power_limit_schedule': 'heatpump.power_limit_schedule', 'power_units': 'models.power_units', 'price_forecast': 'plan.price_forecast', 'pump_live': 'heatpump.pump_live', 'pump_model': 'models.pump_model', 'replan': 'plan.replan', 'rules_delivery': 'heatpump.rules_delivery', 'saving': 'history.saving', 'settings_migrate': 'ha.settings_migrate', 'states': 'ha.states', 'steering': 'heatpump.steering', 'tariff': 'plan.tariff', 'test_mode': 'heatpump.test_mode', 'unit_live': 'heatpump.unit_live', 'unit_map': 'models.unit_map', 'unit_view': 'models.unit_view', 'water_target': 'heatpump.water_target', 'weather_history': 'history.weather_history'}   # module name -> its place in the package
 M = lambda n: importlib.import_module("wpo." + WHERE.get(n, n))
 
 SNAPSHOT = {'fit_run.FIT_FETCH_DAYS': 400,
@@ -69,9 +69,9 @@ SNAPSHOT = {'fit_run.FIT_FETCH_DAYS': 400,
                          (-3.0, -8.0)),
  'observer.FILTER_STEP_H': 0.25,
  'observer.FILTER_MAX_GAP_H': 2.0,
- 'optimizer.GRID_STEP': 0.05,
- 'optimizer.TIE_BREAK': 0.0001,
- 'optimizer.TERMINAL_HOURS': 6,
+ 'state_space.GRID_STEP': 0.05,
+ 'step_physics.TIE_BREAK': 0.0001,
+ 'state_space.TERMINAL_HOURS': 6,
  'optimizer.CALM_STEPS': 8,
  'optimizer.CALM_PRICE': 0.03,
  'optimizer.CALM_EUR': 0.005,
@@ -97,7 +97,7 @@ SNAPSHOT = {'fit_run.FIT_FETCH_DAYS': 400,
                              't_high': 55.0,
                              'control': 'water_temperature',
                              'hz_band': 2.0},
- 'optimizer.Settings()': {'below_min_penalty': 5.0,
+ 'plan_types.Settings()': {'below_min_penalty': 5.0,
                           'terminal_below': 0.0,
                           'flow_min': 22.0,
                           'flow_max': 45.0,
@@ -810,9 +810,9 @@ LIFTED = {'fit.HEATING_KW': 0.3,
  'frequency_control.READING_SPREAD': 0.5,
  'frequency_control.MOVE_VAR': 0.1,
  '(frequency_control.HOLD_BELOW, frequency_control.HOLD_EDGE_DOWN, frequency_control.HOLD_ABOVE, frequency_control.HOLD_EDGE_UP)': (1.0, 0.25, 0.5, 0.5),
- 'optimizer.GRID_BELOW': 1.5,
- 'optimizer.GRID_ABOVE': 1.0,
- 'optimizer.GRID_START': 0.5,
+ 'state_space.GRID_BELOW': 1.5,
+ 'state_space.GRID_ABOVE': 1.0,
+ 'state_space.GRID_START': 0.5,
  'optimizer.BASELINE_BACKOFF': 0.25,
  'defrost.IDLE_MIN_FLOW': 3,
  'defrost.IDLE_MAX_DT': 1.5,
@@ -854,11 +854,11 @@ def same(a, b, path="") -> list[str]:
 # ---------------------------------------------------------------- 1. the values are unchanged
 names = {n: M(n) for n in ("capacity", "check_control", "config", "const", "controller", "coordinator", "defrost", "fit",
                            "fit_run", "forecast", "frequency_control", "measured_history", "inputs", "live", "house_model",
-                           "observer", "open_meteo", "optimizer", "replan", "power_units", "price_forecast", "steering", "water_target",
+                           "observer", "open_meteo", "optimizer", "plan_types", "state_space", "step_physics", "replan", "power_units", "price_forecast", "steering", "water_target",
                            "test_mode", "states")}
 c = names["const"]
 # 0.26: the COP is always the table's when there is one (no COP source choice)
-SNAPSHOT["optimizer.Settings()"].pop("cop_from_table", None)
+SNAPSHOT["plan_types.Settings()"].pop("cop_from_table", None)
 SNAPSHOT["const.SELECTS"].pop("cop_source", None)
 SNAPSHOT["const.EXPERT"] = [k for k in SNAPSHOT["const.EXPERT"] if k != "cop_source"]
 # 0.26: tables for the H, J, K and L generations and T-CAP (the model list follows the tables)
@@ -887,9 +887,9 @@ _GONE = ["capacity.LEARN_MAX_READING", "house_model.RH_RATED", "measured_history
 for _k in _GONE:
     assert SNAPSHOT.pop(_k, None) is not None or LIFTED.pop(_k, None) is not None, _k
 for _k in ("table", "capacity_learned"):
-    SNAPSHOT["optimizer.Settings()"].pop(_k)
-SNAPSHOT["optimizer.Settings()"]["pump_flows"] = ()   # pump flow in the plan (from the pump curve)
-SNAPSHOT["optimizer.Settings()"]["pump_memo"] = {}   # the plan's pump flow per rounded condition (empty per plan)
+    SNAPSHOT["plan_types.Settings()"].pop(_k)
+SNAPSHOT["plan_types.Settings()"]["pump_flows"] = ()   # pump flow in the plan (from the pump curve)
+SNAPSHOT["plan_types.Settings()"]["pump_memo"] = {}   # the plan's pump flow per rounded condition (empty per plan)
 SNAPSHOT["const.SELECTS"]["hp_model"] = ("Heat pump model", ["auto", "none"] + c._map_codes(),
                                          *SNAPSHOT["const.SELECTS"]["hp_model"][2:])
 # architecture #1 (12 Dec 2026): the steering's own state and bookkeeping moved to heatpump/steering.py
@@ -951,9 +951,9 @@ _insert_before(_nums, "fallback_target", _num("pump_dt_k", "Pump: ΔT to aim for
                                               2, 8, 0.1, "K", 3.2, "mdi:pump"))
 SNAPSHOT["controller.ControlSettings()"]["pump_min_s"] = 300
 SNAPSHOT["controller.ControlSettings()"]["hp_min_dwell_s"] = 60.0
-SNAPSHOT["optimizer.Settings()"]["off_kw"] = 0.028
+SNAPSHOT["plan_types.Settings()"]["off_kw"] = 0.028
 # 0.26: the alternative sensor is steered by the wanted frequency against the frequency limit (no kW threshold)
-del SNAPSHOT["optimizer.Settings()"]["alt_above_kw"]
+del SNAPSHOT["plan_types.Settings()"]["alt_above_kw"]
 _nums[:] = [n for n in _nums if n["key"] != "alt_above_kw"]
 
 _sw = list(SNAPSHOT["const.SWITCHES"].items())
@@ -983,7 +983,7 @@ for _j, _e in enumerate((("hybrid", ("Hybrid: a gas boiler as a second heat sour
     _sw.insert(_i + _j, _e)
 SNAPSHOT["const.SWITCHES"] = dict(_sw)
 SNAPSHOT["const.EXPERT"] = sorted(SNAPSHOT["const.EXPERT"] + ["hybrid_gas_kwh_m3"])
-SNAPSHOT["optimizer.Settings()"].update(hybrid=False, hybrid_parallel=False, boiler_modulating=True, gas_eur_kwh=0.0, gas_kwh_m3=9.77,
+SNAPSHOT["plan_types.Settings()"].update(hybrid=False, hybrid_parallel=False, boiler_modulating=True, gas_eur_kwh=0.0, gas_kwh_m3=9.77,
                                         boiler_eff=0.9, boiler_min_kw=4.0, boiler_max_kw=20.0, boiler_flow_max=60.0)
 
 # 0.26: the drop after the heat stops
@@ -996,12 +996,12 @@ SNAPSHOT["observer.RoomFilter()"]["_delta_prev"] = 0.0
 # 0.26: no cost per compressor start (Min on / Min off time do that job)
 _nums[:] = [n for n in _nums if n["key"] != "start_penalty"]
 SNAPSHOT["const.EXPERT"] = [k for k in SNAPSHOT["const.EXPERT"] if k != "start_penalty"]
-SNAPSHOT["optimizer.Settings()"].pop("start_penalty", None)
+SNAPSHOT["plan_types.Settings()"].pop("start_penalty", None)
 
 # 0.26: continuous heat and the heating water in the plan (no output levels, no calm averaging)
 _nums[:] = [n for n in _nums if n["key"] != "levels"]
 SNAPSHOT["const.EXPERT"] = [k for k in SNAPSHOT["const.EXPERT"] if k != "levels"]
-SNAPSHOT["optimizer.Settings()"].pop("levels", None)
+SNAPSHOT["plan_types.Settings()"].pop("levels", None)
 SNAPSHOT["house_model.Params()"]["water_mass"] = 0.0
 _insert_before(_nums, "p_off_drop", _num("p_water_mass", "Water loop model: water heat capacity", 0, 2, 0.01, "kWh/K", 0.0,
                                          "mdi:water-thermometer"))
@@ -1049,7 +1049,7 @@ _sel.insert(next(i for i, (k, _) in enumerate(_sel) if k == "forecast_source"),
             ("hybrid_source", ("Hybrid: the second heat source", ["gas_boiler", "electric_element", "pellet_stove", "airco"],
                                "gas_boiler", "mdi:fire")))
 SNAPSHOT["const.SELECTS"] = dict(_sel)
-SNAPSHOT["optimizer.Settings()"].update(source_room=False, source_elec=False, src_cop7=1.0, src_copm7=1.0,
+SNAPSHOT["plan_types.Settings()"].update(source_room=False, source_elec=False, src_cop7=1.0, src_copm7=1.0,
                                         src_min_on_steps=None, src_min_off_steps=None)
 
 # 0.28: Control by removed (always frequency; the water rules only without a frequency source); the second source's
@@ -1060,7 +1060,7 @@ _sw.insert(next(i for i, (k, _) in enumerate(_sw) if k == "hybrid_modulating"),
            ("hybrid_available", ("Hybrid: second heat source available now (off: the plan leaves it off; for an automation, e.g. "
                                  "home or away)", True, "mdi:account-check")))
 SNAPSHOT["const.SWITCHES"] = dict(_sw)
-SNAPSHOT["optimizer.Settings()"]["source_available"] = True
+SNAPSHOT["plan_types.Settings()"]["source_available"] = True
 
 # 0.28: load balancing, a live cap on the heat pump's electricity
 _insert_before(_nums, "fallback_target", _num("power_limit", "Power limit now (0: none)", 0, 20000, 50, "W", 0,

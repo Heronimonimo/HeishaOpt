@@ -8,7 +8,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Changed
 
-- **Plans with hot water are ready sooner** (#141): a plan now works out only the situations it can really get to from where your house is now, such as the room temperatures within reach. In our tests that took a fifth to a third less time, for exactly the same plan.
+- **Plans are ready sooner and need less memory** (#141): a plan now works out only the situations it can really get to from where your house is now, and tries only the heats that can be the best ones. In our tests a 48-hour plan with hot water took about half the time of b55; with long minimum times about a quarter, with a third less memory. The plans came out the same, apart from differences of less than 0.01 cent.
 
 ## [2026.12.0b55] - 2026-12-25
 
