@@ -8,7 +8,6 @@ start / stop, storage and the clock ticks."""
 from __future__ import annotations
 
 import asyncio
-import dataclasses
 from datetime import datetime, time as dtime
 import logging
 import time as _time
@@ -733,7 +732,7 @@ class WpoCoordinator:
             self.observer.history = [tuple(h) for h in bias.get("history", [])][-BIAS_HISTORY_KEEP:]
 
     def _plan_stored(self) -> dict:
-        return {"plan": dataclasses.asdict(self.planner.plan) if self.planner.plan else None,
+        return {"plan": vars(self.planner.plan) if self.planner.plan else None,      # no copy: nothing changes it later
                 "plan_at": self.planner.plan_at.isoformat() if self.planner.plan_at else None}
 
     def save_plan(self) -> None:
