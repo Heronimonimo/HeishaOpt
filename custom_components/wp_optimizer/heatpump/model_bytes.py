@@ -14,7 +14,8 @@ from ..models import unit_map as MF
 _LOGGER = logging.getLogger(__name__)
 
 TOPIC = "main/Heat_Pump_Model"
-UNKNOWN = "unknown model"          # the HeishaMon integration's state for bytes not in its list ("Unknown model for HeishaMon")
+# the HeishaMon integration's state for bytes not in its list ("Unknown model for HeishaMon")
+UNKNOWN = "unknown model"
 
 
 def is_signature(s) -> bool:
@@ -72,7 +73,8 @@ class ModelBytes:
         try:
             from homeassistant.components import mqtt
             from homeassistant.core import callback
-            unsubs.append(await mqtt.async_subscribe(self.hass, self.topic, callback(lambda m: self.on_message(m.payload))))
+            unsubs.append(await mqtt.async_subscribe(self.hass, self.topic,
+                                                     callback(lambda m: self.on_message(m.payload))))
         except Exception as err:  # noqa: BLE001 - no MQTT in Home Assistant: the sensor's name only
             _LOGGER.debug("Model bytes: no MQTT subscription (%s)", err)
             self.topic = None

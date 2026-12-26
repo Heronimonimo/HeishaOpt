@@ -49,7 +49,8 @@ class WriteLog:
         out = []
         for e in data if isinstance(data, list) else []:
             if isinstance(e, (list, tuple)) and len(e) == 6 and isinstance(e[0], (int, float)):
-                out.append([float(e[0]), str(e[1]), str(e[2]), e[3], bool(e[4]), e[5] if isinstance(e[5], str) else None])
+                out.append([float(e[0]), str(e[1]), str(e[2]), e[3], bool(e[4]),
+                            e[5] if isinstance(e[5], str) else None])
         out.sort(key=lambda e: e[0])
         self.entries = out
         if now is not None:

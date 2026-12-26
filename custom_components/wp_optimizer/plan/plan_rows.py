@@ -1,0 +1,147 @@
+"""The Plan as everything else reads it: a row per plan step from the choices of the forward pass, and the totals."""
+from __future__ import annotations
+
+from typing import NamedTuple
+
+from ..models.house_model import hz_at, unit_air
+from ..models.rounding import rnd
+from .options import Option
+from .plan_types import Plan, Settings, Step
+from .state_space import StateSpace
+from .step_physics import alt_needed, is_low, max_rows, pump_choice, qmax_step, src_cop_at, src_eur_kwh
+
+
+class Chosen(NamedTuple):
+    """The choice in a step."""
+    step: Step
+    option: Option
+    mass: float | None                                 # °C: the building mass after it
+
+
+class _Source(NamedTuple):
+    """The second heat source in a step."""
+    cost: float = 0.0                                  # €: fuel or electricity
+    fuel: float = 0.0                                  # m³ or kg
+    electricity: float = 0.0                           # kWh
+
+
+def plan_from(sp: StateSpace, chosen: list[Chosen]) -> Plan:
+    """The Plan of these choices."""
+    p, s = sp.p, sp.s
+    plan = Plan(ok=True, message="ok")
+    ran = False
+    for k, choice in enumerate(chosen):
+        st, option, stage = choice.step, choice.option, choice.option.stage
+        source = _source_use(s, st, option.source)
+        electricity = st.price * stage.power * st.dt_h
+        row = _row(sp, choice) | {"cost": rnd(electricity + source.cost, "money")} | max_rows(p, s, st)
+        if s.hybrid:
+            row |= _source_row(option, source)
+        if option.tank is not None:                    # ADR-0012
+            row |= _tank_row(sp, k, option)
+            if option.tank.run:
+                plan.tank_cost += st.price * option.tank.power * st.dt_h
+                plan.tank_el_kwh += option.tank.power * st.dt_h
+                plan.tank_heat_kwh += sp.tank.heat[k] * option.tank.share * st.dt_h
+                plan.tank_runs += 0 if ran else 1
+            ran = option.tank.run
+        plan.steps.append(row)
+        plan.cost += electricity + source.cost
+        plan.gas_cost += source.cost
+        plan.gas_m3 += source.fuel
+        plan.src_el_kwh += source.electricity
+        plan.energy_heat += (stage.heat + option.source) * st.dt_h
+        plan.energy_el += stage.power * st.dt_h
+        plan.starts += 1 if option.starts else 0
+        plan.comfort_kh_below += max(0.0, st.target - (stage.room + stage.drop)) * st.dt_h
+    if sp.tank is not None:
+        _mark_run_ends(plan.steps)
+    return plan
+
+
+def _source_use(s: Settings, st: Step, heat: float) -> _Source:
+    if not s.hybrid:
+        return _Source()
+    cost = src_eur_kwh(s, st) * heat * st.dt_h
+    if heat <= 0:
+        return _Source(cost)
+    if s.source_elec:
+        return _Source(cost, electricity=heat * st.dt_h / src_cop_at(s, st.t_out))
+    if s.gas_kwh_m3 > 0 and s.boiler_eff > 0:
+        return _Source(cost, fuel=heat * st.dt_h / (s.gas_kwh_m3 * s.boiler_eff))
+    return _Source(cost)
+
+
+def _row(sp: StateSpace, choice: Chosen) -> dict:
+    """The house and the heat pump in a step."""
+    p, s = sp.p, sp.s
+    st, option, stage, mass = choice.step, choice.option, choice.option.stage, choice.mass
+    air, heat, on = unit_air(st), option.heat, option.heat > 0
+    outlet = stage.outlet
+    pump = pump_choice(p, s, heat, outlet, air, st.rh, st.irr, st.wind) if on and outlet is not None else None
+    hz_limit = None
+    if st.q_limit is not None:
+        hz_limit = round(hz_at(p, st.q_limit, air, outlet, st.rh)) if st.q_limit > 0 else 0
+    return {
+        "ts": st.ts,
+        "t_room": rnd(stage.room + stage.drop, "temperature"),
+        "drop": rnd(stage.drop, "temperature"),
+        "tmin": st.tmin, "target": st.target, "tmax": st.tmax, "hmin": st.hmin, "hmax": st.hmax,
+        "q": rnd(stage.heat, "power_kw"),
+        "q_set": rnd(heat, "power_kw"),
+        "flow": rnd(outlet, "temperature"),
+        "water": rnd(stage.room + stage.excess + p.water_resistance * stage.heat, "temperature"),
+        "mode": "off" if not on else "low" if is_low(p, s, st, heat) else "normal",
+        "cop": rnd(stage.heat / stage.power, "cop") if on and stage.power > 0 else None,
+        "start_ramp": on and sp.timers.ramp_step(option.after.heat_pump) < sp.timers.steady,
+        "p_el": rnd(stage.power, "power_kw"),
+        "price": rnd(st.price, "price"), "price_est": st.price_est,
+        "t_out": rnd(st.t_out, "temperature"),
+        "t_air_unit": rnd(st.t_air_unit, "temperature"),
+        "t_reading": rnd(st.t_reading, "temperature"),
+        "t_reading_alt": rnd(st.t_reading_alt, "temperature"),
+        "irr": round(st.irr), "wind": rnd(st.wind, "wind"), "rh": None if st.rh is None else round(st.rh),
+        "hz": round(hz_at(p, heat, air, outlet, st.rh)) if on else 0,
+        "t_mass": rnd(mass, "temperature"),
+        "alt_sensor": alt_needed(s, st, heat),
+        "pump_lpm_plan": rnd(pump[0], "flow_lpm") if pump else None,
+        "q_max": rnd(qmax_step(p, s, st), "power_kw"),
+        "q_max_off": rnd(st.qmax_off, "power_kw"),
+        "q_limit": rnd(st.q_limit, "power_kw"),
+        "p_limit": rnd(st.p_limit, "power_kw"),
+        "limit_by": list(st.limit_by) or None,
+        "q_other": rnd(st.q_other, "power_kw") if st.q_other else 0.0,
+        "hz_limit": hz_limit,
+    }
+
+
+def _source_row(option: Option, use: _Source) -> dict:
+    """The second heat source in a step."""
+    on, source_on = option.heat > 0, option.source > 0
+    return {
+        "q_boiler": rnd(option.source, "power_kw"),
+        "boiler_flow": rnd(option.stage.source_flow, "temperature"),
+        "gas_m3": rnd(use.fuel, "gas_m3"), "gas_cost": rnd(use.cost, "money"),
+        "source_el_kwh": rnd(use.electricity, "energy_kwh"),
+        "source": "both" if on and source_on else "heat pump" if on else "boiler" if source_on else "off",
+    }
+
+
+def _tank_row(sp: StateSpace, k: int, option: Option) -> dict:
+    """The tank in a step: a planned Tank run, the tank after it."""
+    tank = option.tank
+    return {"tank": tank.run,
+            "tank_temp": rnd(option.after.tank, "temperature"),
+            "tank_pel": rnd(tank.power, "power_kw"),
+            "tank_q": rnd(sp.tank.heat[k] * tank.share, "power_kw")}
+
+
+def _mark_run_ends(rows: list[dict]) -> None:
+    """On each step of a Tank run the tank at the run's end: the Tank target the steering gives it (Tank preloading)."""
+    end = None
+    for row in reversed(rows):
+        if not row["tank"]:
+            end = None
+            continue
+        end = row["tank_temp"] if end is None else end
+        row["tank_end"] = end

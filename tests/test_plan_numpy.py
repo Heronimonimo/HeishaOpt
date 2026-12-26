@@ -1,25 +1,22 @@
-"""The planner's numpy backward pass (optimizer._backward) against the pure-Python reference (_backward_py, through
-options()): the value of every state at every step and the plan made from them, on synthetic cases that reach every
-rule of options(): a gas boiler (one at a time, parallel, on/off), an electric room source with its own timers, no
-water node, drop levels, tight emitters (the flow limit binds: the search's bisection), a power limit (capped and
-zero maximum), a start-up ramp, the heat pump's loop ΔT, unit heaters, the building mass (two passes), steps of
-another length than the water table's, price swings, cold and mild weather.
+"""The plan's backward pass (values.PlanValues) against the slow and simple reference (plan_reference.py): the values of
+every step, on synthetic cases that reach every rule of options.py: a gas boiler (one at a time, parallel, on/off), an
+electric room source with its own timers, no water node, drop levels, tight emitters (the flow limit binds: the highest
+possible heat), a power limit (capped and zero maximum), a start-up ramp, the heat pump's loop ΔT, unit heaters, the
+building mass (two passes), steps of another length than the water table's, price swings, cold and mild weather.
 
-Tolerance: values 1e-9 € (absolute; the values are up to ~€200). Both passes do the same arithmetic in the same
-order and came out bit for bit equal here; the margin is for numpy builds whose power or interpolation differ from
-Python's in the last bit. Infinite (no feasible action) and NaN (an infinite value times a zero interpolation
-weight, which options() then passes over) must agree exactly. The plans (q_set and source heat per step, starts,
-cost) must be equal: the reference plan is made from the reference values."""
+Tolerance: 1e-9 € (absolute; the values are up to ~€200), in the reference's precision and with every heat tried (the real
+precision: test_plan_memory.py; the quick search for the best heat: test_plan_reach.py). An impossible state must be
+impossible in both. `python tests/test_plan_numpy.py 1/4`: the first of four parts, to run them side by side."""
 import importlib, math, os, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke  # noqa: F401,E402  (stand-in HA, the package as "wpo")
 from unit_fixture import DefaultUnit  # noqa: E402
 O = importlib.import_module("wpo.plan.optimizer")
+SS = importlib.import_module("wpo.plan.state_space")
+R = importlib.import_module("plan_reference")
 M = importlib.import_module("wpo.models.house_model")
 
 VAL_TOL = 1e-9
-NP_BACKWARD = O._backward
-O.REAL = O.np.float64                  # against the pure-Python reference in its own precision; float32: test_plan_memory.py
 
 
 def params(**kw):
@@ -79,70 +76,43 @@ CASES = [
 ]
 
 
-def compare(Vn, Vp):
-    diff, mism = 0.0, 0
-    for Ak, Bk in zip(Vn, Vp):
-        for ra, rb in zip(Ak.tolist(), Bk):
-            for a, b in zip(ra, rb):
-                if math.isfinite(a) and math.isfinite(b):
-                    diff = max(diff, abs(a - b))
-                elif not (math.isnan(a) and math.isnan(b)) and a != b:
-                    mism += 1
-    return diff, mism
-
-
 def run(name, p, s, st, t0, on0, kw, no_water=False):
-    stats = {"diff": 0.0, "mism": 0, "t_np": 0.0, "t_py": 0.0, "states": None}
-    ref = []                                           # the reference values per backward pass, for the second plan
-
-    def both(sp, steps_, mnom, options, V_end, _origin=None):
-        t = time.perf_counter()
-        Vn = NP_BACKWARD(sp, steps_, mnom, options, V_end)
-        stats["t_np"] += time.perf_counter() - t
-        t = time.perf_counter()
-        Vp = O._backward_py(sp, steps_, mnom, options, V_end)
-        stats["t_py"] += time.perf_counter() - t
-        d, m = compare(Vn, Vp)
-        stats["diff"], stats["mism"] = max(stats["diff"], d), stats["mism"] + m
-        stats["states"] = (sp.NS, sp.M, sp.MB, sp.ND, sp.NW, sp.G)
-        ref.append(Vp)
-        return Vn
-    wm = O.water_mass
+    checked, began, water_mass = R.Checked(O), time.perf_counter(), SS.water_mass
     if no_water:
-        O.water_mass = lambda p: 0.0
+        SS.water_mass = lambda p: 0.0
     try:
-        O._backward = both
-        a = O.optimise(p, s, st, t0, on0, **kw)
-        O._backward = lambda *a: ref.pop(0)          # the same passes again: the reference's values
-        b = O.optimise(p, s, st, t0, on0, **kw)
+        a = checked.plan(p, s, st, t0, on0, **kw)
     finally:
-        O._backward, O.water_mass = NP_BACKWARD, wm
-    assert a.ok and b.ok, (name, a.message, b.message)
-    qa, qb = [x["q_set"] for x in a.steps], [x["q_set"] for x in b.steps]
-    ba, bb = [x.get("q_boiler") for x in a.steps], [x.get("q_boiler") for x in b.steps]
-    print(f"{name:40s} states {stats['states']}: max value diff {stats['diff']:.1e} EUR, inf mismatches {stats['mism']}, "
-          f"cost {a.cost:.4f} / {b.cost:.4f}, backward {stats['t_py']:.2f} s -> {stats['t_np']:.2f} s")
-    assert stats["diff"] <= VAL_TOL and stats["mism"] == 0, (name, stats)
-    assert not ref and qa == qb and ba == bb and a.starts == b.starts and abs(a.cost - b.cost) < 1e-9, (
-        name, [(k, x, y) for k, (x, y) in enumerate(zip(qa, qb)) if x != y][:5], a.cost, b.cost)
+        SS.water_mass = water_mass
+    assert a.ok, (name, a.message)
+    print(f"{name:40s} {checked.sp.NS} states: max value diff {checked.diff:.1e} EUR, {checked.only_one} possible in only one, "
+          f"cost {a.cost:.4f}, {time.perf_counter() - began:.0f} s", flush=True)
+    assert checked.diff <= VAL_TOL and checked.only_one == 0, name
     return a
 
 
-plans = {case[0]: run(*case) for case in CASES}
-run("no water node", *CASES[0][1:], no_water=True)
-# the cases reach what they are meant to
-assert any((x["q_boiler"] or 0) > 0 for x in plans["gas boiler, expensive"].steps)
-assert any(x["source"] == "both" for x in plans["gas boiler parallel, cold"].steps)
-assert any(x["source"] in ("boiler", "both") for x in plans["electric room source, own timers"].steps)
-assert any(x["start_ramp"] for x in plans["start-up ramp, loop dT, unit heaters"].steps)
-assert any(x["drop"] < 0 for x in plans["drop levels"].steps)
-assert any(x["q_set"] > 0 and x["flow"] >= 32.5 for x in plans["tight emitters"].steps)
-assert all(x["q_set"] == 0 for x in plans["power limit"].steps[10:14])
+part, parts = map(int, sys.argv[1].split("/")) if len(sys.argv) > 1 else (1, 1)
+plans = {case[0]: run(*case) for case in CASES[part - 1::parts]}
+if part == parts:
+    run("no water node", *CASES[0][1:], no_water=True)
+
+
+def check(name, right):
+    """The case reaches what it is meant to."""
+    assert name not in plans or right(plans[name].steps), name
+
+
+check("gas boiler, expensive", lambda rows: any((x["q_boiler"] or 0) > 0 for x in rows))
+check("gas boiler parallel, cold", lambda rows: any(x["source"] == "both" for x in rows))
+check("electric room source, own timers", lambda rows: any(x["source"] in ("boiler", "both") for x in rows))
+check("start-up ramp, loop dT, unit heaters", lambda rows: any(x["start_ramp"] for x in rows))
+check("drop levels", lambda rows: any(x["drop"] < 0 for x in rows))
+check("tight emitters", lambda rows: any(x["q_set"] > 0 and x["flow"] >= 32.5 for x in rows))
+check("power limit", lambda rows: all(x["q_set"] == 0 for x in rows[10:14]))
 # #101: a room below its minimum is heated at once, though 24 K above the room is above Max flow temperature
-cold = plans["low flow limit, long min on (#101)"].steps
-assert cold[0]["q_set"] > 0 and max(x["flow"] or 0 for x in cold) < 39, [(x["q_set"], x["flow"]) for x in cold[:8]]
+check("low flow limit, long min on (#101)", lambda rows: rows[0]["q_set"] > 0 and max(x["flow"] or 0 for x in rows) < 39)
 p_, s_ = params(emitter_u=0.177, emitter_n=1.2, water_mass=0.68), O.Settings
-nodes = {fm: O._water_nodes(p_, s_(flow_max=fm), steps(swing, t_out=10.0), 22.5) for fm in (25, 30, 40, 45, 60)}
-assert nodes[60] == list(O.WATER_NODES) and 16 < nodes[40][-1] < 18.5 and nodes[25][-1] >= O.WATER_TOP_MIN, nodes
+nodes = {fm: SS.water_nodes(p_, s_(flow_max=fm), steps(swing, t_out=10.0), 22.5) for fm in (25, 30, 40, 45, 60)}
+assert nodes[60] == list(SS.WATER_NODES) and 16 < nodes[40][-1] < 18.5 and nodes[25][-1] >= SS.WATER_TOP_MIN, nodes
 assert all(a < b for n in nodes.values() for a, b in zip(n, n[1:])), nodes
 print("numpy backward pass = pure-Python reference ok")

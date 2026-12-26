@@ -24,7 +24,8 @@ from homeassistant.util import dt as dt_util
 from .ha.activity import Activity
 from .models.capacity import AltDecider, AltState
 from .config import CFG
-from .const import (INTERNAL_SETTINGS, LEARNED_KEYS, NUMBERS, SELECTS, SRC_ALT, SRC_DEFROST, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_OUT_HP,
+from .const import (INTERNAL_SETTINGS, LEARNED_KEYS, NUMBERS, SELECTS, SRC_ALT, SRC_DEFROST, SRC_ELEC, SRC_FREQ,
+                    SRC_HEAT, SRC_INLET, SRC_OUT_HP,
                     SRC_ERROR, SRC_MODEL, SRC_OUTLET, SRC_PIPE, SRC_PUMP, SRC_ROOM, SRC_VALVE, SWITCHES, TIMES,
                     NO_REPLAN, OPT_DEVICE)
 from .heatpump.controller import Controller
@@ -59,7 +60,7 @@ from .heatpump.tank_control import TankSteer
 from .heatpump.pump_live import Pump
 from .heatpump.unit_live import UnitMapLive
 from .models.observer import BIAS_KEEP_H, HISTORY_KEEP as BIAS_HISTORY_KEEP, BiasObserver, RoomFilter
-from .plan.optimizer import Plan
+from .plan.plan_types import Plan
 from .plan.replan import TICK_MIN, Planner
 from .models.power_units import EnergyRate
 from .heatpump.test_mode import TestMode
@@ -72,9 +73,12 @@ from .models.tank_model import TankModel
 
 # sources that only refine something with a fallback: their unavailability is not a health problem. The heater
 # capacity (HeishaMon TOP147) is in HeishaMon's installer group, off by default: then the model code gives it
-INFO_SOURCES = {"error", "liquid_type", "pump_mode", "ext_heater_on", "sterilization", "quiet_mode", "powerful_mode", "heater_capacity", "hex_outlet", "discharge_temp", "inside_pipe", "eva_outlet", "expansion_valve", "ipm_temp", "fan_speed",
+INFO_SOURCES = {"error", "liquid_type", "pump_mode", "ext_heater_on", "sterilization", "quiet_mode", "powerful_mode",
+                "heater_capacity", "hex_outlet", "discharge_temp", "inside_pipe", "eva_outlet", "expansion_valve",
+                "ipm_temp", "fan_speed",
                 "anti_freeze", "pad_heater", "tank_temp", "tank_target", "tank_delta", "tank_elec",
-                "tank_run_mode", "force_dhw", "operating_mode"}   # the tank (ADR-0012): Plan hot water says when it lacks them
+                # the tank (ADR-0012): Plan hot water says when it lacks them
+                "tank_run_mode", "force_dhw", "operating_mode"}
 _LOGGER = logging.getLogger(__name__)
 # tunable values: settings.yaml (sections fit, live, timing); the parts' own in their modules
 _TIME = CFG["timing"]
@@ -86,8 +90,8 @@ PLAN_SAVE_S = _TIME["plan_save_s"]          # a new plan is stored within this m
 REPLAN_DELAY_S = _TIME["replan_delay_s"]    # a changed setting replans after this
 STORE_SAVE_S = _TIME["store_save_s"]        # store write delay at each tick
 HISTORY_SAVE_S = _TIME["history_save_s"]    # the store (heat counters) is written at most this often
-# the steering's learned state (check clock, moves, frequency model) handed from a stopping coordinator to the next one of
-# the same entry: a reload or Reconfigure starts with it even when the store on disk is a few minutes old
+# the steering's learned state (check clock, moves, frequency model) handed from a stopping coordinator to the next one
+# of the same entry: a reload or Reconfigure starts with it even when the store on disk is a few minutes old
 _HANDOFF = "wp_optimizer_steer_handoff"
 
 
@@ -115,19 +119,24 @@ class WpoCoordinator:
         self.live = LiveControl(self)                    # live measurement and steering (heatpump/live.py)
         self.test_mode = TestMode(self)                  # the Test mode (heatpump/test_mode.py)
         self.pump = Pump(self)                           # Pump duty and Pump calibration (heatpump/pump_live.py)
-        self.model_bytes = ModelBytes(hass, lambda: self.local_fit.resolve_model())   # TOP92 bytes from MQTT (heatpump/model_bytes.py)
+        # TOP92 bytes from MQTT (heatpump/model_bytes.py)
+        self.model_bytes = ModelBytes(hass, lambda: self.local_fit.resolve_model())
         self.unit_map = UnitMapLive(self)                # the Unit map live (heatpump/unit_live.py)
-        self.heishamon = HeishaMonLink(self)             # the HeishaMon link: writes, fail-safe (heatpump/heishamon_link.py)
+        # the HeishaMon link: writes, fail-safe (heatpump/heishamon_link.py)
+        self.heishamon = HeishaMonLink(self)
         self.heat_curve = HeatCurveLive(self)            # the heat pump's heating curve (heatpump/heat_curve_live.py)
         self.defrost_guard = DefrostGuard(self)          # the Defrost guard (heatpump/defrost_guard.py)
-        self.frequency_report = FrequencyReport(self)    # steering support and frequency data (heatpump/frequency_report.py)
-        self.errors = HeatPumpErrors(hass, lambda: self.sources)   # heat-pump errors (HeishaMon TOP44; heatpump/errors.py)
+        # steering support and frequency data (heatpump/frequency_report.py)
+        self.frequency_report = FrequencyReport(self)
+        # heat-pump errors (HeishaMon TOP44; heatpump/errors.py)
+        self.errors = HeatPumpErrors(hass, lambda: self.sources)
         self.learned_migrated: dict = {}               # learned values from the old p_* entities (first start, step 8)
         # the tariff, asked in the setup (config entry, not entities; plan/tariff.py); none stored: dynamic
         self.settings.update(tariff.entry_values(getattr(entry, "options", None), entry_setting_defaults()))
         self.settings.update(test_mode=False, test_target=None, test_freq=0.0, test_max_min=0.0)   # test_run service
         self.planner.plan: Plan | None = None
-        self.planner._prev_steps: list = []                    # previous plan: covers the last seconds before a new plan starts
+        # previous plan: covers the last seconds before a new plan starts
+        self.planner._prev_steps: list = []
         self.planner.plan_at: datetime | None = None
         self.plan_message = "not run yet"
         self.planner.plan_restored = False                     # the plan is the stored one from before a restart
@@ -147,7 +156,8 @@ class WpoCoordinator:
         self.local_fit.model_reason = "not resolved yet"
         self.live._start_ts: float | None = None
         self.first_start: float | None = None             # when this install first ran (the first days' notice)
-        self.local_fit.fit_applied_at: float | None = None   # the last applied Local fit (None: none yet on this install)
+        # the last applied Local fit (None: none yet on this install)
+        self.local_fit.fit_applied_at: float | None = None
         self._started = _time.time()                  # integration start: the room sensor may still be settling
         self.live._was_running = False
         self.live._stop_ts: float | None = None            # when the compressor last stopped (min off time)
@@ -156,15 +166,18 @@ class WpoCoordinator:
         self.live._pulse_at: float | None = None
         self.live._aim_timer = None
         self.live._aim_at: float | None = None
-        self.test_mode._test_deep = False                      # test mode: target more than 2 K below the outlet (latched)
-        self.test_mode._test_since: float | None = None        # test mode (identification): since when, fixed-gap step input
+        # test mode: target more than 2 K below the outlet (latched)
+        self.test_mode._test_deep = False
+        # test mode (identification): since when, fixed-gap step input
+        self.test_mode._test_since: float | None = None
         self.test_mode._test_msg: str | None = None
         self.live.target_info: dict = {}
         self.observer = BiasObserver()
         self.room_filter = RoomFilter()               # the room temperature the plan starts from
         self.alt = AltState()                       # actual alternative-sensor state (judged from the reading)
         self.alt_offset = AltOffset()               # its reading with the sensor on, learned (models/alt_offset.py)
-        self.live.drop = 0.0                             # the drop of the room reading after the heat stops (model.drop_step)
+        # the drop of the room reading after the heat stops (model.drop_step)
+        self.live.drop = 0.0
         self.live.water_x: float | None = None           # the heating water's excess over the room (model.water_step)
         self.live._water_ts: float | None = None
         self.live._lpm_heating: float | None = None      # pump flow last measured while heating (pumping.loop_dt_table)
@@ -183,36 +196,54 @@ class WpoCoordinator:
         self.live._defrost_end: float | None = None
         self.live._was_defrost = False
         self.live.controller = Controller()
-        self.live.control_last: list = []                 # commands of the last decision (sent in mode on, else would-send)
+        # commands of the last decision (sent in mode on, else would-send)
+        self.live.control_last: list = []
         self.live._was_live = False
         self.live._buffer_used = 0.0               # the buffer delta the water target was last sent with
-        self.live.heat_power: float | None = None           # kW Heat power: all into the water incl. the tank, flow × ΔT corrected; < 0 in a defrost
-        self.live.house_heat_power: float | None = None     # kW House heat power: into the house only (0 while heating the tank)
+        # kW Heat power: all into the water incl. the tank, flow × ΔT corrected; < 0 in a defrost
+        self.live.heat_power: float | None = None
+        # kW House heat power: into the house only (0 while heating the tank)
+        self.live.house_heat_power: float | None = None
         self.live.hot_water_heat_power: float | None = None   # kW Hot water heat power: into the tank only
-        self.live.water_corrected: dict = {}                # the corrected water now: flow / inlet (°C), lpm (measured_history)
+        # the corrected water now: flow / inlet (°C), lpm (measured_history)
+        self.live.water_corrected: dict = {}
         self.live.outdoor_air: dict = {}                    # the air at the outdoor unit now (live.outdoor_air_now)
         self.heat_counters = HeatCounters()            # heat delivered, removed by cooling, removed by defrost (kWh)
-        self.elec_check = ElecCheck()                  # the electricity sensor at 0 W while the compressor runs (the panel's banner)
-        self.live.cop_now: float | None = None              # measured: heat power / electricity over 15 min (space heating only)
+        # the electricity sensor at 0 W while the compressor runs (the panel's banner)
+        self.elec_check = ElecCheck()
+        # measured: heat power / electricity over 15 min (space heating only)
+        self.live.cop_now: float | None = None
         self.live.elec_now: float | None = None             # kW electricity now (the power source)
-        self.live.heater_now: tuple = (0.0, None)          # the backup heater now: (kW, how) (heatpump/live.py _heater_power)
-        self.plimit = PowerLimiter()                   # *Power limit now*: off below the minimum load (heatpump/power_limit.py) ...
+        # the backup heater now: (kW, how) (heatpump/live.py _heater_power)
+        self.live.heater_now: tuple = (0.0, None)
+        # *Power limit now*: off below the minimum load (heatpump/power_limit.py) ...
+        self.plimit = PowerLimiter()
         self.live.hz_power: float | None = None             # ... and above it a frequency limit now (live._decide)
-        self.heater = HeaterDecider()                  # *Steer the backup heater*: free / blocked (heatpump/heater_control.py)
-        self.live.heater_outdoor_want: float | None = None  # Heater on outdoor temp to set (20 while steered, yours after)
-        self.live.heater_outdoor_user: float | None = None  # your own Heater on outdoor temp, put back when steering stops
+        # *Steer the backup heater*: free / blocked (heatpump/heater_control.py)
+        self.heater = HeaterDecider()
+        # Heater on outdoor temp to set (20 while steered, yours after)
+        self.live.heater_outdoor_want: float | None = None
+        # your own Heater on outdoor temp, put back when steering stops
+        self.live.heater_outdoor_user: float | None = None
         self.live._cop_win: list[tuple[float, float, float]] = []
         self.dt_offset = DeltaTOffset()
-        self.flow_zero = FlowZero()                    # the flow sensor's zero offset, measured at every pump stop (measured_history.FlowZero)
+        # the flow sensor's zero offset, measured at every pump stop (measured_history.FlowZero)
+        self.flow_zero = FlowZero()
         self.watercal = WaterCal()                     # the water sensors' absolute offset (measured_history.WaterCal)
         self.flow_corr_since: float | None = None      # from when the live flow (and so the heat power) is corrected
-        self.liquid = Liquid()                         # water or glycol: the factor on every flow × ΔT (history/liquid.py)
-        self.meter_on = heat_meter.active(getattr(entry, "options", None))   # *I have a heat meter* (history/heat_meter.py)
-        self.meter_offset = heat_meter.MeterOffset()   # HeishaMon's raw outlet − the meter's: the raw scale for every write
+        # water or glycol: the factor on every flow × ΔT (history/liquid.py)
+        self.liquid = Liquid()
+        # *I have a heat meter* (history/heat_meter.py)
+        self.meter_on = heat_meter.active(getattr(entry, "options", None))
+        # HeishaMon's raw outlet − the meter's: the raw scale for every write
+        self.meter_offset = heat_meter.MeterOffset()
         self.meter_since: float | None = None          # from when the live heat is this meter's (heat_meter.since)
-        self.unit_map._unit_init()                      # the unit map, the outdoor offset and the live comparison (heatpump/unit_live.py)
-        self.local_fit.water_loop: dict | None = None            # the Water loop model's last fit (fitting: fit_water_loop)
-        self.local_fit.tank: TankModel | None = None             # the tank model's last fit (models/tank_model.py; ADR-0012)
+        # the unit map, the outdoor offset and the live comparison (heatpump/unit_live.py)
+        self.unit_map._unit_init()
+        # the Water loop model's last fit (fitting: fit_water_loop)
+        self.local_fit.water_loop: dict | None = None
+        # the tank model's last fit (models/tank_model.py; ADR-0012)
+        self.local_fit.tank: TankModel | None = None
         self._meters: dict[str, EnergyRate] = {}
         self._unavailable: dict[str, float] = {}
         self.forecast._weather_fallback: str | None = None
@@ -222,31 +253,39 @@ class WpoCoordinator:
         self.forecast._rates_try = 0.0
         self.planner._price_note = ""
         self.forecast._om: tuple | None = None                 # (fetched ts, forecast, current) from Open-Meteo, stored
-        self.forecast._clim: dict | None = None                # days per year per daily mean °C (history/climate.py), stored
+        # days per year per daily mean °C (history/climate.py), stored
+        self.forecast._clim: dict | None = None
         self.forecast._clim_loaded = False
         self.forecast._clim_tried = 0.0
         self._clim_store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.climate")
         self._wx_store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.weather")     # the local weather history
-        self._om_store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.open_meteo")  # the last forecast (plan/forecast.py)
+        # the last forecast (plan/forecast.py)
+        self._om_store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.open_meteo")
         self.wx_hist = WeatherHistory()
         self.live.dhw_now = False
-        self.live.tank_temp: float | None = None          # °C the tank now (HeishaMon TOP10; None without a tank source)
+        # °C the tank now (HeishaMon TOP10; None without a tank source)
+        self.live.tank_temp: float | None = None
         self.live.tank_target: float | None = None        # °C the Tank target now (TOP9 / SET11)
         self.live.tank_delta: float | None = None         # K the reheat delta now (TOP22)
         self.live.park = ModePark()                      # DHW only between runs (heatpump/dhw_only.py)
-        self.live.tank_steer = TankSteer()                # Plan hot water: the Tank target and Force DHW (ADR-0012 stage 4)
+        # Plan hot water: the Tank target and Force DHW (ADR-0012 stage 4)
+        self.live.tank_steer = TankSteer()
         self.live.tank_run_mode: str | None = None        # the run mode's state now (TOP145 / TOP140), read only
         # named ".defrost" for history: it holds the ΔT offset, capacity, bias, frequency model and moves
         self._store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.defrost")
         self._entry_id = entry.entry_id
         self._plan_store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.plan")      # the last plan, for a restart
-        self._fit_store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.fit")        # the last fit, for a restart (LocalFit)
+        # the last fit, for a restart (LocalFit)
+        self._fit_store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.fit")
         self._wlog_store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.write_log")  # 7 days of writes (diagnostics)
         self.write_log = WriteLog()
         self.pump._pump_init()
-        self.rules = RulesCheck(hass, self.settings, self.defrost_guard.guard_rules, self.defrost_guard.heishamon_host)   # HeishaMon's rules: read-only check
-        self.defrost_guard._guard_init()                           # the alternative-sensor boost's defrost guard (heatpump/defrost_guard.py)
-        self.other_heat = OtherHeat(hass, entry, lambda: self.local_fit.fit)   # Other heat sources: observed, not steered (history/other_heat_live.py)
+        # HeishaMon's rules: read-only check
+        self.rules = RulesCheck(hass, self.settings, self.defrost_guard.guard_rules, self.defrost_guard.heishamon_host)
+        # the alternative-sensor boost's defrost guard (heatpump/defrost_guard.py)
+        self.defrost_guard._guard_init()
+        # Other heat sources: observed, not steered (history/other_heat_live.py)
+        self.other_heat = OtherHeat(hass, entry, lambda: self.local_fit.fit)
         self.source_notes: dict = {}
 
     # ------------------------------------------------------------ plumbing
@@ -263,15 +302,17 @@ class WpoCoordinator:
     @callback
     def refresh_sources(self) -> None:
         opts = dict(self.entry.options)
-        self._sources, self.source_notes = resolve(self.hass, opts, TANK_BY_TEMP in (getattr(self, "source_notes", None) or {}))
+        self._sources, self.source_notes = resolve(self.hass, opts,
+                                                   TANK_BY_TEMP in (getattr(self, "source_notes", None) or {}))
         # a PanaProxy instead of HeishaMon (shadow only): the entities the link looks up by name
-        self.panaproxy = (panaproxy.extra(entities_from_hass(self.hass), device_entries(self.hass, opts.get(OPT_DEVICE)))
+        self.panaproxy = (panaproxy.extra(entities_from_hass(self.hass),
+                                          device_entries(self.hass, opts.get(OPT_DEVICE)))
                           if self.source_notes.get("connection") == panaproxy.LINK else None)
         self.check_availability()
 
     def connection(self) -> str | None:
-        """Where the heat pump's readings come from, for the reports: "HeishaMon", "PanaProxy" or other entities chosen by
-        hand; None: no outlet source."""
+        """Where the heat pump's readings come from, for the reports: "HeishaMon", "PanaProxy" or other entities chosen
+        by hand; None: no outlet source."""
         link = (self.source_notes or {}).get("connection")
         return "PanaProxy" if link == panaproxy.LINK else link
 
@@ -373,8 +414,8 @@ class WpoCoordinator:
         if new is None or new.state in ("unknown", "unavailable"):
             return
         # only when a plan failed for want of the room temperature: during the start-up wait the plan follows its own
-        # timer. Before 0.26 every room change without a plan queued a replan: a restart (12 min without a plan, the room
-        # average changing every few seconds) queued dozens, which then ran back to back for hours (3-4 Dec)
+        # timer. Before 0.26 every room change without a plan queued a replan: a restart (12 min without a plan, the
+        # room average changing every few seconds) queued dozens, which then ran back to back for hours (3-4 Dec)
         if "room temperature unavailable" in (self.plan_message or ""):
             self.hass.async_create_task(self.planner.async_replan())
 
@@ -395,9 +436,11 @@ class WpoCoordinator:
             self.errors.read()
         if self.sources.get(SRC_ROOM):                   # replan as soon as the room temperature is back
             self._unsubs.append(async_track_state_change_event(self.hass, [self.sources[SRC_ROOM]], self._on_room))
-        self._unsubs.append(async_track_time_change(self.hass, self._tick, minute=list(range(TICK_MIN - 1, 60, TICK_MIN)),
+        self._unsubs.append(async_track_time_change(self.hass, self._tick,
+                                                    minute=list(range(TICK_MIN - 1, 60, TICK_MIN)),
                                                     second=TICK_SECOND))
-        self._unsubs.append(async_track_time_change(self.hass, self.planner._on_quarter, minute=[0, 15, 30, 45], second=0))
+        self._unsubs.append(async_track_time_change(self.hass, self.planner._on_quarter, minute=[0, 15, 30, 45],
+                                                    second=0))
         self._unsubs.append(async_track_time_change(self.hass, self._nightly_fit, hour=FIT_NIGHTLY_AT[0],
                                                     minute=FIT_NIGHTLY_AT[1], second=FIT_NIGHTLY_AT[2]))
         self._unsubs.append(async_call_later(self.hass, FIRST_RUN_S, self._first))
@@ -411,7 +454,8 @@ class WpoCoordinator:
             self.hass.async_create_task(self.heishamon.async_alt_failsafe("start-up: left on by HeishaOpt"))
         self.hass.async_create_task(self.model_bytes.async_start(self.sources.get(SRC_MODEL), self._unsubs))
         self.rules.start(self._unsubs)               # HeishaMon's rules: out of date, conflicts (read-only)
-        self.defrost_guard.guard_start()                           # the defrost guard: after the start (boost on) and daily
+        # the defrost guard: after the start (boost on) and daily
+        self.defrost_guard.guard_start()
         self.hass.async_create_task(self.unit_map.async_load_unit_mapfile())   # the cached map, else downloaded once
 
     def _write_log_stored(self) -> list:
@@ -449,7 +493,8 @@ class WpoCoordinator:
             return
         if self.planner.plan is None or self.planner.plan_restored:
             self.plan_message = (self._restored_note() + "start-up: fitting the models (1-3 min), then the first "
-                                 "new plan" if self.planner.plan_restored else "start-up: fitting the models (1-3 min), then the first plan")
+                                 "new plan" if self.planner.plan_restored
+                                 else "start-up: fitting the models (1-3 min), then the first plan")
             self._notify()
         await self.local_fit.async_fit(apply=False)
         await self.planner.async_replan()
@@ -461,11 +506,11 @@ class WpoCoordinator:
         await room_sensor.async_check(self)
 
     def water_off(self, now: float | None = None) -> float:
-        """K to subtract from an inlet/outlet reading for the models (the sensors' absolute offset, measured_history.WaterCal); 0
-        with *Correct the water temperatures* off or no estimate. The steering keeps the heat pump's own readings.
-        With a heat meter: HeishaMon's outlet − the meter's, learned from the two in parallel (heat_meter.MeterOffset;
-        the meter is the truth, the heat pump controls on its raw sensors), until learned the correction above.
-        THE conversion between the models' water (true) and the heat pump's raw scale, both ways."""
+        """K to subtract from an inlet/outlet reading for the models (the sensors' absolute offset,
+        measured_history.WaterCal); 0 with *Correct the water temperatures* off or no estimate. The steering keeps the
+        heat pump's own readings. With a heat meter: HeishaMon's outlet − the meter's, learned from the two in parallel
+        (heat_meter.MeterOffset; the meter is the truth, the heat pump controls on its raw sensors), until learned the
+        correction above. THE conversion between the models' water (true) and the heat pump's raw scale, both ways."""
         if self.meter_on and self.meter_offset.offset is not None:
             return self.meter_offset.offset
         if not self.settings.get("correct_water_temps"):
@@ -477,7 +522,8 @@ class WpoCoordinator:
         flow and the flow-based heat, the water sensors' offset of each row's day on outlet, inlet and lowest outlet
         (with *Correct the water temperatures* on)."""
         self.liquid.rescale_rows(rows)             # the own house heat recorded with another liquid factor
-        n_meter = heat_meter.correct_meter_rows(rows, self.meter_house_since(house_since)) if self.meter_on else 0   # the meter's rows first
+        # the meter's rows first
+        n_meter = heat_meter.correct_meter_rows(rows, self.meter_house_since(house_since)) if self.meter_on else 0
         return {**correct_history_rows(rows, self.flow_zero, self.water_correction(), house_since=house_since),
                 "meter": n_meter}
 
@@ -489,17 +535,19 @@ class WpoCoordinator:
         return max(house_since, self.meter_since)
 
     def water_correction(self):
-        """The WaterCal to correct history rows with, or None (*Correct the water temperatures* off, or not estimated)."""
+        """The WaterCal to correct history rows with, or None (*Correct the water temperatures* off, or not
+        estimated)."""
         return self.watercal if self.settings.get("correct_water_temps") and self.watercal.days else None
 
     def flow_lpm(self, now: float | None = None) -> float | None:
-        """The pump flow now, corrected for the flow sensor's zero offset (measured_history.FlowZero): the flow every model
-        and the pump steering use; with a heat meter its flow (l/min), HeishaMon's while the meter has none."""
+        """The pump flow now, corrected for the flow sensor's zero offset (measured_history.FlowZero): the flow every
+        model and the pump steering use; with a heat meter its flow (l/min), HeishaMon's while the meter has none."""
         if self.meter_on:
             m = self.meter_lpm()
             if m is not None:
                 return m
-        return self.flow_zero.corrected(now if now is not None else _time.time(), _float(self.hass, self.sources.get(SRC_PUMP)))
+        return self.flow_zero.corrected(now if now is not None else _time.time(),
+                                        _float(self.hass, self.sources.get(SRC_PUMP)))
 
     def meter_lpm(self) -> float | None:
         """The heat meter's flow now in l/min (its unit converted), None without one or a unit that is not a flow."""
@@ -509,20 +557,24 @@ class WpoCoordinator:
         return heat_meter.to_lpm(_float(self.hass, st.entity_id), st.attributes.get("unit_of_measurement"))
 
     def _restored_note(self) -> str:
-        return f"restored plan from {dt_util.as_local(self.planner.plan_at):%H:%M} in use; " if self.planner.plan_restored and self.planner.plan_at else ""
+        return (f"restored plan from {dt_util.as_local(self.planner.plan_at):%H:%M} in use; "
+                if self.planner.plan_restored and self.planner.plan_at else "")
 
     def _stored(self) -> dict:
         return {"dt_offset": self.dt_offset.offset, "dt_offset_hours": self.dt_offset.hours,
                 "bias": {"kw": self.observer.bias_kw, "history": self.observer.history, "ts": _time.time()},
                 **self.steer.to_dict(),
                 "t_mass": list(self.t_mass) if self.t_mass else None, "pump": self.pump._pump_stored(),
-                "drop": [self.live.drop, self.live._drop_ts], "water": [self.live.water_x, self.live._water_ts], "pmin_kw": self.plimit.pmin_kw,
+                "drop": [self.live.drop, self.live._drop_ts], "water": [self.live.water_x, self.live._water_ts],
+                "pmin_kw": self.plimit.pmin_kw,
                 "heater_outdoor_user": self.live.heater_outdoor_user,
-                "flow_zero": [list(e) for e in self.flow_zero.events[-CFG["flow_zero"]["max_events"]:]], "flow_corr_since": self.flow_corr_since, "liquid": self.liquid.to_dict(),
+                "flow_zero": [list(e) for e in self.flow_zero.events[-CFG["flow_zero"]["max_events"]:]],
+                "flow_corr_since": self.flow_corr_since, "liquid": self.liquid.to_dict(),
                 "watercal": [list(d) for d in self.watercal.days[-60:]], "heat_counters": self.heat_counters.to_list(),
                 "water_loop": self.local_fit.water_loop, "unit": self.unit_map.unit_stored(),
                 "tank": self.local_fit.tank.to_dict() if self.local_fit.tank else None,
-                "hplink": self.heishamon.to_dict(), "dhw_only": self.live.park.to_dict(), "other_heat": self.other_heat.to_dict(),
+                "hplink": self.heishamon.to_dict(), "dhw_only": self.live.park.to_dict(),
+                "other_heat": self.other_heat.to_dict(),
                 "learned": {k: self.settings[k] for k in LEARNED_KEYS if k in self.settings},
                 "errors": self.errors.to_dict(), "alt_offset": self.alt_offset.to_dict(),
                 "untested_ack": sorted(self.frequency_report.untested_ack or ()), "no_net_ack": self.rules.no_net_ack,
@@ -541,8 +593,8 @@ class WpoCoordinator:
                 self.settings[k] = v
 
     async def async_set_learned(self, values: dict) -> list[str]:
-        """A manual override of learned values (the panel's Settings → Learned values): set, stored at once, and a new plan.
-        The keys changed."""
+        """A manual override of learned values (the panel's Settings → Learned values): set, stored at once, and a new
+        plan. The keys changed."""
         changed = []
         for k, v in values.items():
             v = coerce(k, v) if k in LEARNED_KEYS else None
@@ -608,7 +660,8 @@ class WpoCoordinator:
         # is past its first days; a new install starts the clock now
         v, fa = data.get("first_start"), data.get("fit_applied_at")
         self.first_start = float(v) if isinstance(v, (int, float)) else (0.0 if data else _time.time())
-        self.local_fit.fit_applied_at = float(fa) if isinstance(fa, (int, float)) else (0.0 if data and v is None else None)
+        self.local_fit.fit_applied_at = (float(fa) if isinstance(fa, (int, float))
+                                         else (0.0 if data and v is None else None))
         self.errors.load(data.get("errors"))
         self.alt_offset.load(data.get("alt_offset"))
         self.dt_offset.offset = float(data.get("dt_offset", 0.0))
@@ -631,13 +684,15 @@ class WpoCoordinator:
             pass
         if data.get("heat_counters") is not None:
             self.heat_counters = HeatCounters.from_list(data["heat_counters"])
-        self.unit_map.unit_load(data.get("unit") or data.get("unit_factors"))   # (the old "refrigerant" and "series" fits are dropped)
+        # (the old "refrigerant" and "series" fits are dropped)
+        self.unit_map.unit_load(data.get("unit") or data.get("unit_factors"))
         wl = data.get("water_loop", data.get("hydraulic"))   # stored as "hydraulic" before 0.28
         if isinstance(wl, dict):
             self.local_fit.water_loop = wl
         self.local_fit.tank = TankModel.from_dict(data.get("tank"))
         self.meter_offset.load(data.get("meter_offset"))
-        self.meter_since = heat_meter.since(data.get("meter_since"), self.entry.options, _time.time()) if self.meter_on else None
+        self.meter_since = heat_meter.since(data.get("meter_since"), self.entry.options,
+                                            _time.time()) if self.meter_on else None
         self.liquid.load(data.get("liquid"))
         v = data.get("flow_corr_since")
         self.flow_corr_since = float(v) if isinstance(v, (int, float)) else _time.time()
@@ -649,7 +704,8 @@ class WpoCoordinator:
                 self.live.drop = min(0.0, float(dv))
         except (TypeError, ValueError):
             pass
-        try:                                           # the heat in the water and the floor: one reading does not show a floor's
+        # the heat in the water and the floor: one reading does not show a floor's
+        try:
             wx, wts = data.get("water") or (None, None)
             if wx is not None and wts is not None and 0 <= _time.time() - float(wts) < MASS_INIT_H * 3600:
                 self.live.water_x, self.live._water_ts = max(0.0, float(wx)), float(wts)
@@ -658,7 +714,8 @@ class WpoCoordinator:
         hd = getattr(self.hass, "data", None)
         hand = hd.get(_HANDOFF, {}).pop(self._entry_id, None) if isinstance(hd, dict) else None
         if self.steer.load({**data, **hand} if isinstance(hand, dict) else data, _time.time()):
-            _LOGGER.info("Check clock restored (confirmed %.0f min ago)", (_time.time() - self.steer.clock.confirmed) / 60)
+            _LOGGER.info("Check clock restored (confirmed %.0f min ago)",
+                         (_time.time() - self.steer.clock.confirmed) / 60)
         tm = data.get("t_mass")
         try:
             if tm and _time.time() - float(tm[0]) < MASS_INIT_H * 3600:

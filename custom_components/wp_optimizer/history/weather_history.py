@@ -18,9 +18,9 @@ class WeatherHistory:
         self.rows: dict[int, list] = {}        # hour ts → [temp, wind km/h, irr W/m², rh %]
 
     def add(self, fc: list, now: float) -> int:
-        """Add the rows of an Open-Meteo parse (ts, temp, wind, irr, rh) up to now; the number of new or completed hours.
-        The parse puts the radiation (the mean of an hour) on a point of its own at the middle of that hour, without a
-        temperature: it is stored with the hour that ends there, once that hour is over."""
+        """Add the rows of an Open-Meteo parse (ts, temp, wind, irr, rh) up to now; the number of new or completed
+        hours. The parse puts the radiation (the mean of an hour) on a point of its own at the middle of that hour,
+        without a temperature: it is stored with the hour that ends there, once that hour is over."""
         n = 0
         sun = {int(r[0]) + 1800: r[3] for r in fc if r[1] is None and len(r) > 3 and r[3] is not None}
         for r in fc:
@@ -41,8 +41,8 @@ class WeatherHistory:
         return n
 
     def past_days(self, now: float) -> int:
-        """Days to ask back: all of them when the history is empty, has a gap or holds no sun at all (the versions before
-        2026.12.0b41 did not store it)."""
+        """Days to ask back: all of them when the history is empty, has a gap or holds no sun at all (the versions
+        before 2026.12.0b41 did not store it)."""
         newest = max(self.rows, default=None)
         if newest is None or now - newest > GAP_S or not self.has_sun():
             return PAST_DAYS_FIRST

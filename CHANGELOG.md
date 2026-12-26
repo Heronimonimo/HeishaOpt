@@ -8,7 +8,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Changed
 
-- **Plans with hot water are ready sooner** (#141): a plan now works out only the situations it can really get to from where your house is now, such as the room temperatures within reach. In our tests that took a fifth to a third less time, for exactly the same plan.
+- **Plans are ready sooner and need less memory** (#141): a plan now works out only the situations it can really get to from where your house is now, and tries only the heats that can be the best ones. In our tests a 48-hour plan with hot water took about half the time of b55; with long minimum times about a quarter, with a third less memory. The plans came out the same, apart from cost differences of less than 0.1 cent.
+- **Learning your house takes less memory** (#141): the history of your sensors is now read a few sensors at a time instead of all at once. In our test with 400 days of 25 sensors that took less than half the extra memory, for exactly the same data.
+- **The water in your heating system is learned better and faster**: with a lot of water (a buffer tank, for example) the daily fit stopped too early and could find too little water. It now looks for the water and the radiators together, from several starting points, and still needs less time. On the 35 shared diagnostics files with enough data it fitted as well as before or better; for most houses the values hardly change.
+- **Less work for Home Assistant after each plan:** the *What it learned* page compares what your house needs with what your heat pump can give, at every outdoor temperature. That calculation now takes about a fifteenth of the time. The warmest room it shows can differ by a few tenths of a degree in rare cases; everything else is the same.
 
 ## [2026.12.0b55] - 2026-12-25
 

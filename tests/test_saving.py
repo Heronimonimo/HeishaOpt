@@ -20,6 +20,7 @@ sys.modules["wpo"] = pkg
 from unit_fixture import DefaultUnit  # noqa: E402  (the stand-in heat pump; the integration has only unit maps)
 S = importlib.import_module("wpo.history.saving")
 O = importlib.import_module("wpo.plan.optimizer")
+SP = importlib.import_module("wpo.plan.step_physics")
 M = importlib.import_module("wpo.models.house_model")
 MH = importlib.import_module("wpo.history.measured_history")
 
@@ -52,7 +53,7 @@ def day_rows(q_of=lambda ts: steady_q(), meter=1.0, out=OUT, room=20.6, **kw):
     for k in range(1, 289):
         ts = T0 + k * 300
         q = q_of(ts)
-        e = s.off_kw if q <= 0 else O._heat(p, s, q, room, out, 85.0, 0.0, 0.0)[2]
+        e = s.off_kw if q <= 0 else SP.heat_at(p, s, q, room, out, 85.0, 0.0, 0.0)[2]
         rows.append(row(ts, room, out, q, e * meter, **kw))
     return rows
 
@@ -184,7 +185,7 @@ from homeassistant.util import dt as dt_util  # noqa: E402
 tz = dt_util.get_default_time_zone()
 yday = dt_util.now().date() - timedelta(days=1)
 y0, y1 = S.day_bounds(yday, tz)
-yrows = [row(y0 + k * 300, 20.6, OUT, steady_q(), O._heat(p, s, steady_q(), 20.6, OUT, 85.0, 0.0, 0.0)[2])
+yrows = [row(y0 + k * 300, 20.6, OUT, steady_q(), SP.heat_at(p, s, steady_q(), 20.6, OUT, 85.0, 0.0, 0.0)[2])
          for k in range(1, round((y1 - y0) / 300) + 1)]
 
 

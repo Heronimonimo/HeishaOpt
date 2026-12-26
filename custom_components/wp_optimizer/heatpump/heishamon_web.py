@@ -1,11 +1,11 @@
 """HeishaMon's own web API, used only on the user's explicit request (step 8):
 
-* the HeishaMon setup (the panel's Settings → Advanced → HeishaMon setup, and the fix of the repair issue heishamon_installer_topics): turn on
-  **Installer settings** (topic group `topics_installer`) and **Publish rule executions to MQTT**
-  (`rules_mqtt_events`). GET /getsettings; then POST /savesettings with ALL current fields, as the HeishaMon settings
-  page itself does: HeishaMon resets every checkbox that is not sent to disabled, so every enabled one is sent; a
-  password that comes back masked (only '*') is sent as it is, which HeishaMon reads as unchanged. Only the two keys
-  change; a read-back of /getsettings verifies it. Passwords are never logged.
+* the HeishaMon setup (the panel's Settings → Advanced → HeishaMon setup, and the fix of the repair issue
+  heishamon_installer_topics): turn on **Installer settings** (topic group `topics_installer`) and **Publish rule
+  executions to MQTT** (`rules_mqtt_events`). GET /getsettings; then POST /savesettings with ALL current fields, as the
+  HeishaMon settings page itself does: HeishaMon resets every checkbox that is not sent to disabled, so every enabled
+  one is sent; a password that comes back masked (only '*') is sent as it is, which HeishaMon reads as unchanged. Only
+  the two keys change; a read-back of /getsettings verifies it. Passwords are never logged.
 * a POST that fails (HeishaMon drops the connection: ServerDisconnectedError, 18 Dec 2026; its reply to a save is also
   malformed, the 301 sent twice without a length) is not the verdict: after SAVE_RETRY_WAIT_S the read-back decides,
   and while a key is still off the form is posted once more (from a fresh read).
@@ -89,7 +89,8 @@ class HmClient:
     async def get_json(self, path: str) -> dict:
         import aiohttp
         try:
-            async with self._session() as s, s.get(self.base + path, headers=NO_REUSE, timeout=aiohttp.ClientTimeout(total=TIMEOUT_S)) as r:
+            async with self._session() as s, s.get(self.base + path, headers=NO_REUSE,
+                                                   timeout=aiohttp.ClientTimeout(total=TIMEOUT_S)) as r:
                 if r.status != 200:
                     raise HmError(f"GET {path}: HTTP {r.status}")
                 return await r.json(content_type=None)
@@ -99,7 +100,8 @@ class HmClient:
     async def get_text(self, path: str) -> str:
         import aiohttp
         try:
-            async with self._session() as s, s.get(self.base + path, headers=NO_REUSE, timeout=aiohttp.ClientTimeout(total=TIMEOUT_S)) as r:
+            async with self._session() as s, s.get(self.base + path, headers=NO_REUSE,
+                                                   timeout=aiohttp.ClientTimeout(total=TIMEOUT_S)) as r:
                 if r.status != 200:
                     raise HmError(f"GET {path}: HTTP {r.status}")
                 return await r.text()
@@ -109,7 +111,8 @@ class HmClient:
     async def post_form(self, path: str, fields: list[tuple[str, str]]) -> None:
         import aiohttp
         try:
-            async with self._session() as s, s.post(self.base + path, data=fields, headers=NO_REUSE, allow_redirects=False,
+            async with self._session() as s, s.post(self.base + path, data=fields, headers=NO_REUSE,
+                                                    allow_redirects=False,
                                             timeout=aiohttp.ClientTimeout(total=TIMEOUT_S)) as r:
                 if r.status not in (200, 301, 302, 303):
                     raise HmError(f"POST {path}: HTTP {r.status}")
@@ -178,11 +181,14 @@ def result_text(res: dict) -> str:
     if res.get("already"):
         parts.append("already on: " + ", ".join(SETUP_NAMES.get(k, k) for k in res["already"]))
     if res.get("unknown"):
-        parts.append("not in this HeishaMon version (update HeishaMon): " + ", ".join(SETUP_NAMES.get(k, k) for k in res["unknown"]))
+        parts.append("not in this HeishaMon version (update HeishaMon): "
+                     + ", ".join(SETUP_NAMES.get(k, k) for k in res["unknown"]))
     if res.get("not_on"):
-        parts.append("NOT on after saving (check HeishaMon's settings page): " + ", ".join(SETUP_NAMES.get(k, k) for k in res["not_on"]))
+        parts.append("NOT on after saving (check HeishaMon's settings page): "
+                     + ", ".join(SETUP_NAMES.get(k, k) for k in res["not_on"]))
     if res.get("changed"):
-        parts.append("other settings read back differently (check them on HeishaMon's settings page): " + ", ".join(res["changed"]))
+        parts.append("other settings read back differently (check them on HeishaMon's settings page): "
+                     + ", ".join(res["changed"]))
     return "; ".join(parts) or "nothing to do"
 
 

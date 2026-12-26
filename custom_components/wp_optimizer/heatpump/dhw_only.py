@@ -1,7 +1,7 @@
 """*Stop the water pump between runs (DHW only)*: with a hot-water tank the heat pump cannot be switched off in the
 planned off steps (it would not heat the tank), so the water pump ran on. In the operating mode "DHW only" the heat pump
-looks after the tank by itself and stops its pump once the tank is warm. Pure logic: ModePark.decide says which operating
-mode (SetOperationMode, SET9) to send; live.py gathers what it needs and sends it.
+looks after the tank by itself and stops its pump once the tank is warm. Pure logic: ModePark.decide says which
+operating mode (SetOperationMode, SET9) to send; live.py gathers what it needs and sends it.
 
 The one place where HeishaOpt changes the operating mode, off by default (owner, 23 Dec 2026). A mode left behind would
 leave the house without heating, so:
@@ -9,8 +9,8 @@ leave the house without heating, so:
   goes out, and put back. Any other mode is the user's own choice and is left alone.
 * only while HeishaMon runs HeishaOpt's rules with the step that puts the mode back when HeishaOpt falls silent
   (heishamon_rules.mode_fallback).
-* in every planned stop (the plan keeps *Min off time*) with at least min_left_s to go, with the compressor stopped and no defrost, hot-water, forced or
-  sterilisation run on.
+* in every planned stop (the plan keeps *Min off time*) with at least min_left_s to go, with the compressor stopped and
+  no defrost, hot-water, forced or sterilisation run on.
 * back lead_s before the next heating, at once when something else needs the house's heating (the room below its hard
   minimum, a test, the pump calibration, switched off, mode no longer on, the rules' step gone), and after grace_s
   without a plan. Sent again every resend_s until the heat pump shows it.
@@ -82,7 +82,8 @@ class ModePark:
         d = d if isinstance(d, dict) else {}
         if d.get("normal") in PARK_FROM:
             self.normal = d["normal"]
-        if d.get("ours") and d.get("saved") in PARK_FROM:    # after a restart: seen, so another mode now is someone else's
+        # after a restart: seen, so another mode now is someone else's
+        if d.get("ours") and d.get("saved") in PARK_FROM:
             self.ours, self.saved, self.seen, self.since = True, d["saved"], True, d.get("since")
 
     def _done(self, why: str) -> None:
@@ -122,7 +123,8 @@ class ModePark:
                 self.tries, self.until = 0, n.now + 86400.0
             return None
         why = (n.unavailable or n.urgent
-               or (f"no plan for {grace_s / 60:.0f} min" if self.no_plan is not None and n.now - self.no_plan >= grace_s else None))
+               or (f"no plan for {grace_s / 60:.0f} min" if self.no_plan is not None
+                   and n.now - self.no_plan >= grace_s else None))
         if why:
             if n.urgent:
                 self.until = n.now + pause_s                 # not back and forth around the room's hard minimum
@@ -143,7 +145,8 @@ class ModePark:
         elif n.mode not in PARK_FROM:
             self.reason = "the operating mode is not Heat+DHW or Auto(Heat)+DHW: left as you set it"
         elif n.now < self.until:
-            self.reason = "waits after an urgent return, a change by someone else, or a heat pump that did not take DHW only"
+            self.reason = ("waits after an urgent return, a change by someone else, or a heat pump that did not take "
+                           "DHW only")
         elif n.urgent or not n.plan or not n.stop:
             self.reason = n.urgent or ("no plan yet" if not n.plan else "no planned stop, or it is nearly over")
         elif n.busy or n.tank_run:

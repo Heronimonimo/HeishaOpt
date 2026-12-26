@@ -1,14 +1,14 @@
 """The House model's fit: from a normal house, moved only as far as the measured days ask, on whole-day predictions.
 
-Every third hour a prediction starts at the measured room temperature and runs up to 24 h ahead with the measured heat and
-weather (house_model.room_step, the same steps as the plan's); the parameters are those with the smallest error over all
-of them, each held to a normal house (settings: fit.house_normal) with its spread. What the data do not show stays normal
-instead of taking an impossible value, and the ones that can only be positive (heat loss, wind, thermal masses, sun) are
-fitted as a factor, so wind only adds heat loss and sun only gives heat. Before, the change per hour was regressed on 11
-free terms: other heat of -2.7 to +34 kW, sun that cools, and no fit with a few days of data.
-Tested on the diagnostics files of 10 houses, on days left out of the fit (three of them with 60 days: the room 24 h ahead
-0.146 / 0.522 / 0.288 -> 0.137 / 0.429 / 0.303 K, the heat a day needs 0.36 / 0.33 / 0.64 -> 0.34 / 0.32 / 0.38 kW).
-numpy; pure (no Home Assistant)."""
+Every third hour a prediction starts at the measured room temperature and runs up to 24 h ahead with the measured heat
+and weather (house_model.room_step, the same steps as the plan's); the parameters are those with the smallest error over
+all of them, each held to a normal house (settings: fit.house_normal) with its spread. What the data do not show stays
+normal instead of taking an impossible value, and the ones that can only be positive (heat loss, wind, thermal masses,
+sun) are fitted as a factor, so wind only adds heat loss and sun only gives heat. Before, the change per hour was
+regressed on 11 free terms: other heat of -2.7 to +34 kW, sun that cools, and no fit with a few days of data. Tested on
+the diagnostics files of 10 houses, on days left out of the fit (three of them with 60 days: the room 24 h ahead 0.146 /
+0.522 / 0.288 -> 0.137 / 0.429 / 0.303 K, the heat a day needs 0.36 / 0.33 / 0.64 -> 0.34 / 0.32 / 0.38 kW). numpy; pure
+(no Home Assistant)."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -140,7 +140,8 @@ def fit_house(d: HouseData, fixed: dict | None = None, extra_normal: list | None
         e = np.where(a > 1.0, np.sign(e) * np.sqrt(np.maximum(2.0 * a - 1.0, 1.0)), e) * LARGE_ERROR_K * w
         if len(water):
             a = np.abs(water) / LOOP_LARGE_ERROR_K
-            water = np.where(a > 1.0, np.sign(water) * np.sqrt(np.maximum(2.0 * a - 1.0, 1.0)), water / LOOP_LARGE_ERROR_K) * LOOP_LARGE_ERROR_K
+            water = np.where(a > 1.0, np.sign(water) * np.sqrt(np.maximum(2.0 * a - 1.0, 1.0)),
+                             water / LOOP_LARGE_ERROR_K) * LOOP_LARGE_ERROR_K
             return np.concatenate([e.ravel(), water * math.sqrt(READINGS_DAY / 24.0) / LOOP_ERROR_K, x])
         return np.concatenate([e.ravel(), x])
 

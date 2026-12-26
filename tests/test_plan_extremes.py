@@ -8,6 +8,8 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as S  # noqa: E402,F401  (stand-in HA, the package as "wpo")
 from unit_fixture import DefaultUnit  # noqa: E402
 O = importlib.import_module("wpo.plan.optimizer")
+SS = importlib.import_module("wpo.plan.state_space")
+VA = importlib.import_module("wpo.plan.values")
 M = importlib.import_module("wpo.models.house_model")
 T = importlib.import_module("wpo.plan.tank_plan")
 TM = importlib.import_module("wpo.models.tank_model")
@@ -75,9 +77,9 @@ usual = dict(band=0.5, hard=1.0, night=0.5, floor=40.0, top=53.0, flow=40.0)
 
 
 def values_mb(sp, n):
-    """The most a plan keeps (_Values): all, or the limit, or what two levels need."""
+    """The most a plan keeps (values.Checkpoints): all, or the limit, or what two levels need."""
     least = 2 * (math.isqrt(n) + 1) + 2
-    return min((n + 1) * sp.step_mb(), max(O.VALUES_MB, least * sp.step_mb()))
+    return min((n + 1) * sp.step_mb(), max(VA.VALUES_MB, least * sp.step_mb()))
 
 
 def peak(sp, n):
@@ -89,9 +91,9 @@ for env in (usual, wide):
     for on, off, hot, hyb in itertools.product(three("min_on"), three("min_off"), (0, *three("tank_min_run")), (None, 0, 60, 240)):
         c = dict(env, on=on, off=off, hot=bool(hot), run=hot or 30, hybrid=hyb is not None, src_on=hyb or 0, src_off=hyb or 0)
         s, steps, tank = case(c, 8)
-        sp = O._Space(P, s, steps, 21.0, tank)
+        sp = SS.StateSpace(P, s, steps, 21.0, tank)
         n += 1
-        assert sp.XN == O._water_nodes(P, s, steps, sp.grid[-1]), c      # the grid stays (owner, 25 Dec 2026)
+        assert sp.XN == SS.water_nodes(P, s, steps, sp.grid[-1]), c      # the grid stays (owner, 25 Dec 2026)
         if sp.step_mb() > O.STEP_MB:
             refused += 1
             pl = O.optimise(P, s, steps, 21.0, False, None, False, 0.0, None, False, tank)
@@ -110,7 +112,7 @@ for name, c in (("the usual settings", dict(usual, on=15, off=15, hot=True, run=
                 ("hot water and long minimum times (#141)", dict(usual, on=120, off=60, hot=True, run=60, hybrid=False, src_on=0, src_off=0)),
                 ("the heaviest that fits", worst)):
     s, steps, tank = case(c, N)
-    sp = O._Space(P, s, steps, 21.0, tank)
+    sp = SS.StateSpace(P, s, steps, 21.0, tank)
     r = json.loads(subprocess.run([sys.executable, os.path.abspath(__file__), json.dumps(c), str(N)], capture_output=True, text=True,
                                   check=True).stdout.strip().splitlines()[-1])
     full = r["s"] / N * STEPS

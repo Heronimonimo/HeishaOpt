@@ -51,7 +51,8 @@ class Forecast(Part):
         if zone is None:
             return None, "price forecast needs a price zone (Reconfigure)"
         now, kept = _time.time(), self._pfc if self._pfc and self._pfc[2] == zone else None
-        if (kept is None or now - kept[0] >= PRICE_FC_FETCH_S) and now - self._pfc_try.get(zone, 0.0) >= PRICE_FC_RETRY_S:
+        if ((kept is None or now - kept[0] >= PRICE_FC_FETCH_S)
+            and now - self._pfc_try.get(zone, 0.0) >= PRICE_FC_RETRY_S):
             self._pfc_try[zone] = now
             try:
                 async with self._http_get()(price_forecast.URL, params=price_forecast.query(zone)) as r:
@@ -104,7 +105,8 @@ class Forecast(Part):
         try:
             get = self._http_get()
             past = self.coord.wx_hist.past_days(now)
-            async with get(open_meteo.URL, params=open_meteo.query(self.hass.config.latitude, self.hass.config.longitude,
+            async with get(open_meteo.URL, params=open_meteo.query(self.hass.config.latitude,
+                                                                   self.hass.config.longitude,
                                                                  past)) as r:
                 r.raise_for_status()
                 data = await r.json()
@@ -179,9 +181,9 @@ class Forecast(Part):
         return min(rows, key=lambda r: abs(r[0] - t))[4] if rows else None
 
     async def _ensure_climate(self) -> None:
-        """How often each daily mean outdoor temperature occurs here (history/climate.py): loaded from the store, fetched
-        when missing, a year old or the location changed; a failure is retried a day later. Never blocks the plan
-        for long (the forecast timeout) and never fails it."""
+        """How often each daily mean outdoor temperature occurs here (history/climate.py): loaded from the store,
+        fetched when missing, a year old or the location changed; a failure is retried a day later. Never blocks the
+        plan for long (the forecast timeout) and never fails it."""
         now = _time.time()
         if self._clim_loaded is False:
             self._clim_loaded = True

@@ -9,7 +9,7 @@ from parts_stub import flat
 import importlib
 M = importlib.import_module("wpo.models.house_model")
 from unit_fixture import DefaultUnit  # noqa: E402
-F = importlib.import_module("wpo.models.fit")
+F = importlib.import_module("wpo.models.fit"); WL = importlib.import_module("wpo.models.water_loop_fit")
 O = importlib.import_module("wpo.plan.optimizer")
 PC = importlib.import_module("wpo.models.pump_model")
 PM = importlib.import_module("wpo.heatpump.pump_live")
@@ -49,12 +49,12 @@ for k in range(6 * 288):
     rows.append({"ts": 1_700_000_000 + k * 300, "room": t, "q": q, "flow": round(w + rise + rnd.gauss(0, 0.05), 2),
                  "inlet": round(w - rise + rnd.gauss(0, 0.05), 2), "flow_min": None, "f": 0 if off else 20})
     x = x2
-wm_new = F.water_loop_error(rows, p, 0.16)
-wm_old = F.water_loop_error(rows, M.Params(**{**p_old.as_dict(), "emitter_u": 0.107}), 0.16)
+wm_new = WL.water_loop_error(rows, p, 0.16)
+wm_old = WL.water_loop_error(rows, M.Params(**{**p_old.as_dict(), "emitter_u": 0.107}), 0.16)
 print("loop model:", wm_new, "outlet model:", wm_old)
 assert wm_new["rmse"] < 0.15 and wm_new["enough"], wm_new
 assert wm_new["rmse"] < wm_old["rmse"], (wm_new, wm_old)
-wl = F.fit_water_loop(rows, M.Params(**{**p.as_dict(), "water_mass": 0.0}), p.emitter_n, False)
+wl = WL.fit_water_loop(rows, M.Params(**{**p.as_dict(), "water_mass": 0.0}), p.emitter_n, False)
 assert abs(wl["water_mass"] - 0.16) < 0.02 and abs(wl["emitter_u_fitted"] - p.emitter_u) / p.emitter_u < 0.03, wl   # u on the mean
 hourly = [{"ts": 1_700_000_000 + h * 3600, "q": 3.0, "room": 21.0, "flow": 21.0 + M.water_steady(p, 3.0) + dt3 / 2,
            "inlet": 21.0 + M.water_steady(p, 3.0) - dt3 / 2} for h in range(48)]
@@ -75,7 +75,7 @@ assert pl_old.ok and all(abs(r["flow"] - r["water"]) < 0.11 for r in pl_old.step
 print(f"plan: €{pl.cost:.2f} ({pl.starts} starts), outlet model €{pl_old.cost:.2f} ({pl_old.starts} starts)")
 
 
-# loop_dt_table: from the plan's pump flow per heat (optimizer.pump_choice), else the user's duty, else the flow
+# loop_dt_table: from the plan's pump flow per heat (step_physics.pump_choice), else the user's duty, else the flow
 # measured while heating, else the ΔT aimed for; None without an inlet reading
 class Curve:
     duty_max = 100

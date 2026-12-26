@@ -59,8 +59,9 @@ def sensors(options: dict | None) -> list:
 
 
 def since(stored, options: dict | None, now: float) -> float:
-    """From when HeishaOpt's own house heat is this meter's: the stored time while the sensors are the same, else now (the
-    meter just added, other sensors, or added before this was kept: the meter's own history then serves for all of it)."""
+    """From when HeishaOpt's own house heat is this meter's: the stored time while the sensors are the same, else now
+    (the meter just added, other sensors, or added before this was kept: the meter's own history then serves for all of
+    it)."""
     try:
         ts, ids = stored
         if list(ids) == sensors(options):
@@ -79,8 +80,8 @@ def heat_kw(lpm: float | None, t_out: float | None, t_in: float | None) -> float
 
 class MeterOffset:
     """HeishaMon's raw outlet − the meter's outlet (K), learned from the two in parallel: the median of the samples of
-    the last WINDOW_S, taken at most every SAMPLE_S while water circulates, outside a defrost and with the meter's outlet
-    steady (the two sensors update at different moments). None until MIN_SAMPLES."""
+    the last WINDOW_S, taken at most every SAMPLE_S while water circulates, outside a defrost and with the meter's
+    outlet steady (the two sensors update at different moments). None until MIN_SAMPLES."""
 
     def __init__(self) -> None:
         self.samples: list[tuple[float, float]] = []

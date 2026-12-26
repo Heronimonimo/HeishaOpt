@@ -125,8 +125,8 @@ def step_at(steps: list | None, reading: float) -> float | None:
 
 
 def steps_from_grid(rows: list[dict]) -> list[tuple[float | None, float]] | None:
-    """The grid as frequency steps (reading <= threshold -> max Hz), the shape capacity.freq_limit() reads: a reading
-    up to a grid point takes that point's maximum (conservative, see max_hz_at); warmer than the last point: the last."""
+    """The grid as frequency steps (reading <= threshold -> max Hz), the shape capacity.freq_limit() reads: a reading up
+    to a grid point takes that point's maximum (conservative, see max_hz_at); warmer than the last point: the last."""
     pts = [(r["outdoor_c"], float(r["max_hz"])) for r in rows if _num(r.get("max_hz"))]
     if not pts:
         return None

@@ -7,7 +7,7 @@ import test_coordinator_smoke as T          # stand-in HA, the package as "wpo"
 import importlib
 M = importlib.import_module("wpo.models.house_model")
 from unit_fixture import DefaultUnit  # noqa: E402
-F = importlib.import_module("wpo.models.fit")
+F = importlib.import_module("wpo.models.fit"); WL = importlib.import_module("wpo.models.water_loop_fit")
 O = importlib.import_module("wpo.plan.optimizer")
 
 p = M.Params(heat_loss=0.22, thermal_mass=25.0, mass_coupling=2.7, internal_heat_gain=1.0, emitter_u=0.108, emitter_n=1.4, water_mass=0.2, unit=DefaultUnit(qmin=2.3, qmin_out=0.08))
@@ -41,10 +41,10 @@ for k in range(6 * 288):
 for r, nxt in zip(rows, rows[1:]):                                               # the return after a stop: the mean water
     if r["q"] == 0 and nxt["q"] > 0:
         nxt["inlet"] = round(nxt["room"] + (nxt["flow"] - nxt["room"]) - 1.2, 2)
-wm = F.fit_water_loop(rows, M.Params(**{**p.as_dict(), "water_mass": 0.0}), p.emitter_n, False)
+wm = WL.fit_water_loop(rows, M.Params(**{**p.as_dict(), "water_mass": 0.0}), p.emitter_n, False)
 print("fit_water_loop:", {k: wm[k] for k in ("water_mass", "emitter_u_fitted", "rmse", "rmse_steady")})
 assert wm["water_mass"] is not None and abs(wm["water_mass"] - 0.2) < 0.03 and wm["rmse"] < wm["rmse_steady"], wm
-assert F.fit_water_loop(rows[:200], M.Params(**{**p.as_dict(), "water_mass": 0.0}), p.emitter_n, False)["water_mass"] is None   # < 24 h
+assert WL.fit_water_loop(rows[:200], M.Params(**{**p.as_dict(), "water_mass": 0.0}), p.emitter_n, False)["water_mass"] is None   # < 24 h
 
 # the plan with the water: continuous heat, the water path physical (cools in off steps, warms after a start)
 steps = [O.Step(ts=k * 900.0, dt_h=0.25, price=(0.20 if 16 <= k < 32 else 0.45), t_out=4.0, wind=10.0, irr=0.0,

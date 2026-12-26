@@ -90,7 +90,8 @@ async def _register_static(hass) -> None:
         return
     from homeassistant.components.http import StaticPathConfig
     try:
-        from . import panel_settings as PS          # the setup's labels (translations/en.json): read here, not in the loop
+        # the setup's labels (translations/en.json): read here, not in the loop
+        from . import panel_settings as PS
         await hass.async_add_executor_job(PS.source_labels)
         data["tag"] = await hass.async_add_executor_job(asset_tag)
     except OSError as err:
@@ -203,7 +204,8 @@ def panel_data(hass, entry) -> dict:
     if coord is not None:
         from ..const import LEARNED_KEYS, OPTION_KEYS, SETUP_KEYS
         from .settings_migrate import entry_settings
-        for k in ("mode", "target_temp", *SETUP_KEYS, *OPTION_KEYS, *LEARNED_KEYS):   # the values the Settings tab edits
+        # the values the Settings tab edits
+        for k in ("mode", "target_temp", *SETUP_KEYS, *OPTION_KEYS, *LEARNED_KEYS):
             try:
                 v = coord.settings.get(k)
                 settings[k] = v if isinstance(v, (int, float, str, bool)) or v is None else str(v)
@@ -219,14 +221,16 @@ def panel_data(hass, entry) -> dict:
     air = None
     if coord is not None:
         try:                                  # the air at the outdoor unit = Open-Meteo + this shift (model.local_air):
-            from ..models.house_model import WIND_REF       # the panel adds it to the forecast, as the sensor does to Open-Meteo now
+            # the panel adds it to the forecast, as the sensor does to Open-Meteo now
+            from ..models.house_model import WIND_REF
             p = coord.local_fit.params()
             air = {"offset": p.air_offset, "sun": p.air_sun, "wind": p.air_wind, "wind_ref": WIND_REF}
         except Exception:  # noqa: BLE001 - the panel shows Open-Meteo's forecast then
             air = None
     tariff_info = None
     if coord is not None:
-        try:                                  # fixed / two-rate: the panel prices every hour from this (no price sensor)
+        # fixed / two-rate: the panel prices every hour from this (no price sensor)
+        try:
             import time as _t
             from ..plan import tariff
             from ..plan.inputs import effective_price
@@ -253,8 +257,10 @@ def panel_data(hass, entry) -> dict:
         saving = None
     report = support = None
     if coord is not None:
-        try:                                  # the prefilled Heat pump report (opened only when the user clicks) and the
-            r = heat_pump_report(coord)       # steering gate: steering needs a Steerable Model (heatpump/frequency_report.py)
+        # the prefilled Heat pump report (opened only when the user clicks) and the steering gate: steering needs a
+        # Steerable Model (heatpump/frequency_report.py)
+        try:
+            r = heat_pump_report(coord)
             support = r.pop("support")
             report = r
         except Exception:  # noqa: BLE001 - the panel works without it
@@ -265,7 +271,8 @@ def panel_data(hass, entry) -> dict:
             pass
     guard = None
     if coord is not None:
-        try:                                  # the defrost guard's status and the rules to paste (heatpump/defrost_guard.py)
+        # the defrost guard's status and the rules to paste (heatpump/defrost_guard.py)
+        try:
             guard = coord.defrost_guard.guard_panel()
         except Exception:  # noqa: BLE001 - the panel works without it
             guard = None
@@ -277,7 +284,8 @@ def panel_data(hass, entry) -> dict:
             tank = None
     elec = hot_water = None
     if coord is not None:
-        try:                                  # the electricity sensor at 0 W while the compressor runs (heatpump/elec_check.py)
+        # the electricity sensor at 0 W while the compressor runs (heatpump/elec_check.py)
+        try:
             import time as _t
             elec = coord.elec_check.summary(_t.time())
         except Exception:  # noqa: BLE001 - the panel works without it
@@ -307,9 +315,11 @@ def panel_data(hass, entry) -> dict:
             # hot water on this heat pump: HeishaMon's DHW installed (True, False, None: unknown); False hides it all
             "hot_water": hot_water,
             "currency": CUR.info(hass),
-            # the electricity sensor against the compressor (heatpump/elec_check.py): {running_min, zero_min, share, flagged}
+            # the electricity sensor against the compressor (heatpump/elec_check.py): {running_min, zero_min, share,
+            # flagged}
             "elec_check": elec,
-            # the heating liquid (history/liquid.py): {kind water|glycol, from heishamon|setting|default, glycol_pct, factor, since}
+            # the heating liquid (history/liquid.py): {kind water|glycol, from heishamon|setting|default, glycol_pct,
+            # factor, since}
             "liquid": coord.liquid.info() if getattr(coord, "liquid", None) else None,
             # banners at the top ({id, level, text, icon}): the first days' notice (first_days_notice)
             "notices": notices(coord)}
@@ -460,7 +470,8 @@ def _make_set_ws() -> list:
     from .panel_settings import HEISHAMON_ACTIONS
     for t, extra in ((WS_SET_SETTING, {vol.Required("key"): str, vol.Optional("value"): object}),
                      (WS_SET_LIST, {vol.Required("key"): str, vol.Required("items"): list}),
-                     (WS_HEISHAMON, {vol.Required("action"): vol.In(HEISHAMON_ACTIONS), vol.Optional("overwrite"): bool})):
+                     (WS_HEISHAMON, {vol.Required("action"): vol.In(HEISHAMON_ACTIONS),
+                                     vol.Optional("overwrite"): bool})):
         @websocket_api.websocket_command({vol.Required("type"): t, **extra})
         @admin
         @websocket_api.async_response
@@ -470,7 +481,8 @@ def _make_set_ws() -> list:
     return out
 
 
-# Diagnostics for an issue (ha/diagnostics_export.py): admin only; the file's content, packed and downloaded by the panel
+# Diagnostics for an issue (ha/diagnostics_export.py): admin only; the file's content, packed and downloaded by the
+# panel
 WS_DIAG = f"{DOMAIN}/diagnostics_export"
 
 
@@ -494,9 +506,9 @@ WEATHER_PAST_MAX_S = 400 * 86400              # at most this span per call (the 
 
 
 def weather_past(coord, t0: float, t1: float) -> list:
-    """[[hour ts, wind km/h, sun W/m², humidity %], ...] of the stored Open-Meteo hours from t0 to t1, oldest first. The sun
-    is stored as the mean of the hour before its stamp; here each row has the sun of the hour that starts at its ts (the
-    running hour: the last known)."""
+    """[[hour ts, wind km/h, sun W/m², humidity %], ...] of the stored Open-Meteo hours from t0 to t1, oldest first. The
+    sun is stored as the mean of the hour before its stamp; here each row has the sun of the hour that starts at its ts
+    (the running hour: the last known)."""
     rows = getattr(getattr(coord, "wx_hist", None), "rows", None) or {}
     t0 = max(float(t0), float(t1) - WEATHER_PAST_MAX_S)
     out = []

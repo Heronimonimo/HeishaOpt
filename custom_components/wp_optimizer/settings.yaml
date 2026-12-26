@@ -121,14 +121,16 @@ fit:
   off_drop_min_off_min: 15        # min: the drop after the heat stops is fitted on off periods this long ...
   off_drop_min_on_min: 15         # ... after on periods this long
   water_loop_max_gap_s: 600       # s: the Water loop fit restarts its simulation after a gap in the rows this long
-  water_loop_search:              # the Water loop fit's search (U at 12 K excess, then the water capacity)
+  water_loop_search:              # the Water loop fit's search (the emitters' U and the water capacity together)
     start_u: 0.35                 # kW/K^n: U before a fit (with start_n) for the search's centre
     start_n: 1.3
     u_factor_range: [0.2, 5.0]    # U searched from this factor below to above the centre
     mass_range: [0.02, 0.6]       # kWh/K: water capacity searched in this range
-    u_refine: 0.3                 # second pass: ±this in ln(U) ...
-    mass_refine: 0.08             # ... and ±this kWh/K
-    refine_iter: 9                # golden-section steps of the second pass
+    mass_starts: [0.04, 0.6]      # kWh/K: each exponent n is searched from these too, as the error can have two valleys (0 of
+                                  # 1190 test searches missed the lowest; from one start 1 in 60, from 0.04 and 0.3 1 in 400)
+    same_valley: 0.05             # a search this close (parts of U and of the capacity) to an end already found stops
+    steps: 12                     # at most this many steps per exponent n
+    tolerance: 0.002              # done when both change less than this part in a step
 
 # ---------------------------------------------------------------- heat pump model (models/house_model.py)
 heat_pump:
@@ -169,7 +171,7 @@ house:
   sun_tau_h: 3.0                 # h: time constant of the smoothed irradiance (sun warms the room quickly, but part
                                  # of that heat goes into the building mass and comes back later)
 
-# ---------------------------------------------------------------- plan (plan/optimizer.py, plan/inputs.py, coordinator.py)
+# ---------------------------------------------------------------- plan (plan/, coordinator.py)
 plan:
   grid_step: 0.05                # K: room-temperature grid of the dynamic programming (linear in between; the soft zone
                                  # of 0.2 K needs this: at 0.1 K the plan started with a burst from just inside it)
@@ -183,18 +185,20 @@ plan:
   search_tol_kw: 0.2             # kW: the backward pass tries the heat in levels this far apart, the forward pass searches
                                  # it to a quarter of this
   search_levels_max: 41          # at most this many levels (a wide range: further apart)
+  search_stride: 3               # the backward pass samples every so many levels to find where the best heat lies ...
+  search_sample: 12              # ... for this many of the states, then reads all states around it (heat_search.py)
   cop_q_points: 6                # the plan reads the COP between this many heats (minimum load … maximum) ...
   cop_flow_lo: 15                # ... and flows from this °C in 1 K steps (linear in between)
   water_nodes: [0, 1, 2, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 10, 12, 14, 16, 19, 24]   # K: the water's excess over the
                                  # room at the plan's nodes (linear in between), one grid for every house; the hottest at most the warmest
-                                 # water Max flow temperature allows (optimizer._water_nodes, #101). Close where the water of a short run
+                                 # water Max flow temperature allows (state_space.water_nodes, #101). Close where the water of a short run
                                  # and a heavy floor usually are: a run's first step aimed at the node at 5 of 0, 5, 12, 24, above minimum
                                  # load, and a heavy floor moves tenths of a K a step (every 2 K: 3-5 % dearer there; 24 Dec)
   water_top_min_k: 3             # K: ... but at least this
   water_near_k: 0.5              # K: a node nearer to the hottest than this is left out
   water_table: [0.25, 40, 0.1]   # the water step per plan: a table over excess (step, top, K) and heat (step, kW)
-  values_mb: 128                # MB: the values a plan keeps in memory; the rest it works out again (optimizer._Values, #141)
-  step_mb: 16                   # MB: the most one step's values may take; above it no plan (optimizer._optimise, #141; its time counts too)
+  values_mb: 64                 # MB: the values a plan keeps in memory; the rest it works out again (values.Checkpoints, #141)
+  step_mb: 16                   # MB: the most one step's values may take; above it no plan (optimizer.py, #141; its time counts too)
   grid_below_k: 1.5              # K: the grid reaches this far below the lowest (hard) minimum ...
   grid_above_k: 1.0              # K: ... and this far above the highest maximum
   grid_start_k: 0.5              # K: ... and at least this far around the start temperature
@@ -489,7 +493,7 @@ pump:
   live_cap_rpm: 80               # rpm: a duty this far below the others' offset marks a ceiling (8 Dec: 130 was 107 below)
   live_flow_range: [0.8, 1.25]   # the flow per speed (measured ÷ calibrated) learned within this range
   plan_look_s: 300.0             # the plan is looked at every 5 minutes ahead to see that it stays off
-  plan_flows: 8                  # pump flows the plan chooses from (optimizer.Settings.pump_flows)
+  plan_flows: 8                  # pump flows the plan chooses from (plan_types.Settings.pump_flows)
   duty_judge_s: 90.0             # s a differing duty reading must stand before the pump's flow judges it (stale or real)
   loop_dt_table_step_kw: 0.5    # kW: the ΔT table (Params.loop_dt) at these heat steps ...
   loop_dt_table_points: 24      # ... this many (0.5 … 12 kW)
@@ -498,7 +502,7 @@ pump:
   duty_range_default: [64, 254]  # HeishaMon max pump duty range when the number entity does not report one
   flow_fresh_s: 120              # s: a flow reading this recent pairs with the pump speed
 
-# ---------------------------------------------------------------- hybrid: a gas boiler as a second heat source (plan/optimizer.py)
+# ---------------------------------------------------------------- hybrid: a gas boiler as a second heat source (plan/step_physics.py)
 hybrid:
   boiler_levels: 4               # output levels of a modulating boiler between its minimum and maximum
   boiler_on_kw: 0.05             # kW: an hour with more planned boiler heat than this is left out of the fits (the
@@ -575,6 +579,7 @@ capacity:
 # ---------------------------------------------------------------- statistics and history (history/measured_history.py)
 statistics:
   five_min_days: 10              # d of 5-minute statistics fetched for the start-up profile (the recorder keeps ~10)
+  read_together: 5               # sensors whose statistics are read at a time: all at once took 150 MB (#141)
   heater_min_h: 0.01             # h: heater hours that rose by more than this in an hour: the backup heater ran
   history_max_gap_s: 600         # s: a longer gap between samples is not integrated (HA was down)
   dhw_on_kw: 0.3                 # kW of hot-water heat in a 5-minute slot: the slot counts as hot water
@@ -731,7 +736,14 @@ saving:
   hourly_at: [7, 11]             # the hourly price log runs at minute:second
   nightly_at: [0, 23, 17]        # the day's saving is computed at hour:minute:second ...
   startup_delay_s: 600           # ... and this long after a start (days not stored yet)
-# ---------------------------------------------------------------- emitter fit (models/fit.py)
+# ---------------------------------------------------------------- the heat balance on the panel (history/heat_balance.py)
+heat_balance:
+  windy_kmh: 30.0                # km/h: a windy day (a daily mean wind this high is a stormy day in the Netherlands)
+  sunny_wm2: 80.0                # W/m²: a sunny day (the daily mean irradiance of a clear winter day in the Netherlands)
+  water_step_c: 2.0              # °C of water between the readings of the unit map, linear in between (60 balances on real
+                                 # maps: the warmest room at most 0.6 °C from reading it for every room, in a fifteenth of
+                                 # the time)
+# ---------------------------------------------------------------- emitter fit (models/water_loop_fit.py)
 emitters:
   u_rel_sd: 0.1                  # an emitter fit with U less certain than this (relative standard error) is not used
   design_outdoor_c: -10.0        # °C: the design outdoor temperature (Q_design = the house's heat loss there)

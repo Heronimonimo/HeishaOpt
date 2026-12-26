@@ -2,11 +2,11 @@
 lock with everything else: a busy Home Assistant made a plan up to three times slower, and the plan made Home Assistant
 slow. The child is the same Python with the same packages, started for one plan (about 0.3 s on a PC), at a lower
 priority; it gets the optimiser's arguments and gives the Plan back (pickle, over its stdin and stdout), and imports
-only the plan and the models, never Home Assistant. Nothing is compiled or installed, so it runs wherever Home
-Assistant does. Where it does not work (no process may start), the plan is calculated in a thread as before, until Home
-Assistant restarts. A child the system killed (too little memory, #141) is no reason for that: in the thread the same plan
-would get Home Assistant itself killed. There is no new plan then, and the next one tries a child again; the child asks
-Linux to be the first to go when memory runs out."""
+only the plan and the models, never Home Assistant. Nothing is compiled or installed, so it runs wherever Home Assistant
+does. Where it does not work (no process may start), the plan is calculated in a thread as before, until Home Assistant
+restarts. A child the system killed (too little memory, #141) is no reason for that: in the thread the same plan would
+get Home Assistant itself killed. There is no new plan then, and the next one tries a child again; the child asks Linux
+to be the first to go when memory runs out."""
 from __future__ import annotations
 
 import json
@@ -43,8 +43,8 @@ class Killed(RuntimeError):
 
 
 class PumpAt:
-    """The pump's electricity (kW) at the flows a plan looks up, for the child: the real one asks the coordinator. A flow
-    not in it is a KeyError (then the plan is calculated in the thread)."""
+    """The pump's electricity (kW) at the flows a plan looks up, for the child: the real one asks the coordinator. A
+    flow not in it is a KeyError (then the plan is calculated in the thread)."""
 
     def __init__(self, fn, flows) -> None:
         self.kw = {float(f): fn(float(f)) for f in flows}
@@ -79,7 +79,8 @@ class PlanProcess:
                 if self._stopped:
                     return Plan(message="HeishaOpt is stopping")
                 if isinstance(err, (Killed, MemoryError)):       # never in the thread (#141)
-                    _LOGGER.warning("No new plan: the system stopped its calculation (%s), probably because Home Assistant "
+                    _LOGGER.warning("No new plan: the system stopped its calculation (%s), probably because Home "
+                                    "Assistant "
                                     "has too little free memory. The next plan tries again", err)
                     raise RuntimeError("too little free memory for a plan") from None
                 self.off = f"{type(err).__name__}: {err}"
@@ -91,7 +92,8 @@ class PlanProcess:
         root = __name__.rsplit(".", 2)[0]
         boot = {"path": [x for x in sys.path if x], "root": root,
                 "dir": os.path.dirname(os.path.dirname(os.path.abspath(__file__)))}
-        data = pickle.dumps({"liquid": physics.liquid_k(), "args": (_portable(p, s), s, *args)}, pickle.HIGHEST_PROTOCOL)
+        data = pickle.dumps({"liquid": physics.liquid_k(), "args": (_portable(p, s), s, *args)},
+                            pickle.HIGHEST_PROTOCOL)
         env = {k: v for k, v in os.environ.items() if not k.upper().endswith(_SECRETS)}
         env["OPENBLAS_NUM_THREADS"] = "1"
         self._proc = proc = subprocess.Popen([sys.executable, "-c", _BOOT, json.dumps(boot)], stdin=subprocess.PIPE,
@@ -106,7 +108,8 @@ class PlanProcess:
             raise
         finally:
             self._proc = None
-        if proc.returncode == -9 or (proc.returncode and b"MemoryError" in err):     # -9: the kernel's out-of-memory killer
+        # -9: the kernel's out-of-memory killer
+        if proc.returncode == -9 or (proc.returncode and b"MemoryError" in err):
             raise Killed(f"exit code {proc.returncode}")
         if proc.returncode != 0:
             raise RuntimeError(f"exit code {proc.returncode} {err.decode(errors='replace').strip()[-400:]}")

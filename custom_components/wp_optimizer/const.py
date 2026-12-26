@@ -42,11 +42,13 @@ SRC_BOILER_HEAT = "boiler_heat"     # internal: the integration's own planned bo
 SRC_BOILER_ACTIVE = "boiler_active"  # optional: the boiler's real activity (flame, modulation, power; > 0: active)
 SRC_HEATER_SET = "room_heater_set"  # optional: HeishaMon SetRoomHeaterState (SET45, a select blocked / free)
 SRC_HEATER_ON = "heater_on"         # optional: the backup heater really on (Internal heater state, TOP60)
-SRC_HEATER_POWER = "heater_power"   # optional: a meter on the backup heater alone (e.g. HeishaMon's second S0): W/kW or kWh
+# optional: a meter on the backup heater alone (e.g. HeishaMon's second S0): W/kW or kWh
+SRC_HEATER_POWER = "heater_power"
 SRC_HEATER_CAP = "heater_capacity"  # optional: the heater capacity set in the installer menu (TOP147, kW; -1 unknown)
 SRC_HP_PRESSURE = "high_pressure"   # optional: the refrigerant high pressure (HeishaMon TOP64, kPa): the power limit
 SRC_HEATER_OUTDOOR = "heater_outdoor_set"  # optional: Heater on outdoor temp (SET46, number -15..20 °C)
-# optional: the refrigerant cycle's own sensors (HeishaMon TOP49-62): diagnostics; TOP49 also the water-temperature check
+# optional: the refrigerant cycle's own sensors (HeishaMon TOP49-62): diagnostics; TOP49 also the water-temperature
+# check
 SRC_HEX_OUT = "hex_outlet"          # Main_Hex_Outlet_Temp (TOP49): the WATER after the plate exchanger
 SRC_DISCHARGE = "discharge_temp"    # Discharge_Temp (TOP50)
 SRC_INSIDE_PIPE = "inside_pipe"     # Inside_Pipe_Temp (TOP51): the refrigerant liquid line
@@ -54,15 +56,20 @@ SRC_EVA_OUT = "eva_outlet"          # Eva_Outlet_Temp (TOP53): the outdoor coil'
 SRC_EXP_VALVE = "expansion_valve"   # Expansion_Valve (TOP142): the electronic expansion valve's position (steps)
 SRC_IPM = "ipm_temp"                # IPM_Temp (TOP55): the inverter's heat sink
 SRC_FAN = "fan_speed"               # Fan1_Motor_Speed (TOP62)
-SRC_ANTI_FREEZE = "anti_freeze"     # optional: HeishaMon TOP109 Anti_Freeze_Mode (the expansion vessel heater; ADR-0010)
+# optional: HeishaMon TOP109 Anti_Freeze_Mode (the expansion vessel heater; ADR-0010)
+SRC_ANTI_FREEZE = "anti_freeze"
 SRC_PAD_HEATER = "pad_heater"       # optional: HeishaMon TOP114 External_Pad_Heater (base-pan heater type A / B)
-SRC_ERROR = "error"                 # optional: the heat pump's last error (HeishaMon TOP44 main/Error; heatpump/errors.py)
-SRC_EXT_HEATER = "ext_heater_on"   # optional: External_Heater_State (TOP61): the external backup / tank booster heater on (diagram only)
+# optional: the heat pump's last error (HeishaMon TOP44 main/Error; heatpump/errors.py)
+SRC_ERROR = "error"
+# optional: External_Heater_State (TOP61): the external backup / tank booster heater on (diagram only)
+SRC_EXT_HEATER = "ext_heater_on"
 SRC_STERILIZE = "sterilization"   # optional: Sterilization_State (TOP69): the tank's sterilisation run (diagram only)
 SRC_QUIET = "quiet_mode"          # optional: Quiet_Mode_Level (TOP18, 0 off .. 3; diagram only)
 SRC_POWERFUL = "powerful_mode"    # optional: Powerful_Mode_Time (TOP17, 0 off, 1-3 × 30 min; diagram only)
-SRC_PUMP_MODE = "pump_mode"         # optional: Pump_Flowrate_Mode (TOP106; SET42 the select): DeltaT or Maximum flow (J)
-SRC_LIQUID = "liquid_type"          # optional: Liquid_Type (TOP107): Water or Glycol in the heating loop (models/physics.cw)
+# optional: Pump_Flowrate_Mode (TOP106; SET42 the select): DeltaT or Maximum flow (J)
+SRC_PUMP_MODE = "pump_mode"
+# optional: Liquid_Type (TOP107): Water or Glycol in the heating loop (models/physics.cw)
+SRC_LIQUID = "liquid_type"
 # optional: the hot-water tank (ADR-0012; models/tank_model.py): its temperature, the target the heat pump heats it to
 # (the writable SetDHWTemp, SET11, whose state is TOP9) and the reheat delta (a run starts that far below the target)
 SRC_TANK_TEMP = "tank_temp"         # DHW_Temp (TOP10)
@@ -71,13 +78,15 @@ SRC_TANK_DELTA = "tank_delta"       # DHW_Heat_Delta (TOP22)
 SRC_TANK_ELEC = "tank_elec"         # DHW_Power_Consumption (TOP41): a Tank run's electricity, measured
 SRC_TANK_RUN_MODE = "tank_run_mode"  # the run mode, read only: DHW_Capacity_Mode (TOP145, J) or Smart_DHW (TOP140, K/L)
 SRC_FORCE_DHW = "force_dhw"         # SetForceDHW (SET10): starts a planned run (*Plan hot water*, ADR-0012 stage 4)
-SRC_OPERATING_MODE = "operating_mode"  # Operating_Mode_State (TOP4; the select SetOperationMode, SET9): *Plan hot water* only
-                                     # when it includes hot water; written only by *Stop the water pump between runs* (dhw_only.py)
+# Operating_Mode_State (TOP4; the select SetOperationMode, SET9): *Plan hot water* only when it includes hot water;
+# written only by *Stop the water pump between runs* (dhw_only.py)
+SRC_OPERATING_MODE = "operating_mode"
 TANK_SOURCES = [SRC_TANK_TEMP, SRC_TANK_TARGET, SRC_TANK_DELTA, SRC_TANK_ELEC, SRC_TANK_RUN_MODE, SRC_FORCE_DHW,
                 SRC_OPERATING_MODE]
 REFRIGERANT_SOURCES = [SRC_HEX_OUT, SRC_DISCHARGE, SRC_INSIDE_PIPE, SRC_EVA_OUT, SRC_EXP_VALVE, SRC_IPM, SRC_FAN]
 REQUIRED_SOURCES = [SRC_ROOM, SRC_PRICE, SRC_HEAT, SRC_ELEC, SRC_OUTLET, SRC_OUT_HP]
-REMOVED_SOURCES = ("weather", "outdoor", "wind", "irradiance", "humidity")   # options keys dropped by the migration (v2)
+# options keys dropped by the migration (v2)
+REMOVED_SOURCES = ("weather", "outdoor", "wind", "irradiance", "humidity")
 ENTRY_VERSION = 2                   # the config entry's version (config_flow.VERSION; __init__.async_migrate_entry)
 
 
@@ -109,8 +118,10 @@ def forget_alt_default(options: dict) -> dict | None:
 OPTIONAL_SOURCES = [SRC_DHW, SRC_MODEL, SRC_FREQ, SRC_DEFROST, SRC_INLET, SRC_PUMP,
                     SRC_VALVE, SRC_HEATER_H, SRC_PIPE, SRC_ALT, SRC_TARGET_SET,
                     SRC_PUMP_DUTY, SRC_PUMP_SPEED, SRC_PUMP_MODE, SRC_HP_SWITCH, SRC_DHW_INSTALLED, SRC_BOILER_ACTIVE,
-                    SRC_HEATER_SET, SRC_HEATER_ON, SRC_HEATER_POWER, SRC_HEATER_CAP, SRC_HEATER_OUTDOOR, SRC_HP_PRESSURE,
-                    *REFRIGERANT_SOURCES, SRC_ANTI_FREEZE, SRC_PAD_HEATER, SRC_ERROR, SRC_LIQUID, SRC_EXT_HEATER, SRC_STERILIZE, SRC_QUIET,
+                    SRC_HEATER_SET, SRC_HEATER_ON, SRC_HEATER_POWER, SRC_HEATER_CAP, SRC_HEATER_OUTDOOR,
+                    SRC_HP_PRESSURE,
+                    *REFRIGERANT_SOURCES, SRC_ANTI_FREEZE, SRC_PAD_HEATER, SRC_ERROR, SRC_LIQUID, SRC_EXT_HEATER,
+                    SRC_STERILIZE, SRC_QUIET,
                     SRC_POWERFUL, *TANK_SOURCES]
 
 
@@ -147,8 +158,9 @@ def is_expert(key: str) -> bool:
 
 
 # Where each setting lives since step 8 (settings.yaml `place`, docs/settings-placement.md): "setup" (the setup
-# questions, also Reconfigure; read-only in the panel), "options" (advanced: the panel's Settings tab), "learned" (the p_*
-# model values: a manual override on the panel's Settings tab) or "entity" (daily use and automations: only these are entities).
+# questions, also Reconfigure; read-only in the panel), "options" (advanced: the panel's Settings tab), "learned" (the
+# p_* model values: a manual override on the panel's Settings tab) or "entity" (daily use and automations: only these
+# are entities).
 PLACE = {k: ("learned" if k.startswith("p_") else e.get("place", "entity")) for k, e in _ALL.items()}
 ENTITY_KEYS = frozenset(k for k, v in PLACE.items() if v == "entity")
 SETUP_KEYS = tuple(k for k, v in PLACE.items() if v == "setup")
@@ -168,7 +180,8 @@ def platform_of(key: str) -> str:
 # the settings kept in the config entry (setup and Configure; the entity platforms skip them)
 ENTRY_SETTING_KEYS = frozenset((*SETUP_KEYS, *OPTION_KEYS))
 # settings that were never entities (added after step 8 started): not in REMOVED_ENTITIES
-NEVER_ENTITIES = frozenset(("price_zone", "tariff", "tariff_price", "tariff_offpeak_price", "tariff_offpeak_start", "tariff_offpeak_end",
+NEVER_ENTITIES = frozenset(("price_zone", "tariff", "tariff_price", "tariff_offpeak_price", "tariff_offpeak_start",
+                            "tariff_offpeak_end",
                             "tariff_offpeak2_start", "tariff_offpeak2_end", "tariff_offpeak_weekend",
                             "tariff_offpeak_holidays", "dhw_from", "dhw_until",
                             "control_dhw_only"))
@@ -179,44 +192,51 @@ def entry_setting_defaults() -> dict:
     return {k: e["default"] for k, e in _ALL.items() if k in ENTRY_SETTING_KEYS}
 
 
-FITTED_KEYS = ["heat_loss", "heat_loss_wind", "thermal_mass", "mass_coupling", "sun_heat_gain", "sun_heat_gain_slow", "internal_heat_gain",
+FITTED_KEYS = ["heat_loss", "heat_loss_wind", "thermal_mass", "mass_coupling", "sun_heat_gain", "sun_heat_gain_slow",
+               "internal_heat_gain",
                "air_offset", "air_sun", "air_wind",
-               "off_drop", "water_mass", "water_resistance", "internal_heat_gain_c1", "internal_heat_gain_s1", "internal_heat_gain_c2", "internal_heat_gain_s2",
+               "off_drop", "water_mass", "water_resistance", "internal_heat_gain_c1", "internal_heat_gain_s1",
+               "internal_heat_gain_c2", "internal_heat_gain_s2",
                "emitter_u"]
 FIT_UNITS = {k: NUM_BY_KEY[f"p_{k}"].unit for k in FITTED_KEYS}
 
 PERIODS = ["night", "day"]
-# settings replaced in v0.24.0 (comfort band): their last values convert once into the new ones
-# entities a later version no longer provides: removed from the entity registry at start-up
-# (platform, key); the old comfort numbers are converted first (number.py) and removed there
-# step 7 settings cleanup: fixed (internal_settings) or removed settings, and the test mode's four (the test_run service)
+# settings replaced in v0.24.0 (comfort band): their last values convert once into the new ones entities a later version
+# no longer provides: removed from the entity registry at start-up (platform, key); the old comfort numbers are
+# converted first (number.py) and removed there step 7 settings cleanup: fixed (internal_settings) or removed settings,
+# and the test mode's four (the test_run service)
 STEP7_SETTINGS = (("select", "forecast_source"), ("switch", "series_shadow"), ("select", "step_min"),
                   ("switch", "lowload"), ("select", "heat_source"), ("select", "emitter_type"),
                   *(("number", k) for k in ("horizon_h", "replan_min", "plan_stale_min", "room_filter",
                                             "below_min_penalty", "terminal_below", "start_ramp_min", "start_boost",
                                             "soft_below", "step_down", "soft_freq", "minload_margin", "bias_gain",
                                             "bias_max", "bias_window_min", "fit_max_rmse")),
-                  ("switch", "test_mode"), ("number", "test_target"), ("number", "test_max_min"), ("number", "test_freq"))
+                  ("switch", "test_mode"), ("number", "test_target"), ("number", "test_max_min"),
+                  ("number", "test_freq"))
 # step 8: the setup, options and learned settings are no entities any more (their values move into the config entry's
 # options and the integration's store once, at the first start: ha/settings_migrate.py)
 STEP8_MOVED = tuple((platform_of(k), k) for k in (*SETUP_KEYS, *OPTION_KEYS, *LEARNED_KEYS)
                     if k not in NEVER_ENTITIES)
-REMOVED_ENTITIES = (*STEP7_SETTINGS, *STEP8_MOVED, ("number", "p_cop_k"), ("number", "p_cop_defrost"), ("number", "p_cop_m"), ("number", "p_cop_part"),
+REMOVED_ENTITIES = (*STEP7_SETTINGS, *STEP8_MOVED, ("number", "p_cop_k"), ("number", "p_cop_defrost"),
+                    ("number", "p_cop_m"), ("number", "p_cop_part"),
                     ("number", "p_hz_kw0"), ("number", "p_hz_kw1"), ("number", "p_hz_c"), ("number", "p_qmin"),
                     ("number", "p_qmin_out"), ("number", "p_qmax0"), ("number", "p_qmax1"),
                     ("number", "p_alt_offset"), ("number", "p_alt_sun"), ("number", "p_alt_wind"),
-                    ("sensor", "defrost_advice"), ("switch", "control_defrost"), ("number", "alt_above_kw"), ("sensor", "next_defrost"), ("sensor", "defrost_model"), ("sensor", "defrost_rate"),
+                    ("sensor", "defrost_advice"), ("switch", "control_defrost"), ("number", "alt_above_kw"),
+                    ("sensor", "next_defrost"), ("sensor", "defrost_model"), ("sensor", "defrost_rate"),
                     ("number", "frost_cop_loss"), ("number", "start_penalty"),
                     ("number", "levels"),
                     ("select", "cop_source"), ("select", "control_by"), ("button", "export_hardware_data"),
                     ("sensor", "refrigerant_model"), ("switch", "refrigerant_shadow"),
-                    ("sensor", "unit_heat_factor"), ("sensor", "unit_defrost_factor"),   # no unit level factors (ADR-0009)
+                    # no unit level factors (ADR-0009)
+                    ("sensor", "unit_heat_factor"), ("sensor", "unit_defrost_factor"),
                     ("sensor", "unit_outdoor_offset"))   # display only; the own 5-minute history it came from is gone
 # removed entities with a successor: a repair issue points to it (key → the successors' entity ids)
 REPLACED_ENTITIES = {"refrigerant_model": "sensor.wpo_unit_map (Unit map: power now)",
                      **{k: "the service wp_optimizer.test_run (target, hz, minutes)"
                         for k in ("test_mode", "test_target", "test_max_min", "test_freq")},
-                     **{k: "Settings → Devices & services → HeishaOpt → Reconfigure (the value is kept)" for k in SETUP_KEYS
+                     **{k: "Settings → Devices & services → HeishaOpt → Reconfigure (the value is kept)"
+                        for k in SETUP_KEYS
                         if k not in NEVER_ENTITIES},
                      **{k: "the HeishaOpt panel → Settings (the value is kept)" for k in OPTION_KEYS},
                      **{k: "the HeishaOpt panel → Settings → Learned values, a manual override (the value is kept)"
@@ -243,7 +263,8 @@ def comfort_from_old(old: dict) -> dict:
     if day is None or top is None or top <= day:
         return {}
     hard = (top - day) / 2
-    out = {"target_temp": rnd(day + hard, "temperature"), "hard_band": rnd(hard, "temperature"), "soft_band": rnd(max(0.05, hard - 0.2), "temperature")}
+    out = {"target_temp": rnd(day + hard, "temperature"), "hard_band": rnd(hard, "temperature"),
+           "soft_band": rnd(max(0.05, hard - 0.2), "temperature")}
     if night is not None:
         out["night_reduction"] = rnd(max(0.0, day - night), "temperature")
     return out
@@ -254,16 +275,20 @@ SELECTS = {  # key: (name, options, default, icon); append_models: the supported
     k: (e["name"], [*e["options"], *(_map_codes() if e.get("append_models") else [])], e["default"], e["icon"])
     for k, e in CFG["settings_selects"].items()
 }
-SWITCHES = {k: (e["name"], e["default"], e["icon"]) for k, e in CFG["settings_switches"].items()}   # key: (name, default, icon)
+# key: (name, default, icon)
+SWITCHES = {k: (e["name"], e["default"], e["icon"]) for k, e in CFG["settings_switches"].items()}
 
 
 # the sources in the setup's order (config flow, the panel's Settings tab) and the entity domains each takes
 ORDER = ["room", "price", "heat_power", "elec_power", "heater_power", "dhw_power",
          "outlet", "inlet", "pump_flow", "compressor_freq", "model", "defrost", "three_way_valve", "heater_hours",
          "outdoor_pipe", "outdoor_hp", "alt_sensor", "water_target_set", "pump_duty_set", "pump_speed", "pump_mode",
-         "heatpump_switch", "dhw_installed", "liquid_type", "ext_heater_on", "sterilization", "quiet_mode", "powerful_mode", "tank_temp", "tank_target", "tank_delta", "tank_elec",
-         "tank_run_mode", "force_dhw", "operating_mode", "room_heater_set", "heater_on", "heater_capacity", "heater_outdoor_set",
-         "high_pressure", "boiler_active", "hex_outlet", "discharge_temp", "inside_pipe", "eva_outlet", "expansion_valve", "ipm_temp",
+         "heatpump_switch", "dhw_installed", "liquid_type", "ext_heater_on", "sterilization", "quiet_mode",
+         "powerful_mode", "tank_temp", "tank_target", "tank_delta", "tank_elec",
+         "tank_run_mode", "force_dhw", "operating_mode", "room_heater_set", "heater_on", "heater_capacity",
+         "heater_outdoor_set",
+         "high_pressure", "boiler_active", "hex_outlet", "discharge_temp", "inside_pipe", "eva_outlet",
+         "expansion_valve", "ipm_temp",
          "fan_speed", "anti_freeze", "pad_heater", "error"]
 SOURCE_KEYS = [k for k in ORDER if k in REQUIRED_SOURCES + OPTIONAL_SOURCES]
 
@@ -272,7 +297,8 @@ def source_domain(key: str):
     return {"defrost": ["switch", "sensor", "binary_sensor"], "heatpump_switch": ["switch"],
             "dhw_installed": ["binary_sensor", "sensor"], "liquid_type": ["sensor", "select"],
             "ext_heater_on": ["binary_sensor", "sensor"], "sterilization": ["binary_sensor", "sensor", "switch"],
-            "quiet_mode": ["select", "sensor"], "powerful_mode": ["select", "sensor"], "heater_on": ["binary_sensor", "sensor"],
+            "quiet_mode": ["select", "sensor"], "powerful_mode": ["select", "sensor"],
+            "heater_on": ["binary_sensor", "sensor"],
             "anti_freeze": ["binary_sensor", "sensor", "switch", "select"], "pad_heater": ["sensor", "select"],
             "room_heater_set": ["select", "input_select"], "alt_sensor": ["switch", "binary_sensor", "input_boolean"],
             "water_target_set": ["number", "input_number"], "pump_duty_set": ["number", "input_number"],

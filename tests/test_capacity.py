@@ -7,7 +7,7 @@ pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
 from unit_fixture import DefaultUnit  # noqa: E402  (the stand-in heat pump; the integration has only unit maps)
 cap = importlib.import_module("wpo.models.capacity")
 model = importlib.import_module("wpo.models.house_model")
-opt = importlib.import_module("wpo.plan.optimizer")
+opt = importlib.import_module("wpo.plan.optimizer"); SP = importlib.import_module("wpo.plan.step_physics")
 K = [(-11, 69.0), (-4, 59.0), (4, 47.0), (None, 35.0)]     # a fixture step list (whole Hz)
 # (the real steps come with the Model in the manifest: frequency max_steps; the 5J's checked below)
 MF_ = importlib.import_module("wpo.models.unit_map")
@@ -41,8 +41,8 @@ print(f"plan: max {max(qs):.2f} kW (without sensor {steps[0].qmax_off:.2f}, with
       f"alternative sensor on in {sum(1 for x in plan.steps if x['alt_sensor'])} of {len(plan.steps)} steps")
 # no per-step maximum: no advice, the unit's own maximum
 st0 = opt.Step(ts=0, dt_h=0.25, price=0.3, t_out=6.0, wind=10, irr=0, tmin=20, target=20.5, tmax=21.5)
-assert opt.alt_needed(opt.Settings(), st0, 3.0) is None
-assert abs(opt.qmax_step(p, opt.Settings(), st0) - opt.qmax_at(p, opt.Settings(), 6.0)) < 1e-9
+assert SP.alt_needed(opt.Settings(), st0, 3.0) is None
+assert abs(SP.qmax_step(p, opt.Settings(), st0) - SP.qmax_at(p, opt.Settings(), 6.0)) < 1e-9
 # the graphs' maximum frequency: the unit's limit at the reading it will see (the alternative sensor's lower reading:
 # the higher step), and the limit without the sensor beside it
 for st in steps:
@@ -50,7 +50,7 @@ for st in steps:
 plan2 = opt.optimise(p, s, steps, 20.5, True)
 assert all(x["hz_max"] == 47 and x["hz_max_off"] == 35 for x in plan2.steps), plan2.steps[0]
 st1 = opt.Step(ts=0, dt_h=0.25, price=0.3, t_out=6.0, wind=10, irr=0, tmin=20, target=20.5, tmax=21.5)
-r1 = opt._max_rows(p, opt.Settings(), st1)
+r1 = SP.max_rows(p, opt.Settings(), st1)
 assert r1["hz_max_off"] is None and r1["hz_max"] > 0, r1               # no limit known: the frequency for the max heat
 print("capacity tests ok")
 

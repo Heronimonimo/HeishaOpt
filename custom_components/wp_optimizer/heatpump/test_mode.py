@@ -19,7 +19,8 @@ _LOGGER = logging.getLogger(__name__.rsplit(".", 2)[0] + ".coordinator")
 _LIVE = CFG["live"]
 TEST_ROOM_MARGIN = _LIVE["test_room_margin_k"]  # test mode stops when the room leaves its range by this ...
 TEST_STOP_S = _LIVE["test_stop_s"]          # ... or the compressor does not run this long after the start
-TEST_DEEP = (_LIVE["test_deep_on_k"], _LIVE["test_deep_off_k"])  # a test target this far below the outlet is deep (latched)
+# a test target this far below the outlet is deep (latched)
+TEST_DEEP = (_LIVE["test_deep_on_k"], _LIVE["test_deep_off_k"])
 TEST_TARGET_RANGE = tuple(CFG["test_mode"]["target_range_c"])   # °C: the test water target (whole degrees)
 TEST_MINUTES_RANGE = tuple(CFG["test_mode"]["minutes_range"])   # min: the safety time limit (0: stop)
 
@@ -38,7 +39,8 @@ class TestMode(Part):
             raise ValueError("test_run: a water target is needed")
         if not TEST_TARGET_RANGE[0] <= float(target) <= TEST_TARGET_RANGE[1]:
             raise ValueError(f"test_run: target {target} outside {TEST_TARGET_RANGE[0]}..{TEST_TARGET_RANGE[1]} °C")
-        lo, hi = self.coord.unit_map.hz_range() or tuple(CFG["test_mode"]["hz_range_fallback"])        # the Model's range (unit map / manifest)
+        # the Model's range (unit map / manifest)
+        lo, hi = self.coord.unit_map.hz_range() or tuple(CFG["test_mode"]["hz_range_fallback"])
         if hz and not lo <= float(hz) <= hi:
             raise ValueError(f"test_run: frequency {hz} outside {lo:g}..{hi:g} Hz, this Model's range (0: none)")
         if not TEST_MINUTES_RANGE[0] <= float(minutes) <= TEST_MINUTES_RANGE[1]:
@@ -76,7 +78,8 @@ class TestMode(Part):
         if now - self._test_since > float(s["test_max_min"]) * 60:
             why = "time limit reached"
         elif room is not None and step and (room > (step.get("hmax") or (step.get("tmax") or 99) + TEST_ROOM_MARGIN)
-                                           or room < (step.get("hmin") or (step.get("tmin") or -99) - TEST_ROOM_MARGIN)):
+                                           or room < (step.get("hmin")
+                                                      or (step.get("tmin") or -99) - TEST_ROOM_MARGIN)):
             why = f"room {room:.2f} °C left its range"
         elif not running and now - self._test_since > TEST_STOP_S:
             why = "compressor not running"

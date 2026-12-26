@@ -18,12 +18,12 @@ returns the commands to send. Safety:
     pending; Force DHW: sent when TankSteer asks (once per run), reset when it asks, not again while its echo is pending
   * a change by someone else (a value we did not send, after `echo_s`) pauses that item for
     `override_pause_s` (the setting Pause after a change by someone else, 1 h by default; the Resume steering button
-    ends every pause at once, #60) (Mode on only: in shadow another controller, e.g. Node-RED, is still at work). Not a pause:
-    a value we sent ourselves within the last `own_recent_s` (an earlier write that landed late, or the last one lost:
-    ours is sent again; 19 Dec 2026, a 5H: our 30 °C of a minute before counted as someone else's and paused 2 h),
-    what the fallback rules do when they take over (alternative sensor off, heat pump on, pump duty back to the
-    user's), and any change once our last target write is older than `fallback_quiet_s` (the rules have taken over:
-    we simply take control again)
+    ends every pause at once, #60) (Mode on only: in shadow another controller, e.g. Node-RED, is still at work). Not a
+    pause: a value we sent ourselves within the last `own_recent_s` (an earlier write that landed late, or the last one
+    lost: ours is sent again; 19 Dec 2026, a 5H: our 30 °C of a minute before counted as someone else's and paused 2 h),
+    what the fallback rules do when they take over (alternative sensor off, heat pump on, pump duty back to the user's),
+    and any change once our last target write is older than `fallback_quiet_s` (the rules have taken over: we simply
+    take control again)
 """
 from __future__ import annotations
 
@@ -53,7 +53,8 @@ def zone1_mode(state) -> str | None:
 def zone1_sensor(state) -> str | None:
     """What HeishaMon's zone 1 sensor setting (TOP111, Z1_Sensor_Settings) makes of Z1_Heat_Request_Temp: "water" (water
     temperature or an external thermostat: a water target) or "room" (the remote's internal thermostat or a room
-    thermistor: the wanted ROOM temperature, so a water target of 38 °C would ask for a room of 38 °C); None: not known."""
+    thermistor: the wanted ROOM temperature, so a water target of 38 °C would ask for a room of 38 °C); None: not
+    known."""
     s = str(state or "").strip().lower()
     if s in ("0", "1") or "water" in s or "external" in s:
         return "water"
@@ -90,8 +91,10 @@ class Want:
     pump: int | None = None        # max pump duty; None: leave it
     pump_urgent: bool = False      # off ↔ running, or back to the user's duty: no waiting
     hp_on: bool | None = None      # heat pump switched on (True) / off (False); None: leave it
-    heater_free: bool | None = None  # backup heater free (True) / blocked (False); None: leave it (heatpump/heater_control.py)
-    heater_outdoor: float | None = None  # Heater on outdoor temp to set (20 while steered, your value after); None: leave
+    # backup heater free (True) / blocked (False); None: leave it (heatpump/heater_control.py)
+    heater_free: bool | None = None
+    # Heater on outdoor temp to set (20 while steered, your value after); None: leave
+    heater_outdoor: float | None = None
     tank_target: float | None = None  # the Tank target (°C, SET11); None: leave it (heatpump/tank_control.py)
     force_dhw: bool | None = None  # Force DHW (SET10): True start a run, False reset it; None: leave it
 
@@ -112,15 +115,18 @@ class Now:
 
 
 STARTUP_SETTLE_S = CFG["control"]["startup_settle_s"]   # s after a (re)start: values may be stale — not someone else
-HP_SWITCH_SETTLE_S = CFG["control"]["hp_switch_settle_s"]   # s after our on/off command: changed values are the heat pump's own (5 Dec 00:20: a false 'changed by someone else')
+# s after our on/off command: changed values are the heat pump's own (5 Dec 00:20: a false 'changed by someone else')
+HP_SWITCH_SETTLE_S = CFG["control"]["hp_switch_settle_s"]
 
 
 @dataclass
 class Controller:
     log: deque = field(default_factory=lambda: deque(maxlen=30))
-    journal: list = field(default_factory=list)     # the same entries, drained into the 7-day write log (history/write_log.py)
+    # the same entries, drained into the 7-day write log (history/write_log.py)
+    journal: list = field(default_factory=list)
     sent: dict = field(default_factory=dict)        # item -> (ts, value) of our last command
-    recent: dict = field(default_factory=dict)      # item -> [(ts, value), ...] of our commands of the last own_recent_s
+    # item -> [(ts, value), ...] of our commands of the last own_recent_s
+    recent: dict = field(default_factory=dict)
     paused: dict = field(default_factory=dict)      # item -> until ts
     tries: dict = field(default_factory=dict)       # item -> (value, sends) of a setting not yet taken by the heat pump
     _fallback_done: bool = False
@@ -128,7 +134,8 @@ class Controller:
     _target_seen: tuple | None = None               # (value, since): the heat pump's target and when it last changed
     _nudge: tuple | None = None                     # (plan value, heartbeat value) while a heartbeat stands
     heartbeats: int = 0
-    _late_noted: dict = field(default_factory=dict)  # item -> (shown value, our command's ts) already noted as ours, late
+    # item -> (shown value, our command's ts) already noted as ours, late
+    _late_noted: dict = field(default_factory=dict)
 
     def _note(self, now: float, item: str, what: str, value=None, dry: bool = False) -> None:
         e = {"ts": now, "item": item, "action": what, "value": value, "dry_run": dry}
@@ -151,11 +158,13 @@ class Controller:
         if self._own_recent(now, item, value, cs):
             if self._late_noted.get(item) != (value, ts):  # once per value and command: not at every check
                 self._late_noted[item] = (value, ts)       # (20 Dec 2026: 8 of the same lines in a minute)
-                self._note(now, item, f"shows {value}, an earlier value of ours (not someone else: not paused)", value, dry)
-            self.sent[item] = (ts, value)              # ours: the reference from now on, not only for own_recent_s (#54: 26
-                                                       # shown, 25 sent last → paused as someone else's 15 min later); our
-                                                       # spacing still counts from our command
-            return False                               # ours, landed late (or our last one lost): decide sends ours again
+                self._note(now, item, f"shows {value}, an earlier value of ours (not someone else: not paused)", value,
+                           dry)
+            # ours: the reference from now on, not only for own_recent_s (#54: 26 shown, 25 sent last → paused as
+            # someone else's 15 min later); our spacing still counts from our command
+            self.sent[item] = (ts, value)
+            # ours, landed late (or our last one lost): decide sends ours again
+            return False
         if self._fallback_like(now, item, value, cs):
             self.sent[item] = (ts, value)              # the rules' value as the reference (our spacing still counts
                                                        # from our own command): the next command takes control again
@@ -163,12 +172,14 @@ class Controller:
             return False
         hp = self.sent.get("hp")
         if item != "hp" and hp is not None and now - hp[0] <= HP_SWITCH_SETTLE_S:
-            return False                               # the heat pump switching on/off changes its own values: not someone else
+            # the heat pump switching on/off changes its own values: not someone else
+            return False
         self.paused[item] = now + cs.override_pause_s
         # their value becomes the reference: compared with our old command it would count as a new change at the end of
         # every pause (7-8 Dec: pump duty 80 after a calibration, ours 83 → paused again at 23:19, 01:19, 03:19, ...)
         self.sent[item] = (now, value)
-        self._note(now, item, f"changed by someone else to {value}: paused for {cs.override_pause_s / 60:g} min", value, dry)
+        self._note(now, item, f"changed by someone else to {value}: paused for {cs.override_pause_s / 60:g} min",
+                   value, dry)
         return True
 
     def resume(self, now: float, dry: bool = False) -> list[str]:

@@ -1,8 +1,8 @@
-"""Fixable repair issues: heishamon_installer_topics offers the HeishaMon setup (heishamon_web.py: turn on Installer settings
-and Publish rule executions on HeishaMon, after a confirmation); untested_model_on is confirmed once per Model (mode on
-for a Steerable Model not yet tried on a user's unit: heatpump/frequency_report.py), and the confirmation is stored;
-no_safety_net too (mode on without the fallback rules on HeishaMon, at the user's own risk: heatpump/rules_delivery.py);
-every other fixable issue just confirms."""
+"""Fixable repair issues: heishamon_installer_topics offers the HeishaMon setup (heishamon_web.py: turn on Installer
+settings and Publish rule executions on HeishaMon, after a confirmation); untested_model_on is confirmed once per Model
+(mode on for a Steerable Model not yet tried on a user's unit: heatpump/frequency_report.py), and the confirmation is
+stored; no_safety_net too (mode on without the fallback rules on HeishaMon, at the user's own risk:
+heatpump/rules_delivery.py); every other fixable issue just confirms."""
 from __future__ import annotations
 
 from homeassistant.components.repairs import ConfirmRepairFlow, RepairsFlow
@@ -11,8 +11,8 @@ from .const import DOMAIN
 
 
 class HeishaMonSetupRepair(RepairsFlow):
-    """Confirm, then the same as the panel's Settings → Advanced → HeishaMon setup. A fixable issue has no description of its own (hassfest):
-    the confirm step shows the problem."""
+    """Confirm, then the same as the panel's Settings → Advanced → HeishaMon setup. A fixable issue has no description
+    of its own (hassfest): the confirm step shows the problem."""
 
     def __init__(self, problem: str = "") -> None:
         self._problem = problem or "HeishaMon's Installer settings topics are missing"
@@ -35,7 +35,8 @@ class HeishaMonSetupRepair(RepairsFlow):
                 return self.async_abort(reason="heishamon_partial",
                                         description_placeholders={"result": heishamon_web.result_text(res)})
             return self.async_create_entry(data={})
-        return self.async_show_form(step_id="confirm", description_placeholders={"host": host, "problem": self._problem})
+        return self.async_show_form(step_id="confirm",
+                                    description_placeholders={"host": host, "problem": self._problem})
 
 
 class UntestedModelAck(RepairsFlow):

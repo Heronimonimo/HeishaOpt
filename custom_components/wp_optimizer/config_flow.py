@@ -1,18 +1,19 @@
 """Setup, Reconfigure and Configure (step 8, docs/settings-placement.md).
 
 Setup (also Reconfigure, for an existing install: the same questions with its values; entity ids and data are kept):
-  1. main: the HeishaMon device, confirm the Model it reports (supported or not), the room sensor, the tariff
-     kind; a box for more (Advanced); a Model that is not Steerable (or none reported) gets a warning first
-     (model_check: continue anyway, or back); then the tariff: dynamic (price sensor, tax included?, price forecast), fixed
-     (one price) or two-rate (two prices, off-peak hours, weekends, holidays);
+  1. main: the HeishaMon device, confirm the Model it reports (supported or not), the room sensor, the tariff kind; a
+     box for more (Advanced); a Model that is not Steerable (or none reported) gets a warning first (model_check:
+     continue anyway, or back); then the tariff: dynamic (price sensor, tax included?, price forecast), fixed (one
+     price) or two-rate (two prices, off-peak hours, weekends, holidays);
   2. prices: markup, energy tax and VAT (only when the price excludes them);
-  3. sources (Advanced, or when a required source was not found): every source, empty = automatic, and the price forecast;
+  3. sources (Advanced, or when a required source was not found): every source, empty = automatic, and the price
+     forecast;
   4. hybrid (its box *I have a second heat source* on the first screen): the second heat source;
   5. heat_meter (its box *I have a heat meter* on the first screen): the meter's flow, outlet and inlet (and heat);
      unticked, nothing about a meter is asked and HeishaMon's readings are used (history/heat_meter.py);
   6. other_heat (Advanced): other heat sources.
-Everything else is found automatically (ha/discovery.py). A new install ends with a notification: shadow mode, the panel,
-the first plan and the first fit, a link to the First days page.
+Everything else is found automatically (ha/discovery.py). A new install ends with a notification: shadow mode, the
+panel, the first plan and the first fit, a link to the First days page.
 
 Configure (the options flow): only *Hide the HeishaOpt panel in the sidebar*, so the panel can be brought back while
 it is hidden. Every other setting (the advanced settings, the learned values, the Power limit schedules) and the
@@ -52,10 +53,10 @@ DYNAMIC_SETTINGS = ("price_incl", "price_forecast", "price_zone")   # tariff "dy
 PRICE_SETTINGS = ("markup", "energy_tax", "vat")
 SOURCES_SETTINGS = ()
 
-# The tariff (plan/tariff.py): dynamic (a price sensor with today's prices), fixed (one price per kWh) or two-rate time of
-# use (peak and off-peak price by the local clock, weekends / holidays). Its settings (settings.yaml place "setup")
-# live in entry.options["settings"] like every setup setting; the price sensor is needed only for dynamic. Installs
-# from before the tariff are dynamic. The prices are on the basis of *Price already includes tax and VAT*.
+# The tariff (plan/tariff.py): dynamic (a price sensor with today's prices), fixed (one price per kWh) or two-rate time
+# of use (peak and off-peak price by the local clock, weekends / holidays). Its settings (settings.yaml place "setup")
+# live in entry.options["settings"] like every setup setting; the price sensor is needed only for dynamic. Installs from
+# before the tariff are dynamic. The prices are on the basis of *Price already includes tax and VAT*.
 TARIFF_FIELDS = {"fixed": ("tariff_price", "price_incl"),
                  "two_rate": (*tariff.KEYS[1:], "price_incl")}
 
@@ -142,12 +143,14 @@ def missing_sources(hass, options: dict) -> list[str]:
 
 
 def _heat_source_selector():
-    """*Other heat sources* (models/other_heat.py): heat not on the water loop that HeishaOpt does not steer, observed only."""
+    """*Other heat sources* (models/other_heat.py): heat not on the water loop that HeishaOpt does not steer, observed
+    only."""
     return selector.ObjectSelector(selector.ObjectSelectorConfig(
         multiple=True, label_field="name",
         fields={"name": {"label": "Name", "required": True, "selector": {"text": {}}},
                 "on_entity": {"label": "On when (best for a stove: a temperature sensor on it; else a switch, binary "
-                                       "sensor, climate heating, or a power sensor above the threshold)", "required": True,
+                                       "sensor, climate heating, or a power sensor above the threshold)",
+                              "required": True,
                               "selector": {"entity": {"domain": ["switch", "binary_sensor", "input_boolean", "climate",
                                                                  "sensor"]}}},
                 "kind": {"label": "Kind", "required": True,
@@ -198,8 +201,9 @@ def model_warning(info: dict) -> str:
     name = f"WH-{info['model']}" if info.get("model") else (f"'{info['raw']}'" if info.get("raw") else "this heat pump")
     links = f"[Supported Models]({model_support.DOCS}) · [How to help]({model_support.FREQUENCY_HELP})"
     if lvl == "supported":
-        return (f"**{name} runs in shadow mode only.** HeishaOpt plans for it and shows what it would send, but it does "
-                "not steer it (mode on is not offered) until its minimum and maximum compressor frequency are verified. "
+        return (f"**{name} runs in shadow mode only.** HeishaOpt plans for it and shows what it would send, but it "
+                f"does not steer it (mode on is not offered) until its minimum and maximum compressor frequency are "
+                "verified. "
                 "After some cold days the panel's *Share heat pump data* helps verify them. " + links)
     if lvl == "unknown":
         return ("**HeishaMon reports no Model yet.** Is the HeishaMon integration set up and the heat pump connected? "
@@ -295,7 +299,8 @@ class SetupSteps:
         fields[vol.Optional(OPT_DEVICE, **_suggest(dev))] = selector.DeviceSelector(selector.DeviceSelectorConfig(
             filter=[{"integration": i} for i in device_integrations(self.hass)]))
         fields[vol.Required("hp_model", default=s["hp_model"])] = setting_selector("hp_model")
-        fields[vol.Optional(SRC_ROOM, **_suggest(self._opts.get(SRC_ROOM) or found.get(SRC_ROOM)))] = _entity_selector(SRC_ROOM)
+        fields[vol.Optional(SRC_ROOM, **_suggest(self._opts.get(SRC_ROOM)
+                                                 or found.get(SRC_ROOM)))] = _entity_selector(SRC_ROOM)
         fields[vol.Required("tariff", default=tariff_kind(self._opts))] = selector.SelectSelector(
             selector.SelectSelectorConfig(options=list(tariff.KINDS), mode=selector.SelectSelectorMode.LIST,
                                           translation_key="tariff"))
@@ -310,7 +315,8 @@ class SetupSteps:
         """A Model HeishaOpt does not steer (not Steerable, not supported, or none reported): what that means, then
         continue anyway (shadow, or set up to share frequency data) or back to the first screen."""
         return self.async_show_menu(step_id="model_check", menu_options=["model_continue", "main"],
-                                    description_placeholders={"warning": model_warning(model_info(self.hass, self._opts))})
+                                    description_placeholders={"warning": model_warning(model_info(self.hass,
+                                                                                                  self._opts))})
 
     async def async_step_model_continue(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         return await self._next()
@@ -354,7 +360,8 @@ class SetupSteps:
             return await self._next()
         defaults = dict(s)
         if self._reconf is None or tariff_kind(self._reconf.options) != kind:
-            defaults["price_incl"] = True        # a contract price is usually all-in (dynamic keeps settings.yaml's off)
+            # a contract price is usually all-in (dynamic keeps settings.yaml's off)
+            defaults["price_incl"] = True
         cur = currency_sign(self.hass)
         fields = {vol.Required(k, default=defaults[k]): _tariff_selector(k, cur) for k in TARIFF_FIELDS[kind]}
         return self.async_show_form(step_id=f"tariff_{kind}", data_schema=vol.Schema(fields),
@@ -414,7 +421,8 @@ class SetupSteps:
             self._set_source("boiler_active", user_input.get("boiler_active"))
             return await self._next()
         fields = _setting_fields(HYBRID_STEP, s)
-        fields[vol.Optional("boiler_active", **_suggest(self._opts.get("boiler_active")))] = _entity_selector("boiler_active")
+        active = vol.Optional("boiler_active", **_suggest(self._opts.get("boiler_active")))
+        fields[active] = _entity_selector("boiler_active")
         return self.async_show_form(step_id="hybrid", data_schema=vol.Schema(fields),
                                     description_placeholders={"docs": model_support.docs_url("hybrid")})
 
@@ -439,13 +447,14 @@ class SetupSteps:
                                     description_placeholders={"docs": model_support.docs_url("setup", "heat-meter")})
 
     async def async_step_other_heat(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Other heat sources (models/other_heat.py): stoves, aircos, heaters not on the water loop; observed, never steered
-        (they describe the installation: setup, settings placement)."""
+        """Other heat sources (models/other_heat.py): stoves, aircos, heaters not on the water loop; observed, never
+        steered (they describe the installation: setup, settings placement)."""
         if user_input is not None:
             self._opts[OPT_HEAT_SOURCES] = _clean_heat_sources(user_input.get(OPT_HEAT_SOURCES))
             return await self._next()
         return self.async_show_form(step_id="other_heat", data_schema=vol.Schema(
-            {vol.Optional(OPT_HEAT_SOURCES, default=list(self._opts.get(OPT_HEAT_SOURCES) or [])): _heat_source_selector()}))
+            {vol.Optional(OPT_HEAT_SOURCES, default=list(self._opts.get(OPT_HEAT_SOURCES)
+                                                         or [])): _heat_source_selector()}))
 
     async def _next(self) -> ConfigFlowResult:
         if self._queue:

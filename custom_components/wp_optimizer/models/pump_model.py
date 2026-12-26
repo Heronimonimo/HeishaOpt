@@ -162,13 +162,15 @@ class PumpCurve:
         return self
 
     def to_dict(self) -> dict:
-        return {k: getattr(self, k) for k in ("floor_duty", "floor_rpm", "rpm_a", "rpm_b", "flow_c", "flow_f0", "duty_max",
+        return {k: getattr(self, k) for k in ("floor_duty", "floor_rpm", "rpm_a", "rpm_b", "flow_c", "flow_f0",
+                                              "duty_max",
                                               "p0", "p3", "rms_w", "ts", "points", "aux_w")}
 
     @classmethod
     def from_dict(cls, d: dict | None) -> "PumpCurve | None":
         try:
-            return cls(**{k: d[k] for k in ("floor_duty", "floor_rpm", "rpm_a", "rpm_b", "flow_c", "flow_f0", "duty_max")},
+            return cls(**{k: d[k] for k in ("floor_duty", "floor_rpm", "rpm_a", "rpm_b", "flow_c", "flow_f0",
+                                            "duty_max")},
                        p0=d.get("p0"), p3=d.get("p3"), rms_w=d.get("rms_w"), ts=float(d.get("ts", 0.0)),
                        points=list(d.get("points") or []), aux_w=d.get("aux_w"))
         except (KeyError, TypeError, ValueError):
@@ -306,7 +308,8 @@ class Calibration:
         return n * (CAL_SETTLE_S + CAL_MEASURE_S)
 
     @classmethod
-    def start(cls, now: float, base: int, lo: float, hi: float, wide: bool = False, floor: int | None = None) -> "Calibration":
+    def start(cls, now: float, base: int, lo: float, hi: float, wide: bool = False,
+              floor: int | None = None) -> "Calibration":
         return cls(base=int(base), grid=cls.make_grid(int(base), lo, hi, wide, floor), started=now, since=now)
 
     def duty_now(self) -> int:
@@ -351,6 +354,8 @@ class Calibration:
         self.done, self.why = True, why
 
     def progress(self, now: float) -> dict:
-        return {"phase": "measuring", "duty": self.duty_now(), "point": min(self.k + 1, len(self.grid)), "of": len(self.grid),
-                "minutes_left": rnd(max(0.0, self.duration_s(len(self.grid) - self.k) - (now - self.since)) / 60, "duration"),
+        return {"phase": "measuring", "duty": self.duty_now(), "point": min(self.k + 1, len(self.grid)),
+                "of": len(self.grid),
+                "minutes_left": rnd(max(0.0, self.duration_s(len(self.grid) - self.k) - (now - self.since)) / 60,
+                                    "duration"),
                 "aborted": self.why}

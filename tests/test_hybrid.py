@@ -7,6 +7,7 @@ sys.path.insert(0, HERE)
 import test_coordinator_smoke as T
 import importlib
 O = importlib.import_module("wpo.plan.optimizer")
+SP = importlib.import_module("wpo.plan.step_physics")
 M = importlib.import_module("wpo.models.house_model")
 from unit_fixture import DefaultUnit  # noqa: E402
 F = importlib.import_module("wpo.models.fit")
@@ -24,8 +25,8 @@ hyb = dict(hybrid=True, gas_eur_kwh=2.0 / (9.77 * 0.95), gas_kwh_m3=9.77, boiler
            boiler_max_kw=20.0, boiler_flow_max=60.0)
 st0 = steps([0.3])[0]
 # the boiler levels: a modulating boiler in steps between its minimum and maximum, an on/off boiler at its maximum
-assert O._boiler_levels(O.Settings(**base, **hyb)) == [0.0, 7.0, 7.0 + 13 / 3, 7.0 + 26 / 3, 20.0]
-assert O._boiler_levels(O.Settings(**base, **hyb, boiler_modulating=False)) == [0.0, 20.0]
+assert SP.boiler_levels(O.Settings(**base, **hyb)) == [0.0, 7.0, 7.0 + 13 / 3, 7.0 + 26 / 3, 20.0]
+assert SP.boiler_levels(O.Settings(**base, **hyb, boiler_modulating=False)) == [0.0, 20.0]
 
 # expensive electricity (€1.40) for 12 h at 2 °C: gas (€0.215 per kWh heat) is cheaper than the heat pump (COP ~3.5)
 pr = [1.40] * 48

@@ -51,8 +51,8 @@ class Curve:
     w_warm: float           # °C: water there and above (the floor; Target_Low)
 
     def as_dict(self, direct: bool = False) -> dict:
-        """HeishaMon's four values (the keys of ENTITY_SUFFIX). Direct mode: Target_High is the direct water target
-        (not written), the cold point's water goes to Target_Low for the fallback rules, the warm point's is left out."""
+        """HeishaMon's four values (the keys of ENTITY_SUFFIX). Direct mode: Target_High is the direct water target (not
+        written), the cold point's water goes to Target_Low for the fallback rules, the warm point's is left out."""
         if direct:
             return {"outside_low": self.t_cold, "target_low": self.w_cold, "outside_high": self.t_warm}
         return {"outside_low": self.t_cold, "target_high": self.w_cold,
@@ -106,7 +106,8 @@ def compute(coldest: float | None, heat_loss: float, gain: float, room: float, u
     for _ in range(60):
         mid = (lo + hi) / 2
         lo, hi = (mid, hi) if f(mid) > floor else (lo, mid)
-    return Curve(float(math.floor(t_cold)), max(target_high, float(math.ceil(w_cold + wo - 1e-9))), float(round(hi)), target_high)
+    return Curve(float(math.floor(t_cold)), max(target_high, float(math.ceil(w_cold + wo - 1e-9))), float(round(hi)),
+                 target_high)
 
 
 def rules_points(heat_loss: float, gain: float, room: float, u: float, n: float, lpm: float,

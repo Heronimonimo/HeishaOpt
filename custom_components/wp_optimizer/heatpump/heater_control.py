@@ -1,9 +1,9 @@
 """Steering the backup heater (switch *Steer the backup heater*, mode on): HeishaMon's SetRoomHeaterState (SET45,
 `blocked` / `free`). `free` only allows the heater: the heat pump's own rules (Heater on outdoor temp, its delay and
 start/stop deltas) still decide whether it really runs (read back from Internal heater state, TOP60). Pure logic; the
-coordinator feeds it the current plan step, the room and the power (heatpump/live.py). To make the heat pump really start it
-when it is free and wanted: while steered, *Heater on outdoor temp* (SET46) is set to its highest (20 °C), so its
-outdoor rule never blocks (your own value is put back when steering stops); and the water target goes to outlet +
+coordinator feeds it the current plan step, the room and the power (heatpump/live.py). To make the heat pump really
+start it when it is free and wanted: while steered, *Heater on outdoor temp* (SET46) is set to its highest (20 °C), so
+its outdoor rule never blocks (your own value is put back when steering stops); and the water target goes to outlet +
 BOOST_K (at most the maximum water temperature), past its start delta (the heat pump is at full output then anyway).
 Still off after VERIFY_S: reported (its heater delay time and start delta, SET21/22, decide the rest).
 
@@ -61,7 +61,8 @@ class HeaterDecider:
             elif prev and at_max and room < tmin:
                 want, why = True, f"heat pump at its maximum ({q:.1f} kW), room {room:.2f} below {tmin:.2f}: free"
             elif at_max and room < tmin - FREE_BELOW_K:
-                want, why = True, f"heat pump at its maximum ({q:.1f} kW), room {room:.2f} below {tmin - FREE_BELOW_K:.2f}: free"
+                want, why = (True, f"heat pump at its maximum ({q:.1f} kW), room {room:.2f} below "
+                                   f"{tmin - FREE_BELOW_K:.2f}: free")
             else:
                 want, why = False, "the heat pump keeps up: blocked"
             if want and limit_w > 0:

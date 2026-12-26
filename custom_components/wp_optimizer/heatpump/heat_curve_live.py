@@ -39,11 +39,13 @@ class HeatCurveLive(Part):
         coldest = self.coord.wx_hist.coldest() if getattr(self.coord, "wx_hist", None) else None
         room = float(self.settings.get("target_temp") or 21.0)
         buf = self.coord.heishamon.buffer_offset()      # the heat pump adds it to its curve's water
-        wo = self.coord.water_off() - buf              # the model's water is true; the heat pump holds its curve by its raw reading
+        # the model's water is true; the heat pump holds its curve by its raw reading
+        wo = self.coord.water_off() - buf
         self.curve = HCV.compute(coldest, p.heat_loss, p.internal_heat_gain, room, p.emitter_u, p.emitter_n,
                                  self._curve_lpm or HCV.DEFAULT_LPM, hd, wo)
         self.info = {"curve": None if self.curve is None else self.curve.as_dict(), "coldest_outdoor": coldest,
-                           "weather_history_days": rnd(self.coord.wx_hist.span_days(), "duration") if getattr(self.coord, "wx_hist", None) else 0,
+                           "weather_history_days": rnd(self.coord.wx_hist.span_days(), "duration")
+                     if getattr(self.coord, "wx_hist", None) else 0,
                            "heat_delta": hd if hd is not None else f"{HCV.DEFAULT_HEAT_DELTA:g} (default)",
                            "flow_lpm": rnd(self._curve_lpm or HCV.DEFAULT_LPM, "flow_lpm"), "room": room,
                            "water_offset_k": rnd(wo + buf, "temperature"), "buffer_offset_k": buf}
@@ -89,7 +91,8 @@ class HeatCurveLive(Part):
             self.info["target_high_skipped"] = ("direct mode: Target_High is the water target (steering owns it); the "
                                                 "cold point's water is kept in Target_Low for the fallback rules")
         if not todo or not self.coord.frequency_report.steering_live() or not self.settings.get("control_curve"):
-            self.info["written"] = "nothing moved" if not todo else "not written (mode on and *Set the heating curve* needed)"
+            self.info["written"] = ("nothing moved" if not todo
+                                    else "not written (mode on and *Set the heating curve* needed)")
             return {}
         for k, v in todo.items():
             await self.hass.services.async_call("number", "set_value", {"entity_id": ids[k], "value": v}, blocking=True)

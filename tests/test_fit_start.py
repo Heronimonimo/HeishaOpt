@@ -74,7 +74,7 @@ def watched(obj, name):
 
 
 SEEN, LOOP = set(), threading.get_ident()
-for obj, name in ((MH, "_build_rows"), (MH, "correct_rows"), (MH, "seed_from_rows"), (WX.WeatherHistory, "apply"),
+for obj, name in ((MH._Rows, "add"), (MH._Rows, "finish"), (MH, "correct_rows"), (MH, "seed_from_rows"), (WX.WeatherHistory, "apply"),
                   (FR, "mass_rows"), (FR, "defrost_hours"), (FR, "fit_all"), (FR, "house_envelope")):
     watched(obj, name)
 
@@ -99,7 +99,7 @@ async def main():
     await c.local_fit.async_fit(apply=False)
     assert c.local_fit.fit and not c.local_fit.fit.message.startswith(("error", "not fitted")), c.local_fit.fit.message
     assert not on_loop, on_loop
-    assert SEEN == {"_build_rows", "correct_rows", "seed_from_rows", "apply", "mass_rows", "defrost_hours",
+    assert SEEN == {"add", "finish", "correct_rows", "seed_from_rows", "apply", "mass_rows", "defrost_hours",
                     "fit_all", "house_envelope"}, SEEN
     assert c.mass_seeded and len(fits) == 1
 

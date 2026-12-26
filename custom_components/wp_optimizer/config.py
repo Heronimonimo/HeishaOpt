@@ -230,7 +230,8 @@ def _dump_scalar(v) -> str:
         if v != v or v in (float("inf"), float("-inf")):
             raise ValueError("no NaN or infinity in the YAML subset")
         r = repr(v)
-        if "e" in r or "E" in r:                       # 1e-05 → 1.0e-05 (the subset needs digits.digits and a signed exponent)
+        # 1e-05 → 1.0e-05 (the subset needs digits.digits and a signed exponent)
+        if "e" in r or "E" in r:
             m, e = r.lower().split("e")
             if "." not in m:
                 m += ".0"

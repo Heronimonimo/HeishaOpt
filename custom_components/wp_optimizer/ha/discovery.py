@@ -1,14 +1,13 @@
 """Find the source entities automatically.
 
 Heat pump: the HeishaMon integration (kamaradclimber/heishamon-homeassistant, platform
-`aquarea`). Its unique ids end in the HeishaMon topic id (`<entry>-TOP6`); entity ids are
-either the new `sensor.panasonic_heat_pump_main_main_outlet_temp` style or the older
-name-based `sensor.aquarea_outlet_temperature` style, so both are matched. Without it: a PanaProxy (ha/panaproxy.py).
-Weather: none; Open-Meteo is the only weather source (plan/forecast.py). The outdoor temperature history under it is
-the heat pump's own outdoor sensor (the internal source `outdoor` = `outdoor_hp`).
-Price: a sensor with a price list in its attributes (Nord Pool, ENTSO-e, GE-Spot, EPEX Spot, Energi Data Service, Zonneplan, or `today`),
-or Octopus Energy's current rate (UK; its rates are on its event entities).
-Room: an existing average indoor temperature if there is an obvious one.
+`aquarea`). Its unique ids end in the HeishaMon topic id (`<entry>-TOP6`); entity ids are either the new
+`sensor.panasonic_heat_pump_main_main_outlet_temp` style or the older name-based `sensor.aquarea_outlet_temperature`
+style, so both are matched. Without it: a PanaProxy (ha/panaproxy.py). Weather: none; Open-Meteo is the only weather
+source (plan/forecast.py). The outdoor temperature history under it is the heat pump's own outdoor sensor (the internal
+source `outdoor` = `outdoor_hp`). Price: a sensor with a price list in its attributes (Nord Pool, ENTSO-e, GE-Spot, EPEX
+Spot, Energi Data Service, Zonneplan, or `today`), or Octopus Energy's current rate (UK; its rates are on its event
+entities). Room: an existing average indoor temperature if there is an obvious one.
 """
 from __future__ import annotations
 
@@ -87,12 +86,14 @@ HP_NOT = {"operating_mode": re.compile(r"bivalent"), "heater_capacity": re.compi
 # the entity domains each source takes (default: sensor), in the order they are preferred
 HP_DOMAINS = {"defrost": ("switch", "sensor", "binary_sensor"), "alt_sensor": ("switch",),
               "water_target_set": ("number",), "pump_duty_set": ("number",),
-              "heatpump_switch": ("switch",), "dhw_installed": ("binary_sensor", "sensor"), "liquid_type": ("sensor", "select"),
+              "heatpump_switch": ("switch",), "dhw_installed": ("binary_sensor", "sensor"),
+              "liquid_type": ("sensor", "select"),
               "ext_heater_on": ("binary_sensor", "sensor"), "sterilization": ("binary_sensor", "sensor", "switch"),
               "quiet_mode": ("select", "sensor"), "powerful_mode": ("select", "sensor"),
               "room_heater_set": ("select",), "heater_on": ("binary_sensor",),
               "heater_outdoor_set": ("number",), "anti_freeze": ("binary_sensor", "sensor", "switch", "select"),
-              "pad_heater": ("sensor", "select"), "tank_target": ("number", "sensor"), "tank_delta": ("sensor", "number"),
+              "pad_heater": ("sensor", "select"), "tank_target": ("number", "sensor"),
+              "tank_delta": ("sensor", "number"),
               "tank_run_mode": ("sensor", "select", "binary_sensor", "switch"), "force_dhw": ("switch", "select"),
               "operating_mode": ("select", "sensor"), "pump_mode": ("select", "sensor")}
 DOMAIN_FIRST = {"tank_target", "pump_mode"}   # the writable number before a read-only sensor of the same value
@@ -130,7 +131,8 @@ def heishamon_devices(ents: list[Ent]) -> list[str]:
 
 
 def _live(e: Ent) -> bool:
-    """It has a state now (a leftover of a removed device, or an integration not loaded yet, has none or unavailable)."""
+    """It has a state now (a leftover of a removed device, or an integration not loaded yet, has none or
+    unavailable)."""
     return e.state is not None and e.state != "unavailable"
 
 
@@ -148,9 +150,9 @@ def find_heat_pump(ents: list[Ent], entries: set[str] | None = None) -> dict[str
             cands = [e for e in cands if not HP_NOT[key].search(_object_id(e.entity_id))]
         if key in DOMAIN_FIRST:
             cands.sort(key=lambda e: domain.index(e.entity_id.split(".")[0]))
-        # every match, in order (its topic id first, then the name patterns); of those, the first that is enabled and has
-        # a state wins over a disabled one or a dead leftover (an old HeishaMon device's entities, unavailable since:
-        # 19 Dec 2026, an empty Reconfigure field kept picking them). None of them working: the first, as before.
+        # every match, in order (its topic id first, then the name patterns); of those, the first that is enabled and
+        # has a state wins over a disabled one or a dead leftover (an old HeishaMon device's entities, unavailable
+        # since: 19 Dec 2026, an empty Reconfigure field kept picking them). None of them working: the first, as before.
         hits = [e for e in cands for t in tops if e.unique_id.endswith(f"-{t}")]
         for pat in pats:
             rx = re.compile(rf"(^|_){pat}$")
@@ -165,13 +167,16 @@ def find_heat_pump(ents: list[Ent], entries: set[str] | None = None) -> dict[str
 def find_price(ents: list[Ent]) -> str | None:
     def has_list(e: Ent) -> bool:
         a = e.attributes or {}
-        return any(isinstance(a.get(k), list) and a.get(k) for k in ("raw_today", "today", "prices", "forecast", "prices_today",
+        return any(isinstance(a.get(k), list) and a.get(k)
+                   for k in ("raw_today", "today", "prices", "forecast", "prices_today",
                                                                       "today_interval_prices", "data"))
     cands = [e for e in ents if e.entity_id.startswith("sensor.") and not e.disabled and has_list(e)]
-    pref = [e for e in cands if e.platform in ("nordpool", "entsoe", "ge_spot", "epex_spot", "energidataservice", "tibber",
+    pref = [e for e in cands if e.platform in ("nordpool", "entsoe", "ge_spot", "epex_spot", "energidataservice",
+                                               "tibber",
                                                "frank_energie", "zonneplan_one")]
     # Octopus Energy (UK): the import meter's current rate; its rates come from its event entities (ha/price_source.py)
-    octo = [e for e in ents if not e.disabled and re.match(r"^sensor\.octopus_energy_electricity_.+_current_rate$", e.entity_id)
+    octo = [e for e in ents if not e.disabled
+            and re.match(r"^sensor\.octopus_energy_electricity_.+_current_rate$", e.entity_id)
             and "export" not in e.entity_id and not (e.attributes or {}).get("is_export")]
     pick = (pref or octo or cands)
     return pick[0].entity_id if pick else None
@@ -216,7 +221,8 @@ def device_entries(hass, device_id: str | None) -> set[str]:
         return set()
     if not dev:
         return set()
-    one = getattr(dev, "config_entry_id", None)      # HA 2026.12+: a device belongs to one entry; reading config_entries
+    # HA 2026.12+: a device belongs to one entry; reading config_entries
+    one = getattr(dev, "config_entry_id", None)
     if one:                                          # is deprecated there and stops working in 2027.10 (#55)
         return {one}
     return set(getattr(dev, "config_entries", None) or ())   # older HA
@@ -233,15 +239,18 @@ TANK_BY_TEMP = "tank"         # the note with a tank known by its temperature on
 def installed(state) -> bool:
     """HeishaMon's DHW installed (TOP100) says Installed: the rule for a hot-water tank on the heat pump (owner,
     21 Dec 2026, #39); without a value of it the tank temperature tells (tank_by_temp, owner, 24 Dec 2026)."""
-    return state is not None and str(getattr(state, "state", state)).strip().lower() in ("on", "true", "1", "yes", "installed")
+    return state is not None and str(getattr(state, "state",
+                                             state)).strip().lower() in ("on", "true", "1", "yes", "installed")
 
 
-TANK_TEMP_C = (5.0, 85.0)     # °C: a tank temperature that can be one (HeishaMon gives -128 for a field the heat pump lacks)
+# °C: a tank temperature that can be one (HeishaMon gives -128 for a field the heat pump lacks)
+TANK_TEMP_C = (5.0, 85.0)
 
 
 def says(state) -> bool:
     """DHW installed (TOP100) has a value, whatever it is."""
-    return state is not None and str(getattr(state, "state", state)).strip().lower() not in ("", "none", "unknown", "unavailable")
+    return state is not None and str(getattr(state, "state",
+                                             state)).strip().lower() not in ("", "none", "unknown", "unavailable")
 
 
 def tank_by_temp(hass, src: dict, notes: dict, st) -> bool:
@@ -257,15 +266,16 @@ def tank_by_temp(hass, src: dict, notes: dict, st) -> bool:
 
 
 def tank_check(hass, src: dict, notes: dict, chosen: set, had: bool = False) -> bool:
-    """Whether there is a tank (installed, else tank_by_temp; had: it was one by its temperature before, kept while TOP100
-    says nothing, so a dropped reading does not take the tank away); without one the tank sources discovery found are
-    dropped, so they are not filled in again in the setup (#39); the ones the user set stay (and stay unused)."""
+    """Whether there is a tank (installed, else tank_by_temp; had: it was one by its temperature before, kept while
+    TOP100 says nothing, so a dropped reading does not take the tank away); without one the tank sources discovery found
+    are dropped, so they are not filled in again in the setup (#39); the ones the user set stay (and stay unused)."""
     eid = src.get("dhw_installed")
     st = hass.states.get(eid) if eid and hass is not None else None
     if installed(st):
         return True
     if tank_by_temp(hass, src, notes, st) or (had and src.get("tank_temp") and not says(st)):
-        notes[TANK_BY_TEMP] = "HeishaMon gives no DHW installed (TOP100); the tank temperature is a real one, so there is a tank"
+        notes[TANK_BY_TEMP] = ("HeishaMon gives no DHW installed (TOP100); the tank temperature is a real one, so "
+                               "there is a tank")
         return True
     why = (": it says " + str(st.state) if st is not None and str(st.state).lower() not in ("unknown", "unavailable")
            else ": it is not available yet" if eid else ": it is not found or disabled in HA")
@@ -292,11 +302,13 @@ def resolve(hass, options: dict, had_tank: bool = False) -> tuple[dict[str, str]
             notes[k] = f"set by you: {v}"
     if "connection" not in notes and not any(e.platform in HEISHAMON_PLATFORMS for e in ents) \
             and any(e.entity_id == merged.get("water_target_set") and e.platform == panaproxy.PLATFORM for e in ents):
-        notes["connection"] = panaproxy.LINK         # its entities chosen by hand (firmware with other names): shadow too
+        # its entities chosen by hand (firmware with other names): shadow too
+        notes["connection"] = panaproxy.LINK
     if "connection" not in notes and merged.get("outlet"):      # for the reports: where the readings come from
         plat = next((e.platform for e in ents if e.entity_id == merged["outlet"]), "")
         notes["connection"] = "HeishaMon" if plat in HEISHAMON_PLATFORMS else "other entities, chosen by hand"
-    if merged.get(SRC_OUT_HP):                       # internal: the outdoor history is always the heat pump's own sensor
+    # internal: the outdoor history is always the heat pump's own sensor
+    if merged.get(SRC_OUT_HP):
         merged[SRC_OUTDOOR] = merged[SRC_OUT_HP]
     tank_check(hass, merged, notes, {k for k, v in (options or {}).items() if v and k in known}, had_tank)
     return merged, notes
@@ -314,8 +326,10 @@ def discover(ents: list[Ent], entries: set[str] | None = None) -> tuple[dict[str
     if pana:
         notes["connection"] = panaproxy.LINK
     for key in ("outlet", "inlet", "pump_flow", "heat_power", "elec_power", "dhw_power", "compressor_freq",
-                "model", "defrost", "three_way_valve", "heater_hours", "outdoor_pipe", "outdoor_hp", "alt_sensor", "water_target_set",
-                "pump_duty_set", "pump_speed", "pump_mode", "heatpump_switch", "dhw_installed", "liquid_type", "ext_heater_on", "sterilization", "quiet_mode", "powerful_mode", "room_heater_set", "heater_on",
+                "model", "defrost", "three_way_valve", "heater_hours", "outdoor_pipe", "outdoor_hp", "alt_sensor",
+                "water_target_set",
+                "pump_duty_set", "pump_speed", "pump_mode", "heatpump_switch", "dhw_installed", "liquid_type",
+                "ext_heater_on", "sterilization", "quiet_mode", "powerful_mode", "room_heater_set", "heater_on",
                 "heater_capacity", "heater_outdoor_set", "high_pressure", "hex_outlet", "discharge_temp", "inside_pipe",
                 "eva_outlet", "expansion_valve", "ipm_temp", "fan_speed", "anti_freeze", "pad_heater", "error",
                 "tank_temp", "tank_target", "tank_delta", "tank_elec", "tank_run_mode", "force_dhw",
@@ -331,7 +345,8 @@ def discover(ents: list[Ent], entries: set[str] | None = None) -> tuple[dict[str
             notes[key] = f"not found in {link}"
     if "outdoor_hp" in hp:                          # internal: the outdoor history under Open-Meteo's
         src["outdoor"] = hp["outdoor_hp"][0]
-    s0 = [e.entity_id for e in ents if e.platform in HEISHAMON_PLATFORMS and re.search(r"(^|_)s0(_|$)", _object_id(e.entity_id))
+    s0 = [e.entity_id for e in ents if e.platform in HEISHAMON_PLATFORMS
+          and re.search(r"(^|_)s0(_|$)", _object_id(e.entity_id))
           and not e.disabled]
     if s0:
         notes["s0_meters"] = ("S0 electricity meters found (only for power consumption; set the one that "

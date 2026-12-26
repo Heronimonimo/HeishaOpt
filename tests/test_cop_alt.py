@@ -13,6 +13,7 @@ from unit_fixture import DefaultUnit  # noqa: E402  (the stand-in heat pump; the
 M = importlib.import_module("wpo.models.house_model")
 F = importlib.import_module("wpo.models.fit")
 O = importlib.import_module("wpo.plan.optimizer")
+SP = importlib.import_module("wpo.plan.step_physics")
 CAP = importlib.import_module("wpo.models.capacity")
 C = importlib.import_module("wpo.coordinator")
 
@@ -47,7 +48,7 @@ assert F.scale_heat(hrs, net, ratio) == 40 and abs(hrs[0]["q"] - 3.15) < 1e-9 an
 
 # ---- the optimiser's COP: the heat pump's numbers in use (Params.unit) at the planned output
 s = O.Settings(flow_max=45)
-f, c, pel = O._heat(p, s, 2.5, 21.0, 3.0)
+f, c, pel = SP.heat_at(p, s, 2.5, 21.0, 3.0)
 assert abs(c - p.unit.cop(2.5, 3.0, f)) < 1e-9 and abs(pel - 2.5 / c) < 1e-9
 
 # ---- step 7: no local COP / heat-per-Hz / Q_min fits (the Unit map instead)

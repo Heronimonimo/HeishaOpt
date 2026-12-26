@@ -1,12 +1,11 @@
-"""The hot-water tank in the plan (ADR-0012 stage 2; optimizer.TankIn, plan/tank_plan.py): a synthetic house and Tank
+"""The hot-water tank in the plan (ADR-0012 stage 2; plan_types.TankIn, plan/tank_plan.py): a synthetic house and Tank
 model whose afternoon is cheap and warm.
 
 * The runs land in the cheap afternoon; the room is warmer just before a run than in the same plan without the tank
   (pre-heated); the tank never falls below the Tank floor; every run lasts the Minimum run time unless it ends at the
   Normal tank target (or the horizon); a power limit below the run's electricity blocks runs in its steps; a tank
   below the floor now is reheated at once.
-* The numpy backward pass equals the pure-Python reference (_backward_py through options(), which now holds the tank
-  too) on the tank path: the learned run, the unit-map run (electricity linear in the tank), drop levels, a power
+* The backward pass equals the slow and simple reference (plan_reference.py) on the tank path: the learned run, the unit-map run (electricity linear in the tank), drop levels, a power
   limit, a 45-minute Minimum run time (four run-timer states) and a second heat source.
 * Without the tank the plans are bit for bit those of the planner before the tank (fingerprints of the rounded plan
   rows from commit b8c7a5a), and the replan gives the optimiser no tank without a tank source, without a usable model
@@ -19,7 +18,8 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as S  # noqa: E402  (stand-in HA, the package as "wpo")
 from unit_fixture import DefaultUnit  # noqa: E402
 O = importlib.import_module("wpo.plan.optimizer")
-O.REAL = O.np.float64                    # all of it in the reference's own precision (float32: test_plan_memory.py)
+SP = importlib.import_module("wpo.plan.step_physics")
+R = importlib.import_module("plan_reference")
 M = importlib.import_module("wpo.models.house_model")
 TM = importlib.import_module("wpo.models.tank_model")
 TP = importlib.import_module("wpo.plan.tank_plan")
@@ -179,39 +179,14 @@ assert um.pel1[0] > 0 and um.pel0[0] > 0, (um.pel0[0], um.pel1[0])  # no run lea
 assert um.pel0[0] > um.pel0[14 * 4] > 0                              # warmer: a better COP
 print(f"unit-map run at 0 °C: {um.pel0[0]:.3f} kW at the target, {um.pel1[0]:.4f} kW/K ok")
 
-# ---------------------------------------------------------------- 5. numpy = the pure-Python reference on the tank path
-NPB = O._backward
-
-
+# ---------------------------------------------------------------- 5. the same values as the slow and simple reference
 def same_as_reference(name, p_, s_, st_, tk_, t0=21.0, on0=False, **kw):
-    stats = {"diff": 0.0, "mism": 0}
-    ref = []
-
-    def both(sp, steps_, mnom, options, V_end, _origin=None):
-        Vn = NPB(sp, steps_, mnom, options, V_end)
-        Vp = O._backward_py(sp, steps_, mnom, options, V_end)
-        for A, B in zip(Vn, Vp):
-            for ra, rb in zip(A.tolist(), B):
-                for a, b in zip(ra, rb):
-                    if math.isfinite(a) and math.isfinite(b):
-                        stats["diff"] = max(stats["diff"], abs(a - b))
-                    elif not (math.isnan(a) and math.isnan(b)) and a != b:
-                        stats["mism"] += 1
-        stats["states"] = (sp.NB, sp.NC, sp.TR, sp.NT)
-        ref.append(Vp)
-        return Vn
-    try:
-        O._backward = both
-        a = O.optimise(p_, s_, st_, t0, on0, tank=tk_, **kw)
-        O._backward = lambda *x: ref.pop(0)
-        b = O.optimise(p_, s_, st_, t0, on0, tank=tk_, **kw)
-    finally:
-        O._backward = NPB
-    assert a.ok and b.ok, (name, a.message, b.message)
-    print(f"{name:42s} states {stats['states']}: max value diff {stats['diff']:.1e}, inf mismatches {stats['mism']}, "
+    checked = R.Checked(O)
+    a = checked.plan(p_, s_, st_, t0, on0, tank=tk_, **kw)
+    assert a.ok, (name, a.message)
+    print(f"{name:42s} {checked.sp.NS} states: max value diff {checked.diff:.1e}, {checked.only_one} possible in only one, "
           f"runs {runs_of(a)}")
-    assert stats["diff"] <= 1e-9 and stats["mism"] == 0, (name, stats)
-    assert a.steps == b.steps and a.cost == b.cost, name
+    assert checked.diff <= 1e-9 and checked.only_one == 0, name
     return a
 
 
@@ -284,7 +259,7 @@ print(f"preload: day 1 tank up to {hi1} °C (capped {max(r['tank_temp'] for r in
       f"electricity {dear(pre):.2f} kWh (capped {dear(cap):.2f}); plan €{pre.cost:.3f} (capped €{cap.cost:.3f})")
 assert hi1 > TARGET + 1.0, hi1
 # cheaper with the comfort counted, as the plan does (the electricity alone may be a few cents more for a warmer room)
-total = lambda pl: pl.cost + sum(O._comfort(s, a, r["t_room"], 0.0) for a, r in zip(two, pl.steps))
+total = lambda pl: pl.cost + sum(SP.comfort_cost(s, a, r["t_room"], 0.0) for a, r in zip(two, pl.steps))
 assert dear(pre) < dear(cap) - 0.1 and total(pre) < total(cap), (dear(pre), dear(cap), total(pre), total(cap))
 assert max(r["tank_temp"] for r in pre.steps) <= TOP + 1e-6
 check_runs(pre, tk_two, "preload")
@@ -300,7 +275,7 @@ plf = O.optimise(p, s, flat, 21.0, False, tank=TP.tank_input(tank_model(), flat,
 plc = O.optimise(p, s, flat, 21.0, False, tank=TP.tank_input(tank_model(), flat, p, floor=FLOOR, target=TARGET,
                                                               min_run_min=30, t0=46.0))
 end_of = lambda pl: tk.end_k * max(0.0, TARGET - pl.steps[-1]["tank_temp"])
-whole = lambda pl: pl.cost + end_of(pl) + sum(O._comfort(s, a, r["t_room"], 0.0) for a, r in zip(flat, pl.steps))
+whole = lambda pl: pl.cost + end_of(pl) + sum(SP.comfort_cost(s, a, r["t_room"], 0.0) for a, r in zip(flat, pl.steps))
 assert plf.ok and plf.tank_runs > 0 and (max(r["tank_temp"] for r in plf.steps) <= TARGET + 1e-6 or (
     plf.tank_runs <= plc.tank_runs and whole(plf) < whole(plc))), (plf.tank_runs, plc.tank_runs, whole(plf), whole(plc))
 # the end value counts the tank only up to the target: no run in the last dear hours just to end above it
@@ -389,7 +364,7 @@ every = tank_h(nights, ("00:00", "23:59"))
 assert every.start_ok is not None                                                        # a limit, however long
 print("the same time in both: the plan as without the hours ok")
 
-# hours 5: numpy = the reference
+# hours 5: the same values as the reference
 for name, kw in (("inside and outside", dict(hours=("01:00", "02:30"), t0=43.0)),
                  ("the tank near its floor", dict(hours=("02:00", "03:00"), t0=40.6)),
                  ("45-minute runs, a run in progress", dict(hours=("00:00", "00:30"), t0=41.0, n=45, running=True)),

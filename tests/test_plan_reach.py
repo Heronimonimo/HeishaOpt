@@ -1,26 +1,31 @@
-"""A plan works out only the states it can get to (optimizer._live, _Reach): the same plan as from every state, over many
+"""A plan works out only the states it can get to (reach.py): the same plan as from every state, over many
 different houses, settings and starts, with few values kept (so most steps are worked out a second time, from where the
 plan is by then); and when an area proves too small, everything is worked out and the plan is still the same.
+The quick search for the best heat (heat_search.HeatSearch) gives a plan as cheap as with every heat tried.
 `python tests/test_plan_reach.py 200` tries that many cases (after a change to either)."""
 import importlib, os, random, sys
+from dataclasses import replace
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as S  # noqa: E402,F401  (stand-in HA, the package as "wpo")
 from unit_fixture import DefaultUnit  # noqa: E402
 O = importlib.import_module("wpo.plan.optimizer")
+RE = importlib.import_module("wpo.plan.reach")
+HS = importlib.import_module("wpo.plan.heat_search")
+VA = importlib.import_module("wpo.plan.values")
 M = importlib.import_module("wpo.models.house_model")
 T = importlib.import_module("wpo.plan.tank_plan")
 TM = importlib.import_module("wpo.models.tank_model")
 
 WHOLE = [0]                             # how often every state had to be worked out after all
-work = O._Values._work
+PLAN_VALUES, work_out_whole = O.PlanValues, VA.PlanValues._work_out_whole
 
 
-def counted(self, start):
-    WHOLE[0] += start is None and self.reach is not None
-    return work(self, start)
+def counted(self, k):
+    WHOLE[0] += 1
+    return work_out_whole(self, k)
 
 
-O._Values._work = counted
+VA.PlanValues._work_out_whole = counted
 
 
 def case(rnd):
@@ -34,26 +39,26 @@ def case(rnd):
     s = O.Settings(flow_max=rnd.choice([33, 40, 55]), min_on_steps=rnd.choice([1, 2, 4, 6]), min_off_steps=rnd.choice([1, 2, 4]),
                    ramp=rnd.choice([None, [(.5, .6)]]))
     if rnd.random() < .3:
-        s = O.replace(s, hybrid=True, hybrid_parallel=rnd.random() < .5, source_room=rnd.random() < .4, boiler_min_kw=2.0, boiler_max_kw=8.0,
+        s = replace(s, hybrid=True, hybrid_parallel=rnd.random() < .5, source_room=rnd.random() < .4, boiler_min_kw=2.0, boiler_max_kw=8.0,
                       src_min_on_steps=rnd.choice([None, 1, 3]), src_min_off_steps=rnd.choice([None, 2]))
     tank = None
     if rnd.random() < .6:
         tank = T.tank_input(TM.TankModel(ok=True, loss_k=.15, use_h=[.2] * 24, capacity=.25, run_bands=[], run_all={
             "t_out": None, "heat_kw": 3.0, "elec_kw": 1.1, "cop": None, "hz": 40.0, "length_h": 1.0, "runs": 5}, runs=5, days=9),
             steps, p, floor=40.0, target=48.0, min_run_min=rnd.choice([15, 30, 60]), t0=rnd.uniform(38, 50), top=rnd.choice([None, 52.0]))
-        tank = O.replace(tank, run0=rnd.choice([0, 0, 1, 3]))
+        tank = replace(tank, run0=rnd.choice([0, 0, 1, 3]))
     on0 = rnd.random() < .5
     return p, s, steps, rnd.uniform(19.0, 23.0), on0, 20.8 if p.mass_coupling else None, s.hybrid and rnd.random() < .5, \
         rnd.choice([0.0, -.1]), rnd.choice([None, 3.0, 12.0]), rnd.random() < .3, tank, rnd.choice([None, 0, 1, 3])
 
 
 def plan(a, reach):
-    O.reach = reach
+    O.PlanValues = PLAN_VALUES if reach else lambda sp, steps, mass, end, _start: PLAN_VALUES(sp, steps, mass, end)
     r = O.optimise(*a)
     return r.ok, r.message, r.cost, r.starts, r.tank_runs, r.steps
 
 
-MB, O.VALUES_MB = O.VALUES_MB, .001
+MB, VA.VALUES_MB, STRIDE = VA.VALUES_MB, .001, HS.HeatSearch.STRIDE
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 12
 ok = 0
 for i in range(N):
@@ -61,25 +66,39 @@ for i in range(N):
     x, y = plan(a, True), plan(a, False)
     assert x == y, (i, x[:5], y[:5])
     ok += x[0]
+    HS.HeatSearch.STRIDE = 1000                       # every heat read, not only around the valleys of a sample (HeatSearch)
+    z = plan(a, True)
+    HS.HeatSearch.STRIDE = STRIDE
+    assert x[0] == z[0] and x[3:5] == z[3:5] and (not x[0] or abs(x[2] - z[2]) < 5e-4), (i, x[:5], z[:5])
 print(f"only the states a plan can get to: the same plan, {N} cases ({ok} with a plan), {WHOLE[0]} times everything after all")
 assert ok > .7 * N and WHOLE[0] <= .15 * N, (ok, WHOLE)
 
 # areas that are too small (as if nothing changed in a step) are noticed, and the plan is still right
-areas, after, WHOLE[0] = O._Reach.areas, O._Reach.after, 0
+areas, after, WHOLE[0] = RE.Reach.areas, RE.Reach.after, 0
 
 
 def small(self, *a):
-    O._Reach.after = lambda self, pr, ta, tb, xa, xb: (ta, tb, xa, xb)
+    RE.Reach.after = lambda self, physics, *bounds: bounds
     try:
         return areas(self, *a)
     finally:
-        O._Reach.after = after
+        RE.Reach.after = after
 
 
-O._Reach.areas = small
+RE.Reach.areas = small
 for i in range(min(N, 5)):
     a = case(random.Random(i))
     assert plan(a, True) == plan(a, False), i
-O._Reach.areas, O.VALUES_MB, O.reach = areas, MB, True
+RE.Reach.areas, VA.VALUES_MB = areas, MB
 assert WHOLE[0] >= 3, WHOLE
 print("an area too small: everything worked out, the same plan ok")
+
+# full heat just before a dear step: the cost over the heat has two valleys there, so the search for the best heat has to
+# keep full heat in the choice (options.best_heat; without it this plan cost 3.39 €, the room cold in the dear hour)
+p = M.Params(heat_loss=.328, heat_loss_wind=.002, thermal_mass=3., internal_heat_gain=.505, off_drop=.25, water_mass=.15,
+             emitter_u=.2214, emitter_n=1.3, sun_heat_gain=0., unit=DefaultUnit(qmin=4, qmax0=12, qmax1=.2))
+steps = [O.Step(ts=1.8e9 + 3600 * k, dt_h=1.0, price=1.5 if k == 5 else .2, t_out=0.0, wind=5.0, irr=0.0, tmin=20.0, target=20.5,
+                tmax=21.5 if k in (0, 5) else 23.0, hmin=19.5, hmax=22.0 if k in (1, 4) else 24.0) for k in range(6)]
+r = O.optimise(p, O.Settings(flow_max=55, min_on_steps=2, min_off_steps=1), steps, 19.556, False)
+assert r.ok and r.cost < 2.3 and r.steps[4]["q_set"] == 12.0 and r.steps[5]["q_set"] == 0, (r.cost, [x["q_set"] for x in r.steps])
+print("full heat before a dear step ok", round(r.cost, 3))

@@ -156,14 +156,16 @@ def hold_target(outlet: float, current: float | None, model: Model, t_low: float
     """A whole-degree target inside the dead band, away from its edges: the current target while it
     is between 1.0 K below and 0.5 K above the outlet, else the outlet rounded (gap within ±0.5)."""
     if current is not None and current == int(current) and t_low <= current <= t_high \
-            and -min(HOLD_BELOW, model.dead_down - HOLD_EDGE_DOWN) <= current - outlet <= min(HOLD_ABOVE, model.dead_up - HOLD_EDGE_UP):
+            and -min(HOLD_BELOW, model.dead_down
+                     - HOLD_EDGE_DOWN) <= current - outlet <= min(HOLD_ABOVE, model.dead_up - HOLD_EDGE_UP):
         return int(current)
     return int(min(t_high, max(t_low, math.floor(outlet + 0.5))))
 
 
 # ---------------------------------------------------------------- frequency state kept by the coordinator
 _T = CFG["target"]
-HZ_BAND = _T["hz_band"]                # Hz: aim at a check when the frequency is further off than this (up: target.UP_BAND_MAX)
+# Hz: aim at a check when the frequency is further off than this (up: target.UP_BAND_MAX)
+HZ_BAND = _T["hz_band"]
 MOVE_KINDS = {"aimup", "aimdown", "await"}  # decision kinds of a move (heatpump/water_target.py has the others)
 
 
@@ -227,7 +229,8 @@ class MoveLog:
         if moving and hz is not None:
             if self.cur is None or self.cur["dir"] != dirn:
                 self.cur = {"start_ts": round(now), "dir": dirn, "hz_start": rnd(hz, "frequency_hz"),
-                            "want": rnd(want, "frequency_hz") if want is not None else None, "levels": [rnd(level, "ratio")],
+                            "want": rnd(want, "frequency_hz") if want is not None else None,
+                            "levels": [rnd(level, "ratio")],
                             "paused": False}
             else:
                 if kind != "await" and level and rnd(level, "ratio") != self.cur["levels"][-1]:
@@ -236,7 +239,8 @@ class MoveLog:
                     self.cur["want"] = rnd(want, "frequency_hz")
         elif not moving and self.cur is not None:
             c = self.cur
-            c.update(stop_ts=round(now), secs=round(now - c["start_ts"]), hz_end=rnd(hz, "frequency_hz") if hz is not None else None,
+            c.update(stop_ts=round(now), secs=round(now - c["start_ts"]),
+                     hz_end=rnd(hz, "frequency_hz") if hz is not None else None,
                      overshoot=0.0)
             if c["want"] is None:
                 c["want"] = rnd(hz, "frequency_hz") if hz is not None else 0.0
@@ -245,7 +249,8 @@ class MoveLog:
 
 
 def hz_for(q: float, t_out: float, p: Params, flow: float | None = None, rh: float | None = None) -> float:
-    """Compressor frequency for q kW heat at this outlet and outdoor humidity (the heat pump's numbers in use, unitmap)."""
+    """Compressor frequency for q kW heat at this outlet and outdoor humidity (the heat pump's numbers in use,
+    unitmap)."""
     return hz_at(p, q, t_out, flow, rh)
 
 

@@ -8,7 +8,7 @@ import ha_stub; ha_stub.install()
 pkg = types.ModuleType("wpo"); pkg.__path__ = [os.path.join(HERE, "..", "custom_components", "wp_optimizer")]; sys.modules["wpo"] = pkg
 F = importlib.import_module("wpo.history.fit_run")
 M = importlib.import_module("wpo.models.house_model")
-opt = importlib.import_module("wpo.plan.optimizer")
+opt = importlib.import_module("wpo.plan.optimizer"); SP = importlib.import_module("wpo.plan.step_physics")
 cap = importlib.import_module("wpo.models.capacity")
 FLM = importlib.import_module("wpo.models.frequency_limits")
 from parts_stub import flat
@@ -74,13 +74,13 @@ st = step()
 stub(params(0.0), alt=True)._set_capacity([st])
 assert abs(st.t_reading_alt - (4.0 - 6.0 - 0.64)) < 1e-9, st.t_reading_alt
 assert st.hz_lim_off == 30.0 and st.hz_lim == 40.0, (st.hz_lim_off, st.hz_lim)
-assert abs(st.qmax_off - 4.5) < 1e-9 and abs(st.qmax - 6.0) < 1e-9 and opt.alt_needed(opt.Settings(), st, 5.0) is True
+assert abs(st.qmax_off - 4.5) < 1e-9 and abs(st.qmax - 6.0) < 1e-9 and SP.alt_needed(opt.Settings(), st, 5.0) is True
 st = step()                                         # a normal outdoor sensor (no offset seen, #118): nothing to gain
 stub(params(0.0), alt=True, boost=False)._set_capacity([st])
 assert st.t_reading_alt is None and st.hz_lim == 30.0 and st.qmax_off is None, (st.t_reading_alt, st.hz_lim)
 st = step()                                         # with the shift the reading off is already in the 40 Hz step
 stub(params(-5.0), alt=True)._set_capacity([st])
-assert st.hz_lim_off == 40.0 and st.qmax_off == st.qmax and opt.alt_needed(opt.Settings(), st, 5.0) is False
+assert st.hz_lim_off == 40.0 and st.qmax_off == st.qmax and SP.alt_needed(opt.Settings(), st, 5.0) is False
 
 # 4. the fallback without learned steps (qmax_at / qmin_at): the limit rows at the reading, the heat at the air
 rows = [{"outdoor_c": -5, "min_hz": 16, "min_stable_hz": 24, "max_hz": 60},
@@ -95,21 +95,21 @@ for t_out, rd in ((4.0, -3.0), (4.0, 3.0), (-3.0, 4.0)):
     st.t_reading = rd
     want_max = u.heat(u.max_hz(rd), t_out, 45.0)
     want_min = max(M.QMIN_FLOOR_KW, u.heat(u.min_hz(rd), t_out))
-    assert abs(opt.qmax_step(p, s, st) - max(want_min, want_max)) < 1e-9, (t_out, rd)
-    assert abs(opt._actions(p, s, st)[1] - want_min) < 1e-9, (t_out, rd, opt._actions(p, s, st))
+    assert abs(SP.qmax_step(p, s, st) - max(want_min, want_max)) < 1e-9, (t_out, rd)
+    assert abs(SP.StepPhysics(p, s, 1.0, st, None).qlo - want_min) < 1e-9, (t_out, rd, SP.StepPhysics(p, s, 1.0, st, None).qs)
     assert abs(M.qmin_at(p, t_out, None, None, rd) - want_min) < 1e-9
     assert abs(M.qmax(p, t_out, 45.0, rd) - max(want_min, want_max)) < 1e-9
 # the reading colder than the air: a higher maximum and minimum than at the air
 st = step(4.0)
 st.t_reading = -3.0
-assert opt.qmax_step(p, s, st) > opt.qmax_at(p, s, 4.0) and opt._actions(p, s, st)[1] > M.qmin_at(p, 4.0)
+assert SP.qmax_step(p, s, st) > SP.qmax_at(p, s, 4.0) and SP.StepPhysics(p, s, 1.0, st, None).qlo > M.qmin_at(p, 4.0)
 # no reading (None) or a reading equal to the air: identical to before
 for t_out in (-8.0, 0.0, 4.0, 12.0):
     st = step(t_out)
-    a = opt.qmax_step(p, s, st)
+    a = SP.qmax_step(p, s, st)
     st.t_reading = t_out
-    assert opt.qmax_step(p, s, st) == a == opt.qmax_at(p, s, t_out)
-    assert opt._actions(p, s, st) == opt._actions(p, s, step(t_out))
+    assert SP.qmax_step(p, s, st) == a == SP.qmax_at(p, s, t_out)
+    assert SP.StepPhysics(p, s, 1.0, st, None).qs == SP.StepPhysics(p, s, 1.0, step(t_out), None).qs
 
 # 5. one rule for every plan limit (capacity.plan_reading: 0.5 K warmer, whole degrees): the learned steps
 #    (plan_limit) and the fallback (unit_view.max_hz / min_hz on the steps or the rows) agree at every reading
@@ -142,9 +142,9 @@ p.unit = ua
 st = step(4.0)
 st.t_air_unit = st.t_reading = 5.0
 want = ua.heat(ua.max_hz(5.0), 5.0, 45.0)
-assert abs(opt.qmax_step(p, s, st) - want) < 1e-9 and want > ua.heat(ua.max_hz(5.0), 4.0, 45.0)
-assert opt._max_rows(p, s, st)["hz_max"] == round(M.hz_at(p, opt.qmax_step(p, s, st), 5.0))
-assert opt._cop_at(p, s, 3.0, 35.0, 5.0) > opt._cop_at(p, s, 3.0, 35.0, 4.0)   # warmer air at the unit: higher COP
+assert abs(SP.qmax_step(p, s, st) - want) < 1e-9 and want > ua.heat(ua.max_hz(5.0), 4.0, 45.0)
+assert SP.max_rows(p, s, st)["hz_max"] == round(M.hz_at(p, SP.qmax_step(p, s, st), 5.0))
+assert SP.cop_at(p, s, 3.0, 35.0, 5.0) > SP.cop_at(p, s, 3.0, 35.0, 4.0)   # warmer air at the unit: higher COP
 
 
 # 7. a whole plan: no shift (t_air_unit = t_reading = t_out, or unset) is the plan before, to the cent

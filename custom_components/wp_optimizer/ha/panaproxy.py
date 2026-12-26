@@ -3,8 +3,9 @@ HeishaMon (#95). It reads and writes the same data, but comes into Home Assistan
 names of its own. Here those names are matched to HeishaOpt's sources; the few values that differ are understood where
 they are read (heatpump/live.py: the three-way valve says "DHW Tank").
 
-Shadow only: HeishaOpt sends nothing to a PanaProxy (heatpump/frequency_report.steering_support). In direct mode the last
-water target would stay when Home Assistant stops, and PanaProxy has no fallback rules like HeishaOpt's on HeishaMon.
+Shadow only: HeishaOpt sends nothing to a PanaProxy (heatpump/frequency_report.steering_support). In direct mode the
+last water target would stay when Home Assistant stops, and PanaProxy has no fallback rules like HeishaOpt's on
+HeishaMon.
 
 An entity is known by its name in the firmware, taken from its unique id, never by its entity id (the user's, and
 ESPHome gives some of them only the device's name). The unique id is, by Home Assistant's version:
@@ -99,8 +100,8 @@ def name_of(unique_id: str) -> str | None:
 
 
 def entities(ents: list, entries: set[str] | None = None) -> dict[tuple[str, str], object]:
-    """{(domain, name): entity} of the PanaProxy among the entities: the ESPHome entry in entries (the device picked in the
-    setup), else the one with the most known entities; empty without one."""
+    """{(domain, name): entity} of the PanaProxy among the entities: the ESPHome entry in entries (the device picked in
+    the setup), else the one with the most known entities; empty without one."""
     by_entry: dict[str, dict] = {}
     for e in ents:
         if e.platform != PLATFORM:

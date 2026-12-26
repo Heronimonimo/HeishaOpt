@@ -4,7 +4,7 @@ circuit as flow per pump rpm, the envelope, the live info (circuit shift, inside
 import asyncio, importlib, math, os, sys, time as _t
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as T
-F = importlib.import_module("wpo.models.fit"); M = importlib.import_module("wpo.models.house_model"); HY = importlib.import_module("wpo.history.measured_history")
+F = importlib.import_module("wpo.models.fit"); WL = importlib.import_module("wpo.models.water_loop_fit"); M = importlib.import_module("wpo.models.house_model"); HY = importlib.import_module("wpo.history.measured_history")
 
 # synthetic 5-minute series from a known water node: capacity 0.2 kWh/K, U 0.16 kW/K^1.3, room 20.5, the heat pump
 # switching between 3 kW (2 h) and off (1 h)
@@ -20,11 +20,11 @@ for k in range(12 * 24 * 3):
                  "dhw": 0.0, "lpm": lpm, "prpm": 1400.0})
     x = x2
 start = M.Params(water_mass=0.1, emitter_u=0.11, emitter_n=1.3, loop_dt=[[0.0, 0.0], [3.0, 3.0 / (14 * 4.18 / 60)], [6.0, 6.0 / (14 * 4.18 / 60)]])
-r = F.fit_water_loop(rows, start, 1.3, True, False)
+r = WL.fit_water_loop(rows, start, 1.3, True, False)
 assert r["water_mass"] is not None and abs(r["water_mass"] - 0.2) < 0.05, r
 assert abs(r["emitter_u"] * 12 ** r["emitter_n"] - 0.16 * 12 ** 1.3) / (0.16 * 12 ** 1.3) < 0.15, r   # output at 12 K
 assert r["emitter_n"] == 1.3 and r["emitter_n_ok"], r                                # the radiators' exponent recovered (±0.1)
-r1 = F.fit_water_loop([{**x} for x in rows], M.Params(**{**start.as_dict(), "emitter_n": 1.0}), 1.0, True, False)
+r1 = WL.fit_water_loop([{**x} for x in rows], M.Params(**{**start.as_dict(), "emitter_n": 1.0}), 1.0, True, False)
 assert r1["n_scores"][1.0] > r1["n_scores"][1.3], r1                       # a fancoil exponent fits worse
 c = HY.circuit_ratio(rows)
 assert abs(c["lpm_per_krpm"] - 10.0) < 0.01 and c["n"] > 24, c

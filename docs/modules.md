@@ -30,7 +30,7 @@ Pure Python, no Home Assistant: the physics, the house and unit models and the f
 - `models/capacity.py`: The compressor's frequency limit by the heat pump's own outdoor reading and the alternative outdoor sensor.
 - `models/defrost.py`: Defrost helpers: heat power, the ΔT sensor offset, the defrost state and defrost hours.
 - `models/energy_balance.py`: The house's energy balance per period from the fitted House model (the panel's energy-flow schematic).
-- `models/fit.py`: The Local fit's maths on the measured history: the House model (models/house_model.py), the Water loop model (emitters, water mass), the start-up profile and the lowest steady frequency, over one window of heating days.
+- `models/fit.py`: The Local fit's maths on the measured history: the House model (models/house_model.py), the drop after the heat stops, the start-up profile and the lowest steady frequency, over one window of heating days.
 - `models/frequency_limits.py`: Frequency limits per Model (GLOSSARY: Frequency limits, Minimum stable frequency; ADR-0004, ADR-0011).
 - `models/heat_curve.py`: The heat pump's own heating curve (weather compensation), set from the House model after each nightly fit, so the HeishaMon fallback rules (and the heat pump itself without HeishaOpt) heat about right (refactor step 7).
 - `models/house_fit.py`: The House model's fit: from a normal house, moved only as far as the measured days ask, on whole-day predictions.
@@ -47,24 +47,39 @@ Pure Python, no Home Assistant: the physics, the house and unit models and the f
 - `models/tank_model.py`: The hot-water tank model (ADR-0012): the tank temperature (HeishaMon TOP10) falls by a standing loss and by use per hour of the day (the draws), and a Tank run heats it by the run's heat over the tank's heat capacity.
 - `models/unit_map.py`: The supported Models and their unit maps (ADR-0009): the manifest, identifying a Model and loading its map.
 - `models/unit_view.py`: The heat pump as the plan and the steering see it: heat per Hz, the electricity (COP), the minimum and the maximum output.
+- `models/water_loop_fit.py`: The Water loop model's fit: the heating water's heat capacity and the emitter law (U, n) together, on the integration's own 5-minute rows.
 
 ## `plan/`
 
 Making the plan: inputs, forecasts, prices, the optimiser and the replan.
 
+- `plan/array_physics.py`: The step physics over whole arrays, for the backward pass: the same arithmetic as house_model.py and step_physics.py have for one value (tests/test_plan_numpy.py compares the two).
+- `plan/backward.py`: The plan's backward pass: what every state a plan can get to is worth (the least cost from there to the horizon's end), worked out from the end to now, a whole step at once in numpy.
 - `plan/forecast.py`: Forecasts for the plan: the hourly weather (Open-Meteo, the only weather source since 2026.12) and the day-ahead price forecast.
+- `plan/heat_search.py`: The best of the heats for many states at once: where each heat leads (LookUps), the values there (Table), and which heats to read (HeatSearch).
 - `plan/inputs.py`: Turn HA states (prices, weather forecast, settings) into optimiser steps.
+- `plan/interpolation.py`: Reading the plan's values between their nodes: linear in the room, the drop, the water's excess and the tank.
 - `plan/open_meteo.py`: Hourly forecast from Open-Meteo (free, no key): temperature, wind, solar radiation and relative humidity; and for the panel's drawing only (parse_sky) the weather code, rain, snowfall, cloud cover, visibility and snow depth.
-- `plan/optimizer.py`: Heating schedule optimiser: dynamic programming over a room-temperature grid.
+- `plan/optimizer.py`: The heating plan: dynamic programming over the room temperature and everything else the plan tells apart (state_space.py).
+- `plan/options.py`: The choices from one state of the plan, with their cost: heat pump off, on at its best heat, the second heat source, a hot-water run.
 - `plan/plan_process.py`: The plan's calculation in a Python process of its own (#109).
+- `plan/plan_rows.py`: The Plan as everything else reads it: a row per plan step from the choices of the forward pass, and the totals.
+- `plan/plan_types.py`: What goes into a plan and what comes out: the settings, the steps, the hot-water tank and the plan itself.
 - `plan/price_forecast.py`: Price forecast to extend the plan past the last known price: EpexPredictor (github.com/b3nn0/EpexPredictor, open source, a free public server without a key), about 7 days of day-ahead prices per quarter hour for 13 price zones.
+- `plan/reach.py`: Which states a plan can get to from where it starts, so that the backward pass works out only those: the timer states that can occur, and per step an area of rooms and water temperatures.
 - `plan/replan.py`: Planning: the replan (forecasts, prices, steps, the optimiser), when it is due, the settings handed to the optimiser and the water target, and the plan step in force.
-- `plan/tank_plan.py`: The hot-water tank in the plan (ADR-0012 stage 2): the optimiser's tank input (optimizer.TankIn) from the Tank model (models/tank_model.py), the tank settings and the plan steps.
+- `plan/state_space.py`: The plan's state space: every situation the plan tells apart, which is the room, the heating water, the drop after the heat stops, the tank and the minimum times' timers (timers.py).
+- `plan/step_physics.py`: One plan step's physics: the heat the heat pump can give, its COP and electricity, the second heat source and the cost of comfort; StepPhysics holds them for a step, ready for the plan's many look-ups.
+- `plan/step_values.py`: The values of all states at one step of a plan, kept small.
+- `plan/tank_plan.py`: The hot-water tank in the plan (ADR-0012 stage 2): the optimiser's tank input (plan_types.TankIn) from the Tank model (models/tank_model.py), the tank settings and the plan steps.
 - `plan/tariff.py`: Tariff (GLOSSARY: *Tariff*): where each plan step's electricity price comes from.
+- `plan/timers.py`: The plan's minimum times: a number per heat pump, second heat source and Tank run that says how long each has been on or off, as far as it matters, and how that goes on in a step.
+- `plan/values.py`: The values of a plan's states, step by step, kept small (#141): StepValues for one step, Checkpoints for which steps are kept, PlanValues for the forward pass to read.
 
 ## `heatpump/`
 
-Reading and steering the heat pump through HeishaMon: the live tick, the steering, the defrost guard, the rules, the pump.
+Reading and steering the heat pump through HeishaMon: the live tick, the steering, the defrost guard, the rules, the
+pump.
 
 - `heatpump/check_control.py`: Check-aware compressor frequency control for a Panasonic Aquarea in direct mode.
 - `heatpump/controller.py`: Steering the heat pump (Mode on), or showing what it would send (Mode shadow).
@@ -84,6 +99,7 @@ Reading and steering the heat pump through HeishaMon: the live tick, the steerin
 - `heatpump/power_limit.py`: Load balancing: a live cap on the heat pump's electricity (*Power limit now*, W; 0: none), e.g.
 - `heatpump/power_limit_schedule.py`: Power limit schedules: Home Assistant `schedule` helpers, each with a kW limit, that lower the power limit while they are on (e.g.
 - `heatpump/pump_live.py`: The circulation pump, live: the calibration (button "Calibrate the pump") and the duty wanted per plan step (switch "Steer the pump duty").
+- `heatpump/rule_blocks.py`: The text of the HeishaMon rules HeishaOpt generates, block by block (heishamon_rules.generate puts them together and says what they are for).
 - `heatpump/rules_delivery.py`: HeishaOpt's rules on HeishaMon: delivery and a read-only conflict check (refactor step 8).
 - `heatpump/steering.py`: The water-target steering's own state (architecture #1): the frequency estimate and the identified frequency controller, the heat pump's check clock, the moves and pulses, the decision in progress, the outlet window and the target sent.
 - `heatpump/tank_control.py`: Steering the planned Tank runs (ADR-0012 stage 4, the switch *Plan hot water*).
@@ -97,12 +113,14 @@ The recorder's history, its corrections and what is learned from it: the fit run
 
 - `history/climate.py`: How often each daily mean outdoor temperature occurs at the home location, over the last `climate_years` full winters (July to June) of Open-Meteo's historical weather (ERA5 reanalysis, free, no key): days per year per °C, and each winter's coldest daily mean (the chance that a winter gets that cold).
 - `history/fit_run.py`: The Local fit (nightly) and applying it: the fitted parameters and the start-up ramp the optimiser uses; the Model (the manifest, models/unit_map.py) and its frequency limits.
+- `history/heat_balance.py`: The heat balance (the panel's What it learned): the house's heat demand over a day against the most the heat pump can give, per outdoor temperature.
 - `history/heat_meter.py`: An optional heat meter (a MID meter on the heating water; setup: *I have a heat meter*): its water flow, outlet (flow) and inlet (return) temperature, and its heat power if it gives one, replace HeishaMon's corrected readings as the measured truth (no flow-zero or water-offset correction on them).
 - `history/liquid.py`: The heating liquid: water or glycol (HeishaMon TOP107 Liquid_Type, or the *Heating liquid* setting), and its factor on the heat from flow × ΔT (models/physics.cw).
 - `history/measured_history.py`: The measured history and its corrections: one place where every reading of the water side is made right before a model sees it, live or from the recorder.
 - `history/other_heat_live.py`: Other heat sources (models/other_heat.py): the coordinator's part.
 - `history/room_sensor.py`: Whether the room sensor is good enough to learn the house from and to plan on: its steps and how often it changes, from the recorder's state history, checked after a start and every night.
 - `history/saving.py`: Measured saving: what HeishaOpt saved on each past day against a plain thermostat on the same day.
+- `history/saving_day.py`: One day's measured saving: the measured day against the plain-thermostat baseline on the same day (saving.py says how the baseline is made and why).
 - `history/weather_history.py`: The local weather history (refactor step 7): hourly outdoor temperature, wind, solar radiation and humidity from Open-Meteo for the home's (rounded) location, built from the forecast fetches: the first fetch asks for PAST_DAYS_FIRST days back (`past_days`), later ones for a day, and every fetch adds its past hours.
 - `history/write_log.py`: The write log: every value HeishaOpt sent to the heat pump (or, in shadow, would have sent), every pause for a change by someone else and every start or switch of the steering, with the second it happened and the steering's reason, kept for 7 days in its own store file.
 
