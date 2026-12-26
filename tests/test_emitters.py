@@ -6,7 +6,7 @@ import importlib, math, os, random, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as T          # stand-in HA, the package as "wpo"
 M = importlib.import_module("wpo.models.house_model")
-F = importlib.import_module("wpo.models.fit")
+F = importlib.import_module("wpo.models.fit"); WL = importlib.import_module("wpo.models.water_loop_fit")
 
 p = M.Params(heat_loss=0.22, emitter_u=0.137, emitter_n=1.3)
 rnd = random.Random(3)
@@ -19,14 +19,14 @@ def hours(u, n, noise=0.02, k=60):
     return out
 
 # 1. the logical range: Q_design = heat loss × 30 K at 2-40 K mean water excess; without a house model EN 442 2-60 kW at 50 K
-lo, hi, what = F.emitter_range(p, 1.3, True)
+lo, hi, what = WL.emitter_range(p, 1.3, True)
 q = 0.22 * 30.0
 assert abs(lo - q / 40 ** 1.3) < 1e-9 and abs(hi - q / 2 ** 1.3) < 1e-9 and "Q_design" in what
-lo2, hi2, what2 = F.emitter_range(p, 1.3, False)
+lo2, hi2, what2 = WL.emitter_range(p, 1.3, False)
 assert abs(lo2 * 50 ** 1.3 - 2.0) < 1e-9 and abs(hi2 * 50 ** 1.3 - 60.0) < 1e-9 and "EN 442" in what2
 # a large underfloor heating (#64: Q_design 3.6 kW, U 0.847 at n 1.2) is within the range
 from types import SimpleNamespace as _NS
-_lo, _hi, _ = F.emitter_range(_NS(heat_loss=0.12), 1.2, True)
+_lo, _hi, _ = WL.emitter_range(_NS(heat_loss=0.12), 1.2, True)
 assert _lo < 0.847 < _hi, (_lo, _hi)
 
 # 2. the one Water loop fit on 5-minute rows from a known water node (capacity 0.2, U 0.16 at n 1.3)
@@ -45,30 +45,30 @@ def series(days=3, noise=0.0, seed=1):
 start = M.Params(water_mass=0.1, emitter_u=0.11, emitter_n=1.3, heat_loss=0.22,
                  loop_dt=[[0.0, 0.0], [3.0, 3.0 / (14 * 4.186 / 60)], [6.0, 6.0 / (14 * 4.186 / 60)]])
 rows5 = series()
-wl = F.fit_water_loop(rows5, start, 1.2, True, False)                       # accepted: EN 442 range, certain
+wl = WL.fit_water_loop(rows5, start, 1.2, True, False)                       # accepted: EN 442 range, certain
 assert wl["emitter_u_ok"] and wl["emitter_u"] is not None and wl["emitter_u_rel_sd"] < 0.10, wl
 assert abs(wl["water_mass"] - 0.2) < 0.05 and wl["emitter_n"] in (1.2, 1.3, 1.4), wl
 assert "EN 442" in wl["range_from"], wl
 # a best n at the range's edge (fancoils, n 1.0, at the lower edge) fails the gate: the start value, U refitted at it
 truth_f = truth
 truth = M.Params(water_mass=0.2, emitter_u=0.16 * 12 ** 0.3, emitter_n=1.0)
-we = F.fit_water_loop(series(), start, 1.2, True, False)
+we = WL.fit_water_loop(series(), start, 1.2, True, False)
 truth = truth_f
 assert we["emitter_n_at_edge"] and not we["emitter_n_ok"] and we["emitter_n"] == 1.2 and "edge" in we["n_from"], we
 # n not fitted (water not corrected): the type's default, U and the capacity fitted at it
-w0 = F.fit_water_loop(rows5, start, 1.2, False, False)
+w0 = WL.fit_water_loop(rows5, start, 1.2, False, False)
 assert w0["emitter_n"] == 1.2 and not w0["n_scores"] and not w0["emitter_n_ok"] and "not fitted" in w0["n_from"], w0
 assert w0["emitter_u_fitted"] != wl["emitter_u_fitted"], (w0, wl)
 # rejected: outside the range (emitters far too big for this house: Q_design 0.3 kW) → not used, the reason given
 small = M.Params(**{**start.as_dict(), "heat_loss": 0.01})
-wr = F.fit_water_loop(rows5, small, 1.3, False, True)
+wr = WL.fit_water_loop(rows5, small, 1.3, False, True)
 assert wr["emitter_u"] is None and not wr["emitter_u_ok"] and "outside" in wr["why"], wr
 assert wr["water_mass"] is not None                                          # the capacity is still usable
 # rejected: too uncertain (> 10 %): noisy water readings over a short window
-wn = F.fit_water_loop(series(days=1, noise=3.0, seed=4), start, 1.3, False, False)
+wn = WL.fit_water_loop(series(days=1, noise=3.0, seed=4), start, 1.3, False, False)
 assert wn["emitter_u"] is None and ("uncertain" in wn["why"] or "too little" in wn["why"]), wn
 # too little heating
-assert F.fit_water_loop(rows5[:100], start, 1.3, False, False)["water_mass"] is None
+assert WL.fit_water_loop(rows5[:100], start, 1.3, False, False)["water_mass"] is None
 assert not hasattr(F, "fit_water_mass") and not hasattr(F, "_fit_emitters")   # the one fit only
 print("water loop fit: range, uncertainty and the n gate ok")
 
@@ -112,22 +112,22 @@ print("room heat: gaps and the bootstrap ok")
 def days_at(best, spread, k=6):
     g = random.Random(7)
     out = {}
-    for n in F.EMITTER_N_GRID:
+    for n in WL.EMITTER_N_GRID:
         out[n] = {}
         for d in range(k):
             b = best + g.gauss(0, spread)
             out[n][d] = [(0.25 + (n - b) ** 2) * 100, 100]
     return out
-sd, edge = F.emitter_n_spread(days_at(1.3, 0.02))
+sd, edge = WL.emitter_n_spread(days_at(1.3, 0.02))
 assert sd is not None and sd < 0.1 and not edge, sd
-sd2, _ = F.emitter_n_spread(days_at(1.3, 0.4))
+sd2, _ = WL.emitter_n_spread(days_at(1.3, 0.4))
 assert sd2 > 0.1, sd2                                      # the days disagree: uncertain
-sd3, edge3 = F.emitter_n_spread(days_at(1.7, 0.01))
+sd3, edge3 = WL.emitter_n_spread(days_at(1.7, 0.01))
 assert edge3, (sd3, edge3)                                  # best beyond the range: at the edge
-assert F.emitter_n_spread({1.0: {0: [1, 1]}, 1.1: {0: [1, 1]}, 1.2: {0: [1, 1]}})[0] is None   # one day: not determinable
-assert abs(F._best_n({1.1: 1.0, 1.2: 0.5, 1.3: 1.0}) - 1.2) < 1e-9
-assert not hasattr(F, "EMITTER_TYPE_N") and F.EMITTER_N_START == 1.2
-assert max(F.EMITTER_N_GRID) == 1.6 and min(F.EMITTER_N_GRID) == 1.0
+assert WL.emitter_n_spread({1.0: {0: [1, 1]}, 1.1: {0: [1, 1]}, 1.2: {0: [1, 1]}})[0] is None   # one day: not determinable
+assert abs(WL._best_n({1.1: 1.0, 1.2: 0.5, 1.3: 1.0}) - 1.2) < 1e-9
+assert not hasattr(F, "EMITTER_TYPE_N") and WL.EMITTER_N_START == 1.2
+assert max(WL.EMITTER_N_GRID) == 1.6 and min(WL.EMITTER_N_GRID) == 1.0
 
 # 5. the coordinator's choice of n
 hass, c = T.setup(T.fc)

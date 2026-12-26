@@ -30,7 +30,7 @@ Pure Python, no Home Assistant: the physics, the house and unit models and the f
 - `models/capacity.py`: The compressor's frequency limit by the heat pump's own outdoor reading and the alternative outdoor sensor.
 - `models/defrost.py`: Defrost helpers: heat power, the ΔT sensor offset, the defrost state and defrost hours.
 - `models/energy_balance.py`: The house's energy balance per period from the fitted House model (the panel's energy-flow schematic).
-- `models/fit.py`: The Local fit's maths on the measured history: the House model (models/house_model.py), the Water loop model (emitters, water mass), the start-up profile and the lowest steady frequency, over one window of heating days.
+- `models/fit.py`: The Local fit's maths on the measured history: the House model (models/house_model.py), the drop after the heat stops, the start-up profile and the lowest steady frequency, over one window of heating days.
 - `models/frequency_limits.py`: Frequency limits per Model (GLOSSARY: Frequency limits, Minimum stable frequency; ADR-0004, ADR-0011).
 - `models/heat_curve.py`: The heat pump's own heating curve (weather compensation), set from the House model after each nightly fit, so the HeishaMon fallback rules (and the heat pump itself without HeishaOpt) heat about right (refactor step 7).
 - `models/house_fit.py`: The House model's fit: from a normal house, moved only as far as the measured days ask, on whole-day predictions.
@@ -47,6 +47,7 @@ Pure Python, no Home Assistant: the physics, the house and unit models and the f
 - `models/tank_model.py`: The hot-water tank model (ADR-0012): the tank temperature (HeishaMon TOP10) falls by a standing loss and by use per hour of the day (the draws), and a Tank run heats it by the run's heat over the tank's heat capacity.
 - `models/unit_map.py`: The supported Models and their unit maps (ADR-0009): the manifest, identifying a Model and loading its map.
 - `models/unit_view.py`: The heat pump as the plan and the steering see it: heat per Hz, the electricity (COP), the minimum and the maximum output.
+- `models/water_loop_fit.py`: The Water loop model's fit: the heating water's heat capacity and the emitter law (U, n) together, on the integration's own 5-minute rows.
 
 ## `plan/`
 

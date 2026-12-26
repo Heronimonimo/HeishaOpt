@@ -126,9 +126,8 @@ fit:
     start_n: 1.3
     u_factor_range: [0.2, 5.0]    # U searched from this factor below to above the centre
     mass_range: [0.02, 0.6]       # kWh/K: water capacity searched in this range
-    u_refine: 0.3                 # second pass: ±this in ln(U) ...
-    mass_refine: 0.08             # ... and ±this kWh/K
-    refine_iter: 9                # golden-section steps of the second pass
+    steps: 12                     # at most this many steps per exponent n
+    tolerance: 0.002              # done when both change less than this part in a step
 
 # ---------------------------------------------------------------- heat pump model (models/house_model.py)
 heat_pump:
@@ -575,6 +574,7 @@ capacity:
 # ---------------------------------------------------------------- statistics and history (history/measured_history.py)
 statistics:
   five_min_days: 10              # d of 5-minute statistics fetched for the start-up profile (the recorder keeps ~10)
+  read_together: 5               # sensors whose statistics are read at a time: all at once took 150 MB (#141)
   heater_min_h: 0.01             # h: heater hours that rose by more than this in an hour: the backup heater ran
   history_max_gap_s: 600         # s: a longer gap between samples is not integrated (HA was down)
   dhw_on_kw: 0.3                 # kW of hot-water heat in a 5-minute slot: the slot counts as hot water

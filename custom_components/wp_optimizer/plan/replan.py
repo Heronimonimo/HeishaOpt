@@ -46,6 +46,10 @@ ROOM_SOURCES = {"pellet_stove", "airco"}      # hybrid: these heat the room dire
 ELEC_SOURCES = {"electric_element", "airco"}  # ... these run on electricity (each step's price ÷ COP)
 
 
+class _NoPlan(Exception):
+    """No new plan can be made now, and why (nothing: the message is there already)."""
+
+
 class Planner(Part):
     def __init__(self, coord) -> None:
         super().__init__(coord)
@@ -56,7 +60,7 @@ class Planner(Part):
             self.coord.plan_message = "mode is off"
             self.coord._notify()
             return
-        if self.coord._lock.locked():                         # one plan running: at most one more waits, the rest are dropped
+        if self.coord._lock.locked():                         # one plan running: at most one more waits
             if getattr(self, "_replan_waiting", False):
                 return
             self._replan_waiting = True
@@ -78,134 +82,182 @@ class Planner(Part):
             self.coord.live.update_target()
 
     async def _replan(self) -> None:
-        src, hass = self.coord.sources, self.hass
-        wait = ROOM_SETTLE_S - (_time.time() - self.coord._started)
-        if (self.plan is None or self.plan_restored) and wait > 0:   # after a restart the room average can read low
-            self.coord.plan_message = (self.coord._restored_note() +                 # for a while
-                                 f"start-up: the room temperature settles ({max(1, round(wait / 60))} min), then the "
-                                 f"models are fitted and the first {'new ' if self.plan_restored else ''}plan follows")
-            if not self._replan_timer:
-                self._replan_timer = async_call_later(hass, wait + 2, self._delayed_replan)
-            return
+        try:
+            await self._make_plan()
+        except _NoPlan as why:
+            if why.args:
+                self.coord.plan_message = why.args[0]
+
+    async def _make_plan(self) -> None:
+        """A new plan from the readings, the prices and the weather now, in the order they build on each other; _NoPlan
+        when something it needs is missing (the old plan stays)."""
+        src, hass, coord = self.coord.sources, self.hass, self.coord
+        self._wait_for_room()
         room = _float(hass, src.get(SRC_ROOM))
         if room is None:
-            self.coord.plan_message = f"room temperature unavailable ({src.get(SRC_ROOM)})"
-            return
-        on0 = _running(_float(hass, src.get(SRC_FREQ)), self.coord.live._kw(SRC_HEAT))
-
-        weather = await self.coord.forecast._weather()
-        if weather is None:
-            return
-        fc, current = weather
-        await self.coord.forecast._ensure_climate()
-
-        tz = dt_util.get_default_time_zone()
-        now = dt_util.now()
-        known_end, self._price_note = None, ""
-        if not tariff.is_dynamic(self.settings):
-            # fixed or two-rate: the prices come from the tariff, a price sensor is not needed (and ignored)
-            prices = tariff.prices(self.settings, tz, now.timestamp() - 3600,
-                                   now.timestamp() + float(self.settings["horizon_h"]) * 3600 + 3600,
-                                   await self.tariff_holiday())
-            self._price_note = ", fixed tariff" if tariff.kind(self.settings) == "fixed" else ", tariff with two rates"
-        else:
-            pst = hass.states.get(src[SRC_PRICE]) if src.get(SRC_PRICE) else None
-            prices = parse_prices(price_attributes(hass, pst), tz, now)
-            if not prices:
-                self.coord.plan_message = (f"no price list found in the attributes of {src[SRC_PRICE]}" if src.get(SRC_PRICE)
-                                     else "no price sensor (dynamic tariff): set one, or a fixed or two-rate tariff")
-                return
-        if self.settings.get("price_forecast") and tariff.is_dynamic(self.settings):
-            pfc, why = await self.coord.forecast._price_forecast()
-            if pfc:
-                st = self.settings                 # the forecast is spot without taxes: to the known prices' basis
-                incl = (lambda v: (v + st["markup"] + st["energy_tax"]) * (1 + st["vat"] / 100.0)) if st.get("price_incl") else None
-                prices, known_end = price_forecast.extend(prices, pfc, incl)
-            else:
-                self._price_note = f", {why}"
-        steps = build_steps(now, self.settings, prices, fc, current, tz, PERIODS, known_end,
-                            lead_s=getattr(self, "_slot_lead", None))
-        self._slot_lead = None
-        if len(steps) < MIN_PLAN_STEPS:
-            self.coord.plan_message = f"only {len(steps)} steps with a known price"
-            return
-        self.coord.local_fit.resolve_model()
-        if self.coord.unit_map.unit_model() is None:                  # no unit map: not supported (or its map not loaded yet)
-            if getattr(self.coord.local_fit, "model_code", None) and self.coord.unit_map.unit_mapfile is None:
-                self.hass.async_create_task(self.coord.unit_map.async_load_unit_mapfile())
-            self.coord.plan_message = ("not supported: " + (self.coord.local_fit.model_reason or "no Model")
-                                 if not getattr(self.coord.local_fit, "model_code", None) else
-                                 f"the unit map of {self.coord.local_fit.model_code} is not loaded yet ({self.coord.unit_map._mapfile_note})")
-            return
-        self.coord.local_fit._set_capacity(steps)
-        self.coord._loop_dt = self.coord.pump.loop_dt_table() or []      # the heat pump's ΔT per heat at the pump flow it will run at
-        p, s = self.coord.local_fit.params(), self.opt_settings()
-        await self._resolve_schedules()               # *Power limit schedules*: their blocks over the horizon
+            raise _NoPlan(f"room temperature unavailable ({src.get(SRC_ROOM)})")
+        on0 = _running(_float(hass, src.get(SRC_FREQ)), coord.live._kw(SRC_HEAT))
+        weather = await coord.forecast._weather()
+        if weather is None:                            # the forecast has said why
+            raise _NoPlan
+        forecast, current = weather
+        await coord.forecast._ensure_climate()
+        steps = await self._steps(forecast, current)
+        self._need_unit_map()
+        coord.local_fit._set_capacity(steps)
+        coord._loop_dt = coord.pump.loop_dt_table() or []    # the heat pump's ΔT per heat at the pump flow it will run at
+        p, s = coord.local_fit.params(), self.opt_settings()
+        await self._resolve_schedules()                # *Power limit schedules*: their blocks over the horizon
         self._apply_plan_limit(steps, p, s)            # *Power limit for the plan* and the schedules: each step's maximum
-        st0 = steps[0]
-        # smoothed irradiance: carried from replan to replan (after a restart it starts at the
-        # current value, and is fully settled after a few hours)
-        start = None
-        if self._irr_slow is not None:
-            ts_prev, f_prev = self._irr_slow
-            start = smooth_irr(f_prev, st0.irr, max(0.0, st0.ts - ts_prev) / 3600)
-        fill_irr_slow(steps, start)
-        self._irr_slow = (st0.ts, st0.irr if start is None else start)
-        tm = self.update_mass(room)
-        if self.settings["bias_gain"] > 0:
-            self.coord.observer.update(p, _time.time(), room, st0.wind, st0.irr, self.settings["bias_gain"],
-                                 self.settings["bias_max"], self.settings["bias_window_min"] / 60,
-                                 irr_slow=st0.irr_slow, t_mass=tm, delta=self.coord.live.drop)
-        else:
-            self.coord.observer.reset()
-        p.internal_heat_gain += self.coord.observer.bias_kw
-        start = self.coord.room_filter.update(p, _time.time(), room, st0.wind, st0.irr, float(self.settings["room_filter"]),
-                                        irr_slow=st0.irr_slow, t_mass=tm, delta=self.coord.live.drop)
-        own_room = self.coord.other_heat.own_room
-        if own_room and st0.target is not None:      # a stove heating only its own room: the plan heats the house as
-            start = min(start, st0.target)           # without it, from the room reading only when that is lower
-        self.coord.other_heat.apply(steps)                   # Other heat sources: their heat now, fading out (history/other_heat_live.py)
+        start, mass = self._room_start(steps, p, room)
+        coord.other_heat.apply(steps)                  # Other heat sources: their heat now, fading out
         nominal = {st["ts"]: st["t_room"] - st.get("drop", 0.0) for st in (self.plan.steps if self.plan else [])}
         for st in steps:                               # the previous plan's room path for the building mass
             st.t_nom = nominal.get(st.ts)
-        b_on0 = (self.boiler_now() or {}).get("on", False)
+        boiler_on = (self.boiler_now() or {}).get("on", False)
         # the first step has begun (a catch-up or first plan, not the one made just before its quarter hour): keep the
         # heat pump as it is in it
         hold = _time.time() - steps[0].ts > HOLD_FIRST_S
-        if self.plan is None or self.plan_restored:   # the first plan takes minutes: say so (the old message stood still)
-            self.coord.plan_message = self.coord._restored_note() + "start-up: computing the first plan (2-5 min)"
-            self.coord._notify()
+        if self.plan is None or self.plan_restored:    # the first plan takes minutes: say so (the old message stood still)
+            coord.plan_message = coord._restored_note() + "start-up: computing the first plan (2-5 min)"
+            coord._notify()
         tank = self.tank_input(steps, p)
-        plan = await hass.async_add_executor_job(self.process.run, p, s, steps, start, on0, tm, b_on0, self.coord.live.drop,
-                                                 self.coord.live.water_x, hold, tank, self._run_steps(steps, on0))
+        plan = await hass.async_add_executor_job(self.process.run, p, s, steps, start, on0, mass, boiler_on,
+                                                 coord.live.drop, coord.live.water_x, hold, tank,
+                                                 self._run_steps(steps, on0))
         if tank is not None and plan.ok and plan.steps:
-            # the plan comparison with hot water: the heat pump's own reheat (ADR-0012 stage 3)
-            delta = getattr(self.coord.live, "tank_delta", None)
-            plan.baseline_tank_cost = tank_plan.reheat_cost(tank, steps, abs(delta) if delta else REHEAT_DELTA_K,
-                                                            plan.steps[-1].get("tank_temp"))
-            plan.baseline_cost += plan.baseline_tank_cost
-        ts = self.target_settings()
-        mf = self._min_freq()
-        wo = self.coord.water_off()                          # the plan shows the target as sent (target.as_sent)
+            self._compare_tank(plan, tank, steps)
+        self._add_targets(plan, p)
+        self._take(plan)
+        coord.plan_message = self._made_note(plan, steps, start, bool(forecast))
+        first, price = steps[0], sum(st.price for st in steps) / len(steps)
+        self.saving_k_day = saving_per_k_day(p, s, first.t_out, first.target, price, first.rh, first.irr, first.wind,
+                                             unit_air(first))
+
+    def _wait_for_room(self) -> None:
+        """After a restart the room average can read low for a while: the first plan waits."""
+        wait = ROOM_SETTLE_S - (_time.time() - self.coord._started)
+        if wait <= 0 or not (self.plan is None or self.plan_restored):
+            return
+        if not self._replan_timer:
+            self._replan_timer = async_call_later(self.hass, wait + 2, self._delayed_replan)
+        raise _NoPlan(self.coord._restored_note() +
+                      f"start-up: the room temperature settles ({max(1, round(wait / 60))} min), then the "
+                      f"models are fitted and the first {'new ' if self.plan_restored else ''}plan follows")
+
+    async def _steps(self, forecast, current) -> list:
+        """The plan's steps: the weather and the prices known, or forecast, over the horizon."""
+        tz, now = dt_util.get_default_time_zone(), dt_util.now()
+        prices, known_end = await self._prices(tz, now)
+        steps = build_steps(now, self.settings, prices, forecast, current, tz, PERIODS, known_end,
+                            lead_s=getattr(self, "_slot_lead", None))
+        self._slot_lead = None
+        if len(steps) < MIN_PLAN_STEPS:
+            raise _NoPlan(f"only {len(steps)} steps with a known price")
+        return steps
+
+    async def _prices(self, tz, now) -> tuple:
+        """(the prices, where the known ones end when a forecast follows them, else None)."""
+        st, src = self.settings, self.coord.sources
+        self._price_note = ""
+        if not tariff.is_dynamic(st):
+            # fixed or two-rate: the prices come from the tariff, a price sensor is not needed (and ignored)
+            self._price_note = ", fixed tariff" if tariff.kind(st) == "fixed" else ", tariff with two rates"
+            return tariff.prices(st, tz, now.timestamp() - 3600, now.timestamp() + float(st["horizon_h"]) * 3600 + 3600,
+                                 await self.tariff_holiday()), None
+        sensor = self.hass.states.get(src[SRC_PRICE]) if src.get(SRC_PRICE) else None
+        prices = parse_prices(price_attributes(self.hass, sensor), tz, now)
+        if not prices:
+            raise _NoPlan(f"no price list found in the attributes of {src[SRC_PRICE]}" if src.get(SRC_PRICE)
+                          else "no price sensor (dynamic tariff): set one, or a fixed or two-rate tariff")
+        if not st.get("price_forecast"):
+            return prices, None
+        spot, why = await self.coord.forecast._price_forecast()
+        if not spot:
+            self._price_note = f", {why}"
+            return prices, None
+        all_in = None                                  # the forecast is spot without taxes: to the known prices' basis
+        if st.get("price_incl"):
+            all_in = lambda v: (v + st["markup"] + st["energy_tax"]) * (1 + st["vat"] / 100.0)
+        return price_forecast.extend(prices, spot, all_in)
+
+    def _need_unit_map(self) -> None:
+        fit, unit_map = self.coord.local_fit, self.coord.unit_map
+        fit.resolve_model()
+        if unit_map.unit_model() is not None:
+            return
+        if not getattr(fit, "model_code", None):
+            raise _NoPlan("not supported: " + (fit.model_reason or "no Model"))
+        if unit_map.unit_mapfile is None:
+            self.hass.async_create_task(unit_map.async_load_unit_mapfile())
+        raise _NoPlan(f"the unit map of {fit.model_code} is not loaded yet ({unit_map._mapfile_note})")
+
+    def _room_start(self, steps: list, p, room: float) -> tuple[float, float | None]:
+        """(the room temperature the plan starts from, the building mass now). On the way: the smoothed sun of every step,
+        and the heat the room shows but the model does not know (the observer) into p."""
+        first, live, now = steps[0], self.coord.live, _time.time()
+        # the smoothed sun: carried from replan to replan (after a restart it starts at the current value, and is fully
+        # settled after a few hours)
+        sun = None
+        if self._irr_slow is not None:
+            before, value = self._irr_slow
+            sun = smooth_irr(value, first.irr, max(0.0, first.ts - before) / 3600)
+        fill_irr_slow(steps, sun)
+        self._irr_slow = (first.ts, first.irr if sun is None else sun)
+        mass = self.update_mass(room)
+        st, observer = self.settings, self.coord.observer
+        if st["bias_gain"] > 0:
+            observer.update(p, now, room, first.wind, first.irr, st["bias_gain"], st["bias_max"],
+                            st["bias_window_min"] / 60, irr_slow=first.irr_slow, t_mass=mass, delta=live.drop)
+        else:
+            observer.reset()
+        p.internal_heat_gain += observer.bias_kw
+        start = self.coord.room_filter.update(p, now, room, first.wind, first.irr, float(st["room_filter"]),
+                                              irr_slow=first.irr_slow, t_mass=mass, delta=live.drop)
+        if self.coord.other_heat.own_room and first.target is not None:
+            # a stove heating only its own room: the plan heats the house as without it, from the room reading only when
+            # that is lower
+            start = min(start, first.target)
+        return start, mass
+
+    def _compare_tank(self, plan, tank, steps: list) -> None:
+        """The plan comparison with hot water: the heat pump's own reheat (ADR-0012 stage 3)."""
+        delta = getattr(self.coord.live, "tank_delta", None)
+        plan.baseline_tank_cost = tank_plan.reheat_cost(tank, steps, abs(delta) if delta else REHEAT_DELTA_K,
+                                                        plan.steps[-1].get("tank_temp"))
+        plan.baseline_cost += plan.baseline_tank_cost
+
+    def _add_targets(self, plan, p) -> None:
+        """What each planned step sends and shows: the water target, the frequency at minimum load, the expected pump
+        flow and return temperature."""
+        ts, lowest, off = self.target_settings(), self._min_freq(), self.coord.water_off()
         for st in plan.steps:
-            st["water_target"] = planned_target(as_sent(st, wo), qmin_at(p, unit_air(st), None, st.get("rh"), st.get("t_reading")), ts)
-            if st.get("mode") == "low" and mf is not None:
-                st["hz"] = round(mf)                    # minimum load is the minimum frequency by definition
-            st["pump_lpm"], st["ret"] = self.coord.pump.plan_pump(st)   # expected pump flow and return temperature (dashboard)
+            least = qmin_at(p, unit_air(st), None, st.get("rh"), st.get("t_reading"))
+            st["water_target"] = planned_target(as_sent(st, off), least, ts)     # as sent (target.as_sent)
+            if st.get("mode") == "low" and lowest is not None:
+                st["hz"] = round(lowest)               # minimum load is the minimum frequency by definition
+            st["pump_lpm"], st["ret"] = self.coord.pump.plan_pump(st)
+
+    def _take(self, plan) -> None:
         self._prev_steps = self.plan.steps if self.plan else []
         self.plan, self.plan_at = plan, dt_util.utcnow()
         self.plan_restored = False
         if plan.ok:
             self.coord.save_plan()
-        hours = len(steps) * steps[0].dt_h
-        self.coord.plan_message = plan.message if not plan.ok else (
-            f"ok, {hours:g} h" + ("" if fc else ", no weather forecast (current values held)") + self._price_note
-            + (f", {sum(st.price_est for st in steps) * steps[0].dt_h:g} h on forecast prices"
-               if any(st.price_est for st in steps) else "")
-            + (f", {' and '.join(own_room)} heats only its own room: planned from {start:.1f} °C" if own_room else ""))
-        avg_price = sum(st.price for st in steps) / len(steps)
-        self.saving_k_day = saving_per_k_day(p, s, steps[0].t_out, steps[0].target, avg_price, steps[0].rh,
-                                             steps[0].irr, steps[0].wind, unit_air(steps[0]))
+
+    def _made_note(self, plan, steps: list, start: float, forecast: bool) -> str:
+        if not plan.ok:
+            return plan.message
+        dt_h, own_room = steps[0].dt_h, self.coord.other_heat.own_room
+        note = f"ok, {len(steps) * dt_h:g} h"
+        if not forecast:
+            note += ", no weather forecast (current values held)"
+        note += self._price_note
+        if any(st.price_est for st in steps):
+            note += f", {sum(st.price_est for st in steps) * dt_h:g} h on forecast prices"
+        if own_room:
+            note += f", {' and '.join(own_room)} heats only its own room: planned from {start:.1f} °C"
+        return note
 
     def tank_input(self, steps: list, p):
         """The hot-water tank for the optimiser (plan/tank_plan.py; ADR-0012), None when the plan leaves it out: no tank
