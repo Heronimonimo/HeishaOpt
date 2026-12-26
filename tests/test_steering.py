@@ -34,16 +34,16 @@ assert st.outlets == [(2000.0 + S.OUTLET_WINDOW_S + 100, 31.0)]       # older re
 
 # the frequency estimate: running follows the readings; a stop resets it and forgets the clock's aim
 st = S.Steering()
-hz1, hz30, rate = st.estimate(3000.0, 30.0, True, False, 3000.0, 32.0, 30.0, True, 18.0, 50.0)
-assert hz1 == 30.0 and rate is not None
-hz1, _, rate = st.estimate(3010.0, 0.0, False, False, 3010.0, None, None, True, 18.0, 50.0)
-assert hz1 == 0.0 and rate is None and st.fest.x is None and st.clock.aim is None
+hz1, hz30 = st.estimate(3000.0, 30.0, True, False, 3000.0, 32.0, 30.0, 18.0, 50.0)
+assert hz1 == 30.0
+hz1, _ = st.estimate(3010.0, 0.0, False, False, 3010.0, None, None, 18.0, 50.0)
+assert hz1 == 0.0 and st.fest.x is None and st.clock.aim is None
 
-# persistence: moves, the frequency model and the check clock survive a restart
+# persistence: moves and the check clock survive a restart
 st.moves.done.append({"start_ts": 1.0, "dir": "up"})
 st2 = S.Steering()
 st2.load(st.to_dict(), 4000.0)
-assert st2.moves.done == st.moves.done and st2.fmodel.to_dict() == st.fmodel.to_dict()
+assert st2.moves.done == st.moves.done
 print("steering ok")
 
 # the water offset: a step as the heat pump reads it (one rule for the live decision and the plan's targets)

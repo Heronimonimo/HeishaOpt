@@ -112,16 +112,6 @@ SNAPSHOT = {'fit_run.FIT_FETCH_DAYS': 400,
                           'ramp': None,
                           'lowload': True,
                           'minload_margin': 0.2},
- 'frequency_control.Model()': {'dead_up': 1.0,
-                     'dead_down': 1.25,
-                     'k_up_lo': 3.6,
-                     'k_up_hi': 5.8,
-                     'k_down_lo': 5.3,
-                     'k_down_hi': 8.4,
-                     'split_hz': 34.0,
-                     'outlet_per_hz': 0.028,
-                     'scale_up': 1.0,
-                     'scale_down': 1.0},
  'frequency_control.FreqEstimator()': {'q_per_s': 0.02,
                              'r_meas': 0.35,
                              'min_interval_s': 4.0,
@@ -780,7 +770,6 @@ LIFTED = {'fit.HEATING_KW': 0.3,
  'defrost.OFFSET_MIN_H': 0.5,
  'defrost.OFFSET_MIN_H ': 0.5,
  'water_target.STEPDOWN_END_HZ': 1.0,
- 'water_target.CMD_DELAY_S': 10.0,
  'water_target.UP_BAND_MAX': 1.5,
  'frequency_control.HZ_BAND': 2.0,
  "frequency_control._T['hz_corr_min_kw']": 0.5,
@@ -802,14 +791,8 @@ LIFTED = {'fit.HEATING_KW': 0.3,
  'check_control.KEEP_BAND_HZ': 0.5,
  'check_control.FIND_MAX_DOWN': 2.25,
  '(check_control.UP_BAND, check_control.DOWN_BAND)': (1.5, 2.0),
- 'frequency_control.SCALE_START': 1.0,
- 'frequency_control.SCALE_RANGE': (0.5, 2.0),
- 'frequency_control.LEARN_MIN_RATE': 1.0,
- "sig(frequency_control.Model.learn, 'weight')": 0.3,
  '(frequency_control.VAR_UNKNOWN, frequency_control.VAR_RESET)': (25.0, 1.0),
  'frequency_control.READING_SPREAD': 0.5,
- 'frequency_control.MOVE_VAR': 0.1,
- '(frequency_control.HOLD_BELOW, frequency_control.HOLD_EDGE_DOWN, frequency_control.HOLD_ABOVE, frequency_control.HOLD_EDGE_UP)': (1.0, 0.25, 0.5, 0.5),
  'state_space.GRID_BELOW': 1.5,
  'state_space.GRID_ABOVE': 1.0,
  'state_space.GRID_START': 0.5,
@@ -1158,7 +1141,7 @@ for _k, _v in c.INTERNAL_SETTINGS.items():
     assert _k in _internal and _internal[_k] == _v and type(_internal[_k]) is type(_v), (_k, _v, _internal.get(_k))
 assert set(_internal) - set(c.INTERNAL_SETTINGS) == {"test_target", "test_max_min", "test_freq", "test_mode",
                                                      "forecast_source", "heat_source", "emitter_type",
-                                                     "series_shadow", "simple_model",                      # (maps only: both gone)
+                                                     "series_shadow", "simple_model", "terminal_below", "soft_freq", "lowload",                      # (maps only: both gone)
                                                      "fit_max_rmse"}, _internal                            # (no error limit any more)
 _nums[:] = [n for n in _nums if n["key"] not in _gone]
 for _sec in ("const.SELECTS", "const.SWITCHES"):
@@ -1213,6 +1196,9 @@ for _n in _nums:
         _n["key"] = "p_internal_heat_gain_" + _n["key"][len("p_gain_"):]
     _n["name"] = (_n["name"].replace("sun gain", "sun heat gain").replace("internal gains", "internal heat gains")
                   .replace("internal gain", "internal heat gain"))
+for _k in ("internal_heat_gain_c2", "internal_heat_gain_s2"):        # 26 Dec 2026: the fit has one wave a day
+    del SNAPSHOT["house_model.Params()"][_k]
+    _nums[:] = [n for n in _nums if n["key"] != "p_" + _k]
 # 11 Dec 2026: pump steering off by default (on only after a calibration; a restored state is kept)
 _n, _d, _ic = SNAPSHOT["const.SWITCHES"]["control_pump"]
 SNAPSHOT["const.SWITCHES"]["control_pump"] = (_n, False, _ic)
@@ -1251,12 +1237,7 @@ SNAPSHOT["const.SWITCHES"] = dict(_sw)
 # 19 Dec 2026: the heating liquid (HeishaMon TOP107; glycol corrects the heat from flow × ΔT) and the glycol share
 _insert_before(_nums, "hybrid_gas_price", _num("glycol_pct", "Glycol share of the heating liquid (propylene glycol, % by volume; used when the liquid is glycol)",
                                               10, 60, 5, "%", 30, "mdi:snowflake-thermometer"))
-_sel = list(SNAPSHOT["const.SELECTS"].items())
-_sel.insert(next(i for i, (k, _) in enumerate(_sel) if k == "tariff") + 1,
-            ("heating_liquid", ("Heating liquid (auto: HeishaMon TOP107 Liquid type; with glycol the heat from flow × ΔT is corrected by the Glycol share)",
-                                ["auto", "water", "glycol"], "auto", "mdi:water-opacity")))
-SNAPSHOT["const.SELECTS"] = dict(_sel)
-SNAPSHOT["const.EXPERT"] = sorted(SNAPSHOT["const.EXPERT"] + ["glycol_pct", "heating_liquid"])
+SNAPSHOT["const.EXPERT"] = sorted(SNAPSHOT["const.EXPERT"] + ["glycol_pct"])
 next(n for n in _nums if n["key"] == "target_temp")["step"] = 0.1
 # 21 Dec 2026 (#60): the pause after a change by someone else as a setting, 1 h by default (was 2 h in settings.yaml)
 _i = next(i for i, n in enumerate(_nums) if n["key"] == "fallback_target") + 1
@@ -1268,6 +1249,18 @@ _nums.insert(_i, _num("pump_max_flow", "Pump: maximum flow while heating (0: no 
                       "mdi:pump"))
 SNAPSHOT["const.EXPERT"] = sorted(SNAPSHOT["const.EXPERT"] + ["pump_max_flow"])
 SNAPSHOT["const.NO_REPLAN"] = sorted(SNAPSHOT["const.NO_REPLAN"] + ["pump_max_flow"])
+# 26 Dec 2026: no ΔT to aim for (the usual flow until one is measured), the heating liquid as HeishaMon reports it
+# and the backup heater's power as HeishaMon or the Model gives it
+for _k in ("pump_dt_k", "heater_kw"):
+    _nums[:] = [n for n in _nums if n["key"] != _k]
+    SNAPSHOT["const.EXPERT"].remove(_k)
+    assert ("number", _k) in c.REMOVED_ENTITIES
+SNAPSHOT["const.NO_REPLAN"].remove("pump_dt_k")
+# ... and the numbers without effect: the old model of the heat pump's controller, three fixed switches, the 12 h wave
+for _k in ("terminal_below", "lowload"):
+    del SNAPSHOT["plan_types.Settings()"][_k]
+SNAPSHOT["frequency_control.FreqEstimator()"].pop("rate")
+SNAPSHOT["water_target.TargetSettings()"]["t_high"] = 45.0           # Highest flow temperature's default
 # 20 Dec 2026: a value we sent ourselves within own_recent_s is not "changed by someone else"
 SNAPSHOT["controller.ControlSettings()"]["own_recent_s"] = 900.0
 # 20 Dec 2026 (#48): a setting the heat pump does not take is tried give_up_n times, then once per give_up_s
@@ -1297,7 +1290,7 @@ LIFTED["house_model.COP_RANGE"] = (1.0, 12.0)
 LIFTED["water_target.UP_BAND_MAX"] = 2.5
 LIFTED["frequency_control.HZ_BAND"] = 2.5
 LIFTED["(check_control.UP_BAND, check_control.DOWN_BAND)"] = (2.5, 2.5)
-LIFTED["(frequency_control.HOLD_BELOW, frequency_control.HOLD_EDGE_DOWN, frequency_control.HOLD_ABOVE, frequency_control.HOLD_EDGE_UP)"] = (1.15, 0.1, 0.9, 0.1)
+LIFTED["(frequency_control.HOLD_DOWN, frequency_control.HOLD_UP)"] = (1.15, 0.9)
 # maps only: the capacity learning and fit, the frost zone (the unit map holds the frost)
 for _e in ("capacity.DHW_MAX_KW", "house_model.FROST_ZONE", "fit_run.CAP_FETCH_DAYS", "capacity.LEARN_TOL_HZ", "capacity.LEARN_MIN_BANDS",
            "capacity.FIT_MIN_HEAT_KW", "capacity.FIT_ABOVE_HZ", "capacity.SLOPE_MIN_TEMPS", "capacity.SLOPE_RANGE",

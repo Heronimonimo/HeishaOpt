@@ -566,7 +566,7 @@ class Pump(Part):
         """The heat pump's ΔT per heat for the plan and the fits (model.Params.loop_dt): [[q kW, ΔT K], ...] at the
         pump flow it runs at for that heat: the duty the pump steering chooses (the compressor's W per K at the
         plan's first heating step), else the user's duty on the calibrated curve, else the pump flow last measured
-        while heating, else the ΔT the steering aims for (Pump: ΔT to aim for). None without an inlet reading: the
+        while heating, else the usual flow (kept over a restart). None without an inlet reading: the
         water's mean is then unknown and the outlet stays the water node."""
         if not self.coord.sources.get(SRC_INLET):
             return None
@@ -574,10 +574,10 @@ class Pump(Part):
         steer = c is not None and bool(self.settings.get("control_pump"))
         st0 = next((st for st in (self.coord.planner.plan.steps if getattr(self.coord.planner, "plan", None) else [])
                     if (st.get("q_set") or 0) > 0 and st.get("flow") is not None), None)
-        dt_k = float(self.settings["pump_dt_k"])
         p0 = self.coord.local_fit.params_set()
         # the unit map (None before it is loaded: no pump choice then)
         p0.unit = self.coord.unit_map.unit_model()
+        usual = self.coord.unit_map._usual_lpm()
         out = []
         for q in LOOP_DT_Q:
             pc = (pump_choice(p0, self.coord.planner.opt_settings(), q, st0["flow"], unit_air(st0), st0.get("rh"),
@@ -588,8 +588,7 @@ class Pump(Part):
                 lpm = c.flow(self.pump_base)
             else:
                 lpm = getattr(self.coord.live, "_lpm_heating", None)
-            dt = delta_t(q, lpm) if lpm and lpm >= WATER_PUMP_MIN else dt_k
-            out.append([q, rnd(dt, "temperature")])
+            out.append([q, rnd(delta_t(q, lpm if lpm and lpm >= WATER_PUMP_MIN else usual), "temperature")])
         return out
 
     def pump_flows(self) -> tuple:

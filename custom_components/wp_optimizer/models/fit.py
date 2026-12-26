@@ -332,7 +332,7 @@ def _fit_house(rows: list[dict], p: Params, res: FitResult, msgs: list[str], tm:
     out = {"heat_loss": v["heat_loss"], "heat_loss_wind": v["heat_loss"] * v["wind"], "thermal_mass": v["thermal_mass"],
            "mass_coupling": v["mass_coupling"], "sun_heat_gain": 0.5 * v["sun"], "sun_heat_gain_slow": 0.5 * v["sun"],
            "internal_heat_gain": v["internal_heat_gain"], "internal_heat_gain_c1": v["wave_cos"],
-           "internal_heat_gain_s1": v["wave_sin"], "internal_heat_gain_c2": 0.0, "internal_heat_gain_s2": 0.0}
+           "internal_heat_gain_s1": v["wave_sin"]}
     if loop is not None:
         out.update(loop.learned(v))
         rh = room_heat_series(rows, loop.params(v), rows5)

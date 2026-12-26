@@ -347,6 +347,8 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   const hl = srows().find((r) => r.closest('details.sset[data-sec=learned]') && r.querySelector('input[type=number]'));
   if (hl) { const li = hl.querySelector('input'); li.value = '0.25'; li.dispatchEvent(new w.Event('change')); await sleep(100); }
   check(!!hl && p.$reload.classList.contains('hide') && hass.calls.some((c) => c[1] === 'wp_optimizer/set_setting' && c[2].value === 0.25), 'a learned override: written, no reload');
+  const hyb = root.querySelector('details.sset[data-sec=hybrid]');
+  check(hyb.querySelectorAll('.srow').length === 1 && !hyb.querySelector('.ssec') && /a second heat source/.test(hyb.querySelector('.srow').textContent), 'settings: without a second heat source only its own row, off');
   check(/Power limit schedules/.test(root.textContent) && !!root.querySelector('details.sset[data-sec=power] input[type=number]'), 'settings: the Power limit schedules editable');
   // HeishaMon: read first, change only after a confirmation
   const adv = root.querySelector('details.sset[data-sec=advanced]'), hbtn = (re) => [...adv.querySelectorAll('button')].find((x) => re.test(x.textContent));

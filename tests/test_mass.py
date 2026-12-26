@@ -91,7 +91,7 @@ print(f"plan with mass: {dt:.2f} s, heat {plan.energy_heat:.1f} kWh (structure 0
 def objective(pl, stp):
     """Exact total: electricity, comfort, starts and the horizon-end shortfall (as the optimiser counts them)."""
     tot = sum(st["cost"] + SP.comfort_cost(s, step, st["t_room"], st["q"]) for st, step in zip(pl.steps, stp))
-    end = stp[-1].target - s.terminal_below - pl.steps[-1]["t_room"]
+    end = stp[-1].target - pl.steps[-1]["t_room"]
     return tot + s.below_min_penalty * max(0.0, end) * SS.TERMINAL_HOURS
 
 

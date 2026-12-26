@@ -370,11 +370,9 @@ target:
   pulse_s: 120.0                 # s: a step-down target at most this long ...
   rest_s: 60.0                   # s: ... then this long at the hold (the 3-minute stop rule never completes)
   t_low: 20.0                    # °C: the lowest water target the heat pump takes; also the coolest water a plan counts with
-  t_high: 55.0                   # °C: highest direct target
   hz_band: 2.5                   # Hz: aim at a check when the frequency is further off than this ...
   up_band_max: 2.5               # Hz: ... going up at most this
   min_aim_hz: 0.5                # Hz: minimum load aims this far above the learned minimum frequency
-  cmd_delay_s: 10.0              # s: the command delay: the frequency is projected this far ahead
   warmup_min_target: 25          # °C: after a start the target is at least this ...
   warmup_reset_k: 3.0            # K: write reduction: a start / warm-up target is re-set only when the outlet is this far above it
   start_keep_k: 1.5              # K: ... and a start target (outlet + boost) is kept while it would move at most this
@@ -516,33 +514,17 @@ hybrid:
                                  # boiler's heat is not measured)
   active_min: 0.0                # the source Second heat source active: a period whose maximum is above this counts as boiler on
 
-# ---------------------------------------------------------------- frequency model and estimate (heatpump/frequency_control.py)
-# Model of the heat pump's own controller, identified from 5-second HeishaMon data (7.7 days,
-# 41,605 samples, 2026-11-24 .. 12-01, tested out of sample on the steered days).
+# ---------------------------------------------------------------- frequency estimate (heatpump/frequency_control.py)
 frequency:
-  k_up_lo: 3.6                   # Hz/min per K beyond the band, below split_hz
-  k_up_hi: 5.8                   # ... at or above split_hz
-  k_down_lo: 5.3                 # Hz/min per K going down, below split_hz
-  k_down_hi: 8.4                 # ... at or above split_hz
-  split_hz: 34.0                 # Hz
-  outlet_per_hz: 0.028           # K outlet rise per Hz frequency rise (during a move)
-  scale_start: 1.0               # learned scale of the modelled rate (observed / modelled), start value ...
-  scale_range: [0.5, 2.0]        # ... clamped to this
-  learn_weight: 0.3              # after a move the scale moves this share towards observed / predicted
-  learn_min_rate: 1.0            # Hz/min: only moves predicted at least this fast teach the scale
   q_per_s: 0.02                  # Hz²/s process noise of the Kalman estimate: model error (≈ 1.1 Hz sd after a minute)
   r_meas: 0.35                   # Hz²: a reading alternates ±0.5 Hz around the real value, plus noise
   min_interval_s: 4.0            # s: readings come every ~5 s: count one at most this often
   var_unknown: 25.0              # Hz²: variance of the estimate without a reading
   var_reset: 1.0                 # Hz²: ... right after a reset to a reading
   reading_spread: 0.5            # Hz: the estimate stays within this of the limits (minimum frequency, cap)
-  move_var: 0.1                  # moving: extra variance per (Hz moved)²
   onset_var: 9.0                 # Hz²: added when a step starts (the estimate follows the readings at once)
-  # hold_target: the current target is kept while it is between hold_below below and hold_above above the outlet,
-  # and at least the edge margins inside the dead band
-  hold_below: 1.15               # K
+  # hold_target: the current target is kept while it is inside the dead band, this far from its edges
   hold_edge_down: 0.1            # K
-  hold_above: 0.9                # K
   hold_edge_up: 0.1              # K
 
 # ---------------------------------------------------------------- model-bias correction and room filter (models/observer.py)
@@ -686,10 +668,8 @@ model_defaults:
   mass_coupling: 0.0             # Hm, kW/K room air ↔ building mass (0: one node, until a fit is applied)
   water_resistance: 0.0          # K per kW: the water above its store (0: the water is the store, until a fit finds more)
   off_drop: 0.0                  # K: extra drop of the room reading after the heat stops (0: none, until a fit finds it)
-  internal_heat_gain_c1: 0.0                   # kW: the internal heat gains' daily profile, 24 h cos / sin and 12 h cos / sin (fitted)
+  internal_heat_gain_c1: 0.0                   # kW: the internal heat gains' daily profile, 24 h cos / sin (fitted)
   internal_heat_gain_s1: 0.0
-  internal_heat_gain_c2: 0.0
-  internal_heat_gain_s2: 0.0
   water_mass: 0.16               # kWh/K: heat capacity of the heating water and radiators until a fit finds it
                                  # (measured here 0.14-0.25 from starts and stops); 0 stored: this default is used
   emitter_u: 0.35                # kW per K^n
@@ -880,18 +860,15 @@ internal_settings:              # former settings, fixed since step 7 (no entity
   plan_stale_min: 60            # Plan counts as stale after [min]
   room_filter: 0.5              # Room temperature filter (share of the reading per 15 min; 1 = raw)
   below_min_penalty: 5          # Penalty slope at and beyond the hard limits [€/K·h]
-  terminal_below: 0.0           # End of horizon allowed below target [K]
   start_ramp_min: 10            # Start-up ramp (linear profile) [min]
   start_boost: 5                # Start: target above outlet [K]
   soft_below: 1.5               # Hold: target below outlet [K]
   step_down: 3.0                # Step down: max below the outlet (above the minimum frequency) [K]
-  soft_freq: 0                  # Soft start ends at frequency (0 = learned minimum) [Hz]
   minload_margin: 0.2           # Minimum-load margin [kW]
   bias_gain: 0.05               # Bias correction gain (0 = off)
   bias_max: 1.0                 # Bias correction limit [kW]
   bias_window_min: 120          # Bias correction window [min]
   step_min: 15                  # plan step [min]
-  lowload: true                 # low-load mode: the minimum load at the minimum frequency
 
 # place (step 8, docs/settings-placement.md): "setup" = the setup questions (also Reconfigure), "options" = Configure
 # (the options flow, expert); without it the setting is an entity (daily use, automations). The learned model values
@@ -1074,17 +1051,6 @@ settings_numbers:
     icon: "mdi:pump"
     expert: true
     no_replan: true
-  pump_dt_k:
-    place: "options"
-    name: "Pump: ΔT to aim for without a usable power curve (steer pump duty)"
-    min: 2
-    max: 8
-    step: 0.1
-    unit: "K"
-    default: 3.2
-    icon: "mdi:pump"
-    expert: true
-    no_replan: true
   power_limit:
     name: "Power limit now (0: none)"
     min: 0
@@ -1102,16 +1068,6 @@ settings_numbers:
     unit: "W"
     default: 0
     icon: "mdi:transmission-tower-export"
-  heater_kw:
-    place: "options"
-    name: "Backup heater power (0: the capacity set on the heat pump, HeishaMon TOP147, else the Model's, e.g. WH-MDC05J3E5: 3 kW)"
-    min: 0
-    max: 12
-    step: 0.5
-    unit: "kW"
-    default: 0
-    icon: "mdi:heating-coil"
-    expert: true
   fallback_target:
     place: "options"
     name: "Fallback water target (mode on, no valid plan)"
@@ -1324,20 +1280,6 @@ settings_numbers:
     step: 0.001
     unit: "kW"
     icon: "mdi:home-clock"
-  p_internal_heat_gain_c2:
-    name: "House model: internal heat gains, daily profile (12 h cos)"
-    min: -3
-    max: 3
-    step: 0.001
-    unit: "kW"
-    icon: "mdi:home-clock"
-  p_internal_heat_gain_s2:
-    name: "House model: internal heat gains, daily profile (12 h sin)"
-    min: -3
-    max: 3
-    step: 0.001
-    unit: "kW"
-    icon: "mdi:home-clock"
   p_water_mass:
     name: "Water loop model: water heat capacity"
     min: 0
@@ -1435,13 +1377,6 @@ settings_selects:
     options: ["auto", "nl", "de", "at", "be", "fr", "es", "pt", "dk1", "dk2", "se1", "se2", "se3", "se4"]
     default: "auto"
     icon: "mdi:map-marker-radius"
-  heating_liquid:
-    place: "options"
-    name: "Heating liquid (auto: HeishaMon TOP107 Liquid type; with glycol the heat from flow × ΔT is corrected by the Glycol share)"
-    options: ["auto", "water", "glycol"]
-    default: "auto"
-    icon: "mdi:water-opacity"
-    expert: true
 
 settings_switches:
   price_incl:

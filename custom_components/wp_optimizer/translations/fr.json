@@ -194,17 +194,6 @@
       "price_zone": "La prévision de prix a besoin d'une zone de prix, et aucune ne peut être déterminée automatiquement pour votre pays. Choisissez votre zone, ou désactivez la prévision de prix si la vôtre n'est pas dans la liste."
     }
   },
-  "options": {
-    "step": {
-      "init": {
-        "title": "Afficher ou masquer le panneau",
-        "description": "Tous les paramètres se modifient dans l'onglet **Paramètres** du panneau HeishaOpt (les choix de l'installation sous **Reconfigurer**). Ici, vous réglez seulement la présence du panneau dans la barre latérale, pour pouvoir le réafficher quand il est masqué.",
-        "data": {
-          "hide_panel": "Masquer le panneau HeishaOpt dans la barre latérale"
-        }
-      }
-    }
-  },
   "issues": {
     "no_weather_forecast": {
       "title": "HeishaOpt n'a pas de prévisions météo",

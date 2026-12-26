@@ -1,12 +1,12 @@
-"""The water-target steering's own state (architecture #1): the frequency estimate and the identified frequency
-controller, the heat pump's check clock, the moves and pulses, the decision in progress, the outlet window and the
-target sent. One object owns it (the coordinator holds it as ``steer``); its persistence is to_dict / load. Pure Python,
-no Home Assistant: the timers that re-run the decision stay with the live part (heatpump/live.py)."""
+"""The water-target steering's own state (architecture #1): the frequency estimate, the heat pump's check clock, the
+moves and pulses, the decision in progress, the outlet window and the target sent. One object owns it (the coordinator
+holds it as ``steer``); its persistence is to_dict / load. Pure Python, no Home Assistant: the timers that re-run the
+decision stay with the live part (heatpump/live.py)."""
 from __future__ import annotations
 
 from .check_control import CheckClock
 from ..config import CFG
-from .frequency_control import ONSET_VAR, FreqEstimator, HzAvg, Model as FreqModel, MoveLog, Pulse
+from .frequency_control import ONSET_VAR, FreqEstimator, HzAvg, MoveLog, Pulse
 from .water_target import DEEP_KINDS, HOLD_KINDS, MIN_AIM_HZ, Decision, Live, TargetSettings, ramp_ended
 from ..models.rounding import rnd
 
@@ -23,8 +23,6 @@ MOVE_MIN_S = _LIVE["move_min_s"]            # a move this long or longer gets it
 class Steering:
     def __init__(self) -> None:
         self.hz_avg = HzAvg(FREQ_AVG_S)          # 30-s mean frequency (the reading alternates between two values)
-        # identified model of the heat pump's frequency controller (+ learned scales)
-        self.fmodel = FreqModel()
         self.fest = FreqEstimator()              # Kalman estimate of the real frequency
         self.clock = CheckClock()                # when the heat pump checks its gap (once a minute), from its steps
         self.moves = MoveLog()                   # frequency-control moves, for evaluation
@@ -40,12 +38,11 @@ class Steering:
 
     # ---------------------------------------------------------------------------------------------- one decision
     def estimate(self, now: float, freq: float | None, running: bool, trusted: bool, changed_ts: float,
-                 rep_t: float | None, out_t: float | None, by_freq: bool, lo: float | None, hi: float | None
-                 ) -> tuple[float | None, float | None, float | None]:
-        """The real frequency now: the model's prediction from the heat pump's current target and the outlet,
-        corrected by each reading (the reading alternates between two values around it). trusted: steady running
-        (the check clock learns from its steps); changed_ts: when the frequency reading last changed. (estimate,
-        30-s mean for diagnostics, rate Hz/min)."""
+                 rep_t: float | None, out_t: float | None, lo: float | None, hi: float | None
+                 ) -> tuple[float | None, float | None]:
+        """The real frequency now, from the readings (they alternate between two values around it). trusted: steady
+        running (the check clock learns from its steps, with the heat pump's current target rep_t and the outlet);
+        changed_ts: when the frequency reading last changed. (estimate, 30-s mean for diagnostics)."""
         self.hz_avg.add(now, freq if running else 0.0)
         hz30 = self.hz_avg.mean(now) if running else freq
         if running and freq is not None and freq > RUNNING_HZ:
@@ -54,9 +51,8 @@ class Steering:
             if self.fest.x is None:
                 self.fest.reset(freq, now)
             else:
-                # frequency control: the frequency only steps at the heat pump's checks, so no drift is
-                # predicted between readings; a step that starts makes the estimate follow the readings at once
-                self.fest.predict(now, self.fmodel, None if by_freq else rep_t, out_t, lo=lo, hi=hi)
+                # a step that starts makes the estimate follow the readings at once
+                self.fest.predict(now, lo=lo, hi=hi)
                 if onset:
                     self.fest.p += ONSET_VAR
                 self.fest.measure(now, freq)
@@ -66,7 +62,7 @@ class Steering:
                 self.clock.forget()
             self.clock.aim = None
         hz1 = self.fest.x if running and self.fest.x is not None else freq
-        return hz1, hz30, (self.fest.rate if running else None)
+        return hz1, hz30
 
     def outlet_window(self, now: float, outlet: float | None) -> tuple[float | None, float | None, float | None]:
         """The outlet readings of the last OUTLET_WINDOW_S: (lowest, highest, rate K/min). The range is only known
@@ -114,13 +110,12 @@ class Steering:
 
     def to_dict(self) -> dict:
         """What survives a restart (the coordinator's store)."""
-        return {"moves": self.moves.done, "fmodel": self.fmodel.to_dict(), "check_clock": self.clock.to_dict()}
+        return {"moves": self.moves.done, "check_clock": self.clock.to_dict()}
 
     def load(self, data: dict, now: float) -> bool:
         """Restore from the store; True when the check clock was restored."""
         if isinstance(data.get("moves"), list):
             self.moves = MoveLog(done=data["moves"])
-        self.fmodel.load(data.get("fmodel"))
         return bool(self.clock.load(data.get("check_clock"), now))
 
 

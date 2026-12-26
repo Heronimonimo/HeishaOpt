@@ -14,13 +14,11 @@ class Settings:
     # the coordinator fills these from the setting entities: the defaults are theirs (min_on / min_off at 15-min steps)
     # €/K·h: the slope at and beyond the hard limits
     below_min_penalty: float = float(setting_default("below_min_penalty"))
-    terminal_below: float = float(setting_default("terminal_below"))  # K below reference allowed at horizon end
     flow_min: float = CFG["target"]["t_low"]
     flow_max: float = float(setting_default("flow_max"))
     min_on_steps: int = 2
     min_off_steps: int = 1
     ramp: list | None = None         # [(heat fraction, electricity fraction)] per step after a start
-    lowload: bool = bool(setting_default("lowload"))  # low-load mode: Q_min at minimum frequency (soft-start target)
     # kW above Q_min still counted as minimum load (block averages land there)
     minload_margin: float = float(setting_default("minload_margin"))
     # kW in an off step: the water pump running, or the unit idle when it is switched off

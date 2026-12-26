@@ -52,7 +52,7 @@ import math
 
 from .check_control import CheckClock, control as check_control
 from ..config import CFG, setting_default
-from .frequency_control import HZ_BAND, FreqEstimator, Model, hold_target
+from .frequency_control import HZ_BAND, hold_target
 from ..models.rounding import rnd
 
 
@@ -63,7 +63,6 @@ DIRECT_MIN_C = _T["t_low"]
 UP_BAND_MAX = _T["up_band_max"]
 MIN_AIM_HZ = _T["min_aim_hz"]          # minimum load aims this far above the Model's minimum frequency
 STEPDOWN_END_HZ = _T["stepdown_end_hz"]  # a step-down in progress goes on until within this of the minimum
-CMD_DELAY_S = _T["cmd_delay_s"]        # the command delay: the frequency is projected this far ahead
 
 
 @dataclass
@@ -81,7 +80,7 @@ class TargetSettings:
     # kW: planned heat within this of Q_min is a minimum-load step
     minload_margin: float = float(setting_default("minload_margin"))
     t_low: float = DIRECT_MIN_C                # lowest direct target (with a buffer delta: that much higher)
-    t_high: float = _T["t_high"]               # highest direct target
+    t_high: float = float(setting_default("flow_max"))   # highest direct target: Highest flow temperature
     control: str = "water_temperature"   # or "frequency"
     # Hz: aim at a check when the frequency is further off than this (up: at most 1.5)
     hz_band: float = HZ_BAND
@@ -98,13 +97,10 @@ class Live:
     deep_ok: bool = True           # a step-down target is allowed now (Pulse: not resting)
     hz_want: float | None = None   # frequency control: wanted compressor frequency
     hz_cap: float | None = None    # frequency limit from the heat pump's outdoor reading
-    freq_rate: float | None = None # Hz/min, change of the 30-s mean (to stop a move in time)
     prev_kind: str | None = None   # kind of the previous decision (a move or pulse in progress)
     move_level: float = 0.0        # push of the move in progress (K)
-    model: Model | None = None     # frequency control: the identified model of the heat pump's controller
     sent: float | None = None      # the last target sent (the heat pump reports it back only after a delay)
     kind_age: float = 0.0          # seconds since the previous decision's kind began
-    est: FreqEstimator | None = None   # ... and the frequency estimate (freq is its value)
     # frequency control: when the heat pump checks its gap next (and the aim in progress)
     clock: CheckClock | None = None
     now: float = 0.0                   # time of this decision (epoch s)
@@ -187,11 +183,6 @@ def water_target(step: dict | None, qmin_now: float, live: Live, s: TargetSettin
     return d.value, d.reason
 
 
-def _proj(live: Live) -> float:
-    """The frequency 10 s ahead (the command delay) at its current rate of change."""
-    return live.freq + (live.freq_rate or 0.0) * CMD_DELAY_S / 60.0
-
-
 def ramp_ended(live: Live) -> bool:
     """The start ramp is over: past its minimum length and the outlet no longer rising fast. The caller latches it
     (Live.ramp_done): the outlet reads in 0.25-0.5 K steps, and a single step brought the ramp back (4 Dec 09:04-09:06),
@@ -251,7 +242,7 @@ def _decide(step: dict | None, qmin_now: float, live: Live, s: TargetSettings) -
     above = False
     if live.freq is not None and live.min_freq is not None:
         if live.prev_kind in ("stepdown", "minpause", "flowstep", "flowpause"):
-            above = _proj(live) > live.min_freq + STEPDOWN_END_HZ  # going on until about the minimum
+            above = live.freq > live.min_freq + STEPDOWN_END_HZ  # going on until about the minimum
         else:
             above = live.freq >= live.min_freq + s.step_down_hz   # 21+ Hz at minimum 19 (reads 19/20)
     low = step.get("mode") == "low" or (step.get("mode") is None and q <= qmin_now + s.minload_margin)
@@ -262,8 +253,6 @@ def _decide(step: dict | None, qmin_now: float, live: Live, s: TargetSettings) -
         # steering below then wrote its own target between two frequency holds (a 5H on b23: 30, 33, 30 in 3 s)
         return Decision(None, "just started: waiting for the frequency, the target stays", "none")
     if s.control == "frequency" and live.freq is not None:
-        if live.model is None:
-            live.model = Model()                       # the identified defaults
         if low and live.min_freq is not None:
             return _by_checks(live, s, live.min_freq + MIN_AIM_HZ, hold, minimum=True)
         if not low and live.hz_want is not None:
@@ -288,7 +277,7 @@ def _decide(step: dict | None, qmin_now: float, live: Live, s: TargetSettings) -
 def _by_checks(live: Live, s: TargetSettings, want: float, hold: int, minimum: bool = False) -> Decision:
     """Frequency control aimed at the heat pump's once-a-minute check (check_control): inside the dead
     band between checks, one aimed target around each check while the frequency is off."""
-    m, cap, x, o = live.model, live.hz_cap, live.freq, live.outlet
+    cap, x, o = live.hz_cap, live.freq, live.outlet
     if cap is not None:
         want = min(want, cap)
     if live.min_freq is not None:
@@ -296,7 +285,7 @@ def _by_checks(live: Live, s: TargetSettings, want: float, hold: int, minimum: b
     cur = live.sent if live.sent is not None else live.current
     cur = cur if cur is not None and cur == int(cur) else None
     steady = _min_hold(o, s, cur, live.outlet_lo,
-                       live.outlet_hi) if minimum else hold_target(o, cur, m, s.t_low, s.t_high)
+                       live.outlet_hi) if minimum else hold_target(o, cur, s.t_low, s.t_high)
     clock = live.clock if live.clock is not None else CheckClock()
     st = check_control(clock, live.now, x, want, o, steady, s.t_low, s.t_high, cap=cap, floor=live.min_freq,
                        up_band=min(UP_BAND_MAX, s.hz_band), down_band=s.hz_band, label="minimum" if minimum else "",

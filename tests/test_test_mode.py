@@ -12,7 +12,8 @@ C = T0.C
 async def main():
     T0.src["water_target_set"] = "sensor.target_set"
     hass, c = T0.setup(T0.fc)
-    c.settings.update(control_by="frequency", mode="on", soft_freq=19)
+    c.settings.update(control_by="frequency", mode="on")
+    c.planner._min_freq = lambda: 19.0
     await c.planner.async_replan()
     for s in c.planner.plan.steps:                                             # the plan says minimum load
         s["q_set"], s["mode"], s["tmin"], s["tmax"] = 2.2, "low", 20.0, 22.0   # (room range fixed: not the time of day)

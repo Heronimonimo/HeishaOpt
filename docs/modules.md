@@ -9,7 +9,7 @@ What Home Assistant loads by fixed name (setup, config flow, repairs, the entity
 - `__init__.py`: HeishaOpt (heat pump optimiser): fits the House and Water loop models on recorder statistics and plans the heating against prices and the weather forecast.
 - `button.py`: Buttons: fit now, apply fit, replan now, calibrate the pump, the pump's max duty mode, share heat pump data, resume steering.
 - `config.py`: The tunable values and the setting definitions, from settings.yaml (next to this file).
-- `config_flow.py`: Setup, Reconfigure and Configure (step 8, docs/settings-placement.md).
+- `config_flow.py`: Setup and Reconfigure (step 8, docs/settings-placement.md).
 - `const.py`: Constants and the single list of all settings (one entity each).
 - `coordinator.py`: Holds settings and every part, runs the Local fit (nightly) and the replan, notifies entities.
 - `diagnostics.py`: Download diagnostics (Settings → Devices & services → HeishaOpt → ⋮ → Download diagnostics), for a bug report (.github/ISSUE_TEMPLATE/bug_report.yml): the version, the Model and its support, the mode, the health, the last plan and fit messages, the sources in use and the settings.
@@ -87,7 +87,7 @@ pump.
 - `heatpump/dhw_only.py`: *Stop the water pump between runs (DHW only)*: with a hot-water tank the heat pump cannot be switched off in the planned off steps (it would not heat the tank), so the water pump ran on.
 - `heatpump/elec_check.py`: The electricity sensor against the compressor: a sensor that reads (about) 0 W while the compressor runs.
 - `heatpump/errors.py`: Heat-pump errors (step 8): HeishaMon's error topic (TOP44 main/Error, "H62", "F12" or "No error"; through the HeishaMon integration's error sensor) watched for new codes; shown at the top of the panel and as a repair issue with the code, its meaning from the service manuals (error_codes.yaml: one list for every Series) and when it was first and last seen.
-- `heatpump/frequency_control.py`: Model-based compressor frequency control for a Panasonic Aquarea in direct mode.
+- `heatpump/frequency_control.py`: The compressor frequency of a Panasonic Aquarea in direct mode: its estimate, the hold target and the moves.
 - `heatpump/frequency_report.py`: The steering gate and the frequency report (ADR-0009).
 - `heatpump/heat_curve_live.py`: The heat pump's own heating curve (models/heat_curve.py) from the House model in use: computed after each House model fit, written to the HeishaMon integration's curve entities in mode on with *Set the heating curve*, only the points that moved (HCV.changes).
 - `heatpump/heater_control.py`: Steering the backup heater (switch *Steer the backup heater*, mode on): HeishaMon's SetRoomHeaterState (SET45, `blocked` / `free`).
@@ -102,7 +102,7 @@ pump.
 - `heatpump/pump_live.py`: The circulation pump, live: the calibration (button "Calibrate the pump") and the duty wanted per plan step (switch "Steer the pump duty").
 - `heatpump/rule_blocks.py`: The text of the HeishaMon rules HeishaOpt generates, block by block (heishamon_rules.generate puts them together and says what they are for).
 - `heatpump/rules_delivery.py`: HeishaOpt's rules on HeishaMon: delivery and a read-only conflict check (refactor step 8).
-- `heatpump/steering.py`: The water-target steering's own state (architecture #1): the frequency estimate and the identified frequency controller, the heat pump's check clock, the moves and pulses, the decision in progress, the outlet window and the target sent.
+- `heatpump/steering.py`: The water-target steering's own state (architecture #1): the frequency estimate, the heat pump's check clock, the moves and pulses, the decision in progress, the outlet window and the target sent.
 - `heatpump/tank_control.py`: Steering the planned Tank runs (ADR-0012 stage 4, the switch *Plan hot water*).
 - `heatpump/test_mode.py`: Test mode (identification): the plan is ignored and the test water target (or frequency) is sent as set, with the safety rules kept here.
 - `heatpump/unit_live.py`: Coordinator part (coord.unit_map): the unit map of this Model (ADR-0009: downloaded per Model, models/unit_map.py) and the live comparison of the map's electricity with the measured one (always on).
@@ -116,7 +116,7 @@ The recorder's history, its corrections and what is learned from it: the fit run
 - `history/fit_run.py`: The Local fit (nightly) and applying it: the fitted parameters and the start-up ramp the optimiser uses; the Model (the manifest, models/unit_map.py) and its frequency limits.
 - `history/heat_balance.py`: The heat balance (the panel's What it learned): the house's heat demand over a day against the most the heat pump can give, per outdoor temperature.
 - `history/heat_meter.py`: An optional heat meter (a MID meter on the heating water; setup: *I have a heat meter*): its water flow, outlet (flow) and inlet (return) temperature, and its heat power if it gives one, replace HeishaMon's corrected readings as the measured truth (no flow-zero or water-offset correction on them).
-- `history/liquid.py`: The heating liquid: water or glycol (HeishaMon TOP107 Liquid_Type, or the *Heating liquid* setting), and its factor on the heat from flow × ΔT (models/physics.cw).
+- `history/liquid.py`: The heating liquid: water or glycol (HeishaMon TOP107 Liquid_Type), and its factor on the heat from flow × ΔT (models/physics.cw).
 - `history/measured_history.py`: The measured history and its corrections: one place where every reading of the water side is made right before a model sees it, live or from the recorder.
 - `history/other_heat_live.py`: Other heat sources (models/other_heat.py): the coordinator's part.
 - `history/room_sensor.py`: Whether the room sensor is good enough to learn the house from and to plan on: its steps and how often it changes, from the recorder's state history, checked after a start and every night.

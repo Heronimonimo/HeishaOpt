@@ -81,7 +81,6 @@ class Decided:
     step: dict | None
     hz1: float | None
     hz30: float | None
-    hz_rate: float | None
     hz_want: float | None
     hz_cap: float | None
     by_freq: bool
@@ -127,8 +126,7 @@ class LiveControl(Part):
         dfr = dstate is True
         unsafe = dstate is not False            # defrosting or unknown: no learning, the target is left alone
         lq = hass.states.get(src.get(SRC_LIQUID) or "")   # water or glycol (HeishaMon TOP107): the factor on flow × ΔT
-        self.coord.liquid.apply(now, self.coord.settings.get("heating_liquid"), self.coord.settings.get("glycol_pct"),
-                                lq.state if lq is not None else None)
+        self.coord.liquid.apply(now, self.coord.settings.get("glycol_pct"), lq.state if lq is not None else None)
         self.coord.dt_offset.sample(now, pump, t_o, t_i, running, unsafe, rpm)
         total = heat_power_kw(pump, t_o, t_i,
                               self.coord.dt_offset.offset if self.coord.dt_offset.hours >= OFFSET_MIN_H else 0.0)
@@ -258,12 +256,12 @@ class LiveControl(Part):
         # too (~110 s before the defrost flag goes off).
         steady_run = since is not None and (since >= CLOCK_SETTLE_MIN
                                             or (self._start_ts or 0) - self.coord._started < STARTED_RUNNING_S)
-        hz1, hz30, hz_rate = self.coord.steer.estimate(
+        hz1, hz30 = self.coord.steer.estimate(
             now, freq, running, steady_run and not unsafe and not self.dhw_now,
             lc.timestamp() if lc is not None else now, self._target_followed(),
-            _float(hass, src.get(SRC_OUTLET)), by_freq, mf_now, cap_now)
+            _float(hass, src.get(SRC_OUTLET)), mf_now, cap_now)
         step = self.coord.planner.current_step()
-        self._learn_power(now, step, freq, hz1, hz_rate, running, unsafe, since)
+        self._learn_power(now, step, freq, hz1, running, unsafe, since)
         early, step, hz_want = self._want_now(now, ts, running, step, hz1)
         test = self.coord.test_mode._test_check(now, running, step)
         test_hz = float(self.settings.get("test_freq") or 0.0) if test and ts.control == "frequency" else 0.0
@@ -279,9 +277,9 @@ class LiveControl(Part):
         live = Live(outlet=o_now, running=running, freq=hz1, min_freq=self.coord.planner._min_freq(),
                     defrost=unsafe,                                    # unknown → leave the target alone
                     current=self._target_followed(), deep_ok=self.coord.steer.pulse.ok(now, ts),
-                    hz_want=hz_want, hz_cap=hz_cap, freq_rate=hz_rate, prev_kind=self.coord.steer.kind,
+                    hz_want=hz_want, hz_cap=hz_cap, prev_kind=self.coord.steer.kind,
                     move_level=self.coord.steer.level,
-                    model=self.coord.steer.fmodel, est=self.coord.steer.fest, sent=self.coord.steer.target_now,
+                    sent=self.coord.steer.target_now,
                     kind_age=now - self.coord.steer.kind_t,
                     clock=self.coord.steer.clock, now=now, outlet_lo=o_lo, outlet_hi=o_hi,
                     since=since, outlet_rate=o_rate, ramp_done=self.coord.steer.ramp_done,
@@ -321,11 +319,11 @@ class LiveControl(Part):
         self.coord.pump._hp_update(now, running, unsafe, step, test)
         self._heater_update(now, running, unsafe, step, test)
         self._control(now, step)
-        return Decided(ts=ts, live=live, d=d, step=step, hz1=hz1, hz30=hz30, hz_rate=hz_rate, hz_want=hz_want,
+        return Decided(ts=ts, live=live, d=d, step=step, hz1=hz1, hz30=hz30, hz_want=hz_want,
                        hz_cap=hz_cap, by_freq=by_freq, test=test, test_hz=test_hz, qmn=qmn)
 
     def _learn_power(self, now: float, step: dict | None, freq: float | None, hz1: float | None,
-                     hz_rate: float | None, running: bool, unsafe: bool, since: float | None) -> None:
+                     running: bool, unsafe: bool, since: float | None) -> None:
         """The power limit's learning (heatpump/power_limit.py)."""
         # load balancing: the model's correction (measured ÷ expected electricity) and the minimum load's electricity
         # are learned while the heat pump runs steadily (after its own start ramp, no defrost or hot water)
@@ -333,7 +331,7 @@ class LiveControl(Part):
         # the model's correction: measured ÷ expected at the frequency now
         elec_of_hz = self._elec_of_hz(step, hz1 if running else None)
         exp_now = elec_of_hz(hz1) if running and hz1 is not None and hz1 > RUNNING_HZ else None
-        self.coord.plimit.sample(now, self.elec_now, exp_now, steady_now and (hz_rate is None or abs(hz_rate) < 1.0))
+        self.coord.plimit.sample(now, self.elec_now, exp_now, steady_now)
         # the minimum load's electricity, learned at the minimum frequency
         mf_pl = self.coord.planner._min_freq()
         self.coord.plimit.learn_pmin(now, self.elec_now, steady_now and freq is not None and mf_pl is not None
@@ -398,7 +396,7 @@ class LiveControl(Part):
     def _target_attrs(self, meas: Measured, x: Decided) -> dict:
         """target_info: the diagnostics of this decision."""
         now, freq, running, since = meas.now, meas.freq, meas.running, meas.since
-        ts, live, d, step, hz1, hz30, hz_rate = x.ts, x.live, x.d, x.step, x.hz1, x.hz30, x.hz_rate
+        ts, live, d, step, hz1, hz30 = x.ts, x.live, x.d, x.step, x.hz1, x.hz30
         hz_want, hz_cap, by_freq, test, test_hz, qmn = x.hz_want, x.hz_cap, x.by_freq, x.test, x.test_hz, x.qmn
         return {"outlet": live.outlet, "compressor_freq": freq, "running": running,
                "guard": (step or {}).get("guard"),
@@ -408,7 +406,6 @@ class LiveControl(Part):
                "freq_estimate_sd": rnd(self.coord.steer.fest.p ** 0.5, "frequency_hz") if running
                 and self.coord.steer.fest.x is not None else None,
                "freq_30s": None if hz30 is None else rnd(hz30, "frequency_hz"),
-               "freq_rate_per_min": None if hz_rate is None else rnd(hz_rate, "frequency_hz"),
                "check_clock": self.coord.steer.clock.info(now, self._hhmmss) if by_freq else None,
                "decision": d.kind,
                "test": {"on": test, "target": self.settings.get("test_target"), "freq": test_hz or None,
@@ -439,12 +436,8 @@ class LiveControl(Part):
         return elec
 
     def heater_kw(self) -> float:
-        """The backup heater's power: the setting, else the capacity set in the installer menu (TOP147), else the
-        Model's (maps/manifest.json backup_heater_kw, from its Model file), else heaterctl.DEFAULT_KW."""
-        kw = float(self.settings.get("heater_kw") or 0.0)
-        if kw > 0:
-            return kw
-        # TOP147: the capacity set in the installer menu
+        """The backup heater's power: the capacity set in the installer menu (TOP147), else the Model's
+        (maps/manifest.json backup_heater_kw, from its Model file), else heaterctl.DEFAULT_KW."""
         cap = _float(self.hass, self.coord.sources.get(SRC_HEATER_CAP))
         if cap is not None and cap > 0:
             return cap
@@ -460,7 +453,7 @@ class LiveControl(Part):
         """(kW, how) of the backup heater now. how: "meter" (the Backup heater power source: a meter on the heater
         alone), "total" (the heat pump's electricity meter you set, while the compressor stands still: then the heater
         is nearly all it measures; its pump and electronics are some tens of W), "setting" (on, but not measured:
-        heater_kw(), the setting / TOP147 / the Model's), or (0.0, None): off."""
+        heater_kw(), TOP147 / the Model's), or (0.0, None): off."""
         if self.coord.sources.get(SRC_HEATER_POWER):
             v = self._kw(SRC_HEATER_POWER)
             if v is not None:

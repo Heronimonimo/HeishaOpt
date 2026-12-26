@@ -51,8 +51,6 @@ class Params:
     # kW: the internal heat gains' daily profile (internal_heat_gain_profile): 24 h cos ...
     internal_heat_gain_c1: float = _D["internal_heat_gain_c1"]
     internal_heat_gain_s1: float = _D["internal_heat_gain_s1"]                # ... 24 h sin
-    internal_heat_gain_c2: float = _D["internal_heat_gain_c2"]                # ... 12 h cos
-    internal_heat_gain_s2: float = _D["internal_heat_gain_s2"]                # ... 12 h sin
     emitter_u: float = _D["emitter_u"]            # kW per K^n
     emitter_n: float = _D["emitter_n"]            # radiators ≈ 1.3, underfloor ≈ 1.1, fancoils ≈ 1.0 (set, not fitted)
     # K: air at the outdoor unit − station (its own reading, alternative sensor off)
@@ -261,8 +259,7 @@ def internal_heat_gain_profile(p: Params, hour: float | None) -> float:
     if hour is None:
         return 0.0
     a = 2.0 * math.pi * hour / 24.0
-    return (p.internal_heat_gain_c1 * math.cos(a) + p.internal_heat_gain_s1 * math.sin(a)
-            + p.internal_heat_gain_c2 * math.cos(2 * a) + p.internal_heat_gain_s2 * math.sin(2 * a))
+    return (p.internal_heat_gain_c1 * math.cos(a) + p.internal_heat_gain_s1 * math.sin(a))
 
 
 def room_step(p: Params, t: float, q: float, t_out: float, wind: float, irr: float, dt_h: float,

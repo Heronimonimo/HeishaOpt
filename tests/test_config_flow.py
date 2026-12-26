@@ -242,7 +242,7 @@ assert run(flow(hass2).async_step_user())["reason"] == "single_instance_allowed"
 
 # ---- Reconfigure: the same questions with the entry's values; data and other options kept
 hass = make_hass()
-old = {"room": "sensor.old_room", "outlet": "sensor.my_outlet", "hide_panel": True,
+old = {"room": "sensor.old_room", "outlet": "sensor.my_outlet",
        "settings": {**SM.entry_settings({}), "markup": 0.05, "flow_max": 45.0, "price_incl": False}}
 entry = flow_stub.Entry(old, "e1"); hass.config_entries.entries.append(entry)
 f = flow(hass, context={"source": "reconfigure", "entry_id": "e1"})
@@ -255,24 +255,16 @@ assert r["step_id"] == "prices" and flow_stub.fields(r)["markup"][0] == 0.05
 r = run(f.async_step_prices({"markup": 0.04, "energy_tax": 0.1016, "vat": 21}))
 assert r["type"] == "abort" and r["reason"] == "reconfigure_successful", r
 new = entry.options
-assert new["room"] == "sensor.living_room_temperature" and new["outlet"] == "sensor.my_outlet" and new["hide_panel"] is True
+assert new["room"] == "sensor.living_room_temperature" and new["outlet"] == "sensor.my_outlet"
 assert new["settings"]["markup"] == 0.04 and new["settings"]["flow_max"] == 45.0, new["settings"]
 print("reconfigure ok")
 
-# ---- Configure: only hiding the panel (every other setting on the panel's Settings tab); the rest of the options kept
+# ---- no Configure screen: every other setting is on the panel's Settings tab
 setup_keys = [*CF.MAIN_SETTINGS, *CF.DYNAMIC_SETTINGS, *CF.PRICE_SETTINGS, *CF.SOURCES_SETTINGS, *CF.HYBRID_SETTINGS,
               *TF.KEYS]
 assert sorted(setup_keys) == sorted(C.SETUP_KEYS), set(setup_keys) ^ set(C.SETUP_KEYS)
 assert len(C.ENTITY_KEYS) == 18, sorted(C.ENTITY_KEYS)     # + plan_hot_water (ADR-0012 stage 4)
-of = CF.WpoOptionsFlow(); of.hass = hass; of.config_entry = entry
-r = run(of.async_step_init())
-assert r["type"] == "form" and r["step_id"] == "init" and list(flow_stub.fields(r)) == ["hide_panel"], r
-assert flow_stub.fields(r)["hide_panel"][0] is True                                  # stored by the setup above
-r = run(of.async_step_init({"hide_panel": False}))
-assert r["type"] == "create_entry" and r["data"]["hide_panel"] is False
-assert r["data"]["settings"]["markup"] == 0.04 and r["data"]["room"] == "sensor.living_room_temperature"   # the rest kept
-for gone in ("settings", "schedules", "learned", "heishamon", "rules", "rules_confirm", "panel"):
-    assert not hasattr(of, f"async_step_{gone}"), gone
+assert not hasattr(CF.WpoConfigFlow, "async_get_options_flow")
 print("configure ok")
 
 # ---- the coordinator's learned values: stored, overridden by hand, from the old entities once
@@ -416,7 +408,8 @@ print("sources stay automatic ok")
 # ---- every field of every form has a label (strings.json = translations/en.json)
 S = json.load(open(os.path.join(PKG, "strings.json"), encoding="utf-8"))
 assert S == json.load(open(os.path.join(PKG, "translations", "en.json"), encoding="utf-8"))
-cs, os_ = S["config"]["step"], S["options"]["step"]
+cs = S["config"]["step"]
+assert "options" not in S
 assert set(cs["main"]["data"]) == set(fl), set(fl) ^ set(cs["main"]["data"])
 assert set(srcf) <= set(cs["sources"]["data"]), set(srcf) - set(cs["sources"]["data"])
 assert set(hyf) <= set(cs["hybrid"]["data"]) and set(CF.PRICE_SETTINGS) <= set(cs["prices"]["data"])
@@ -424,14 +417,12 @@ assert set(dyn) <= set(cs["tariff_dynamic"]["data"]) and set(CF.TARIFF_FIELDS["t
 assert set(S["selector"]["tariff"]["options"]) == set(TF.KINDS)
 assert set(CF.TARIFF_FIELDS["fixed"]) <= set(cs["tariff_fixed"]["data"])
 assert "heishamon_host" in cs["sources"]["data"]
-assert set(os_) == {"init"} and set(os_["init"]["data"]) == {"hide_panel"} and "Settings" in os_["init"]["description"]
 assert "heat_sources" in cs["other_heat"]["data"]
 assert "Configure" not in json.dumps(S["issues"], ensure_ascii=False).replace("Reconfigure", "")
 for reason in ("reconfigure_successful", "single_instance_allowed"):
     assert reason in S["config"]["abort"]
 assert "{model}" in cs["main"]["description"]
 assert set(cs["model_check"]["menu_options"]) == {"model_continue", "main"} and "{warning}" in cs["model_check"]["description"]
-assert os_["init"]["title"] == "Show or hide the panel"
 assert "Tibber" not in cs["tariff_dynamic"]["data"]["price"] and "docs/" not in json.dumps(cs)
 assert all("Dutch" in cs["prices"]["data_description"][k] for k in CF.PRICE_SETTINGS) and "€" not in json.dumps(cs["prices"])
 assert all("{currency}" in cs[k]["description"] for k in ("prices", "tariff_fixed", "tariff_two_rate", "tariff_dynamic"))

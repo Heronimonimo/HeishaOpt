@@ -194,17 +194,6 @@
       "price_zone": "Prisprognosen kræver et prisområde, og det kan ikke findes automatisk for dit land. Vælg dit prisområde, eller slå prisprognosen fra, hvis dit ikke er på listen."
     }
   },
-  "options": {
-    "step": {
-      "init": {
-        "title": "Vis eller skjul panelet",
-        "description": "Alle indstillinger redigeres på fanen **Indstillinger** i HeishaOpt-panelet (valgene fra opsætningen under **Omkonfigurer**). Her vælger du kun, om panelet vises i sidebjælken, så du kan hente det frem igen, når det er skjult.",
-        "data": {
-          "hide_panel": "Skjul HeishaOpt-panelet i sidebjælken"
-        }
-      }
-    }
-  },
   "issues": {
     "no_weather_forecast": {
       "title": "HeishaOpt har ingen vejrudsigt",

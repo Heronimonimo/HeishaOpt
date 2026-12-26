@@ -46,7 +46,7 @@ STATS_BLOCKING = {SRC_ROOM, SRC_OUTDOOR, SRC_HEAT}   # without these the House m
 REUSE_S = _FIT["reuse_h"] * 3600.0
 # the settings a fit is made with: another value makes the stored fit's inputs different (min on / off time only select
 # the off blocks of the drop's fit: the next daily fit takes them)
-REUSE_SETTINGS = ("fit_days", "correct_water_temps", "heating_liquid", "glycol_pct", "hp_model")
+REUSE_SETTINGS = ("fit_days", "correct_water_temps", "glycol_pct", "hp_model")
 # hourly statistics fetched for the fit (it uses the last fit_days heating days of them)
 FIT_FETCH_DAYS = _FIT["fetch_days"]
 # a building-mass temperature older than this is taken again from the statistics

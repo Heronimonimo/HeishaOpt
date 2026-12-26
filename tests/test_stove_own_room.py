@@ -1,7 +1,7 @@
 """A heat source that heats only its own room (models/other_heat.py own_room; owner, 18 Dec 2026): a stove in the living
-room with the doors shut. While it is on (and colder outside than its threshold) the plan leaves its heat out and starts
+room with the doors shut. While it is on the plan leaves its heat out and starts
 from min(room, target), so the heat pump keeps heating the rest of the house; the building mass and the model bias hold;
-the House model fit leaves its hours and the fade-out after them out. Above the threshold it counts as before."""
+the House model fit leaves its hours and the fade-out after them out. Without the option it counts for the house."""
 import asyncio, importlib, os, sys, time as _t
 
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
@@ -11,14 +11,9 @@ OH = importlib.import_module("wpo.models.other_heat")
 # ---------------------------------------------------------------- the option
 s = OH.parse_sources([{"name": "Stove", "on_entity": "switch.stove", "kind": "fuel", "own_room": True, "own_room_below_c": "5"},
                       {"name": "Airco", "on_entity": "climate.ac", "kind": "airco"}])
-assert s[0]["own_room"] is True and s[0]["own_room_below_c"] == 5.0
-assert s[1]["own_room"] is False and s[1]["own_room_below_c"] is None
-assert OH.own_room_now(s[0], True, 3.0) and not OH.own_room_now(s[0], True, 5.0) and not OH.own_room_now(s[0], False, 0.0)
-assert OH.own_room_now(s[0], True, None)                                  # outdoor unknown: counts as below
-assert not OH.own_room_now(s[1], True, -5.0)
-assert OH.own_room_now({**s[0], "own_room_below_c": None}, True, 15.0)    # no threshold: always
-c0 = OH.clean_sources([{"name": "Stove", "on_entity": "switch.stove", "own_room": True, "own_room_below_c": None}])
-assert c0[0]["own_room"] is True and c0[0]["own_room_below_c"] is None
+assert s[0]["own_room"] is True and s[1]["own_room"] is False
+assert "own_room_below_c" not in s[0]                                      # the outdoor limit of before 26 Dec 2026: ignored
+assert OH.clean_sources([{"name": "Stove", "on_entity": "switch.stove", "own_room": True}])[0]["own_room"] is True
 print("own room option ok")
 
 
@@ -57,8 +52,8 @@ async def _run():
     assert f"Stove heats only its own room: planned from {target:.1f} °C" in c.plan_message, c.plan_message
     own = sum(r["q_set"] for r in steps)
     assert own > 0.8 * base, (own, base)
-    # above its threshold the stove counts as before: its heat in the steps and the warm room, the heat pump waits
-    c.entry.options = {**c.entry.options, "heat_sources": [{**stove, "own_room_below_c": 0.0}]}
+    # without the option the stove counts for the house: its heat in the steps and the warm room, the heat pump waits
+    c.entry.options = {**c.entry.options, "heat_sources": [{**stove, "own_room": False}]}
     assert c.other_heat.sample(_t.time(), 3.0) is not None and c.other_heat.own_room == []
     c.room_filter.reset()                                                # the same 24 °C room
     await c.planner.async_replan()

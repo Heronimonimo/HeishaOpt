@@ -119,7 +119,7 @@ def src_eur_kwh(s: Settings, st: Step) -> float:
 def is_low(p: Params, s: Settings, st: Step, q: float) -> bool:
     """At (or just above) the minimum load: the heat pump runs at minimum frequency."""
     a = heat_ends(p, s, st)
-    return s.lowload and q > 0 and len(a) > 1 and q <= a[1] + s.minload_margin + 1e-9
+    return q > 0 and len(a) > 1 and q <= a[1] + s.minload_margin + 1e-9
 
 
 def _unit(p: Params, s: Settings):

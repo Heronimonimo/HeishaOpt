@@ -92,7 +92,7 @@ class Stub(PM.Pump):
     def __init__(self, **kw):
         flat(self)
         self.sources = {"inlet": "sensor.inlet"}
-        self.settings = {"control_pump": True, "pump_min_flow": 10.0, "pump_dt_k": 3.2}
+        self.settings = {"control_pump": True, "pump_min_flow": 10.0}
         self.pump_curve, self.pump_base, self.plan, self.model_code, self._lpm_heating = None, None, None, None, None
         self.pump_live = PC.LiveTrim()             # the running correction (0.27, Pump._pump_init): none learned yet
         self.__dict__.update(kw)
@@ -100,16 +100,20 @@ class Stub(PM.Pump):
     def unit_model(self):
         return None                                 # no unit map: the table without a pump choice
 
+    def _usual_lpm(self):
+        return 12.0
+
     def params_set(self):
         return M.Params()
 
 
 tb = Stub(pump_curve=Curve()).loop_dt_table()
-assert all(dt == 3.2 for _, dt in tb), tb             # steered but no plan yet (no pump flow chosen): the ΔT aimed for
-tb = Stub(pump_curve=Curve(), pump_base=60, settings={"control_pump": False, "pump_min_flow": 10.0, "pump_dt_k": 3.2}).loop_dt_table()
+USUAL = [round(PC.delta_t(q, 12.0), 2) for q in PM.LOOP_DT_Q]
+assert [dt for _, dt in tb] == USUAL, tb              # steered but no plan yet (no pump flow chosen): the usual flow
+tb = Stub(pump_curve=Curve(), pump_base=60, settings={"control_pump": False, "pump_min_flow": 10.0}).loop_dt_table()
 assert all(abs(dt - round(PC.delta_t(q, 12.0), 2)) < 1e-9 for q, dt in tb)
 assert all(abs(dt - round(PC.delta_t(q, 12.3), 2)) < 1e-9 for q, dt in Stub(_lpm_heating=12.3).loop_dt_table())
-assert all(dt == 3.2 for _, dt in Stub().loop_dt_table())
-assert all(dt == 3.2 for _, dt in Stub(_lpm_heating=1.2).loop_dt_table())      # the slow pump of an off step: not used
+assert [dt for _, dt in Stub().loop_dt_table()] == USUAL
+assert [dt for _, dt in Stub(_lpm_heating=1.2).loop_dt_table()] == USUAL      # the slow pump of an off step: not used
 assert Stub(sources={}).loop_dt_table() is None
 print("water loop tests ok")

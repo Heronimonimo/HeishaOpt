@@ -21,7 +21,7 @@ EF = importlib.import_module("wpo.ha.energy_flow")
 
 p = M.Params(heat_loss=0.233, heat_loss_wind=0.0015, thermal_mass=19.3, sun_heat_gain=0.004, sun_heat_gain_slow=0.002,
              internal_heat_gain=0.45, mass_coupling=4.4, internal_heat_gain_c1=0.1, internal_heat_gain_s1=-0.05,
-             internal_heat_gain_c2=0.0, internal_heat_gain_s2=0.0, emitter_u=0.27, emitter_n=1.25)
+             emitter_u=0.27, emitter_n=1.25)
 
 # ---- the balance: every term from the model, stored = in − out, and it closes as rounded
 b = EB.house_balance(p, room=21.0, t_out=2.0, wind=20.0, irr=300.0, irr_slow=200.0, hour=12.0, q_emit=4.2,

@@ -318,8 +318,7 @@ leaves hours in which it doesn't know whether a source was on out of the house m
 
 **A stove that heats only its own room.** By default a burning stove's heat counts for the whole house: the living
 room gets warm, the plan sees free heat and the heat pump backs off or stops, and with the doors shut the rest of the
-house cools down. Tick *Heats only its own room* for that source (optionally only below an outdoor temperature, so in
-spring and autumn it counts as before). While it is on:
+house cools down. Tick *Heats only its own room* for that source. While it is on:
 
 - the plan leaves its heat out and starts from the lower of the room reading and your comfort target: a cold room
   still gets heated, a room above the target is planned as if it were at the target. The heat pump gives what the house

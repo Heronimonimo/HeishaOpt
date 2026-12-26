@@ -1,4 +1,4 @@
-"""Setup, Reconfigure and Configure (step 8, docs/settings-placement.md).
+"""Setup and Reconfigure (step 8, docs/settings-placement.md).
 
 Setup (also Reconfigure, for an existing install: the same questions with its values; entity ids and data are kept):
   1. main: the HeishaMon device, confirm the Model it reports (supported or not), the room sensor, the tariff kind; a
@@ -15,9 +15,8 @@ Setup (also Reconfigure, for an existing install: the same questions with its va
 Everything else is found automatically (ha/discovery.py). A new install ends with a notification: shadow mode, the
 panel, the first plan and the first fit, a link to the First days page.
 
-Configure (the options flow): only *Hide the HeishaOpt panel in the sidebar*, so the panel can be brought back while
-it is hidden. Every other setting (the advanced settings, the learned values, the Power limit schedules) and the
-HeishaMon actions (the HeishaMon setup, HeishaOpt's rules) are on the panel's Settings tab (ha/panel_settings.py).
+Every other setting (the advanced settings, the learned values, the Power limit schedules) and the HeishaMon actions
+(the HeishaMon setup, HeishaOpt's rules) are on the panel's Settings tab (ha/panel_settings.py).
 
 The values live in the config entry: the sources at the top level of entry.options (as before), the settings in
 entry.options["settings"] (ha/settings_migrate.py), the HeishaMon device in entry.options["heishamon_device"]."""
@@ -27,8 +26,7 @@ from typing import Any
 
 import voluptuous as vol
 
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult, OptionsFlow
-from homeassistant.core import callback
+from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.helpers import selector
 
 from .const import (DOMAIN, ENTRY_VERSION, NAME, NUM_BY_KEY, OPT_DEVICE, OPT_SETTINGS, REQUIRED_SOURCES,
@@ -38,7 +36,6 @@ from .const import ORDER, SOURCE_KEYS, source_domain as _source_domain
 from .ha import panaproxy
 from .ha.discovery import automatic, entities_from_hass, heat_pump_devices, resolve
 from .heatpump.heishamon_rules import OPT_HOST
-from .ha.panel import OPT_HIDE_PANEL
 from .history import heat_meter
 from .ha.settings_migrate import coerce, entry_settings
 from .models import model_support
@@ -164,10 +161,7 @@ def _heat_source_selector():
                                  "selector": {"entity": {"domain": "sensor", "device_class": "power"}}},
                 "own_room": {"label": "Heats only its own room (a stove with the doors shut): while it is on, the heat "
                                       "pump keeps heating the rest of the house as without it", "required": False,
-                             "selector": {"boolean": {}}},
-                "own_room_below_c": {"label": "... only below this outdoor temperature (°C; empty: always)",
-                                     "required": False, "selector": {"number": {"min": -30, "max": 30, "step": 0.5,
-                                                                                "mode": "box"}}}}))
+                             "selector": {"boolean": {}}}}))
 
 
 
@@ -211,16 +205,15 @@ def model_warning(info: dict) -> str:
             "enough running hours: that is how a Model gets supported. " + links)
 
 
-def welcome_text(level: str, panel: bool = True) -> str:
+def welcome_text(level: str) -> str:
     """The notification at the end of a new setup."""
-    where = "Open **HeishaOpt** in the sidebar." if panel else "The panel is hidden; Configure brings it back."
     plan = ("The first plan comes within a few minutes, once your Model's unit map is downloaded."
             if level in ("steerable", "supported") else
             "Your Model is not supported (yet), so there is no plan; the panel's *Contribute* tab can share its "
             "frequency data.")
     return ("HeishaOpt is set up and runs in **shadow** mode: it plans and shows what it would do, and **sends nothing "
             "to the heat pump**.\n\n"
-            f"- {where} {plan}\n"
+            f"- Open **HeishaOpt** in the sidebar. {plan}\n"
             "- The House model is fitted on your own history every night; until "
             "the first fit is applied the plan uses default house values, so the first plans are rough.\n"
             "- Leave it in shadow for a few days and check the plans before you switch the Mode to **on**; right after "
@@ -502,20 +495,3 @@ class WpoConfigFlow(SetupSteps, ConfigFlow, domain=DOMAIN):
                 title="HeishaOpt: set up, in shadow mode", notification_id=f"{DOMAIN}_welcome")
         except Exception:  # noqa: BLE001 - a notice only: never fail the setup for it
             pass
-
-    @staticmethod
-    @callback
-    def async_get_options_flow(config_entry) -> OptionsFlow:
-        return WpoOptionsFlow()
-
-
-class WpoOptionsFlow(OptionsFlow):
-    """Configure: hide the panel in the sidebar (reachable while the panel is hidden; the panel has the same switch)."""
-
-    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        opts = dict(self.config_entry.options or {})
-        if user_input is not None:
-            opts[OPT_HIDE_PANEL] = bool(user_input.get(OPT_HIDE_PANEL))
-            return self.async_create_entry(data=opts)
-        return self.async_show_form(step_id="init", data_schema=vol.Schema(
-            {vol.Required(OPT_HIDE_PANEL, default=bool(opts.get(OPT_HIDE_PANEL))): selector.BooleanSelector()}))

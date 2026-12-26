@@ -366,11 +366,10 @@ class Planner(Part):
 
     def opt_settings(self) -> Settings:
         s, step = self.settings, int(self.settings["step_min"])
-        return Settings(below_min_penalty=s["below_min_penalty"],
-                        terminal_below=s["terminal_below"], flow_max=s["flow_max"],
+        return Settings(below_min_penalty=s["below_min_penalty"], flow_max=s["flow_max"],
                         min_on_steps=max(1, math.ceil(s["min_on"] / step)),
                         min_off_steps=max(1, math.ceil(s["min_off"] / step)),
-                        ramp=self.coord.local_fit.build_ramp(step), lowload=bool(s["lowload"]),
+                        ramp=self.coord.local_fit.build_ramp(step),
                         minload_margin=s["minload_margin"],
                         off_kw=self.coord.pump.off_step_kw(self.coord.frequency_report.steering_live()
                                                            and self.coord.pump.pump_stops()),
@@ -404,8 +403,6 @@ class Planner(Part):
                               control="frequency" if self.coord.sources.get(SRC_FREQ) else "water_temperature")
 
     def _min_freq(self) -> float | None:
-        if self.settings["soft_freq"] > 0:
-            return float(self.settings["soft_freq"])
         try:                                           # the Model's minimum stable frequency (frequency limits: the
             if self.coord.unit_map._limits_and_steps()[0]:   # table shipped with HeishaOpt, never learned on site)
                 return self.coord.unit_map.unit_model().min_hz(None)

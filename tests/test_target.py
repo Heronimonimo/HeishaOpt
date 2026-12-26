@@ -6,7 +6,7 @@ pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
 from unit_fixture import DefaultUnit  # noqa: E402  (the stand-in heat pump; the integration has only unit maps)
 T = importlib.import_module("wpo.heatpump.water_target")
 FC = importlib.import_module("wpo.heatpump.frequency_control")
-s = T.TargetSettings()
+s = T.TargetSettings(t_high=55.0)
 step = {"q_set": 3.0, "flow": 30.0}
 minload = {"q_set": 2.1, "flow": 26.0}
 off = {"q_set": 0.0, "flow": None}
@@ -93,7 +93,7 @@ print("water target tests ok (hold gap checked for 1200 outlet values)")
 # ---- control by frequency (aimed at the heat pump's checks; the closed loop is in test_checkctl.py)
 FC = importlib.import_module("wpo.heatpump.frequency_control")
 CK = importlib.import_module("wpo.heatpump.check_control")
-sf = T.TargetSettings(control="frequency")
+sf = T.TargetSettings(control="frequency", t_high=55.0)
 st42 = {"q_set": 4.2, "flow": 34.0, "mode": "normal"}
 
 
@@ -105,7 +105,7 @@ def clock_at(t0):
 def F(**kw):
     """Live for frequency control; the outlet steady over the last minute unless outlet_lo/hi are given."""
     a = {**dict(running=True, min_freq=19.0, outlet=31.75, current=31.0, hz_want=30.0, hz_cap=47.0,
-                model=FC.Model(), now=1000.0), **kw}
+                now=1000.0), **kw}
     a.setdefault("outlet_lo", a["outlet"]); a.setdefault("outlet_hi", a["outlet"])
     return L(**a)
 D = lambda live, st=st42, s_=sf: T.decide(st, 2.7, live, s_)
@@ -159,7 +159,6 @@ assert T.water_target(st42, 2.7, F(freq=19.5), s)[1].startswith("planned flow") 
 assert T.decide(ml, 2.0, ml19(freq=20.6), s).kind == "minhold"
 assert T.decide(ml, 2.0, ml19(freq=21.0), s).kind == "stepdown"
 assert T.decide(ml, 2.0, ml19(freq=20.4, prev_kind="stepdown"), s).kind == "stepdown"
-assert T.decide(ml, 2.0, ml19(freq=20.4, freq_rate=-6.0, prev_kind="minpause", deep_ok=False), s).kind == "minhold"
 print("frequency control tests ok")
 
 # 30-s mean (diagnostics): a reading alternating 20/21 averages to ~20.5
@@ -202,56 +201,56 @@ print("move log tests ok")
 
 # warm-up after a start: at least 25 °C for 15 minutes (a hold below a cold outlet stopped the compressor, 3 Dec)
 _l = T.Live(outlet=23.5, running=True, freq=26.0, min_freq=19.0, defrost=False, since=1.0)
-_d = T.decide({"q_set": 2.9, "flow": 31.0, "mode": "low"}, 2.9, _l, T.TargetSettings())
+_d = T.decide({"q_set": 2.9, "flow": 31.0, "mode": "low"}, 2.9, _l, T.TargetSettings(t_high=55.0))
 assert _d.kind == "warmup" and _d.value == 25, _d
 _l = T.Live(outlet=30.0, running=True, freq=26.0, min_freq=19.0, defrost=False, since=6.0)          # warm, after the start ramp: as before
-assert T.decide({"q_set": 2.9, "flow": 31.0, "mode": "low"}, 2.9, _l, T.TargetSettings()).kind != "warmup"
+assert T.decide({"q_set": 2.9, "flow": 31.0, "mode": "low"}, 2.9, _l, T.TargetSettings(t_high=55.0)).kind != "warmup"
 _l = T.Live(outlet=23.5, running=True, freq=26.0, min_freq=19.0, defrost=False, since=20.0)         # at most 15 minutes
-assert T.decide({"q_set": 2.9, "flow": 31.0, "mode": "low"}, 2.9, _l, T.TargetSettings()).kind != "warmup"
+assert T.decide({"q_set": 2.9, "flow": 31.0, "mode": "low"}, 2.9, _l, T.TargetSettings(t_high=55.0)).kind != "warmup"
 assert T.decide({"q_set": 0.0, "flow": None}, 2.9, T.Live(outlet=23.5, running=True, freq=26.0, min_freq=19.0, defrost=False,
-                                                         since=1.0), T.TargetSettings()).kind == "off"   # planned off stays off
+                                                         since=1.0), T.TargetSettings(t_high=55.0)).kind == "off"   # planned off stays off
 # the ramp ends when the outlet stops rising (4 Dec 08:23: 30 Hz held for 3 minutes by a fixed 5-minute window)
 _l = T.Live(outlet=31.0, running=True, freq=31.0, min_freq=19.0, defrost=False, since=2.5, current=30.0, outlet_rate=0.2)
-_d = T.decide({"q_set": 2.9, "flow": 30.0, "mode": "low"}, 2.9, _l, T.TargetSettings())
+_d = T.decide({"q_set": 2.9, "flow": 30.0, "mode": "low"}, 2.9, _l, T.TargetSettings(t_high=55.0))
 assert not _d.reason.startswith("start ramp"), _d
 _l.since = 1.0                                                                            # but at least 1.5 minutes
-assert T.decide({"q_set": 2.9, "flow": 30.0, "mode": "low"}, 2.9, _l, T.TargetSettings()).reason.startswith("start ramp")
+assert T.decide({"q_set": 2.9, "flow": 30.0, "mode": "low"}, 2.9, _l, T.TargetSettings(t_high=55.0)).reason.startswith("start ramp")
 _l = T.Live(outlet=30.75, running=True, freq=31.0, min_freq=19.0, defrost=False, since=4.0, current=29.0, outlet_rate=0.6,
             ramp_done=True)                                       # ended before: a 0.5 K step does not bring it back
-assert not T.decide({"q_set": 2.9, "flow": 30.0, "mode": "low"}, 2.9, _l, T.TargetSettings()).reason.startswith("start ramp")
+assert not T.decide({"q_set": 2.9, "flow": 30.0, "mode": "low"}, 2.9, _l, T.TargetSettings(t_high=55.0)).reason.startswith("start ramp")
 # step 7 write reduction: the start target stays while the outlet moves at most 1.5 K; the start / warm-up target is
 # re-set only when the outlet is more than 3 K above it
 st_ = {"q_set": 2.9, "flow": 31.0, "mode": "low"}
 _l = T.Live(outlet=26.0, running=False, freq=0.0, min_freq=19.0, defrost=False, prev_kind="start", current=31.0)
-assert T.decide(st_, 2.9, _l, T.TargetSettings()).value == 31.0                      # 26 + 5 = 31: as is
+assert T.decide(st_, 2.9, _l, T.TargetSettings(t_high=55.0)).value == 31.0                      # 26 + 5 = 31: as is
 _l.outlet = 25.0
-_d = T.decide(st_, 2.9, _l, T.TargetSettings())
+_d = T.decide(st_, 2.9, _l, T.TargetSettings(t_high=55.0))
 assert _d.value == 31.0 and "kept" in _d.reason, _d                                    # would be 30: kept
 _l.outlet = 24.25
-assert T.decide(st_, 2.9, _l, T.TargetSettings()).value == 29                           # 1.75 K: re-set
+assert T.decide(st_, 2.9, _l, T.TargetSettings(t_high=55.0)).value == 29                           # 1.75 K: re-set
 _l = T.Live(outlet=26.0, running=False, freq=0.0, min_freq=19.0, defrost=False, prev_kind="planned off", current=21.0)
-assert T.decide(st_, 2.9, _l, T.TargetSettings()).value == 31                           # a new start: at once
+assert T.decide(st_, 2.9, _l, T.TargetSettings(t_high=55.0)).value == 31                           # a new start: at once
 _l = T.Live(outlet=29.5, running=True, freq=30.0, min_freq=19.0, defrost=False, since=1.0, prev_kind="start", current=27.0,
             outlet_rate=2.0)
-_d = T.decide(st_, 2.9, _l, T.TargetSettings())
+_d = T.decide(st_, 2.9, _l, T.TargetSettings(t_high=55.0))
 assert _d.kind == "warmup" and _d.value == 27.0 and "kept" in _d.reason, _d             # 2.5 K above it: kept
 _l.outlet = 30.25
-_d = T.decide(st_, 2.9, _l, T.TargetSettings())
+_d = T.decide(st_, 2.9, _l, T.TargetSettings(t_high=55.0))
 assert _d.kind == "warmup" and _d.value > 27.0, _d                                      # 3.25 K above: re-set
 print("warm-up ok")
 # the start ramp (4 Dec 08:00): outlet rising fast, frequency 35 Hz, minimum load: the target follows the outlet's hold
 for _o in (26.25, 28.0, 30.25):
     _l = T.Live(outlet=_o, running=True, freq=35.0, min_freq=19.0, defrost=False, since=0.8, current=25.0)
-    _d = T.decide({"q_set": 2.9, "flow": 30.0, "mode": "low"}, 2.9, _l, T.TargetSettings())
+    _d = T.decide({"q_set": 2.9, "flow": 30.0, "mode": "low"}, 2.9, _l, T.TargetSettings(t_high=55.0))
     assert _o - _d.value < 2.0 and _d.value >= 25, (_o, _d)
     _l.since, _l.outlet_rate = 3.0, 3.5                                                  # still rising fast: the ramp
-    assert T.decide({"q_set": 2.9, "flow": 30.0, "mode": "low"}, 2.9, _l, T.TargetSettings()).value == _d.value
+    assert T.decide({"q_set": 2.9, "flow": 30.0, "mode": "low"}, 2.9, _l, T.TargetSettings(t_high=55.0)).value == _d.value
     _l.since = 6.0                                                                       # after the ramp: as before
-    assert T.decide({"q_set": 2.9, "flow": 30.0, "mode": "low"}, 2.9, _l, T.TargetSettings()).kind != "warmup" or _o < 26.5
+    assert T.decide({"q_set": 2.9, "flow": 30.0, "mode": "low"}, 2.9, _l, T.TargetSettings(t_high=55.0)).kind != "warmup" or _o < 26.5
 
 # just after a start (a 5H on b23, 20 Dec 12:14): the frequency (or the plan's frequency) is missing for one cycle; the
 # flow steering then wrote 33 between two frequency holds of 30. Now the target stays until both are there.
-_fs = T.TargetSettings(control="frequency")
+_fs = T.TargetSettings(control="frequency", t_high=55.0)
 _st = {"q_set": 5.3, "flow": 32.6, "mode": "normal"}
 for _kw in (dict(freq=None, hz_want=61.5), dict(freq=61.9, hz_want=None)):
     _l = T.Live(outlet=30.5, running=True, min_freq=17.5, defrost=False, since=40.0, current=30.0, fresh=True, **_kw)

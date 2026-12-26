@@ -194,17 +194,6 @@
       "price_zone": "De prijsvoorspelling heeft een prijszone nodig en voor jouw land is er niet automatisch één te bepalen. Kies je zone, of zet de prijsvoorspelling uit als de jouwe er niet bij staat."
     }
   },
-  "options": {
-    "step": {
-      "init": {
-        "title": "Paneel tonen of verbergen",
-        "description": "Alle instellingen wijzig je in het HeishaOpt-paneel op het tabblad **Instellingen** (de keuzes van de installatie onder **Opnieuw configureren**). Hier stel je alleen in of het paneel in de zijbalk staat, zodat je het kunt terughalen als het verborgen is.",
-        "data": {
-          "hide_panel": "Het HeishaOpt-paneel in de zijbalk verbergen"
-        }
-      }
-    }
-  },
   "issues": {
     "no_weather_forecast": {
       "title": "HeishaOpt heeft geen weersverwachting",

@@ -9,8 +9,7 @@ Four places, by what a setting is for:
 | **Advanced** | settings most installs never change | the panel's **Settings** → *Advanced* |
 | **Learned values** | the House and Water loop models, fitted every day | the panel's **Settings** → *Learned values*: a manual override, replaced by the next applied fit (turn off *Apply fit automatically* to keep it) |
 
-**Configure** (the integration's options) only has *Hide the HeishaOpt panel in the sidebar*, so a hidden panel can be
-brought back. Each setting's place is its `place` in `custom_components/wp_optimizer/settings.yaml`.
+Each setting's place is its `place` in `custom_components/wp_optimizer/settings.yaml`.
 
 ## The panel's Settings tab
 
@@ -27,7 +26,7 @@ The tab is a column of fold-outs, each setting's explanation behind its (i):
 | Second heat source | `hybrid_available`, `hybrid_gas_price`; read-only (setup): `hybrid` and the other `hybrid_*` values |
 | Sources and sensors | read-only (setup): the sources, the HeishaMon device and address, `hp_model`, the Other heat sources |
 | Learned values | the actions *Busy with* (status), *Learn now*, *Use the learned values*; the `p_*` values (a manual override) |
-| Advanced | `flow_max`, `fallback_target`, `min_on`, `min_off`, `pump_min_flow`, `pump_max_flow`, `pump_dt_k`, the action *Calibrate the pump* (after a confirmation: it turns the compressor off for about 15 minutes), the action *Switch the pump to maximum duty mode* (only when HeishaMon's pump flow rate mode is ΔT; after a confirmation), `heater_kw`, `use_alt`, `control_alt`, `alt_offset_k`, `alt_slope` (with the defrost guard), `fit_days`, `fit_auto_apply`, `correct_water_temps`; *Hot-water tank* (only with a tank): `plan_hot_water`, `tank_floor`, `tank_target_normal`, `tank_target_max`, `tank_min_run`, `dhw_from`, `dhw_until`, `control_dhw_only`; *HeishaMon*: check and turn on HeishaMon's setup, install HeishaOpt's rules (each after a confirmation); the panel's own *Hide the panel* |
+| Advanced | `flow_max`, `fallback_target`, `min_on`, `min_off`, `pump_min_flow`, `pump_max_flow`, the action *Calibrate the pump* (after a confirmation: it turns the compressor off for about 15 minutes), the action *Switch the pump to maximum duty mode* (only when HeishaMon's pump flow rate mode is ΔT; after a confirmation), `use_alt`, `control_alt`, `alt_offset_k`, `alt_slope` (with the defrost guard), `fit_days`, `fit_auto_apply`, `correct_water_temps`; *Hot-water tank* (only with a tank): `plan_hot_water`, `tank_floor`, `tank_target_normal`, `tank_target_max`, `tank_min_run`, `dhw_from`, `dhw_until`, `control_dhw_only`; *HeishaMon*: check and turn on HeishaMon's setup, install HeishaOpt's rules (each after a confirmation); the panel's own *Hide the panel* |
 
 The hot-water settings (ADR-0012) are the three *Hot-water tank* rows under Advanced, shown only with a tank.
 
@@ -93,7 +92,6 @@ The hot-water settings (ADR-0012) are the three *Hot-water tank* rows under Adva
 | `fit_auto_apply` | Apply fit automatically | true |
 | `fit_days` | Fit window: the last ... heating days (house and water loop) | 40 d |
 | `flow_max` | Max flow temperature | 45 °C |
-| `heater_kw` | Backup heater power (0: from HeishaMon TOP147 or the model code, e.g. WH-MDC05J3E5: 3 kW) | 0 kW |
 | `min_off` | Min off time | 15 min |
 | `tank_floor` | Tank floor (the plan never lets the tank fall below it) | 40 °C (30–55, at least 40 less the reheat delta) |
 | `tank_target_normal` | Normal tank target (a Tank run heats the tank to it) | 48 °C (40–60, at most what the heat pump reaches by itself) |
@@ -103,7 +101,6 @@ The hot-water settings (ADR-0012) are the three *Hot-water tank* rows under Adva
 | `dhw_until` | Hot water until | 00:00 |
 | `control_dhw_only` | Stop the water pump between runs with a hot-water tank: DHW only in planned stops (mode on; needs HeishaOpt's rules on HeishaMon) | false |
 | `min_on` | Min on time | 15 min |
-| `pump_dt_k` | Pump: ΔT to aim for without a usable power curve (steer pump duty) | 3.2 K |
 | `pump_min_flow` | Pump: minimum flow while running (steer pump duty) | 10 L/min |
 | `pump_max_flow` | Pump: maximum flow while heating (0: no limit; steer pump duty) | 0 (no limit) |
 | `use_alt` | Use the alternative outdoor sensor to boost capacity (expert: risk of late defrosts without the defrost guard, see README) | false |
@@ -120,9 +117,7 @@ The hot-water settings (ADR-0012) are the three *Hot-water tank* rows under Adva
 | `p_heat_loss_wind` | Model extra heat loss per km/h wind | kW/K/(km/h) |
 | `p_heat_loss` | Model heat loss | kW/K |
 | `p_internal_heat_gain_c1` | Model internal heat gains, daily profile (24 h cos) | kW |
-| `p_internal_heat_gain_c2` | Model internal heat gains, daily profile (12 h cos) | kW |
 | `p_internal_heat_gain_s1` | Model internal heat gains, daily profile (24 h sin) | kW |
-| `p_internal_heat_gain_s2` | Model internal heat gains, daily profile (12 h sin) | kW |
 | `p_internal_heat_gain` | Model internal gain | kW |
 | `p_mass_coupling` | Model building-mass coupling | kW/K |
 | `p_off_drop` | Water loop model: drop after the heat stops | K |

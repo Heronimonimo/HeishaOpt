@@ -118,10 +118,7 @@ assert asyncio.run(P.async_setup_panel(hass, entry)) is True
 assert len(CALLS["panels"]) == 2 and CALLS["removed"] == ["heishaopt"], CALLS
 assert len(CALLS["static"]) == 1 and len(CALLS["ws"]) == 1 and len(CALLS["js"]) == 1
 
-# hidden by the option: removed, not registered again; unload removes nothing more
-hidden = Entry({P.OPT_HIDE_PANEL: True})
-assert asyncio.run(P.async_setup_panel(hass, hidden)) is False
-assert len(CALLS["panels"]) == 2 and CALLS["removed"] == ["heishaopt", "heishaopt"], CALLS
+# unload: removed once
 P.async_remove_panel(hass)
 assert CALLS["removed"] == ["heishaopt", "heishaopt"], CALLS
 
@@ -199,9 +196,6 @@ for f in ("heishaopt-panel.js", "heishaopt-icons.js", "heishaopt-logo.svg", "ven
     assert os.path.isfile(os.path.join(FE, f)), f
 man = json.load(open(os.path.join(PKG, "manifest.json"), encoding="utf-8"))
 assert {"frontend", "http", "panel_custom", "websocket_api"} <= set(man["dependencies"]), man
-for p in ("strings.json", "translations/en.json"):
-    s = json.load(open(os.path.join(PKG, p), encoding="utf-8"))
-    assert P.OPT_HIDE_PANEL in s["options"]["step"]["init"]["data"], p         # Configure: only the sidebar switch
 # the icon set defines the sidebar icon; without it (old frontend API missing) the panel falls back to the mdi icon
 ICONS_JS = open(os.path.join(FE, "heishaopt-icons.js"), encoding="utf-8").read()
 assert "customIconsets.heishaopt" in ICONS_JS and "logo:" in ICONS_JS
