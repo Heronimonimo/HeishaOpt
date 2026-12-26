@@ -57,8 +57,8 @@ from ..models.rounding import rnd
 
 
 # °C: the lowest direct water target the heat pump takes (SET5: 20 °C to its maximum)
-DIRECT_MIN_C = 20.0
 _T = CFG["target"]
+DIRECT_MIN_C = _T["t_low"]
 # Hz: the band to aim at a check (HZ_BAND, heatpump/frequency_control.py) going up at most this
 UP_BAND_MAX = _T["up_band_max"]
 MIN_AIM_HZ = _T["min_aim_hz"]          # minimum load aims this far above the Model's minimum frequency
@@ -68,7 +68,7 @@ CMD_DELAY_S = _T["cmd_delay_s"]        # the command delay: the frequency is pro
 
 @dataclass
 class TargetSettings:
-    # the coordinator fills the first five, t_low and control from the setting entities (their defaults here);
+    # the coordinator fills the first five, t_low and control (the settings' defaults here);
     # the rest: settings.yaml, target
     start_boost: float = float(setting_default("start_boost"))        # K above outlet to start
     # K below outlet while holding minimum frequency (< 2 K!)
@@ -80,7 +80,7 @@ class TargetSettings:
     rest_s: float = _T["rest_s"]               # ... then this long at the hold
     # kW: planned heat within this of Q_min is a minimum-load step
     minload_margin: float = float(setting_default("minload_margin"))
-    t_low: float = float(setting_default("target_low"))               # lowest direct target (manual: 20 °C)
+    t_low: float = DIRECT_MIN_C                # lowest direct target (with a buffer delta: that much higher)
     t_high: float = _T["t_high"]               # highest direct target
     control: str = "water_temperature"   # or "frequency"
     # Hz: aim at a check when the frequency is further off than this (up: at most 1.5)

@@ -37,7 +37,7 @@ from .unit_view import cw                    # the heating liquid: kW per (l/min
 _H = CFG["heat_curve"]
 COLD_FLOOR_C = _H["cold_floor_c"]          # °C: the cold point never below this
 FLOOR_MARGIN_K = _H["floor_margin_k"]      # K above room + Heat_Delta
-WATER_MIN_C = 20.0                         # °C: the lowest water temperature the heat pump takes
+WATER_MIN_C = CFG["target"]["t_low"]       # °C: the lowest water temperature the heat pump takes
 MIN_MOVE_K = _H["min_move_k"]              # K: a point is written only when it moves this much
 DEFAULT_HEAT_DELTA = _H["default_heat_delta_k"]   # K: Heat_Delta when HeishaMon does not report it
 DEFAULT_LPM = _H["default_flow_lpm"]       # l/min: the flow rate before one was seen while running

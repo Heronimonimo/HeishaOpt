@@ -1194,6 +1194,12 @@ SNAPSHOT["const.SELECTS"]["price_zone"] = (
     "mdi:map-marker-radius")
 TARIFF_KEYS = {"tariff", "tariff_price", "tariff_offpeak_price", "tariff_offpeak_weekend", "tariff_offpeak_holidays",
                "tariff_offpeak_start", "tariff_offpeak_end", "tariff_offpeak2_start", "tariff_offpeak2_end"}
+# 26 Dec 2026: the lowest flow temperature and the lowest water target are one fixed 20 °C (target.t_low)
+_nums[:] = [n for n in _nums if n["key"] not in ("flow_min", "target_low")]
+SNAPSHOT["const.EXPERT"] = [k for k in SNAPSHOT["const.EXPERT"] if k not in ("flow_min", "target_low")]
+SNAPSHOT["plan_types.Settings()"]["flow_min"] = 20.0
+assert {("number", "flow_min"), ("number", "target_low")} <= set(c.REMOVED_ENTITIES)
+
 # the config entry holds the setup and Configure settings (step 8); the tariff is part of the setup
 assert TARIFF_KEYS <= c.ENTRY_SETTING_KEYS == set(c.SETUP_KEYS) | set(c.OPTION_KEYS), c.ENTRY_SETTING_KEYS
 assert TARIFF_KEYS <= set(c.SETUP_KEYS) and c.NEVER_ENTITIES == TARIFF_KEYS | {"dhw_from", "dhw_until", "control_dhw_only", "price_zone"}

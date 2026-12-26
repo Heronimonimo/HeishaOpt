@@ -365,6 +365,7 @@ target:
   stepdown_end_hz: 1.0           # Hz: a step-down in progress goes on until the frequency is within this of the minimum
   pulse_s: 120.0                 # s: a step-down target at most this long ...
   rest_s: 60.0                   # s: ... then this long at the hold (the 3-minute stop rule never completes)
+  t_low: 20.0                    # °C: the lowest water target the heat pump takes; also the coolest water a plan counts with
   t_high: 55.0                   # °C: highest direct target
   hz_band: 2.5                   # Hz: aim at a check when the frequency is further off than this ...
   up_band_max: 2.5               # Hz: ... going up at most this
@@ -933,16 +934,6 @@ settings_numbers:
     default: 0.5
     icon: "mdi:arrow-collapse-horizontal"
   # heat pump limits
-  flow_min:
-    place: "options"
-    name: "Min flow temperature"
-    min: 15
-    max: 40
-    step: 0.5
-    unit: "°C"
-    default: 22
-    icon: "mdi:thermometer-water"
-    expert: true
   flow_max:
     place: "options"
     name: "Max flow temperature"
@@ -1207,17 +1198,6 @@ settings_numbers:
     unit: "min"
     default: 30
     icon: "mdi:timer-sand"
-  # water target output (direct mode) with soft start
-  target_low:
-    place: "options"
-    name: "Lowest water target"
-    min: 20
-    max: 30
-    step: 1
-    unit: "°C"
-    default: 20
-    icon: "mdi:thermometer-low"
-    expert: true
   # price
   markup:
     place: "setup"

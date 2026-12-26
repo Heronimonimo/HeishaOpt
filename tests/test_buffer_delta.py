@@ -15,7 +15,7 @@ async def main():
     c.live.update_target()
     await c.planner.async_replan()
     step = c.planner.current_step()
-    c.settings["mode"], c.settings["target_low"], c.settings["flow_max"] = "on", 20.0, 45.0
+    c.settings["mode"], c.settings["flow_max"] = "on", 45.0
     t = time.time() + 5000
 
     async def sent(at, target):

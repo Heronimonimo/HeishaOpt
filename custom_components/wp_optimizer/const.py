@@ -225,7 +225,7 @@ REMOVED_ENTITIES = (*STEP7_SETTINGS, *STEP8_MOVED, ("number", "p_cop_k"), ("numb
                     ("sensor", "defrost_advice"), ("switch", "control_defrost"), ("number", "alt_above_kw"),
                     ("sensor", "next_defrost"), ("sensor", "defrost_model"), ("sensor", "defrost_rate"),
                     ("number", "frost_cop_loss"), ("number", "start_penalty"),
-                    ("number", "levels"),
+                    ("number", "levels"), ("number", "flow_min"), ("number", "target_low"),
                     ("select", "cop_source"), ("select", "control_by"), ("button", "export_hardware_data"),
                     ("sensor", "refrigerant_model"), ("switch", "refrigerant_shadow"),
                     # no unit level factors (ADR-0009)

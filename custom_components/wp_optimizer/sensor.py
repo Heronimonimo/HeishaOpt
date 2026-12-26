@@ -10,6 +10,7 @@ from homeassistant.const import EntityCategory
 
 from .models.model_support import support_of
 from .const import FIT_UNITS, FITTED_KEYS, NUM_BY_KEY, SRC_ALT
+from .heatpump.water_target import DIRECT_MIN_C
 from .models.defrost import OFFSET_MIN_H
 from .models.house_model import emit, unit_air
 from .ha.entity import WpoListeningEntity
@@ -384,7 +385,7 @@ def _table_attrs(c) -> dict:
         out["frequency_limits_note"] = lim["status"]["note"]
     st = _now_step(c)
     if mu is not None and st and st.get("t_out") is not None:
-        flow = st.get("flow") or c.settings["flow_min"]
+        flow = st.get("flow") or DIRECT_MIN_C
         q = st.get("q_set") or 0.0
         mid = (mu.bottom_hz() + mu.top_hz()) / 2.0             # heat per Hz in the middle of the Model's range
         air = unit_air(st)                                     # the map at the air at the unit, as the plan

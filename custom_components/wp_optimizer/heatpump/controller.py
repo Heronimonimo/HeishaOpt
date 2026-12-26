@@ -65,9 +65,9 @@ def zone1_sensor(state) -> str | None:
 
 @dataclass
 class ControlSettings:
-    # t_low, flow_max and fallback_target: filled from the setting entities (their defaults here);
+    # t_low, flow_max and fallback_target: filled by the coordinator (the settings' defaults here);
     # the rest: settings.yaml, control
-    t_low: float = float(setting_default("target_low"))
+    t_low: float = CFG["target"]["t_low"]
     flow_max: float = float(setting_default("flow_max"))
     alt_min_dwell_s: float = _C["alt_min_dwell_s"]
     override_pause_s: float = 60.0 * float(setting_default("override_pause_min"))   # the setting (#60: 1 h by default)
