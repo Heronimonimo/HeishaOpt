@@ -308,6 +308,8 @@ def doing(api, own):
 
 async def little_memory(api, own, hass):
     """A heavy plan within the memory limit, then too little memory for a plan, then enough again."""
+    # GitHub starts everything at 500 (out of memory stopped sooner); Home Assistant runs at 0 or lower
+    subprocess.run(["sudo", "choom", "-n", "0", "-p", str(hass.pid)], check=True, stdout=subprocess.DEVNULL)
     mem = Memory()
     print(f"memory limit {int(mem.limit) / MB:.0f} MB, in use {mem.used_mb():.0f} MB")
     watch = asyncio.create_task(mem.watch())
