@@ -36,7 +36,7 @@ class Table:
     action, tank node) before it, with the drop's and the tank's own change in the step already in it. Equal columns are
     kept, and read, once: many timer states are worth the same."""
 
-    def __init__(self, sp: StateSpace, after: StepValues, bases, tank: TankPlaces | None, drops):
+    def __init__(self, sp: StateSpace, after: StepValues, bases, tank: TankPlaces | None, drops, alive=None):
         """bases: per (action, tank node) the timer base; tank: where the tank goes (None: no tank); drops: per
         drop level the next one."""
         self.drops = drops
@@ -47,7 +47,12 @@ class Table:
             rows = after.rows[at]
         else:
             nodes = np.broadcast_to(np.arange(sp.NT), first.shape)
-            (at, low, high), which = _distinct(nodes, after.place[first], after.place[first + 1])
+            low, high, none = after.place[first], after.place[first + 1], len(after.rows) - 1
+            dead = (low == none) & (high == none)
+            if alive is not None:
+                dead |= ~alive
+            (at, low, high), which = _distinct(np.where(dead, 0, nodes), np.where(dead, none, low),
+                                               np.where(dead, none, high))
             rows = after.rows[low] * (1 - share[at]) + after.rows[high] * share[at] + below[at]
         self.drop_ends = [0, len(rows)]
         if sp.ND > 1:

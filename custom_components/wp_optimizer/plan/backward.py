@@ -30,6 +30,9 @@ from .step_physics import TIE_BREAK, StepPhysics
 from .step_values import StepValues
 
 
+EDGE_ROOM, EDGE_WATER, EDGE_TANK = 1.0, .02, .05
+
+
 class _Action(NamedTuple):
     """Something the plan can do in a step, and the timer base it leads to."""
     base: int                                          # with no Tank run going on
@@ -64,6 +67,7 @@ class BackwardPass:
 
     def __init__(self, sp: StateSpace, steps: list[Step], mass: list, origin: State | None):
         self.sp, self.steps, self.mass = sp, steps, mass
+        self.corridor = None                           # per step its tank nodes (bool)
         self.rooms, self.excesses = np.asarray(sp.grid, REAL), np.asarray(sp.XN, REAL)
         self.drops, self.tanks = np.asarray(sp.DL, REAL), np.asarray(sp.TN, REAL)
         self.points = np.arange(sp.NW * sp.G).reshape(sp.NW, sp.G)
@@ -119,7 +123,7 @@ class BackwardPass:
                    points, after, [])
         values = np.full((len(self.bases), sp.ND, sp.NT, len(points)), BIG, REAL)
         with np.errstate(all="ignore"):
-            tank = _TankNodes(sp, self.tanks, now) if sp.tank is not None else None
+            tank = _TankNodes(sp, self.tanks, now, self.corridor and self.corridor[k + 1]) if sp.tank is not None else None
             extra = functools.lru_cache(maxsize=None)(lambda use: self._extra(now, tank, use))
             for (on, ramp, source), group in self.house.items():
                 found = self._heat_house(now, tank, on, ramp, source, [action for action, _ in group])
@@ -130,6 +134,8 @@ class BackwardPass:
                     self._take_least(values, group, self._run_tank(now, tank, source, [a for a, _ in group]), extra)
             if tank is not None:
                 values += np.asarray(tank_floor_penalty(sp, physics.st), REAL)[:, None]
+            if self.corridor:
+                values[:, :, ~self.corridor[k]] = BIG
             values[values >= BIG / 1e3] = BIG
         return None if now.left else StepValues.pack(sp, area, values, self.bases)
 
@@ -160,7 +166,8 @@ class BackwardPass:
         if on and physics.qhi <= 0:
             return None
         bases = np.repeat([[a.base] for a in actions], self.sp.NT, axis=1)
-        table = Table(self.sp, now.after, bases, tank and tank.falls, self._next_drops(now, on or source > 0))
+        table = Table(self.sp, now.after, bases, tank and tank.falls, self._next_drops(now, on or source > 0),
+                      self.corridor and self.corridor[now.k])
         if not on:
             ok, cost, room, excess = self._physics(now, np.zeros((1, len(now.points)), REAL), False, ramp, source)
             cost = cost + st.price * (self.sp.s.off_kw + st.aux_off_kw) * st.dt_h
@@ -172,7 +179,8 @@ class BackwardPass:
         """The values of Tank runs: the house as with the heat pump off, the run's electricity, the tank warmer."""
         sp, st = self.sp, now.physics.st
         bases = np.array([a.base + np.where(tank.reached, sp.timers.run_done, a.run) for a in actions])
-        table = Table(sp, now.after, bases, tank.gains, self._next_drops(now, source > 0))
+        table = Table(sp, now.after, bases, tank.gains, self._next_drops(now, source > 0),
+                      self.corridor and self.corridor[now.k])
         step = self._physics(now, np.zeros((1, len(now.points)), REAL), False, sp.timers.steady, source)
         found = table.spread(table.read_all(self._look_ups(now, table, *step)))
         cost = st.price * (tank.run_kw + st.aux_on_kw) * st.dt_h
@@ -239,7 +247,7 @@ class BackwardPass:
         below = np.where(at <= 0, -at * GRID_STEP * sp.pen_lo, 0.0)
         i, f = whole_and_rest(np.clip(at, 0.0, sp.G - 1.0), sp.G - 2)
         outside = (i < g0) | (i > g1 - 2)
-        i = np.clip(i - g0, 0, n - 2)
+        i = i0 = np.clip(i - g0, 0, n - 2)
         if sp.NW == 1:
             corners, weights = (0, 1), (1 - f, f)
         else:
@@ -249,7 +257,16 @@ class BackwardPass:
             g = np.clip((excess - nodes[w]) / (nodes[w + 1] - nodes[w]), 0.0, 1.0)
             i = w * n + i
             corners, weights = (0, 1, n, n + 1), ((1 - f) * (1 - g), f * (1 - g), (1 - f) * g, f * g)
-        if (outside & ok).any():
+        if self.corridor:                              # the corridor's edge: its value, dearer with the distance
+            lo, hi = self.rooms[g0], self.rooms[g1 - 1]
+            below = below + EDGE_ROOM * (np.maximum(0, lo - room) + np.maximum(0, room - hi))
+            f = np.clip(at - g0 - i if sp.NW == 1 else at - g0 - i0, 0.0, 1.0)
+            if sp.NW > 1:
+                below = below + EDGE_WATER * (np.maximum(0, nodes[0] - excess) + np.maximum(0, excess - nodes[-1]))
+                weights = ((1 - f) * (1 - g), f * (1 - g), (1 - f) * g, f * g)
+            else:
+                weights = (1 - f, f)
+        elif (outside & ok).any():
             now.left.append(True)
         felt = room[..., None] + table.drops
         cost = np.where(ok, cost + below, BIG)[..., None] + sp.s.below_min_penalty * st.dt_h * (
@@ -274,7 +291,8 @@ def _cop(physics: StepPhysics, table, heat, water):
 class _TankNodes:
     """The hot-water tank in one step, per tank node (options._TankHere for one)."""
 
-    def __init__(self, sp: StateSpace, tanks, now: _Now):
+    def __init__(self, sp: StateSpace, tanks, now: _Now, alive=None):
+        self.alive = alive
         tank, k = sp.tank, now.k
         self.sp, self.tanks = sp, tanks
         over = np.maximum(0.0, tanks - tank.target)
@@ -297,10 +315,13 @@ class _TankNodes:
                 self.late["go"] = np.where(low, 0.0, BIG)[:, None].astype(REAL)
 
     def _nodes(self, y) -> TankPlaces:
-        nodes = self.tanks
+        nodes, edge = self.tanks, 0.0
+        if self.alive is not None:
+            inside = np.clip(y, nodes[self.alive][0], nodes[self.alive][-1])
+            y, edge = inside, EDGE_TANK * np.abs(y - inside)[:, None]
         j = np.clip(np.searchsorted(nodes, y, side="right") - 1, 0, self.sp.NT - 2)
         f = np.clip((y - nodes[j]) / (nodes[j + 1] - nodes[j]), 0.0, 1.0)
-        return TankPlaces(j, f[:, None], (np.maximum(nodes[0] - y, 0.0) * self.sp.pen_lo)[:, None])
+        return TankPlaces(j, f[:, None], (np.maximum(nodes[0] - y, 0.0) * self.sp.pen_lo)[:, None] + edge)
 
     def held(self, drops, now: _Now):
         """0 where a run within its Minimum run time may stop, else BIG (drop, tank node, point): where it cannot go on,

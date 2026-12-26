@@ -59,7 +59,9 @@ class PlanValues:
     """The values of a plan's states, for its forward pass: at(k, …) from step 1 on, in order. origin: the state the
     plan starts from; None: work out every state, as when a plan turns out to leave the area reach.py gave."""
 
-    def __init__(self, sp: StateSpace, steps: list[Step], mass: list, end, origin: State | None = None):
+    def __init__(self, sp: StateSpace, steps: list[Step], mass: list, end, origin: State | None = None,
+                 path: list | None = None):
+        self.path = path
         self.n = len(steps)
         self.work = BackwardPass(sp, steps, mass, origin)
         self.reach = Reach(sp, self.work.physics) if origin else None
@@ -67,8 +69,27 @@ class PlanValues:
         self.whole = Area(0, sp.NW, 0, sp.G)
         self.times_whole = 0                           # how often an area proved too small
         self.areas: dict = self.reach.areas(0, self.n, origin.room, origin.excess) if origin else {}
+        if path:
+            self._corridor(sp, path)
         self.first_areas = dict(self.areas)
         self._fill_from_end(1)
+
+    SMEAR, ROOM_K, WATER_K, TANK_K = 4, .15, 1.0, 1.0
+
+    def _corridor(self, sp, path) -> None:
+        import numpy as np
+        self.work.corridor = {}
+        tanks = np.array(sp.TN)
+        for k in range(self.n + 1):
+            near = path[max(0, k - self.SMEAR):k + self.SMEAR + 1]
+            r, x, y = ([s[i] for s in near] for i in (3, 4, 6))
+            self.areas[k] = self.reach.area(min(r) - self.ROOM_K, max(r) + self.ROOM_K, min(x) - self.WATER_K,
+                                            max(x) + self.WATER_K).within(self.areas[k])
+            a = max(int(np.searchsorted(tanks, min(y) - self.TANK_K, "right")) - 1, 0)
+            b = int(np.searchsorted(tanks, max(y) + self.TANK_K, "left"))
+            on = np.zeros(sp.NT, bool)
+            on[a:b + 1] = True
+            self.work.corridor[k] = on
 
     def _make(self, k: int, after: StepValues) -> StepValues | None:
         return self.work.step(k, after, self.areas.get(k, self.whole))
@@ -91,7 +112,7 @@ class PlanValues:
             for i, area in self.reach.areas(k - 1, j, room, excess).items():
                 if k <= i < j:
                     self.areas[i] = area.within(self.first_areas[i])
-        if self.reach and not self.reach.inside(self.areas[k], *self.reach.after(physics, room, room, excess, excess)):
+        if self.reach and not self.path and not self.reach.inside(self.areas[k], *self.reach.after(physics, room, room, excess, excess)):
             self._work_out_whole(k)
         if not self.steps.fill(k):
             self._work_out_whole(k)
