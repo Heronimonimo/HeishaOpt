@@ -82,7 +82,7 @@ INFO_SOURCES = {"error", "liquid_type", "pump_mode", "ext_heater_on", "steriliza
                 # the tank (ADR-0012): Plan hot water says when it lacks them
                 "tank_run_mode", "force_dhw", "operating_mode"}
 _LOGGER = logging.getLogger(__name__)
-# tunable values: settings.yaml (sections fit, live, timing); the parts' own in their modules
+# tunable values: tuning.yaml (sections fit, live, timing); the parts' own in their modules
 _TIME = CFG["timing"]
 FIT_FALLBACK_H = CFG["fit"]["fallback_h"]   # fit anyway when the last one is this old
 FIT_NIGHTLY_AT = CFG["fit"]["nightly_at"]   # the daily fit: local hour, minute, second

@@ -288,7 +288,7 @@ heater, the wind, the clouds, rain and snow. It starts from your system's animat
   results. How they work: [How it works](how-it-works.md).
 - **Measured saving:** every night HeishaOpt compares the day before with a plain thermostat simulated on the same day,
   in € and in kWh ([how](how-it-works.md#measured-saving)).
-- **Tunable values:** thresholds and time limits are in `custom_components/wp_optimizer/settings.yaml`. The file is
+- **Tunable values:** thresholds and time limits are in `custom_components/wp_optimizer/tuning.yaml`. The file is
   replaced on every update: personal values belong in the settings.
 
 ## Other heat sources

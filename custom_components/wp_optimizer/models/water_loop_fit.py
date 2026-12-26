@@ -22,7 +22,7 @@ EMITTER_DESIGN_OUT = _EM["design_outdoor_c"]           # °C: Q_design = the hou
 EMITTER_DESIGN_ROOM = _EM["design_room_c"]
 EMITTER_DESIGN_DT = tuple(_EM["design_dt_k"])          # K: the mean water − room at the design heat, a logical range
 EMITTER_EN442 = tuple(_EM["en442_kw"])                 # kW at 50 K (EN 442 rating) without a house model yet
-EMITTER_N_GRID = tuple(_EM["n_grid"])                  # the emitter exponents tried (settings.yaml: why)
+EMITTER_N_GRID = tuple(_EM["n_grid"])                  # the emitter exponents tried (tuning.yaml: why)
 EMITTER_N_MAX_SD = _EM["n_max_sd"]                     # the fitted n is used only when this certain, else the start
 EMITTER_N_START = _EM["n_start"]                       # n until the fit is certain (the type is fitted, not asked)
 

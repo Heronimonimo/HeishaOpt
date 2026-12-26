@@ -38,7 +38,7 @@ import math
 from ..config import CFG
 from ..models.rounding import rnd
 
-# the values and their evidence: settings.yaml, check_control
+# the values and their evidence: tuning.yaml, check_control
 _C = CFG["check_control"]
 PERIOD_S = _C["period_s"]                  # seconds between two checks
 EXEC_S = _C["exec_s"]                      # the first changed reading comes this long after the check

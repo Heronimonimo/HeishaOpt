@@ -1,4 +1,4 @@
-"""settings.yaml: the refactor changed no value, the fallback parser is strict and deterministic, and no entry is dead.
+"""settings.yaml and tuning.yaml: the refactor changed no value, the fallback parser is strict and deterministic, and no entry is dead.
 
 SNAPSHOT was generated from the code before the move to settings.yaml (dev 3eb46dc): the module constants, the
 dataclass defaults, the setting definitions and the initial model parameters, by importing that code.
@@ -1307,15 +1307,19 @@ print(f"values: {len(SNAPSHOT)} snapshot entries ({len(c.NUMBERS)} numbers, {len
 
 # ---------------------------------------------------------------- 2. the parser
 cfg = names["config"]
-text = open(cfg.PATH, encoding="utf-8").read()
-a, b = cfg.parse(text), cfg.parse(text)
-assert not same(a, b) and not same(a, cfg.CFG), "fallback parser not deterministic / not what was loaded"
+texts = [open(path, encoding="utf-8").read() for path in cfg.PATHS]
+read = [cfg.parse(t) for t in texts]
+assert not same(read, [cfg.parse(t) for t in texts]), "fallback parser not deterministic"
+assert not same({k: v for part in read for k, v in part.items()}, cfg.CFG), "not what was loaded"
+# settings.yaml: only what a user can change; tuning.yaml: all the rest
+assert all(k.startswith("settings_") for k in read[0]) and not any(k.startswith("settings_") for k in read[1])
 try:
     import yaml
 except ImportError:
     yaml = None
 if yaml is not None:                       # in Home Assistant: PyYAML must read exactly the same
-    assert not same(yaml.safe_load(text), a), same(yaml.safe_load(text), a)
+    for t, part in zip(texts, read):
+        assert not same(yaml.safe_load(t), part), same(yaml.safe_load(t), part)
 
 good = '''# comment
 a:
@@ -1372,7 +1376,7 @@ for sec, body in cfg.CFG.items():
             if isinstance(v, dict):
                 walk(v, f"{path}.{k}")
     walk(body, sec)
-assert not dead, f"settings.yaml entries no code reads: {dead}"
+assert not dead, f"settings.yaml / tuning.yaml entries no code reads: {dead}"
 n_leaves = sum(1 for sec, body in cfg.CFG.items() if not sec.startswith("settings_")
                for v in body.values() for _ in (v.values() if isinstance(v, dict) else [v]))
 print(f"entries: all {n_leaves} tunables and the setting fields are read by the code")

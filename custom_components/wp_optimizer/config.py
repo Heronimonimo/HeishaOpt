@@ -1,10 +1,10 @@
-"""The tunable values and the setting definitions, from settings.yaml (next to this file).
+"""The settings a user can change (settings.yaml) and the tuning values (tuning.yaml), read as one: CFG.
 
 Read once, at import. Home Assistant imports an integration's modules in an executor during
 setup, so this small synchronous file read does not run in the event loop.
 
 With PyYAML (always there in Home Assistant) the file is read with `yaml.safe_load`; without it
-(tests, tools) a small parser for a strict subset of YAML is used. The subset, and settings.yaml
+(tests, tools) a small parser for a strict subset of YAML is used. The subset, and both files
 has to stay inside it, so that both give the same result:
   * nested mappings by 2-space indentation; keys are plain identifiers ([A-Za-z_][A-Za-z0-9_]*,
     not yes/no/on/off/y/n/true/false/null: YAML 1.1 reads those as booleans), no duplicates
@@ -21,7 +21,8 @@ from __future__ import annotations
 import os
 import re
 
-PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "settings.yaml")
+_HERE = os.path.dirname(os.path.abspath(__file__))
+PATHS = tuple(os.path.join(_HERE, name) for name in ("settings.yaml", "tuning.yaml"))
 
 _KEY = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
 _BAD_KEYS = {"y", "n", "yes", "no", "on", "off", "true", "false", "null"}
@@ -30,11 +31,11 @@ _FLOAT = re.compile(r"-?(0|[1-9][0-9]*)\.[0-9]+([eE][-+][0-9]+)?\Z")
 
 
 class ConfigError(ValueError):
-    """settings.yaml is outside the supported subset (or not valid)."""
+    """A YAML file is outside the supported subset (or not valid)."""
 
 
 def _err(n: int, msg: str) -> ConfigError:
-    return ConfigError(f"settings.yaml line {n}: {msg}")
+    return ConfigError(f"line {n}: {msg}")
 
 
 def _strip_comment(text: str, n: int) -> str:
@@ -278,17 +279,32 @@ def dump(obj, indent: int = 0) -> str:
     return pad + _dump_scalar(obj) + "\n"
 
 
-def load(path: str = PATH) -> dict:
+def load(path: str) -> dict:
     with open(path, encoding="utf-8") as f:
         text = f.read()
     try:
         import yaml
     except ImportError:
-        return parse(text)
+        try:
+            return parse(text)
+        except ConfigError as e:
+            raise ConfigError(f"{os.path.basename(path)} {e}") from e
     return yaml.safe_load(text)
 
 
-CFG: dict = load()
+def _load_all() -> dict:
+    """Both files in one; a section stands in one of them only."""
+    out: dict = {}
+    for path in PATHS:
+        part = load(path)
+        twice = out.keys() & part.keys()
+        if twice:
+            raise ConfigError(f"{os.path.basename(path)}: section in both files: {sorted(twice)}")
+        out.update(part)
+    return out
+
+
+CFG: dict = _load_all()
 
 
 def setting_default(key: str):
