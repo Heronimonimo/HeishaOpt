@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Fixed
+
+- **The drop after the heat stops, in a house with a stove** (#118, reported by fbloemhof): HeishaOpt learns how much faster the room cools right after the heating stops. It did not count the heat of a stove or another *Other heat source* there, so a burning stove could hide that drop. It counts it now. In fbloemhof's house the error of that calculation went from 1.7 to 0.5 °C; the drop itself stays 0 there. Without another heat source nothing changes.
+
 ## [2026.12.0b56] - 2026-12-26
 
 Plans are ready sooner, the water in your heating system is learned better, and hot water no longer counts for the minimum on and off times.
