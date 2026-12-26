@@ -43,6 +43,11 @@ def qmax_step(p: Params, s: Settings, st: Step) -> float:
     return st.qmax if st.qmax is not None else qmax_at(p, s, unit_air(st), st.rh, st.t_reading)
 
 
+def qmin_step(p: Params, st: Step) -> float:
+    """Lowest heat output in this step, the minimum load: carried by the step when known, else looked up."""
+    return st.qmin if st.qmin is not None else qmin_at(p, unit_air(st), None, st.rh, st.t_reading)
+
+
 def alt_needed(s: Settings, st: Step, q: float) -> bool | None:
     """Whether this planned output needs the alternative outdoor sensor (more than the learned output without it;
     None: no learned capacity). For the plan and its display; the steering judges the wanted frequency against
@@ -85,7 +90,7 @@ def heat_ends(p: Params, s: Settings, st: Step) -> list[float]:
     hi = qmax_step(p, s, st)
     if hi <= 0:
         return [0.0]
-    lo = min(qmin_at(p, unit_air(st), None, st.rh, st.t_reading), hi)
+    lo = min(qmin_step(p, st), hi)
     return [0.0, lo] if hi - lo < 1e-6 else [0.0, lo, hi]
 
 
@@ -205,7 +210,7 @@ class StepPhysics:
         self.d_on = lambda d: d - d * k_on
         hi_q = qmax_step(p, s, st)
         self.qhi = max(0.0, hi_q)
-        self.qlo = min(qmin_at(p, unit_air(st), None, st.rh, st.t_reading), self.qhi)
+        self.qlo = min(qmin_step(p, st), self.qhi)
         self.qs = [self.qlo + (self.qhi - self.qlo) * k / (COP_Q_POINTS - 1) for k in range(COP_Q_POINTS)] \
             if self.qhi > self.qlo + 1e-6 else [self.qlo, self.qlo + 1e-3]
         self.f0 = COP_FLOW_LO

@@ -17,7 +17,7 @@ from .plan_rows import Chosen, nominal, plan_from
 from .plan_types import Plan, Settings, Step, TankIn
 from .reach import start_state
 from .state_space import State, StateSpace, tank_floor_penalty
-from .step_physics import (StepPhysics, cop_at, heat_at, mass_nominal, qmax_step)
+from .step_physics import (StepPhysics, cop_at, heat_at, mass_nominal, qmax_step, qmin_step)
 from .values import PlanValues
 
 _P = CFG["plan"]
@@ -41,6 +41,7 @@ def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m0
         m0 = None
     if tank is not None and len(tank.fall) < len(steps):
         tank = None
+    steps = [replace(st, qmin=qmin_step(p, st), qmax=qmax_step(p, s, st)) for st in steps]    # asked for many times
     cop_memo: dict = {}                                # the COP tables, shared by both passes of both plans
     if m0 is not None and steps and all(st.t_nom is None for st in steps):
         first = _optimise(p, s, steps, t0, on0, m0, b_on0, d0, x0, hold_first, cop_memo, tank, run0, heating0)
@@ -126,7 +127,7 @@ def baseline(p: Params, s: Settings, steps: list[Step], t0: float, m0: float | N
                                                              + p.internal_heat_gain + mass + st.q_other)
         # thermostat: no alternative sensor
         q = min(st.qmax_off if st.qmax_off is not None else qmax_step(p, s, st), max(0.0, need))
-        qmn = qmin_at(p, unit_air(st), None, st.rh, st.t_reading)
+        qmn = qmin_step(p, st)
         if 0 < q < qmn:
             q = qmn if t < st.target else 0.0
         r = heat_at(p, s, q, t, unit_air(st), st.rh, st.irr, st.wind)
