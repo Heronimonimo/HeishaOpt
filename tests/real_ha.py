@@ -55,6 +55,7 @@ logger:
     custom_components.wp_optimizer: info
 sensor:
   - platform: heishamon
+    scan_interval: 5
 binary_sensor:
   - platform: heishamon
 number:
@@ -89,9 +90,8 @@ _LOGGER = logging.getLogger(__name__)
 
 
 class Fake({base}):
-    _attr_should_poll = False
-
     def __init__(self, name, topic, state, unit):
+        self._attr_should_poll = topic == "TOP6"           # the outlet: a new reading every 5 s, as HeishaMon gives
         self._attr_name = "Panasonic heat pump " + name.replace("_", " ")
         self._attr_unique_id = "panasonic_heat_pump-main-" + topic
         if "{platform}" in ("switch", "binary_sensor"):
@@ -100,6 +100,9 @@ class Fake({base}):
             self._attr_native_value, self._attr_native_unit_of_measurement = state, unit
         if "{platform}" == "number":
             self._attr_native_min_value, self._attr_native_max_value = 0, 254
+
+    async def async_update(self):
+        self._attr_native_value = 30.0 if self._attr_native_value != 30.0 else 30.25
 
     async def async_set_native_value(self, value):
         _LOGGER.error("{sent}: %s %s", self.entity_id, value)
@@ -165,8 +168,9 @@ class Memory:
             return f.read().strip()
 
     def used_mb(self):
-        """What the processes hold themselves (the disk cache not counted: the system takes that back)."""
-        return int(re.search(r"^anon (\d+)", self.read("memory.stat"), re.M)[1]) / MB
+        """What the processes and the system hold for them (not the disk cache: the system takes that back)."""
+        stat = dict(line.split() for line in self.read("memory.stat").splitlines())
+        return sum(int(stat[k]) for k in ("anon", "kernel", "shmem")) / MB
 
     def kills(self):
         return int(re.search(r"^oom_kill (\d+)", self.read("memory.events"), re.M)[1])
