@@ -225,16 +225,23 @@ class Api:
             return res["result"]
 
 
-async def until(what, limit_s, check, hass):
-    end = time.time() + limit_s
+async def until(what, limit_s, check, hass, status=None):
+    """Wait for check(); status() is shown whenever it changes (what HeishaOpt says it is doing)."""
+    end, start, said = time.time() + limit_s, time.time(), None
     while time.time() < end:
         assert hass.poll() is None, f"Home Assistant stopped while waiting for {what}"
         try:
             got = await check()
         except aiohttp.ClientError:
             got = None
+            now = said
+        else:
+            now = await status() if status else None
+        if now != said:
+            said = now
+            print(f"  {time.time() - start:.0f} s: {said}")
         if got:
-            print(f"ok: {what}")
+            print(f"ok: {what} ({time.time() - start:.0f} s)")
             return got
         await asyncio.sleep(2)
     raise AssertionError(f"no {what} within {limit_s} s")
@@ -286,6 +293,15 @@ async def plan_state(api, own, after=0.0):
     return None
 
 
+def doing(api, own):
+    """What HeishaOpt says it is doing: its plan status and its activity."""
+    ids = [next(e for e in own if e.endswith(k)) for k in ("plan_status", "activity")]
+
+    async def status():
+        return " | ".join(s["state"] for s in await api.call("GET", "/api/states") if s["entity_id"] in ids)
+    return status
+
+
 async def little_memory(api, own, hass):
     """A heavy plan within the memory limit, then too little memory for a plan, then enough again."""
     mem = Memory()
@@ -303,7 +319,7 @@ async def little_memory(api, own, hass):
     for key, value in HEAVY.items():
         await api.ws(type=f"{DOMAIN}/set_setting", key=key, value=value)
     t, mem.peak = time.time(), 0.0
-    await until("a heavy plan", PLAN_S, lambda: plan_state(api, own, t), hass)
+    await until("a heavy plan", PLAN_S, lambda: plan_state(api, own, t), hass, doing(api, own))
     assert mem.kills() == 0
     print(f"ok: at most {mem.peak:.0f} MB in use")
 
@@ -347,7 +363,7 @@ async def use(hass):
         print("entities:", len(ents))
 
         own = {e["entity_id"] for e in ents}
-        plan = await until("a plan", PLAN_S, lambda: plan_state(api, own), hass)
+        plan = await until("a plan", PLAN_S, lambda: plan_state(api, own), hass, doing(api, own))
         print("plan:", plan["entity_id"], plan["state"], plan["attributes"].get("message"))
         assert await api.ws(type="wp_optimizer/panel_data")
 
