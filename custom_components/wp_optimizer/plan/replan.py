@@ -363,7 +363,7 @@ class Planner(Part):
     def opt_settings(self) -> Settings:
         s, step = self.settings, int(self.settings["step_min"])
         return Settings(below_min_penalty=s["below_min_penalty"],
-                        terminal_below=s["terminal_below"], flow_min=s["flow_min"], flow_max=s["flow_max"],
+                        terminal_below=s["terminal_below"], flow_max=s["flow_max"],
                         min_on_steps=max(1, math.ceil(s["min_on"] / step)),
                         min_off_steps=max(1, math.ceil(s["min_off"] / step)),
                         ramp=self.coord.local_fit.build_ramp(step), lowload=bool(s["lowload"]),
@@ -391,7 +391,7 @@ class Planner(Part):
         s = self.settings
         # the heat pump takes 20 °C or more and adds its buffer delta: with one, the lowest target it can follow is
         # higher
-        t_low = max(float(s["target_low"]), DIRECT_MIN_C + self.coord.heishamon.buffer_offset())
+        t_low = DIRECT_MIN_C + self.coord.heishamon.buffer_offset()
         return TargetSettings(start_boost=s["start_boost"], soft_below=s["soft_below"], step_down=s["step_down"],
                               minload_margin=s["minload_margin"], t_low=t_low,
                               t_high=s["flow_max"],

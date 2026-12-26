@@ -27,7 +27,7 @@ def stub(p, alt=False, boost=True):
         _set_capacity = F.LocalFit._set_capacity
         _set_readings, _alt_boost = F.LocalFit._set_readings, F.LocalFit._alt_boost
         sources = {F.SRC_OUT_HP: "sensor.hp_out", **({F.SRC_ALT: "switch.alt"} if alt else {})}
-        settings = {"flow_max": 45.0, "flow_min": 22.0}
+        settings = {"flow_max": 45.0}
 
         def freq_steps(self):
             return STEPS

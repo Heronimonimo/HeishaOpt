@@ -25,7 +25,7 @@ class C:
     _set_capacity = F.LocalFit._set_capacity
     _set_readings, _alt_boost = F.LocalFit._set_readings, F.LocalFit._alt_boost
     sources = {"outdoor_hp": "sensor.hp_out"}
-    settings = {"flow_max": 45.0, "flow_min": 22.0}
+    settings = {"flow_max": 45.0}
 
     def freq_steps(self):
         return [1]
@@ -41,8 +41,8 @@ f = M.flow_for(p, st.qmax, room)
 assert abs(st.qmax - Unit().heat(34.0, 6.0, f)) < 0.01, (st.qmax, f)            # consistent: heat at the limit at its outlet
 assert st.qmax > Unit().heat(34.0, 6.0, 45.0) + 0.3, st.qmax                     # above the cap at flow_max
 assert st.hz_lim == 34.0
-# an outlet below flow_min is taken at flow_min; above flow_max at flow_max
-C.settings = {"flow_max": 26.0, "flow_min": 22.0}
+# an outlet above flow_max is taken at flow_max
+C.settings = {"flow_max": 26.0}
 st2 = opt.Step(ts=0.0, dt_h=0.25, price=0.3, t_out=6.0, wind=15.0, irr=0.0, target=20.5, tmin=20.0, tmax=21.0)
 flat(C())._set_capacity([st2])
 assert abs(st2.qmax - Unit().heat(34.0, 6.0, 26.0)) < 1e-6, st2.qmax

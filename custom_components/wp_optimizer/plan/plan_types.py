@@ -15,7 +15,7 @@ class Settings:
     # €/K·h: the slope at and beyond the hard limits
     below_min_penalty: float = float(setting_default("below_min_penalty"))
     terminal_below: float = float(setting_default("terminal_below"))  # K below reference allowed at horizon end
-    flow_min: float = float(setting_default("flow_min"))
+    flow_min: float = CFG["target"]["t_low"]
     flow_max: float = float(setting_default("flow_max"))
     min_on_steps: int = 2
     min_off_steps: int = 1

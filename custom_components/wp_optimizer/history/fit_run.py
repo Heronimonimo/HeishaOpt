@@ -32,6 +32,7 @@ from ..models.tank_model import TankModel, fit_tank, run_mode_key
 from ..models.house_model import Params, flow_for, local_air, local_hour, mass_rows, unit_of
 from ..models import unit_map as MF
 from ..heatpump.model_bytes import effective_raw
+from ..heatpump.water_target import DIRECT_MIN_C
 from ..plan import tank_plan
 from ..models.rounding import rnd
 from ..part import Part
@@ -54,6 +55,7 @@ RAMP_TRIM = (_LIVE["ramp_trim_heat"], _LIVE["ramp_trim_elec"])  # trailing ramp 
 # d of the recorder's 5-minute statistics for the Water loop model and the off-drop fit
 WATER_LOOP_DAYS = _FIT["water_loop_days"]
 STORE_SAVE_FIT_S = CFG["timing"]["store_save_fit_s"]  # store write delay after Apply fit
+NO_TARGET_ROOM_C = 20.0                     # °C: the room for the maximum heat of a step without any room target
 CAPACITY_ITER = CFG["capacity"]["max_heat_iter"]   # the plan's maximum heat: outlet ↔ heat at the frequency limit
 TANK_FIT_DAYS = CFG["tank"]["fit_days"]     # d of 5-minute statistics for the tank model (models/tank_model.py)
 
@@ -762,18 +764,18 @@ class LocalFit(Part):
         if not (p.unit is not None and fs and self.coord.sources.get(SRC_OUT_HP)):
             return
         has_alt = self._alt_boost()
-        flow_max, flow_min = float(self.settings["flow_max"]), float(self.settings["flow_min"])
+        flow_max = float(self.settings["flow_max"])
         unit = unit_of(p)
 
         def capacity_kw(hz, t, room):
             """The unit's heat at the frequency limit hz, with its outlet at what the emitters need for that heat at the
-            room the plan aims for (model.flow_for), between flow_min and flow_max: the frequency limit leads. Until 11
-            Dec 2026 the outlet was flow_max, so at a cooler outlet the heat cap was reached below the limit."""
+            room the plan aims for (model.flow_for), between DIRECT_MIN_C and flow_max: the frequency limit leads. Until
+            11 Dec 2026 the outlet was flow_max, so at a cooler outlet the heat cap was reached below the limit."""
             if hz is None:
                 return None
             q = unit.heat(hz, t, flow_max)
             for _ in range(CAPACITY_ITER):
-                f = min(flow_max, max(flow_min, flow_for(p, q, room)))
+                f = min(flow_max, max(DIRECT_MIN_C, flow_for(p, q, room)))
                 q_new = unit.heat(hz, t, f)
                 if abs(q_new - q) < 0.005:
                     return q_new
@@ -783,7 +785,7 @@ class LocalFit(Part):
         for st in steps:
             room = next((x for x in (st.tmax, st.target, st.tmin) if x is not None), None)
             if room is None:
-                room = float(self.settings.get("target_low") or 20.0)
+                room = NO_TARGET_ROOM_C
             hz_off = plan_limit(fs, st.t_reading)      # the heat at the air at the unit, the limit at the reading
             q_off = capacity_kw(hz_off, st.t_air_unit, room)
             if q_off is None:
