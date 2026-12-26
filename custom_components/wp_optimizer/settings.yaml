@@ -575,6 +575,7 @@ capacity:
 # ---------------------------------------------------------------- statistics and history (history/measured_history.py)
 statistics:
   five_min_days: 10              # d of 5-minute statistics fetched for the start-up profile (the recorder keeps ~10)
+  read_together: 5               # sensors whose statistics are read at a time: all at once took 150 MB (#141)
   heater_min_h: 0.01             # h: heater hours that rose by more than this in an hour: the backup heater ran
   history_max_gap_s: 600         # s: a longer gap between samples is not integrated (HA was down)
   dhw_on_kw: 0.3                 # kW of hot-water heat in a 5-minute slot: the slot counts as hot water

@@ -467,6 +467,7 @@ def correct_history_rows(rows: list[dict], flow_zero: FlowZero | None, watercal:
 
 
 FIVE_MIN_DAYS = CFG["statistics"]["five_min_days"]   # 5-minute statistics fetched (the recorder keeps ~10 days)
+READ_TOGETHER = CFG["statistics"]["read_together"]   # sensors read at a time
 HEATER_MIN_H = CFG["statistics"]["heater_min_h"]     # heater hours rose by more than this: the backup heater ran
 POWER_SOURCES = {SRC_HEAT, SRC_ELEC, SRC_DHW, SRC_TANK_ELEC, _hm.SRC_M_HEAT}
 # wind, sun ("irr") and humidity ("rh") come only from Open-Meteo's history (weather_history.apply), "out" first from it
@@ -586,93 +587,120 @@ async def _fetch(hass, sources: dict, keys, start, end, period: str,
                  report: list | None = None, fill: tuple = ()) -> tuple[list[dict], list[str]]:
     """Rows per period from the Recorder's statistics. A sensor whose older statistics cannot be read (report: see
     _read_stats) shortens the whole result to where every sensor reads: a missing value there is never taken as off
-    (e.g. the boiler's activity), the period simply is not used. The rows are built in the executor (#80: 400 days of
-    ~20 sensors held Home Assistant's event loop for seconds on small hardware). fill: fields every row has (None)."""
+    (e.g. the boiler's activity), the period simply is not used. The sensors are read READ_TOGETHER at a time, each
+    group into the rows before the next (400 days of 25 sensors at once took 150 MB, #141), and the rows are built in
+    the executor (#80: they held Home Assistant's event loop for seconds on small hardware). fill: fields every row
+    has (None)."""
     ids = {k: v for k, v in sources.items() if v and k in keys}
     legacy = ids.get(SRC_HEAT) == HOUSE_HEAT_POWER_ENTITY       # the house heat before its own sensor existed
+    built = _Rows(period, {key: _unit(hass, key, eid) for key, eid in ids.items()})
     rep: list = []
-    stats = await _read_stats(hass, start, end, set(ids.values()) | ({HEAT_POWER_ENTITY} if legacy else set()),
-                              period, rep)
-    if rep:
-        cut = max(x["readable_from"] for x in rep)
-        cut_ts = cut.timestamp() if isinstance(cut, datetime) else float(cut)
-        stats = {e: [r for r in (rows or []) if _start_ts(r) >= cut_ts] for e, rows in stats.items()}
-        if report is not None:
-            report.extend(rep)
-    units = {}                                         # what needs Home Assistant's states, read here on the event loop
-    for key, eid in ids.items():
-        units[key] = source_kind(hass, eid) if key in POWER_SOURCES else ("power", 1.0)
-        if key == _hm.SRC_M_FLOW:                       # the heat meter's flow: l/min (from l/h, m³/h, ...)
-            st = hass.states.get(eid)
-            units[key] = ("power", _hm.flow_factor(st.attributes.get("unit_of_measurement") if st else None))
-    return await hass.async_add_executor_job(_build_rows, stats, ids, units, period, legacy, fill)
+    entities = list(dict.fromkeys(ids.values()))
+    for i in range(0, len(entities), READ_TOGETHER):
+        some = entities[i:i + READ_TOGETHER]
+        with_old = legacy and HOUSE_HEAT_POWER_ENTITY in some
+        stats = await _read_stats(hass, start, end, {*some, HEAT_POWER_ENTITY} if with_old else set(some), period, rep)
+        await hass.async_add_executor_job(built.add, stats, {k: e for k, e in ids.items() if e in some}, with_old)
+        del stats
+    if rep and report is not None:
+        report.extend(rep)
+    since = max((_seconds(x["readable_from"]) for x in rep), default=None)
+    return await hass.async_add_executor_job(built.finish, ids, since, fill)
 
 
-def _build_rows(stats: dict, ids: dict, units: dict, period: str, legacy: bool, fill: tuple) -> tuple[list[dict], list[str]]:
-    """The Recorder's statistics as rows per period, and the sources without statistics (_fetch; runs in the executor:
-    no Home Assistant here). units: {source: (kind, factor)}, a factor None: a unit that cannot be used."""
-    if legacy:
-        stats = dict(stats)
-        stats[HOUSE_HEAT_POWER_ENTITY] = house_heat_stats(stats.get(HOUSE_HEAT_POWER_ENTITY) or [],
-                                                         stats.get(HEAT_POWER_ENTITY) or [])
-    period_h = {"5minute": 1 / 12, "hour": 1.0, "day": 24.0}.get(period, 1.0)
-    by_ts: dict[int, dict] = {}
-    missing = []
-    for key, eid in ids.items():
-        rows = stats.get(eid) or []
-        if not rows:
-            missing.append(eid)
-        kind, f = units[key]
-        if f is None:
-            missing.append(eid)
-            continue
-        name = ROW_KEYS[key]
-        for r in rows:
-            ts = r.get("start")
-            ts = ts.timestamp() if isinstance(ts, datetime) else float(ts)
-            d = by_ts.setdefault(int(ts), {})
-            if kind == "energy":                        # S0 / energy meter: change per period → kW
-                ch = r.get("change")
-                if ch is not None and float(ch) >= 0:
-                    d[name] = float(ch) * f / period_h
+def _unit(hass, key: str, entity_id: str) -> tuple[str, float | None]:
+    """(kind, factor) of a source's statistics, a factor None: a unit that cannot be used. It needs Home Assistant's
+    states: on the event loop."""
+    if key in POWER_SOURCES:
+        return source_kind(hass, entity_id)
+    if key == _hm.SRC_M_FLOW:                          # the heat meter's flow: l/min (from l/h, m³/h, ...)
+        st = hass.states.get(entity_id)
+        return "power", _hm.flow_factor(st.attributes.get("unit_of_measurement") if st else None)
+    return "power", 1.0
+
+
+def _low(r: dict) -> float | None:
+    return None if r.get("min") is None else float(r["min"])
+
+
+def _high(r: dict) -> float | None:
+    return None if r.get("max") is None else float(r["max"])
+
+
+def _span(r: dict) -> float | None:
+    low, high = _low(r), _high(r)
+    return None if low is None or high is None else high - low
+
+
+# what a row takes from a source besides its mean: {source: {field: from the statistic}}
+_MORE = {SRC_FREQ: {"fmin": _low, "fmax": _high},       # they tell whether it ran all period
+         SRC_OUTLET: {"flow_min": _low},                # a defrost pulls it below the inlet
+         SRC_HEATER_H: {"heater": lambda r: (_span(r) or 0.0) > HEATER_MIN_H},       # hours went up: the heater ran
+         SRC_OUT_HP: {"hp_jump": _span},                # it moved: the alternative sensor switched, or a defrost
+         SRC_PUMP_SPEED: {"prpm_max": _high},           # 0: the pump stood still all period, the flow sensor's zero
+         SRC_HP_PRESSURE: {"hp_p_min": _low},           # a defrost or a stop pulls it down
+         SRC_TANK_TEMP: {"tank_rng": _span},            # a reheat (or a tap) moves it
+         SRC_VALVE: {"valve_max": _high}}               # on the tank at any time in the period
+
+
+class _Rows:
+    """The Recorder's statistics as rows per period (_fetch; no Home Assistant here): add() per group of sensors, then
+    finish() once."""
+
+    def __init__(self, period: str, units: dict) -> None:
+        """units: {source: _unit()}."""
+        self.period_h = {"5minute": 1 / 12, "hour": 1.0, "day": 24.0}.get(period, 1.0)
+        self.units = units
+        self.by_ts: dict[int, dict] = {}
+        self.last: dict[str, float] = {}               # per sensor its last statistic
+
+    def add(self, stats: dict, ids: dict, legacy: bool = False) -> None:
+        """The statistics of these sources ({source: sensor})."""
+        if legacy:
+            stats = {**stats, HOUSE_HEAT_POWER_ENTITY: house_heat_stats(stats.get(HOUSE_HEAT_POWER_ENTITY) or [],
+                                                                        stats.get(HEAT_POWER_ENTITY) or [])}
+        for key, eid in ids.items():
+            rows = stats.get(eid) or []
+            if rows:
+                self.last[eid] = max(_start_ts(r) for r in rows)
+            kind, factor = self.units[key]
+            if factor is None:
                 continue
-            m = r.get("mean")
-            if key == SRC_BOILER_ACTIVE:                # any activity in the period counts: its maximum
-                m = r.get("max") if r.get("max") is not None else m
-            if m is not None:
-                d[name] = float(m) * f
-            if key == SRC_HEATER_H:                     # heater hours went up: the backup heater ran
-                d["heater"] = (r.get("max") is not None and r.get("min") is not None
-                               and float(r["max"]) - float(r["min"]) > HEATER_MIN_H)
-            if key == SRC_OUTLET:                       # lowest outlet: a defrost pulls it below the inlet
-                d["flow_min"] = None if r.get("min") is None else float(r["min"])
-            if key == SRC_OUT_HP:                       # the reading moved: the alternative sensor switched, or a defrost
-                d["hp_jump"] = (None if r.get("max") is None or r.get("min") is None
-                                else float(r["max"]) - float(r["min"]))
-            if key == SRC_HP_PRESSURE:                  # lowest pressure in the period: a defrost or a stop pulls it down
-                d["hp_p_min"] = None if r.get("min") is None else float(r["min"])
-            if key == SRC_PUMP_SPEED:                   # the pump stood still all period: the flow sensor's zero
-                d["prpm_max"] = None if r.get("max") is None else float(r["max"])
-            if key == SRC_TANK_TEMP:                    # the tank's span in the period: a reheat (or a tap) moves it
-                d["tank_rng"] = (None if r.get("max") is None or r.get("min") is None
-                                 else float(r["max"]) - float(r["min"]))
-            if key == SRC_VALVE:                        # the valve on the tank at any time in the period
-                d["valve_max"] = None if r.get("max") is None else float(r["max"])
-            if key == SRC_FREQ:                         # hourly min/max tell whether it ran all period
-                d["fmin"] = None if r.get("min") is None else float(r["min"])
-                d["fmax"] = None if r.get("max") is None else float(r["max"])
-    names = (list(dict.fromkeys(ROW_KEYS[k] for k in ids)) + (["fmin", "fmax"] if SRC_FREQ in ids else [])
-             + (["flow_min"] if SRC_OUTLET in ids else []) + (["heater"] if SRC_HEATER_H in ids else [])
-             + (["hp_jump"] if SRC_OUT_HP in ids else []) + (["prpm_max"] if SRC_PUMP_SPEED in ids else [])
-             + (["hp_p_min"] if SRC_HP_PRESSURE in ids else []) + (["tank_rng"] if SRC_TANK_TEMP in ids else [])
-             + (["valve_max"] if SRC_VALVE in ids else []))
-    names += [k for k in fill if k not in names]
-    return [{"ts": ts, **{k: by_ts[ts].get(k) for k in names}} for ts in sorted(by_ts)], missing
+            name, more = ROW_KEYS[key], _MORE.get(key, {})
+            for r in rows:
+                d = self.by_ts.setdefault(int(_start_ts(r)), {})
+                if kind == "energy":                   # S0 / energy meter: change per period → kW
+                    change = r.get("change")
+                    if change is not None and float(change) >= 0:
+                        d[name] = float(change) * factor / self.period_h
+                    continue
+                m = r.get("mean")
+                if key == SRC_BOILER_ACTIVE and r.get("max") is not None:    # any activity in the period counts
+                    m = r["max"]
+                if m is not None:
+                    d[name] = float(m) * factor
+                for field, take in more.items():
+                    d[field] = take(r)
+
+    def finish(self, ids: dict, since: float | None, fill: tuple) -> tuple[list[dict], list[str]]:
+        """(the rows from since on, the sensors without statistics there). The rows are moved out of here."""
+        missing = [eid for key, eid in ids.items()
+                   if self.units[key][1] is None or eid not in self.last or (since is not None and self.last[eid] < since)]
+        names = dict.fromkeys([*(ROW_KEYS[k] for k in ids), *(f for k, more in _MORE.items() if k in ids for f in more), *fill])
+        rows = []
+        for ts in sorted(self.by_ts):
+            d = self.by_ts.pop(ts)
+            if since is None or ts >= since:
+                rows.append({"ts": ts, **{name: d.get(name) for name in names}})
+        return rows, missing
+
+
+def _seconds(t) -> float:
+    return t.timestamp() if isinstance(t, datetime) else float(t)
 
 
 def _start_ts(r: dict) -> float:
-    ts = r.get("start")
-    return ts.timestamp() if isinstance(ts, datetime) else float(ts)
+    return _seconds(r.get("start"))
 
 
 def house_heat_stats(house: list[dict], heat: list[dict]) -> list[dict]:
