@@ -30,7 +30,7 @@ from ..models.house_model import WIND_REF, Params, flow_for, local_air, local_ho
 from . import climate
 from ..models import unit_map as MF
 from ..heatpump.model_bytes import effective_raw
-from ..plan.optimizer import qmax_at
+from ..plan.step_physics import qmax_at
 from ..plan import tank_plan
 from ..models.rounding import rnd
 from ..part import Part

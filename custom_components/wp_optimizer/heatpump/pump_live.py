@@ -33,7 +33,8 @@ from ..config import CFG
 from ..const import (SRC_PUMP_MODE, SRC_HEX_OUT, SRC_OUTDOOR, SRC_DHW_INSTALLED, SRC_HP_SWITCH, SRC_INLET, SRC_OUTLET, SRC_PUMP, SRC_PUMP_DUTY,
                     SRC_PUMP_SPEED)
 from ..history.measured_history import CIRCUIT_SHIFT
-from ..plan.optimizer import OFF_KW_STOPPED, pump_choice
+from ..plan.plan_types import OFF_KW_STOPPED
+from ..plan.step_physics import pump_choice
 from ..models.aux_loads import PassivePump, fit_passive_pump
 from ..models.pump_model import CAL_GAP_S, CAL_STOP_WAIT_S, DUTY_BAND, STUCK_WHY, Calibration, LiveTrim, PumpCurve, delta_t
 from ..ha.states import _float

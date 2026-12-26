@@ -27,7 +27,7 @@ import math
 
 from ..config import CFG
 from ..models.house_model import local_hour, unit_air, unit_of
-from .optimizer import TankIn
+from .plan_types import TankIn
 from .tariff import _minutes
 
 _T = CFG["tank"]

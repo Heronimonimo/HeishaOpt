@@ -59,7 +59,7 @@ from .heatpump.tank_control import TankSteer
 from .heatpump.pump_live import Pump
 from .heatpump.unit_live import UnitMapLive
 from .models.observer import BIAS_KEEP_H, HISTORY_KEEP as BIAS_HISTORY_KEEP, BiasObserver, RoomFilter
-from .plan.optimizer import Plan
+from .plan.plan_types import Plan
 from .plan.replan import TICK_MIN, Planner
 from .models.power_units import EnergyRate
 from .heatpump.test_mode import TestMode

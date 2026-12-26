@@ -7,7 +7,7 @@ import math
 
 from ..config import CFG
 from ..models.house_model import smooth_irr
-from .optimizer import Step
+from .plan_types import Step
 from ..models.rounding import rnd
 
 WIND_TO_KMH = {"m/s": 3.6, "km/h": 1.0, "mph": 1.609344, "kn": 1.852, "ft/s": 1.09728}

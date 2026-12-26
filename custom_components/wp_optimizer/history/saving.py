@@ -46,7 +46,8 @@ from ..plan.inputs import band_at, effective_price, parse_prices
 from ..ha.price_source import price_attributes
 from .measured_history import FIELDS, HOUSE_HEAT_POWER_ENTITY, fetch_saving_rows
 from ..models.house_model import local_air, mass_step, qmin_at, room_step, smooth_irr, water_steady
-from ..plan.optimizer import BASELINE_BACKOFF, _heat, qmax_at
+from ..plan.optimizer import BASELINE_BACKOFF
+from ..plan.step_physics import heat_at, qmax_at
 from ..models.frequency_limits import ROW_S   # the recorder's 5-minute rows
 from ..models.rounding import rnd
 from ..models.tank_model import TankModel, run_mode_key
@@ -199,7 +200,7 @@ def compute_day(p, s, rows: list[list], price, t0: float, t1: float, settings: d
             continue
         rh = r[I["rh"]]
         if q > ON_KW:
-            res = _heat(p, s, q, r[I["room"]], air(r[I["out"]], r[I["irr"]], r[I["wind"]]), rh, r[I["irr"]], r[I["wind"]])
+            res = heat_at(p, s, q, r[I["room"]], air(r[I["out"]], r[I["irr"]], r[I["wind"]]), rh, r[I["irr"]], r[I["wind"]])
             if res is None:
                 continue
             mel = res[2]
@@ -262,10 +263,10 @@ def compute_day(p, s, rows: list[list], price, t0: float, t1: float, settings: d
         else:
             qmn = qmin_at(p, a, None, rh, a)
             run = max(q, qmn)
-            res = _heat(p, s, run, t_room, a, rh, irr, wind)
+            res = heat_at(p, s, run, t_room, a, rh, irr, wind)
             while res is None and run > qmn:          # the emitters or the capacity limit it: back off
                 run = max(qmn, run - BASELINE_BACKOFF)
-                res = _heat(p, s, run, t_room, a, rh, irr, wind)
+                res = heat_at(p, s, run, t_room, a, rh, irr, wind)
             if res is None:                           # not even the minimum: the heat pump cannot (counts as off)
                 q, pel = 0.0, s.off_kw
             else:

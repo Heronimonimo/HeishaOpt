@@ -21,7 +21,9 @@ from .inputs import build_steps, fill_irr_slow, parse_prices
 from . import tank_plan
 from ..models.tank_model import run_mode_key
 from ..models.house_model import mass_step, qmin_at, smooth_irr, unit_air
-from .optimizer import qmax_step, Settings, _heat, saving_per_k_day
+from .optimizer import saving_per_k_day
+from .plan_types import Settings
+from .step_physics import heat_at, qmax_step
 from .plan_process import PlanProcess
 from ..heatpump.water_target import DIRECT_MIN_C, TargetSettings, as_sent, planned_target
 from ..ha.states import _float, _running
@@ -438,7 +440,7 @@ class Planner(Part):
             st.qmax_cond = hi                          # the conditions' maximum, before the limit (graphs)
 
             def pel(q, st=st, room=room):
-                r = _heat(p, s, q, room, unit_air(st), st.rh, st.irr, st.wind)
+                r = heat_at(p, s, q, room, unit_air(st), st.rh, st.irr, st.wind)
                 return None if r is None else r[2]
             ph = pel(hi)
             if ph is not None and ph <= lim:
@@ -475,7 +477,7 @@ class Planner(Part):
         rh, irr, wind = st.get("rh"), st.get("irr"), st.get("wind")
 
         def pel(q: float):
-            r = _heat(p, s, q, room, t_out, rh, irr, wind)
+            r = heat_at(p, s, q, room, t_out, rh, irr, wind)
             return None if r is None else r[2]
         return pel
 
