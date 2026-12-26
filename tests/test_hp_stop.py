@@ -42,7 +42,7 @@ async def main():
     await tick()
     assert hp()[-1][1] == "turn_off" and len(hp()) == 1
     # heating planned within the lead: switched on again (past the min off time)
-    c.live._stop_ts = time.time() - 3600
+    c.live.heating.stop = time.time() - 3600
     plan(3.0)
     await tick()
     assert hp()[-1][1] == "turn_on" and len(hp()) == 2, (hp(), c.pump.hp_reason)

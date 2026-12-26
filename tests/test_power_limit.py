@@ -62,7 +62,7 @@ async def _coord():
     now = _t.time()
     st = c.planner.step_at(now)
     st.update(q_set=5.0, mode="normal", cop=4.0, flow=38.0)
-    c.live._was_running, c.live._start_ts, c.live._stop_ts, c.live.dhw_now, c.live.cop_now = True, now - 3600, None, False, None
+    c.live._was_running, c.live.heating.start, c.live.heating.stop, c.live.dhw_now, c.live.cop_now = True, now - 3600, None, False, None
     assert c.planner.current_step()["q_set"] == 5.0 and "guard" not in c.planner.current_step()
     hass.states.set("sensor.freq", 40)
     el = c.live._elec_of_hz(st)
@@ -77,7 +77,7 @@ async def _coord():
     assert c.live._power_limit_info(c.planner.current_step())["hz_limit"] == round(c.live.hz_power, 1)
     c.set_setting("power_limit", 300.0)
     c.plimit.pmin_kw = 0.6                                       # the minimum load draws 600 W: 300 W is below it
-    c.live._start_ts = now - 60                                       # just started: min on time would keep it at minimum ...
+    c.live.heating.start = now - 60                                       # just started: min on time would keep it at minimum ...
     g = c.planner.current_step()
     assert g["q_set"] == 0.0 and g["mode"] == "off" and g["guard"].startswith("power limit"), g   # ... the limit wins
     c.live.update_target()
@@ -106,7 +106,7 @@ async def _early():
         if st["ts"] > cur["ts"]:
             nxt = st; break
     cur.update(q_set=3.0, mode="normal", cop=4.0); nxt.update(q_set=6.0, mode="normal", cop=4.0)
-    c.live._was_running, c.live._start_ts, c.live._stop_ts, c.live.dhw_now, c.live.cop_now = True, now - 3600, None, False, None
+    c.live._was_running, c.live.heating.start, c.live.heating.stop, c.live.dhw_now, c.live.cop_now = True, now - 3600, None, False, None
     c.planner._step_end = lambda st: now + 5                              # 5 s before the boundary: the early ramp is on
     c.planner.step_at = (lambda f: (lambda t: nxt if t > now + 10 else f(t)))(c.planner.step_at)
     hass.states.set("sensor.freq", 22)

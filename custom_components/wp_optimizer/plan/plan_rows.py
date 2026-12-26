@@ -29,7 +29,7 @@ def plan_from(sp: StateSpace, chosen: list[Chosen]) -> Plan:
     """The Plan of these choices."""
     p, s = sp.p, sp.s
     plan = Plan(ok=True, message="ok")
-    ran = False
+    ran = running = False                              # a Tank run, the compressor in the step before
     for k, choice in enumerate(chosen):
         st, option, stage = choice.step, choice.option, choice.option.stage
         source = _source_use(s, st, option.source)
@@ -52,7 +52,9 @@ def plan_from(sp: StateSpace, chosen: list[Chosen]) -> Plan:
         plan.src_el_kwh += source.electricity
         plan.energy_heat += (stage.heat + option.source) * st.dt_h
         plan.energy_el += stage.power * st.dt_h
-        plan.starts += 1 if option.starts else 0
+        # in the first step the timers know what came before it, in the others the plan itself (Timers.compressor_on)
+        plan.starts += 1 if (option.starts if k == 0 else option.heat_pump_on and not running) else 0
+        running = option.heat_pump_on
         plan.comfort_kh_below += max(0.0, st.target - (stage.room + stage.drop)) * st.dt_h
     if sp.tank is not None:
         _mark_run_ends(plan.steps)

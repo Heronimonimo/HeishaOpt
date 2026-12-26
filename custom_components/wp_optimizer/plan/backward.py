@@ -81,24 +81,25 @@ class BackwardPass:
         uses: dict = {}
         self.bases = np.array([sp.timers.base(*state) for state in states])
         for i, (heat_pump, second, run) in enumerate(states):
-            locked = times.run_locked(run)
+            locked, start = times.run_locked(run), 0.0 if times.compressor_on(heat_pump, run) else 1.0
             for source in sp.blev:
                 second_after = times.source_after(second, source > 0)
                 if second_after is None:
                     continue
                 for on in (False, True):
-                    after, start = times.heat_pump_after(heat_pump, on)
+                    after = times.heat_pump_after(heat_pump, on)
                     if after is None or (on and source > 0 and not both):
                         continue
                     base = times.base(after, second_after)
-                    use = _Use(i, 1.0 if start else 0.0, locked)
+                    use = _Use(i, start if on else 0.0, locked)
                     ramp = times.ramp_step(after) if on else times.steady
                     uses.setdefault(_Action(base, source, on, ramp), []).append(use)
-                after, start = times.heat_pump_after(heat_pump, True)
-                if sp.tank is not None and after is not None and (source <= 0 or both):
-                    # a run costs a start when the compressor was off, and each piece of one a valve switch
-                    use = _Use(i, (1.0 if start else 0.0) + (1.0 if run == 0 else 0.0), False,
-                               "start" if run == 0 else None if locked else "go")
+                if sp.tank is None or (source > 0 and not both):
+                    continue
+                # a run costs a start when the compressor was off, and each piece of one a valve switch
+                use = _Use(i, start + (1.0 if run == 0 else 0.0), False,
+                           "start" if run == 0 else None if locked else "go")
+                for after in times.heat_pump_in_run(heat_pump):
                     action = _Action(times.base(after, second_after), source, False, times.steady, times.run_after(run))
                     uses.setdefault(action, []).append(use)
         # house actions that differ in where they lead only share their physics: one group; so do Tank runs
@@ -170,7 +171,7 @@ class BackwardPass:
     def _run_tank(self, now: _Now, tank: _TankNodes, source: float, actions: list):
         """The values of Tank runs: the house as with the heat pump off, the run's electricity, the tank warmer."""
         sp, st = self.sp, now.physics.st
-        bases = np.array([np.where(tank.reached, a.base, a.base + a.run) for a in actions])
+        bases = np.array([a.base + np.where(tank.reached, sp.timers.run_done, a.run) for a in actions])
         table = Table(sp, now.after, bases, tank.gains, self._next_drops(now, source > 0))
         step = self._physics(now, np.zeros((1, len(now.points)), REAL), False, sp.timers.steady, source)
         found = table.spread(table.read_all(self._look_ups(now, table, *step)))

@@ -131,7 +131,7 @@ class Planner(Part):
         tank = self.tank_input(steps, p)
         plan = await hass.async_add_executor_job(self.process.run, p, s, steps, start, on0, mass, boiler_on,
                                                  coord.live.drop, coord.live.water_x, hold, tank,
-                                                 self._run_steps(steps, on0))
+                                                 *self._run_steps(steps, on0))
         if tank is not None and plan.ok and plan.steps:
             self._compare_tank(plan, tank, steps)
         self._add_targets(plan, p)
@@ -554,36 +554,39 @@ class Planner(Part):
             return None if r is None else r[2]
         return pel
 
-    def _run_steps(self, steps: list, on0: bool) -> int | None:
-        """The whole plan steps the heat pump has been on (on0) or off before the first plan step, for the plan's
-        min on / min off time: the same runs _guard_on_off holds (#83); None: long enough or not known (a start or
-        stop seen right after the integration started, a hot-water run)."""
+    def _run_steps(self, steps: list, on0: bool) -> tuple[int | None, bool | None]:
+        """For the plan's min on / min off time: the whole plan steps the house's heating has been on or off before the
+        first plan step, and which of the two (#83, #142): the same runs _guard_on_off holds. None: long enough or not
+        known (a start or stop seen right after the integration started); None: as the compressor."""
         live = self.coord.live
-        ts = getattr(live, "_start_ts", None) if on0 else getattr(live, "_stop_ts", None)
-        if ts is None or not steps or ts - self.coord._started < STARTED_RUNNING_S or (on0 and live.dhw_now):
-            return None
+        on, since = live.heating.counts_from(steps[0].ts if steps else 0.0)
+        if on0 != live._was_running and live.heating.interrupted is None:     # started or stopped a moment ago
+            return None, None
+        seen = live.heating.start if on else since
+        if seen is None or not steps or seen - self.coord._started < STARTED_RUNNING_S:
+            return None, on
         dt = (steps[1].ts - steps[0].ts) if len(steps) > 1 else 900
-        return max(0, math.ceil((steps[0].ts - ts) / dt - 0.05))
+        return max(0, math.ceil((steps[0].ts - since) / dt - 0.05)), on
 
     def _guard_on_off(self, st: dict | None, now: float) -> dict | None:
-        """Min on and min off time as hard limits on the heat pump itself, whatever the plan says: a compressor that
-        started less than *Min on time* ago keeps running at minimum load, one that stopped less than *Min off time*
-        ago stays off. The plan respects them too, but from the heat pump's state when it started computing, minutes
-        before it arrives (4 Dec 08:26 and 08:30: a plan started with the compressor off stopped it 46-55 s after a
-        start the previous plan had ordered). Starts and stops seen right after the integration started, and hot-water
-        runs, do not count (not ours, or not known: 4 Dec 11:00 a reconnecting HeishaMon looked like a stop)."""
+        """Min on and min off time as hard limits on the heat pump itself, whatever the plan says: heating that started
+        less than *Min on time* ago goes on at minimum load, heating that stopped less than *Min off time* ago stays
+        off. The plan respects them too, but from the heat pump's state when it started computing, minutes before it
+        arrives (4 Dec 08:26 and 08:30: a plan started with the compressor off stopped it 46-55 s after a start the
+        previous plan had ordered). Starts and stops seen right after the integration started do not count (not ours, or
+        not known: 4 Dec 11:00 a reconnecting HeishaMon looked like a stop), nor does hot water (heating_run.py)."""
         if st is None:
             return None
-        on = (st.get("q_set") or 0) > 0
-        running = getattr(self.coord.live, "_was_running", False)
-        start, stop = getattr(self.coord.live, "_start_ts", None), getattr(self.coord.live, "_stop_ts", None)
-        if running and not on and start is not None and not self.coord.live.dhw_now and not st.get("tank") \
+        live, heating = self.coord.live, self.coord.live.heating
+        on, running = (st.get("q_set") or 0) > 0, live._was_running
+        start, stop = heating.start, heating.stop
+        if running and not on and start is not None and not live.dhw_now and not st.get("tank") \
                 and start - self.coord._started >= STARTED_RUNNING_S and now - start < self.settings["min_on"] * 60:
             left = (start + self.settings["min_on"] * 60 - now) / 60
             return {**st, "q_set": rnd(self._qmin_now(st), "power_kw"), "mode": "low", "flow": None,
                     "guard": f"min on time: {left:.0f} min more at minimum load"}
-        if not running and on and stop is not None and stop - self.coord._started >= STARTED_RUNNING_S \
-                and now - stop < self.settings["min_off"] * 60:
+        if not running and on and start is None and stop is not None \
+                and stop - self.coord._started >= STARTED_RUNNING_S and now - stop < self.settings["min_off"] * 60:
             left = (stop + self.settings["min_off"] * 60 - now) / 60
             return {**st, "q_set": 0.0, "mode": "off", "flow": None,
                     "guard": f"min off time: {left:.0f} min more off"}

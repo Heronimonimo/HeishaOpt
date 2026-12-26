@@ -42,6 +42,7 @@ from .ha.settings_migrate import coerce, entry_settings
 from .models.fit import FitResult
 from .history.fit_run import LocalFit
 from .plan.forecast import Forecast
+from .heatpump.heating_run import HeatingRun
 from .heatpump.steering import Steering
 from .heatpump.heater_control import HeaterDecider
 from .history.other_heat_live import OtherHeat
@@ -160,7 +161,7 @@ class WpoCoordinator:
         self.local_fit.fit_applied_at: float | None = None
         self._started = _time.time()                  # integration start: the room sensor may still be settling
         self.live._was_running = False
-        self.live._stop_ts: float | None = None            # when the compressor last stopped (min off time)
+        self.live.heating = HeatingRun()              # for the min on and min off time
         self.steer = Steering()                       # the water-target steering's own state (heatpump/steering.py)
         self.live._pulse_timer = None
         self.live._pulse_at: float | None = None

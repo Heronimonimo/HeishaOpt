@@ -253,6 +253,8 @@ live:
   clock_settle_min: 5            # min: learn the check clock from steps this long after a start (a defrost's restart
                                  # included; the heat pump's own ramp is over within ~2-4 min)
   started_running_s: 120         # s: already running within this of the integration start counts as steady too
+  heating_run_brief_s: 120       # s: heating this short before a hot-water run was the start of that run itself (the
+                                 # valve a moment later), not a heating run (heatpump/heating_run.py)
   start_wait_s: 180              # s: this long after the integration start a missing frequency reading (or plan frequency)
                                  # leaves the target alone instead of falling back to the flow steering for one write
   outlet_window_s: 60            # s: the outlet readings of this long count for choosing an aimed target ...

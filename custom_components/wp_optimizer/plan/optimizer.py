@@ -29,24 +29,24 @@ TOO_MANY = ("no plan: the minimum times are too long together, choose shorter on
 
 def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m0: float | None = None,
              b_on0: bool = False, d0: float = 0.0, x0: float | None = None, hold_first: bool = False,
-             tank: TankIn | None = None, run0: int | None = None) -> Plan:
-    """The plan. run0: the whole plan steps the heat pump has been on (on0) or off before the first step, for its min on
-    / min off time (#83: a plan that took a run of 15 minutes as done with its min on time of 60 showed off while the
-    steering held it on); None: long enough. m0: the building-mass temperature now (None or mass_coupling 0: one node).
-    The backward pass reads the mass along a nominal room path (Step.t_nom: the previous plan's); without one (the first
-    plan) a first plan from the target path gives it. Tested: from the target path the exact cost with comfort and the
-    horizon end came out a third higher than from a plan's own path; a further pass changed < 2 %. tank: the hot-water
-    tank (TankIn; None: no tank in the plan, the plan as without one)."""
+             tank: TankIn | None = None, run0: int | None = None, heating0: bool | None = None) -> Plan:
+    """The plan. run0: the whole plan steps the heat pump has heated the house (heating0; None: on0) or not before the
+    first step, for its min on / min off time (#83: a plan that took a run of 15 minutes as done with its min on time of
+    60 showed off while the steering held it on); None: long enough. m0: the building-mass temperature now (None or
+    mass_coupling 0: one node). The backward pass reads the mass along a nominal room path (Step.t_nom: the previous
+    plan's); without one (the first plan) a first plan from the target path gives it. Tested: from the target path the
+    exact cost with comfort and the horizon end came out a third higher than from a plan's own path; a further pass
+    changed < 2 %. tank: the hot-water tank (TankIn; None: no tank in the plan, the plan as without one)."""
     if not p.mass_coupling:
         m0 = None
     if tank is not None and len(tank.fall) < len(steps):
         tank = None
     cop_memo: dict = {}                                # the COP tables, shared by both passes of both plans
     if m0 is not None and steps and all(st.t_nom is None for st in steps):
-        first = _optimise(p, s, steps, t0, on0, m0, b_on0, d0, x0, hold_first, cop_memo, tank, run0)
+        first = _optimise(p, s, steps, t0, on0, m0, b_on0, d0, x0, hold_first, cop_memo, tank, run0, heating0)
         if first.ok:
             steps = [replace(st, t_nom=row["t_room"] - row.get("drop", 0.0)) for st, row in zip(steps, first.steps)]
-    return _optimise(p, s, steps, t0, on0, m0, b_on0, d0, x0, hold_first, cop_memo, tank, run0)
+    return _optimise(p, s, steps, t0, on0, m0, b_on0, d0, x0, hold_first, cop_memo, tank, run0, heating0)
 
 
 def _forward(sp: StateSpace, steps: list[Step], values, start: State, mass: float | None,
@@ -80,7 +80,8 @@ def _forward(sp: StateSpace, steps: list[Step], values, start: State, mass: floa
 
 def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m0: float | None,
               b_on0: bool = False, d0: float = 0.0, x0: float | None = None, hold_first: bool = False,
-              cop_memo: dict | None = None, tank: TankIn | None = None, run0: int | None = None) -> Plan:
+              cop_memo: dict | None = None, tank: TankIn | None = None, run0: int | None = None,
+              heating0: bool | None = None) -> Plan:
     """One plan (optimise() may make two). Dynamic programming: from the last step back the values of every state that
     can be reached (values.py, backward.py: the heat in levels), then from now on the best choice in each step
     (options.py: the heat between the levels too, so the plan needs no averaging afterwards). A state
@@ -105,7 +106,7 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
         fl = tank_floor_penalty(sp, steps[-1])
         te = [tank.end_k * max(0.0, tank.target - y) + fl[it] for it, y in enumerate(sp.TN)]
         V_end = np.tile(np.array(room_end) + np.array(te)[:, None], (sp.NS // sp.NT, 1))
-    start = start_state(sp, steps[0], t0, x0, d0, on0, b_on0, run0)
+    start = start_state(sp, steps[0], t0, x0, d0, on0, b_on0, run0, heating0)
     values = PlanValues(sp, steps, mass_nominal(steps, m0), V_end, start)
     chosen = _forward(sp, steps, values, start, m0, on0 if hold_first else None)
     if isinstance(chosen, str):
