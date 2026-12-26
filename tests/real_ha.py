@@ -323,7 +323,7 @@ def main():
             with open(log_path, encoding="utf-8") as f:
                 text = f.read()
             if not done:
-                print("---- Home Assistant's log\n" + text[-12000:])
+                print("---- Home Assistant's log\n" + text[:9000] + "\n[...]\n" + text[-9000:])
     bad = problems(text)
     assert not bad, "in Home Assistant's log:\n" + "\n".join(bad)
     print("real Home Assistant ok")
