@@ -13,7 +13,7 @@ import time as _time
 from homeassistant.core import callback
 from homeassistant.util import dt as dt_util
 
-from ..models.capacity import alt_reading, plan_limit
+from ..models.capacity import plan_limit
 from ..models import frequency_limits as FL
 from ..config import CFG
 from ..const import (SRC_HEX_OUT, FITTED_KEYS, NUM_BY_KEY, SRC_ALT, SRC_BOILER_ACTIVE, SRC_BOILER_HEAT, SRC_HEAT,
@@ -23,16 +23,15 @@ from ..models.defrost import defrost_hours
 from ..models.fit import FitResult, drop_boiler_hours, fit_all, fit_off_drop, heat_scale, scale_heat
 from ..models.water_loop_fit import fit_water_loop, house_known
 from . import heat_meter
+from .heat_balance import Inputs, balance
 from .measured_history import (tsat_from, HOUSE_HEAT_POWER_ENTITY, circuit_ratio, correct_history_rows,
                                envelope as water_loop_envelope, fetch_rows,
                                fetch_rows_5min, fetch_rows_5min_house, house_envelope, seed_history,
                                RecorderUnreadable, unreadable_note, DHW_ON_KW, fetch_rows_5min_tank)
 from ..models.tank_model import TankModel, fit_tank, run_mode_key
-from ..models.house_model import WIND_REF, Params, flow_for, local_air, local_hour, mass_rows, sun_kw, unit_of
-from . import climate
+from ..models.house_model import Params, flow_for, local_air, local_hour, mass_rows, unit_of
 from ..models import unit_map as MF
 from ..heatpump.model_bytes import effective_raw
-from ..plan.step_physics import qmax_at
 from ..plan import tank_plan
 from ..models.rounding import rnd
 from ..part import Part
@@ -660,9 +659,6 @@ class LocalFit(Part):
         lim = self.freq_limits = {"rows": res, "status": FL.status(res), "key": key}
         return lim
 
-    BALANCE_WIND_HIGH = 30.0      # km/h: the windy day (a daily mean wind this high is a stormy day here)
-    BALANCE_SUN_HIGH = 80.0       # W/m²: the sunny day (daily mean irradiance of a clear winter day in NL)
-
     def _balance_key(self, p: Params) -> tuple:
         """What the heat balance depends on, by value (#80: the unit view is a new copy with every params(), so its
         id never matched and the balance was computed with every sensor update): the fit, the comfort target, the
@@ -698,7 +694,7 @@ class LocalFit(Part):
             self.hass.async_create_task(self._async_balance(key, inputs))
         return None if hit is None else hit[2]
 
-    async def _async_balance(self, key: tuple, inputs: dict | None) -> None:
+    async def _async_balance(self, key: tuple, inputs: Inputs | None) -> None:
         """The balance in the executor; then the sensors are updated."""
         try:
             out = None if inputs is None else await self.hass.async_add_executor_job(self._balance_calc, inputs)
@@ -715,7 +711,7 @@ class LocalFit(Part):
         inputs = self._balance_inputs(self.params())
         return None if inputs is None else self._balance_calc(inputs)
 
-    def _balance_inputs(self, p: Params) -> dict | None:
+    def _balance_inputs(self, p: Params) -> Inputs | None:
         """Everything the balance reads from Home Assistant and the coordinator, gathered in the event loop, so
         _balance_calc can run in the executor; None: no unit map or plan settings (no balance)."""
         if p.unit is None:                             # no unit map: not supported (no plan, no balance)
@@ -728,110 +724,10 @@ class LocalFit(Part):
         learned = bool(p.unit is not None and fs and self.coord.sources.get(SRC_OUT_HP))
         alt = learned and self._alt_boost()       # the switch is a source only with use_alt on
         a, b, _ = self.coord.live.alt_params() if alt else (0.0, 0.0, None)
-        return {"p": p, "s": s, "tin": float(self.settings["target_temp"]), "fs": fs, "learned": learned, "alt": alt,
-                "alt_ab": (a, b), "clim": getattr(getattr(self.coord, "forecast", None), "_clim", None)}
+        return Inputs(p, s, float(self.settings["target_temp"]), fs, learned, alt, (a, b),
+                      getattr(getattr(self.coord, "forecast", None), "_clim", None))
 
-    def _balance_calc(self, inp: dict) -> dict:
-        """Heat demand over a day against the most the heat pump can give, per outdoor temperature (the dashboard's What
-        it learned). Demand: the house model's steady heat to hold the comfort target, no sun, the mean internal gains,
-        at the reference wind (WIND_REF km/h); as a band from a calm sunny day (BALANCE_SUN_HIGH W/m² daily mean) to a
-        windy grey day (BALANCE_WIND_HIGH km/h, no sun). Maximum: the learned capacity at the frequency limit of the
-        expected heat-pump reading, without and with the alternative sensor (calm reference wind; the unit map's heat at
-        that frequency), else the min/max output settings; and what the radiators give at the maximum water temperature.
-        Below `short_below` (°C) the demand is more than the heat pump without the alternative sensor gives over a day,
-        or needs hotter water than Max flow temperature; below `short_below_alt` the same with it; `short_below_hp`: by
-        the heat pump alone (with the sensor when it is in use). Pure: runs in the executor (_balance_inputs gathers
-        what it reads)."""
-        p, s, tin, fs, learned, alt = inp["p"], inp["s"], inp["tin"], inp["fs"], inp["learned"], inp["alt"]
-        alt_a, alt_b = inp["alt_ab"]
-
-        def demand(t: float, wind: float, sun: float = 0.0, room: float | None = None) -> float:
-            room = tin if room is None else room
-            return max(0.0, (p.heat_loss + p.heat_loss_wind * wind) * (room - t) - p.internal_heat_gain
-                       - sun_kw(p, sun, sun))
-
-        def most(t: float, on: bool, q_need: float | None = None, room: float | None = None) -> float | None:
-            air = t + local_air(p, 0.0, WIND_REF)       # the air at the unit (the map's) = its reading, sensor off
-            if not learned:
-                return None if on else qmax_at(p, s, air, None, air)
-            hz = plan_limit(fs, alt_reading(t, alt_a, alt_b) if on else air)
-            room_ = tin if room is None else room
-            f = min(s.flow_max, flow_for(p, demand(t, WIND_REF) if q_need is None else q_need, room_))
-            q = None if hz is None else unit_of(p).heat(hz, air, f)
-            if on:
-                off = most(t, False, q_need, room)
-                return None if q is None else max(q, off or 0.0)
-            return q
-
-        def too_hot(q: float, room: float) -> bool:
-            """The emitters need hotter water than Max flow temperature for this heat."""
-            return p.emitter_u > 0 and q > 0 and flow_for(p, q, room) > s.flow_max + 1e-6
-
-        def crossing(on: bool, wind: float = WIND_REF, sun: float = 0.0, water: bool = True) -> float | None:
-            prev = None
-            for k in range(250, -301, -1):             # from +25 °C down to −30 °C in 0.1 K
-                t = k / 10.0
-                q = most(t, on)
-                if q is None:
-                    return None
-                need = demand(t, wind, sun)
-                short = need > q or (water and too_hot(need, tin))
-                if short and prev is not None:
-                    return rnd(t + 0.05, "temperature")
-                prev = t
-                if short:
-                    return rnd(t, "temperature")
-            return None
-        rad = None
-        if p.emitter_u > 0:                            # the most the emitters give at Max flow temperature
-            rad, hi = 0.0, p.emitter_u * max(0.0, s.flow_max - tin) ** p.emitter_n
-            for _ in range(30):
-                mid = 0.5 * (rad + hi)
-                rad, hi = (rad, mid) if too_hot(mid, tin) else (mid, hi)
-
-        def r(v):
-            return None if v is None else rnd(v, "power_kw")
-
-        def max_room(t: float, on: bool, wind: float = WIND_REF, sun: float = 0.0) -> float | None:
-            """Highest room temperature (24 h mean, 10…30 °C in 0.1 K) the heat pump holds at outdoor t: the demand at
-            that room temperature within the most it can give at the flow it then needs, and that flow within
-            flow_max."""
-            best = None
-            for k in range(100, 301):
-                room = k / 10.0
-                q = demand(t, wind, sun, room)
-                if too_hot(q, room):
-                    break
-                m = most(t, on, q, room)
-                if m is None:
-                    return None
-                if q > m:
-                    break
-                best = room
-            return 10.0 if best is None else best
-        wh, sh = self.BALANCE_WIND_HIGH, self.BALANCE_SUN_HIGH
-        # per °C: typical day (reference wind, no sun), windy grey day (worst), the max without and with the
-        # alternative sensor, calm sunny day (best)
-        pts = [[t, r(demand(t, WIND_REF)), r(demand(t, wh)), r(most(t, False)), r(most(t, True) if alt else None),
-                r(demand(t, 0.0, sh))] for t in range(-20, 21)]
-        return {"target": tin, "wind_kmh": [WIND_REF, wh], "sun_wm2": sh, "radiators_kw": r(rad),
-                "flow_max": s.flow_max,
-                "capacity": "unit map" if learned else "settings",
-                "short_below": crossing(False), "short_below_alt": crossing(True) if alt else None,
-                "short_below_hp": crossing(alt, water=False),
-                "short_below_range": [crossing(False, 0.0, sh), crossing(False, wh)],
-                "short_below_alt_range": [crossing(True, 0.0, sh), crossing(True, wh)] if alt else None,
-                "points": pts,
-                # per °C: highest room temperature held over a day, typical / windy grey (worst) / calm sunny (best),
-                # with the alternative sensor when it is in use
-                "max_room": [[t, max_room(t, alt), max_room(t, alt, wh), max_room(t, alt, 0.0, sh)]
-                             for t in range(-20, 21)],
-                # per °C: days per year with that daily mean outdoor temperature here, and the share of winters
-                # with a day that cold or colder (None: not fetched yet)
-                "climate": ([[t, climate.days_per_year(clim, t), climate.winter_chance(clim, t)]
-                             for t in range(-20, 21)]
-                            if (clim := inp["clim"]) else None),
-                "climate_years": len((clim or {}).get("winter_min") or []) or (clim or {}).get("years")}
+    _balance_calc = staticmethod(balance)
 
     def _set_readings(self, steps: list) -> None:
         """Per step the air at the outdoor unit (Step.t_air_unit: every unit-map lookup of the step is read there, owner
