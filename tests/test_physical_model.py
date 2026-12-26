@@ -33,3 +33,12 @@ for fn in SETS:
     print("physical model", os.path.basename(fn), "ok")
 B._init(os.path.join(ROOT, "tools/modelbuild/rounds/R1/params/B2/H5.json"), 20, "MDC05H3E5")
 assert B._PHYS is None and B.point("MDC05H3E5", 40.0, 7.0, 30.0, 85, 12.0)[0] > 3
+# hot air with cold water: the condenser is hardly warmer than the outdoor coil; the electricity stays positive and smooth
+for fn in SETS:
+    doc = P.load(fn)
+    for code in doc["models"]:
+        air = np.arange(20., 34.)
+        s = P.solve(doc, code, 30.0, air, 18.0, .7, 15.0)
+        assert s["ok"].all() and (s["p"] > .05).all(), (code, "hot air", s["p"])
+        bend = np.abs(s["p"][2:] - 2 * s["p"][1:-1] + s["p"][:-2]) / s["p"][1:-1]
+        assert (bend < .05).all(), (code, "a kink", bend)

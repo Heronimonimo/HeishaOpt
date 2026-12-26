@@ -20,6 +20,7 @@ import numpy as np
 CW_KW = 4.186 / 60.0          # kW per (l/min · K)
 T_LO, T_STEP = -45.0, 0.5     # °C: the saturation table
 T_HI = {'R410A': 67.0, 'R32': 73.0, 'R290': 90.0}      # °C: below the critical point
+R_MIN, ROUND_K = 1.3, 3.0     # the least pressure ratio the compressor works against, reached gradually over ± this (K)
 SH = np.array([0., .5, 1, 2, 3, 5, 8, 12, 18, 25, 35, 50, 70, 95])    # K: the superheat table
 
 
@@ -41,6 +42,9 @@ class Refrigerant:
 
     def ps(self, t):
         return np.interp(t, self.T, self.p)
+
+    def ts(self, p):
+        return np.interp(p, self.p, self.T)
 
     def hliq(self, t):
         return np.interp(t, self.T, self.hl)
@@ -103,10 +107,14 @@ def solve(doc: dict, code: str, hz, air, ret, rh, lpm, passes: int = 80) -> dict
     q = doc['displacement_m3'] * f * ref.at(ref.r2, te, sh) * 250.
     move = np.full(f.shape, np.inf)
     for _ in range(passes):
-        r = np.maximum(ref.ps(tc) / ref.ps(te), 1.05)
+        pe = ref.ps(te)
+        tmin = ref.ts(pe * R_MIN)                   # hot air with cold water: the compressor still works against this
+        lift = np.clip(tc - tmin + ROUND_K, 0, 2 * ROUND_K)
+        tw = np.maximum(tc, tmin + lift ** 2 / (4 * ROUND_K))
+        r = ref.ps(tw) / pe
         ev = np.clip(p['av'] - p['cv'] * (r ** (1 / 1.15) - 1), .3, 1.05)
         m = doc['displacement_m3'] * f * ref.at(ref.r2, te, sh) * ev
-        work = m * ref.isentropic(te, sh, tc)
+        work = m * ref.isentropic(te, sh, tw)
         e = work / p['e0'] * (1 + p['e1'] * np.log(r / p['r0']) ** 2) + p['w0'] + p['w1'] * f / 50
         loss = p['lam'] * e + p['us'] * np.maximum(tc + 20 - ta, 0)
         hs, hl = ref.at(ref.h2, te, sh), ref.hliq(np.minimum(ti + p['asc'], tc - .3))
