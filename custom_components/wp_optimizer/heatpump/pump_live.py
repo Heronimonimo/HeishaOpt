@@ -637,6 +637,10 @@ class Pump(Part):
         d = next((d for d in ok if c.flow(d) >= lpm - 0.05), ok[-1])
         return d, f"the plan's pump flow {lpm:.1f} l/min (least heat pump + pump electricity): duty {d}"
 
+    def _cal_note(self, cal: Calibration) -> None:
+        since = dt_util.as_local(dt_util.utc_from_timestamp(cal.started)).strftime("%H:%M")
+        self.pump_cal_msg = f"running since {since}: duties {min(cal.grid)}..{max(cal.grid)}"
+
     def _pump_calibrate(self, now: float, running: bool, unsafe: bool, live: bool, cur: float | None) -> None:
         cal = self.pump_cal
         rpm = _float(self.hass, self.coord.sources.get(SRC_PUMP_SPEED))
@@ -662,7 +666,9 @@ class Pump(Part):
             lo, hi = self._duty_range()
             base = int(self.pump_base) if self.pump_base is not None else int(round(cur))
             probe = Calibration.start(now, base, lo, hi, wide=bool(self.settings.get("test_mode")),
-                                      floor=self.duty_floor())
+                                      floor=self.duty_floor(),
+                                      # not where the unit sets the speed itself and the duty only caps it
+                                      search=not self.pump_mode_delta_t() and not self.duty_is_cap())
             if len(probe.grid) < 4:
                 self.pump_cal_asked = False
                 self.pump_cal_msg = (f"not started: the max pump duty range {lo:.0f}..{hi:.0f} leaves fewer than 4 "
@@ -670,8 +676,7 @@ class Pump(Part):
                 return
             self.pump_cal, self.pump_cal_asked, self._pump_cal_sent = probe, False, None
             self.pump_base = base
-            self.pump_cal_msg = (f"running since {dt_util.now().strftime('%H:%M')}: duties "
-                                 f"{probe.grid[0]}..{probe.grid[-1]}")
+            self._cal_note(probe)
             _LOGGER.info("Pump calibration started: duties %s, then back to %s", probe.grid, base)
             self.coord._store.async_delay_save(self.coord._stored, 1.0)
             cal = probe
@@ -690,8 +695,11 @@ class Pump(Part):
                  _float(self.hass, self.coord.sources.get(SRC_OUTLET)),
                  _float(self.hass, self.coord.sources.get(SRC_HEX_OUT)),
                  _float(self.hass, self.coord.sources.get(SRC_OUTDOOR)))
+        grid = cal.grid
         duty = cal.update(now, rpm, flow, watts, temps if temps[2] is not None else temps[:2] + (temps[0], temps[3]))\
             if not cal.done else cal.base
+        if not cal.done and cal.grid is not grid:               # it looks lower, or calibrates around the duty it found
+            self._cal_note(cal)
         if live and duty != self._pump_cal_sent:
             self._send_duty(duty, "calibration" if not cal.done else "calibration done: back to the user's duty")
             self._pump_cal_sent = duty
