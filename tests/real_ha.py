@@ -31,7 +31,7 @@ START_S, PLAN_S = 420, 420                       # the first start installs Home
 SENT = "SENT TO THE HEAT PUMP"
 MEMORY_TEST = bool(os.environ.get("MEMORY_TEST"))
 HEAVY = {"min_on": 120, "min_off": 60}           # what makes a plan large
-SPARE_MB = 60                                    # free memory in the test with too little: less than a plan needs
+SPARE_MB = 20                                    # free memory in the test with too little: less than a plan needs
 MB = 1024 * 1024
 
 CONFIGURATION = """
@@ -393,8 +393,11 @@ def problems(log):
     for block in re.split(r"\n(?=\S*\d{4}-\d\d-\d\d \d\d:)", log):
         about = DOMAIN in block or "HeishaOpt" in block
         bad = re.search(r" (ERROR|CRITICAL) |Traceback|Detected |deprecated|will stop working", block)
-        # "a custom integration that has not been tested": Home Assistant's notice for every custom integration
-        if SENT in block or (about and bad and "has not been tested by Home Assistant" not in block):
+        # not ours: Home Assistant's notice for every custom integration, and its line for an action it refused (use())
+        usual = ("has not been tested by Home Assistant" in block
+                 or re.search(r"\[homeassistant\.components\.websocket_api\S*\] \[\d+\] HeishaOpt is not running$",
+                              block.strip()))
+        if SENT in block or (about and bad and not usual):
             out.append(block.strip())
     return out
 
