@@ -205,7 +205,7 @@ v = {"model": "X", "offset": -5.0, "slope": -0.1, "line": [[-10.0, -20.0], [5.0,
      "pipe_below_min": 3.0, "auto_force_after_h": None, "auto_force_below_c": None}
 plain, tank = HR.generate(v, 80), HR.generate(v, 80, 48.0)
 assert "SetDHWTemp" not in plain.text and plain.digest == tank.digest            # the guard's hash: the same
-assert "@SetDHWTemp = 48;" in tank.text and f"on timer={HR.T0 + 5} then" in tank.text
+assert "@SetDHWTemp = 48;" in tank.text and f"on timer={HR.TANK} then" in tank.text
 assert HR.check(tank.text, tank).ok and HR.check(plain.text, tank).ok           # the guard check is about the guard
 assert HR.tank_fallback(tank.text, tank) is None and "no step" in HR.tank_fallback(plain.text, tank)
 assert "not 50" in HR.tank_fallback(tank.text, HR.generate(v, 80, 50.0))
