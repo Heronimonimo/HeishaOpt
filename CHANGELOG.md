@@ -10,6 +10,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 - **Plans with hot water are ready sooner** (#141): a plan now works out only the situations it can really get to from where your house is now, such as the room temperatures within reach. In our tests that took a fifth to a third less time, for exactly the same plan.
 - **Learning your house takes less memory** (#141): the history of your sensors is now read a few sensors at a time instead of all at once. In our test with 400 days of 25 sensors that took less than half the extra memory, for exactly the same data.
+- **The water in your heating system is learned better and faster**: with a lot of water (a buffer tank, for example) the daily fit stopped too early and could find too little water. It now looks for the water and the radiators together, in about a third of the time. On the six houses we could check it found nearly the same values as before.
 
 ## [2026.12.0b55] - 2026-12-25
 

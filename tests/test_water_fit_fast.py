@@ -1,13 +1,13 @@
-"""The Water loop model's simulation on prepared rows (water_loop_error: _water_rows + _water_run, 18 Dec) gives
-exactly what the row-by-row one gave (_water_loop_error_py): the same arithmetic in the same order, on rows with gaps,
-defrosts, hot water, missing readings, noise and the heat pump off."""
-import importlib, os, random, sys, time as _t
+"""The Water loop model's fit (models/water_loop_fit.py): the simulation over prepared stretches gives what one row by
+row with house_model.water_step gives, on rows with gaps, defrosts, hot water, missing readings, noise and the heat pump
+off; and the search finds the least error, also with much water and from a poor start."""
+import importlib, math, os, random, sys, time as _t
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as T  # noqa: F401  (stand-in HA, the package as "wpo")
-F = importlib.import_module("wpo.models.fit"); M = importlib.import_module("wpo.models.house_model")
+F = importlib.import_module("wpo.models.fit"); WL = importlib.import_module("wpo.models.water_loop_fit"); M = importlib.import_module("wpo.models.house_model")
 
-truth = M.Params(water_mass=0.2, emitter_u=0.16, emitter_n=1.3)
-def series(days, seed, rough):
+TRUTH = M.Params(water_mass=0.2, emitter_u=0.16, emitter_n=1.3)
+def series(days, seed, rough, truth=TRUTH):
     g, out, x, ts = random.Random(seed), [], 12.0, 1.79e9
     for k in range(12 * 24 * days):
         q = 3.0 + g.random() if (k // 12) % 3 != 2 else (0.1 if g.random() < 0.2 else 0.0)
@@ -32,20 +32,70 @@ def series(days, seed, rough):
     return out
 
 loop = [[0.0, 0.0], [3.0, 3.0 / (14 * 4.186 / 60)], [6.0, 6.0 / (14 * 4.186 / 60)]]
+
+
+def row_by_row(rows5, p, c):
+    """water_loop_error as simply as it can be written."""
+    ok = lambda *vs: all(isinstance(v, (int, float)) and math.isfinite(v) for v in vs)
+    heats = lambda r: ok(r["q"]) and r["q"] >= F.HEATING_KW
+    skip = lambda r: (ok(r["flow_min"], r["inlet"]) and r["flow_min"] < r["inlet"] - 1.0) or r["dhw"] > F.DHW_MAX_KW \
+        or not ok(r["room"], r["q"])
+    water = M.Params(**{**p.as_dict(), "water_mass": c if c > 0 else M.WATER_MASS_DEFAULT})
+    rr, x, sq, steady, days = sorted(rows5, key=lambda r: r["ts"]), None, 0.0, 0.0, {}
+    for prev, r in zip(rr, rr[1:]):
+        if skip(r) or r["ts"] - prev["ts"] > 600:
+            x = None
+            continue
+        if x is None:
+            if not heats(prev) or not ok(prev["flow"], prev["room"]) or skip(prev):
+                continue
+            x = F.water_in(p, prev) - prev["room"]
+        x2 = M.water_step(water, x, max(0.0, r["q"]), 1 / 12)[0]
+        if heats(r) and ok(r["flow"]):
+            e = r["room"] + 0.5 * (x + x2) - F.water_in(p, r)
+            d = days.setdefault(int(r["ts"]) // 86400, [0.0, 0])
+            d[0], d[1], sq = d[0] + e * e, d[1] + 1, sq + e * e
+            steady += (r["room"] + M.water_steady(p, r["q"]) - F.water_in(p, r)) ** 2
+        x = x2
+    n = sum(d[1] for d in days.values())
+    return math.sqrt(sq / n), math.sqrt(steady / n), n / 12, days
+
+
+# ---- the simulation
 cases = 0
 for days, seed, rough in ((3, 1, False), (5, 2, True), (8, 3, True)):
     rows = series(days, seed, rough)
     for lp in (loop, []):
         for u, n, c in ((0.16, 1.3, 0.2), (0.05, 1.0, 0.02), (0.4, 1.6, 0.6), (0.11, 1.2, 0.0), (1.5, 1.1, 0.35)):
             p = M.Params(emitter_u=u, emitter_n=n, heat_loss=0.22, loop_dt=lp)
-            a, b = F.water_loop_error(rows, p, c), F._water_loop_error_py(rows, p, c)
-            assert a == b, (days, seed, u, n, c, {k: (a[k], b[k]) for k in a if a[k] != b[k]})
+            a, (rmse, steady, hours, per_day) = WL.water_loop_error(rows, p, c), row_by_row(rows, p, c)
+            assert abs(a["rmse"] - rmse) < 1e-9 * rmse and abs(a["rmse_steady"] - steady) < 0.01, (days, seed, u, n, c)
+            assert abs(a["hours"] - hours) <= 0.05 and a["enough"] == (hours >= 24.0), (a["hours"], hours)
+            assert a["days"].keys() == per_day.keys(), (a["days"], per_day)
+            assert all(a["days"][d][1] == v[1] and abs(a["days"][d][0] - v[0]) < 1e-9 * v[0] for d, v in per_day.items())
             cases += 1
-assert F.water_loop_error([], M.Params(), 0.2) == F._water_loop_error_py([], M.Params(), 0.2)
+assert WL.water_loop_error([], M.Params(), 0.2)["rmse"] is None
 
-# the whole fit on the prepared rows (7 days of 5-minute rows)
+# ---- the search: the water that made the rows (U within 5 %, the capacity 10 % + 0.01), from any start the same, and nothing beside it is better
+t0 = _t.perf_counter()
+for u, n, c in ((0.16, 1.3, 0.2), (0.08, 1.4, 0.45), (0.3, 1.0, 0.05), (0.45, 1.1, 0.1)):
+    rows = series(6, 5, True, M.Params(water_mass=c, emitter_u=u, emitter_n=n))
+    found = []
+    for start_u, start_c in ((0.11, 0.1), (0.4, 0.5), (0.095, 0.03)):   # U within five times the start: the range searched
+        p = M.Params(water_mass=start_c, emitter_u=start_u, emitter_n=n, heat_loss=0.22, loop_dt=loop)
+        r = WL.fit_water_loop(rows, p, n, False, False)
+        found.append((r["emitter_u_fitted"], r["water_mass"]))
+    (u1, c1), p = found[0], M.Params(emitter_n=n, heat_loss=0.22, loop_dt=loop)
+    assert all(abs(a / u1 - 1) < 0.01 and abs(b / c1 - 1) < 0.02 for a, b in found), found
+    assert abs(u1 / u - 1) < 0.05 and abs(c1 - c) < 0.01 + 0.1 * c, (u, c, found)
+    err = lambda a, b: WL.water_loop_error(rows, M.Params(**{**p.as_dict(), "emitter_u": u1 * a}), c1 * b)["rmse"]
+    assert all(err(a, b) > err(1, 1) for a, b in ((0.97, 1), (1.03, 1), (1, 0.95), (1, 1.05), (0.97, 1.06), (1.03, 0.94))), (u, c)
+
+# ---- the whole fit, over every exponent
 rows = series(7, 5, True)
 start = M.Params(water_mass=0.1, emitter_u=0.11, emitter_n=1.3, heat_loss=0.22, loop_dt=loop)
-t0 = _t.perf_counter(); r = F.fit_water_loop(rows, start, 1.2, True, False); tf = _t.perf_counter() - t0
-assert r["water_mass"] is not None and set(r["n_scores"]) == set(F.EMITTER_N_GRID), r
-print(f"water loop simulation on prepared rows ok ({cases} cases identical; 7-day fit {tf:.2f} s)")
+t1 = _t.perf_counter()
+r = WL.fit_water_loop(rows, start, 1.2, True, False)
+assert r["water_mass"] is not None and set(r["n_scores"]) == set(WL.EMITTER_N_GRID), r
+print(f"water loop fit ok ({cases} simulations as row by row; 12 searches {t1 - t0:.2f} s; a 7-day fit "
+      f"{_t.perf_counter() - t1:.2f} s)")

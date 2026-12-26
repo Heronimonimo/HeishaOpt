@@ -20,7 +20,8 @@ from ..const import (SRC_HEX_OUT, FITTED_KEYS, NUM_BY_KEY, SRC_ALT, SRC_BOILER_A
                     SRC_TANK_TEMP,
                     SRC_MODEL, SRC_OUT_HP, SRC_ROOM, SRC_OUTDOOR)
 from ..models.defrost import defrost_hours
-from ..models.fit import FitResult, drop_boiler_hours, fit_all, fit_off_drop, fit_water_loop, heat_scale, house_known, scale_heat
+from ..models.fit import FitResult, drop_boiler_hours, fit_all, fit_off_drop, heat_scale, scale_heat
+from ..models.water_loop_fit import fit_water_loop, house_known
 from . import heat_meter
 from .measured_history import (tsat_from, HOUSE_HEAT_POWER_ENTITY, circuit_ratio, correct_history_rows, envelope as water_loop_envelope, fetch_rows,
                                fetch_rows_5min, fetch_rows_5min_house, house_envelope, seed_history,
@@ -863,7 +864,7 @@ class LocalFit(Part):
         fit, else the neutral start 1.2; n is fitted only on water temperatures that are
         right: corrected ones, or a heat meter's own (#103) where nearly all the rows are the meter's: before it the
         rows are HeishaMon's, uncorrected with the correction off. (n_default, fit_n, note)"""
-        from ..models.fit import EMITTER_N_START
+        from ..models.water_loop_fit import EMITTER_N_START
         h = getattr(self, "water_loop", None) or {}
         last = h.get("emitter_n_fitted") if h.get("emitter_n_ok") else None
         n0, src = (float(last), "the last certain fit") if last is not None else (EMITTER_N_START, "the start value")
