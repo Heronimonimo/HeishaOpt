@@ -25,8 +25,15 @@ THREAD_ENV = "HEISHAOPT_PLAN_IN_THREAD"      # set (the tests): always in the th
 TIMEOUT_S = CFG["plan"]["process_timeout_s"]  # a child that takes longer hangs: stopped, the next plan starts a new one
 NICE = CFG["plan"]["process_nice"]            # the child's lower priority: Home Assistant and the add-ons go first
 _SECRETS = ("_TOKEN", "_KEY", "_SECRET", "_PASSWORD")      # the environment's names the child does not get
-# the child: the package's folder under its own name, without its __init__ (which needs Home Assistant), then main()
+# the child: out of memory it goes first, before Home Assistant (Linux; said before NumPy is loaded, which already
+# takes memory); then the package's folder under its own name, without its __init__ (which needs Home Assistant), and
+# main()
 _BOOT = """\
+try:
+    with open("/proc/self/oom_score_adj", "w") as f:
+        f.write("1000")
+except OSError:
+    pass
 import importlib, json, sys, types
 a = json.loads(sys.argv[1])
 sys.path[:] = a["path"]
@@ -136,11 +143,6 @@ def main() -> None:
     try:
         os.nice(NICE)
     except (AttributeError, OSError):                  # not on this system: the normal priority
-        pass
-    try:
-        with open("/proc/self/oom_score_adj", "w", encoding="ascii") as f:     # out of memory: this child goes first
-            f.write("1000")
-    except OSError:                                    # not Linux
         pass
     d = pickle.load(sys.stdin.buffer)
     physics.set_liquid(d["liquid"])

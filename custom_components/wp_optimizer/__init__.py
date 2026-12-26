@@ -5,20 +5,21 @@ from __future__ import annotations
 
 import logging
 
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import config_validation as cv
 
 from .const import DOMAIN, REMOVED_ENTITIES, RENAMED_ENTITIES, REPLACED_ENTITIES, forget_alt_default
 from .coordinator import WpoCoordinator
 
 PLATFORMS = [Platform.NUMBER, Platform.SELECT, Platform.TIME, Platform.SWITCH, Platform.SENSOR, Platform.BUTTON]
 _LOGGER = logging.getLogger(__name__)
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)     # set up in the UI only
 
 
 def _pump_curve_schema():
     import voluptuous as vol
-    from homeassistant.helpers import config_validation as cv
     point = vol.All(vol.Length(min=3, max=4), [vol.Any(None, vol.Coerce(float))])
     return vol.Schema({vol.Required("points"): vol.All(cv.ensure_list, [point])})
 
@@ -29,25 +30,50 @@ def _test_run_schema():
                        vol.Optional("minutes", default=60): vol.Coerce(float)})
 
 
-async def _test_run(hass: HomeAssistant, call) -> None:
-    """wp_optimizer.test_run: the test mode (target, hz, minutes; minutes 0 stops it)."""
+def _running(hass: HomeAssistant) -> WpoCoordinator | None:
+    """The coordinator of the entry that runs now (one at most: single_config_entry)."""
+    entries = hass.config_entries.async_entries(DOMAIN)
+    return next((e.runtime_data for e in entries if e.state is ConfigEntryState.LOADED), None)
+
+
+def _running_or_error(hass: HomeAssistant) -> WpoCoordinator:
+    coord = _running(hass)
+    if coord is None:
+        from homeassistant.exceptions import ServiceValidationError
+        raise ServiceValidationError("HeishaOpt is not running")
+    return coord
+
+
+def _register_actions(hass: HomeAssistant) -> None:
+    """The actions (services.yaml), once at startup: an automation that uses one is valid while HeishaOpt reloads."""
+    from homeassistant.core import SupportsResponse
     from homeassistant.exceptions import ServiceValidationError
-    for entry in hass.config_entries.async_entries(DOMAIN):
-        coord = getattr(entry, "runtime_data", None)
-        if coord is not None:
-            try:
-                _LOGGER.info("Test run: %s", coord.test_mode.test_run(call.data.get("target"), call.data["hz"],
-                                                            call.data["minutes"]))
-            except ValueError as err:
-                raise ServiceValidationError(str(err)) from err
 
+    async def test_run(call) -> None:
+        """The test mode (target, hz, minutes; minutes 0 stops it)."""
+        coord = _running_or_error(hass)
+        try:
+            _LOGGER.info("Test run: %s", coord.test_mode.test_run(call.data.get("target"), call.data["hz"],
+                                                                  call.data["minutes"]))
+        except ValueError as err:
+            raise ServiceValidationError(str(err)) from err
 
-async def _set_pump_curve(hass: HomeAssistant, call) -> None:
-    """wp_optimizer.set_pump_curve: the pump curve from points measured by hand (see docs/pump-duty.md)."""
-    for entry in hass.config_entries.async_entries(DOMAIN):
-        coord = getattr(entry, "runtime_data", None)
-        if coord is not None:
-            _LOGGER.info("Pump curve: %s", coord.pump.set_pump_curve(call.data["points"]))
+    async def set_pump_curve(call) -> None:
+        """The pump curve from points measured by hand (see docs/pump-duty.md)."""
+        _LOGGER.info("Pump curve: %s", _running_or_error(hass).pump.set_pump_curve(call.data["points"]))
+
+    async def heishamon_rules(call) -> dict:
+        """HeishaOpt's rules for HeishaMon, filled in with this installation's values (heatpump/rules_delivery.py)."""
+        coord = _running(hass)
+        if coord is None:
+            return {"rules": "", "marker": None, "reason": "HeishaOpt is not running"}
+        want, why = coord.defrost_guard.guard_rules()
+        return {"rules": want.text if want else "", "marker": want.marker if want else None, "reason": why,
+                "check": dict(getattr(getattr(coord, "rules", None), "state", None) or {})}
+
+    hass.services.async_register(DOMAIN, "set_pump_curve", set_pump_curve, schema=_pump_curve_schema())
+    hass.services.async_register(DOMAIN, "test_run", test_run, schema=_test_run_schema())
+    hass.services.async_register(DOMAIN, "heishamon_rules", heishamon_rules, supports_response=SupportsResponse.ONLY)
 
 
 def _remove_old_entities(hass: HomeAssistant, entry: ConfigEntry) -> list[str]:
@@ -181,6 +207,11 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     return True
 
 
+async def async_setup(hass: HomeAssistant, config: dict) -> bool:
+    _register_actions(hass)
+    return True
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     from .ha.settings_migrate import async_migrate
     learned = await async_migrate(hass, entry)     # step 8: settings out of the entities (before they are removed)
@@ -198,28 +229,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await coord.async_load()
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     coord.start()
-    if not hass.services.has_service(DOMAIN, "set_pump_curve"):
-        async def handler(call) -> None:
-            await _set_pump_curve(hass, call)
-        hass.services.async_register(DOMAIN, "set_pump_curve", handler, schema=_pump_curve_schema())
-    if not hass.services.has_service(DOMAIN, "test_run"):
-        async def test_handler(call) -> None:
-            await _test_run(hass, call)
-        hass.services.async_register(DOMAIN, "test_run", test_handler, schema=_test_run_schema())
-    if not hass.services.has_service(DOMAIN, "heishamon_rules"):
-        from homeassistant.core import SupportsResponse
-
-        async def rules(call):
-            """HeishaOpt's rules for HeishaMon, filled in with this installation's values
-            (heatpump/rules_delivery.py)."""
-            entries = [e for e in hass.config_entries.async_entries(DOMAIN) if getattr(e, "runtime_data", None)]
-            if not entries:
-                return {"rules": "", "marker": None, "reason": "HeishaOpt is not running"}
-            c = entries[0].runtime_data
-            want, why = c.defrost_guard.guard_rules()
-            return {"rules": want.text if want else "", "marker": want.marker if want else None, "reason": why,
-                    "check": dict(getattr(getattr(c, "rules", None), "state", None) or {})}
-        hass.services.async_register(DOMAIN, "heishamon_rules", rules, supports_response=SupportsResponse.ONLY)
     entry.async_on_unload(coord.stop)
     entry.async_on_unload(entry.add_update_listener(_reload))
     from .ha import reload_soon

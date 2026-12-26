@@ -19,7 +19,9 @@
   "integration_type": "service",
   "iot_class": "calculated",
   "issue_tracker": "https://github.com/Heronimonimo/HeishaOpt/issues",
-  "requirements": [],
+  "requirements": [
+    "numpy>=2.1"
+  ],
   "single_config_entry": true,
   "version": "2026.12.0b56"
 }

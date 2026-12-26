@@ -4,7 +4,7 @@ For contributors: how the code is organised, tested and released. Branches, vers
 [CONTRIBUTING.md](https://github.com/Heronimonimo/HeishaOpt/blob/dev/CONTRIBUTING.md); every change:
 [CHANGELOG.md](https://github.com/Heronimonimo/HeishaOpt/blob/dev/CHANGELOG.md).
 
-- **Tests:** plain scripts, `python3 tests/test_*.py`; CI runs them on every push.
+- **Tests:** plain scripts, `python3 tests/test_*.py`; CI runs them on every push. `tests/real_ha.py` sets HeishaOpt up in a real Home Assistant, the oldest supported version and the newest (on GitHub only).
 - **This site and the demo** are published from each full release (`.github/workflows/pages.yml`; by hand for another tag or branch with its `ref` input), so they show the version HACS installs; the screenshot is made in the same run from the demo (`tools/docs_screenshot.py`). The docs job of the tests builds the site (`mkdocs build --strict`) on every change.
 - **[Settings placement record](settings-placement-record.md):** the approved list behind
   [where each setting lives](settings-placement.md), with the settings that became constants or were dropped.
