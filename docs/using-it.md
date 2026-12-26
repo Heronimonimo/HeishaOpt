@@ -132,14 +132,16 @@ What it writes (only on a change, in whole degrees):
   delta (TOP22) and at most 55 °C. The heat pump then starts the run by itself, at its normal compressor speed. Two
   minutes after the three-way valve moved to the tank, the target goes down to the run's planned end: the *Normal tank
   target* (48 °C), or higher up to the *Maximum tank target* (53 °C) where the plan stores heat for dearer hours (*Tank
-  preloading*).
+  preloading*). The plan never counts on more than the heat pump reaches by itself: 51 °C for the H, 52 °C for the J, K
+  and T-CAP J, 65 °C for the L (from the service manuals; for other series it is not known).
 - **Only when that does not work, *Force DHW*** (SET10), with which some heat pumps run at full speed: when the tank is
   too warm to start by itself (with a reheat delta of 8 K: above about 46 °C), or when the run has not started within
   10 minutes. After two such runs in a row HeishaOpt uses *Force DHW* at once for the rest of the day. It is sent once,
   when the heat pump shows the run's target (at the latest a minute later). If the unit keeps *Force DHW* set after the
   run started or ended, HeishaOpt resets it once.
 - **The run ends** when the heat pump reaches that target, or earlier with the *Tank floor*: when the plan pauses it after
-  the *Minimum run time*, at once when the room falls below its hard minimum, and at once when *Power limit now* falls
+  the *Minimum run time*, when the compressor has been off for 5 minutes with the valve still on the tank (the heat pump
+  is at its maximum, only an electric heater would go on), at once when the room falls below its hard minimum, and at once when *Power limit now* falls
   below the run's electricity.
 - **Only at certain hours:** set *Hot water from* and *Hot water until* (Settings → Advanced → *Hot-water tank*), for
   example 12:00 and 16:00, and the plan holds runs only between them, at the best moment there. Hours across midnight

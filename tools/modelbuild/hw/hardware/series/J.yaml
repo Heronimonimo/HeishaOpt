@@ -167,3 +167,7 @@ deice:
 deice_rule:
   value: "a defrost starts after more than 35 min of heating when the outdoor pipe has been below clamp(-10 + 0.8 x outdoor, -26, -6) C for 3 min"
   source: "Panasonic service manual WH-MDC05/07/09J3E5, 15.2.2 Deice judging condition (read from the graph; models/defrost.py)"
+# The hottest tank the heat pump heats to by itself, whatever the Tank target (above it only an electric heater).
+tank_max_c:
+  value: 52
+  source: "Panasonic service manual PAPAMY2003034CE, Tank Mode Operation p.113: 'Tank water set temperature = tank set temperature or 52°C whichever lower'"

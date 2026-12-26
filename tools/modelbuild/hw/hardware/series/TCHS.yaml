@@ -43,3 +43,7 @@ refrigerant_charge_kg:
 deice_rule:
   value: null
   note: "not known for this Series; the integration uses the J rule"
+# The hottest tank the heat pump heats to by itself, whatever the Tank target (above it only an electric heater).
+tank_max_c:
+  value: 51
+  source: "Panasonic service manual PAPAMY1707075CE, Tank Mode Operation p.109: 'Tank water set temperature = tank set temperature or 51°C whichever lower' (the manual of UX09/12HE5; the 3-phase and Super Quiet units taken the same)"

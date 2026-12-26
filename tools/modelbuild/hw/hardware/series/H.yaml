@@ -118,3 +118,7 @@ deice:
   auto_force_below_outdoor_c:
     value: null
     note: "no automatic force defrost in the manual's deice section (§14.2.2, p.127-128)"
+# The hottest tank the heat pump heats to by itself, whatever the Tank target (above it only an electric heater).
+tank_max_c:
+  value: 51
+  source: "Panasonic service manual PAPAMY1709003CE, Tank Mode Operation p.94: 'Tank water set temperature = tank set temperature or 51°C whichever lower'"

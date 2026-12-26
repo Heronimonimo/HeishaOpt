@@ -19,7 +19,9 @@ the echo window), like the water target.
   state on) after the run started or ended, it is reset once.
 * The run ends with the Tank floor: when the plan pauses it (not within the *Minimum run time*), when the room falls
   below its hard minimum (at once), when the power limit in force falls below the run's electricity (at once, ADR-0012
-  decision 9), or when the heat pump ended it (the valve left the tank). Another run starts only after a plan step
+  decision 9), when the heat pump ended it (the valve left the tank), or when its compressor has been off for
+  stopped_s with the valve still on the tank: the heat pump is at its maximum, and only an electric heater would go on
+  (hot water being drawn keeps the compressor on). Another run starts only after a plan step
   without one (no restarts with Force DHW inside one planned block).
 * A run whose valve is not on the tank start_wait_s after *Force DHW* did not start: logged and counted; after
   fail_limit of them in a day no more runs are planned that day (blocked) and the Normal tank target is handed back.
@@ -47,6 +49,7 @@ CALM_MARGIN_K = float(_T["calm_margin_k"])
 CALM_DELTA_K = float(_T["calm_delta_k"])   # K: the reheat delta when it is not known
 CALM_WAIT_S = float(_T["calm_wait_s"])     # s: a calm start not on the tank within this gets Force DHW
 CALM_LOWER_S = float(_T["calm_lower_s"])   # s: the valve on the tank this long, then the run's own Tank target
+STOPPED_S = float(_T["stopped_s"])         # s: the compressor off this long in a run: the heat pump is at its maximum
 CALM_FAIL_LIMIT = int(_T["calm_fail_limit"])
 # L all-in-one *Smart DHW*: no tank heating 20:00-05:00 (ADR-0012 decision 10)
 NIGHT_BLOCK = (20, 5)
@@ -69,6 +72,7 @@ class TankNow:
     tank: float | None = None       # °C: the tank now (TOP10)
     delta: float | None = None      # K: the reheat delta (TOP22; its sign does not matter)
     run_end: float | None = None    # °C: the planned run's end (the plan step's tank_end; None: the Normal tank target)
+    compressor: bool | None = None  # the compressor runs (TOP8); None: not known
 
 
 @dataclass
@@ -87,6 +91,8 @@ class TankSteer:
     valve_seen: bool = False        # its valve was on the tank
     failed: bool = False            # it did not start (counted)
     calm: float | None = None       # °C: the raised Tank target of a calm start (None: not raised, or down again)
+    compressor_seen: bool = False   # the compressor ran for the tank in it
+    stopped_at: float | None = None # since when it is off again with the valve on the tank
     valve_at: float | None = None   # when the valve was first on the tank in it
     calm_fails: int = 0             # calm starts in a row today that needed Force DHW
     force_ours: bool = False        # Force DHW sent by us and not seen off since
@@ -160,6 +166,8 @@ class TankSteer:
                 return self._end(n, floor, why)
             if self.valve_seen and not n.valve_tank and not n.defrost:
                 return self._end(n, floor, "the heat pump ended the run (the tank at its target)")
+            if self._stopped(n):
+                return self._end(n, floor, "the compressor stopped: the heat pump heats the tank no further by itself")
             # a run that is not on the tank yet nor forced: dropped as soon as the plan no longer holds it
             held = (self.valve_seen or self.force_at is not None) and n.now - self.run_start < min_run_s
             if not n.planned and not held:
@@ -191,6 +199,7 @@ class TankSteer:
         elif not stop and not self.wait_gap:
             self.run_on, self.run_start, self.force_at = True, n.now, None
             self.valve_seen, self.failed, self.valve_at = n.valve_tank, False, None
+            self.compressor_seen, self.stopped_at = False, None
             if n.valve_tank:                         # the heat pump heats the tank already: only this run's target
                 return TankWant(goal, None, "run", _to("a planned Tank run", goal, normal))
             self.calm = self._calm_target(n)
@@ -206,6 +215,16 @@ class TankSteer:
             "the planned run ended: the next after a step without one" if n.planned else "no planned run: the Tank "
                                                                                          "floor")
         return TankWant(floor, self._force_reset(n), "idle", why)
+
+    def _stopped(self, n: TankNow) -> bool:
+        """The compressor ran for the tank and has been off for STOPPED_S since, the valve still on the tank."""
+        if not n.valve_tank or n.defrost or n.compressor is not False:
+            self.compressor_seen |= bool(n.valve_tank and n.compressor)
+            self.stopped_at = None
+            return False
+        if self.compressor_seen and self.stopped_at is None:
+            self.stopped_at = n.now
+        return self.stopped_at is not None and n.now - self.stopped_at >= STOPPED_S
 
     def _calm_target(self, n: TankNow) -> float | None:
         """The raised Tank target the heat pump starts a run at by itself: the tank below it by more than the reheat
