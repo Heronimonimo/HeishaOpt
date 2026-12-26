@@ -97,15 +97,13 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
         return Plan(message=TOO_MANY)
     sp.prepare(steps, cop_memo)
     ref_end = steps[-1].target
-    room_end = [sp.pen_lo * max(0.0, ref_end - t) for t in sp.grid]
-    if tank is None:
-        V_end = np.tile(np.array(room_end), (sp.NS, 1))
-    else:
+    V_end = np.array([[sp.pen_lo * max(0.0, ref_end - t) for t in sp.grid]])          # (tank node, room)
+    if tank is not None:
         # the tank at the horizon end: its shortfall below the target at the cost to reheat it (else the plan would
         # leave it empty), below the floor the floor's penalty as in a step
         fl = tank_floor_penalty(sp, steps[-1])
         te = [tank.end_k * max(0.0, tank.target - y) + fl[it] for it, y in enumerate(sp.TN)]
-        V_end = np.tile(np.array(room_end) + np.array(te)[:, None], (sp.NS // sp.NT, 1))
+        V_end = V_end + np.array(te)[:, None]
     start = start_state(sp, steps[0], t0, x0, d0, on0, b_on0, run0, heating0)
     values = PlanValues(sp, steps, mass_nominal(steps, m0), V_end, start)
     chosen = _forward(sp, steps, values, start, m0, on0 if hold_first else None)

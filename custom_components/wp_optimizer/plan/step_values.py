@@ -32,9 +32,10 @@ class StepValues:
 
     @classmethod
     def at_end(cls, sp: StateSpace, values) -> StepValues:
-        """From the values at the horizon's end (state index, room)."""
-        v = np.asarray(values, REAL).reshape(sp.NB, sp.ND, sp.NW, sp.NT, sp.G).transpose(0, 1, 3, 2, 4)
-        return cls.pack(sp, Area(0, sp.NW, 0, sp.G), np.minimum(np.ascontiguousarray(v), BIG), np.arange(sp.NB))
+        """From the values at the horizon's end (tank node, room), the same for all timers, drops and water nodes."""
+        rows = np.full((sp.NT + 1, sp.NW * sp.G), BIG, REAL)
+        rows[:-1] = np.tile(values, sp.NW)
+        return cls(sp, Area(0, sp.NW, 0, sp.G), np.tile(np.arange(sp.NT), sp.NB * sp.ND), rows)
 
     def around(self, area: Area, tanks: range) -> StepValues:
         """A small copy: only this part of the area, and these tank nodes (the others become impossible)."""
