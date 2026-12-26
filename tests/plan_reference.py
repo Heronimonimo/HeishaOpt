@@ -70,11 +70,11 @@ class Checked:
 
     def plan(self, *args, **kw):
         """optimise() with every heat tried and in the reference's precision."""
-        stride, HS.HeatSearch.STRIDE = HS.HeatSearch.STRIDE, 1000
+        little, HS.HeatSearch.LITTLE = HS.HeatSearch.LITTLE, math.inf
         set_real(np.float64)
         try:
             self.optimizer.PlanValues = self
             return self.optimizer.optimise(*args, **kw)
         finally:
-            self.optimizer.PlanValues, HS.HeatSearch.STRIDE = self.plan_values, stride
+            self.optimizer.PlanValues, HS.HeatSearch.LITTLE = self.plan_values, little
             set_real(SS.REAL)

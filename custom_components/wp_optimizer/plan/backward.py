@@ -9,8 +9,8 @@ What makes it fast (#109: 19 minutes a plan on a Home Assistant Green with a hot
   once.
 * An action's value depends on where it leads, not on the state it leaves: each action is valued once, and every timer
   state takes the least of the actions it allows.
-* The best heat hardly differs between the states an action can lead to. A quick look at a few of them gives the range
-  of heats worth trying (HeatSearch) instead of all of them.
+* In most rooms the best heat is minimum load, or full heat, for every state an action can lead to. A sample shows where;
+  only in the others the heats between are tried (HeatSearch).
 * The values lie point first (a point: a water node and a room), and are read in batches that fit the processor's
   cache."""
 from __future__ import annotations
@@ -222,7 +222,8 @@ class BackwardPass:
         power_share = sp.timers.shares(ramp)[1] if on else 1.0
         power = heats / _cop(physics, now.cop, heats, cop_water) * power_share + st.aux_on_kw if on else 0.0
         room2 = physics.a * room + physics.b * (warmth + to_room) + physics.c
-        cost = st.price * power * st.dt_h + physics.src_eur * source * st.dt_h + TIE_BREAK * (heat_in + to_room) * st.dt_h
+        cost = (st.price * power * st.dt_h + physics.src_eur * source * st.dt_h
+                + TIE_BREAK * (heat_in + to_room) * st.dt_h)
         return ok, cost, room2, (room + excess2) - room2
 
     def _water(self, now: _Now, heats, on: bool, ramp: int, source: float, part=slice(None)):

@@ -59,7 +59,7 @@ def plan(a, reach):
     return r.ok, r.message, r.cost, r.starts, r.tank_runs, r.steps
 
 
-MB, VA.VALUES_MB, STRIDE = VA.VALUES_MB, .001, HS.HeatSearch.STRIDE
+MB, VA.VALUES_MB, LITTLE = VA.VALUES_MB, .001, HS.HeatSearch.LITTLE
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 12
 ok = 0
 for i in range(N):
@@ -67,9 +67,9 @@ for i in range(N):
     x, y = plan(a, True), plan(a, False)
     assert x == y, (i, x[:5], y[:5])
     ok += x[0]
-    HS.HeatSearch.STRIDE = 1000                       # every heat read, not only around the valleys of a sample (HeatSearch)
+    HS.HeatSearch.LITTLE = float("inf")               # every heat read, not only where a sample points to (HeatSearch)
     z = plan(a, True)
-    HS.HeatSearch.STRIDE = STRIDE
+    HS.HeatSearch.LITTLE = LITTLE
     assert x[0] == z[0] and x[3:5] == z[3:5] and (not x[0] or abs(x[2] - z[2]) < 5e-4), (i, x[:5], z[:5])
 print(f"only the states a plan can get to: the same plan, {N} cases ({ok} with a plan), {WHOLE[0]} times everything after all")
 assert ok > .7 * N and WHOLE[0] <= .15 * N, (ok, WHOLE)

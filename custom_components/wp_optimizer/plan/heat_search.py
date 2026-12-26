@@ -8,12 +8,11 @@ from typing import NamedTuple
 import numpy as np
 
 from ..config import CFG
-from .options import BIG
 from .state_space import REAL, StateSpace
 from .step_values import StepValues
 
 _P = CFG["plan"]
-BATCH = 32768                          # numbers read at a time: 128 kB, within the cache of small processors too
+BATCH = 65536                          # numbers read at a time: 256 kB, within the cache of small processors too
 
 
 class TankPlaces(NamedTuple):
@@ -30,83 +29,65 @@ class LookUps(NamedTuple):
     weights: np.ndarray                                # ... and their weights (corner, place)
     cost: np.ndarray                                   # (drop, place)
 
+    def part(self, places) -> LookUps:
+        return LookUps(self.at[places], self.corners, self.weights[:, places], self.cost[:, places])
+
 
 class Table:
-    """The values after the step where a group of actions leads: a row per point after the step, a column per (drop,
-    action, tank node) before it, with the drop's and the tank's own change in the step already in it. Equal columns are
-    kept, and read, once: many timer states are worth the same."""
+    """The values after the step where a group of actions leads, with the drop's and the tank's own change in the step
+    already in them: a row per point after the step, a column per (drop, kind) before it. A kind: (action, tank node)
+    pairs that are worth the same at every drop, as those of many timer states are; it is kept, and read, once."""
 
     def __init__(self, sp: StateSpace, after: StepValues, bases, tank: TankPlaces | None, drops):
         """bases: per (action, tank node) the timer base; tank: where the tank goes (None: no tank); drops: per
         drop level the next one."""
         self.drops = drops
-        node, share, below = tank if tank is not None else (np.zeros(1, np.intp), None, None)
-        first = (bases[None] * sp.ND + np.arange(sp.ND)[:, None, None]) * sp.NT + node       # (drop, action, tank node)
-        if share is None:
-            (at,), which = _distinct(after.place[first])
-            rows = after.rows[at]
-        else:
-            nodes = np.broadcast_to(np.arange(sp.NT), first.shape)
-            (at, low, high), which = _distinct(nodes, after.place[first], after.place[first + 1])
-            rows = _between(after.rows, low, high, share[at])
-            rows += below[at]
-        self.drop_ends = [0, len(rows)]
-        if sp.ND > 1:
-            y = np.clip(-drops / sp.A * (sp.ND - 1), 0.0, sp.ND - 1.0)
-            j = np.minimum(y.astype(np.intp), sp.ND - 2)
-            f = (y - j)[:, None]
-            levels = np.broadcast_to(np.arange(sp.ND)[:, None, None], which.shape)
-            (at, low, high), which = _distinct(levels, which[j], which[j + 1])
-            rows = _between(rows, low, high, f[at])
-            self.drop_ends = np.searchsorted(at, np.arange(sp.ND + 1)).tolist()
-        self.which = which                             # (drop, action, tank node): its column
-        self.values = rows.T.astype(REAL, order="C")
-        self.columns = self.values.shape[1]
-        self.batch = max(1, BATCH // self.columns)
+        node, share, below = tank or (np.zeros(1, np.intp), np.zeros((1, 1)), np.zeros((1, 1)))
+        first = (bases[None] * sp.ND + np.arange(sp.ND)[:, None, None]) * sp.NT + node     # (drop, action, tank node)
+        nodes = np.broadcast_to(np.arange(sp.NT), first.shape)
+        (at, *tanks), which = _distinct(nodes, after.place[first], after.place[first + (sp.NT > 1)])
+        kinds, self.which = _distinct(*which)                      # (action, tank node): its kind
+        # a value lies between two drop levels and two tank nodes: the rows of these four, with their weights
+        y = np.clip(-drops * (sp.ND - 1) / (sp.A or 1.0), 0.0, sp.ND - 1.0)
+        j = np.minimum(y.astype(np.intp), max(sp.ND - 2, 0))
+        near = np.array(kinds)[[j, np.minimum(j + 1, sp.ND - 1)]]                            # (2, drop, kind)
+        rows, up, share = np.array(tanks)[:, near], (y - j)[:, None], share[at[near[0]], 0]
+        weights = np.array([[(1 - share) * (1 - up), (1 - share) * up], [share * (1 - up), share * up]], REAL)
+        self.values = _mixed(after.rows, rows.reshape(4, -1), weights.reshape(4, -1),
+                             below[at[near[0]], 0].reshape(1, -1).astype(REAL)).T.copy()
 
-    def only(self, columns) -> Table:
-        """A small copy with a few of the columns."""
+    def only(self, kinds) -> Table:
+        """A small copy with a few of the kinds."""
         few = copy.copy(self)
-        few.values, few.drop_ends = self.values.take(columns, axis=1), np.searchsorted(columns, self.drop_ends).tolist()
-        few.columns, few.batch = len(columns), BATCH // len(columns)
+        rows = len(self.values)
+        few.values = self.values.reshape(rows, len(self.drops), -1)[:, :, kinds].reshape(rows, -1)
         return few
 
-    def read(self, look: LookUps, places=slice(None)):
-        """The values of these places (place, column), a batch at a time (within the processor's cache)."""
-        at, weights, costs = look.at[places], look.weights[:, places], look.cost[:, places]
-        out, corners = np.empty((len(at), self.columns), REAL), np.array(look.corners)
-        room = np.empty((min(self.batch, len(out)), len(corners), self.columns), REAL)
-        for a in range(0, len(out), self.batch):
-            b = a + self.batch
-            some = out[a:b]
-            near = self.values.take(at[a:b, None] + corners, axis=0, out=room[:len(some)], mode="clip")
-            np.einsum("cp,pcv->pv", weights[:, a:b], near, out=some)
-            for cost, first, last in zip(costs, self.drop_ends, self.drop_ends[1:]):
-                some[:, first:last] += cost[a:b, None]
-        return out
+    def read(self, look: LookUps):
+        """The values of these places (place, column)."""
+        return _mixed(self.values, look.at + np.array(look.corners)[:, None], look.weights, look.cost)
 
     def per_action(self, found):
         """From (point, column) to (drop, tank node, point) per action; each valid until the next."""
-        found, out = found.T.copy(), None
-        for which in self.which.transpose(1, 0, 2):
-            out = found.take(which, axis=0, out=out, mode="clip")
+        found, out = found.T.copy().reshape(len(self.drops), -1, len(found)), None
+        for which in self.which:
+            out = found.take(which, axis=1, out=out, mode="clip")
             yield out
 
 
-def _between(rows, low, high, share):
-    """rows[low] · (1 − share) + rows[high] · share, a few rows at a time (within the processor's cache)."""
-    share = np.asarray(share, REAL)
-    out = np.empty((len(low), rows.shape[1]), REAL)
-    batch = max(1, BATCH // rows.shape[1])
-    room = np.empty((batch, rows.shape[1]), REAL)
-    for a in range(0, len(low), batch):
+def _mixed(rows, at, weights, cost):
+    """Per place the sum of some rows with their weights (row, place), and the place's cost: (drop, place), for each
+    drop's part of the columns. A batch at a time, within the processor's cache."""
+    out = np.empty((at.shape[1], rows.shape[1]), REAL)
+    batch = max(1, BATCH // (len(at) * rows.shape[1]))
+    room = np.empty((min(batch, len(out)), len(at), rows.shape[1]), REAL)
+    for a in range(0, len(out), batch):
         b = a + batch
-        first, second, part = out[a:b], room[:len(low[a:b])], share[a:b]
-        rows.take(low[a:b], axis=0, out=first, mode="clip")
-        rows.take(high[a:b], axis=0, out=second, mode="clip")
-        first *= 1 - part
-        second *= part
-        first += second
+        some = out[a:b]
+        near = rows.take(at[:, a:b].T, axis=0, out=room[:len(some)], mode="clip")
+        np.einsum("cp,pcv->pv", weights[:, a:b], near, out=some)
+        some = some.reshape(len(some), len(cost), -1)
+        some += cost[:, a:b].T[..., None]
     return out
 
 
@@ -119,81 +100,70 @@ def _distinct(*keys):
 
 
 class HeatSearch:
-    """Per point and column the least value over the heats, without trying them all. In a room too cold full heat is the
-    best for every drop, timer and tank, in one too warm minimum load; only in the few rooms between the two the best
-    heat lies between, and differs. A sample shows which points are settled at an end: they are read there, once. The
-    others are read near the best heats of a few columns, and on from there where another column's best is at the edge."""
+    """Per point and column the least value over the heats, without reading them all. In a room too cold full heat is
+    the best for every drop, timer and tank, in one too warm minimum load; only in the few rooms between the best heat
+    lies between them too, and differs. A sample shows which points are settled at an end: they are read there only."""
     STRIDE = _P["search_stride"]
     ROOMS = _P["search_rooms"]
-    TANKS = _P["search_tanks"]
-    LITTLE = 2000                                      # with no more heats and points all are read ...
-    NARROW = 50000                                     # ... and with no more values
+    LITTLE = 50000                                     # so few values are all read: quicker than to choose
 
     def __init__(self, table: Table, look, top, heats: int, rooms: int):
         """look(heat, point): the LookUps of these, by their numbers; top: per point its highest heat; heats: how many
         there are; rooms: the points of a water node."""
         self.table, self.look, self.top, self.heats, self.rooms = table, look, top, heats, rooms
-        # every drop, the first and the last timer; the best heat depends on a tank that needs a run soon, on others hardly
-        self.few = table.only(np.unique(table.which[:, [0, -1]][:, :, [*range(table.which.shape[2])[:self.TANKS], -1]]))
 
     def best(self):
         """(point, column)."""
-        n = len(self.top)
-        if self.heats * n <= self.LITTLE:
-            heat, point = np.indices((self.heats, n)).reshape(2, -1)
-            return self._every(self.look(heat, point), n)
-        low, high = self._ends()
-        settled, band = np.flatnonzero(low | high), np.flatnonzero(~(low | high))
-        # the settled points at their end, then the others at every heat
-        heat, point = np.indices((self.heats, len(band))).reshape(2, -1)
-        look = self.look(np.concatenate([np.where(low, 0, self.top)[settled], heat]), np.concatenate([settled, band[point]]))
-        found = np.empty((n, self.table.columns), REAL)
-        found[settled] = self.table.read(look, slice(len(settled)))
-        if band.size:
-            rest = LookUps(look.at[len(settled):], look.corners, look.weights[:, len(settled):], look.cost[:, len(settled):])
-            if len(rest.at) * self.table.columns <= self.NARROW:
-                found[band] = self._every(rest, len(band))
-            else:
-                order, values = self._between(rest, self.top[band])
-                found[band[order]] = values
+        n, columns = len(self.top), self.table.values.shape[1]
+        # the look-ups of a place take as long as reading some ten columns
+        little = self.heats * n * (columns + 10) <= self.LITTLE
+        low, high = np.zeros((2, n), bool) if little else self._ends()
+        settled, rest = np.flatnonzero(low | high), np.flatnonzero(~(low | high))
+        # the settled points at their end, then the others at every heat: one look for all
+        heat, point = np.indices((self.heats, len(rest))).reshape(2, -1)
+        look = self.look(np.append(np.where(low, 0, self.top)[settled], heat), np.append(settled, rest[point]))
+        found = np.empty((n, columns), REAL)
+        found[settled] = self.table.read(look.part(slice(len(settled))))
+        if rest.size:
+            order, values = self._between(look.part(slice(len(settled), None)), self.top[rest])
+            found[rest[order]] = values
         return found
 
-    def _every(self, look: LookUps, points: int):
-        """The least of every heat."""
-        return self.table.read(look).reshape(self.heats, points, -1).min(axis=0)
-
     def _ends(self):
-        """Per point whether all columns have their best heat at minimum load, and at the highest heat: where a sampled
-        room on both sides has it, at a few heats and columns."""
-        rooms = np.arange(0, self.rooms + self.ROOMS - 1, self.ROOMS).clip(max=self.rooms - 1)       # the last one too
-        some = (np.arange(0, len(self.top), self.rooms)[:, None] + rooms).ravel()
-        top, steps = self.top[some], np.array([0, 1, *range(self.STRIDE, self.heats, 2 * self.STRIDE)])
-        heat = np.concatenate([np.minimum(steps[:, None], np.maximum(top - 2, 0)), [np.maximum(top - 1, 0), top]])
-        v = self.few.read(self.look(heat.ravel(), np.tile(some, len(heat)))).reshape(*heat.shape, -1)
+        """Per point whether minimum load is the best heat of all columns, and whether the highest heat is: where it is
+        so in a sampled room on both sides, for a few heats and the first and last timer and tank node."""
+        few = self.table.only(np.unique(self.table.which[[0, -1]][:, [0, -1]]))
+        rooms = np.append(np.arange(0, self.rooms - 1, self.ROOMS), self.rooms - 1)
+        point = (np.arange(0, len(self.top), self.rooms)[:, None] + rooms).ravel()
+        top, steps = self.top[point], np.array([0, 1, *range(self.STRIDE, self.heats, 2 * self.STRIDE)])[:, None]
+        heat = np.concatenate([np.minimum(steps, np.maximum(top - 2, 0)), [np.maximum(top - 1, 0), top]])
+        v = few.read(self.look(heat.ravel(), np.tile(point, len(heat)))).reshape(*heat.shape, -1)
         least, room = v.min(axis=0), np.arange(self.rooms)
         for k in (0, -1):
             end = (v[k] <= least).all(axis=1).reshape(-1, len(rooms))
             yield (end[:, room // self.ROOMS] & end[:, (room + self.ROOMS - 1) // self.ROOMS]).ravel()
 
     def _between(self, look: LookUps, top):
-        """(the order of the points, all their columns): every few heats, then the heats between each step that is some
+        """(the order of the points, their values): read at every few heats, then between each of these that is a
         column's best and the ones beside it."""
-        n, heat = len(top), np.arange(self.heats)[:, None]
-        steps = np.minimum(np.array([*range(0, self.heats, self.STRIDE), self.heats])[:, None], top)
-        v = self.table.read(look, (steps * n + np.arange(n)).ravel()).reshape(*steps.shape, -1)
+        n, heat = len(top), np.arange(self.heats)
+        stride = 1 if len(look.at) * self.table.values.shape[1] <= self.LITTLE else self.STRIDE
+        steps = np.minimum(np.array([*range(0, self.heats, stride), self.heats])[:, None], top)
+        v = self.table.read(look.part((steps * n + np.arange(n)).ravel())).reshape(*steps.shape, -1)
         values = v.min(axis=0)
-        best, below = (v == values).any(axis=2), heat[:, 0] // self.STRIDE
-        todo = (best[below] | best[below + 1]) & (heat % self.STRIDE > 0) & (heat < top)
-        # the first heat of every point, the second of those that have more ...: each a stretch of the points
+        if stride == 1:
+            return np.arange(n), values
+        best, below = (v == values).any(axis=2), heat // stride
+        todo = (best[below] | best[below + 1]) & (heat % stride > 0)[:, None] & (heat[:, None] < top)
+        # the first heat of every point, then the second of those with more ...: each for the first so many points
         count = todo.sum(axis=0)
         order = np.argsort(-count, kind="stable")
         values, count = values[order], count[order]
-        turn = np.arange(count[0])[:, None]
-        by_turn = (np.cumsum(count) - count + turn)[turn < count]
         point, heat = np.nonzero(todo.T[order])
-        new = self.table.read(look, (heat * n + order[point])[by_turn])
-        a = 0
-        for size in (turn < count).sum(axis=1).tolist():
+        turn = np.arange(count[0])[:, None] < count
+        by_turn = (np.cumsum(count) - count + np.arange(count[0])[:, None])[turn]
+        new, a = self.table.read(look.part((heat * n + order[point])[by_turn])), 0
+        for size in turn.sum(axis=1).tolist():
             np.minimum(values[:size], new[a:a + size], out=values[:size])
             a += size
         return order, values
