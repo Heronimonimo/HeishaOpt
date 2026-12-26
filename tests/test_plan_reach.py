@@ -92,3 +92,13 @@ for i in range(min(N, 5)):
 RE.Reach.areas, VA.VALUES_MB = areas, MB
 assert WHOLE[0] >= 3, WHOLE
 print("an area too small: everything worked out, the same plan ok")
+
+# full heat just before a dear step: the cost over the heat has two valleys there, so the search for the best heat has to
+# keep full heat in the choice (options.best_heat; without it this plan cost 3.39 €, the room cold in the dear hour)
+p = M.Params(heat_loss=.328, heat_loss_wind=.002, thermal_mass=3., internal_heat_gain=.505, off_drop=.25, water_mass=.15,
+             emitter_u=.2214, emitter_n=1.3, sun_heat_gain=0., unit=DefaultUnit(qmin=4, qmax0=12, qmax1=.2))
+steps = [O.Step(ts=1.8e9 + 3600 * k, dt_h=1.0, price=1.5 if k == 5 else .2, t_out=0.0, wind=5.0, irr=0.0, tmin=20.0, target=20.5,
+                tmax=21.5 if k in (0, 5) else 23.0, hmin=19.5, hmax=22.0 if k in (1, 4) else 24.0) for k in range(6)]
+r = O.optimise(p, O.Settings(flow_max=55, min_on_steps=2, min_off_steps=1), steps, 19.556, False)
+assert r.ok and r.cost < 2.3 and r.steps[4]["q_set"] == 12.0 and r.steps[5]["q_set"] == 0, (r.cost, [x["q_set"] for x in r.steps])
+print("full heat before a dear step ok", round(r.cost, 3))

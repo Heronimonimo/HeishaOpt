@@ -78,8 +78,9 @@ def highest_possible(value, low: float, high: float) -> float:
 
 
 def best_heat(value, low: float, high: float) -> float | None:
-    """The heat with the least value (INF: not possible) by a golden section search: the cost is convex in the heat, as
-    the electricity rises faster than the heat. To a quarter of the backward pass's levels. None: none is possible."""
+    """The heat with the least value (INF: not possible) by a golden section search: the cost is nearly always convex in
+    the heat, as the electricity rises faster than the heat. Not always: full heat before a dear step can save a run
+    later, so both ends stay in the choice. To a quarter of the backward pass's levels. None: none is possible."""
     tolerance = SEARCH_TOL / 4
     if high - low < tolerance:
         return low if value(low) < INF else None
@@ -89,7 +90,7 @@ def best_heat(value, low: float, high: float) -> float | None:
         high = highest_possible(value, low, high)
     if value(low) == INF:
         return high
-    a, b = low, high
+    a, b = low, high                                   # the least is between these
     c, d = b - GOLDEN * (b - a), a + GOLDEN * (b - a)
     while b - a > tolerance:
         if value(c) <= value(d):
@@ -98,7 +99,7 @@ def best_heat(value, low: float, high: float) -> float | None:
         else:
             a, c = c, d
             d = a + GOLDEN * (b - a)
-    return min((low, b, c, d), key=value)
+    return min((low, high, c, d), key=value)
 
 
 class Options:
