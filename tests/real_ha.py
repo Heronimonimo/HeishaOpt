@@ -310,7 +310,7 @@ def main():
     done = False
     with open(log_path, "w", encoding="utf-8") as log:
         hass = subprocess.Popen([sys.executable, "-m", "homeassistant", "-c", cfg], stdout=log,
-                                stderr=subprocess.STDOUT)
+                                stderr=subprocess.STDOUT, cwd=cfg)     # not the repository: its custom_components
         try:
             asyncio.run(use(hass))
             hass.wait(90)
@@ -323,7 +323,7 @@ def main():
             with open(log_path, encoding="utf-8") as f:
                 text = f.read()
             if not done:
-                print("---- Home Assistant's log\n" + text[:9000] + "\n[...]\n" + text[-9000:])
+                print("---- Home Assistant's log\n" + text if len(text) < 18000 else text[:9000] + "\n[...]\n" + text[-9000:])
     bad = problems(text)
     assert not bad, "in Home Assistant's log:\n" + "\n".join(bad)
     print("real Home Assistant ok")
