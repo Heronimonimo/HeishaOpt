@@ -154,7 +154,8 @@ class HeatSearch:
             if len(rest.at) * self.table.columns <= self.NARROW:
                 found[band] = self._every(rest, len(band))
             else:
-                order, found[band[order]] = self._around(rest, self.top[band])
+                order, values = self._between(rest, self.top[band])
+                found[band[order]] = values
         return found
 
     def _every(self, look: LookUps, points: int):
@@ -174,40 +175,25 @@ class HeatSearch:
             end = (v[k] <= least).all(axis=1).reshape(-1, len(rooms))
             yield (end[:, room // self.ROOMS] & end[:, (room + self.ROOMS - 1) // self.ROOMS]).ravel()
 
-    def _around(self, look: LookUps, top):
-        """(the order of the points, all their columns) near the best heats of a few columns."""
-        n, rim = len(top), 2                           # two heats more on both sides, never read: no neighbour is outside
-        who, number = np.arange(n), np.arange(-rim, self.heats + rim)
-        heats = np.minimum(np.array([*range(0, self.heats, self.STRIDE), self.heats])[:, None], top)
-        v = self.few.read(look, (heats * n + who).ravel()).reshape(*heats.shape, -1)
-        best = heats[v.argmin(axis=0), who[:, None]] + rim
-        done = (number < 0) | (number > top[:, None])
-        todo = np.zeros_like(done)
-        for beside in (-1, 0, 1):
-            todo[who[:, None], best + beside] = True
-        todo &= ~done
-        values = np.full((n, self.table.columns), BIG, REAL)
-        while todo.any():
-            order = np.argsort(-todo.sum(axis=1), kind="stable")
-            who, todo, done, values = who[order], todo[order], done[order], values[order]
-            # the first heat of every point, the second of those that have more ...: each a stretch of the points
-            point, heat = np.nonzero(todo)
-            count = np.bincount(point)
-            turn = np.arange(count[0])[:, None]
-            by_turn = (np.cumsum(count) - count + turn)[turn < count]
-            point, heat = point[by_turn], heat[by_turn]
-            new = self.table.read(look, (heat - rim) * n + who[point])
-            ends = np.cumsum((turn < count).sum(axis=1)).tolist()
-            turns = [new[a:b] for a, b in zip([0, *ends], ends)]
-            for some in turns:
-                np.minimum(values[:len(some)], some, out=values[:len(some)])
-            # where a column's best is next to a heat not read yet: that one and the next
-            best = np.concatenate([(some == values[:len(some)]).any(axis=1) for some in turns])
-            point, heat = point[best], heat[best]
-            done |= todo
-            todo[:] = False
-            for side in (-1, 1):
-                on = ~done[point, heat + side]
-                todo[point[on], heat[on] + side] = todo[point[on], heat[on] + 2 * side] = True
-            todo &= ~done
-        return who, values
+    def _between(self, look: LookUps, top):
+        """(the order of the points, all their columns): every few heats, then the heats between each step that is some
+        column's best and the ones beside it."""
+        n, heat = len(top), np.arange(self.heats)[:, None]
+        steps = np.minimum(np.array([*range(0, self.heats, self.STRIDE), self.heats])[:, None], top)
+        v = self.table.read(look, (steps * n + np.arange(n)).ravel()).reshape(*steps.shape, -1)
+        values = v.min(axis=0)
+        best, below = (v == values).any(axis=2), heat[:, 0] // self.STRIDE
+        todo = (best[below] | best[below + 1]) & (heat % self.STRIDE > 0) & (heat < top)
+        # the first heat of every point, the second of those that have more ...: each a stretch of the points
+        count = todo.sum(axis=0)
+        order = np.argsort(-count, kind="stable")
+        values, count = values[order], count[order]
+        turn = np.arange(count[0])[:, None]
+        by_turn = (np.cumsum(count) - count + turn)[turn < count]
+        point, heat = np.nonzero(todo.T[order])
+        new = self.table.read(look, (heat * n + order[point])[by_turn])
+        a = 0
+        for size in (turn < count).sum(axis=1).tolist():
+            np.minimum(values[:size], new[a:a + size], out=values[:size])
+            a += size
+        return order, values
