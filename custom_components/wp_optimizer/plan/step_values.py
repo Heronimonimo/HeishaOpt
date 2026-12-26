@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from . import native
 from .options import BIG, INF
 from .reach import Area
 from .state_space import REAL, StateSpace
@@ -22,10 +23,13 @@ class StepValues:
         """From values (timer base, drop, tank node, point) of these timer bases; the others are impossible."""
         size = sp.ND * sp.NT
         rows = values.reshape(-1, area.size)
-        seen: dict = {}
-        found = np.array([seen.setdefault(row.tobytes(), len(seen)) for row in rows], np.intp)
-        first = np.unique(found, return_index=True)[1]
-        place = np.full((sp.NB, size), len(seen), np.intp)
+        if native.LIB:
+            found, first = native.distinct_rows(rows)
+        else:
+            seen: dict = {}
+            found = np.array([seen.setdefault(row.tobytes(), len(seen)) for row in rows], np.intp)
+            first = np.unique(found, return_index=True)[1]
+        place = np.full((sp.NB, size), len(first), np.intp)
         place[bases] = found.reshape(-1, size)
         return cls(sp, area, place.ravel(), np.vstack([rows[first], np.full((1, area.size), BIG, REAL)]))
 

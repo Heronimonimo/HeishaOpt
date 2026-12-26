@@ -7,6 +7,7 @@ from typing import NamedTuple
 import numpy as np
 
 from ..config import CFG
+from . import native
 from .options import BIG
 from .state_space import REAL, StateSpace
 from .step_values import StepValues
@@ -53,7 +54,10 @@ class Table:
                 dead |= ~alive
             (at, low, high), which = _distinct(np.where(dead, 0, nodes), np.where(dead, none, low),
                                                np.where(dead, none, high))
-            rows = after.rows[low] * (1 - share[at]) + after.rows[high] * share[at] + below[at]
+            if native.LIB:
+                rows = native.blend(after.rows, low, high, share[at], below[at])
+            else:
+                rows = after.rows[low] * (1 - share[at]) + after.rows[high] * share[at] + below[at]
         self.drop_ends = [0, len(rows)]
         if sp.ND > 1:
             y = np.clip(-drops / sp.A * (sp.ND - 1), 0.0, sp.ND - 1.0)
@@ -61,10 +65,10 @@ class Table:
             f = (y - j)[:, None]
             levels = np.broadcast_to(np.arange(sp.ND)[:, None, None], which.shape)
             (at, low, high), which = _distinct(levels, which[j], which[j + 1])
-            rows = rows[low] * (1 - f[at]) + rows[high] * f[at]
+            rows = native.blend(rows, low, high, f[at]) if native.LIB else rows[low] * (1 - f[at]) + rows[high] * f[at]
             self.drop_ends = np.searchsorted(at, np.arange(sp.ND + 1)).tolist()
         self.which = which                             # (drop, action, tank node): its column
-        self.values = rows.T.astype(REAL, order="C")
+        self.values = native.transpose(rows) if native.LIB else rows.T.astype(REAL, order="C")
         self.columns = self.values.shape[1]
         self.batch = max(1, BATCH // self.columns)
         self.buffers = np.empty((2, self.batch, self.columns), REAL)
@@ -85,6 +89,8 @@ class Table:
 
     def read_all(self, look: LookUps):
         """The values of every point at the first level (point, column)."""
+        if native.LIB:
+            return native.best(self, look, 1, 1, 1, BIG * 1e6)
         found = np.empty((look.points, self.columns), REAL)
         for a in range(0, look.points, self.batch):
             places = np.arange(a, min(look.points, a + self.batch))
@@ -93,7 +99,7 @@ class Table:
 
     def spread(self, found):
         """From (point, column) to (drop, action, tank node, point)."""
-        return found.T[self.which]
+        return native.spread(found, self.which) if native.LIB else found.T[self.which]
 
 
 def _distinct(*keys):
@@ -118,6 +124,8 @@ class HeatSearch:
 
     def best(self):
         """(point, column)."""
+        if native.LIB:
+            return native.best(self.table, self.look, self.levels, self.STRIDE, self.FEW, BIG)
         n = self.look.points
         self.found = np.full((n, self.table.columns), BIG, REAL)
         self.done = np.zeros((self.levels, n), bool)

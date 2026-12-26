@@ -1,0 +1,26 @@
+# Compile test (branch plan-compiled only): the plan's inner loops built and timed on Home Assistant's kind of system
+# (Alpine/musl, Python 3.14), on arm64 (Green, Yellow, Raspberry Pi) and x86-64. Nothing is published.
+name: Compile test
+on:
+  push:
+    branches: [plan-compiled]
+permissions:
+  contents: read
+jobs:
+  kernels:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04-arm, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          docker run --rm -v "$PWD:/w" -w /w python:3.14-alpine sh -ec '
+            apk add -q gcc musl-dev
+            pip install -q --root-user-action=ignore numpy pyyaml
+            uname -m; time gcc -O3 -shared -fPIC -Wall -o native/kernels.so native/plan_kernels.c
+            ls -l native/kernels.so
+            python native/bench.py
+            HEISHAOPT_NATIVE=/w/native/kernels.so python tests/test_plan_reach.py 40'
