@@ -7,11 +7,15 @@ from tools.modelbuild import rounds as R, core
 CFG = core.load_module("config")
 
 # every file inside the subset: the same result with the subset parser and with PyYAML (when present)
+try:
+    from yaml import safe_load
+except ImportError:
+    safe_load = CFG.parse
 for root, _, files in os.walk(R.DIR):
     for n in files:
         if n.endswith(".yaml"):
             p = os.path.join(root, n)
-            assert CFG.parse(open(p, encoding="utf-8").read()) == CFG.load(p), p
+            assert safe_load(open(p, encoding="utf-8").read()) == CFG.load(p), p
 
 # every round resolves; jobs have what the workflow's matrix uses
 names = sorted(n[:-5] for n in os.listdir(R.ROUNDS) if n.endswith(".yaml"))

@@ -1,4 +1,4 @@
-"""settings.yaml and tuning.yaml: the refactor changed no value, the fallback parser is strict and deterministic, and no entry is dead.
+"""settings.yaml and tuning.yaml: the refactor changed no value, the parser is strict and deterministic, and no entry is dead.
 
 SNAPSHOT was generated from the code before the move to settings.yaml (dev 3eb46dc): the module constants, the
 dataclass defaults, the setting definitions and the initial model parameters, by importing that code.
@@ -1309,7 +1309,7 @@ print(f"values: {len(SNAPSHOT)} snapshot entries ({len(c.NUMBERS)} numbers, {len
 cfg = names["config"]
 texts = [open(path, encoding="utf-8").read() for path in cfg.PATHS]
 read = [cfg.parse(t) for t in texts]
-assert not same(read, [cfg.parse(t) for t in texts]), "fallback parser not deterministic"
+assert not same(read, [cfg.parse(t) for t in texts]), "parser not deterministic"
 assert not same({k: v for part in read for k, v in part.items()}, cfg.CFG), "not what was loaded"
 # settings.yaml: only what a user can change; tuning.yaml: all the rest
 assert all(k.startswith("settings_") for k in read[0]) and not any(k.startswith("settings_") for k in read[1])
@@ -1317,7 +1317,7 @@ try:
     import yaml
 except ImportError:
     yaml = None
-if yaml is not None:                       # in Home Assistant: PyYAML must read exactly the same
+if yaml is not None:                       # PyYAML must read exactly the same
     for t, part in zip(texts, read):
         assert not same(yaml.safe_load(t), part), same(yaml.safe_load(t), part)
 
