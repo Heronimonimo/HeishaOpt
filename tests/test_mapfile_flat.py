@@ -2,7 +2,7 @@
 the heat where the electricity reaches the limit, flat, and the limit itself. by_heat must find the Hz in the rising
 part only and stop at that crossing (before: a divide by ~0 gave an absurd Hz). Maps without flat parts (2026.12.11-3
 and older) must give exactly the same results as before: checked on a synthetic map and on the published 5J map."""
-import array, gzip, hashlib, importlib, json, math, os, sys, types, urllib.request
+import array, gzip, hashlib, importlib, json, math, os, sys, time, types, urllib.error, urllib.request
 PKG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules.setdefault("wpo", pkg)
 MF = importlib.import_module("wpo.models.unit_map")
@@ -94,8 +94,15 @@ ent = {"code": "MDC05J3E5", "map": {
     "sha256": "9580de3f3121d024aef0cb1d6ad799617a5e836226d1bfadc7c2fbe471705066"}}
 if True:
     try:
-        with urllib.request.urlopen(ent["map"]["url"], timeout=120) as r:
-            data = r.read()
+        for wait in (5, 20, 60, None):                     # GitHub's downloads now and then answer 503
+            try:
+                with urllib.request.urlopen(ent["map"]["url"], timeout=120) as r:
+                    data = r.read()
+                break
+            except urllib.error.URLError:
+                if wait is None or not os.environ.get("CI"):
+                    raise
+                time.sleep(wait)
     except OSError as err:
         if os.environ.get("CI"):
             raise
