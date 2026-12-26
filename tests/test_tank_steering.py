@@ -63,6 +63,12 @@ assert d(ts, t0 + 900, False, target=48.0, valve_tank=True) == (NORMAL, None)   
 assert ts.last.state == "run" and "held" in ts.last.reason
 assert d(ts, t0 + 60 + MIN_RUN, False, target=48.0, valve_tank=True) == (FLOOR, None)   # after it: the floor ends it
 assert ts.fails_today == 0
+# a Tank floor below 40 °C (#146): the heat pump takes no lower Tank target, so 40 °C is written
+ts = TC.TankSteer()
+low = lambda n: ts.decide(n, enabled=True, floor=32.0, normal=NORMAL, min_run_s=MIN_RUN)  # noqa: E731
+assert low(TC.TankNow(now=t0, planned=False, valve_tank=False, tank=34.0)).target == 40.0
+w = low(TC.TankNow(now=t0 + 60, planned=True, valve_tank=False, tank=33.0, target=40.0, delta=-8.0))
+assert w.target == NORMAL and w.force is None and w.state == "starting"     # a cold tank: a calm start at the run's own target
 # the Force DHW timeout: the target not shown after force_after_s, Force DHW anyway
 ts = TC.TankSteer()
 d(ts, t0, False)

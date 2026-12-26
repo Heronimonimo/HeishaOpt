@@ -374,6 +374,18 @@ for name, kw in (("inside and outside", dict(hours=("01:00", "02:30"), t0=43.0))
 for a, b, fits in (("12:00", "12:15", True), ("12:05", "12:15", False), ("12:05", "12:25", False), ("12:05", "12:30", True),
                    ("23:50", "00:15", True), ("23:50", "00:10", False), ("00:00", "00:00", True)):
     assert TP.hours_fit(a, b) == fits == (TP.run_hours(quarters, a, b, 2) is None or any(TP.run_hours(quarters, a, b, 2)[1])), (a, b)
+# a Tank floor below 40 °C (#146): the plan's floor is never below where the heat pump starts by itself
+assert [TP.plan_floor(f, dk) for f, dk in ((40, -8), (45, -8), (30, -8), (35, -8), (30, -12), (30, None), (38, -2), (30, 8))] \
+    == [40, 45, 32, 35, 30, 32, 38, 32]
+# ... and with it a tank that falls below 40 °C in the morning waits for the hot-water hours
+def early(floor):  # noqa: E302
+    tk = TP.tank_input(tank_model(), nights, p, floor=floor, target=TARGET, min_run_min=30, t0=42.0, hours=("12:00", "16:00"))
+    pl = O.optimise(p, s, nights, 21.0, False, tank=tk)
+    assert pl.ok
+    return [r for r in hours_of(pl) if r[0] < 12], min(r["tank_temp"] for r in pl.steps)
+at40, at32 = early(40.0), early(32.0)  # noqa: E305
+print(f"from 42 °C, hot water 12:00-16:00: floor 40 {at40}, floor 32 {at32}")
+assert at40[0] and not at32[0] and 31.0 < at32[1] < 39.5, (at40, at32)
 out = TP.outside_run(big.steps, "12:00", "13:00", MIDNIGHT)
 assert out == MIDNIGHT + late[0][0] * 3600, (out, late)
 assert TP.outside_run(big.steps, "12:00", "13:00", MIDNIGHT + 9 * 3600) == MIDNIGHT + late[1][0] * 3600    # the next one

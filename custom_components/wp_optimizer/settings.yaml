@@ -630,6 +630,9 @@ tank:
   ambient_c: 20.0                # °C: the tank's surroundings, for that scaling
   # the heat pump's own reheat (the baselines of the measured saving and the plan comparison, ADR-0012 stage 3): a run
   # starts when the tank is the reheat delta (TOP22) below the Normal tank target and heats it to the target
+  # the lowest Tank target the heat pump takes (SET11): between runs it is the Tank floor, but never less, so below this
+  # less its reheat delta the heat pump starts by itself and a lower Tank floor has no effect (tank_plan.plan_floor)
+  target_min_c: 40               # °C
   reheat_delta_k: 5.0            # K: the reheat delta when TOP22 is not sourced (Panasonic allows 2-15 K)
   # steering planned runs (*Plan hot water*, heatpump/tank_control.py, ADR-0012 stage 4)
   start_wait_s: 600              # s: a run started with Force DHW whose valve is not on the tank after this did not start
@@ -1166,7 +1169,7 @@ settings_numbers:
   tank_floor:
     place: "options"
     name: "Tank floor (the plan never lets the tank fall below it)"
-    min: 40
+    min: 30
     max: 55
     step: 1
     unit: "°C"

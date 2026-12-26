@@ -77,7 +77,7 @@ A stretch of plan steps in which the heat pump heats the hot-water tank instead 
 _Avoid_: DHW run, boiler run, hot water cycle
 
 **Tank target**:
-The tank temperature HeishaOpt gives the heat pump (HeishaMon SET11): the Tank floor outside a planned Tank run, the Normal tank target during one, or with Tank preloading the run's planned end up to the Maximum tank target.
+The tank temperature HeishaOpt gives the heat pump (HeishaMon SET11): the Tank floor (at least 40 °C, the lowest it takes) outside a planned Tank run, the Normal tank target during one, or with Tank preloading the run's planned end up to the Maximum tank target.
 _Avoid_: DHW setpoint, boiler setpoint
 
 **Tank floor**:

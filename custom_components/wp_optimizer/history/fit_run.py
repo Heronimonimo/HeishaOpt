@@ -175,7 +175,8 @@ class LocalFit(Part):
     def _tank_steer_info(self) -> dict | None:
         """*Plan hot water* (ADR-0012 stage 4) for the panel: switched on, available (else why not), steering now, the
         steering's state, runs that did not start today; outside_run: when a run outside the hot-water hours is planned
-        (None: none); night_block: an L all-in-one, whose *Smart DHW* (customer
+        (None: none); own_start: °C below which the heat pump starts by itself, when the Tank floor is set lower (None:
+        it is not); night_block: an L all-in-one, whose *Smart DHW* (customer
         menu, not readable) blocks tank heating 20:00-05:00."""
         lv = self.coord.live
         if not hasattr(lv, "tank_steer_available"):
@@ -184,9 +185,14 @@ class LocalFit(Part):
         series = str((MF.entry_for(getattr(self, "model_code", None)) or {}).get("series") or "")
         return {"switch": bool(self.settings.get("plan_hot_water")), "available": ok, "why": why or None,
                 "on": lv.tank_steering_on(), **lv.tank_steer.info(), "night_block": series.upper().startswith("L"),
-                "outside_run": self._outside_run(),
+                "outside_run": self._outside_run(), "own_start": self._own_start(),
                 "park": {**lv.park.info(), "switch": bool(self.settings.get("control_dhw_only")),
                          "unavailable": lv.park_unavailable() or None}}
+
+    def _own_start(self) -> float | None:
+        """Below which tank temperature the heat pump starts by itself, only when the Tank floor is set lower."""
+        own = tank_plan.own_start(getattr(self.coord.live, "tank_delta", None))
+        return own if float(self.settings.get("tank_floor") or tank_plan.TARGET_MIN_C) < own else None
 
     def _outside_run(self) -> float | None:
         """When the plan's next run outside the hot-water hours starts (tank_plan.outside_run), for the tank card."""

@@ -7,7 +7,7 @@ the echo window), like the water target.
   tank_end), rounded to whole degrees (SET11) and kept between the Normal tank target and the Maximum tank target; the
   heat pump ends the run there. Without a planned end: the Normal tank target.
 * Outside a planned run the Tank target is the **Tank floor**: the heat pump reheats by itself only below the floor
-  less its reheat delta.
+  less its reheat delta. A Tank floor below target_min_c (40 °C) is written as that: the heat pump takes no lower one.
 * A planned run starts **calmly** (#96): the Tank target raised above the tank by its reheat delta (TOP22) and a margin,
   at most calm_top_c, so the heat pump starts the run by itself at its normal compressor speed. With the valve on the
   tank for calm_lower_s the target goes down to the run's own; the run goes on to that. Not possible (the tank too warm
@@ -39,6 +39,7 @@ from ..config import CFG
 _T = CFG["tank"]
 # s: the valve on the tank within this after Force DHW, or the run did not start
 START_WAIT_S = float(_T["start_wait_s"])
+TARGET_MIN_C = float(_T["target_min_c"])   # °C: the lowest Tank target the heat pump takes
 FAIL_LIMIT = int(_T["fail_limit"])         # runs not started in a day: then no more runs planned that day
 FORCE_AFTER_S = float(_T["force_after_s"])   # s: Force DHW at most this long after the Normal tank target
 CALM_TOP_C = float(_T["calm_top_c"])       # °C: the calm start raises the Tank target to at most this
@@ -113,7 +114,7 @@ class TankSteer:
 
     def decide(self, n: TankNow, *, enabled: bool, floor: float, normal: float, min_run_s: float,
                top: float | None = None) -> TankWant:
-        self.last = self._decide(n, enabled, float(floor), float(normal), float(min_run_s),
+        self.last = self._decide(n, enabled, max(TARGET_MIN_C, float(floor)), float(normal), float(min_run_s),
                                  float(normal) if top is None else max(float(normal), float(top)))
         return self.last
 

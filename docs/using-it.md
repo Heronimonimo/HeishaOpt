@@ -124,6 +124,9 @@ What it writes (only on a change, in whole degrees):
 
 - **Between planned runs** the Tank target (SET11) is the *Tank floor* (40 °C by default), so the heat pump's own
   reheat only starts when the tank falls the reheat delta (TOP22) below the floor.
+- **A lower *Tank floor*** (down to 30 °C) saves electricity and gives fewer runs outside your hot-water hours, with more
+  chance of lukewarm water. The heat pump takes no Tank target below 40 °C, so it still starts by itself at 40 °C less
+  its reheat delta: 32 °C with a delta of 8. A lower *Tank floor* than that has no effect; the hot-water card then says so.
 - **A planned run starts calmly:** the Tank target goes up for a moment, to a little more than the tank plus the reheat
   delta (TOP22) and at most 55 °C. The heat pump then starts the run by itself, at its normal compressor speed. Two
   minutes after the three-way valve moved to the tank, the target goes down to the run's planned end: the *Normal tank
