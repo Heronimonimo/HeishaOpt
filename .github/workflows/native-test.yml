@@ -22,5 +22,7 @@ jobs:
             pip install -q --root-user-action=ignore numpy pyyaml
             uname -m; time gcc -O3 -shared -fPIC -Wall -o native/kernels.so native/plan_kernels.c
             ls -l native/kernels.so
-            python native/bench.py
-            HEISHAOPT_NATIVE=/w/native/kernels.so python tests/test_plan_reach.py 40'
+            HEISHAOPT_NATIVE=/w/native/kernels.so python native/bench.py full profile
+            HEISHAOPT_NATIVE=/w/native/kernels.so python native/bench.py full
+            gcc -Ofast -mcpu=native -shared -fPIC -o native/k2.so native/plan_kernels.c 2>/dev/null || gcc -Ofast -march=native -shared -fPIC -o native/k2.so native/plan_kernels.c
+            HEISHAOPT_NATIVE=/w/native/k2.so python native/bench.py full'

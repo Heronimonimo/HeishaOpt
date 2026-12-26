@@ -28,6 +28,9 @@ def cap(sp, ch): got.update(sp=sp, ch=ch); return pf(sp, ch)
 O.plan_from = cap
 def one():
     r = O.optimise(p, s, st, 21., False, None, False, 0., None, False, tank()); assert r.ok, r.message; return r
+if len(sys.argv) > 2:
+    import cProfile, pstats
+    q = cProfile.Profile(); q.runcall(one); pstats.Stats(q).sort_stats("tottime").print_stats(22); sys.exit()
 t = time.process_time()
 if sys.argv[1] == "refine":
     fine = {k: getattr(I("wpo.plan." + m), k) for k, m in dict(NODE_K="tank_plan", GRID_STEP="state_space", DROP_LEVELS="state_space", WATER_NODES="state_space").items()}
