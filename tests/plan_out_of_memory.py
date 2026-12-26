@@ -12,7 +12,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 HOLD_MB = 300                                    # about what a Home Assistant without other integrations holds
-SPARE_MB = (8, 14, 20, 60)                       # free memory at the start of the plan
+SPARE_MB = (14, 20, 60)              # free memory at the start of the plan (at 8 even Python does not start)
 TIMES = 2
 MB = 1024 * 1024
 

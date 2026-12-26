@@ -4,9 +4,9 @@ does (Home Assistant's own web API), waits for the first plan, calls the actions
 and removes HeishaOpt. In shadow mode nothing may be sent to the heat pump, and Home Assistant's log may hold no error
 or deprecation warning about HeishaOpt.
 
-With MEMORY_TEST set (the job runs it in a control group with a memory limit, as on a small machine): a heavy plan
-within the limit, then a limit too low for a plan: only the plan may be stopped, Home Assistant goes on, and with the
-memory back the next plan works. No hot water in the plan: that needs days of history (tests/test_plan_extremes.py).
+With MEMORY_TEST set (the job runs it in a control group with a memory limit, as on a small machine) also a heavy plan
+within that limit. No hot water in the plan: that needs days of history (tests/test_plan_extremes.py). What happens
+when memory runs out: tests/plan_out_of_memory.py.
 
 Usage: python tests/real_ha.py CONFIG_DIR (an empty folder; Home Assistant installed in this Python)."""
 import asyncio
@@ -31,7 +31,6 @@ START_S, PLAN_S = 420, 420                       # the first start installs Home
 SENT = "SENT TO THE HEAT PUMP"
 MEMORY_TEST = bool(os.environ.get("MEMORY_TEST"))
 HEAVY = {"min_on": 120, "min_off": 60}           # what makes a plan large
-SPARE_MB = 20                                    # free memory in the test with too little: less than a plan needs
 MB = 1024 * 1024
 
 CONFIGURATION = """
@@ -172,17 +171,10 @@ class Memory:
         stat = dict(line.split() for line in self.read("memory.stat").splitlines())
         return (sum(int(stat[k]) for k in ("anon", "kernel", "shmem")) - int(stat["slab_reclaimable"])) / MB
 
-    def kills(self):
-        return int(re.search(r"^oom_kill (\d+)", self.read("memory.events"), re.M)[1])
-
     async def watch(self):
         while True:
             self.peak = max(self.peak, self.used_mb())
             await asyncio.sleep(0.1)
-
-    def set_limit(self, value):
-        subprocess.run(["sudo", "tee", os.path.join(self.dir, "memory.max")], input=str(value), text=True, check=True,
-                       stdout=subprocess.DEVNULL)
 
 
 class Api:
@@ -307,9 +299,7 @@ def doing(api, own):
 
 
 async def little_memory(api, own, hass):
-    """A heavy plan within the memory limit, then too little memory for a plan, then enough again."""
-    # GitHub starts everything at 500 (out of memory stopped sooner); Home Assistant runs at 0 or lower
-    subprocess.run(["sudo", "choom", "-n", "0", "-p", str(hass.pid)], check=True, stdout=subprocess.DEVNULL)
+    """The usual plan and a heavy one within the memory limit."""
     mem = Memory()
     print(f"memory limit {int(mem.limit) / MB:.0f} MB, in use {mem.used_mb():.0f} MB")
     watch = asyncio.create_task(mem.watch())
@@ -326,22 +316,7 @@ async def little_memory(api, own, hass):
         await api.ws(type=f"{DOMAIN}/set_setting", key=key, value=value)
     t, mem.peak = time.time(), 0.0
     await until("a heavy plan", PLAN_S, lambda: plan_state(api, own, t), hass, doing(api, own))
-    assert mem.kills() == 0
     print(f"ok: at most {mem.peak:.0f} MB in use")
-
-    t = time.time()
-    mem.set_limit(int((mem.used_mb() + SPARE_MB) * MB))
-    await press()
-    status = next(e for e in own if e.endswith("plan_status"))
-    message = (await api.call("GET", f"/api/states/{status}"))["state"]
-    print(f"too little memory: {message!r}, stopped by the system: {mem.kills()}")
-    assert mem.kills() >= 1 and "too little free memory" in message, message
-    assert hass.poll() is None and await plan_state(api, own, t) is None
-    mem.set_limit(mem.limit)
-    t = time.time()
-    await press()
-    assert await plan_state(api, own, t), "no plan with the memory back"
-    print("ok: Home Assistant went on, and the next plan worked")
     watch.cancel()
 
 

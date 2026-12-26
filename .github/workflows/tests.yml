@@ -104,6 +104,9 @@ jobs:
           sudo systemd-run --scope --quiet --uid=$(id -u) --gid=$(id -g) -p MemoryMax=${{ matrix.memory }}
           -p MemorySwapMax=0 -p OOMPolicy=continue
           env HOME=$HOME MEMORY_TEST=1 /tmp/venv/bin/python -u tests/real_ha.py /tmp/ha
+      - name: Out of memory, only the plan is stopped
+        if: ${{ matrix.memory }}
+        run: /tmp/venv/bin/python -u tests/plan_out_of_memory.py
       - name: The NumPy that Home Assistant picked
         run: /tmp/venv/bin/pip list 2>/dev/null | grep -i "^numpy\|^homeassistant"
   panel-js:
