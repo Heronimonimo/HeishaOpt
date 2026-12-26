@@ -48,8 +48,8 @@ def _limit_at(rows: list[dict] | None, reading: float | None, key: str) -> float
 # ------------------------------------------------------------------------------------------------ the common part
 class _Unit:
     """The interface every source gives: heat(hz) at an air and outlet, hz and electricity for a heat, the COP, the
-    minimum and maximum output. heat, by_heat and cop take numbers, or arrays that broadcast together, and give the
-    same back (an electricity that is not known is None, in an array NaN).
+    minimum and maximum output. heat, by_heat, hz_for, cop and qmin take numbers, or arrays that broadcast together,
+    and give the same back (an electricity that is not known is None, in an array NaN).
     ``limits``: the Model's frequency limits (frequency_limits.resolve rows) or None;
     ``steps``: the compressor's maximum-frequency steps [(up_to_c or None, max_hz)] (fitting.freq_steps) or None.
     The loaded map is shared and never changed: bound() gives a view with this heat pump's limits, steps and flow."""
@@ -72,6 +72,8 @@ class _Unit:
     def min_hz(self, reading: float | None) -> float:
         """The minimum stable frequency at the reading (else the minimum frequency; no reading: the lowest of them).
         The reading is judged as the plan's limits are (capacity.plan_reading: 0.5 K warmer, whole degrees)."""
+        if np.ndim(reading):
+            return np.array([self.min_hz(r) for r in reading])
         if reading is None:
             for k in ("min_stable_hz", "min_hz"):
                 v = [r[k] for r in self.limits or [] if isinstance(r.get(k), (int, float))]
@@ -102,7 +104,8 @@ class _Unit:
         raise NotImplementedError
 
     def hz_for(self, q: float, air: float, flow: float | None = None, rh: float | None = None) -> float:
-        return max(0.0, self.by_heat(q, air, flow, rh)[0]) if q > 0 else 0.0
+        hz = np.where(np.asarray(q) > 0, np.maximum(0.0, self.by_heat(q, air, flow, rh)[0]), 0.0)
+        return hz if hz.ndim else float(hz)
 
     def cop(self, q: float, air: float, flow: float | None = None, rh=None, irr=None, wind=None) -> float:
         return cop_of(q, self.by_heat(np.maximum(q, 0.05), air, flow, rh, irr, wind)[1])

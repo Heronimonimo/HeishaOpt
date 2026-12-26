@@ -180,14 +180,21 @@ class MapUnit(_Unit):
         return unit
 
     # ---------------------------------------------------------------------------------------------- the interpolation
-    def _conditions(self, air, rh, lpm) -> tuple[np.ndarray, np.ndarray]:
-        """The map's rows at these conditions, one per return temperature, and the number of each condition's first."""
+    def _conditions(self, air, rh, lpm, ret=None) -> tuple[np.ndarray, np.ndarray]:
+        """The map's rows at these conditions, one per return temperature, and the number of each condition's first. With
+        one return temperature per condition (ret): only the two rows around it, numbered as if all were there."""
         (h, x), (f, y), (a, z) = (_inside(axis, value) for axis, value in (
             (self.rh, RH_DEFAULT if rh is None else rh), (self.lpm_ax, lpm), (self.air, air)))
         shares = np.array([u * v * w for u in (1.0 - x, x) for v in (1.0 - y, y) for w in (1.0 - z, z)])
         block = np.asarray(h * self._block[0] + f * self._block[1] + a)
-        rows = np.einsum("c...,c...rk->...rk", shares, self.v[np.add.outer(self._corners, block)])
-        return rows.reshape(-1, rows.shape[-1]), np.arange(block.size).reshape(block.shape) * len(self.ret)
+        corners, number = np.add.outer(self._corners, block), np.arange(block.size).reshape(block.shape)
+        if ret is not None and np.size(ret) == block.size:
+            low = _inside(self.ret, ret)[0]
+            rows, first = self.v[corners[..., None], np.stack((low, low + 1), axis=-1)], number * 2 - low
+        else:
+            rows, first = self.v[corners], number * len(self.ret)
+        rows = np.einsum("c...,c...rk->...rk", shares, rows)
+        return rows.reshape(-1, rows.shape[-1]), first
 
     def _at_return(self, rows: np.ndarray, first: np.ndarray, ret) -> np.ndarray:
         """_conditions()' rows at these return temperatures; NaN where no column has values, elsewhere without those
@@ -228,7 +235,8 @@ class MapUnit(_Unit):
         out, lp = REF_FLOW if flow is None else flow, self.lpm if lpm is None else np.maximum(0.5, lpm)
         size = len(self.hz)
         with np.errstate(all="ignore"):
-            line = self._at_return(*self._conditions(air, rh, lp), out - q / (cw() * lp))
+            ret = out - q / (cw() * lp)
+            line = self._at_return(*self._conditions(air, rh, lp, ret), ret)
             heat = np.maximum.accumulate(line[..., :size], axis=-1)
             most = heat[..., -1]
             q = np.where(most - heat[..., -2] > SAME_KW, q, np.minimum(q, most))

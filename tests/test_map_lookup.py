@@ -66,6 +66,9 @@ for i, j in np.ndindex(N, K):
     seen["at the lowest Hz" if want_hz == AXES["hz"][0] else "at the limit" if want_hz in AXES["hz"]
          else "beyond the map" if want_hz > AXES["hz"][-1] else "between"] += 1
 assert min(seen.values()) >= 20, seen
+# one heat and outlet per condition: only the two return temperatures around it are read
+for one, all_heats in zip(u.by_heat(q[:, 0], air[:, 0], flow[:, 0], rh[:, 0], lpm=lpm[:, 0]), (found, power)):
+    assert np.allclose(one, all_heats[:, 0], rtol=1e-12, atol=0.0, equal_nan=True)
 print(f"map lookup over arrays: {N * K} points as by definition and as one by one ({seen})")
 
 # ---- the part of the map that some conditions read (what a plan's own process gets): the same numbers

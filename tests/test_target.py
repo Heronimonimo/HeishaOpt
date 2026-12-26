@@ -50,7 +50,7 @@ for name, st, live, (want, why) in cases:
     print(f"{name:22s} → {v} ({r})")
     assert v == want and r.startswith(why), (name, v, r)
 
-assert T.planned_target(minload, 2.0, s) == 25 and T.planned_target(step, 2.0, s) == 30 and T.planned_target(off, 2.0, s) == 20
+assert [T.planned_target(x, s) for x in ({**minload, "mode": "low"}, step, off)] == [25, 30, 20]
 # hold target: always below the outlet and never 2 K or more below it (the compressor would stop)
 for sb in (0.5, 1.0, 1.5, 1.9):
     for i in range(0, 300):

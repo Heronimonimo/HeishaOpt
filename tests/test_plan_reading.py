@@ -143,7 +143,7 @@ st = step(4.0)
 st.t_air_unit = st.t_reading = 5.0
 want = ua.heat(ua.max_hz(5.0), 5.0, 45.0)
 assert abs(SP.qmax_step(p, s, st) - want) < 1e-9 and want > ua.heat(ua.max_hz(5.0), 4.0, 45.0)
-assert SP.max_rows(p, s, st)["hz_max"] == round(M.hz_at(p, SP.qmax_step(p, s, st), 5.0))
+assert SP.max_rows(p, s, [st])[0]["hz_max"] == round(M.hz_at(p, SP.qmax_step(p, s, st), 5.0))
 assert SP.cop_at(p, s, 3.0, 35.0, 5.0) > SP.cop_at(p, s, 3.0, 35.0, 4.0)   # warmer air at the unit: higher COP
 
 

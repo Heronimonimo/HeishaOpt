@@ -17,7 +17,7 @@ from .plan_rows import Chosen, nominal, plan_from
 from .plan_types import Plan, Settings, Step, TankIn
 from .reach import start_state
 from .state_space import State, StateSpace, tank_floor_penalty
-from .step_physics import (StepPhysics, cop_at, heat_at, mass_nominal, qmax_step, qmin_step)
+from .step_physics import (StepPhysics, cop_at, heat_at, mass_nominal, qmax_step, qmin_step, qmin_steps)
 from .values import PlanValues
 
 _P = CFG["plan"]
@@ -42,7 +42,8 @@ def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m0
     if tank is not None and len(tank.fall) < len(steps):
         tank = None
     cop_memo: dict = {}                                # the COP tables, shared by both passes of both plans
-    steps = [replace(st, qmin=qmin_step(p, st), qmax=qmax_step(p, s, st)) for st in steps]
+    least = qmin_steps(p, steps).tolist()
+    steps = [replace(st, qmin=q, qmax=qmax_step(p, s, st)) for st, q in zip(steps, least)]
     if m0 is not None and steps and all(st.t_nom is None for st in steps):
         first = _optimise(p, s, steps, t0, on0, m0, b_on0, d0, x0, hold_first, cop_memo, tank, run0, heating0)
         if first.ok:

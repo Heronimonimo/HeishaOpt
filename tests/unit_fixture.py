@@ -18,8 +18,8 @@ def _carnot(t_flow, t_out):
     return (t_flow + 273.15) / np.maximum(5.0, t_flow - t_out)
 
 
-def _frost(t_out: float) -> float:
-    return max(0.0, min(1.0, 1.0 - (t_out - 1.0) / 6.0))
+def _frost(t_out):
+    return np.maximum(0.0, np.minimum(1.0, 1.0 - (t_out - 1.0) / 6.0))
 
 
 class DefaultUnit(_Unit):
@@ -31,11 +31,12 @@ class DefaultUnit(_Unit):
             raise TypeError(f"unknown unit numbers: {sorted(unknown)}")
         self.limits, self.v = limits, {**NUMBERS, **numbers}
 
-    def _kw(self, air: float) -> float:
-        return max(0.03, self.v["hz_kw0"] + self.v["hz_kw1"] * air)
+    def _kw(self, air):
+        return np.maximum(0.03, self.v["hz_kw0"] + self.v["hz_kw1"] * air)
 
     def heat(self, hz, air, flow=None, rh=None, lpm=None):
-        return max(0.0, self.v["hz_c"] + hz * self._kw(air)) if hz > 0 else 0.0
+        heat = np.where(np.asarray(hz) > 0, np.maximum(0.0, self.v["hz_c"] + hz * self._kw(air)), 0.0)
+        return heat if heat.ndim else float(heat)
 
     def by_heat(self, q, air, flow=None, rh=None, irr=None, wind=None, lpm=None):
         v = self.v

@@ -8,11 +8,11 @@ import math
 import numpy as np
 
 from ..config import CFG
-from ..models.house_model import (OFF_DROP_RECOVER_H, OFF_DROP_TAU_H, Params, flow_for, hz_at, local_hour, mass_step,
-                                  qmin_at, room_step, unit_air, unit_of, water_rise)
+from ..models.house_model import (OFF_DROP_RECOVER_H, OFF_DROP_TAU_H, QMIN_FLOOR_KW, Params, flow_for, hz_at,
+                                  local_hour, mass_step, qmin_at, room_step, unit_air, unit_of, water_rise)
 from ..models.physics import cop_line
 from ..models.rounding import rnd
-from ..models.unit_view import cop_of, cw            # cw: the heating liquid, kW per (l/min · K)
+from ..models.unit_view import RH_DEFAULT, cop_of, cw   # cw: the heating liquid, kW per (l/min · K)
 from .plan_types import Settings, Step
 
 _P = CFG["plan"]
@@ -21,6 +21,7 @@ COP_Q_POINTS = _P["cop_q_points"]    # the COP per step between this many heats 
 COP_FLOW_LO = _P["cop_flow_lo"]      # ... and flows from this (°C) in 1 K steps to the highest flow (linear between)
 # output levels of a modulating boiler between its minimum and maximum
 BOILER_LEVELS = CFG["hybrid"]["boiler_levels"]
+LIMIT_HALVINGS = 14                  # limited_heat(): to a 16000th of the heat pump's range
 
 
 def soft_penalty(d: float, w: float) -> float:
@@ -38,6 +39,19 @@ def soft_widths(st: Step) -> tuple[float, float]:
     """K from the comfort band to the hard limits, below and above it: the penalty grows gently within them."""
     return (0.0 if st.hmin is None else max(0.0, st.tmin - st.hmin),
             0.0 if st.hmax is None else max(0.0, st.hmax - st.tmax))
+
+
+def conditions(steps: list[Step]) -> tuple[np.ndarray, np.ndarray]:
+    """The air at the outdoor unit and its humidity in every step: for one lookup in the unit map for all of them."""
+    return (np.array([unit_air(st) for st in steps]),
+            np.array([RH_DEFAULT if st.rh is None else st.rh for st in steps]))
+
+
+def qmin_steps(p: Params, steps: list[Step]) -> np.ndarray:
+    """The minimum load's heat in every step (qmin_at)."""
+    air, rh = conditions(steps)
+    readings = [unit_air(st) if st.t_reading is None else st.t_reading for st in steps]
+    return np.maximum(QMIN_FLOOR_KW, unit_of(p).qmin(air, None, readings, rh))
 
 
 def qmin_step(p: Params, st: Step) -> float:
@@ -65,25 +79,49 @@ def qmax_at(p: Params, s: Settings, t_out: float, rh: float | None = None, readi
     return max(qmin_at(p, t_out, None, rh, reading), _unit(p, s).qmax(t_out, s.flow_max, reading, rh))
 
 
-def max_rows(p: Params, s: Settings, st: Step) -> dict:
-    """The step's maximum under the conditions alone (weather, capacity, emitters) and under *Power limit for the
-    plan*, as heat, electricity and frequency (for the graphs), at the warmest room the plan may aim for."""
-    q_cond = st.qmax_cond if st.qmax_cond is not None else qmax_step(p, s, st)
-    room = st.tmax if st.tmax is not None else st.target
+def power_at_warmest(p: Params, s: Settings, steps: list[Step], heat: np.ndarray) -> np.ndarray:
+    """kW of electricity for a heat per step at the warmest room the plan may aim for (the band's top: the water, so
+    the electricity, is highest there), as heat_at has it for one; NaN where the emitters cannot deliver that heat."""
+    rooms = [next(room for room in (st.tmax, st.target, st.tmin) if room is not None) for st in steps]
+    flow = np.array([flow_for(p, q, room) for q, room in zip(heat.tolist(), rooms)])
+    power = heat / cop_at(p, s, heat, np.maximum(flow, s.flow_min), *conditions(steps))
+    return np.where(flow > s.flow_max + 1e-9, np.nan, power)
 
-    def pel(q):
-        if q <= 0:
-            return 0.0
-        r = heat_at(p, s, q, room, unit_air(st), st.rh, st.irr, st.wind)
-        return None if r is None else rnd(r[2], "power_kw")
-    # the maximum frequency: the unit's limit at the reading it will see (with the alternative sensor its lower
-    # reading: a higher step) when the capacity comes from the limit; else the frequency for that heat
-    hz_max = 0
-    if q_cond > 0:
-        hz_max = round(st.hz_lim if st.hz_lim is not None else hz_at(p, q_cond, unit_air(st), None, st.rh))
-    return {"q_max_cond": rnd(q_cond, "power_kw"), "hz_max": hz_max,
-            "hz_max_off": None if st.hz_lim_off is None else (round(st.hz_lim_off) if q_cond > 0 else 0),
-            "p_el_max": pel(q_cond), "p_el_limit": None if st.q_limit is None else pel(st.q_limit)}
+
+def limited_heat(p: Params, s: Settings, steps: list[Step]) -> list[float | None]:
+    """The most heat per step whose electricity (power_at_warmest) fits under the step's power limit (Step.p_limit): 0
+    where not even the minimum load fits, None where the maximum does."""
+    limit = np.array([st.p_limit for st in steps])
+
+    def fits(heat):
+        return power_at_warmest(p, s, steps, heat) <= limit              # NaN: no
+    low, high = qmin_steps(p, steps), np.array([qmax_step(p, s, st) for st in steps])
+    whole, off = fits(high), ~fits(low)
+    for _ in range(LIMIT_HALVINGS):
+        middle = 0.5 * (low + high)
+        ok = fits(middle)
+        low, high = np.where(ok, middle, low), np.where(ok, high, middle)
+    return [None if a else 0.0 if b else q for a, b, q in zip(whole, off, low.tolist())]
+
+
+def max_rows(p: Params, s: Settings, steps: list[Step]) -> list[dict]:
+    """Every step's maximum under the conditions alone (weather, capacity, emitters) and under *Power limit for the
+    plan*, as heat, electricity and frequency (for the graphs), at the warmest room the plan may aim for."""
+    most = np.array([qmax_step(p, s, st) if st.qmax_cond is None else st.qmax_cond for st in steps])
+    limit = np.array([st.q_limit or 0.0 for st in steps])
+    air, rh = conditions(steps)
+    frequency = hz_at(p, most, air, None, rh).tolist()
+    at_most, at_limit = (power_at_warmest(p, s, steps, heat).tolist() for heat in (most, limit))
+    rows = []
+    for st, q, hz, power, limited in zip(steps, most.tolist(), frequency, at_most, at_limit):
+        # the maximum frequency: the unit's limit at the reading it will see (with the alternative sensor its lower
+        # reading: a higher step) when the capacity comes from the limit; else the frequency for that heat
+        hz = hz if st.hz_lim is None else st.hz_lim
+        rows.append({"q_max_cond": rnd(q, "power_kw"), "hz_max": round(hz) if q > 0 else 0,
+                     "hz_max_off": None if st.hz_lim_off is None else round(st.hz_lim_off) if q > 0 else 0,
+                     "p_el_max": None if math.isnan(power) else rnd(power, "power_kw"),
+                     "p_el_limit": None if st.q_limit is None or math.isnan(limited) else rnd(limited, "power_kw")})
+    return rows
 
 
 def heat_ends(p: Params, s: Settings, st: Step) -> list[float]:

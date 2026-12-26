@@ -88,13 +88,13 @@ async def _run():
     c._started = _t.time() - 3600
     await c.planner.async_replan()
     # the plan's water target is the one it would send: from the flow + the offset (the heat pump's raw scale)
-    TG = _il.import_module("wpo.heatpump.water_target"); MD = _il.import_module("wpo.models.house_model")
-    ts, p = c.planner.target_settings(), c.local_fit.params()
+    TG = _il.import_module("wpo.heatpump.water_target")
+    ts = c.planner.target_settings()
     for st in c.planner.plan.steps:
         cmd = {**st, "flow": st["flow"] + 2.0} if st.get("flow") is not None else st
-        assert st["water_target"] == TG.planned_target(cmd, MD.qmin_at(p, st["t_out"], None, st.get("rh")), ts), st
+        assert st["water_target"] == TG.planned_target(cmd, ts), st
     assert any(st.get("flow") is not None and st.get("q_set", 0) > 0 and st.get("mode") != "low"
-               and st["water_target"] != TG.planned_target(st, MD.qmin_at(p, st["t_out"], None, st.get("rh")), ts)
+               and st["water_target"] != TG.planned_target(st, ts)
                for st in c.planner.plan.steps), "no plan step where the offset shows in the target"
     print("plan water target on the heat pump's raw scale ok")
     c.settings["mode"] = "on"

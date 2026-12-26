@@ -19,9 +19,8 @@ from dataclasses import replace
 
 from ..config import CFG
 from ..models import physics
-from ..models.house_model import unit_air
-from ..models.unit_view import RH_DEFAULT
 from .optimizer import Plan, optimise
+from .step_physics import conditions
 
 _LOGGER = logging.getLogger(__name__.rsplit(".", 2)[0] + ".coordinator")
 THREAD_ENV = "HEISHAOPT_PLAN_IN_THREAD"      # set (the tests): always in the thread
@@ -134,8 +133,7 @@ def _portable(p, s, steps):
     if fn is None:
         return p
     flows = [p.unit.lpm, *(f for f, _ in s.pump_flows)]
-    humidity = [RH_DEFAULT if st.rh is None else st.rh for st in steps]
-    unit = p.unit.cut_to([unit_air(st) for st in steps], humidity, flows)
+    unit = p.unit.cut_to(*conditions(steps), flows)
     unit.pump_kw = PumpAt(fn, flows)
     return replace(p, unit=unit)
 

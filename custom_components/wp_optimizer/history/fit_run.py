@@ -10,6 +10,8 @@ import math
 import statistics
 import time as _time
 
+import numpy as np
+
 from homeassistant.core import callback
 from homeassistant.util import dt as dt_util
 
@@ -782,37 +784,35 @@ class LocalFit(Part):
         has_alt = self._alt_boost()
         flow_max = float(self.settings["flow_max"])
         unit = unit_of(p)
+        air = np.array([st.t_air_unit for st in steps])
+        rooms = [next((x for x in (st.tmax, st.target, st.tmin) if x is not None), NO_TARGET_ROOM_C) for st in steps]
 
-        def capacity_kw(hz, t, room):
-            """The unit's heat at the frequency limit hz, with its outlet at what the emitters need for that heat at the
-            room the plan aims for (model.flow_for), between DIRECT_MIN_C and flow_max: the frequency limit leads. Until
-            11 Dec 2026 the outlet was flow_max, so at a cooler outlet the heat cap was reached below the limit."""
-            if hz is None:
-                return None
-            q = unit.heat(hz, t, flow_max)
+        def capacity_kw(limits):
+            """Per step the unit's heat at the frequency limit (0 without one), with its outlet at what the emitters
+            need for that heat at the room the plan aims for (model.flow_for), between DIRECT_MIN_C and flow_max: the
+            frequency limit leads. Until 11 Dec 2026 the outlet was flow_max, so at a cooler outlet the heat cap was
+            reached below the limit."""
+            hz = np.array([limit or 0.0 for limit in limits])
+            heat = unit.heat(hz, air, flow_max)
             for _ in range(CAPACITY_ITER):
-                f = min(flow_max, max(DIRECT_MIN_C, flow_for(p, q, room)))
-                q_new = unit.heat(hz, t, f)
-                if abs(q_new - q) < 0.005:
-                    return q_new
-                q = q_new
-            return q
-        # the reading expected per step: off the air at the unit, on the sensor
-        for st in steps:
-            room = next((x for x in (st.tmax, st.target, st.tmin) if x is not None), None)
-            if room is None:
-                room = NO_TARGET_ROOM_C
-            hz_off = plan_limit(fs, st.t_reading)      # the heat at the air at the unit, the limit at the reading
-            q_off = capacity_kw(hz_off, st.t_air_unit, room)
-            if q_off is None:
+                flow = [min(flow_max, max(DIRECT_MIN_C, flow_for(p, q, room))) for q, room in zip(heat.tolist(), rooms)]
+                before, heat = heat, unit.heat(hz, air, np.array(flow))
+                if np.abs(heat - before).max(initial=0.0) < 0.005:
+                    break
+            return heat.tolist()
+        # the heat at the air at the unit, the limit at the reading expected: off the air at the unit, on the sensor
+        hz_off = [plan_limit(fs, st.t_reading) for st in steps]
+        hz_on = [plan_limit(fs, st.t_reading_alt) for st in steps] if has_alt else hz_off
+        q_off = capacity_kw(hz_off)
+        q_on = capacity_kw(hz_on) if has_alt else q_off
+        for st, hz, q, hz_alt, q_alt in zip(steps, hz_off, q_off, hz_on, q_on):
+            if hz is None:
                 continue
-            hz_on = plan_limit(fs, st.t_reading_alt) if has_alt else None
-            q_on = capacity_kw(hz_on, st.t_air_unit, room) if has_alt else None
-            st.qmax_off = q_off if has_alt else None
-            st.qmax = max(q_off, q_on or 0.0)
+            st.qmax_off = q if has_alt else None
+            st.qmax = max(q, q_alt)
             # the frequency limit behind qmax (the graphs' maximum frequency): the step at the reading the unit sees
-            st.hz_lim = hz_on if q_on is not None and q_on > q_off else hz_off
-            st.hz_lim_off = hz_off if has_alt else None
+            st.hz_lim = hz_alt if q_alt > q else hz
+            st.hz_lim_off = hz if has_alt else None
 
     def emitter_n_choice(self, rows: list[dict] | None = None) -> tuple[float, bool, str]:
         """The emitter exponent until the Water loop model fits it to ± 0.1, and whether it may fit it: the emitter

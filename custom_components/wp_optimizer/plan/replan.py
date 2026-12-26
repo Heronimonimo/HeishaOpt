@@ -24,7 +24,7 @@ from ..models.house_model import mass_step, qmin_at, smooth_irr, unit_air
 from .optimizer import saving_per_k_day
 from .plan_rows import nominal
 from .plan_types import Settings
-from .step_physics import heat_at, qmax_step
+from .step_physics import heat_at, limited_heat, qmax_step
 from .plan_process import PlanProcess
 from ..heatpump.water_target import DIRECT_MIN_C, TargetSettings, as_sent, planned_target
 from ..ha.states import _float, _running
@@ -138,7 +138,7 @@ class Planner(Part):
                                                  *self._run_steps(steps, on0))
         if tank is not None and plan.ok and plan.steps:
             self._compare_tank(plan, tank, steps)
-        self._add_targets(plan, p)
+        self._add_targets(plan)
         self._take(plan)
         coord.plan_message = self._made_note(plan, steps, start, own_room, bool(forecast))
         first, price = steps[0], sum(st.price for st in steps) / len(steps)
@@ -242,13 +242,12 @@ class Planner(Part):
                                                         plan.steps[-1].get("tank_temp"))
         plan.baseline_cost += plan.baseline_tank_cost
 
-    def _add_targets(self, plan, p) -> None:
+    def _add_targets(self, plan) -> None:
         """What each planned step sends and shows: the water target, the frequency at minimum load, the expected pump
         flow and return temperature."""
         ts, lowest, off = self.target_settings(), self._min_freq(), self.coord.water_off()
         for st in plan.steps:
-            least = qmin_at(p, unit_air(st), None, st.get("rh"), st.get("t_reading"))
-            st["water_target"] = planned_target(as_sent(st, off), least, ts)     # as sent (water_target.as_sent)
+            st["water_target"] = planned_target(as_sent(st, off), ts)            # as sent (water_target.as_sent)
             if st.get("mode") == "low" and lowest is not None:
                 st["hz"] = round(lowest)               # minimum load is the minimum frequency by definition
             st["pump_lpm"], st["ret"] = self.coord.pump.plan_pump(st)
@@ -502,35 +501,15 @@ class Planner(Part):
         dt_s = steps[0].dt_h * 3600.0
         per = power_limit_schedule.step_limits([st.ts for st in steps], dt_s, plan_kw,
                                      getattr(self, "power_schedules", None) or [], dt_util.get_default_time_zone())
+        limited = []
         for st, (lim, by) in zip(steps, per):
-            if lim is None:
-                continue
-            st.p_limit, st.limit_by = lim, tuple(by)
-            # at the warmest room the plan may aim for (the band's top): the water, so the electricity, is highest there
-            room = st.tmax if st.tmax is not None else (st.target if st.target is not None else st.tmin)
-            hi = qmax_step(p, s, st)
-            lo = qmin_at(p, unit_air(st), None, st.rh, st.t_reading)
-            st.qmax_cond = hi                          # the conditions' maximum, before the limit (graphs)
-
-            def pel(q, st=st, room=room):
-                r = heat_at(p, s, q, room, unit_air(st), st.rh, st.irr, st.wind)
-                return None if r is None else r[2]
-            ph = pel(hi)
-            if ph is not None and ph <= lim:
-                continue                               # the step's whole range fits
-            pl = pel(lo)
-            if pl is None or pl > lim:
-                st.qmax = st.q_limit = 0.0             # not even the minimum load fits: off
-                continue
-            a, b = lo, hi
-            for _ in range(25):
-                m = 0.5 * (a + b)
-                pm = pel(m)
-                if pm is not None and pm <= lim:
-                    a = m
-                else:
-                    b = m
-            st.qmax = st.q_limit = a
+            if lim is not None:
+                st.p_limit, st.limit_by = lim, tuple(by)
+                st.qmax_cond = qmax_step(p, s, st)     # the conditions' maximum, before the limit (graphs)
+                limited.append(st)
+        for st, heat in zip(limited, limited_heat(p, s, limited) if limited else ()):
+            if heat is not None:                       # None: the step's whole range fits
+                st.qmax = st.q_limit = heat
 
     def pel_model(self, st: dict | None):
         """The plan's own model of the electricity for heat q in this step (step_physics.heat_at: heat ÷ COP at the
