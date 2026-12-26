@@ -301,7 +301,7 @@ def panel_data(hass, entry) -> dict:
             "attributes": attrs, "settings": settings, "learned": learned,
             "reload_pending": reload_soon.pending(coord),   # a change is saved, the reload follows (ha/reload_soon.py)
             # the Settings tab's editors (ha/panel_settings.py): the controls per setting and the entry's own choices
-            "setting_meta": _meta(), "options": _options(entry),
+            "setting_meta": _meta(coord), "options": _options(entry),
             # the tariff (tariff.panel_info): kind, all-in prices, off-peak windows, weekend and holidays
             "tariff": tariff_info, "price_now": price_now,
             # the local air shift's parameters (model.local_air), for the forecast of the air at the outdoor unit
@@ -384,9 +384,9 @@ def notices(coord) -> list[dict]:
     return out
 
 
-def _meta() -> dict:
+def _meta(coord) -> dict:
     from .panel_settings import setting_meta
-    return setting_meta()
+    return setting_meta(coord)
 
 
 def _options(entry) -> dict:

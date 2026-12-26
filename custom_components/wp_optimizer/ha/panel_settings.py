@@ -7,6 +7,8 @@ the integration (once, shortly after the last change), a learned value is set at
 a password: the HeishaMon actions run here."""
 from __future__ import annotations
 
+import math
+
 from ..const import (LEARNED_KEYS, NUM_BY_KEY, OPT_DEVICE, OPT_SETTINGS, OPTION_KEYS, REQUIRED_SOURCES, SELECTS,
                      SETUP_KEYS, SOURCE_KEYS, SWITCHES, TIMES, source_domain)
 from ..heatpump.heishamon_rules import OPT_HOST
@@ -28,7 +30,15 @@ def kind_of(key: str) -> str | None:
     return None
 
 
-def setting_meta() -> dict:
+def lowest_floor(coord) -> float:
+    """°C: the lowest Tank floor that can be set (#146): where the heat pump starts by itself (tank_plan.own_start, from
+    its reheat delta now), in whole degrees; a lower one would have no effect."""
+    from ..plan.tank_plan import plan_floor
+    low = NUM_BY_KEY["tank_floor"].min
+    return float(math.ceil(plan_floor(low, getattr(getattr(coord, "live", None), "tank_delta", None)) - 1e-6))
+
+
+def setting_meta(coord=None) -> dict:
     """Per value setting: its control (dom), range and step or options, unit and place (setup: read-only in the panel;
     options and learned: edited there)."""
     out = {}
@@ -44,6 +54,7 @@ def setting_meta() -> dict:
             elif dom == "select":
                 m["options"] = list(SELECTS[k][1])
             out[k] = m
+    out["tank_floor"]["min"] = lowest_floor(coord)
     out[OPT_HIDE_PANEL] = {"dom": "switch", "place": "panel"}
     return out
 
@@ -152,6 +163,8 @@ async def set_setting(hass, entry, key: str, value) -> str | None:
         if refused:
             return refused
         s = entry_settings(entry.options)
+    if key == "tank_floor" and v < lowest_floor(coord):
+        return FLOOR_LOW.format(lowest_floor(coord))
     if key in ("dhw_from", "dhw_until"):
         from ..plan.tank_plan import hours_fit
         if not hours_fit(*({**s, key: v}[k] for k in ("dhw_from", "dhw_until"))):
@@ -167,6 +180,8 @@ async def set_setting(hass, entry, key: str, value) -> str | None:
 
 HOURS_SHORT = ("the hot-water hours are too short: no full quarter hour (such as 12:00 to 12:15) fits in them; "
                "the same time in both means any hour")
+FLOOR_LOW = ("the Tank floor cannot be lower than {:.0f} °C: below that the heat pump starts by itself (40 °C less its "
+             "reheat delta)")
 RECONFIGURE = "Settings → Devices & services → HeishaOpt → Reconfigure"
 
 
