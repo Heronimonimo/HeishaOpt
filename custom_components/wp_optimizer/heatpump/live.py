@@ -381,8 +381,7 @@ class LiveControl(Part):
         limit_w = self.coord.planner.power_limit_w()
         if limit_w > 0 and step is not None and not test:
             lo = mf_now if mf_now is not None else 0.0
-            self.hz_power = self.coord.plimit.hz_limit(limit_w, lo,
-                                                       cap_now if cap_now is not None
+            self.hz_power = self.coord.plimit.hz_limit(limit_w, lo, cap_now if cap_now is not None
                                                        else (self.coord.unit_map.hz_range()
                                                              or (0.0, CFG["power_limit"]["hz_cap_fallback"]))[1],
                                                  self._elec_of_hz(step, hz1 if running else None))
@@ -494,8 +493,7 @@ class LiveControl(Part):
         self.coord.heater.check(now, self._heater_on())
         if self.coord.heater.not_started and not was:
             _LOGGER.warning("Backup heater free and wanted for %.0f minutes, but the heat pump has not started it: "
-                            "check "
-                            "its heater delay time and start delta (HeishaMon SET21 / SET22)",
+                            "check its heater delay time and start delta (HeishaMon SET21 / SET22)",
                             (now - self.coord.heater._wanted_off) / 60)
 
     def _heater_outdoor_update(self) -> None:
@@ -533,8 +531,7 @@ class LiveControl(Part):
         if not self.coord.sources.get(SRC_HEATER_SET):
             return None
         return {"steered": bool(self.settings.get("control_heater")),
-                "want": None if self.coord.heater.want is None else
-                ("free" if self.coord.heater.want else "blocked"),
+                "want": None if self.coord.heater.want is None else ("free" if self.coord.heater.want else "blocked"),
                 "now": {True: "free", False: "blocked"}.get(self._heater_free_now()),
                 "on": self._heater_on(), "kw": self.heater_kw(), "reason": self.coord.heater.reason,
                 "not_started": self.coord.heater.not_started,

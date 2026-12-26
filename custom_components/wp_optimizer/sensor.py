@@ -188,8 +188,7 @@ def _activity_attrs(c) -> dict:
     a = c.activity
     return {"fit": a.info("fit"), "plan": a.info("plan"),
             "pump_calibration": {"state": "running" if c.pump.pump_cal is not None else "requested"
-                                 if c.pump.pump_cal_asked
-                                 else "idle", "message": c.pump.pump_cal_msg,
+                                 if c.pump.pump_cal_asked else "idle", "message": c.pump.pump_cal_msg,
                                  "progress": c.pump.cal_progress(_time.time()),
                                  "pump_mode": c.pump.pump_mode()}}
 

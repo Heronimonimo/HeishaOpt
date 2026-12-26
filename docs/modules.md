@@ -118,6 +118,7 @@ The recorder's history, its corrections and what is learned from it: the fit run
 - `history/other_heat_live.py`: Other heat sources (models/other_heat.py): the coordinator's part.
 - `history/room_sensor.py`: Whether the room sensor is good enough to learn the house from and to plan on: its steps and how often it changes, from the recorder's state history, checked after a start and every night.
 - `history/saving.py`: Measured saving: what HeishaOpt saved on each past day against a plain thermostat on the same day.
+- `history/saving_day.py`: One day's measured saving: the measured day against the plain-thermostat baseline on the same day (saving.py says how the baseline is made and why).
 - `history/weather_history.py`: The local weather history (refactor step 7): hourly outdoor temperature, wind, solar radiation and humidity from Open-Meteo for the home's (rounded) location, built from the forecast fetches: the first fetch asks for PAST_DAYS_FIRST days back (`past_days`), later ones for a day, and every fetch adds its past hours.
 - `history/write_log.py`: The write log: every value HeishaOpt sent to the heat pump (or, in shadow, would have sent), every pause for a change by someone else and every start or switch of the steering, with the second it happened and the steering's reason, kept for 7 days in its own store file.
 

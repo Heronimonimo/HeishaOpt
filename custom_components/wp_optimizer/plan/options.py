@@ -191,8 +191,7 @@ class Here:
         # each piece of a run costs a valve switch like a start, and a start when the compressor was off
         extra = START_TIE_KWH * self.physics.st.price * ((1.0 if starts else 0.0) + (1.0 if timers.run == 0 else 0.0))
         later = self.between.read(self.values, times.base(after, source_after, run), place)
-        value = (stage.cost + stage.comfort + later
-                 + extra + tank.late_cost(timers.run))
+        value = (stage.cost + stage.comfort + later + extra + tank.late_cost(timers.run))
         return Option(value, 0.0, source, State(after, source_after, run, *stage[2:5], tank.warmed), starts, stage,
                       TankUse(True, tank.power, tank.share))
 

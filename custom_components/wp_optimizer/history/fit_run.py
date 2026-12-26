@@ -435,8 +435,7 @@ class LocalFit(Part):
         from ..heatpump.unit_live import _integration_version
         s = self.settings
         return _plain({"version": _integration_version(), "sources": dict(self.coord.sources),
-                       "meter": self.coord.meter_on,
-                       "other_heat": self.coord.other_heat.sources(),
+                       "meter": self.coord.meter_on, "other_heat": self.coord.other_heat.sources(),
                        "settings": {k: s.get(k) for k in REUSE_SETTINGS}})
 
     async def _store_fit(self, short: str) -> None:

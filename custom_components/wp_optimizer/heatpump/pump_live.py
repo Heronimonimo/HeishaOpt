@@ -716,8 +716,7 @@ class Pump(Part):
                     self.pump_live.flow_k = 1.0                    # a new calibration measured the flow per speed
                     self.pump_cal_msg = (f"{stamp}: done, {len(cal.points)} points"
                                          + ("; the power curve kept from the earlier calibration"
-                                            if curve.p0 is not None
-                                            else "; the pump's electricity from the history fit"
+                                            if curve.p0 is not None else "; the pump's electricity from the history fit"
                                             if self.pump_passive is not None
                                             else "; the pump's electricity: from the daily fit once it finds an hour "
                                                  "of the pump running alone"))

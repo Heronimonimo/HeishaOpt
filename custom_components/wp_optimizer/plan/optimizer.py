@@ -11,8 +11,7 @@ from dataclasses import replace
 import numpy as np
 
 from ..config import CFG
-from ..models.house_model import (Params, flow_for, local_hour, mass_step, qmin_at, room_step, sun_kw,
-                                  unit_air)
+from ..models.house_model import (Params, flow_for, local_hour, mass_step, qmin_at, room_step, sun_kw, unit_air)
 from .options import Options
 from .plan_rows import Chosen, plan_from
 from .plan_types import Plan, Settings, Step, TankIn

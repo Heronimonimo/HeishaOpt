@@ -30,8 +30,9 @@ run's electricity is measured).
 
 A day is compared only when it is complete (MIN_COVER of its 5-minute rows with room, outdoor, heat and
 electricity; every price known), without the hybrid's second heat source, and with a Model factor within
-FACTOR_RANGE; otherwise it is stored with status "missing" and the reason. Pure functions here; SavingTracker runs
-them nightly in the executor and keeps the days (Store), the panel reads them through `wp_optimizer/panel_data`."""
+FACTOR_RANGE; otherwise it is stored with status "missing" and the reason. One day's record is made in
+saving_day.py (pure functions); SavingTracker here runs it nightly in the executor and keeps the days (Store), the panel
+reads them through `wp_optimizer/panel_data`."""
 from __future__ import annotations
 
 from ..config import CFG
@@ -41,82 +42,21 @@ from datetime import date, datetime, time, timedelta
 import logging
 
 from ..plan import tariff
-from ..const import PERIODS, SRC_PRICE
-from ..plan.inputs import band_at, effective_price, parse_prices
+from ..const import SRC_PRICE
+from ..plan.inputs import effective_price, parse_prices
 from ..ha.price_source import price_attributes
 from .measured_history import FIELDS, HOUSE_HEAT_POWER_ENTITY, fetch_saving_rows
-from ..models.house_model import local_air, mass_step, qmin_at, room_step, smooth_irr, water_steady
-from ..plan.optimizer import BASELINE_BACKOFF
-from ..plan.step_physics import heat_at, qmax_at
-from ..models.frequency_limits import ROW_S   # the recorder's 5-minute rows
-from ..models.rounding import rnd
-from ..models.tank_model import TankModel, run_mode_key
+from .saving_day import VERSION, compute_day
+from ..models.tank_model import run_mode_key
 
 _LOGGER = logging.getLogger(__name__)
 
-VERSION = 1                 # of the computation: stored with each day (a change recomputes nothing by itself)
-STEP_S = CFG["saving"]["step_s"]   # the baseline's simulation step (s)
-MIN_COVER = CFG["saving"]["min_cover"]   # share of a day's 5-minute rows that must be complete
-# Model factor (measured ÷ modelled electricity) outside this: not compared
-FACTOR_RANGE = tuple(CFG["saving"]["factor_range"])
-# K of water per K the room is below the reference (a plain thermostat's room influence)
-ROOM_INFLUENCE = CFG["saving"]["room_influence"]
-NO_HEAT_KWH = CFG["saving"]["no_heat_kwh"]   # both sides below this much heat: a day without heating (saving 0)
 KEEP_DAYS = CFG["saving"]["keep_days"]   # days kept
 PRICE_KEEP_S = CFG["saving"]["price_keep_s"]   # the price log keeps this much (the night run needs yesterday's)
-ON_KW = CFG["saving"]["on_kw"]   # kW: heat or the second heat source above this counts as on
-MIN_CHECK_KWH = CFG["saving"]["min_check_kwh"]   # kWh: the model check needs this much
 HOURLY_AT, NIGHTLY_AT = CFG["saving"]["hourly_at"], CFG["saving"]["nightly_at"]
 # days back the saving is computed (and a "missing" day tried again): the recorder's 5-minute statistics
 RECOMPUTE_DAYS = CFG["saving"]["recompute_days"]
-REHEAT_DELTA_K = CFG["tank"]["reheat_delta_k"]   # K: the reheat delta when TOP22 is not in the rows
-WATER_K = CFG["tank"]["run_water_k"]     # K: a run's water above the tank (the unit map's COP without a learned run)
 I = {k: n for n, k in enumerate(FIELDS)}
-
-
-def _f(r: list, k: str):
-    """A row's field; None when the row is shorter (rows of an older layout)."""
-    n = I[k]
-    return r[n] if n < len(r) else None
-
-
-def _tank_of(tank: dict | None, ok: list) -> dict | None:
-    """The tank for the saving (ADR-0012 stage 3), or None (the old behaviour): a ready Tank model, a Normal tank target
-    and the tank temperature measured at the day's start and end."""
-    m = (tank or {}).get("model")
-    if not isinstance(m, TankModel) or not m.ready or (tank or {}).get("target") is None:
-        return None
-    ts = [r for r in ok if _f(r, "tank") is not None]
-    if len(ts) < 2:
-        return None
-    d = [abs(_f(r, "tank_delta")) for r in ok if _f(r, "tank_delta") is not None]
-    return {"model": m, "target": float(tank["target"]), "mode": tank.get("mode"),
-            "delta": max(2.0, d[-1]) if d else REHEAT_DELTA_K, "t0": _f(ts[0], "tank"), "t1": _f(ts[-1], "tank")}
-
-
-def _measured_use_k(tk: dict, ok: list) -> float:
-    """K the tank's use (draws) took on the measured day: its fall outside hot-water rows less the standing loss."""
-    fall, hours = 0.0, 0.0
-    for a, b in zip(ok, ok[1:]):
-        ta, tb = _f(a, "tank"), _f(b, "tank")
-        if ta is None or tb is None or (a[I["dhw"]] or 0) > 0 or (b[I["dhw"]] or 0) > 0 or abs(b[0] - a[0] - ROW_S) > 1:
-            continue
-        fall += ta - tb
-        hours += ROW_S / 3600
-    return max(0.0, fall - tk["model"].loss_k * hours)
-
-
-def _run_elec(tk: dict, p, q: float, a: float, y: float, rh) -> float | None:
-    """kW of electricity of a reheat run: the learned run's at this outdoor temperature, else the run's heat over the
-    unit map's COP at the tank's water temperature."""
-    m = tk["model"]
-    e = m.run_elec(a, tk["mode"]) if m.learned_at(a, tk["mode"]) else None
-    if e is not None and e > 0:
-        return e
-    try:
-        return q / p.unit.cop(q, a, y + WATER_K, rh)
-    except Exception:  # noqa: BLE001 - no map value: the learned median (or no run)
-        return m.run_elec(None, tk["mode"])
 
 
 def day_bounds(d: date, tz) -> tuple[float, float]:
@@ -149,227 +89,6 @@ def typical_wind(rows: list[list]) -> float:
     return sum(w) / len(w) if w else 0.0
 
 
-def _missing(day: str, reason: str, **kw) -> dict:
-    return {"date": day, "status": "missing", "reason": reason, "version": VERSION, **kw}
-
-
-_r = rnd
-
-
-def compute_day(p, s, rows: list[list], price, t0: float, t1: float, settings: dict, tz, wind_ref: float,
-                hybrid: bool = False, day: str | None = None, air_shift: bool = True, tank: dict | None = None) -> dict:
-    """One day's measured saving. rows: the own history's rows (measured_history.FIELDS) of any range; price(ts):
-    the all-in price; p, s: the House model's Params and the plan's Settings now. → the day's record.
-    tank: {"model": the Tank model, "target": the Normal tank target, "mode": the run mode} for hot water in the
-    saving (ADR-0012 stage 3); None, or a model that is not ready: hot water left out (the old behaviour).
-    air_shift: the unit map is read at the air at the outdoor unit as in the plan (the outdoor source + the local
-    shift, model.local_air, at the row's sun and wind; also the reading the frequency limits go by); off when the
-    outdoor source is the heat pump's own sensor (already at the unit). The house side keeps the outdoor source."""
-
-    def air(out, irr, wind):
-        return out + local_air(p, irr, wind) if air_shift else out
-    day = day or datetime.fromtimestamp(t0, tz).date().isoformat()
-    sel = [r for r in rows if t0 < r[0] <= t1]
-    n_exp = round((t1 - t0) / ROW_S)
-    ok = [r for r in sel if None not in (r[I["room"]], r[I["out"]], r[I["heat"]], r[I["elec"]])]
-    cover = len(ok) / max(1, n_exp)
-    if cover < MIN_COVER:
-        return _missing(day, f"only {cover * 100:.0f} % of the day measured", cover=_r(cover, "ratio"))
-    if hybrid and any((r[I["boiler"]] or 0) > ON_KW or (r[I["bact"]] or 0) > ON_KW for r in sel):
-        return _missing(day, "the second heat source ran (not compared)", cover=_r(cover, "ratio"))
-    for r in ok:
-        if price(r[0] - ROW_S / 2) is None:
-            return _missing(day, "no price for " + datetime.fromtimestamp(r[0] - ROW_S, tz).strftime("%H:%M"),
-                            cover=_r(cover, "ratio"))
-
-    # the measured day: electricity outside hot water × price (with the tank: its runs' too); the model's electricity
-    # for the heat delivered
-    dt_r = ROW_S / 3600
-    tk = _tank_of(tank, sorted(ok, key=lambda r: r[0]))
-    el_m = cost_m = heat_m = el_mt = cost_mt = 0.0
-    f_meas = f_model = 0.0
-    for r in ok:
-        share = min(1.0, max(0.0, r[I["dhw"]] or 0.0))
-        e, q = max(0.0, r[I["elec"]]), max(0.0, r[I["heat"]])
-        pr = price(r[0] - ROW_S / 2)
-        el_m += e * (1 - share) * dt_r
-        cost_m += e * (1 - share) * pr * dt_r
-        if tk is not None and share > 0:              # a run's electricity: HeishaMon's TOP16 leaves it to TOP41
-            et = share * max(e, max(0.0, _f(r, "dhw_pel") or 0.0))
-            el_mt += et * dt_r
-            cost_mt += et * pr * dt_r
-        heat_m += q * dt_r
-        if share > 0:
-            continue
-        rh = r[I["rh"]]
-        if q > ON_KW:
-            res = heat_at(p, s, q, r[I["room"]], air(r[I["out"]], r[I["irr"]], r[I["wind"]]), rh, r[I["irr"]],
-                          r[I["wind"]])
-            if res is None:
-                continue
-            mel = res[2]
-        else:
-            mel = s.off_kw
-        f_meas += e * dt_r
-        f_model += mel * dt_r
-    scale = len(sel) / max(1, len(ok))               # a few rows short: the measured sums to the whole day
-    el_m, cost_m, heat_m = el_m * scale, cost_m * scale, heat_m * scale
-    el_mt, cost_mt = el_mt * scale, cost_mt * scale
-    el_m, cost_m = el_m + el_mt, cost_m + cost_mt
-
-    # the baseline: 15-minute steps with the measured weather of each step
-    steps = []
-    t, j, ok = t0, 0, sorted(ok, key=lambda r: r[0])
-    while t < t1 - 1:
-        rs = []
-        while j < len(ok) and ok[j][0] <= t + STEP_S:
-            rs.append(ok[j])
-            j += 1
-        steps.append((t, min(STEP_S, t1 - t), rs))
-        t += STEP_S
-    first = min(ok, key=lambda r: r[0])
-    t_room = first[I["room"]]
-    tm = t_room if p.mass_coupling else None
-    irr_slow = None
-    prev = {"out": first[I["out"]], "wind": first[I["wind"]] or 0.0, "irr": first[I["irr"]] or 0.0,
-            "rh": first[I["rh"]]}
-    el_b = cost_b = heat_b = below_b = below_m = room_b_sum = room_m_sum = 0.0
-    n_b = n_m = 0
-    # the baseline's tank: the heat pump's own reheat from the tank measured at midnight; the use profile scaled to
-    # the measured day's use
-    el_bt = cost_bt = heat_bt = 0.0
-    runs_bt, trun = 0, False
-    if tk is not None:
-        yb, tm_ = tk["t0"], tk["model"]
-        day_use = tm_.daily_use_k() * (t1 - t0) / 86400
-        use_f = _measured_use_k(tk, sorted(ok, key=lambda r: r[0])) / day_use if day_use > 0 else 1.0
-    for ts, dts, rs in steps:
-        dt = dts / 3600
-        w = {}
-        for k in ("out", "wind", "irr", "rh"):
-            v = [r[I[k]] for r in rs if r[I[k]] is not None]
-            w[k] = sum(v) / len(v) if v else prev[k]
-        prev = w
-        out, wind, irr, rh = w["out"], w["wind"] or 0.0, max(0.0, w["irr"] or 0.0), w["rh"]
-        pr = price(ts + dts / 2)
-        if pr is None:
-            pr = price(ts + 1) or 0.0
-        lo, ref, hi, _hlo, _hhi = band_at(datetime.fromtimestamp(ts + dts, tz), settings, PERIODS)
-        irr_slow = smooth_irr(irr_slow, irr, dt)
-        q = 0.0
-        a = air(out, irr, wind)                       # the unit map's air and the heat pump's reading
-        if t_room < hi:
-            need = max(0.0, (p.heat_loss + p.heat_loss_wind * wind_ref) * (ref - out) - p.internal_heat_gain)
-            water = ref + water_steady(p, need) + ROOM_INFLUENCE * max(0.0, ref - t_room)
-            q = p.emitter_u * max(0.0, water - t_room) ** p.emitter_n if water > t_room else 0.0
-            q = min(q, qmax_at(p, s, a, rh, a))
-        if q <= 0:
-            pel = s.off_kw
-        else:
-            qmn = qmin_at(p, a, None, rh, a)
-            run = max(q, qmn)
-            res = heat_at(p, s, run, t_room, a, rh, irr, wind)
-            while res is None and run > qmn:          # the emitters or the capacity limit it: back off
-                run = max(qmn, run - BASELINE_BACKOFF)
-                res = heat_at(p, s, run, t_room, a, rh, irr, wind)
-            if res is None:                           # not even the minimum: the heat pump cannot (counts as off)
-                q, pel = 0.0, s.off_kw
-            else:
-                q = min(q, run)
-                on = q / run                          # below the minimum output: on/off at the minimum
-                pel = on * res[2] + (1 - on) * s.off_kw
-        if tk is not None:                            # a reheat run takes this share of the step from the house
-            lh0 = datetime.fromtimestamp(ts, tz)
-            hr = lh0.hour + lh0.minute / 60
-            fall = (tm_.loss_k + tm_.use_h[int(hr) % 24] * use_f) * dt
-            if not trun and yb < tk["target"] - tk["delta"]:
-                trun = True
-                runs_bt += 1
-            frac = 0.0
-            if trun:
-                qt = tm_.run_heat(a, tk["mode"])
-                et = _run_elec(tk, p, qt, a, yb, rh) if qt else None
-                g = tm_.gain_k(qt, dt) if qt and et else 0.0
-                if g > 0:
-                    frac = min(1.0, max(0.0, (tk["target"] - yb + fall) / g))
-                    el_bt += et * frac * dt
-                    cost_bt += et * frac * pr * dt
-                    heat_bt += qt * frac * dt
-                    yb += g * frac
-                    trun = frac >= 1.0 and yb - fall < tk["target"] - 1e-6
-                else:
-                    trun = False
-            yb -= fall
-            q, pel = q * (1 - frac), pel * (1 - frac)
-        el_b += pel * dt
-        cost_b += pel * pr * dt
-        heat_b += q * dt
-        below_b += max(0.0, ref - t_room) * dt
-        room_b_sum += t_room
-        n_b += 1
-        for r in rs:
-            below_m += max(0.0, ref - r[I["room"]]) * dt_r
-            room_m_sum += r[I["room"]]
-            n_m += 1
-        lh = datetime.fromtimestamp(ts + dts / 2, tz)
-        t_room = room_step(p, t_room, q, out, wind, irr, dt, irr_slow, tm, lh.hour + lh.minute / 60)
-        tm = None if tm is None else mass_step(tm, t_room, dt)
-
-    last = max(ok, key=lambda r: r[0])
-    rec = {"date": day, "version": VERSION, "cover": _r(cover, "ratio"),
-           "measured_kwh": _r(el_m, "energy_kwh"), "measured_cost": _r(cost_m, "money"),
-           "measured_heat_kwh": _r(heat_m, "energy_kwh"),
-           "baseline_model_kwh": _r(el_b, "energy_kwh"), "baseline_heat_kwh": _r(heat_b, "energy_kwh"),
-           "room_measured": _r(room_m_sum / max(1, n_m), "temperature"),
-           "room_baseline": _r(room_b_sum / max(1, n_b), "temperature"),
-           "below_kh_measured": _r(below_m, "temperature"), "below_kh_baseline": _r(below_b, "temperature"),
-           "end_room_measured": _r(last[I["room"]], "temperature"), "end_room_baseline": _r(t_room, "temperature")}
-    credit_t = credit_t_kwh = 0.0
-    if tk is not None:
-        # the tank's end-of-day difference (measured − baseline) at the baseline runs' cost per kWh of heat (else a
-        # learned run's at the day's mean outdoor temperature and price)
-        held_t = tm_.capacity * (tk["t1"] - yb)
-        if heat_bt > MIN_CHECK_KWH:
-            per_t, per_t_kwh = cost_bt / heat_bt, el_bt / heat_bt
-        else:
-            q0 = tm_.run_heat(None, tk["mode"]) or 0.0
-            e0 = tm_.run_elec(None, tk["mode"])
-            per_t_kwh = e0 / q0 if q0 > 0 and e0 else 0.0
-            ps = [price(r[0] - ROW_S / 2) for r in ok]
-            per_t = per_t_kwh * sum(ps) / len(ps)
-        credit_t, credit_t_kwh = held_t * per_t, held_t * per_t_kwh
-        rec.update(measured_tank_kwh=_r(el_mt, "energy_kwh"), measured_tank_cost=_r(cost_mt, "money"),
-                   baseline_tank_kwh=_r(el_bt, "energy_kwh"), baseline_tank_cost=_r(cost_bt, "money"),
-                   baseline_tank_runs=runs_bt, end_tank_measured=_r(tk["t1"], "temperature"),
-                   end_tank_baseline=_r(yb, "temperature"), stored_tank_credit=_r(credit_t, "money"))
-    if heat_m < NO_HEAT_KWH and heat_b < NO_HEAT_KWH:
-        # no heating: with the tank the saving is the hot water's alone
-        rec.update(status="no_heating", saving=_r(cost_bt + credit_t - cost_mt, "money"),
-                   saving_kwh=_r(el_bt + credit_t_kwh - el_mt, "energy_kwh"),
-                   baseline_cost=_r(cost_m - cost_mt + cost_bt, "money"), factor=None, stored_heat_credit=0.0)
-        return rec
-    if f_model <= MIN_CHECK_KWH or f_meas <= MIN_CHECK_KWH:
-        return {**rec, **_missing(day, "too little heating outside hot water to check the model")}
-    factor = f_meas / f_model
-    if not FACTOR_RANGE[0] <= factor <= FACTOR_RANGE[1]:
-        return {**rec, **_missing(day, f"model and meter disagree (measured ÷ modelled electricity {factor:.2f})"),
-                "factor": _r(factor, "ratio")}
-    base_cost = cost_b * factor
-    per_heat = base_cost / heat_b if heat_b > MIN_CHECK_KWH else 0.0
-    base_cost += cost_bt                               # the tank's runs: measured electricity, not scaled
-    held = p.thermal_mass * (last[I["room"]] - t_room)         # kWh of heat the house holds above the baseline's
-    credit = held * per_heat
-    # the same in electricity: the baseline's kWh (scaled) less the measured, the held heat at the baseline's kWh of
-    # electricity per kWh of heat. With a fixed tariff this is the saving (€ = kWh × the price)
-    credit_kwh = held * (el_b * factor / heat_b if heat_b > MIN_CHECK_KWH else 0.0)
-    rec.update(status="ok", factor=_r(factor, "ratio"), baseline_kwh=_r(el_b * factor + el_bt, "energy_kwh"),
-               baseline_cost=_r(base_cost, "money"),
-               stored_heat_credit=_r(credit, "money"), saving=_r(base_cost - cost_m + credit + credit_t, "money"),
-               stored_heat_credit_kwh=_r(credit_kwh, "energy_kwh"),
-               saving_kwh=_r(el_b * factor + el_bt - el_m + credit_kwh + credit_t_kwh, "energy_kwh"))
-    return rec
-
-
 def days_to_compute(stored: dict, today: date) -> list[date]:
     """Local days before today, back to RECOMPUTE_DAYS (the recorder's 5-minute statistics: kept purge_keep_days),
     that are not stored, or stored "missing" (filled when the data arrives)."""
@@ -394,11 +113,11 @@ def compute_days(p, s, rows: list[list], prices: list, days: list[date], setting
         part = rows[bisect.bisect_right(ts, t0):bisect.bisect_right(ts, t1)]
         try:
             out[d.isoformat()] = compute_day(p, s, part, at, t0, t1, settings, tz, wind_ref, hybrid, d.isoformat(),
-                                             air_shift,
-                                              tank)
+                                             air_shift, tank)
         except Exception as err:  # noqa: BLE001 - one bad day must not stop the rest
             _LOGGER.warning("Measured saving for %s failed: %s", d, err)
-            out[d.isoformat()] = _missing(d.isoformat(), f"computation failed: {err}")
+            out[d.isoformat()] = {"date": d.isoformat(), "status": "missing", "version": VERSION,
+                                  "reason": f"computation failed: {err}"}
     return out
 
 

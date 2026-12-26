@@ -243,8 +243,7 @@ class _Loop:
         for k in range(1, len(rows)):
             r, b = rows[k], rows[k - 1]
             if (r["ts"] - b["ts"] == 3600 and _ok(r.get("q"), b.get("q"), r.get("flow"), r.get("room"), r.get("out"))
-                and r["q"] >= lo
-                    and b["q"] >= lo and not (_ok(r.get("dhw")) and r["dhw"] > DHW_MAX_KW)
+                and r["q"] >= lo and b["q"] >= lo and not (_ok(r.get("dhw")) and r["dhw"] > DHW_MAX_KW)
                 and int(r["ts"]) // 86400 in hd
                     and not (_ok(r.get("flow_min"), r.get("inlet")) and r["flow_min"] < r["inlet"] - 1.0)):
                 self.at.append((r, water_in(still, r) - r["room"]))

@@ -198,8 +198,7 @@ def model_warning(info: dict) -> str:
     links = f"[Supported Models]({model_support.DOCS}) · [How to help]({model_support.FREQUENCY_HELP})"
     if lvl == "supported":
         return (f"**{name} runs in shadow mode only.** HeishaOpt plans for it and shows what it would send, but it "
-                f"does "
-                "not steer it (mode on is not offered) until its minimum and maximum compressor frequency are "
+                f"does not steer it (mode on is not offered) until its minimum and maximum compressor frequency are "
                 "verified. "
                 "After some cold days the panel's *Share heat pump data* helps verify them. " + links)
     if lvl == "unknown":
