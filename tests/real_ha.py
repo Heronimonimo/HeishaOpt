@@ -168,9 +168,9 @@ class Memory:
             return f.read().strip()
 
     def used_mb(self):
-        """What the processes and the system hold for them (not the disk cache: the system takes that back)."""
+        """What the processes and the system hold for them (without the caches: the system takes those back)."""
         stat = dict(line.split() for line in self.read("memory.stat").splitlines())
-        return sum(int(stat[k]) for k in ("anon", "kernel", "shmem")) / MB
+        return (sum(int(stat[k]) for k in ("anon", "kernel", "shmem")) - int(stat["slab_reclaimable"])) / MB
 
     def kills(self):
         return int(re.search(r"^oom_kill (\d+)", self.read("memory.events"), re.M)[1])
