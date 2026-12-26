@@ -697,7 +697,7 @@ class LocalFit(Part):
     async def _async_balance(self, key: tuple, inputs: Inputs | None) -> None:
         """The balance in the executor; then the sensors are updated."""
         try:
-            out = None if inputs is None else await self.hass.async_add_executor_job(self._balance_calc, inputs)
+            out = None if inputs is None else await self.hass.async_add_executor_job(balance, inputs)
         except Exception as err:  # noqa: BLE001 - the balance is for the dashboard only
             _LOGGER.warning("Heat balance failed: %s", err)
             out = None
@@ -707,13 +707,13 @@ class LocalFit(Part):
         self.coord._notify()
 
     def heat_balance_now(self) -> dict | None:
-        """The heat balance, computed now (heat_balance keeps it): _balance_calc on _balance_inputs."""
+        """The heat balance, computed now (heat_balance keeps it): balance on _balance_inputs."""
         inputs = self._balance_inputs(self.params())
-        return None if inputs is None else self._balance_calc(inputs)
+        return None if inputs is None else balance(inputs)
 
     def _balance_inputs(self, p: Params) -> Inputs | None:
         """Everything the balance reads from Home Assistant and the coordinator, gathered in the event loop, so
-        _balance_calc can run in the executor; None: no unit map or plan settings (no balance)."""
+        balance can run in the executor; None: no unit map or plan settings (no balance)."""
         if p.unit is None:                             # no unit map: not supported (no plan, no balance)
             return None
         try:
@@ -727,7 +727,6 @@ class LocalFit(Part):
         return Inputs(p, s, float(self.settings["target_temp"]), fs, learned, alt, (a, b),
                       getattr(getattr(self.coord, "forecast", None), "_clim", None))
 
-    _balance_calc = staticmethod(balance)
 
     def _set_readings(self, steps: list) -> None:
         """Per step the air at the outdoor unit (Step.t_air_unit: every unit-map lookup of the step is read there, owner

@@ -31,10 +31,10 @@ def house_known(p: Params) -> bool:
     return p.heat_loss > 0 and abs(p.heat_loss - CFG["model_defaults"]["heat_loss"]) > 1e-9
 
 
-def emitter_range(p: Params, n: float, house_known: bool) -> tuple[float, float, str]:
+def emitter_range(p: Params, n: float, known: bool) -> tuple[float, float, str]:
     """The logical range of U (kW/K^n) for this house: the design heat Q_design (heat loss at −10 °C) delivered at
     a mean water 2–40 K above the room; without a house model yet the emitters' rating 2–60 kW at 50 K (EN 442)."""
-    if house_known and p.heat_loss > 0:
+    if known and p.heat_loss > 0:
         q = p.heat_loss * (EMITTER_DESIGN_ROOM - EMITTER_DESIGN_OUT)
         lo, hi = EMITTER_DESIGN_DT
         return q / hi ** n, q / lo ** n, f"Q_design {q:.1f} kW at {lo:g}-{hi:g} K"
@@ -293,7 +293,7 @@ _NONE = {"water_mass": None, "emitter_u": None, "emitter_n": None, "emitter_u_ok
 
 
 def fit_water_loop(rows5: list[dict], p: Params, n_default: float | None = None, fit_n: bool = True,
-                   house_known: bool = False) -> dict:
+                   known: bool = False) -> dict:
     """The Water loop model's one fit: the water's heat capacity, the emitter law's U and its exponent n together on
     5-minute rows. n (fit_n: over EMITTER_N_GRID) is used when certain to ±EMITTER_N_MAX_SD (emitter_n_spread) and not
     at the range's edge, else n_default (EMITTER_N_START, the last certain fit, or the override's). U is used within the
@@ -318,7 +318,7 @@ def fit_water_loop(rows5: list[dict], p: Params, n_default: float | None = None,
     r = found.result
     if r["rmse"] is None:
         return {**_NONE, "n_scores": scores}
-    return {**of_n, **_judge_u(p, n, found, search.u_rel_sd(found, n), house_known), "n_scores": scores,
+    return {**of_n, **_judge_u(p, n, found, search.u_rel_sd(found, n), known), "n_scores": scores,
             "water_mass": rnd(found.mass, "parameter") if r["enough"] else None,
             "rmse": rnd(r["rmse"], "temperature"), "rmse_steady": r["rmse_steady"], "hours": r["hours"]}
 
@@ -339,9 +339,9 @@ def _judge_n(results: dict, fit_n: bool, n_default: float) -> dict:
             "emitter_n_sd": None if sd is None else rnd(sd, "parameter"), "emitter_n_at_edge": at_edge}
 
 
-def _judge_u(p: Params, n: float, found: _Found, rel_sd: float | None, house_known: bool) -> dict:
+def _judge_u(p: Params, n: float, found: _Found, rel_sd: float | None, known: bool) -> dict:
     """Whether the fitted U can be used, and why not."""
-    low, high, what = emitter_range(p, n, house_known)
+    low, high, what = emitter_range(p, n, known)
     why = None
     if not found.result["enough"]:
         why = f"too little heating ({found.result['hours']} h)"

@@ -6,16 +6,18 @@ import functools
 import math
 from typing import NamedTuple
 
+from ..config import CFG
 from ..models.capacity import alt_reading, plan_limit
 from ..models.house_model import WIND_REF, Params, flow_for, local_air, sun_kw, unit_of
 from ..models.rounding import rnd
 from ..plan.step_physics import qmax_at
 from . import climate
 
-WINDY = 30.0                               # km/h: a windy day (a daily mean wind this high is a stormy day here)
-SUNNY = 80.0                               # W/m²: a sunny day (daily mean irradiance of a clear winter day in NL)
+_S = CFG["heat_balance"]
+WINDY = _S["windy_kmh"]
+SUNNY = _S["sunny_wm2"]
+WATER_STEP = _S["water_step_c"]            # °C: the search for the warmest room reads the unit map this far apart
 OUTDOOR = range(-20, 21)                   # °C, the panel's points
-WATER_STEP = 2.0                           # °C: the search for the warmest room reads the unit map this far apart
 ROOMS = [k / 10.0 for k in range(100, 301)]             # °C, the rooms tried for the warmest it holds
 CROSSING = [k / 10.0 for k in range(250, -301, -1)]     # °C outdoors, from warm to cold
 
@@ -33,16 +35,16 @@ class Inputs(NamedTuple):
 
 
 def balance(inputs: Inputs) -> dict:
-    """Demand: the house model's steady heat to hold the comfort target, no sun, the mean internal gains, at the
+    """Demand: the house model's steady heat to hold the comfort target, no sun, the mean internal heat gain, at the
     reference wind (WIND_REF km/h); as a band from a calm sunny day (SUNNY) to a windy grey day (WINDY, no sun).
     Maximum: the learned capacity at the frequency limit of the expected heat-pump reading, without and with the
     alternative sensor (calm reference wind; the unit map's heat at that frequency), else the min/max output settings;
-    and what the radiators give at the maximum water temperature. Below `short_below` (°C) the demand is more than the
+    and what the emitters give at the maximum water temperature. Below `short_below` (°C) the demand is more than the
     heat pump without the alternative sensor gives over a day, or needs hotter water than Max flow temperature; below
     `short_below_alt` the same with it; `short_below_hp`: by the heat pump alone (with the sensor when it is in use)."""
     b, alt, clim = _Balance(inputs), inputs.alt, inputs.climate
     return {"target": inputs.target, "wind_kmh": [WIND_REF, WINDY], "sun_wm2": SUNNY,
-            "radiators_kw": _kw(b.radiators()), "flow_max": inputs.s.flow_max,
+            "radiators_kw": _kw(b.emitters()), "flow_max": inputs.s.flow_max,
             "capacity": "unit map" if inputs.learned else "settings",
             "short_below": b.short_below(False), "short_below_alt": b.short_below(True) if alt else None,
             "short_below_hp": b.short_below(alt, water=False),
@@ -114,11 +116,13 @@ class _Balance:
         hz = plan_limit(self.inputs.steps, alt_reading(t, *self.inputs.alt_line) if alt else air)
         return None if hz is None else unit_of(self.p).heat(hz, air, water)
 
-    def too_hot(self, heat: float, room: float) -> bool:
-        """The emitters need hotter water than Max flow temperature for this heat."""
-        return self.p.emitter_u > 0 and heat > 0 and flow_for(self.p, heat, room) > self.s.flow_max + 1e-6
+    def too_hot(self, heat: float, room: float, water: float | None = None) -> bool:
+        """The emitters need hotter water than Max flow temperature for this heat (water: what they need, if known)."""
+        if self.p.emitter_u <= 0 or heat <= 0:
+            return False
+        return (flow_for(self.p, heat, room) if water is None else water) > self.s.flow_max + 1e-6
 
-    def radiators(self) -> float | None:
+    def emitters(self) -> float | None:
         """The most the emitters give at Max flow temperature; None: not known."""
         p, room = self.p, self.inputs.target
         if p.emitter_u <= 0:
@@ -147,7 +151,7 @@ class _Balance:
         for room in ROOMS:
             need = self.demand(t, wind, sun, room)
             water = flow_for(self.p, need, room)
-            if self.p.emitter_u > 0 and need > 0 and water > self.s.flow_max + 1e-6:
+            if self.too_hot(need, room, water):
                 break
             most = self.most_at(t, alt, water)
             if most is None:

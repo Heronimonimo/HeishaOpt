@@ -121,7 +121,7 @@ fit:
   off_drop_min_off_min: 15        # min: the drop after the heat stops is fitted on off periods this long ...
   off_drop_min_on_min: 15         # ... after on periods this long
   water_loop_max_gap_s: 600       # s: the Water loop fit restarts its simulation after a gap in the rows this long
-  water_loop_search:              # the Water loop fit's search (U at 12 K excess, then the water capacity)
+  water_loop_search:              # the Water loop fit's search (the emitters' U and the water capacity together)
     start_u: 0.35                 # kW/K^n: U before a fit (with start_n) for the search's centre
     start_n: 1.3
     u_factor_range: [0.2, 5.0]    # U searched from this factor below to above the centre
@@ -736,7 +736,14 @@ saving:
   hourly_at: [7, 11]             # the hourly price log runs at minute:second
   nightly_at: [0, 23, 17]        # the day's saving is computed at hour:minute:second ...
   startup_delay_s: 600           # ... and this long after a start (days not stored yet)
-# ---------------------------------------------------------------- emitter fit (models/fit.py)
+# ---------------------------------------------------------------- the heat balance on the panel (history/heat_balance.py)
+heat_balance:
+  windy_kmh: 30.0                # km/h: a windy day (a daily mean wind this high is a stormy day in the Netherlands)
+  sunny_wm2: 80.0                # W/m²: a sunny day (the daily mean irradiance of a clear winter day in the Netherlands)
+  water_step_c: 2.0              # °C of water between the readings of the unit map, linear in between (60 balances on real
+                                 # maps: the warmest room at most 0.6 °C from reading it for every room, in a fifteenth of
+                                 # the time)
+# ---------------------------------------------------------------- emitter fit (models/water_loop_fit.py)
 emitters:
   u_rel_sd: 0.1                  # an emitter fit with U less certain than this (relative standard error) is not used
   design_outdoor_c: -10.0        # °C: the design outdoor temperature (Q_design = the house's heat loss there)

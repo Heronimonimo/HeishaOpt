@@ -111,7 +111,10 @@ class Planner(Part):
         await self._resolve_schedules()                # *Power limit schedules*: their blocks over the horizon
         # *Power limit for the plan* and the schedules: each step's maximum
         self._apply_plan_limit(steps, p, s)
-        start, mass = self._room_start(steps, p, room)
+        self._fill_sun(steps)
+        mass = self.update_mass(room)
+        p.internal_heat_gain += self._unknown_heat(p, steps[0], room, mass)     # from here on in p, for the plan too
+        start = self._start_room(p, steps[0], room, mass)
         own_room = coord.other_heat.own_room           # now: the plan takes minutes, a stove can go off meanwhile
         coord.other_heat.apply(steps)                  # Other heat sources: their heat now, fading out
         nominal = {st["ts"]: st["t_room"] - st.get("drop", 0.0) for st in (self.plan.steps if self.plan else [])}
@@ -196,33 +199,37 @@ class Planner(Part):
             self.hass.async_create_task(unit_map.async_load_unit_mapfile())
         raise _NoPlan(f"the unit map of {fit.model_code} is not loaded yet ({unit_map._mapfile_note})")
 
-    def _room_start(self, steps: list, p, room: float) -> tuple[float, float | None]:
-        """(the room temperature the plan starts from, the building mass now). On the way: the smoothed sun of every
-        step, and the heat the room shows but the model does not know (the observer) into p."""
-        first, live, now = steps[0], self.coord.live, _time.time()
-        # the smoothed sun: carried from replan to replan (after a restart it starts at the current value, and is fully
-        # settled after a few hours)
-        sun = None
+    def _fill_sun(self, steps: list) -> None:
+        """The smoothed sun of every step: carried from replan to replan (after a restart it starts at the current
+        value, and is fully settled after a few hours)."""
+        first, sun = steps[0], None
         if self._irr_slow is not None:
             before, value = self._irr_slow
             sun = smooth_irr(value, first.irr, max(0.0, first.ts - before) / 3600)
         fill_irr_slow(steps, sun)
         self._irr_slow = (first.ts, first.irr if sun is None else sun)
-        mass = self.update_mass(room)
-        st, observer = self.settings, self.coord.observer
-        if st["bias_gain"] > 0:
-            observer.update(p, now, room, first.wind, first.irr, st["bias_gain"], st["bias_max"],
-                            st["bias_window_min"] / 60, irr_slow=first.irr_slow, t_mass=mass, delta=live.drop)
+
+    def _unknown_heat(self, p, first, room: float, mass: float | None) -> float:
+        """kW the room shows but the model does not know (the observer)."""
+        settings, observer = self.settings, self.coord.observer
+        if settings["bias_gain"] > 0:
+            observer.update(p, _time.time(), room, first.wind, first.irr, settings["bias_gain"], settings["bias_max"],
+                            settings["bias_window_min"] / 60, irr_slow=first.irr_slow, t_mass=mass,
+                            delta=self.coord.live.drop)
         else:
             observer.reset()
-        p.internal_heat_gain += observer.bias_kw
-        start = self.coord.room_filter.update(p, now, room, first.wind, first.irr, float(st["room_filter"]),
-                                              irr_slow=first.irr_slow, t_mass=mass, delta=live.drop)
+        return observer.bias_kw
+
+    def _start_room(self, p, first, room: float, mass: float | None) -> float:
+        """The room temperature the plan starts from: the filtered reading."""
+        start = self.coord.room_filter.update(p, _time.time(), room, first.wind, first.irr,
+                                              float(self.settings["room_filter"]), irr_slow=first.irr_slow,
+                                              t_mass=mass, delta=self.coord.live.drop)
         if self.coord.other_heat.own_room and first.target is not None:
             # a stove heating only its own room: the plan heats the house as without it, from the room reading only when
             # that is lower
             start = min(start, first.target)
-        return start, mass
+        return start
 
     def _compare_tank(self, plan, tank, steps: list) -> None:
         """The plan comparison with hot water: the heat pump's own reheat (ADR-0012 stage 3)."""
@@ -237,7 +244,7 @@ class Planner(Part):
         ts, lowest, off = self.target_settings(), self._min_freq(), self.coord.water_off()
         for st in plan.steps:
             least = qmin_at(p, unit_air(st), None, st.get("rh"), st.get("t_reading"))
-            st["water_target"] = planned_target(as_sent(st, off), least, ts)     # as sent (target.as_sent)
+            st["water_target"] = planned_target(as_sent(st, off), least, ts)     # as sent (water_target.as_sent)
             if st.get("mode") == "low" and lowest is not None:
                 st["hz"] = round(lowest)               # minimum load is the minimum frequency by definition
             st["pump_lpm"], st["ret"] = self.coord.pump.plan_pump(st)
@@ -303,8 +310,9 @@ class Planner(Part):
 
     def update_mass(self, room: float | None) -> float | None:
         """The building-mass temperature now: the room reading smoothed with the mass time constant
-        (model.mass_step), carried from tick to tick and set from the statistics by the fit (mass_from_rows). Held while
-        a source heats only its own room (history/other_heat_live.py): the stove's warm room is not the building's."""
+        (house_model.mass_step), carried from tick to tick and set from the statistics by the fit (mass_from_rows). Held
+        while a source heats only its own room (history/other_heat_live.py): the stove's warm room is not the
+        building's."""
         now = _time.time()
         oh = getattr(self.coord, "other_heat", None)
         if oh is not None and oh.own_room and self.coord.t_mass is not None:
@@ -415,7 +423,7 @@ class Planner(Part):
         return self._guard_power(self._guard_on_off(self.step_at(now), now))
 
     def _guard_power(self, st: dict | None) -> dict | None:
-        """*Power limit now*: off when the limit is below the minimum load's electricity (powerlimit.PowerLimiter);
+        """*Power limit now*: off when the limit is below the minimum load's electricity (power_limit.PowerLimiter);
         above it the limit is a frequency limit (live._decide), the step itself stays. Not while the tank heats."""
         limit = self.power_limit_w()
         if st is None or limit <= 0 or self.coord.live.dhw_now:

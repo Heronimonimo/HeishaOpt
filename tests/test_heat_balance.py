@@ -46,8 +46,9 @@ inp = co.local_fit._balance_inputs(p)
 import dataclasses as _dc
 _need = max(0.5, (p.heat_loss + p.heat_loss_wind * hb["wind_kmh"][0]) * (tin - 2.0) - p.internal_heat_gain)    # the demand at +2 °C
 low = _M.flow_for(p, _need, tin)
-cool = co.local_fit._balance_calc(inp._replace(s=_dc.replace(inp.s, flow_max=low)))
-warm = co.local_fit._balance_calc(inp._replace(s=_dc.replace(inp.s, flow_max=60.0)))
+_FR = importlib.import_module("wpo.history.fit_run")
+cool = _FR.balance(inp._replace(s=_dc.replace(inp.s, flow_max=low)))
+warm = _FR.balance(inp._replace(s=_dc.replace(inp.s, flow_max=60.0)))
 assert abs(cool["short_below"] - 2.0) < 0.3, (cool["short_below"], low)
 assert abs(next(r[1] for r in cool["max_room"] if r[0] == 2) - tin) <= 0.2, cool["max_room"][20:24]
 assert warm["short_below_hp"] == warm["short_below"] and (cool["short_below_hp"] is None or cool["short_below_hp"] < 1.0), (warm["short_below"], cool["short_below_hp"])
@@ -62,11 +63,11 @@ p1, p2 = lf.params(), lf.params()
 p2.unit = copy.copy(p1.unit)                      # as unit_view.bound makes it in Home Assistant
 assert p1.unit is not p2.unit and lf._balance_key(p1) == lf._balance_key(p2), (lf._balance_key(p1), lf._balance_key(p2))
 n_calc = [0]
-_calc = lf._balance_calc
+_calc = _FR.balance
 def counted(inp):
     n_calc[0] += 1
     return _calc(inp)
-lf._balance_calc = counted
+_FR.balance = counted
 lf._balance_cache = None
 a = lf.heat_balance(); b = lf.heat_balance(); c3 = lf.heat_balance()
 assert n_calc[0] == 1 and a is b is c3, n_calc

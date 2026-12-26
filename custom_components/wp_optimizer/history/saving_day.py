@@ -76,7 +76,8 @@ class Measured:
 
 @dataclass(frozen=True)
 class Baseline:
-    """The plain thermostat's day, kWh and money (the model's, not yet scaled by the Model factor)."""
+    """The plain thermostat's day, kWh and money (the model's, not yet scaled by the Model factor), and the measured
+    room against the same reference."""
     electricity: float
     cost: float
     heat: float
@@ -115,7 +116,7 @@ def _measured_use_k(tank: Tank, rows: list) -> float:
         if ta is None or tb is None or (a[I["dhw"]] or 0) > 0 or (b[I["dhw"]] or 0) > 0 or abs(b[0] - a[0] - ROW_S) > 1:
             continue
         fall += ta - tb
-        hours += ROW_S / 3600
+        hours += ROW_H
     return max(0.0, fall - tank.model.loss_k * hours)
 
 
@@ -217,8 +218,9 @@ def _measure(day: Day, whole: float) -> Measured:
             checked += e * ROW_H
             modelled += model * ROW_H
     tank_electricity, tank_cost = tank_electricity * whole, tank_cost * whole
-    return Measured(electricity * whole + tank_electricity, cost * whole + tank_cost, heat * whole, tank_electricity,
-                    tank_cost, checked, modelled)
+    return Measured(electricity=electricity * whole + tank_electricity, cost=cost * whole + tank_cost,
+                    heat=heat * whole, tank_electricity=tank_electricity, tank_cost=tank_cost,
+                    checked=checked, modelled=modelled)
 
 
 def _modelled_power(day: Day, r: list, heat: float) -> float | None:
@@ -318,8 +320,8 @@ def _simulate(day: Day, reheat: Reheat | None) -> Baseline:
         room = room_step(p, room, q, outdoor, wind, irr, dt, slow_sun, mass, clock.hour + clock.minute / 60)
         mass = None if mass is None else mass_step(mass, room, dt)
     counted = sum(len(rows) for _, _, rows in steps)
-    return Baseline(electricity, cost, heat, below, below_measured, rooms / max(1, len(steps)),
-                    rooms_measured / max(1, counted), room)
+    return Baseline(electricity=electricity, cost=cost, heat=heat, below=below, below_measured=below_measured,
+                    room=rooms / max(1, len(steps)), room_measured=rooms_measured / max(1, counted), end_room=room)
 
 
 def compute_day(p, s, rows: list[list], price, t0: float, t1: float, settings: dict, tz, wind_ref: float,
@@ -329,14 +331,15 @@ def compute_day(p, s, rows: list[list], price, t0: float, t1: float, settings: d
     tank: {"model": the Tank model, "target": the Normal tank target, "mode": the run mode} for hot water in the
     saving (ADR-0012 stage 3); None, or a model that is not ready: hot water left out (the old behaviour).
     air_shift: the unit map is read at the air at the outdoor unit as in the plan (the outdoor source + the local
-    shift, model.local_air, at the row's sun and wind; also the reading the frequency limits go by); off when the
+    shift, house_model.local_air, at the row's sun and wind; also the reading the frequency limits go by); off when the
     outdoor source is the heat pump's own sensor (already at the unit). The house side keeps the outdoor source."""
     sel = [r for r in rows if t0 < r[0] <= t1]
     complete = sorted((r for r in sel if None not in (r[I["room"]], r[I["out"]], r[I["heat"]], r[I["elec"]])),
                       key=lambda r: r[0])
     cover = len(complete) / max(1, round((t1 - t0) / ROW_S))
     name = day or datetime.fromtimestamp(t0, tz).date().isoformat()
-    the_day = Day(p, s, complete, price, t0, t1, settings, tz, wind_ref, air_shift, _tank_of(tank, complete))
+    the_day = Day(p=p, s=s, rows=complete, price=price, start=t0, end=t1, settings=settings, tz=tz,
+                  typical_wind=wind_ref, air_shift=air_shift, tank=_tank_of(tank, complete))
     reason = _not_comparable(the_day, sel, cover, hybrid)
     if reason is not None:
         return {"date": name, "status": "missing", "reason": reason, "version": VERSION, "cover": rnd(cover, "ratio")}

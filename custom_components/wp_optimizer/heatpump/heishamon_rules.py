@@ -37,7 +37,7 @@ from urllib.parse import urlsplit, urlunsplit
 
 from ..config import CFG, setting_default
 from . import rule_blocks as RB
-from .rule_blocks import T0, number
+from .rule_blocks import HEAT_PUMP_ON, MODE, PUMP_DUTY, SENSOR_BACK, TANK, TICK, WATER, number
 
 _R = CFG["heishamon_rules"]
 VERSION = int(_R["version"])               # the defrost guard's template version (raise on every change of the guard)
@@ -45,9 +45,8 @@ CURVE_TOL_K = float(_R["curve_tol_k"])     # K: installed rules are out of date 
 OPT_HOST = "heishamon_host"                # options flow: HeishaMon's address (empty: the device registry's URL)
 MARKER = re.compile(r"heishaopt_r(\d+)_([0-9a-f]{8})\Z")
 # the blocks the defrost guard needs (with the guard's lines in System#Boot): their text makes the hash
-GUARD_BLOCKS = ("calcreal", "@defrosting_state", f"timer={T0}", "deice")
+GUARD_BLOCKS = ("calcreal", "@defrosting_state", f"timer={TICK}", "deice")
 GUARD_ONLY = ("deice", "@defrosting_state")    # ... of which only the guard needs these
-GUARD_VARS = ("#runMin", "#dfLock", "#pipeMin")  # and its counters in System#Boot
 KEYWORDS = {"on", "then", "end", "if", "else", "elseif", "null"}
 FUNCTIONS = {"settimer", "isset", "min", "max", "round", "floor", "ceil", "coalesce", "print", "concat", "gpio"}
 
@@ -149,7 +148,7 @@ def generate(v: dict, user_duty: int | None = None, tank_normal: float | None = 
                  firsts=tuple(_parse_one(RB.sensor_back(back))[1] for back in (True, False)))
 
 
-TANK_BLOCK = f"timer={T0 + 5}"         # the fallback's Normal tank target step (normalized block name)
+TANK_BLOCK = f"timer={TANK}"         # the fallback's Normal tank target step (normalized block name)
 
 
 def tank_fallback(text: str | None, want: Rules) -> str | None:
@@ -172,18 +171,18 @@ def mode_fallback(text: str | None, want: Rules) -> str | None:
     if "mode_normal" not in want.values:
         return "the rules are not made for DHW only"
     have, wb = ({n: b for n, b in _blocks(tokens(tx or ""))[0]} for tx in (text, want.text))
-    if f"timer={T0 + 6}" not in have:
+    if f"timer={MODE}" not in have:
         return "the fallback has no step that puts the operating mode back"
     # the whole chain that leads to it: the minute counter, the steps before it and its own
-    chain = ["system#boot", f"timer={T0}", f"timer={T0 + 1}", f"timer={T0 + 2}", f"timer={T0 + 4}", f"timer={T0 + 6}",
+    chain = ["system#boot", *(f"timer={n}" for n in (TICK, SENSOR_BACK, HEAT_PUMP_ON, WATER, MODE)),
              "@z1_heat_request_temp"]
-    if f"timer={T0 + 3}" in wb:
-        chain.append(f"timer={T0 + 3}")
+    if f"timer={PUMP_DUTY}" in wb:
+        chain.append(f"timer={PUMP_DUTY}")
     # the guard's counters and minute lines may be there or not: the fallback is the same
     strip = lambda b: " ".join(re.sub(r"#(userDuty|altA|altB|runMin|dfLock|pipeMin) = [^;]*;", "", b or "").split())
     bad = [n for n in chain if strip(have.get(n)) != strip(wb.get(n))
-           and not (n == f"timer={T0}" and have.get(n) in want.ticks)
-           and not (n == f"timer={T0 + 1}" and have.get(n) in want.firsts)]
+           and not (n == f"timer={TICK}" and have.get(n) in want.ticks)
+           and not (n == f"timer={SENSOR_BACK}" and have.get(n) in want.firsts)]
     return f"the fallback's steps are not the current ones ({', '.join('on ' + n for n in bad)})" if bad else None
 
 
@@ -376,7 +375,7 @@ def _check_fallback(names: dict, markers: list[str], problem: str | None, want: 
         have = names.get(b) or []
         if len(have) != 1:
             reasons.append(f"block 'on {b}' is missing" if not have else f"block 'on {b}' is there {len(have)} times")
-        elif have[0] not in (want.ticks if b == f"timer={T0}" else (body,)):
+        elif have[0] not in (want.ticks if b == f"timer={TICK}" else (body,)):
             reasons.append(f"block 'on {b}': edited")
     boot = names.get("system#boot") or []
     have = {s.strip() + " ;" for s in (boot[0] if len(boot) == 1 else "").split(";") if s.strip()}
