@@ -96,8 +96,8 @@ The hot-water settings (ADR-0012) are the three *Hot-water tank* rows under Adva
 | `heater_kw` | Backup heater power (0: from HeishaMon TOP147 or the model code, e.g. WH-MDC05J3E5: 3 kW) | 0 kW |
 | `min_off` | Min off time | 15 min |
 | `tank_floor` | Tank floor (the plan never lets the tank fall below it) | 40 °C (30–55, at least 40 less the reheat delta) |
-| `tank_target_normal` | Normal tank target (a Tank run heats the tank to it) | 48 °C (40–60) |
-| `tank_target_max` | Maximum tank target (a planned Tank run may heat the tank this far, to store heat for expensive hours) | 53 °C (40–60) |
+| `tank_target_normal` | Normal tank target (a Tank run heats the tank to it) | 48 °C (40–60, at most what the heat pump reaches by itself) |
+| `tank_target_max` | Maximum tank target (a planned Tank run may heat the tank this far, to store heat for expensive hours) | 53 °C (40–60, at most what the heat pump reaches by itself) |
 | `tank_min_run` | Minimum run time of a Tank run | 30 min (15–120, steps of 15) |
 | `dhw_from` | Hot water from (planned Tank runs only in these hours; the same time as until: any hour) | 00:00 |
 | `dhw_until` | Hot water until | 00:00 |

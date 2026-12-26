@@ -374,10 +374,6 @@ for name, kw in (("inside and outside", dict(hours=("01:00", "02:30"), t0=43.0))
 for a, b, fits in (("12:00", "12:15", True), ("12:05", "12:15", False), ("12:05", "12:25", False), ("12:05", "12:30", True),
                    ("23:50", "00:15", True), ("23:50", "00:10", False), ("00:00", "00:00", True)):
     assert TP.hours_fit(a, b) == fits == (TP.run_hours(quarters, a, b, 2) is None or any(TP.run_hours(quarters, a, b, 2)[1])), (a, b)
-# the heat pump's own maximum: the plan counts on no more, whatever the targets; not known: as set
-def own(own_max, **kw): return TP.tank_input(tank_model(), st, p, **{**dict(floor=FLOOR, target=48.0, top=60.0, min_run_min=30, t0=46.0, own_max=own_max), **kw})  # noqa: E302, E704
-assert (own(52).target, own(52).top, own(None).top, own(65).top) == (48.0, 52, 60.0, 60.0)
-assert (own(51, target=55.0).target, own(51, target=55.0).top, own(51, top=None).top) == (51, 51, 48.0)
 # a Tank floor below 40 °C (#146): the plan's floor is never below where the heat pump starts by itself
 assert [TP.plan_floor(f, dk) for f, dk in ((40, -8), (45, -8), (30, -8), (35, -8), (30, -12), (30, None), (38, -2), (30, 8))] \
     == [40, 45, 32, 35, 30, 32, 38, 32]

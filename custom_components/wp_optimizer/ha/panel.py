@@ -203,6 +203,7 @@ def panel_data(hass, entry) -> dict:
     settings, learned = {}, {}
     if coord is not None:
         from ..const import LEARNED_KEYS, OPTION_KEYS, SETUP_KEYS
+        from .panel_settings import highest_target
         from .settings_migrate import entry_settings
         # the values the Settings tab edits
         for k in ("mode", "target_temp", *SETUP_KEYS, *OPTION_KEYS, *LEARNED_KEYS):
@@ -213,6 +214,8 @@ def panel_data(hass, entry) -> dict:
                 pass
         if reload_soon.pending(coord):               # changed, the reload still to come: show what was saved
             settings.update({k: v for k, v in entry_settings(entry.options).items() if k in OPTION_KEYS})
+            for k in ("tank_target_normal", "tank_target_max"):     # as in use: the Model's own maximum
+                settings[k] = min(settings[k], highest_target(coord))
         settings[OPT_HIDE_PANEL] = bool((entry.options or {}).get(OPT_HIDE_PANEL))
         for k in LEARNED_KEYS:                       # the learned values (no entities since step 8)
             v = coord.settings.get(k)

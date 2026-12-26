@@ -103,13 +103,10 @@ def outside_run(rows: list, start, end, now: float) -> float | None:
 
 def tank_input(model, steps: list, p, *, floor: float, target: float, min_run_min: float, t0: float | None,
                running: bool = False, mode: str | None = None, top: float | None = None,
-               hours: tuple | None = None, own_max: float | None = None) -> TankIn | None:
+               hours: tuple | None = None) -> TankIn | None:
     """The optimiser's tank input, or None when the plan cannot hold the tank: no usable model, no tank temperature
     now, a target not above the floor, or no step where a run is known (no learned run and no unit-map value). hours:
-    the hot-water hours (from, until), see run_hours. own_max: the hottest tank the heat pump heats to by itself (the
-    manifest's tank_max_c; None: not known): the plan counts on no more, whatever the targets."""
-    if own_max is not None:
-        target, top = min(target, own_max), None if top is None else min(top, own_max)
+    the hot-water hours (from, until), see run_hours."""
     if model is None or not model.ready or t0 is None or not steps or target <= floor + 0.5:
         return None
     dt_min = steps[0].dt_h * 60.0

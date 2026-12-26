@@ -132,8 +132,8 @@ What it writes (only on a change, in whole degrees):
   delta (TOP22) and at most 55 °C. The heat pump then starts the run by itself, at its normal compressor speed. Two
   minutes after the three-way valve moved to the tank, the target goes down to the run's planned end: the *Normal tank
   target* (48 °C), or higher up to the *Maximum tank target* (53 °C) where the plan stores heat for dearer hours (*Tank
-  preloading*). The plan never counts on more than the heat pump reaches by itself: 51 °C for the H, 52 °C for the J, K
-  and T-CAP J, 65 °C for the L (from the service manuals; for other series it is not known).
+  preloading*). Neither goes higher than the heat pump reaches by itself, at most 60 °C:
+  51 °C for the H, 52 °C for the J, K and T-CAP J (from the service manuals; for some series it is not known).
 - **Only when that does not work, *Force DHW*** (SET10), with which some heat pumps run at full speed: when the tank is
   too warm to start by itself (with a reheat delta of 8 K: above about 46 °C), or when the run has not started within
   10 minutes. After two such runs in a row HeishaOpt uses *Force DHW* at once for the rest of the day. It is sent once,
