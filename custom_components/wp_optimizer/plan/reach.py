@@ -143,14 +143,15 @@ class Reach:
         source = max(sp.blev)
         to_room = source if sp.s.source_room else 0.0
         most = physics.qhi + source - to_room
-        low, high, warmth_low, warmth_high = 0.0, 0.0, 0.0, most
+        low, high, cooled, warmth_low, warmth_high = 0.0, 0.0, 0.0, 0.0, most
         if sp.water:
             step = sp.wtab if dt == sp.wt_dt else lambda x, q: water_step(sp.p, x, q, dt)
             (low, warmth_low), (high, warmth_high) = step(excess_a, 0.0), step(excess_b, most)
+            cooled = step(excess_b, 0.0)[0]
         changes = [physics.a * room + physics.b * warmth + physics.c - room
                    for room in (room_a, room_b) for warmth in (warmth_low, warmth_high + to_room)]
         room_1, room_2 = room_a + changes[0], room_b + changes[3]
-        high = max(excess_b, min(high, self.hottest - room_a))     # heating stops at the highest flow temperature
+        high = max(cooled, min(high, self.hottest - room_a))       # heating stops at the highest flow temperature
         change = max(abs(d) for d in changes)                        # the excess is over the room after the step
         return room_1, room_2, low - change, high + change
 
