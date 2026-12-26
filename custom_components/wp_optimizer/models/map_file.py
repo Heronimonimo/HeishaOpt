@@ -181,8 +181,8 @@ class MapUnit(_Unit):
 
     # ---------------------------------------------------------------------------------------------- the interpolation
     def _conditions(self, air, rh, lpm, ret=None) -> tuple[np.ndarray, np.ndarray]:
-        """The map's rows at these conditions, one per return temperature, and the number of each condition's first. With
-        one return temperature per condition (ret): only the two rows around it, numbered as if all were there."""
+        """The map's rows at these conditions, one per return temperature, and the number of each condition's first.
+        With one return temperature per condition (ret): only the two rows around it, numbered as if all were there."""
         (h, x), (f, y), (a, z) = (_inside(axis, value) for axis, value in (
             (self.rh, RH_DEFAULT if rh is None else rh), (self.lpm_ax, lpm), (self.air, air)))
         shares = np.array([u * v * w for u in (1.0 - x, x) for v in (1.0 - y, y) for w in (1.0 - z, z)])
