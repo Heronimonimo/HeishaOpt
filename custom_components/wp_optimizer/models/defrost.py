@@ -22,6 +22,7 @@ _D = CFG["defrost"]
 OFFSET_MIN_H = _D["offset_min_h"]          # h: the ΔT offset is applied once learned this long
 IDLE_MIN_FLOW = _D["idle_min_flow_lpm"]    # L/min: idle circulation above this pump flow ...
 IDLE_MAX_DT = _D["idle_max_dt_k"]          # K: ... with outlet − inlet within this
+IDLE_SETTLE_S = _D["idle_settle_s"]        # s: ... and going on this long already
 OFFSET_MAX_DT_S = _D["offset_max_dt_s"]    # s: at most this long counts between two samples
 
 
@@ -38,23 +39,33 @@ def heat_power_kw(pump_lpm: float | None, outlet: float | None, inlet: float | N
 class DeltaTOffset:
     """Outlet − inlet reading while the pump circulates with the compressor off (no heat is
     made then): that difference is sensor offset and is subtracted from the heat power.
-    Exponential average with a time constant of `tau_h` hours of such operation."""
+    Exponential average with a time constant of `tau_h` hours of such operation. The flow alone does not say that
+    the pump circulates: HeishaMon can keep the last flow after a stop (#124: 15.89 l/min for 1.5 h at pump speed 0),
+    and in standing water the two sensors cool each at their own rate."""
     offset: float = 0.0
     hours: float = 0.0
     tau_h: float = _D["offset_tau_h"]
     _last: float | None = None
+    _since: float | None = None             # circulating without the compressor since
 
     def sample(self, ts: float, pump_lpm: float | None, outlet: float | None, inlet: float | None,
-               running: bool, defrost: bool) -> None:
+               running: bool, defrost: bool, pump_rpm: float | None = None) -> None:
+        """pump_rpm: the pump speed; None (no such sensor): the flow alone decides."""
         idle = (not running and not defrost and pump_lpm is not None and pump_lpm > IDLE_MIN_FLOW
+                and (pump_rpm is None or pump_rpm >= 1)
                 and outlet is not None and inlet is not None and abs(outlet - inlet) < IDLE_MAX_DT)
-        if idle and self._last is not None:
+        if not idle:
+            self._last = self._since = None
+            return
+        if self._since is None:
+            self._since = ts
+        if self._last is not None and ts - self._since > IDLE_SETTLE_S:
             dt = max(0.0, min(ts - self._last, OFFSET_MAX_DT_S)) / 3600
             # running mean at first, then an exponential average over tau_h hours
             a = dt / (self.hours + dt) if self.hours < self.tau_h else dt / self.tau_h
             self.offset += min(1.0, a) * ((outlet - inlet) - self.offset)
             self.hours += dt
-        self._last = ts if idle else None
+        self._last = ts
 
 
 # ---------------------------------------------------------------- defrost state and hours

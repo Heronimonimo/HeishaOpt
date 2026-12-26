@@ -555,6 +555,7 @@ defrost:
   offset_min_h: 0.5              # h: the offset is applied once learned this long
   idle_min_flow_lpm: 3           # L/min: idle circulation (compressor off) above this pump flow ...
   idle_max_dt_k: 1.5             # K: ... with outlet − inlet within this
+  idle_settle_s: 120             # s: ... for this long already (heat left in the unit, water of another temperature)
   offset_max_dt_s: 300.0         # s: at most this long counts between two samples
   run_hz: 10.0                   # Hz: hourly mean frequency from which the compressor ran (most of) the hour
   drop_k: 3.0                    # K: a defrost hour: the lowest outlet this far below the mean inlet

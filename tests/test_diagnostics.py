@@ -36,6 +36,17 @@ for data, start, applied in ((st, 1_800_000_000.0, None), ({"learned": {}}, 0.0,
     assert c2.frequency_report.untested_ack == ({"WDG07LE5"} if data is st else set())
 print("first days store ok")
 
+# the learned ΔT offset is restored, but not one stored before the pump had to be turning (#124)
+co.dt_offset.offset, co.dt_offset.hours = 0.29, 4.5
+st1 = co._stored()
+old = {k: v for k, v in st1.items() if k != "dt_offset_turning"}
+for data, want in ((st1, (0.29, 4.5)), (old, (0.0, 0.0))):
+    c2 = CO.WpoCoordinator(T.make_hass(), entry)
+    c2._store.data = data
+    asyncio.run(c2.async_load())
+    assert (c2.dt_offset.offset, c2.dt_offset.hours) == want, (want, c2.dt_offset)
+print("dT offset store ok")
+
 # the hot-water tank (ADR-0012): inert without its sources (no tank in diagnostics, the panel or the store); with the
 # tank temperature and DHW installed on: the model (stored and restored) and the tank now
 TMOD = importlib.import_module("wpo.models.tank_model")
