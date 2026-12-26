@@ -24,7 +24,9 @@ from __future__ import annotations
 
 import array
 import bisect
+import copy
 import gzip
+import itertools
 import json
 import math
 import sys
@@ -145,6 +147,25 @@ class MapUnit(_Unit):
                 k += 1
             r[c] = k
         self.r = r
+
+    def part(self, rhs: list, lpms: list, airs: list) -> MapUnit:
+        """The same map around these humidities (None: the default), flows and air temperatures only: a few percent of
+        its 8-15 MB, for the plan's process. Any other look-up would give the part's nearest edge."""
+        def around(axis: tuple, asked: list) -> tuple[int, int]:
+            return _w(axis, min(asked))[0][0], _w(axis, max(asked))[-1][0] + 1
+
+        (h0, h1), (l0, l1), (a0, a1) = (around(self.rh, [RH_DEFAULT if rh is None else rh for rh in rhs]),
+                                        around(self.lpm_ax, lpms), around(self.air, airs))
+        out, (by_rh, by_lpm, by_air), points = copy.copy(self), self._s, 2 * len(self.hz)
+        out.rh, out.lpm_ax, out.air = self.rh[h0:h1], self.lpm_ax[l0:l1], self.air[a0:a1]
+        out._s = (len(out.lpm_ax) * len(out.air) * by_air, len(out.air) * by_air, by_air)
+        out.v, out.n, out.r = (array.array(values.typecode) for values in (self.v, self.n, self.r))
+        for h, lpm in itertools.product(range(h0, h1), range(l0, l1)):
+            a, b = (h * by_rh + lpm * by_lpm + air * by_air for air in (a0, a1))        # columns side by side
+            out.v += self.v[a * points:b * points]
+            out.n += self.n[a:b]
+            out.r += self.r[a:b]
+        return out
 
     # ---------------------------------------------------------------------------------------------- one column
     def _col(self, i_rh: int, i_l: int, i_a: int, i_r: int) -> tuple[int, int]:

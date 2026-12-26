@@ -15,9 +15,12 @@ import os
 import pickle
 import subprocess
 import sys
+from dataclasses import replace
 
 from ..config import CFG
 from ..models import physics
+from ..models.house_model import unit_air
+from ..models.map_file import MapUnit
 from .optimizer import Plan, optimise
 
 _LOGGER = logging.getLogger(__name__.rsplit(".", 2)[0] + ".coordinator")
@@ -100,7 +103,7 @@ class PlanProcess:
         root = __name__.rsplit(".", 2)[0]
         boot = {"path": [x for x in sys.path if x], "root": root,
                 "dir": os.path.dirname(os.path.dirname(os.path.abspath(__file__)))}
-        data = pickle.dumps({"liquid": physics.liquid_k(), "args": (_portable(p, s), s, *args)},
+        data = pickle.dumps({"liquid": physics.liquid_k(), "args": (_portable(p, s, *args), s, *args)},
                             pickle.HIGHEST_PROTOCOL)
         env = {k: v for k, v in os.environ.items() if not k.upper().endswith(_SECRETS)}
         env["OPENBLAS_NUM_THREADS"] = "1"
@@ -124,16 +127,16 @@ class PlanProcess:
         return pickle.loads(out)
 
 
-def _portable(p, s):
-    """The parameters for the child: the unit map with the pump's electricity as numbers (PumpAt)."""
-    fn = getattr(p.unit, "pump_kw", None)
-    if fn is None:
+def _portable(p, s, steps, *_):
+    """The parameters for the child: only the part of the unit map that these steps look up (its 8-15 MB would be there
+    twice while the child reads them, and here as long as it runs), the pump's electricity as numbers (PumpAt)."""
+    unit = p.unit
+    if not isinstance(unit, MapUnit):
         return p
-    import copy
-    q = copy.copy(p)
-    q.unit = copy.copy(p.unit)
-    q.unit.pump_kw = PumpAt(fn, [p.unit.lpm, *(f for f, _ in s.pump_flows)])
-    return q
+    lpms = [unit.lpm, *(f for f, _ in s.pump_flows)]
+    part = unit.part([st.rh for st in steps], lpms, [unit_air(st) for st in steps])
+    part.pump_kw = PumpAt(unit.pump_kw, lpms)
+    return replace(p, unit=part)
 
 
 def main() -> None:
