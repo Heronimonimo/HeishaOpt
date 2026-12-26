@@ -36,7 +36,7 @@ from .const import (DOMAIN, ENTRY_VERSION, NAME, NUM_BY_KEY, OPT_DEVICE, OPT_SET
 from .plan import price_forecast, tariff
 from .const import ORDER, SOURCE_KEYS, source_domain as _source_domain
 from .ha import panaproxy
-from .ha.discovery import entities_from_hass, heat_pump_devices, resolve
+from .ha.discovery import automatic, entities_from_hass, heat_pump_devices, resolve
 from .heatpump.heishamon_rules import OPT_HOST
 from .ha.panel import OPT_HIDE_PANEL
 from .history import heat_meter
@@ -385,9 +385,13 @@ class SetupSteps:
         errors: dict[str, str] = {}
         placeholders = {"missing": ""}
         if user_input is not None:
+            auto = automatic(self.hass, self._opts)
             for k in SOURCE_KEYS:
-                if k not in (SRC_ROOM, SRC_PRICE) or k in user_input:
-                    self._set_source(k, user_input.get(k))
+                v = user_input.get(k)
+                if k not in (SRC_ROOM, SRC_PRICE):         # the form shows the found ones: only another one is a choice
+                    self._set_source(k, None if v == auto.get(k) else v)
+                elif k in user_input:                      # these two the user confirms by name: always kept
+                    self._set_source(k, v)
             s = self._settings()
             _take_settings(SOURCES_SETTINGS, user_input, s)
             self._put_settings(s)

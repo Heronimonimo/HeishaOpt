@@ -388,6 +388,31 @@ r = run(f.async_step_sources({}))
 assert r["step_id"] == "hybrid" and r["description_placeholders"]["docs"] == "https://heronimonimo.github.io/HeishaOpt/hybrid/"
 print("newcomer setup ok")
 
+# the Sources step stores only what differs from the automatic choice (#148), and drops what was stored before
+OUTLET, HEAT = (f"sensor.panasonic_heat_pump_main_{x}" for x in ("main_outlet_temp", "heat_power_production"))
+hass = make_hass()
+entry = flow_stub.Entry({"heishamon_device": "dev_hm", "room": "sensor.living_room_temperature", "outlet": OUTLET,
+                         "heat_power": HEAT, "settings": {"tariff": "dynamic"}}, "e148")      # pinned by an earlier version
+hass.config_entries.entries.append(entry)
+f = flow(hass, context={"source": "reconfigure", "entry_id": "e148"}); run(f.async_step_reconfigure())
+run(f.async_step_main({"heishamon_device": "dev_hm", "room": "sensor.living_room_temperature", "hp_model": "auto",
+                       "tariff": "dynamic", "advanced": True}))
+r = run(f.async_step_tariff_dynamic({"price": "sensor.nordpool", "price_incl": True}))
+assert r["step_id"] == "sources", r
+shown = {k: v[1] for k, v in flow_stub.fields(r).items() if k in CF.SOURCE_KEYS and v[1]}
+assert shown["outlet"] == OUTLET and shown["heat_power"] == HEAT, shown
+r = run(f.async_step_sources({**shown, "heat_power": "sensor.other_heat"}))
+r = run(f.async_step_other_heat({}))
+assert r["type"] == "abort", r
+assert {k: v for k, v in entry.options.items() if k in CF.SOURCE_KEYS} == {
+    "room": "sensor.living_room_temperature", "price": "sensor.nordpool", "heat_power": "sensor.other_heat"}, entry.options
+# the outlet's entity is renamed: found again, and the chosen heat stays
+e = hass.registry.pop(OUTLET); NEW = "sensor.renamed_main_outlet_temp"
+hass.states.d[NEW] = hass.states.d.pop(OUTLET); e.entity_id = NEW; hass.registry[NEW] = e
+src, _ = CF.resolve(hass, entry.options)
+assert src["outlet"] == NEW and src["heat_power"] == "sensor.other_heat", src
+print("sources stay automatic ok")
+
 # ---- every field of every form has a label (strings.json = translations/en.json)
 S = json.load(open(os.path.join(PKG, "strings.json"), encoding="utf-8"))
 assert S == json.load(open(os.path.join(PKG, "translations", "en.json"), encoding="utf-8"))

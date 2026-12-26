@@ -314,6 +314,12 @@ def resolve(hass, options: dict, had_tank: bool = False) -> tuple[dict[str, str]
     return merged, notes
 
 
+def automatic(hass, options: dict) -> dict[str, str]:
+    """What discovery finds on the HeishaMon device picked in the setup, whatever sources were chosen: a source left at
+    this value is not stored, so it follows an entity that is renamed or replaced later (#148)."""
+    return discover(entities_from_hass(hass), device_entries(hass, (options or {}).get("heishamon_device")))[0]
+
+
 def discover(ents: list[Ent], entries: set[str] | None = None) -> tuple[dict[str, str], dict[str, str]]:
     """(sources, notes). sources maps config keys to entity ids; notes explain per key. entries: the HeishaMon
     integration entries to take the heat pump's entities from (empty: any)."""
