@@ -66,7 +66,7 @@ def sim(duty_hist, t):
 
 
 cal = P.Calibration.start(0.0, 96, 64, 254)
-assert cal.grid == [76, 80, 84, 88, 92, 96, 100, 104, 108, 112], cal.grid
+assert cal.grid == [76, 112, 80, 84, 88, 92, 96, 100, 104, 108], cal.grid
 hist, t = [(0.0, cal.duty_now())], 0.0
 while not cal.done:
     t += 5.0
@@ -81,11 +81,49 @@ assert cf.floor_duty == 80 and abs(cf.flow(96) - c.flow(96)) < 0.1 and cf.p0 is 
 cf.keep_power(c)                                                   # watts per speed: the earlier calibration's
 assert cf.p0 == c.p0 and cf.p3 == c.p3 and abs(cf.watts(100) - c.watts(100)) < 1.0, cf.summary()
 assert P.PumpCurve.fit(cal.points).keep_power(None).p0 is None
-# #72: the pump runs its own speed whatever the duty (ΔT mode, compressor off): stopped after a few duties
+# #72: the pump runs its own speed whatever the duty (ΔT mode, compressor off): stopped after two duties
 cal = P.Calibration.start(0.0, 138, 64, 254); t = 0.0
 while not cal.done:
     t += 5.0; cal.update(t, 1550.0, 9.5, None)
-assert cal.why == P.STUCK_WHY and len(cal.points) == P.CAL_STUCK_POINTS and cal.duty_now() == 138, (cal.why, cal.points)
+assert cal.why == P.STUCK_WHY and len(cal.points) == 2 and cal.duty_now() == 138, (cal.why, cal.points)
+# ... looked lower too, when allowed: still one speed down to the lowest duty, so it does not follow
+cal = P.Calibration.start(0.0, 138, 64, 254, search=True); t = 0.0
+while not cal.done:
+    t += 5.0; cal.update(t, 1550.0, 9.5, None)
+assert cal.why == P.STUCK_WHY and cal.duty_now() == 138 and len(cal.points) == 3, (cal.why, t)
+
+
+# #145: the user's duty (200) far above the pump's top speed: the lowest and the highest duty give one flow, and
+# it measures below them, in the same time
+def ceiling_run(base, top_duty, hi=254, floor=None):
+    """A calibration of the measured pump with a top speed at top_duty; (the calibration, seconds)."""
+    cal, t = P.Calibration.start(0.0, base, 64, hi, floor=floor, search=True), 0.0
+    while not cal.done:
+        t += 5.0
+        d = min(cal.duty_now(), top_duty)
+        cal.update(t, c.rpm(d), c.flow(d), None)
+        assert cal.progress(t)["minutes_left"] >= 0 and t < 3600
+    return cal, t
+
+
+for base, top, floor in ((200, 130, 80), (200, 130, None), (250, 118, 80), (150, 128, None), (254, 175, 80), (130, 118, 80),
+                         (153, 142, None)):
+    cal, t = ceiling_run(base, top, floor=floor)
+    cc = P.PumpCurve.fit(cal.points)
+    assert cal.why is None and cal.duty_now() == base and t <= 11.8 * 60 and len(cal.points) == 10, (base, top, cal.why, t)
+    assert cc is not None and -2 <= cc.duty_max - top <= 16, (base, top, cc and cc.summary(), cal.points)
+    print(f"duty {base}, top speed at {top}: {t / 60:.0f} min, duties {[p[0] for p in cc.points]}, top found at {cc.duty_max}")
+    for d in range(max(cc.floor_duty + 6, 90), top - 8, 4):
+        assert abs(cc.flow(d) - c.flow(d)) < 0.8, (base, top, d, cc.flow(d), c.flow(d))
+    assert abs(cc.flow(base) - c.flow(top)) < 0.8, (cc.flow(base), c.flow(top))     # above it: no more flow
+    assert P.PumpCurve.from_dict(cc.to_dict()) == cc
+    # running at the user's own high duty says nothing about the line below
+    lt = P.LiveTrim()
+    for k in range(200):
+        lt.update(k * 10.0, cc, base, c.rpm(top), c.flow(top), True)
+    assert abs(lt.apply(cc, 2000.0).flow(100) - cc.flow(100)) < 0.5, lt.info(cc, 2000.0)
+assert [len(ceiling_run(96, x)[0].points) for x in (254, 104)] == [10, 10]     # a usual duty: the ten duties as before
+assert P.PumpCurve.fit(ceiling_run(96, 254)[0].points).rpm_cap is None
 cal = P.Calibration.start(0.0, 96, 64, 254); cal.update(10, 1400, 11, 17); cal.abort("the compressor started")
 assert cal.done and cal.duty_now() == 96 and cal.why
 # discovery: HeishaMon's max pump duty (SET15) and pump speed (TOP65), by topic id or by name
@@ -176,6 +214,16 @@ async def main():
     await tick()
     assert co.pump.pump_cal is None and calls()[-1][2]["value"] == 96 and "stopped" in co.pump.pump_cal_msg, (calls(), co.pump.pump_cal_msg)
     assert not co.pump.cal_hold() and any(w["item"] == "pump" for w in co.write_log.since(0))   # duty writes logged
+    # it may look lower (#145), but not where the heat pump sets the pump speed itself
+    for cap in (False, True):
+        co.pump.duty_is_cap = lambda: cap
+        st.set("number.pump_duty", 96.0); st.set("sensor.freq", 0)
+        co.pump.request_pump_calibration(); await tick()
+        assert (co.pump.pump_cal.lowest is None) is cap, co.pump.pump_cal
+        assert co.pump.pump_cal_msg.endswith("duties 76..112"), co.pump.pump_cal_msg
+        st.set("sensor.freq", 30); await tick()
+        assert co.pump.pump_cal is None
+    del co.pump.duty_is_cap
     # an H series unit without TOP106 or a curve: the max duty is likely only a cap (#103); a J, or a calibrated one, not
     keep = (co.local_fit.model_code, co.pump.pump_curve)
     for code, curve, want in (("MDC05H3E5", None, True), ("MXC12H9E8", None, True), ("UD12HE8", None, True),
