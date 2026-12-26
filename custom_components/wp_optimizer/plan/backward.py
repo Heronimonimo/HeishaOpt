@@ -16,6 +16,7 @@ What makes it fast (#109: 19 minutes a plan on a Home Assistant Green with a hot
 from __future__ import annotations
 
 import functools
+import math
 from typing import NamedTuple
 
 import numpy as np
@@ -198,16 +199,17 @@ class BackwardPass:
 
         def possible(heats, part=slice(None)):
             return self._water(now, heats, True, ramp, source, part)[0]
-        part = np.flatnonzero(possible(heats[0]) & ~possible(heats[-1]))
+        part = np.flatnonzero(~possible(heats[-1]))
+        count = possible(heats[:, part], part).sum(axis=0) if part.size else part
+        part, count = part[count > 0], count[count > 0]                # the others are not possible at all
         if part.size:
-            low, high = heats[0, part], heats[-1, part]
-            for _ in range(HALVINGS):
-                mid = 0.5 * (low + high)
-                ok = possible(mid, part)
-                low, high = np.where(ok, mid, low), np.where(ok, high, mid)
-            count = possible(heats[:, part], part).sum(axis=0)
-            heats[count, part] = low
-            top[part] = count - (low <= levels[count - 1])
+            # as options.highest_possible finds it by halving: the pieces of the range from the last possible level on
+            low, piece = levels[0], (levels[-1] - levels[0]) / 2 ** HALVINGS
+            known, more = np.floor((levels[count - 1] - low) / piece), math.ceil((levels[1] - low) / piece) + 1
+            tries = (low + piece * (known + np.arange(more + 1)[:, None])).astype(REAL)
+            highest = tries[possible(tries, part).sum(axis=0) - 1, np.arange(len(part))]
+            heats[count, part] = highest
+            top[part] = count - (highest <= levels[count - 1])
         return heats, top
 
     def _physics(self, now: _Now, heats, on: bool, ramp: int, source: float, part=slice(None)):
