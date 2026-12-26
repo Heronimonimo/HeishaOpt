@@ -119,7 +119,8 @@ class LiveControl(Part):
         pump_raw, t_o, t_i = (_float(hass, src.get(SRC_PUMP)), _float(hass, src.get(SRC_OUTLET)),
                               _float(hass, src.get(SRC_INLET)))
         # the sensor's zero at pump stops
-        self.coord.flow_zero.sample(now, pump_raw, _float(hass, src.get(SRC_PUMP_SPEED)), freq)
+        rpm = _float(hass, src.get(SRC_PUMP_SPEED))
+        self.coord.flow_zero.sample(now, pump_raw, rpm, freq)
         # every model uses the corrected flow (measured_history.FlowZero)
         pump = self.coord.flow_zero.corrected(now, pump_raw)
         dstate = self._defrost_state()          # True / False / None (source set, state unknown)
@@ -128,7 +129,7 @@ class LiveControl(Part):
         lq = hass.states.get(src.get(SRC_LIQUID) or "")   # water or glycol (HeishaMon TOP107): the factor on flow × ΔT
         self.coord.liquid.apply(now, self.coord.settings.get("heating_liquid"), self.coord.settings.get("glycol_pct"),
                                 lq.state if lq is not None else None)
-        self.coord.dt_offset.sample(now, pump, t_o, t_i, running, unsafe)
+        self.coord.dt_offset.sample(now, pump, t_o, t_i, running, unsafe, rpm)
         total = heat_power_kw(pump, t_o, t_i,
                               self.coord.dt_offset.offset if self.coord.dt_offset.hours >= OFFSET_MIN_H else 0.0)
         meter = self._meter(now, t_o, unsafe) if self.coord.meter_on else None

@@ -14,6 +14,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Fixed
 
+- **The heat could read too low or too high after a pump stop** (#124, reported by jackschlimm): HeishaOpt learns the small difference between the outlet and inlet sensors while the water circulates without heating. On some heat pumps the flow keeps its last value after the pump stops, so it also learned from standing water. Now the pump must really be turning, for at least two minutes. Without a pump speed sensor the flow still decides. What was learned before is dropped once and learned again.
 - **Calibrating the pump with a high *Max pump duty*** (#145, reported by thebundy): with a duty of 200 the pump ran at its top speed at every duty tested, and the calibration stopped as if the pump did not follow. It now measures below the top speed instead, in the same 15 minutes. HeishaOpt also learns the pump's top speed, so it no longer counts on more flow from a higher duty.
 - **The drop after the heat stops, in a house with a stove** (#118, reported by fbloemhof): HeishaOpt learns how much faster the room cools right after the heating stops. It did not count the heat of a stove or another *Other heat source* there, so a burning stove could hide that drop. It counts it now. In fbloemhof's house the error of that calculation went from 1.7 to 0.5 °C; the drop itself stays 0 there. Without another heat source nothing changes.
 

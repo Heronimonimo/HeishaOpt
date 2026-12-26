@@ -20,6 +20,17 @@ dfr = D.heat_power_kw(22, 21.0, 25.0, off.offset)
 print(f"offset learned {off.offset:.3f} K (true 0.25) over {off.hours:.1f} h; idle heat {idle:.3f} kW; defrost heat {dfr:.2f} kW")
 assert abs(off.offset - 0.25) < 0.02 and abs(idle) < 0.03 and dfr < -6
 
+# a pump standing still while the flow keeps its last reading (#124) teaches nothing, however long; without a pump speed
+# sensor the flow alone decides, and the first minutes after a stop or a pump start do not count
+still, blind, short = D.DeltaTOffset(), D.DeltaTOffset(), D.DeltaTOffset()
+for k in range(90):
+    still.sample(k * 60.0, 15.89, 30.5, 29.75, False, False, 0.0)
+    blind.sample(k * 60.0, 15.89, 30.5, 29.75, False, False)
+    short.sample(k * 60.0, 10.0, 30.2 if k % 30 > 2 else 31.0, 30.0, k % 30 == 0, False, 2500.0)
+assert still.hours == 0 and still.offset == 0, still
+assert blind.hours > 1.4 and abs(blind.offset - 0.75) < 1e-6, blind
+assert abs(short.offset - 0.2) < 1e-6 and 1.2 < short.hours < 1.4, short
+
 # defrost hours in hourly statistics: running most of the hour, lowest outlet well below the inlet
 rows = [dict(ts=h * 3600, f=28.0, fmin=0 if h % 5 == 0 else 20, inlet=25.0, flow_min=19.0 if h % 5 == 0 else 26.0)
         for h in range(100)]

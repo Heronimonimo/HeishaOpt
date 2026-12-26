@@ -562,7 +562,7 @@ class WpoCoordinator:
                 if self.planner.plan_restored and self.planner.plan_at else "")
 
     def _stored(self) -> dict:
-        return {"dt_offset": self.dt_offset.offset, "dt_offset_hours": self.dt_offset.hours,
+        return {"dt_offset": self.dt_offset.offset, "dt_offset_hours": self.dt_offset.hours, "dt_offset_turning": True,
                 "bias": {"kw": self.observer.bias_kw, "history": self.observer.history, "ts": _time.time()},
                 **self.steer.to_dict(),
                 "t_mass": list(self.t_mass) if self.t_mass else None, "pump": self.pump._pump_stored(),
@@ -665,8 +665,9 @@ class WpoCoordinator:
                                          else (0.0 if data and v is None else None))
         self.errors.load(data.get("errors"))
         self.alt_offset.load(data.get("alt_offset"))
-        self.dt_offset.offset = float(data.get("dt_offset", 0.0))
-        self.dt_offset.hours = float(data.get("dt_offset_hours", 0.0))
+        if data.get("dt_offset_turning"):          # else perhaps from a pump standing still (#124): learn again
+            self.dt_offset.offset = float(data.get("dt_offset", 0.0))
+            self.dt_offset.hours = float(data.get("dt_offset_hours", 0.0))
         self.pump._pump_load(data.get("pump"))
         self.heishamon.load(data.get("hplink"))
         self.live.park.load(data.get("dhw_only"))
