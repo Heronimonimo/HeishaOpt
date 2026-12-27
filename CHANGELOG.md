@@ -8,7 +8,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Added
 
-- **HeishaOpt can steer two more heat pumps:** the 9 kW J split (WH-UD09JE5) and the 7 kW H split (WH-UD07HE5). Their frequency limits are now verified from owners' reports (#104, #123, #159). Until someone has tried it, HeishaOpt asks for a confirmation before it starts steering.
+- **HeishaOpt can steer three more heat pumps:** the 9 kW J split (WH-UD09JE5), the 7 kW H split (WH-UD07HE5) and the 7 kW K split (WH-UDZ07KE5). Their frequency limits are now verified from owners' reports (#104; #123, #159; #20, #22, #106, #137, #155). Until someone has tried it, HeishaOpt asks for a confirmation before it starts steering.
 - **Six more heat pump types are recognised by themselves**, now that HeishaMon has them in its list: a revised version of the 5 kW L split (WH-WDG05LE5), and other versions of the 12 kW K T-CAP (WH-UXZ12KE8), the 12 kW H split on one phase (WH-UD12HE5), the 9 kW H split on three phases (WH-UD09HE8) and the 9 kW H T-CAP Super Quiet (WH-UQ09HE8, two types).
 
 ### Changed

@@ -23,7 +23,7 @@ for r in rows:                                           # a Model HeishaOpt sup
 # Steerable (ADR-0011): the manifest's state; today the J monobloc, the L (verified 16 Dec 2026) and the 5H (18 Dec 2026); listed first
 steer = {e['code'] for e in man['maps'] if e.get('state') == 'steerable'}
 assert steer == {'MDC05J3E5', 'MDC07J3E5', 'MDC09J3E5', 'WDG05LE5', 'WDG07LE5', 'WDG09LE5', 'MDC05H3E5', 'UDZ05KE5',
-                 'UD07HE5', 'UD09JE5'}, steer
+                 'UD07HE5', 'UD09JE5', 'UDZ07KE5'}, steer
 assert [r['code'] for r in rows if r['marks'][1]] == [r['code'] for r in rows[:len(steer)]]
 # the manifest is fresh: every entry equals a fresh build from the hardware files (a Model file edit
 # reaches the runtime only through the manifest; 20 Dec 2026: the J 9 kW step hand-patched into it)

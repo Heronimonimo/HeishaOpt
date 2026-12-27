@@ -21,6 +21,80 @@ keymark_certificates:
   value: ["011-1W0605"]
   source: "heatpumpkeymark.com, holder Panasonic Marketing Europe GmbH (9 Dec 2026)"
 own_fit: []
+# The frequency limits: verified by the owner on 27 Dec 2026 (the readings: the frequency log). The maximum is a step
+# function of the unit's own outdoor reading: a reading up to and including up_to_c takes max_hz.
+frequency_limits:
+  - outdoor_c: -20
+    min_hz: 19.5
+    min_stable_hz: null
+    verified: "2026-12-27"
+    source: "minimum: three owners, 19.4-19.5 Hz: https://github.com/Heronimonimo/HeishaOpt/issues/22 at +1 to +13 °C, https://github.com/Heronimonimo/HeishaOpt/issues/155 at +8 to +11 °C, https://github.com/Heronimonimo/HeishaOpt/issues/20 at +8 to +15 °C; taken as constant over the outdoor range (in colder weather the load kept it higher)"
+    min_hz_confidence: "medium"
+  - outdoor_c: -15
+    min_hz: 19.5
+    min_stable_hz: null
+    verified: "2026-12-27"
+    source: "minimum: three owners, 19.4-19.5 Hz: https://github.com/Heronimonimo/HeishaOpt/issues/22 at +1 to +13 °C, https://github.com/Heronimonimo/HeishaOpt/issues/155 at +8 to +11 °C, https://github.com/Heronimonimo/HeishaOpt/issues/20 at +8 to +15 °C; taken as constant over the outdoor range (in colder weather the load kept it higher)"
+    min_hz_confidence: "medium"
+  - outdoor_c: -10
+    min_hz: 19.5
+    min_stable_hz: null
+    verified: "2026-12-27"
+    source: "minimum: three owners, 19.4-19.5 Hz: https://github.com/Heronimonimo/HeishaOpt/issues/22 at +1 to +13 °C, https://github.com/Heronimonimo/HeishaOpt/issues/155 at +8 to +11 °C, https://github.com/Heronimonimo/HeishaOpt/issues/20 at +8 to +15 °C; taken as constant over the outdoor range (in colder weather the load kept it higher)"
+    min_hz_confidence: "medium"
+  - outdoor_c: -7
+    min_hz: 19.5
+    min_stable_hz: null
+    verified: "2026-12-27"
+    source: "minimum: three owners, 19.4-19.5 Hz: https://github.com/Heronimonimo/HeishaOpt/issues/22 at +1 to +13 °C, https://github.com/Heronimonimo/HeishaOpt/issues/155 at +8 to +11 °C, https://github.com/Heronimonimo/HeishaOpt/issues/20 at +8 to +15 °C; taken as constant over the outdoor range (in colder weather the load kept it higher)"
+    min_hz_confidence: "medium"
+  - outdoor_c: -2
+    min_hz: 19.5
+    min_stable_hz: null
+    verified: "2026-12-27"
+    source: "minimum: three owners, 19.4-19.5 Hz: https://github.com/Heronimonimo/HeishaOpt/issues/22 at +1 to +13 °C, https://github.com/Heronimonimo/HeishaOpt/issues/155 at +8 to +11 °C, https://github.com/Heronimonimo/HeishaOpt/issues/20 at +8 to +15 °C; taken as constant over the outdoor range (in colder weather the load kept it higher)"
+    min_hz_confidence: "medium"
+  - outdoor_c: 2
+    min_hz: 19.5
+    min_stable_hz: null
+    verified: "2026-12-27"
+    source: "minimum: three owners, 19.4-19.5 Hz: https://github.com/Heronimonimo/HeishaOpt/issues/22 at +1 to +13 °C, https://github.com/Heronimonimo/HeishaOpt/issues/155 at +8 to +11 °C, https://github.com/Heronimonimo/HeishaOpt/issues/20 at +8 to +15 °C; taken as constant over the outdoor range (in colder weather the load kept it higher)"
+    min_hz_confidence: "high"
+  - outdoor_c: 7
+    min_hz: 19.5
+    min_stable_hz: null
+    verified: "2026-12-27"
+    source: "minimum: three owners, 19.4-19.5 Hz: https://github.com/Heronimonimo/HeishaOpt/issues/22 at +1 to +13 °C, https://github.com/Heronimonimo/HeishaOpt/issues/155 at +8 to +11 °C, https://github.com/Heronimonimo/HeishaOpt/issues/20 at +8 to +15 °C; taken as constant over the outdoor range (in colder weather the load kept it higher)"
+    min_hz_confidence: "high"
+  - outdoor_c: 12
+    min_hz: 19.5
+    min_stable_hz: null
+    verified: "2026-12-27"
+    source: "minimum: three owners, 19.4-19.5 Hz: https://github.com/Heronimonimo/HeishaOpt/issues/22 at +1 to +13 °C, https://github.com/Heronimonimo/HeishaOpt/issues/155 at +8 to +11 °C, https://github.com/Heronimonimo/HeishaOpt/issues/20 at +8 to +15 °C; taken as constant over the outdoor range (in colder weather the load kept it higher)"
+    min_hz_confidence: "high"
+  - outdoor_c: 15
+    min_hz: 19.5
+    min_stable_hz: null
+    verified: "2026-12-27"
+    source: "minimum: three owners, 19.4-19.5 Hz: https://github.com/Heronimonimo/HeishaOpt/issues/22 at +1 to +13 °C, https://github.com/Heronimonimo/HeishaOpt/issues/155 at +8 to +11 °C, https://github.com/Heronimonimo/HeishaOpt/issues/20 at +8 to +15 °C; taken as constant over the outdoor range (in colder weather the load kept it higher)"
+    min_hz_confidence: "high"
+  - outdoor_c: 20
+    min_hz: 19.5
+    min_stable_hz: null
+    verified: "2026-12-27"
+    source: "minimum: three owners, 19.4-19.5 Hz: https://github.com/Heronimonimo/HeishaOpt/issues/22 at +1 to +13 °C, https://github.com/Heronimonimo/HeishaOpt/issues/155 at +8 to +11 °C, https://github.com/Heronimonimo/HeishaOpt/issues/20 at +8 to +15 °C; taken as constant over the outdoor range (in colder weather the load kept it higher)"
+    min_hz_confidence: "high"
+frequency_max_steps:
+  - up_to_c: 4
+    max_hz: 69.5
+    confidence: "low"
+    verified: "2026-12-27"
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/22: 69.5-69.8 Hz at -6 to -3 °C; https://github.com/Heronimonimo/HeishaOpt/issues/20: 69.5 Hz at -7 and -5 °C (2 hours each). Between -4 and +4 °C the unit of https://github.com/Heronimonimo/HeishaOpt/issues/20 runs at 80 Hz (about 35 hours near it at 0 °C), as only a 9 kW does otherwise; the lower value is taken until a second 7 kW shows it (owner, 27 Dec 2026). No reading below -7 °C"
+  - up_to_c: null
+    max_hz: 54.5
+    confidence: "medium"
+    verified: "2026-12-27"
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/20 and https://github.com/Heronimonimo/HeishaOpt/issues/106: 54.5-54.6 Hz at +6 to +8 °C, over 80 hours near it at +6 °C; https://github.com/Heronimonimo/HeishaOpt/issues/137: 54-57 Hz at +9 to +12 °C with another outdoor sensor"
 reference_table:
   value: "UDZ07KE5"
   source: "service-manual capacity table in table_points below (PAPAMY2306062CE / PAPAMY2302047CE; the same as Panasonic Aquarea range 2025/2026 catalogue p.125)"
