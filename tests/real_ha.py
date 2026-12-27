@@ -310,8 +310,9 @@ async def little_memory(api, own, hass):
 
     t = time.time()
     await press()
-    assert await plan_state(api, own, t), "no usual plan within the memory limit"
-    print(f"ok: the usual plan, at most {mem.peak:.0f} MB in use, {time.time() - t:.0f} s")
+    took = time.time() - t      # the button answers once the plan is made; its sensor can follow a little later
+    await until("the usual plan", PLAN_S, lambda: plan_state(api, own, t), hass, doing(api, own))
+    print(f"ok: the usual plan, at most {mem.peak:.0f} MB in use, {took:.1f} s")
     for key, value in HEAVY.items():
         await api.ws(type=f"{DOMAIN}/set_setting", key=key, value=value)
     t, mem.peak = time.time(), 0.0
