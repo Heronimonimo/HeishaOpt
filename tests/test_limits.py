@@ -111,12 +111,12 @@ assert [s["max_hz"] for s in k7["max_steps"]] == [at(k7, -7)["max_hz"], at(k7, 2
 assert LIM.pattern_steps([{"outdoor_c": t, "max_hz": 50.0, "origin": {}} for t in (-15, -7, 2, 7)], [-15, -7, 2, 7, 12]) is None   # a gap
 for code in ("MDC05J3E5", "MDC07J3E5", "MDC09J3E5", "MDC05H3E5", "WDG05LE5", "WDG07LE5", "WDG09LE5", "UDZ05KE5", "UD07JE5", "UD09JE5"):
     assert {s["up_to_c"] for s in LIM.resolve(code)["max_steps"]} <= {-11, -4, 4, 9, None}, code
-# a Proposal whose steps are all known keeps them all, the warmest too (27 Dec 2026)
+# the 7 kW H split and the 9 kW J split, verified by the owner (27 Dec 2026)
 hs7 = LIM.resolve("UD07HE5")
 assert [(s["up_to_c"], s["max_hz"]) for s in hs7["max_steps"]] == [(-11, 63.5), (-4, 61.5), (4, 56.5), (9, 50.5), (None, 45.5)]
-assert all(s["origin"]["origin"] == "proposal" for s in hs7["max_steps"]) and not hs7["steerable"]
+assert all(s["origin"]["origin"] == LIM.VERIFIED for s in hs7["max_steps"]) and hs7["steerable"]
 assert at(hs7, 12)["max_hz"] == 45.5 and at(hs7, 7)["min_hz"] == 19.5
 js9 = LIM.resolve("UD09JE5")
 assert [(s["up_to_c"], s["max_hz"]) for s in js9["max_steps"]] == [(-11, 98.5), (-4, 73.5), (4, 69.5), (9, 63.5), (None, 57.5)]
-assert at(js9, 12)["min_hz"] == 19.5 and not js9["steerable"]
+assert at(js9, 12)["min_hz"] == 19.5 and js9["steerable"]
 print("panasonic step pattern ok")

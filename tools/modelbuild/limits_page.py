@@ -14,6 +14,7 @@ import argparse
 import concurrent.futures
 import json
 import os
+import re
 
 import numpy as np
 
@@ -22,6 +23,8 @@ from .fitted import data, fit
 
 TEMPLATE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "limits_page.html")
 KINDS = ("keymark", "tested", "panasonic")
+LOG_FROM = 5                                           # so many readings of one owner are a unit's own log
+REPORT = re.compile(r"HeishaOpt/issues/(\d+)")
 
 
 def needed(series: str) -> dict[str, list]:
@@ -54,12 +57,33 @@ def fitted_steps(code: str, steps: list, points: list) -> list:
     return out
 
 
-def _readings(code: str, kw: float, log: dict) -> list[dict]:
-    """The log's readings of this Model, and those of its Series that name no Model or only this size."""
+def _units(rows: list[dict]) -> dict[tuple, str]:
+    """{(owner, Model): its name on the chart}, one unit per owner and Model however often it was reported, by its
+    reports' numbers (never the owner's name)."""
+    mine: dict[tuple, list] = {}
+    for r in rows:
+        if r["who"] and r["model"] and r["kind"] in ("run", "min") and r["outdoor_c"] is not None:
+            mine.setdefault((r["who"].lower(), r["model"]), []).append(r["source"] or "")
+    out: dict[tuple, str] = {}
+    for key, sources in mine.items():
+        if len(sources) >= LOG_FROM:
+            issues = sorted({int(n) for s in sources for n in REPORT.findall(s)})
+            site = re.sub(r"^https?://", "", sources[0]).split("/")[0].split(" ")[0]
+            name = ", ".join(f"#{n}" for n in issues) or site
+            same = sum(v.startswith(name) for v in out.values()) if not issues else 0
+            out[key] = f"{name} ({same + 1})" if same else name
+    return out
+
+
+def _readings(code: str, kw: float, log: dict) -> tuple[list[dict], list[str]]:
+    """(the log's readings of this Model, and those of its Series that name no Model or only this size; its units)"""
+    rows = [r for r in log["readings"] if r["model"] == code or r["model"] is None and r["size_kw"] in (None, kw)]
+    units = _units(rows)
+    place = {key: i for i, key in enumerate(units)}
     return [{"kind": r["kind"], "outdoor_c": r["outdoor_c"], "hz": r["hz"], "source": r["source"] or "",
              "sure": r["status"] in ("verified", "manual"), "summary": r["summary"] or "", "round": r["round"],
-             "shared": r["model"] is None} for r in log["readings"]
-            if r["model"] == code or r["model"] is None and r["size_kw"] in (None, kw)]
+             "shared": r["model"] is None, "unit": place.get(((r["who"] or "").lower(), r["model"]))}
+            for r in rows], list(units.values())
 
 
 def collect(codes=None) -> list[dict]:
@@ -76,6 +100,7 @@ def collect(codes=None) -> list[dict]:
     out = []
     for code, m in models.items():
         lim, kw = LIM.resolve(code), float(value(m["capacity_kw"]))
+        readings, units = _readings(code, kw, frequency_log.load(m["series"]))
         out.append({
             "code": code, "series": m["series"], "kw": kw, "refrigerant": value(m["refrigerant"]),
             "state": LIM.state(lim) if code in catalogue else "not in the catalogue",
@@ -83,17 +108,18 @@ def collect(codes=None) -> list[dict]:
             "low": [[r["outdoor_c"], r["min_hz"], r["origin"]["min_hz"]["origin"] == LIM.VERIFIED]
                     for r in lim["rows"] if r["min_hz"] is not None],
             "fitted": fitted_steps(code, lim["max_steps"], points[code]), "points": points[code],
-            "readings": _readings(code, kw, frequency_log.load(m["series"]))})
+            "readings": readings, "units": units})
     return sorted(out, key=lambda e: (e["series"], e["kw"], e["code"]))
 
 
 def page() -> str:
-    names = ("code", "series", "kw", "refrigerant", "state")
+    names = ("code", "series", "kw", "refrigerant", "state", "units")
     shown = [{k: m[k] for k in names} | {"readings": len(m["readings"]), "svg": limits_plot.draw(m)} for m in collect()]
     layers = [[k, name, limits_plot.sample(k)] for k, (name, _) in reversed(limits_plot.LAYERS.items())]
+    looks = [limits_plot.unit_sample(i) for i in [*range(len(limits_plot.UNITS) + 1), None]]
     with open(TEMPLATE, encoding="utf-8") as f:
         text = f.read()
-    for mark, value in (("/*MODELS*/[]", shown), ("/*LAYERS*/[]", layers)):
+    for mark, value in (("/*MODELS*/[]", shown), ("/*LAYERS*/[]", layers), ("/*LOOKS*/[]", looks)):
         text = text.replace(mark, json.dumps(value, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/"))
     return text
 

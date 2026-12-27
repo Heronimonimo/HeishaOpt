@@ -639,7 +639,7 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   check(/Learn now and the other actions: Settings → Learned values/.test(p.$pages.learned.textContent), 'What it learned: a pointer to the actions');
   p.showTab('learned'); await sleep(300);
   const repl = [...root.querySelectorAll('a.chipbtn')].find((a) => a.textContent === 'Share heat pump data');
-  check(repl && /issues\/new\?template=heat_pump_report\.yml/.test(repl.href) && /SDC0709J3E5: supported \(validated on users' units\), map 2026\.12\.11-2/.test(root.textContent), 'Your Model: support badge and the Share heat pump data link');
+  check(repl && /issues\/new\?template=heat_pump_report\.yml/.test(repl.href) && /SDC0709J3E5: supported \(validated on users' units\), fitted model 2026\.12\.11-2/.test(root.textContent), 'Your Model: support badge and the Share heat pump data link');
   p.showTab('settings'); await sleep(100);
   const lsel = root.querySelector('select[aria-label="Language"]');
   check(lsel && [...lsel.options].map((o) => o.value).join() === ',en,nl,de,fr,pl,da' && /As Home Assistant \(English\)/.test(lsel.options[0].textContent), 'Settings: the language (As Home Assistant, English, Nederlands, Deutsch, Français, Polski, Dansk)');
