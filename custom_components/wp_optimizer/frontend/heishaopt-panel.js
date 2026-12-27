@@ -2474,9 +2474,9 @@ function freqStatus(s) {
     return [...by.entries()].sort((a, b) => a[0] - b[0]);
   }
   const kwOf = (c) => c == null ? null : isEnergy(c.unit) ? (c.change == null ? null : c.change * energyToKwh(c.unit)) : (c.mean == null ? null : c.mean * convFactor(c.unit, 'kW'));
-  function neededFlow(t, hl, gain, room, u, n, lpm) {
+  function neededFlow(t, hl, gain, room, u, n, lpm, res) {
     const q = hl * (room - t) - gain; if (q <= 0) return room;
-    return room + Math.pow(q / Math.max(1e-6, u), 1 / Math.max(0.5, n)) + (lpm > 0 ? q / (4.186 / 60 * lpm) / 2 : 0);
+    return room + Math.pow(q / Math.max(1e-6, u), 1 / Math.max(0.5, n)) + res * q + (lpm > 0 ? q / (4.186 / 60 * lpm) / 2 : 0);
   }
   // the outdoor axis of the x-y graphs: the air at the outdoor unit (corrected)
   const outAxis = () => 'Outdoor air at the unit (°C)';
@@ -2499,7 +2499,7 @@ function freqStatus(s) {
       const sets = [], series = [];
       if (hp.outside_low != null && hp.target_low != null && hp.outside_high != null && hp.target_high != null) { sets.push(grid.map((t) => [t, curveVal(hp, t)])); series.push({ label: 'Heat pump curve now', unit: '°C', color: '#6250d6', width: 2 }); }
       if (hc) { sets.push(grid.map((t) => [t, curveVal(hc, t)])); series.push({ label: 'HeishaOpt curve (House model, for the raw reading)', unit: '°C', color: PAL.plan, width: 2.5 }); }
-      if (hl && u) { sets.push(grid.map((t) => [t, neededFlow(t, hl, gain, room, u, n, lpm)]).filter((q) => q[1] <= 60)); series.push({ label: 'Needed (steady state)', unit: '°C', color: PAL.wanted, dash: [5, 4], width: 2 }); }
+      if (hl && u) { sets.push(grid.map((t) => [t, neededFlow(t, hl, gain, room, u, n, lpm, pv(p, 'water_resistance') || 0)]).filter((q) => q[1] <= 60)); series.push({ label: 'Needed (steady state)', unit: '°C', color: PAL.wanted, dash: [5, 4], width: 2 }); }
       const rows = await hourly(p, ['E:outdoor_air', ['E:corrected_flow_temperature', 'S:outlet'], 'S:compressor_freq', 'E:house_heat_power', 'E:hot_water_heat_power'], 30);
       const meas = rows.filter(([, c]) => c[0] && c[1] && c[0].mean != null && c[1].mean != null && (c[3] ? (c[3].mean || 0) > 0.3 : c[2] && c[2].mean > 5) && !(c[4] && c[4].mean > 0.05))
         .map(([, c]) => [c[0].mean, c[1].mean, ramp(c[2] ? c[2].mean : null, ...hzRange(p))]);
