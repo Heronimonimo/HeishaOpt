@@ -88,7 +88,7 @@ def reachable_timers(sp: StateSpace, start: State | None) -> list[TimerState]:
 
 class Corridor:
     """The rooms a plan is worked out in: at step k the rooms low[k] … high[k] − 1 of the grid, around those expected
-    then and a little before and after. Beyond them the values go on in a straight line. That is never more than they
+    then and a little before and after. Beyond them the values go on in a straight line. That is mostly less than they
     are, as they bend upwards over the room, so a better plan outside shows: its path comes near the edge, and then the
     plan is worked out again in a wider corridor."""
 
