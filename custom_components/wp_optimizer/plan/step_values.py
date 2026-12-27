@@ -23,7 +23,7 @@ class StepValues:
         size = sp.ND * sp.NT
         rows = values.reshape(-1, area.size)
         first, found = _equal_rows(rows)
-        place = np.full((sp.NB, size), len(first), np.intp)
+        place = np.full((sp.NB, size), len(first), np.int32)
         place[bases] = found.reshape(-1, size)
         kept = np.empty((len(first) + 1, area.size), REAL)
         rows.take(first, axis=0, out=kept[:-1], mode="clip")
@@ -81,4 +81,4 @@ def _equal_rows(rows):
     _, first, found = np.unique(np.einsum("ij,j->i", bits, factors), return_index=True, return_inverse=True)
     if any((bits[a:a + 64] != bits[first[found[a:a + 64]]]).any() for a in range(0, len(bits), 64)):
         _, first, found = np.unique(bits, axis=0, return_index=True, return_inverse=True)     # two of the same checksum
-    return first, found.ravel()
+    return first, found.ravel().astype(np.int32)

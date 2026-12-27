@@ -19,7 +19,7 @@ class TankPlaces(NamedTuple):
     """Where the tank is after the step, per tank node before it."""
     node: np.ndarray                                   # the node below its temperature then ...
     share: np.ndarray                                  # ... the part of the way to the next (node, 1) ...
-    below: np.ndarray                                  # ... and the penalty for ending below the axis, € (node, 1)
+    cost: np.ndarray                                   # ... and what comes with it, € (node, 1)
 
 
 class LookUps(NamedTuple):
@@ -40,7 +40,7 @@ class Table:
         """bases: per (action, tank node) the timer base; tank: where the tank goes (None: no tank); drops: per
         drop level the next one."""
         self.drops = drops
-        node, share, below = tank if tank is not None else (np.zeros(1, np.intp), None, None)
+        node, share, cost = tank if tank is not None else (np.zeros(1, np.intp), None, None)
         first = (bases[None] * sp.ND + np.arange(sp.ND)[:, None, None]) * sp.NT + node       # (drop, action, tank node)
         if share is None:
             (at,), which = _distinct(after.place[first])
@@ -48,8 +48,8 @@ class Table:
         else:
             nodes = np.broadcast_to(np.arange(sp.NT), first.shape)
             (at, low, high), which = _distinct(nodes, after.place[first], after.place[first + 1])
-            rows = _between(after.rows, low, high, share[at])
-            rows += below[at]
+            rows = _between(after.rows, low, high, share[at], "C" if sp.ND > 1 else "F")
+            rows += cost[at]
         self.drop_ends = [0, len(rows)]
         if sp.ND > 1:
             y = np.clip(-drops / sp.A * (sp.ND - 1), 0.0, sp.ND - 1.0)
@@ -57,10 +57,10 @@ class Table:
             f = (y - j)[:, None]
             levels = np.broadcast_to(np.arange(sp.ND)[:, None, None], which.shape)
             (at, low, high), which = _distinct(levels, which[j], which[j + 1])
-            rows = _between(rows, low, high, f[at])
+            rows = _between(rows, low, high, f[at], "F")
             self.drop_ends = np.searchsorted(at, np.arange(sp.ND + 1)).tolist()
         self.which = which                             # (drop, action, tank node): its column
-        self.values = rows.T.astype(REAL, order="C")
+        self.values = np.ascontiguousarray(rows.T)
         self.columns = self.values.shape[1]
         self.batch = max(1, BATCH // self.columns)
         self.buffers = np.empty((2, self.batch, self.columns), REAL)
@@ -87,28 +87,32 @@ class Table:
             found[:, a:b] = self.read(look, slice(a, b)).T
         return found
 
-    def per_action(self, found):
-        """From (column, point) to (drop, tank node, point) per action; each valid until the next."""
-        out = None
-        for which in self.which.transpose(1, 0, 2):
-            out = found.take(which, axis=0, out=out, mode="clip")
-            yield out
+
+def per_action(which, found):
+    """From (column, point) to (drop, tank node, point) per action; each valid until the next. which: Table.which."""
+    out = None
+    for columns in which.transpose(1, 0, 2):
+        out = found.take(columns, axis=0, out=out, mode="clip")
+        yield out
 
 
-def _between(rows, low, high, share):
-    """rows[low] · (1 − share) + rows[high] · share, a few rows at a time (within the processor's cache)."""
+def _between(rows, low, high, share, order: str):
+    """rows[low] · (1 − share) + rows[high] · share, a few rows at a time (within the processor's cache). order: how the
+    result lies in memory, "C" to take rows from it again, "F" for Table.values."""
     share = np.asarray(share, REAL)
-    out = np.empty((len(low), rows.shape[1]), REAL)
+    out = np.empty((len(low), rows.shape[1]), REAL, order)
     batch = max(1, BATCH // rows.shape[1])
-    room = np.empty((batch, rows.shape[1]), REAL)
+    room = np.empty((2, batch, rows.shape[1]), REAL)
     for a in range(0, len(low), batch):
         b = a + batch
-        first, second, part = out[a:b], room[:len(low[a:b])], share[a:b]
+        part = share[a:b]
+        first, second = room[:, :len(part)]
         rows.take(low[a:b], axis=0, out=first, mode="clip")
         rows.take(high[a:b], axis=0, out=second, mode="clip")
         first *= 1 - part
         second *= part
         first += second
+        out[a:b] = first
     return out
 
 
@@ -133,7 +137,7 @@ class HeatSearch:
         self.levels = len(look.at) // look.points
 
     def best(self):
-        """(column, point)."""
+        """(point, column)."""
         n = self.look.points
         self.found = np.full((n, self.table.columns), BIG, REAL)
         self.done = np.zeros((self.levels, n), bool)
@@ -142,7 +146,7 @@ class HeatSearch:
         else:
             for places in self._valleys():
                 self._read(places)
-        return self.found.T.copy()
+        return self.found
 
     def _read(self, todo) -> None:
         """Read these (level, point), and on from each that made a column better. All points at once, each at the lowest
