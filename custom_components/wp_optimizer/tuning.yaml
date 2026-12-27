@@ -209,8 +209,9 @@ plan:
   water_table: [0.25, 40, 0.1]   # the water step per plan: a table over excess (step, top, K) and heat (step, kW)
   # a plan is worked out only in the rooms where it is expected (reach.Corridor): along the previous plan's path from near_steps
   # before to after, the first plan between the hard limits
-  corridor_k: 0.35              # K: so far around them (0.3: 5 of 243 random plans differed, by up to 0.3 cent; 0.35: none)
-  corridor_edge_k: 0.1          # K: a plan that comes nearer to the edge than this is worked out again in more rooms
+  corridor_k: 0.45              # K: so far around them. In fewer rooms (0.35) a few plans in a hundred are not quite those of
+  # all rooms: up to 0.01 K and 0.6 cent apart, dearer or cheaper
+  corridor_edge_k: 0.2          # K: a plan that comes nearer to the edge than this is worked out again in more rooms
   values_mb: 32                 # MB: the values a plan keeps in memory; the rest it works out again (values.Checkpoints, #141)
   # of the values that do not fit, a small part is kept around the previous plan's path (values.Nearby), so they need not
   # be worked out again: the path from this many steps before to after, and so far around it (K: room, water, tank)
