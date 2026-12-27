@@ -30,10 +30,8 @@ DROP_LEVELS = CFG["plan"]["drop_levels"]          # levels of the drop after the
 
 def water_nodes(p: Params, s: Settings, steps: list[Step], room: float) -> list[float]:
     """The plan's nodes of the water's excess over the room (K): WATER_NODES, but the hottest no warmer than the water
-    may be: one more step at minimum load from there, in the warmest room of the grid, still stays within Max flow
-    temperature, so a run can go on at every node. Until b46 it was always 24 K: above a maximum of 40 °C, so no run
-    could go on there within its minimum on time, and through the interpolation between the nodes every start was
-    impossible (#101). The nodes above the hottest are left out."""
+    may be in this room: one more step at minimum load from there stays within Max flow temperature. The nodes above it
+    are left out: the water does not get there."""
     q = max(qmin_step(p, st) for st in steps)
     dt, top = max(st.dt_h for st in steps), s.flow_max - room - rise_function(p)(q)
     lo, hi = WATER_TOP_MIN, WATER_NODES[-1]
@@ -82,7 +80,7 @@ class StateSpace:
         self.A = max(0.0, p.off_drop)
         self.ND = max(2, int(DROP_LEVELS)) if self.A > 0 else 1
         self.DL = [-self.A * j / (self.ND - 1) for j in range(self.ND)] if self.ND > 1 else [0.0]
-        self.XN = water_nodes(p, s, steps, self.grid[-1]) if self.water else [0.0]
+        self.XN = water_nodes(p, s, steps, min(st.tmin for st in steps)) if self.water else [0.0]
         self.NW = len(self.XN)
         self.TN = [float(v) for v in tank.nodes] if tank is not None else [0.0]
         self.NT = len(self.TN)

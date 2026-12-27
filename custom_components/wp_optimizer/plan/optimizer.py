@@ -106,11 +106,7 @@ def _forward(sp: StateSpace, steps: list[Step], values, start: State, mass: floa
             # the step's boundary (3 Dec 22:49: a first plan after a restart started a step half over: 4 min run)
             found = [option for option in found if option.heat_pump_on == hold_first] or found
         if not found:
-            # nothing allowed: within the minimum on time (or a Tank run's minimum) the water would pass its maximum
-            # even at minimum load, with small emitters. The heat pump then stops by itself, so the plan may stop there
-            # too. (The backward pass values the water only up to its highest node, so it cannot always steer clear of
-            # it.)
-            found = options.at(physics, k, state._replace(heat_pump=sp.timers.long_on, run=0), after)
+            found = options.at(physics, k, State(*sp.timers.way_out(state.timers), *state[3:]), after)
         if not found:
             return f"no feasible action at step {k}"
         best = min(found, key=lambda option: option.value)
@@ -125,12 +121,12 @@ def _choices(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m0
              cop_memo: dict | None = None, tank: TankIn | None = None, run0: int | None = None,
              heating0: bool | None = None) -> tuple[StateSpace, list[Chosen]] | str:
     """The best choice in each step, or a message (optimise() may ask more than once). Dynamic programming: from the
-    last step back the values of every state that can be reached (values.py, backward.py: the heat in levels), then from now on
-    the best choice in each step (options.py: the heat between the levels too, so the plan needs no averaging
-    afterwards). Only in the rooms where the plan is expected; when it comes near their edge, once more in a wider
-    corridor (reach.Corridor). A state (state_space.State) is the room, the heating water, the drop after a stop, the
-    tank and the timers: the minimum on and off times, the Start-up profile, the second heat source's and a Tank run's.
-    x0: the water excess now (None: steady for the heat now). tank: the hot-water tank (ADR-0012)."""
+    last step back the values of every state that can be reached (values.py, backward.py: the heat in levels), then
+    from now on the best choice in each step (options.py: the heat between the levels too, so the plan needs no
+    averaging afterwards). Only in the rooms where the plan is expected; when it comes near their edge, once more in
+    a wider corridor (reach.Corridor). A state (state_space.State) is the room, the heating water, the drop after a
+    stop, the tank and the timers: the minimum on and off times, the Start-up profile, the second heat source's and
+    a Tank run's. x0: the water excess now (None: steady for the heat now). tank: the hot-water tank (ADR-0012)."""
     if not steps:
         return "no steps (prices or weather missing)"
     sp = StateSpace(p, s, steps, t0, tank)

@@ -109,7 +109,7 @@ class Nearby:
         # each timer as on the path, in any combination: a Tank run may start a step earlier or later in the heating
         timers = set().union(*self.timers[max(0, k - 1 - NEAR_STEPS):k + NEAR_STEPS])
         timers = {TimerState(*state) for state in itertools.product(*map(set, zip(*timers)))}
-        timers |= {TimerState(times.long_on, state.source, 0) for state in timers}          # the forward pass' way out
+        timers |= {times.way_out(state) for state in timers}          # the forward pass' way out
         bases = sorted(times.base(*state) for state in times.after(timers, times.acts))
         if self.sp.tank is not None:
             tanks = [st.tank_nom for st in path if st.tank_nom is not None]
