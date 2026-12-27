@@ -69,7 +69,7 @@ and the weather from **Open-Meteo**. The setup finds them itself and does not fi
 </figure>
 
 Steered today: the **J monobloc 5, 7 and 9 kW** (WH-MDC05/07/09J3E5), the **J split 9 kW** (WH-UD09JE5), the
-**H monobloc 5 kW** (WH-MDC05H3E5), the **H split 7 kW** (WH-UD07HE5), the **K split 5 and 7 kW** (WH-UDZ05/07KE5) and the
+**H monobloc 5 kW** (WH-MDC05H3E5), the **H split 7 kW** (WH-UD07HE5), the **K split 5, 7 and 9 kW** (WH-UDZ05/07/09KE5) and the
 **L Series 5, 7 and 9 kW** (WH-WDG05/07/09LE5). The others get a plan in `shadow`; a frequency report from the panel
 helps get them steered ([how to help](model-reports.md)).
 

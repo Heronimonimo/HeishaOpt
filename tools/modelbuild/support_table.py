@@ -51,7 +51,13 @@ def rows() -> list[dict]:
         r = out.setdefault(code, {'code': code, 'series': h.get('series'), 'kw': h.get('kw'), 'type': h.get('type'),
                                   'labels': 0})
         r['labels'] += 1
-    for code, r in out.items():
+    for code in man:                                         # HeishaMon does not list it yet: chosen by hand
+        m = models[code]
+        out.setdefault(code, {'code': code, 'series': m['series'], 'kw': HC.value(m['capacity_kw']),
+                              'type': 'not in HeishaMon\'s list yet', 'labels': 0})
+    owner = HC.alias_owner()
+    for r in out.values():
+        code = r['code'] if r['code'] in models else owner.get(r['code'], r['code'])     # runs as its twin
         m = models.get(code) or {}
         kinds = {s.get('kind') for s in (m.get('table_points') or {}).get('sources') or []}
         v = val.get(code) or {}
@@ -59,6 +65,7 @@ def rows() -> list[dict]:
                       'keymark' in kinds, bool(m) and has_frequency_limits(code),
                       bool(v.get('oem_validated')), bool(v.get('user_validated')) or code in reported)
         r['file'] = bool(m)
+        r['data'] = code
     return sorted(out.values(), key=lambda r: (not r['marks'][0], not r['marks'][1], str(r['series']), float(r['kw'] or 0),
                                                r['code']))
 
@@ -73,7 +80,7 @@ def render(rs: list[dict]) -> str:
              'tools/modelbuild/hw/hardware/heishamon_models.yaml, maps/manifest.json, '
              'tools/modelbuild/config/map_validation.yaml and the '
              'accepted model reports; do not edit (the Tests check it) -->', '',
-             f'Every heat pump Model HeishaMon supports ({len(rs)}), one row per outdoor / monobloc unit, in '
+             f'Every heat pump Model HeishaMon or HeishaOpt supports ({len(rs)}), one row per outdoor / monobloc unit, in '
              'three tiers:', '',
              f'- **Steers** ({ns}): Models with verified frequency limits (Steerable): '
              + (', '.join(steer) or 'none yet') + '.',
@@ -99,7 +106,7 @@ def render(rs: list[dict]) -> str:
              '|---|---|---|---|' + '---|' * len(COLS)]
     for r in rs:
         kw = '' if r['kw'] is None else f"{float(r['kw']):g}"
-        name = f"[{r['code']}]({CHARTS}#{r['code']})" if r['file'] else r['code']
+        name = f"[{r['code']}]({CHARTS}#{r['data']})" if r['file'] else r['code']
         lines.append(f"| {name} | {r['series'] or ''} | {kw} | {r['type'] or ''} | "
                      + ' | '.join(YES if x else NO for x in r['marks']) + ' |')
     return '\n'.join(lines) + '\n'

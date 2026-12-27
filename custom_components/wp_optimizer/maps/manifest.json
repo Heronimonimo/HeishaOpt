@@ -7252,7 +7252,7 @@
    "code": "UDZ09KE5",
    "model": "WH-UDZ09KE5",
    "series": "K",
-   "state": "supported",
+   "state": "steerable",
    "heishamon": [
     {
      "bytes": "E2 D5 0D 99 94 02 D6 0D 68 95",
@@ -7293,20 +7293,18 @@
      {
       "outdoor_c": -20,
       "min_hz": 19.5,
-      "max_hz": 86.5,
+      "max_hz": 90.5,
       "min_stable_hz": null,
       "min_hz_confidence": "medium",
       "max_hz_confidence": "low",
       "origin": {
        "min_hz": {
-        "origin": "proposal",
-        "date": "2026-12-15",
-        "source": "frequency_log/K.yaml"
+        "origin": "verified",
+        "date": "2026-12-27"
        },
        "max_hz": {
-        "origin": "proposal",
-        "date": "2026-12-15",
-        "source": "frequency_log/K.yaml"
+        "origin": "verified",
+        "date": "2026-12-27"
        },
        "min_stable_hz": null
       }
@@ -7314,20 +7312,18 @@
      {
       "outdoor_c": -15,
       "min_hz": 19.5,
-      "max_hz": 86.5,
+      "max_hz": 90.5,
       "min_stable_hz": null,
       "min_hz_confidence": "medium",
       "max_hz_confidence": "low",
       "origin": {
        "min_hz": {
-        "origin": "proposal",
-        "date": "2026-12-15",
-        "source": "frequency_log/K.yaml"
+        "origin": "verified",
+        "date": "2026-12-27"
        },
        "max_hz": {
-        "origin": "proposal",
-        "date": "2026-12-15",
-        "source": "frequency_log/K.yaml"
+        "origin": "verified",
+        "date": "2026-12-27"
        },
        "min_stable_hz": null
       }
@@ -7335,20 +7331,18 @@
      {
       "outdoor_c": -10,
       "min_hz": 19.5,
-      "max_hz": 86.5,
+      "max_hz": 78.5,
       "min_stable_hz": null,
       "min_hz_confidence": "medium",
       "max_hz_confidence": "low",
       "origin": {
        "min_hz": {
-        "origin": "proposal",
-        "date": "2026-12-15",
-        "source": "frequency_log/K.yaml"
+        "origin": "verified",
+        "date": "2026-12-27"
        },
        "max_hz": {
-        "origin": "proposal",
-        "date": "2026-12-15",
-        "source": "frequency_log/K.yaml"
+        "origin": "verified",
+        "date": "2026-12-27"
        },
        "min_stable_hz": null
       }
@@ -7356,20 +7350,18 @@
      {
       "outdoor_c": -7,
       "min_hz": 19.5,
-      "max_hz": 86.5,
+      "max_hz": 78.5,
       "min_stable_hz": null,
       "min_hz_confidence": "medium",
       "max_hz_confidence": "low",
       "origin": {
        "min_hz": {
-        "origin": "proposal",
-        "date": "2026-12-15",
-        "source": "frequency_log/K.yaml"
+        "origin": "verified",
+        "date": "2026-12-27"
        },
        "max_hz": {
-        "origin": "proposal",
-        "date": "2026-12-15",
-        "source": "frequency_log/K.yaml"
+        "origin": "verified",
+        "date": "2026-12-27"
        },
        "min_stable_hz": null
       }
@@ -7377,20 +7369,18 @@
      {
       "outdoor_c": -2,
       "min_hz": 19.5,
-      "max_hz": 79.5,
+      "max_hz": 78.5,
       "min_stable_hz": null,
       "min_hz_confidence": "medium",
       "max_hz_confidence": "low",
       "origin": {
        "min_hz": {
-        "origin": "proposal",
-        "date": "2026-12-15",
-        "source": "frequency_log/K.yaml"
+        "origin": "verified",
+        "date": "2026-12-27"
        },
        "max_hz": {
-        "origin": "proposal",
-        "date": "2026-12-15",
-        "source": "frequency_log/K.yaml"
+        "origin": "verified",
+        "date": "2026-12-27"
        },
        "min_stable_hz": null
       }
@@ -7398,20 +7388,18 @@
      {
       "outdoor_c": 2,
       "min_hz": 19.5,
-      "max_hz": 79.5,
+      "max_hz": 78.5,
       "min_stable_hz": null,
-      "min_hz_confidence": "medium",
+      "min_hz_confidence": "high",
       "max_hz_confidence": "low",
       "origin": {
        "min_hz": {
-        "origin": "proposal",
-        "date": "2026-12-15",
-        "source": "frequency_log/K.yaml"
+        "origin": "verified",
+        "date": "2026-12-27"
        },
        "max_hz": {
-        "origin": "proposal",
-        "date": "2026-12-15",
-        "source": "frequency_log/K.yaml"
+        "origin": "verified",
+        "date": "2026-12-27"
        },
        "min_stable_hz": null
       }
@@ -7419,20 +7407,18 @@
      {
       "outdoor_c": 7,
       "min_hz": 19.5,
-      "max_hz": 77.5,
+      "max_hz": 71.5,
       "min_stable_hz": null,
-      "min_hz_confidence": "medium",
+      "min_hz_confidence": "high",
       "max_hz_confidence": "low",
       "origin": {
        "min_hz": {
-        "origin": "proposal",
-        "date": "2026-12-15",
-        "source": "frequency_log/K.yaml"
+        "origin": "verified",
+        "date": "2026-12-27"
        },
        "max_hz": {
-        "origin": "proposal",
-        "date": "2026-12-15",
-        "source": "frequency_log/K.yaml"
+        "origin": "verified",
+        "date": "2026-12-27"
        },
        "min_stable_hz": null
       }
@@ -7440,20 +7426,18 @@
      {
       "outdoor_c": 12,
       "min_hz": 19.5,
-      "max_hz": 77.5,
+      "max_hz": 71.5,
       "min_stable_hz": null,
-      "min_hz_confidence": "medium",
+      "min_hz_confidence": "high",
       "max_hz_confidence": "low",
       "origin": {
        "min_hz": {
-        "origin": "proposal",
-        "date": "2026-12-15",
-        "source": "frequency_log/K.yaml"
+        "origin": "verified",
+        "date": "2026-12-27"
        },
        "max_hz": {
-        "origin": "proposal",
-        "date": "2026-12-15",
-        "source": "frequency_log/K.yaml"
+        "origin": "verified",
+        "date": "2026-12-27"
        },
        "min_stable_hz": null
       }
@@ -7461,20 +7445,18 @@
      {
       "outdoor_c": 15,
       "min_hz": 19.5,
-      "max_hz": 77.5,
+      "max_hz": 71.5,
       "min_stable_hz": null,
-      "min_hz_confidence": "medium",
+      "min_hz_confidence": "high",
       "max_hz_confidence": "low",
       "origin": {
        "min_hz": {
-        "origin": "proposal",
-        "date": "2026-12-15",
-        "source": "frequency_log/K.yaml"
+        "origin": "verified",
+        "date": "2026-12-27"
        },
        "max_hz": {
-        "origin": "proposal",
-        "date": "2026-12-15",
-        "source": "frequency_log/K.yaml"
+        "origin": "verified",
+        "date": "2026-12-27"
        },
        "min_stable_hz": null
       }
@@ -7482,20 +7464,18 @@
      {
       "outdoor_c": 20,
       "min_hz": 19.5,
-      "max_hz": 77.5,
+      "max_hz": 71.5,
       "min_stable_hz": null,
-      "min_hz_confidence": "medium",
+      "min_hz_confidence": "high",
       "max_hz_confidence": "low",
       "origin": {
        "min_hz": {
-        "origin": "proposal",
-        "date": "2026-12-15",
-        "source": "frequency_log/K.yaml"
+        "origin": "verified",
+        "date": "2026-12-27"
        },
        "max_hz": {
-        "origin": "proposal",
-        "date": "2026-12-15",
-        "source": "frequency_log/K.yaml"
+        "origin": "verified",
+        "date": "2026-12-27"
        },
        "min_stable_hz": null
       }
@@ -7504,33 +7484,30 @@
     "series_rows": null,
     "max_steps": [
      {
-      "up_to_c": -4,
-      "max_hz": 86.5,
+      "up_to_c": -11,
+      "max_hz": 90.5,
       "confidence": "low",
       "origin": {
-       "origin": "proposal",
-       "date": "2026-12-15",
-       "source": "frequency_log/K.yaml"
+       "origin": "verified",
+       "date": "2026-12-27"
       }
      },
      {
       "up_to_c": 4,
-      "max_hz": 79.5,
+      "max_hz": 78.5,
       "confidence": "low",
       "origin": {
-       "origin": "proposal",
-       "date": "2026-12-15",
-       "source": "frequency_log/K.yaml"
+       "origin": "verified",
+       "date": "2026-12-27"
       }
      },
      {
       "up_to_c": null,
-      "max_hz": 77.5,
+      "max_hz": 71.5,
       "confidence": "low",
       "origin": {
-       "origin": "proposal",
-       "date": "2026-12-15",
-       "source": "frequency_log/K.yaml"
+       "origin": "verified",
+       "date": "2026-12-27"
       }
      }
     ],
@@ -16185,6 +16162,3037 @@
       -0.2101432858571446,
       -0.6623339766795233,
       -0.3982269795121116
+     ]
+    }
+   },
+   "oem_validated": false,
+   "user_validated": false
+  },
+  {
+   "code": "UDZ09KE8",
+   "model": "WH-UDZ09KE8",
+   "series": "K12",
+   "state": "supported",
+   "heishamon": [
+    {
+     "bytes": "E2 D5 0D 00 09 43 D6 0E 07 09",
+     "label": "WH-SDC09K3E8 9 3ph HP",
+     "kw": 9
+    },
+    {
+     "bytes": "E2 D5 0C 00 09 43 D6 0D 07 09",
+     "label": "WH-SDC09K3E8 9 3ph HP",
+     "kw": 9
+    }
+   ],
+   "aliases": [],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 34.5,
+      "max_hz": 67,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K12.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K12.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 34.5,
+      "max_hz": 67,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K12.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K12.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 34.5,
+      "max_hz": 59.5,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K12.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K12.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 34.5,
+      "max_hz": 59.5,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K12.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K12.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 34.5,
+      "max_hz": 46.5,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K12.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K12.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 34.5,
+      "max_hz": 46.5,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K12.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K12.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 19.5,
+      "max_hz": 37,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K12.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K12.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 19.5,
+      "max_hz": 37,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K12.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K12.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 19.5,
+      "max_hz": 37,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K12.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K12.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 19.5,
+      "max_hz": 37,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K12.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K12.yaml"
+       },
+       "min_stable_hz": null
+      }
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -11,
+      "max_hz": 67,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-27",
+       "source": "frequency_log/K12.yaml"
+      }
+     },
+     {
+      "up_to_c": -4,
+      "max_hz": 59.5,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-27",
+       "source": "frequency_log/K12.yaml"
+      }
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 46.5,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-27",
+       "source": "frequency_log/K12.yaml"
+      }
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 37,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-27",
+       "source": "frequency_log/K12.yaml"
+      }
+     }
+    ],
+    "max_monotonic": true
+   },
+   "operating_range": {
+    "heating": {
+     "outdoor_c": {
+      "min": -28,
+      "max": 35
+     },
+     "outlet_c": {
+      "min": 20,
+      "max": [
+       {
+        "outdoor_c": -15,
+        "max": 55
+       },
+       {
+        "outdoor_c": -10,
+        "max": 60
+       }
+      ]
+     },
+     "flow_lpm": {
+      "min": 7,
+      "max": 41
+     }
+    }
+   },
+   "current_limit_kw": 5.9654,
+   "aux_loads": {
+    "electronics_kw": 0.009,
+    "unit_heaters": {
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
+     }
+    }
+   },
+   "standby": {
+    "p_sb_kw": 0.009,
+    "p_to_kw": 0.01,
+    "p_off_kw": 0.001,
+    "p_ck_kw": 0.0
+   },
+   "pump": null,
+   "backup_heater_kw": null,
+   "deice": null,
+   "tank_max_c": null,
+   "refrigerant": {
+    "name": "R32",
+    "tsat": {
+     "scale": 1.9616967927458087,
+     "coefficients": [
+      6.624903425344152,
+      64.3976573046144,
+      15.379429364881396,
+      2.8953176446956768,
+      0.3452937263418221,
+      -0.2101432858571446,
+      -0.6623339766795233,
+      -0.3982269795121116
+     ]
+    }
+   },
+   "oem_validated": false,
+   "user_validated": false
+  },
+  {
+   "code": "UDZ12KE8",
+   "model": "WH-UDZ12KE8",
+   "series": "K12",
+   "state": "supported",
+   "heishamon": [],
+   "aliases": [
+    "UDZ12KE8"
+   ],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 34.5,
+      "max_hz": 77,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K12.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K12.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 34.5,
+      "max_hz": 77,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K12.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K12.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 34.5,
+      "max_hz": 77,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K12.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K12.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 34.5,
+      "max_hz": 77,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K12.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K12.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 34.5,
+      "max_hz": 59,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K12.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K12.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 34.5,
+      "max_hz": 59,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K12.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K12.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 19.5,
+      "max_hz": 49.5,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K12.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K12.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 19.5,
+      "max_hz": 49.5,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K12.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K12.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 19.5,
+      "max_hz": 49.5,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K12.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K12.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 19.5,
+      "max_hz": 49.5,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K12.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K12.yaml"
+       },
+       "min_stable_hz": null
+      }
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 77,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-27",
+       "source": "frequency_log/K12.yaml"
+      }
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 59,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-27",
+       "source": "frequency_log/K12.yaml"
+      }
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 49.5,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-27",
+       "source": "frequency_log/K12.yaml"
+      }
+     }
+    ],
+    "max_monotonic": true
+   },
+   "operating_range": {
+    "heating": {
+     "outdoor_c": {
+      "min": -28,
+      "max": 35
+     },
+     "outlet_c": {
+      "min": 20,
+      "max": [
+       {
+        "outdoor_c": -15,
+        "max": 55
+       },
+       {
+        "outdoor_c": -10,
+        "max": 60
+       }
+      ]
+     },
+     "flow_lpm": {
+      "min": 7,
+      "max": 41
+     }
+    }
+   },
+   "current_limit_kw": 6.9559,
+   "aux_loads": {
+    "electronics_kw": 0.009,
+    "unit_heaters": {
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
+     }
+    }
+   },
+   "standby": {
+    "p_sb_kw": 0.009,
+    "p_to_kw": 0.01,
+    "p_off_kw": 0.001,
+    "p_ck_kw": 0.0
+   },
+   "pump": null,
+   "backup_heater_kw": null,
+   "deice": null,
+   "tank_max_c": null,
+   "refrigerant": {
+    "name": "R32",
+    "tsat": {
+     "scale": 1.9616967927458087,
+     "coefficients": [
+      6.624903425344152,
+      64.3976573046144,
+      15.379429364881396,
+      2.8953176446956768,
+      0.3452937263418221,
+      -0.2101432858571446,
+      -0.6623339766795233,
+      -0.3982269795121116
+     ]
+    }
+   },
+   "oem_validated": false,
+   "user_validated": false
+  },
+  {
+   "code": "UDZ16KE8",
+   "model": "WH-UDZ16KE8",
+   "series": "K16",
+   "state": "supported",
+   "heishamon": [],
+   "aliases": [
+    "UDZ16KE8"
+   ],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 17,
+      "max_hz": 56,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K16.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K16.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 17,
+      "max_hz": 56,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K16.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K16.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 17,
+      "max_hz": 56,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K16.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K16.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 17,
+      "max_hz": 56,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K16.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K16.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 17,
+      "max_hz": 44,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K16.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K16.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 17,
+      "max_hz": 44,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K16.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K16.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 17,
+      "max_hz": 43,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K16.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K16.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 17,
+      "max_hz": 43,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K16.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K16.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 17,
+      "max_hz": 43,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K16.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K16.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 17,
+      "max_hz": 43,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K16.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/K16.yaml"
+       },
+       "min_stable_hz": null
+      }
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 56,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-27",
+       "source": "frequency_log/K16.yaml"
+      }
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 44,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-27",
+       "source": "frequency_log/K16.yaml"
+      }
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 43,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-27",
+       "source": "frequency_log/K16.yaml"
+      }
+     }
+    ],
+    "max_monotonic": true
+   },
+   "operating_range": {
+    "heating": {
+     "outdoor_c": {
+      "min": -28,
+      "max": 35
+     },
+     "outlet_c": {
+      "min": 20,
+      "max": [
+       {
+        "outdoor_c": -15,
+        "max": 55
+       },
+       {
+        "outdoor_c": -10,
+        "max": 60
+       }
+      ]
+     },
+     "flow_lpm": {
+      "min": 7,
+      "max": 55
+     }
+    }
+   },
+   "current_limit_kw": 10.4138,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
+     }
+    }
+   },
+   "standby": {
+    "p_sb_kw": 0.012,
+    "p_to_kw": 0.014,
+    "p_off_kw": 0.012,
+    "p_ck_kw": 0.0
+   },
+   "pump": null,
+   "backup_heater_kw": null,
+   "deice": null,
+   "tank_max_c": null,
+   "refrigerant": {
+    "name": "R32",
+    "tsat": {
+     "scale": 1.9616967927458087,
+     "coefficients": [
+      6.624903425344152,
+      64.3976573046144,
+      15.379429364881396,
+      2.8953176446956768,
+      0.3452937263418221,
+      -0.2101432858571446,
+      -0.6623339766795233,
+      -0.3982269795121116
+     ]
+    }
+   },
+   "oem_validated": false,
+   "user_validated": false
+  },
+  {
+   "code": "UXZ16KE8",
+   "model": "WH-UXZ16KE8",
+   "series": "TCK16",
+   "state": "supported",
+   "heishamon": [],
+   "aliases": [
+    "UXZ16KE8"
+   ],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 17,
+      "max_hz": 80,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/TCK16.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/TCK16.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 17,
+      "max_hz": 80,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/TCK16.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/TCK16.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 17,
+      "max_hz": 63.5,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/TCK16.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/TCK16.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 17,
+      "max_hz": 63.5,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/TCK16.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/TCK16.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 17,
+      "max_hz": 53.5,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/TCK16.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/TCK16.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 17,
+      "max_hz": 53.5,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/TCK16.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/TCK16.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 17,
+      "max_hz": 43,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/TCK16.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/TCK16.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 17,
+      "max_hz": 43,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/TCK16.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/TCK16.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 17,
+      "max_hz": 43,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/TCK16.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/TCK16.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 17,
+      "max_hz": 43,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/TCK16.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/TCK16.yaml"
+       },
+       "min_stable_hz": null
+      }
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -11,
+      "max_hz": 80,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-27",
+       "source": "frequency_log/TCK16.yaml"
+      }
+     },
+     {
+      "up_to_c": -4,
+      "max_hz": 63.5,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-27",
+       "source": "frequency_log/TCK16.yaml"
+      }
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 53.5,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-27",
+       "source": "frequency_log/TCK16.yaml"
+      }
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 43,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-27",
+       "source": "frequency_log/TCK16.yaml"
+      }
+     }
+    ],
+    "max_monotonic": true
+   },
+   "operating_range": {
+    "heating": {
+     "outdoor_c": {
+      "min": -28,
+      "max": 35
+     },
+     "outlet_c": {
+      "min": 20,
+      "max": [
+       {
+        "outdoor_c": -15,
+        "max": 55
+       },
+       {
+        "outdoor_c": -10,
+        "max": 60
+       }
+      ]
+     },
+     "flow_lpm": {
+      "min": 7,
+      "max": 55
+     }
+    }
+   },
+   "current_limit_kw": 10.4138,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
+     }
+    }
+   },
+   "standby": {
+    "p_sb_kw": 0.012,
+    "p_to_kw": 0.014,
+    "p_off_kw": 0.012,
+    "p_ck_kw": 0.0
+   },
+   "pump": null,
+   "backup_heater_kw": null,
+   "deice": null,
+   "tank_max_c": null,
+   "refrigerant": {
+    "name": "R32",
+    "tsat": {
+     "scale": 1.9616967927458087,
+     "coefficients": [
+      6.624903425344152,
+      64.3976573046144,
+      15.379429364881396,
+      2.8953176446956768,
+      0.3452937263418221,
+      -0.2101432858571446,
+      -0.6623339766795233,
+      -0.3982269795121116
+     ]
+    }
+   },
+   "oem_validated": false,
+   "user_validated": false
+  },
+  {
+   "code": "WXG09ME5",
+   "model": "WH-WXG09ME5",
+   "series": "M",
+   "state": "supported",
+   "heishamon": [],
+   "aliases": [
+    "WXG09ME5"
+   ],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 16.5,
+      "max_hz": 58.5,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 16.5,
+      "max_hz": 58.5,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 16.5,
+      "max_hz": 47,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 16.5,
+      "max_hz": 47,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 16.5,
+      "max_hz": 39,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 16.5,
+      "max_hz": 39,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 16.5,
+      "max_hz": 30,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 16.5,
+      "max_hz": 30,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 16.5,
+      "max_hz": 30,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 16.5,
+      "max_hz": 30,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "min_stable_hz": null
+      }
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -11,
+      "max_hz": 58.5,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-27",
+       "source": "frequency_log/M.yaml"
+      }
+     },
+     {
+      "up_to_c": -4,
+      "max_hz": 47,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-27",
+       "source": "frequency_log/M.yaml"
+      }
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 39,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-27",
+       "source": "frequency_log/M.yaml"
+      }
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 30,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-27",
+       "source": "frequency_log/M.yaml"
+      }
+     }
+    ],
+    "max_monotonic": false
+   },
+   "operating_range": {},
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.011,
+    "unit_heaters": {}
+   },
+   "standby": {
+    "p_sb_kw": 0.011,
+    "p_to_kw": 0.018,
+    "p_off_kw": 0.011,
+    "p_ck_kw": 0.0
+   },
+   "pump": null,
+   "backup_heater_kw": null,
+   "deice": null,
+   "tank_max_c": null,
+   "refrigerant": {
+    "name": "R290",
+    "tsat": {
+     "scale": 2.418544650023958,
+     "coefficients": [
+      26.941936082482915,
+      96.26487532835853,
+      31.128979093404574,
+      7.890442199900967,
+      0.006618442701874727,
+      -3.840447413256861,
+      -4.6287869352427435,
+      -1.8699572858519282
+     ]
+    }
+   },
+   "oem_validated": false,
+   "user_validated": false
+  },
+  {
+   "code": "WXG09ME8",
+   "model": "WH-WXG09ME8",
+   "series": "M",
+   "state": "supported",
+   "heishamon": [
+    {
+     "bytes": "12 D7 0D 98 11 33 94 0C 83 10",
+     "label": "WH-ADC0316M9E8AN2 9 2ph T-CAP - M-series DHW 185l",
+     "kw": 9
+    },
+    {
+     "bytes": "12 D7 0C 98 14 35 94 0D 83 10",
+     "label": "WH-SDC0316M9E8 9 3ph T-CAP - M-series",
+     "kw": 9
+    },
+    {
+     "bytes": "12 D7 0B 47 19 37 94 0E 83 10",
+     "label": "WH-ADC0316M9E83 9 3ph T-CAP - M-series DHW 260l",
+     "kw": 9
+    },
+    {
+     "bytes": "12 D7 0B 98 14 35 94 0D 83 10",
+     "label": "WH-SDC0316M9E8 9 3ph T-CAP - M-series",
+     "kw": 9
+    },
+    {
+     "bytes": "12 D7 0C 98 14 33 94 0C 83 10",
+     "label": "WH-SDC0316M9E8 9 3ph T-CAP - M-series",
+     "kw": 9
+    },
+    {
+     "bytes": "12 D7 0D 98 14 39 94 0F 83 10",
+     "label": "WH-SDC0316M9E8 9 3ph T-CAP - M-series; alt 61",
+     "kw": 9
+    }
+   ],
+   "aliases": [],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 16.5,
+      "max_hz": 58.5,
+      "min_stable_hz": null,
+      "min_hz_confidence": "medium",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 16.5,
+      "max_hz": 58.5,
+      "min_stable_hz": null,
+      "min_hz_confidence": "medium",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 16.5,
+      "max_hz": 47,
+      "min_stable_hz": null,
+      "min_hz_confidence": "medium",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 16.5,
+      "max_hz": 47,
+      "min_stable_hz": null,
+      "min_hz_confidence": "medium",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 16.5,
+      "max_hz": 39,
+      "min_stable_hz": null,
+      "min_hz_confidence": "medium",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 16.5,
+      "max_hz": 39,
+      "min_stable_hz": null,
+      "min_hz_confidence": "medium",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 16.5,
+      "max_hz": 30,
+      "min_stable_hz": null,
+      "min_hz_confidence": "medium",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 16.5,
+      "max_hz": 30,
+      "min_stable_hz": null,
+      "min_hz_confidence": "medium",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 16.5,
+      "max_hz": 30,
+      "min_stable_hz": null,
+      "min_hz_confidence": "medium",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 16.5,
+      "max_hz": 30,
+      "min_stable_hz": null,
+      "min_hz_confidence": "medium",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "min_stable_hz": null
+      }
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -11,
+      "max_hz": 58.5,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-27",
+       "source": "frequency_log/M.yaml"
+      }
+     },
+     {
+      "up_to_c": -4,
+      "max_hz": 47,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-27",
+       "source": "frequency_log/M.yaml"
+      }
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 39,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-27",
+       "source": "frequency_log/M.yaml"
+      }
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 30,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-27",
+       "source": "frequency_log/M.yaml"
+      }
+     }
+    ],
+    "max_monotonic": false
+   },
+   "operating_range": {},
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.011,
+    "unit_heaters": {}
+   },
+   "standby": {
+    "p_sb_kw": 0.011,
+    "p_to_kw": 0.018,
+    "p_off_kw": 0.011,
+    "p_ck_kw": 0.0
+   },
+   "pump": null,
+   "backup_heater_kw": null,
+   "deice": null,
+   "tank_max_c": null,
+   "refrigerant": {
+    "name": "R290",
+    "tsat": {
+     "scale": 2.418544650023958,
+     "coefficients": [
+      26.941936082482915,
+      96.26487532835853,
+      31.128979093404574,
+      7.890442199900967,
+      0.006618442701874727,
+      -3.840447413256861,
+      -4.6287869352427435,
+      -1.8699572858519282
+     ]
+    }
+   },
+   "oem_validated": false,
+   "user_validated": false
+  },
+  {
+   "code": "WXG12ME5",
+   "model": "WH-WXG12ME5",
+   "series": "M",
+   "state": "supported",
+   "heishamon": [],
+   "aliases": [
+    "WXG12ME5"
+   ],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 16.5,
+      "max_hz": 75,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 16.5,
+      "max_hz": 75,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 16.5,
+      "max_hz": 62,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 16.5,
+      "max_hz": 62,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 16.5,
+      "max_hz": 58,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 16.5,
+      "max_hz": 58,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 16.5,
+      "max_hz": 40,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 16.5,
+      "max_hz": 40,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 16.5,
+      "max_hz": 40,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 16.5,
+      "max_hz": 40,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "min_stable_hz": null
+      }
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -11,
+      "max_hz": 75,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-27",
+       "source": "frequency_log/M.yaml"
+      }
+     },
+     {
+      "up_to_c": -4,
+      "max_hz": 62,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-27",
+       "source": "frequency_log/M.yaml"
+      }
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 58,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-27",
+       "source": "frequency_log/M.yaml"
+      }
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 40,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-27",
+       "source": "frequency_log/M.yaml"
+      }
+     }
+    ],
+    "max_monotonic": false
+   },
+   "operating_range": {},
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.011,
+    "unit_heaters": {}
+   },
+   "standby": {
+    "p_sb_kw": 0.011,
+    "p_to_kw": 0.018,
+    "p_off_kw": 0.011,
+    "p_ck_kw": 0.0
+   },
+   "pump": null,
+   "backup_heater_kw": null,
+   "deice": null,
+   "tank_max_c": null,
+   "refrigerant": {
+    "name": "R290",
+    "tsat": {
+     "scale": 2.418544650023958,
+     "coefficients": [
+      26.941936082482915,
+      96.26487532835853,
+      31.128979093404574,
+      7.890442199900967,
+      0.006618442701874727,
+      -3.840447413256861,
+      -4.6287869352427435,
+      -1.8699572858519282
+     ]
+    }
+   },
+   "oem_validated": false,
+   "user_validated": false
+  },
+  {
+   "code": "WXG12ME8",
+   "model": "WH-WXG12ME8",
+   "series": "M",
+   "state": "supported",
+   "heishamon": [
+    {
+     "bytes": "12 D7 0D 98 14 37 94 0E 84 10",
+     "label": "WH-SDC0316M9E8 12 3ph T-CAP - M-series",
+     "kw": 12
+    },
+    {
+     "bytes": "12 D7 0D 98 11 39 94 0F 84 10",
+     "label": "WH-ADC0316M9E8AN2 12 3ph T-CAP - M-series DHW 185l",
+     "kw": 12
+    },
+    {
+     "bytes": "12 D7 0D 85 11 37 94 0E 84 10",
+     "label": "WH-WXG12ME8 12 3ph T-CAP - M-series",
+     "kw": 12
+    },
+    {
+     "bytes": "12 D7 0C 98 14 35 94 0D 84 10",
+     "label": "WH-SDC0316M9E8 12 3ph T-CAP - M-series",
+     "kw": 12
+    }
+   ],
+   "aliases": [],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 16.5,
+      "max_hz": 75,
+      "min_stable_hz": null,
+      "min_hz_confidence": "medium",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 16.5,
+      "max_hz": 75,
+      "min_stable_hz": null,
+      "min_hz_confidence": "medium",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 16.5,
+      "max_hz": 62,
+      "min_stable_hz": null,
+      "min_hz_confidence": "medium",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 16.5,
+      "max_hz": 62,
+      "min_stable_hz": null,
+      "min_hz_confidence": "medium",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 16.5,
+      "max_hz": 58,
+      "min_stable_hz": null,
+      "min_hz_confidence": "medium",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 16.5,
+      "max_hz": 58,
+      "min_stable_hz": null,
+      "min_hz_confidence": "medium",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 16.5,
+      "max_hz": 40,
+      "min_stable_hz": null,
+      "min_hz_confidence": "medium",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 16.5,
+      "max_hz": 40,
+      "min_stable_hz": null,
+      "min_hz_confidence": "medium",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 16.5,
+      "max_hz": 40,
+      "min_stable_hz": null,
+      "min_hz_confidence": "medium",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 16.5,
+      "max_hz": 40,
+      "min_stable_hz": null,
+      "min_hz_confidence": "medium",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "min_stable_hz": null
+      }
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -11,
+      "max_hz": 75,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-27",
+       "source": "frequency_log/M.yaml"
+      }
+     },
+     {
+      "up_to_c": -4,
+      "max_hz": 62,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-27",
+       "source": "frequency_log/M.yaml"
+      }
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 58,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-27",
+       "source": "frequency_log/M.yaml"
+      }
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 40,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-27",
+       "source": "frequency_log/M.yaml"
+      }
+     }
+    ],
+    "max_monotonic": false
+   },
+   "operating_range": {},
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.011,
+    "unit_heaters": {}
+   },
+   "standby": {
+    "p_sb_kw": 0.011,
+    "p_to_kw": 0.018,
+    "p_off_kw": 0.011,
+    "p_ck_kw": 0.0
+   },
+   "pump": null,
+   "backup_heater_kw": null,
+   "deice": null,
+   "tank_max_c": null,
+   "refrigerant": {
+    "name": "R290",
+    "tsat": {
+     "scale": 2.418544650023958,
+     "coefficients": [
+      26.941936082482915,
+      96.26487532835853,
+      31.128979093404574,
+      7.890442199900967,
+      0.006618442701874727,
+      -3.840447413256861,
+      -4.6287869352427435,
+      -1.8699572858519282
+     ]
+    }
+   },
+   "oem_validated": false,
+   "user_validated": false
+  },
+  {
+   "code": "WXG16ME8",
+   "model": "WH-WXG16ME8",
+   "series": "M",
+   "state": "supported",
+   "heishamon": [
+    {
+     "bytes": "12 D7 0E 85 11 39 94 0F 85 10",
+     "label": "WH-WXG16ME8 16 3ph T-CAP - M-series",
+     "kw": 16
+    }
+   ],
+   "aliases": [],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 16.5,
+      "max_hz": 95,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 16.5,
+      "max_hz": 95,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 16.5,
+      "max_hz": 80,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 16.5,
+      "max_hz": 80,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 16.5,
+      "max_hz": 62.5,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 16.5,
+      "max_hz": 62.5,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 16.5,
+      "max_hz": 52.5,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 16.5,
+      "max_hz": 52.5,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 16.5,
+      "max_hz": 52.5,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "min_stable_hz": null
+      }
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 16.5,
+      "max_hz": 52.5,
+      "min_stable_hz": null,
+      "min_hz_confidence": "low",
+      "max_hz_confidence": "low",
+      "origin": {
+       "min_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "max_hz": {
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/M.yaml"
+       },
+       "min_stable_hz": null
+      }
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -11,
+      "max_hz": 95,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-27",
+       "source": "frequency_log/M.yaml"
+      }
+     },
+     {
+      "up_to_c": -4,
+      "max_hz": 80,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-27",
+       "source": "frequency_log/M.yaml"
+      }
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 62.5,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-27",
+       "source": "frequency_log/M.yaml"
+      }
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 52.5,
+      "confidence": "low",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-27",
+       "source": "frequency_log/M.yaml"
+      }
+     }
+    ],
+    "max_monotonic": false
+   },
+   "operating_range": {},
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.011,
+    "unit_heaters": {}
+   },
+   "standby": {
+    "p_sb_kw": 0.011,
+    "p_to_kw": 0.018,
+    "p_off_kw": 0.011,
+    "p_ck_kw": 0.0
+   },
+   "pump": null,
+   "backup_heater_kw": null,
+   "deice": null,
+   "tank_max_c": null,
+   "refrigerant": {
+    "name": "R290",
+    "tsat": {
+     "scale": 2.418544650023958,
+     "coefficients": [
+      26.941936082482915,
+      96.26487532835853,
+      31.128979093404574,
+      7.890442199900967,
+      0.006618442701874727,
+      -3.840447413256861,
+      -4.6287869352427435,
+      -1.8699572858519282
      ]
     }
    },
