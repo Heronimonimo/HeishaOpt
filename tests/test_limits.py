@@ -130,4 +130,9 @@ assert LIM.pattern_steps([{"outdoor_c": t, "max_hz": 50.0, "origin": {}} for t i
 assert LIM.step_band(-11) == "c" and LIM.step_band(-4) == "c" and LIM.step_band(4) == "m" and LIM.step_band(9) == "w" and LIM.step_band(None) == "w"
 for code in ("MDC05J3E5", "MDC07J3E5", "MDC09J3E5", "MDC05H3E5", "WDG05LE5", "WDG07LE5", "WDG09LE5", "UDZ05KE5", "UD07JE5", "UD09JE5"):
     assert {s["up_to_c"] for s in LIM.resolve(code)["max_steps"]} <= {-11, -4, 4, 9, None}, code
+# a Proposal whose steps are all known keeps them all, the warmest too, over the round's Fitted maximum (27 Dec 2026)
+hs7 = LIM.resolve("UD07HE5")
+assert [(s["up_to_c"], s["max_hz"]) for s in hs7["max_steps"]] == [(-11, 63.5), (-4, 61.5), (4, 56.5), (9, 50.5), (None, 45.5)]
+assert all(s["origin"]["origin"] == "proposal" for s in hs7["max_steps"]) and not hs7["steerable"]
+assert at(hs7, 12)["max_hz"] == 45.5 and at(hs7, 7)["min_hz"] == 19.5
 print("panasonic step pattern ok")
