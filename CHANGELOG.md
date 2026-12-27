@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Added
+
+- **Six more heat pump types are recognised by themselves**, now that HeishaMon has them in its list: a revised version of the 5 kW L split (WH-WDG05LE5), and other versions of the 12 kW K T-CAP (WH-UXZ12KE8), the 12 kW H split on one phase (WH-UD12HE5), the 9 kW H split on three phases (WH-UD09HE8) and the 9 kW H T-CAP Super Quiet (WH-UQ09HE8, two types).
+
 ## [2026.12.0b57] - 2026-12-27
 
 Plans are ready much sooner and need less memory, there are fewer settings to fill in, and a list of bugs you reported is fixed. Thank you for all the reports and diagnostics files!

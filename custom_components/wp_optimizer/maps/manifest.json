@@ -1666,6 +1666,11 @@
      "bytes": "E2 CF 0B 82 09 12 D0 0B 10 11",
      "label": "WH-SDC12H6E5 12 1ph HP",
      "kw": 12
+    },
+    {
+     "bytes": "E2 CF 0B 75 09 12 D0 0B 10 11",
+     "label": "WH-ADC1216H6E5 12 1ph HP - All-In-One",
+     "kw": 12
     }
    ],
    "aliases": [],
@@ -3591,6 +3596,11 @@
      "bytes": "E2 CF 0C 88 05 12 D0 0B 97 05",
      "label": "WH-SDC09H3E8 9 3ph HP",
      "kw": 9
+    },
+    {
+     "bytes": "E2 CF 0C 88 05 12 D0 0C 97 05",
+     "label": "WH-SDC09H3E8 9 3ph HP - new version",
+     "kw": 9
     }
    ],
    "aliases": [],
@@ -3873,6 +3883,7 @@
    "pump": null,
    "backup_heater_kw": null,
    "deice": null,
+   "tank_max_c": null,
    "refrigerant": {
     "name": "R410A",
     "tsat": {
@@ -7709,6 +7720,11 @@
     {
      "bytes": "E2 D5 0B 34 99 83 92 0C 27 98",
      "label": "WH-SDC0509L3E5 5 1ph HP - split L-series 3kW elec heating",
+     "kw": 5
+    },
+    {
+     "bytes": "E2 D5 0B 34 99 83 92 0D 27 98",
+     "label": "WH-SDC0509L3E5 5 1ph HP - split L-series 3kW elec heating - revised model",
      "kw": 5
     }
    ],
@@ -11623,6 +11639,16 @@
      "bytes": "E2 CF 0B 82 05 12 D0 0D 91 05",
      "label": "WH-SQC09H3E8 9 3ph T-CAP - Super Quiet revised model",
      "kw": 9
+    },
+    {
+     "bytes": "E2 CF 0B 82 05 12 D0 0B 91 05",
+     "label": "WH-SQC09H3E8 9 3ph T-CAP - Super Quiet",
+     "kw": 9
+    },
+    {
+     "bytes": "E2 CF 0C 74 09 12 D0 0B 91 05",
+     "label": "WH-ADC0916H9E8 9 3ph T-CAP - All-In-One",
+     "kw": 9
     }
    ],
    "aliases": [],
@@ -15348,6 +15374,11 @@
      "bytes": "E2 D5 0B 15 95 43 D6 0D 72 95",
      "label": "WH-SXC12K9E8 12 3ph T-CAP - split K-series R32",
      "kw": 12
+    },
+    {
+     "bytes": "E2 D5 0D 15 95 43 D6 0E 72 95",
+     "label": "WH-SXC12K9E8 12 3ph T-CAP - split K-series R32",
+     "kw": 12
     }
    ],
    "aliases": [],
@@ -15655,6 +15686,7 @@
    "pump": null,
    "backup_heater_kw": null,
    "deice": null,
+   "tank_max_c": null,
    "refrigerant": {
     "name": "R32",
     "tsat": {
