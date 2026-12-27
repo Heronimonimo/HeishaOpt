@@ -25,6 +25,10 @@ assert OH.is_on("switch.a", "unavailable", {}) is None
 assert OH.is_on("climate.a", "heat", {"hvac_action": "heating"}) is True
 assert OH.is_on("climate.a", "heat", {"hvac_action": "idle"}) is False and OH.is_on("climate.a", "heat", {}) is True
 assert "threshold" not in OH.clean_sources([{"name": "P", "on_entity": "sensor.p", "threshold": 50}])[0]     # of an earlier version
+# no power sensor: the key is left out, also for a list stored with an empty one (the form refuses None)
+stored = OH.clean_sources([{"name": "Stove", "on_entity": "sensor.stove", "power_entity": None}])[0]
+assert "power_entity" not in stored and OH.parse_sources([stored])[0]["power_entity"] is None
+assert OH.clean_sources([{"name": "P", "on_entity": "sensor.p", "power_entity": "sensor.w"}])[0]["power_entity"] == "sensor.w"
 W_ = {"unit_of_measurement": "W"}
 assert OH.is_on("sensor.p", "120", W_, level=50) is True and OH.is_on("sensor.p", "20", W_, level=50) is False
 assert OH.is_on("sensor.p", "0.2", {"unit_of_measurement": "kW"}, level=50) is True and OH.is_on("sensor.p", "120", W_) is None
