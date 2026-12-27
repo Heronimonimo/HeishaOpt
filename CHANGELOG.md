@@ -6,8 +6,13 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2026.12.0b57] - 2026-12-27
+
+Plans are ready much sooner and need less memory, there are fewer settings to fill in, and a list of bugs you reported is fixed. Thank you for all the reports and diagnostics files!
+
 ### Changed
 
+- **Plans are ready much sooner and need less memory** (#109, #141): in our tests with the houses from the diagnostics you shared, at least three times as fast as in b56. You notice that most on a small machine, such as a Home Assistant Green. A plan with hot water needs about 90 to 115 MB in all instead of 150 to 210 MB, and only for heating 50 instead of 60 MB. HeishaOpt looks only at the room temperatures the plan can be expected to use, no longer works anything out twice, and loads only the part of your heat pump's map it needs. What a plan costs stays the same to within a cent.
 - **New maximum frequencies for the 7 kW H split (WH-UD07HE5), from two owners' measurements** (#159 by chodki, #123 by hemertje): 63.5 Hz at −11 °C and colder, 61.5 Hz up to −4 °C, 56.5 Hz up to +4 °C, 50.5 Hz up to +9 °C and 45.5 Hz above that, instead of 55 Hz everywhere. This model stays in shadow mode for now.
 - **New frequency limits for the 9 kW J split (WH-UD09JE5), from an owner's measurements** (#104 by kristo2301): at most 98.5 Hz at −11 °C and colder, 73.5 Hz up to −4 °C, 69.5 Hz up to +4 °C, 63.5 Hz up to +9 °C and 57.5 Hz above that, instead of 95 Hz in the coldest weather and about 72 Hz in all other. The minimum is 19.5 Hz instead of 19 Hz. This model stays in shadow mode for now.
 - **Fewer settings:** a review of every setting against the diagnostics you shared. Thank you for those! What is gone, and what happens instead:
@@ -23,10 +28,6 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 - **When memory runs out while a plan starts, Linux stops the plan and not Home Assistant** (#141): the plan's process now says so before it loads anything. Before, it did that a moment too late.
 - **The settings of a second heat source are only shown when you have one** (Reconfigure → *Hybrid: a second heat source*).
 - **The *Tank floor* can be set lower, down to 30 °C** (#146, asked by tonny147): it was 40 °C at least, and the default stays 40 °C. With a lower floor HeishaOpt starts fewer hot-water runs outside your hours, with more chance of lukewarm water. The heat pump still starts by itself when the tank is its reheat delta below 40 °C, so at 32 °C with a delta of 8. You can't set the floor lower than that.
-- **Planning again takes about a third less time with hot water in a long plan:** HeishaOpt no longer works out half of the plan twice. The plan itself stays exactly the same (#109).
-- **Every plan takes about a quarter less time, and a little less memory with hot water:** HeishaOpt calculates more at once instead of in many small steps. The plans stay the same, apart from an occasional difference far below a cent (#109).
-- **Every plan is ready much sooner** (#109): HeishaOpt only looks at the room temperatures the plan can be expected to use, and finds the best heat with far fewer tries. On the houses from the diagnostics you shared, plans take about a fifth of the time they took before this change. What a plan costs stays the same to within a cent.
-- **A plan needs much less memory** (#141): with hot water about 90 to 115 MB in all instead of 150 to 210 MB, only for heating 50 instead of 60 MB. HeishaOpt keeps fewer intermediate results, mostly those close to the previous plan, and loads only the part of your heat pump's map that the plan needs. The plans stay the same, apart from an occasional difference far below a cent.
 - **The tank targets go up to what your heat pump reaches by itself, at most 60 °C:** 51 °C for the H, 52 °C for the J, K and T-CAP J (from the service manuals), 60 °C for the L and for heat pumps whose maximum isn't known. The *Maximum tank target* was 55 °C at most. A higher target you had set, or the default of 53 °C, becomes that maximum.
 - **A planned hot-water run ends when the heat pump is at its maximum:** when the compressor has been off for 5 minutes with the three-way valve still on the tank. Before, an electric heater could go on heating the tank. Drawing hot water doesn't end a run: the compressor then keeps running.
 - **The lowest water temperature is a fixed 20 °C:** the settings *Lowest flow temperature* and *Lowest water target* are gone. The first (22 °C by default) was only used to calculate the plan, not for the target sent, unless HeishaOpt cannot read the compressor frequency. A higher value for the second could keep the heat pump running in a planned stop. 20 °C is the lowest target the heat pump accepts. Values you filled in are no longer used.
