@@ -131,10 +131,11 @@ class BackwardPass:
             if tank is not None:
                 values += np.asarray(tank_floor_penalty(sp, physics.st), REAL)[:, None]
             values[values >= BIG / 1e3] = BIG
-        # beyond the corridor the values go on in a straight line: none from a possible room to an impossible one
+        # beyond the corridor the values go on in a straight line: none from a possible room to an impossible one, and
+        # none that makes the colder rooms cheaper (as below the hard minimum, where a Tank run may stop early)
         rooms = values.reshape(-1, area.w1 - area.w0, area.g1 - area.g0)
         if area.g0 > 0:
-            rooms[..., 0][rooms[..., 1] == BIG] = BIG
+            np.maximum(rooms[..., 0], rooms[..., 1], out=rooms[..., 0])
         if area.g1 < sp.G:
             rooms[..., -1][rooms[..., -2] == BIG] = BIG
         return None if now.left else StepValues.pack(sp, area, values, self.bases)

@@ -111,7 +111,11 @@ calls, step_of = [0], VA.BackwardPass.step
 
 def counting(self, *args):
     calls[0] += 1
-    return step_of(self, *args)
+    found = step_of(self, *args)
+    if found is not None and found.area.g0 > 0:        # else the straight line would make ever colder rooms ever cheaper
+        rooms = found.rows.reshape(-1, found.area.g1 - found.area.g0)
+        assert (rooms[:, 0] >= rooms[:, 1]).all()
+    return found
 
 
 VA.BackwardPass.step, VA.VALUES_MB = counting, 0.001
