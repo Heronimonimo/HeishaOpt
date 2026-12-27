@@ -60,7 +60,7 @@ class Checked:
         self.optimizer, self.plan_values = optimizer, optimizer.PlanValues
         self.diff, self.only_one, self.sp = 0.0, 0, None       # the greatest difference (€); states possible in only one
 
-    def __call__(self, sp, steps, mass, end, _start=None):
+    def __call__(self, sp, steps, mass, end, *_):
         values, self.sp = self.plan_values(sp, steps, mass, end), sp
         found = [np.minimum(value, OP.BIG).tolist() for value in values]
         for k, step in enumerate(steps):

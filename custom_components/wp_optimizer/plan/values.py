@@ -9,7 +9,7 @@ from ..config import CFG
 from .backward import BackwardPass
 from .interpolation import between
 from .plan_types import Step
-from .reach import Area, Reach
+from .reach import NEAR_STEPS, Area, Corridor, Reach
 from .state_space import REAL, State, StateSpace
 from .step_physics import StepPhysics
 from .step_values import StepValues
@@ -17,8 +17,7 @@ from .timers import TimerState
 
 _P = CFG["plan"]
 VALUES_MB = _P["values_mb"]            # MB: the values a plan keeps (Checkpoints)
-NEAR_STEPS = _P["near_steps"]          # Nearby: the previous plan's path from so many steps before to after,
-NEAR_K = _P["near_k"]                  # K: and so far around it (room, water, tank),
+NEAR_K = _P["near_k"]                  # K: Nearby: so far around the previous plan's path (room, water, tank),
 NEAR_KB = _P["near_kb"]                # kB: with more tank nodes as long as a step stays within this
 NEAR_EUR = _P["near_eur"]              # €/kWh: a step with a price this far from the previous plan's ends the path
 
@@ -124,7 +123,7 @@ class Nearby:
         """The values at step k, for a plan that can be within these bounds then, from this state in the step before;
         None: they reach further than what is kept."""
         values, nodes, timers = self.kept.get(k, (None, None, None))
-        if values is None or state.timers not in timers or not self.reach.inside(values.area, *bounds):
+        if values is None or state.timers not in timers or not self.reach.inside(k, values.area, *bounds):
             return None
         if self.sp.tank is not None:
             need = self._nodes(*self.sp.tank.after(k - 1, state.tank))
@@ -144,12 +143,15 @@ class Nearby:
 
 class PlanValues:
     """The values of a plan's states, for its forward pass: at(k, …) from step 1 on, in order. origin: the state the
-    plan starts from; None: work out every state, as when a plan turns out to leave the area reach.py gave."""
+    plan starts from, corridor: the rooms it is worked out in; None: work out every state, as when a plan turns out to
+    leave the area reach.py gave."""
 
-    def __init__(self, sp: StateSpace, steps: list[Step], mass: list, end, origin: State | None = None):
+    def __init__(self, sp: StateSpace, steps: list[Step], mass: list, end, origin: State | None = None,
+                 corridor: Corridor | None = None):
         self.n = len(steps)
-        self.work = BackwardPass(sp, steps, mass, origin)
-        self.reach = Reach(sp, self.work.physics) if origin else None
+        corridor = corridor or Corridor.whole(sp, self.n)
+        self.work = BackwardPass(sp, steps, mass, origin, corridor)
+        self.reach = Reach(sp, self.work.physics, corridor) if origin else None
         self.end = StepValues.at_end(sp, end)
         self.whole = Area(0, sp.NW, 0, sp.G)
         self.areas: dict = self.reach.areas(0, self.n, origin.room, origin.excess) if origin else {}
@@ -188,7 +190,7 @@ class PlanValues:
             for i, area in self.reach.areas(k - 1, j, room, excess).items():
                 if k <= i < j:
                     self.areas[i] = area.within(self.first_areas[i])
-        if self.reach and not self.reach.inside(self.areas[k], *bounds):
+        if self.reach and not self.reach.inside(k, self.areas[k], *bounds):
             self._work_out_whole(k)
         if not self.steps.fill(k):
             self._work_out_whole(k)

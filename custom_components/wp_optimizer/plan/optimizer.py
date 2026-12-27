@@ -15,7 +15,7 @@ from ..models.house_model import (Params, flow_for, local_hour, mass_step, qmin_
 from .options import Options
 from .plan_rows import Chosen, nominal, plan_from, where
 from .plan_types import Plan, Settings, Step, TankIn
-from .reach import start_state
+from .reach import Corridor, start_state
 from .state_space import State, StateSpace, tank_floor_penalty
 from .step_limits import with_limits
 from .step_physics import (StepPhysics, cop_at, heat_at, mass_nominal, qmax_step, qmin_step)
@@ -97,8 +97,9 @@ def _choices(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m0
     """The best choice in each step, or a message (optimise() may ask twice). Dynamic programming: from the last step
     back the values of every state that can be reached (values.py, backward.py: the heat in levels), then from now on
     the best choice in each step (options.py: the heat between the levels too, so the plan needs no averaging
-    afterwards). A state (state_space.State) is the room, the heating water, the drop after a stop, the tank and the
-    timers: the minimum on and off times, the Start-up profile, the second heat source's and a Tank run's.
+    afterwards). Only in the rooms where the plan is expected; when it comes near their edge, once more in a wider
+    corridor (reach.Corridor). A state (state_space.State) is the room, the heating water, the drop after a stop, the
+    tank and the timers: the minimum on and off times, the Start-up profile, the second heat source's and a Tank run's.
     x0: the water excess now (None: steady for the heat now). tank: the hot-water tank (ADR-0012)."""
     if not steps:
         return "no steps (prices or weather missing)"
@@ -117,9 +118,14 @@ def _choices(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m0
         te = [tank.end_k * max(0.0, tank.target - y) + fl[it] for it, y in enumerate(sp.TN)]
         V_end = V_end + np.array(te)[:, None]
     start = start_state(sp, steps[0], t0, x0, d0, on0, b_on0, run0, heating0)
-    values = PlanValues(sp, steps, mass_nominal(steps, m0), V_end, start)
-    chosen = _forward(sp, steps, values, start, m0, on0 if hold_first else None)
-    return chosen if isinstance(chosen, str) else (sp, chosen)
+    corridor = Corridor.first(sp, steps, start.room)
+    while corridor:
+        values = PlanValues(sp, steps, mass_nominal(steps, m0), V_end, start, corridor)
+        chosen = _forward(sp, steps, values, start, m0, on0 if hold_first else None)
+        if isinstance(chosen, str):
+            return chosen
+        corridor = corridor.wider([start.room] + [choice.option.after.room for choice in chosen])
+    return sp, chosen
 
 
 def baseline(p: Params, s: Settings, steps: list[Step], t0: float, m0: float | None = None) -> float:
