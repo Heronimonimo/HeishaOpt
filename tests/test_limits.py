@@ -135,4 +135,7 @@ hs7 = LIM.resolve("UD07HE5")
 assert [(s["up_to_c"], s["max_hz"]) for s in hs7["max_steps"]] == [(-11, 63.5), (-4, 61.5), (4, 56.5), (9, 50.5), (None, 45.5)]
 assert all(s["origin"]["origin"] == "proposal" for s in hs7["max_steps"]) and not hs7["steerable"]
 assert at(hs7, 12)["max_hz"] == 45.5 and at(hs7, 7)["min_hz"] == 19.5
+js9 = LIM.resolve("UD09JE5")
+assert [(s["up_to_c"], s["max_hz"]) for s in js9["max_steps"]] == [(-11, 98.5), (-4, 73.5), (4, 69.5), (9, 63.5), (None, 57.5)]
+assert at(js9, 12)["min_hz"] == 19.5 and not js9["steerable"]
 print("panasonic step pattern ok")
