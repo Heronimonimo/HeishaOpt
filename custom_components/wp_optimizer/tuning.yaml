@@ -209,8 +209,8 @@ plan:
   values_mb: 40                 # MB: the values a plan keeps in memory; the rest it works out again (values.Checkpoints, #141)
   # of the values that do not fit, a small part is kept around the previous plan's path (values.Nearby), so they need not
   # be worked out again: the path from this many steps before to after, and so far around it (K: room, water, tank).
-  # 36 real plans made again: 96 steps worked out twice; with the water at 0.5 K 5 more, all of them with the tank only
-  # within 0.6 K of the path (without near_kb) 230 more: a Tank run at another time
+  # 39 plans made again: 100 steps worked out twice; with the water at 0.5 K 152, without near_kb 341 (a Tank run at
+  # another time, and the tank is elsewhere for hours)
   near_steps: 4
   near_k: [0.1, 1.0, 0.6]
   near_kb: 128                  # kB: the tank further from the path too, as long as a step's part stays within this
