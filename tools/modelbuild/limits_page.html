@@ -37,7 +37,7 @@ summary { cursor: pointer; margin: 8px 0; }
 <h1>Frequency limits of every Model</h1>
 <p>The compressor frequency (Hz) a heat pump may use, by its own outdoor reading (°C), with every reading behind it. Click a chart for the details. Black limits are verified, grey ones proposed. Each colour is one unit (every report of that heat pump together), with a thin line through its highest readings; grey marks are single reports. The dotted line is the highest frequency the <a href="../heat-pump-model/">heat pump model</a> needs to reach the published points near full load: an estimate, up to about 20 % off.</p>
 <div class="bar">
-  <input type="search" id="find" placeholder="Model, e.g. J3E5" aria-label="Find a Model">
+  <input type="search" id="find" placeholder="Model or refrigerant" aria-label="Find a Model, a Series or a refrigerant">
   <select id="state" aria-label="Which Models"><option value="">All Models</option><option value="steerable">Steerable</option><option value="supported">Shadow mode only</option><option value="not in the catalogue">Not in the catalogue</option></select>
   <span id="layers" style="display:contents"></span>
 </div>
@@ -53,14 +53,14 @@ const $ = (id) => document.getElementById(id);
 const many = (m) => `${m.readings} readings${m.units.length ? `, ${m.units.length} unit${m.units.length > 1 ? 's' : ''} with a log` : ''}`;
 const reports = (name) => name.replace(/#(\d+)/g, '<a href="https://github.com/Heronimonimo/HeishaOpt/issues/$1">#$1</a>');
 const word = (m) => (m.state === 'supported' ? 'shadow mode only' : m.state);
-$('all').innerHTML = MODELS.map((m, i) => `<button class="card" data-i="${i}"><b>${m.code}</b> <small>Series ${m.series} · ${m.kw} kW · ${word(m)} · ${many(m)}</small>${m.svg}</button>`).join('');
+$('all').innerHTML = MODELS.map((m, i) => `<button class="card" data-i="${i}"><b>${m.code}</b> <small>Series ${m.series} · ${m.kw} kW · ${m.refrigerant} · ${word(m)} · ${many(m)}</small>${m.svg}</button>`).join('');
 $('layers').innerHTML = LAYERS.map(([k, name, look]) => `<label><input type="checkbox" data-k="${k}" ${k === 'need' || k === 'other' ? '' : 'checked'}><svg style="width:26px" viewBox="0 0 26 14" aria-hidden="true">${look}</svg>${name}</label>`).join('');
 function show() {
   for (const box of $('layers').querySelectorAll('input')) document.body.classList.toggle('no-' + box.dataset.k, !box.checked);
   const text = $('find').value.trim().toUpperCase(), state = $('state').value;
   for (const card of document.querySelectorAll('.card')) {
     const m = MODELS[card.dataset.i];
-    card.hidden = !((!text || m.code.includes(text) || m.series === text) && (!state || m.state === state));
+    card.hidden = !((!text || m.code.includes(text) || m.series === text || m.refrigerant.toUpperCase() === text) && (!state || m.state === state));
   }
 }
 const brief = (all) => (all.length > 5 ? [...all.slice(0, 4), `and ${all.length - 4} more here: untick units above to see them`] : all);

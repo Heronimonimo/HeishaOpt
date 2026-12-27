@@ -550,7 +550,7 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   // the accuracy part alone already opens a report; the panel says why the frequency part is not in it yet
   p.ws.report = { url: 'https://github.com/Heronimonimo/HeishaOpt/issues/new?template=heat_pump_report.yml&report=m', text: null, model: true, frequency: false };
   for (const b of p.blocks) b.update(); await sleep(50);
-  check(cfreq().getAttribute('href') === p.ws.report.url && /✓ How far the map is off/.test(p.$pages.contribute.textContent) && /– Lowest and highest compressor frequency: Not enough history yet: 12 of 50/.test(p.$pages.contribute.textContent), 'Contribute: one part is enough, the other says why it is missing');
+  check(cfreq().getAttribute('href') === p.ws.report.url && /✓ How far the fitted model is off/.test(p.$pages.contribute.textContent) && /– Lowest and highest compressor frequency: Not enough history yet: 12 of 50/.test(p.$pages.contribute.textContent), 'Contribute: one part is enough, the other says why it is missing');
   p.ws.support = Object.assign({}, p.ws.support, { hours: 400, url: 'x' });
   p.ws.report = { url: 'https://github.com/Heronimonimo/HeishaOpt/issues/new?template=heat_pump_report.yml&report=x', text: null, model: true, frequency: true };
   for (const b of p.blocks) b.update(); await sleep(50);

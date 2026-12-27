@@ -152,8 +152,8 @@ def draw(m: dict, new: str | None = None, picture: bool = False) -> str:
     style = ('font-family="system-ui, Segoe UI, Helvetica, Arial, sans-serif" font-size="13" fill="#555555"')
     if not picture:
         return f'<svg viewBox="0 0 {WIDTH} {HEIGHT}" {style}>{"".join(s)}</svg>'
-    head = (f'<text x="{LEFT}" y="26" font-size="18" font-weight="600" fill="#191919">WH-{m["code"]}: compressor '
-            f'frequency by the outdoor temperature</text>')
+    head = (f'<text x="{LEFT}" y="26" font-size="18" font-weight="600" fill="#191919">WH-{m["code"]} '
+            f'({m["refrigerant"]}): compressor frequency by the outdoor temperature</text>')
     x, y, key = LEFT, 38, []
     for layer in reversed(LAYERS):
         if any(layer == k[0] for k in [*found, *limits]):
