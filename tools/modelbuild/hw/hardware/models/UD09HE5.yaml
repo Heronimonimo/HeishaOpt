@@ -36,10 +36,9 @@ pump:
     value: 26.0
     source: "stand-in: the split J's value at the same rated flow (models/UD09JE5.yaml, PAPAMY1905037CE p.72); not found for this Model (25 Dec 2026)"
 # The Electronics (ADR-0010 amendment, 17 Dec 2026): no HP KEYMARK certificate lists this Model, so its standby power
-# is a stand-in from its generation's certificates, marked low confidence.
+# is a stand-in from its generation's certificates.
 standby_power_w:
   value: 12
-  confidence: "low"
   source: "stand-in (ADR-0010 amendment, as the H monobloc): every H-generation Panasonic unit with an HP KEYMARK certificate declares P_SB 12 W (subtypes 4129 and 4133 and the 12/16 kW and T-CAP splits; hplib's KEYMARK database, FZJ-IEK3-VSA/hplib); this Model is not in that database (searched 25 Dec 2026)"
 max_current_a:
   value: 22.9

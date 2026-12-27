@@ -23,61 +23,51 @@ frequency_limits:
     min_stable_hz: null
     verified: "2026-12-18"
     source: "min: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3: one owner's MDC05H3E5, 4420 running hours, hourly means per 1 °C): 17.5 Hz as measured above +5 °C (the unit never ran that low below +5 °C: the load kept it higher); the minimum is taken as constant over the outdoor range"
-    min_hz_confidence: "medium"
   - outdoor_c: -15
     min_hz: 17.5
     min_stable_hz: null
     verified: "2026-12-18"
     source: "min: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3: one owner's MDC05H3E5, 4420 running hours, hourly means per 1 °C): 17.5 Hz as measured above +5 °C (the unit never ran that low below +5 °C: the load kept it higher); the minimum is taken as constant over the outdoor range"
-    min_hz_confidence: "medium"
   - outdoor_c: -10
     min_hz: 17.5
     min_stable_hz: null
     verified: "2026-12-18"
     source: "min: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3: one owner's MDC05H3E5, 4420 running hours, hourly means per 1 °C): 17.5 Hz as measured above +5 °C (the unit never ran that low below +5 °C: the load kept it higher); the minimum is taken as constant over the outdoor range"
-    min_hz_confidence: "medium"
   - outdoor_c: -7
     min_hz: 17.5
     min_stable_hz: null
     verified: "2026-12-18"
     source: "min: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3: one owner's MDC05H3E5, 4420 running hours, hourly means per 1 °C): 17.5 Hz as measured above +5 °C (the unit never ran that low below +5 °C: the load kept it higher); the minimum is taken as constant over the outdoor range"
-    min_hz_confidence: "medium"
   - outdoor_c: -2
     min_hz: 17.5
     min_stable_hz: null
     verified: "2026-12-18"
     source: "min: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3: one owner's MDC05H3E5, 4420 running hours, hourly means per 1 °C): 17.5 Hz as measured above +5 °C (the unit never ran that low below +5 °C: the load kept it higher); the minimum is taken as constant over the outdoor range"
-    min_hz_confidence: "medium"
   - outdoor_c: 2
     min_hz: 17.5
     min_stable_hz: null
     verified: "2026-12-18"
     source: "min: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3: one owner's MDC05H3E5, 4420 running hours, hourly means per 1 °C): 17.5 Hz as measured above +5 °C (the unit never ran that low below +5 °C: the load kept it higher); the minimum is taken as constant over the outdoor range"
-    min_hz_confidence: "high"
   - outdoor_c: 7
     min_hz: 17.5
     min_stable_hz: null
     verified: "2026-12-18"
     source: "min: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3: one owner's MDC05H3E5, 4420 running hours, hourly means per 1 °C): the lowest hourly mean 17.3-17.4 Hz at +7..+16 °C over hundreds of hours (28-102 h per bin near it); Panasonic limits are often .5 values and HeishaMon reads whole Hz, so 17.5 Hz (17 and 18 read: means of 17.3-17.4); older reports 16-18 Hz (FR2 snippets)"
-    min_hz_confidence: "high"
   - outdoor_c: 12
     min_hz: 17.5
     min_stable_hz: null
     verified: "2026-12-18"
     source: "min: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3: one owner's MDC05H3E5, 4420 running hours, hourly means per 1 °C): the lowest hourly mean 17.3-17.4 Hz at +7..+16 °C over hundreds of hours (28-102 h per bin near it); Panasonic limits are often .5 values and HeishaMon reads whole Hz, so 17.5 Hz (17 and 18 read: means of 17.3-17.4); older reports 16-18 Hz (FR2 snippets)"
-    min_hz_confidence: "high"
   - outdoor_c: 15
     min_hz: 17.5
     min_stable_hz: null
     verified: "2026-12-18"
     source: "min: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3: one owner's MDC05H3E5, 4420 running hours, hourly means per 1 °C): the lowest hourly mean 17.3-17.4 Hz at +7..+16 °C over hundreds of hours (28-102 h per bin near it); Panasonic limits are often .5 values and HeishaMon reads whole Hz, so 17.5 Hz (17 and 18 read: means of 17.3-17.4); older reports 16-18 Hz (FR2 snippets)"
-    min_hz_confidence: "high"
   - outdoor_c: 20
     min_hz: 17.5
     min_stable_hz: null
     verified: "2026-12-18"
     source: "min: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3: one owner's MDC05H3E5, 4420 running hours, hourly means per 1 °C): the lowest hourly mean 17.3-17.4 Hz at +7..+16 °C over hundreds of hours (28-102 h per bin near it); Panasonic limits are often .5 values and HeishaMon reads whole Hz, so 17.5 Hz (17 and 18 read: means of 17.3-17.4); older reports 16-18 Hz (FR2 snippets)"
-    min_hz_confidence: "high"
 frequency_max_steps:
   # The maximum as a step function of the unit's own outdoor reading: a reading up to and including up_to_c takes
   # max_hz (flat between the steps); the grid rows above follow from it. Heating only. The steps at Panasonic's
@@ -86,22 +76,18 @@ frequency_max_steps:
   # The step at +9 C (owner 25 Dec 2026), as on the 9 kW J and the 7 and 9 kW L.
   - up_to_c: -4
     max_hz: 94.0
-    confidence: "low"
     verified: "2026-12-18"
     source: "https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3): 87.5 Hz at -3 and 92 Hz at -4 °C (hourly means), above the 84.5 Hz plateau, so a higher step below about -2 °C; 94 Hz as the R1 fit's cold band (KEYMARK points); verified by the owner 18 Dec 2026 (proposal 2026-12-18, Frequency log H5; the reporter confirmed an MDC05H3E5 monobloc)"
   - up_to_c: 4
     max_hz: 84.5
-    confidence: "high"
     verified: "2026-12-18"
     source: "https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3): a plateau of 84.6 Hz (whole-Hz readings of a 84.5 Hz cap) at -2..+4 °C, up to 41 hours per bin at it; lower at +5 (71.4) and +6 (66.6) °C; verified by the owner 18 Dec 2026 (proposal 2026-12-18, Frequency log H5; the reporter confirmed an MDC05H3E5 monobloc)"
   - up_to_c: 9
     max_hz: 63.5
-    confidence: "medium"
     verified: "2026-12-18"
     source: "https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3): 63.6 Hz at +7 and +8 °C; a second unit holds 61.6 Hz from +6 to +9 °C (https://github.com/Heronimonimo/HeishaOpt/issues/94, round FR6; 38 h near it); the R1 fit's warm band (56.5 Hz) is too low here; verified by the owner 18 Dec 2026 (proposal 2026-12-18, Frequency log H5; the reporter confirmed an MDC05H3E5 monobloc)"
   - up_to_c: null
     max_hz: 54.5
-    confidence: "medium"
     verified: "2026-12-25"
     source: "https://github.com/Heronimonimo/HeishaOpt/issues/94 (Frequency log H5, round FR6: a second owner's MDC05H3E5, 2520 running hours, hourly means per 1 °C): the highest hourly mean is 54.6 Hz in all six bins from +12 to +17 °C (22 h near it), so a cap of 54.5 Hz (Panasonic limits are often .5 values); 57.5 / 55.3 Hz at +10 / +11 °C are hourly means of a reading that flips across +9 °C, Panasonic's step point (the 9 kW J, the 7 and 9 kW L); the first unit (round FR5) stays at or below 54.6 Hz from +10 °C; one house; verified by the owner 25 Dec 2026"
 own_fit: []
@@ -123,10 +109,9 @@ pump:
     value: 31
     source: "Panasonic service manual PAPAMY1709003CE (Mono Bloc Unit WH-MDC05H3E5 / WH-MDC07H3E5 / WH-MDC09H3E5, 2017) §Specifications p.8: Pump, DC motor, input power 31 W"
 # The Electronics (ADR-0010 amendment, 17 Dec 2026): no HP KEYMARK certificate lists this Model, so its standby power
-# is a stand-in from its generation's certificates, marked low confidence.
+# is a stand-in from its generation's certificates.
 standby_power_w:
   value: 12
-  confidence: "low"
   source: "stand-in (owner, 17 Dec 2026; ADR-0010 amendment): every H-generation Panasonic unit with an HP KEYMARK certificate declares P_SB 12 W (T-CAP H monobloc MXC09/12H, subtype 4133; STD H monobloc MDC12/16H6E5, 4129; the H splits; hplib's KEYMARK database, FZJ-IEK3-VSA/hplib); no certificate, fiche or manual gives this Model's own (searched 17 Dec 2026)"
 max_input_kw:
   value: 2.84

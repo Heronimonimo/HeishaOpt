@@ -37,9 +37,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 OUT = os.path.join(REPO, "custom_components", "wp_optimizer", "maps", "manifest.json")
 VALIDATION = os.path.join(HERE, "config", "map_validation.yaml")
-LIMIT_KEYS = ("outdoor_c", "min_hz", "max_hz", "min_stable_hz", "confidence", "min_hz_confidence",
-              "max_hz_confidence", "min_stable_hz_confidence")
-STEP_KEYS = ("up_to_c", "max_hz", "confidence")
+LIMIT_KEYS = ("outdoor_c", "min_hz", "max_hz", "min_stable_hz")
+STEP_KEYS = ("up_to_c", "max_hz")
 FORMAT = 3
 MIN_MAX_POINTS = 3          # max_hz at this many grid points at least, without frequency_max_steps
 

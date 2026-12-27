@@ -93,7 +93,7 @@ def check(code: str) -> list[tuple[str, bool, str]]:
              for x in (m.get('table_points') or {}).get('sources') or [])
     stand_in = not sb and m.get('standby_power_w') is not None
     out.append(('standby power', sb or stand_in, 'KEYMARK P_SB' if sb else
-                'a stand-in (standby_power_w, low confidence; ADR-0010 amendment)' if stand_in else
+                'a stand-in (standby_power_w; ADR-0010 amendment)' if stand_in else
                 'not declared (ADR-0010)'))
     with open(MANIFEST, encoding='utf-8') as f:
         ship = {e['code']: e for e in json.load(f).get('maps') or []}

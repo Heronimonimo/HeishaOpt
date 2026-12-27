@@ -12,7 +12,7 @@ Proposals, until a Series and Model file exist.
 
 A Proposal (proposals: at most one per Model) is the limits proposed for a Model and not verified yet: model, date,
 note, frequency_limits (rows on the Series grid) and frequency_max_steps, shaped and checked as the Model file's
-(hardware_config.check_frequency_limits / check_max_steps), every value with its source and confidence. The owner
+(hardware_config.check_frequency_limits / check_max_steps), every value with its source. The owner
 decides what becomes a Proposal or a Verified limit (the Model file, `verified: <date>`); tools/modelbuild/limits.py
 decides which value a Unit uses.
 

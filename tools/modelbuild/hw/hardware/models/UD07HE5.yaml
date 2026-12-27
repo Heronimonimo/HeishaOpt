@@ -29,85 +29,70 @@ frequency_limits:
     min_stable_hz: null
     verified: "2026-12-27"
     source: "minimum: https://github.com/Heronimonimo/HeishaOpt/issues/123 (round FR3: one owner's WH-SDC07H3E5-1 / WH-UD07HE5-1, 530 running hours, hourly means): 19.4-19.5 Hz from +2 to +13 °C; taken as constant over the outdoor range (below +2 °C the load kept it higher)"
-    confidence: "low"
   - outdoor_c: -15
     min_hz: 19.5
     min_stable_hz: null
     verified: "2026-12-27"
     source: "minimum: https://github.com/Heronimonimo/HeishaOpt/issues/123 (round FR3: one owner's WH-SDC07H3E5-1 / WH-UD07HE5-1, 530 running hours, hourly means): 19.4-19.5 Hz from +2 to +13 °C; taken as constant over the outdoor range (below +2 °C the load kept it higher)"
-    confidence: "low"
   - outdoor_c: -10
     min_hz: 19.5
     min_stable_hz: null
     verified: "2026-12-27"
     source: "minimum: https://github.com/Heronimonimo/HeishaOpt/issues/123 (round FR3: one owner's WH-SDC07H3E5-1 / WH-UD07HE5-1, 530 running hours, hourly means): 19.4-19.5 Hz from +2 to +13 °C; taken as constant over the outdoor range (below +2 °C the load kept it higher)"
-    confidence: "low"
   - outdoor_c: -7
     min_hz: 19.5
     min_stable_hz: null
     verified: "2026-12-27"
     source: "minimum: https://github.com/Heronimonimo/HeishaOpt/issues/123 (round FR3: one owner's WH-SDC07H3E5-1 / WH-UD07HE5-1, 530 running hours, hourly means): 19.4-19.5 Hz from +2 to +13 °C; taken as constant over the outdoor range (below +2 °C the load kept it higher)"
-    confidence: "low"
   - outdoor_c: -2
     min_hz: 19.5
     min_stable_hz: null
     verified: "2026-12-27"
     source: "minimum: https://github.com/Heronimonimo/HeishaOpt/issues/123 (round FR3: one owner's WH-SDC07H3E5-1 / WH-UD07HE5-1, 530 running hours, hourly means): 19.4-19.5 Hz from +2 to +13 °C; taken as constant over the outdoor range (below +2 °C the load kept it higher)"
-    confidence: "low"
   - outdoor_c: 2
     min_hz: 19.5
     min_stable_hz: null
     verified: "2026-12-27"
     source: "minimum: https://github.com/Heronimonimo/HeishaOpt/issues/123 (round FR3: one owner's WH-SDC07H3E5-1 / WH-UD07HE5-1, 530 running hours, hourly means): 19.4-19.5 Hz from +2 to +13 °C; taken as constant over the outdoor range (below +2 °C the load kept it higher)"
-    confidence: "low"
   - outdoor_c: 7
     min_hz: 19.5
     min_stable_hz: null
     verified: "2026-12-27"
     source: "minimum: https://github.com/Heronimonimo/HeishaOpt/issues/123 (round FR3: one owner's WH-SDC07H3E5-1 / WH-UD07HE5-1, 530 running hours, hourly means): 19.4-19.5 Hz from +2 to +13 °C; taken as constant over the outdoor range (below +2 °C the load kept it higher)"
-    confidence: "low"
   - outdoor_c: 12
     min_hz: 19.5
     min_stable_hz: null
     verified: "2026-12-27"
     source: "minimum: https://github.com/Heronimonimo/HeishaOpt/issues/123 (round FR3: one owner's WH-SDC07H3E5-1 / WH-UD07HE5-1, 530 running hours, hourly means): 19.4-19.5 Hz from +2 to +13 °C; taken as constant over the outdoor range (below +2 °C the load kept it higher)"
-    confidence: "low"
   - outdoor_c: 15
     min_hz: 19.5
     min_stable_hz: null
     verified: "2026-12-27"
     source: "minimum: https://github.com/Heronimonimo/HeishaOpt/issues/123 (round FR3: one owner's WH-SDC07H3E5-1 / WH-UD07HE5-1, 530 running hours, hourly means): 19.4-19.5 Hz from +2 to +13 °C; taken as constant over the outdoor range (below +2 °C the load kept it higher)"
-    confidence: "low"
   - outdoor_c: 20
     min_hz: 19.5
     min_stable_hz: null
     verified: "2026-12-27"
     source: "minimum: https://github.com/Heronimonimo/HeishaOpt/issues/123 (round FR3: one owner's WH-SDC07H3E5-1 / WH-UD07HE5-1, 530 running hours, hourly means): 19.4-19.5 Hz from +2 to +13 °C; taken as constant over the outdoor range (below +2 °C the load kept it higher)"
-    confidence: "low"
 frequency_max_steps:
   - up_to_c: -11
     max_hz: 63.5
-    confidence: "medium"
     verified: "2026-12-27"
     source: "https://github.com/Heronimonimo/HeishaOpt/issues/159: 63.6 Hz at every reading from -15 to -11 °C, nearly every hour at -15 to -13 °C near it (30 hours)"
   - up_to_c: -4
     max_hz: 61.5
-    confidence: "medium"
     verified: "2026-12-27"
     source: "https://github.com/Heronimonimo/HeishaOpt/issues/159: 61.6 Hz at -9, -8 and -6 °C, 62.0 at -10 °C (hours that mix in the step below), about 15 hours near it"
   - up_to_c: 4
     max_hz: 56.5
-    confidence: "low"
     verified: "2026-12-27"
     source: "https://github.com/Heronimonimo/HeishaOpt/issues/159: 56.2 Hz at +4 °C (one hour); https://github.com/Heronimonimo/HeishaOpt/issues/123: 54.5 Hz at +2 °C (one hour). One hour of 59.5 Hz at -3 °C (#159) left out: next to the step, it probably mixes in 61.5 Hz (owner, 27 Dec 2026)"
   - up_to_c: 9
     max_hz: 50.5
-    confidence: "medium"
     verified: "2026-12-27"
     source: "https://github.com/Heronimonimo/HeishaOpt/issues/123: 50.3-50.5 Hz at +5 and +8 °C; https://github.com/Heronimonimo/HeishaOpt/issues/159: 49.1 Hz at +6 °C"
   - up_to_c: null
     max_hz: 45.5
-    confidence: "medium"
     verified: "2026-12-27"
     source: "https://github.com/Heronimonimo/HeishaOpt/issues/123: 45.5-45.6 Hz at +10 and +11 °C; https://github.com/Heronimonimo/HeishaOpt/issues/159: 45.5-45.6 Hz at +11 and +13 °C"
 reference_table:
@@ -128,10 +113,9 @@ pump:
     value: 48
     source: "Panasonic service manual PAPAMY1603036CE (WH-SDC07H3E5 / WH-UD07HE5, 2016; manualslib.com 2478522) p.9: DC Motor, Input Power 48 W (read from the page text; WH-SDC07H3E5)"
 # The Electronics (ADR-0010 amendment, 17 Dec 2026): no HP KEYMARK certificate lists this Model, so its standby power
-# is a stand-in from its generation's certificates, marked low confidence.
+# is a stand-in from its generation's certificates.
 standby_power_w:
   value: 12
-  confidence: "low"
   source: "stand-in (ADR-0010 amendment, as the H monobloc): every H-generation Panasonic unit with an HP KEYMARK certificate declares P_SB 12 W (subtypes 4129 and 4133 and the 12/16 kW and T-CAP splits; hplib's KEYMARK database, FZJ-IEK3-VSA/hplib); this Model is not in that database (searched 25 Dec 2026)"
 max_input_kw:
   value: 4.59

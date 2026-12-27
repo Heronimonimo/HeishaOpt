@@ -13,67 +13,53 @@ proposals:
         min_hz: 17
         min_stable_hz: null
         source: "minimum: the owner of a K 12 kW reports that a K 16 kW (High Performance) of a friend goes down to 17 Hz (https://github.com/heishamon/HeishaMon/issues/1152); no outdoor temperature stated; the T-CAP K 16 kW has the same compressor (9JD650XAA22), no reading of its own"
-        min_hz_confidence: "low"
       - outdoor_c: -15
         min_hz: 17
         min_stable_hz: null
         source: "minimum: the owner of a K 12 kW reports that a K 16 kW (High Performance) of a friend goes down to 17 Hz (https://github.com/heishamon/HeishaMon/issues/1152); no outdoor temperature stated; the T-CAP K 16 kW has the same compressor (9JD650XAA22), no reading of its own"
-        min_hz_confidence: "low"
       - outdoor_c: -10
         min_hz: 17
         min_stable_hz: null
         source: "minimum: the owner of a K 12 kW reports that a K 16 kW (High Performance) of a friend goes down to 17 Hz (https://github.com/heishamon/HeishaMon/issues/1152); no outdoor temperature stated; the T-CAP K 16 kW has the same compressor (9JD650XAA22), no reading of its own"
-        min_hz_confidence: "low"
       - outdoor_c: -7
         min_hz: 17
         min_stable_hz: null
         source: "minimum: the owner of a K 12 kW reports that a K 16 kW (High Performance) of a friend goes down to 17 Hz (https://github.com/heishamon/HeishaMon/issues/1152); no outdoor temperature stated; the T-CAP K 16 kW has the same compressor (9JD650XAA22), no reading of its own"
-        min_hz_confidence: "low"
       - outdoor_c: -2
         min_hz: 17
         min_stable_hz: null
         source: "minimum: the owner of a K 12 kW reports that a K 16 kW (High Performance) of a friend goes down to 17 Hz (https://github.com/heishamon/HeishaMon/issues/1152); no outdoor temperature stated; the T-CAP K 16 kW has the same compressor (9JD650XAA22), no reading of its own"
-        min_hz_confidence: "low"
       - outdoor_c: 2
         min_hz: 17
         min_stable_hz: null
         source: "minimum: the owner of a K 12 kW reports that a K 16 kW (High Performance) of a friend goes down to 17 Hz (https://github.com/heishamon/HeishaMon/issues/1152); no outdoor temperature stated; the T-CAP K 16 kW has the same compressor (9JD650XAA22), no reading of its own"
-        min_hz_confidence: "low"
       - outdoor_c: 7
         min_hz: 17
         min_stable_hz: null
         source: "minimum: the owner of a K 12 kW reports that a K 16 kW (High Performance) of a friend goes down to 17 Hz (https://github.com/heishamon/HeishaMon/issues/1152); no outdoor temperature stated; the T-CAP K 16 kW has the same compressor (9JD650XAA22), no reading of its own"
-        min_hz_confidence: "low"
       - outdoor_c: 12
         min_hz: 17
         min_stable_hz: null
         source: "minimum: the owner of a K 12 kW reports that a K 16 kW (High Performance) of a friend goes down to 17 Hz (https://github.com/heishamon/HeishaMon/issues/1152); no outdoor temperature stated; the T-CAP K 16 kW has the same compressor (9JD650XAA22), no reading of its own"
-        min_hz_confidence: "low"
       - outdoor_c: 15
         min_hz: 17
         min_stable_hz: null
         source: "minimum: the owner of a K 12 kW reports that a K 16 kW (High Performance) of a friend goes down to 17 Hz (https://github.com/heishamon/HeishaMon/issues/1152); no outdoor temperature stated; the T-CAP K 16 kW has the same compressor (9JD650XAA22), no reading of its own"
-        min_hz_confidence: "low"
       - outdoor_c: 20
         min_hz: 17
         min_stable_hz: null
         source: "minimum: the owner of a K 12 kW reports that a K 16 kW (High Performance) of a friend goes down to 17 Hz (https://github.com/heishamon/HeishaMon/issues/1152); no outdoor temperature stated; the T-CAP K 16 kW has the same compressor (9JD650XAA22), no reading of its own"
-        min_hz_confidence: "low"
     frequency_max_steps:
       - up_to_c: -11
         max_hz: 80
-        confidence: "low"
         source: "the highest frequency the fitted heat pump model (2026.12.27-2) needs for the published points near full load at these temperatures (KEYMARK, Panasonic), rounded up; an estimate, up to about 20 % off, and a T-CAP or a cold day may allow more"
       - up_to_c: -4
         max_hz: 63.5
-        confidence: "low"
         source: "the highest frequency the fitted heat pump model (2026.12.27-2) needs for the published points near full load at these temperatures (KEYMARK, Panasonic), rounded up; an estimate, up to about 20 % off, and a T-CAP or a cold day may allow more"
       - up_to_c: 4
         max_hz: 53.5
-        confidence: "low"
         source: "the highest frequency the fitted heat pump model (2026.12.27-2) needs for the published points near full load at these temperatures (KEYMARK, Panasonic), rounded up; an estimate, up to about 20 % off, and a T-CAP or a cold day may allow more"
       - up_to_c: null
         max_hz: 43
-        confidence: "low"
         source: "the highest frequency the fitted heat pump model (2026.12.27-2) needs for the published points near full load at these temperatures (KEYMARK, Panasonic), rounded up; an estimate, up to about 20 % off, and a T-CAP or a cold day may allow more"
 readings: []

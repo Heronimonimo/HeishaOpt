@@ -25,68 +25,54 @@ proposals:
         min_hz: 19.0
         min_stable_hz: null
         source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W"
-        min_hz_confidence: "medium"
       - outdoor_c: -15
         min_hz: 19.0
         min_stable_hz: null
         source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W"
-        min_hz_confidence: "medium"
       - outdoor_c: -10
         min_hz: 19.0
         min_stable_hz: null
         source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W"
-        min_hz_confidence: "medium"
       - outdoor_c: -7
         min_hz: 19.0
         min_stable_hz: null
         source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W"
-        min_hz_confidence: "medium"
       - outdoor_c: -2
         min_hz: 19.0
         min_stable_hz: null
         source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W"
-        min_hz_confidence: "medium"
       - outdoor_c: 2
         min_hz: 19.0
         min_stable_hz: null
         source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W"
-        min_hz_confidence: "medium"
       - outdoor_c: 7
         min_hz: 19.0
         min_stable_hz: null
         source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W"
-        min_hz_confidence: "medium"
       - outdoor_c: 12
         min_hz: 19.0
         min_stable_hz: null
         source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W"
-        min_hz_confidence: "medium"
       - outdoor_c: 15
         min_hz: 19.0
         min_stable_hz: null
         source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W"
-        min_hz_confidence: "medium"
       - outdoor_c: 20
         min_hz: 19.0
         min_stable_hz: null
         source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W"
-        min_hz_confidence: "medium"
     frequency_max_steps:
       - up_to_c: -11
         max_hz: 86.0
-        confidence: "low"
         source: "haustechnikdialog.de (search snippet only, thread not identified): '7 kW J split, same compressor as the Jeisha, min 19 Hz, max 86 Hz', no outdoor temperature stated (the J family's coldest step: below -10 C, up to and including -11 C as the J monobloc; owner, 15 Dec 2026)"
       - up_to_c: -4
         max_hz: 63.5
-        confidence: "low"
         source: "maximum: estimated by the last fit of the unit maps (round R1, variant B2; ADR-0013 replaced them)"
       - up_to_c: 4
         max_hz: 63.5
-        confidence: "low"
         source: "maximum: estimated by the last fit of the unit maps (round R1, variant B2; ADR-0013 replaced them)"
       - up_to_c: null
         max_hz: 63.5
-        confidence: "low"
         source: "maximum: estimated by the last fit of the unit maps (round R1, variant B2; ADR-0013 replaced them)"
 readings:
   - model: "UD09JE5"

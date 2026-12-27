@@ -17,8 +17,7 @@ points:
   pressure_drop_kpa: 40.0        # kPa inside the unit at the rated flow where Panasonic does not publish it (the M)
   electricity_sd: 0.06           # an error of this share counts as one (about what the points scatter)
   outlier_from: 2.0              # errors from this many times that count less and less (soft L1)
-limits:                          # known frequency limits: only a lower and an upper boundary, never a point at them
-  confidence: ["high", "medium"]   # of the hardware files' limits; the others are guesses or patterns
+limits:                          # the steerable Models' limits: only a lower and an upper boundary, never a point at them
   sd: 0.05                       # past a boundary by this share counts as one error
 refrigerants:                    # the ranges of refrigerants.npz
   evap_to_c: 30.0

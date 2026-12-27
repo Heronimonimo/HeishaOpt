@@ -56,16 +56,16 @@ and `docs/supported-models.md`; `tests/test_supported_models.py` fails while the
   `hardware_config.validate()` refuses a row or step without it. Verifying is the owner's decision. Today: the J
   monobloc (MDC05/07/09J3E5) and the L (WDG05/07/09LE5), 16 Dec 2026.
 - **Proposals** live in the Series' **Frequency log** (`hw/hardware/frequency_log/<SERIES>.yaml`, `frequency_log.py`):
-  `proposals`, at most one per Model, with its date, a note and the same rows and steps, every value with its source
-  and confidence. The log also keeps every reading behind them, one entry per source (kind cap / step / run / min / dhw / quiet /
+  `proposals`, at most one per Model, with its date, a note and the same rows and steps, every value with its source.
+  The log also keeps every reading behind them, one entry per source (kind cap / step / run / min / dhw / quiet /
   defrost / start; status verified / snippet / unverified / manual), the weak and the contradicting included. A
   research round imports its readings (`python -m tools.modelbuild.frequency_log import FILE.json --round FRn --date
   ... --note ...`), `summary` shows them per Model and outdoor band. `tests/test_frequency_log.py` validates every file.
 - **Which value is used** (`limits.py`; `python -m tools.modelbuild.limits <code>` shows it): the verified one, else the
   Proposal. Every value carries its origin. Nine Models have a maximum that the last fit of the unit maps estimated;
-  their Proposals say so, with a low confidence.
-- **In the fit** the limits known with a high or medium confidence are a lower and an upper boundary. No point is
-  taken to be at a limit.
+  their Proposals say so.
+- **In the fit** all Models take part with their points, but only a Steerable Model's limits count, as a lower and an upper
+  boundary. No point is taken to be at a limit. After verifying limits: fit again.
 - **State** (the catalogue's `state`): *Supported* (shadow mode only) or *Steerable* (the minimum and maximum verified
   at every grid point).
 

@@ -63,16 +63,13 @@ def units() -> dict:
 
 
 def limits(code: str, outdoor_c: float) -> tuple[float, float]:
-    """The lowest and highest Hz known with confidence at this outdoor temperature (0, inf: not known)."""
-    known, sure = LIM.inputs(code), config()["limits"]["confidence"]
-
-    def of(row, key):
-        good = row and row.get(key) is not None and (row.get(f"{key}_confidence") or row.get("confidence")) in sure
-        return float(row[key]) if good else None
-    rows = [r for r in known["frequency_limits"] if r["outdoor_c"] <= outdoor_c] or known["frequency_limits"][:1]
-    row = rows[-1] if rows else None
-    step = LIM.step_at(known["frequency_max_steps"], outdoor_c) or row
-    return of(row, "min_hz") or 0.0, of(step, "max_hz") or np.inf
+    """The lowest and highest Hz at this outdoor temperature; 0, inf for a Model that is not steerable (owner, 27 Dec
+    2026: only verified limits count)."""
+    known = LIM.resolve(code)
+    if not known["steerable"]:
+        return 0.0, np.inf
+    row = [r for r in known["rows"] if r["outdoor_c"] <= outdoor_c or r is known["rows"][0]][-1]
+    return float(row["min_hz"]), float((LIM.step_at(known["max_steps"], outdoor_c) or row)["max_hz"])
 
 
 def points(kinds=None) -> dict:

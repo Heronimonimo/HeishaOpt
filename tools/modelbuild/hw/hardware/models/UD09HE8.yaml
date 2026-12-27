@@ -36,10 +36,9 @@ pump:
     value: 30.0
     source: "stand-in: the T-CAP H split 9 kW's value at the same rated flow (models/UX09HE8.yaml, manualslib.com/manual/2396964 p.9); not looked up for this Model (25 Dec 2026)"
 # The Electronics (ADR-0010 amendment, 17 Dec 2026): no HP KEYMARK certificate lists this Model, so its standby power
-# is a stand-in from its generation's certificates, marked low confidence.
+# is a stand-in from its generation's certificates.
 standby_power_w:
   value: 12
-  confidence: "low"
   source: "stand-in (ADR-0010 amendment, as the H monobloc): every H-generation Panasonic unit with an HP KEYMARK certificate declares P_SB 12 W (subtypes 4129 and 4133 and the 12/16 kW and T-CAP splits; hplib's KEYMARK database, FZJ-IEK3-VSA/hplib)"
 max_input_kw:
   value: 5.85

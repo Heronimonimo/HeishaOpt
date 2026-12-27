@@ -423,9 +423,6 @@ def check_frequency_limits(rows, grid: list, where: str, errors: list[str], mono
             errors.append(f"{where}.frequency_limits at {r['outdoor_c']} °C: a source (or a note when unknown)")
         if (r.get("min_hz") is not None or r.get("max_hz") is not None) and not r.get("source"):
             errors.append(f"{where}.frequency_limits at {r['outdoor_c']} °C: a value needs a source")
-        for ck in ("confidence", "min_hz_confidence", "max_hz_confidence", "min_stable_hz_confidence"):
-            if ck in r and r[ck] not in ("high", "medium", "low"):
-                errors.append(f"{where}.frequency_limits at {r['outdoor_c']} °C: {ck} must be high, medium or low")
         mn, mx, ms = r.get("min_hz"), r.get("max_hz"), r.get("min_stable_hz")
         if mn is not None and mx is not None and mn > mx:
             errors.append(f"{where}.frequency_limits at {r['outdoor_c']} °C: min_hz above max_hz")
@@ -441,7 +438,7 @@ def check_frequency_limits(rows, grid: list, where: str, errors: list[str], mono
 def check_max_steps(steps, rows, where: str, errors: list[str], monotonic: bool = True) -> None:
     """frequency_max_steps: up_to_c ascending (the last null: everything warmer), max_hz never higher when warmer (R410A /
     R32: monotonic), a source per step. The maximum lives only in the steps (owner, 21 Dec 2026): a grid row with
-    max_hz or max_hz_confidence next to them is refused; limits.resolve gives each row its step's maximum."""
+    max_hz next to them is refused; limits.resolve gives each row its step's maximum."""
     if steps is None:
         return
     if not isinstance(steps, list) or not steps:
@@ -459,8 +456,6 @@ def check_max_steps(steps, rows, where: str, errors: list[str], monotonic: bool 
             continue
         if not st.get("source"):
             errors.append(f"{where}.frequency_max_steps[{i}]: a source")
-        if st.get("confidence") not in (None, "high", "medium", "low"):
-            errors.append(f"{where}.frequency_max_steps[{i}]: confidence must be high, medium or low")
         if t is None and i != len(steps) - 1:
             errors.append(f"{where}.frequency_max_steps[{i}]: up_to_c null only on the last (warmest) step")
         if t is not None and prev_t is not None and t <= prev_t:
@@ -471,10 +466,9 @@ def check_max_steps(steps, rows, where: str, errors: list[str], monotonic: bool 
     if steps[-1].get("up_to_c") is not None:
         errors.append(f"{where}.frequency_max_steps: the last step needs up_to_c: null (everything warmer)")
     for r in rows or []:
-        for k in ("max_hz", "max_hz_confidence"):
-            if isinstance(r, dict) and k in r:
-                errors.append(f"{where}.frequency_limits at {r.get('outdoor_c')} °C: {k} next to frequency_max_steps "
-                              "(the maximum lives only in the steps)")
+        if isinstance(r, dict) and "max_hz" in r:
+            errors.append(f"{where}.frequency_limits at {r.get('outdoor_c')} °C: max_hz next to frequency_max_steps "
+                          "(the maximum lives only in the steps)")
 
 
 VERIFIED_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
@@ -599,10 +593,8 @@ def validate(directory: str = DIR) -> list[str]:
                          "max_current_a", "current_limit_a", "fan_cooling_rpm", "en14511_a2w35_heat_kw", "en14511_a2w35_cop",
                          "standby_power_w"), w, errors)
         sbw = m.get("standby_power_w")
-        if sbw is not None and not (isinstance(value(sbw), (int, float)) and value(sbw) > 0
-                                    and isinstance(sbw, dict) and sbw.get("confidence") == "low"):
-            errors.append(f"{w}: standby_power_w: a stand-in (ADR-0010 amendment): a positive value with its source and "
-                          "confidence: low")
+        if sbw is not None and not (isinstance(value(sbw), (int, float)) and value(sbw) > 0):
+            errors.append(f"{w}: standby_power_w: a stand-in (ADR-0010 amendment): a positive value with its source")
         if sbw is not None and any(s.get("kind") == "keymark" for s in (m.get("table_points") or {}).get("sources") or []):
             errors.append(f"{w}: standby_power_w: only for a Model without a KEYMARK certificate (the certificate's P_SB wins)")
         for k, where in (("heishamon_codes", "heishamon_models.yaml"), ("top92_labels", "heishamon_models.yaml"),

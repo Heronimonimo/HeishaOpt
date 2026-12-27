@@ -12,7 +12,7 @@ public data. It ships with HeishaOpt, so nothing is downloaded and nothing about
   elsewhere. Each point has an outdoor temperature, a water temperature, the heat and the electricity.
 - **Heat pump data:** refrigerant, compressor displacement, fan air flow, rated water flow and pressure drop, from
   Panasonic's service manuals.
-- **Frequency limits** that are known with confidence. They are only a lower and an upper boundary for the compressor
+- **Frequency limits** of the heat pumps HeishaOpt can steer: only those are verified. They are only a lower and an upper boundary for the compressor
   frequency of a point; no point is taken to be at a limit.
 - **Refrigerant properties** from the equations of state (CoolProp).
 

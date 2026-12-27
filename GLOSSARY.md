@@ -321,7 +321,7 @@ An electrical load of the heat pump outside the refrigerant cycle: the Electroni
 _Avoid_: aux power, extras, standby (for all of them)
 
 **Electronics**:
-The controls of the heat pump while it is on, a fixed level per Model (the KEYMARK standby power; for a Model no certificate lists, a low-confidence stand-in from its generation's certificates, ADR-0010 amendment).
+The controls of the heat pump while it is on, a fixed level per Model (the KEYMARK standby power; for a Model no certificate lists, a stand-in from its generation's certificates, ADR-0010 amendment).
 _Avoid_: control power, PCB power, standby (while running)
 
 **Unit heater**:

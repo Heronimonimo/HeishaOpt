@@ -1,5 +1,5 @@
 """Tested EN 14511 points and the Electronics stand-in (ADR-0010 amendment, 17 Dec 2026): a Model no KEYMARK
-certificate lists (the H monobloc 5/7/9 kW, the H split 7/9 kW) gets its tested points from hw/data/tested and a low-confidence standby stand-in;
+certificate lists (the H monobloc 5/7/9 kW, the H split 7/9 kW) gets its tested points from hw/data/tested and a standby stand-in;
 a Model with a certificate keeps the certificate's P_SB; a Model with neither is still refused."""
 import os
 import sys

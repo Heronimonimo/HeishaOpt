@@ -101,7 +101,7 @@ asyncio.run(coordinator())
 print("frequency limits ok")
 
 # --- the maximum as steps (frequency_max_steps): flat between the steps, the grid rows follow, blanks filled flat
-STEPS = [{"up_to_c": -15, "max_hz": 69.0, "confidence": "medium", "source": "s"},
+STEPS = [{"up_to_c": -15, "max_hz": 69.0, "source": "s"},
          {"up_to_c": -5, "max_hz": 59.0, "source": "s"}, {"up_to_c": 4, "max_hz": 47.0, "source": "s"},
          {"up_to_c": None, "max_hz": 35.0, "source": "s"}]
 fs = FL.file_steps(STEPS)

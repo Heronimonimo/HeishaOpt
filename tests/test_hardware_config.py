@@ -118,8 +118,6 @@ assert any("above the colder step's" in e for e in broken(colder_lower))
 # with frequency_max_steps the maximum lives only there (owner, 21 Dec 2026): a row's max_hz next to them is refused
 assert any("max_hz next to frequency_max_steps" in e for e in broken(lambda d: rewrite(
     os.path.join(d, "models", "MDC05J3E5.yaml"), lambda doc: doc["frequency_limits"][0].update(max_hz=68.5))))
-assert any("max_hz_confidence next to frequency_max_steps" in e for e in broken(lambda d: rewrite(
-    os.path.join(d, "models", "MDC09J3E5.yaml"), lambda doc: doc["frequency_limits"][3].update(max_hz_confidence="low"))))
 assert HC.max_monotonic("R32") and HC.max_monotonic("R410A") and HC.max_monotonic(None) and not HC.max_monotonic("R290")
 
 

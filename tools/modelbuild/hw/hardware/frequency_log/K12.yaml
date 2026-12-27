@@ -16,68 +16,54 @@ proposals:
         min_hz: 34.5
         min_stable_hz: null
         source: "minimum: the owner of a K 12 kW (WH-UDZ12KE8, https://github.com/heishamon/HeishaMon/issues/1152) sees 34-35 Hz as the lowest in stable heating and 19-20 Hz only at a start; the T-CAP K with the same compressor (9KD420XBB21) is taken as 35 Hz up to about +4 °C and 19.5 Hz above it; the 9 kW has the same compressor"
-        min_hz_confidence: "low"
       - outdoor_c: -15
         min_hz: 34.5
         min_stable_hz: null
         source: "minimum: the owner of a K 12 kW (WH-UDZ12KE8, https://github.com/heishamon/HeishaMon/issues/1152) sees 34-35 Hz as the lowest in stable heating and 19-20 Hz only at a start; the T-CAP K with the same compressor (9KD420XBB21) is taken as 35 Hz up to about +4 °C and 19.5 Hz above it; the 9 kW has the same compressor"
-        min_hz_confidence: "low"
       - outdoor_c: -10
         min_hz: 34.5
         min_stable_hz: null
         source: "minimum: the owner of a K 12 kW (WH-UDZ12KE8, https://github.com/heishamon/HeishaMon/issues/1152) sees 34-35 Hz as the lowest in stable heating and 19-20 Hz only at a start; the T-CAP K with the same compressor (9KD420XBB21) is taken as 35 Hz up to about +4 °C and 19.5 Hz above it; the 9 kW has the same compressor"
-        min_hz_confidence: "low"
       - outdoor_c: -7
         min_hz: 34.5
         min_stable_hz: null
         source: "minimum: the owner of a K 12 kW (WH-UDZ12KE8, https://github.com/heishamon/HeishaMon/issues/1152) sees 34-35 Hz as the lowest in stable heating and 19-20 Hz only at a start; the T-CAP K with the same compressor (9KD420XBB21) is taken as 35 Hz up to about +4 °C and 19.5 Hz above it; the 9 kW has the same compressor"
-        min_hz_confidence: "low"
       - outdoor_c: -2
         min_hz: 34.5
         min_stable_hz: null
         source: "minimum: the owner of a K 12 kW (WH-UDZ12KE8, https://github.com/heishamon/HeishaMon/issues/1152) sees 34-35 Hz as the lowest in stable heating and 19-20 Hz only at a start; the T-CAP K with the same compressor (9KD420XBB21) is taken as 35 Hz up to about +4 °C and 19.5 Hz above it; the 9 kW has the same compressor"
-        min_hz_confidence: "low"
       - outdoor_c: 2
         min_hz: 34.5
         min_stable_hz: null
         source: "minimum: the owner of a K 12 kW (WH-UDZ12KE8, https://github.com/heishamon/HeishaMon/issues/1152) sees 34-35 Hz as the lowest in stable heating and 19-20 Hz only at a start; the T-CAP K with the same compressor (9KD420XBB21) is taken as 35 Hz up to about +4 °C and 19.5 Hz above it; the 9 kW has the same compressor"
-        min_hz_confidence: "low"
       - outdoor_c: 7
         min_hz: 19.5
         min_stable_hz: null
         source: "minimum: the owner of a K 12 kW (WH-UDZ12KE8, https://github.com/heishamon/HeishaMon/issues/1152) sees 34-35 Hz as the lowest in stable heating and 19-20 Hz only at a start; the T-CAP K with the same compressor (9KD420XBB21) is taken as 35 Hz up to about +4 °C and 19.5 Hz above it; the 9 kW has the same compressor"
-        min_hz_confidence: "low"
       - outdoor_c: 12
         min_hz: 19.5
         min_stable_hz: null
         source: "minimum: the owner of a K 12 kW (WH-UDZ12KE8, https://github.com/heishamon/HeishaMon/issues/1152) sees 34-35 Hz as the lowest in stable heating and 19-20 Hz only at a start; the T-CAP K with the same compressor (9KD420XBB21) is taken as 35 Hz up to about +4 °C and 19.5 Hz above it; the 9 kW has the same compressor"
-        min_hz_confidence: "low"
       - outdoor_c: 15
         min_hz: 19.5
         min_stable_hz: null
         source: "minimum: the owner of a K 12 kW (WH-UDZ12KE8, https://github.com/heishamon/HeishaMon/issues/1152) sees 34-35 Hz as the lowest in stable heating and 19-20 Hz only at a start; the T-CAP K with the same compressor (9KD420XBB21) is taken as 35 Hz up to about +4 °C and 19.5 Hz above it; the 9 kW has the same compressor"
-        min_hz_confidence: "low"
       - outdoor_c: 20
         min_hz: 19.5
         min_stable_hz: null
         source: "minimum: the owner of a K 12 kW (WH-UDZ12KE8, https://github.com/heishamon/HeishaMon/issues/1152) sees 34-35 Hz as the lowest in stable heating and 19-20 Hz only at a start; the T-CAP K with the same compressor (9KD420XBB21) is taken as 35 Hz up to about +4 °C and 19.5 Hz above it; the 9 kW has the same compressor"
-        min_hz_confidence: "low"
     frequency_max_steps:
       - up_to_c: -11
         max_hz: 67
-        confidence: "low"
         source: "the highest frequency the fitted heat pump model (2026.12.27-2) needs for the published points near full load at these temperatures (KEYMARK, Panasonic), rounded up; an estimate, up to about 20 % off, and a T-CAP or a cold day may allow more"
       - up_to_c: -4
         max_hz: 59.5
-        confidence: "low"
         source: "the highest frequency the fitted heat pump model (2026.12.27-2) needs for the published points near full load at these temperatures (KEYMARK, Panasonic), rounded up; an estimate, up to about 20 % off, and a T-CAP or a cold day may allow more"
       - up_to_c: 4
         max_hz: 46.5
-        confidence: "low"
         source: "the highest frequency the fitted heat pump model (2026.12.27-2) needs for the published points near full load at these temperatures (KEYMARK, Panasonic), rounded up; an estimate, up to about 20 % off, and a T-CAP or a cold day may allow more"
       - up_to_c: null
         max_hz: 37
-        confidence: "low"
         source: "the highest frequency the fitted heat pump model (2026.12.27-2) needs for the published points near full load at these temperatures (KEYMARK, Panasonic), rounded up; an estimate, up to about 20 % off, and a T-CAP or a cold day may allow more"
   - model: "UDZ12KE8"
     date: "2026-12-27"
@@ -87,64 +73,51 @@ proposals:
         min_hz: 34.5
         min_stable_hz: null
         source: "minimum: the owner of a K 12 kW (WH-UDZ12KE8, https://github.com/heishamon/HeishaMon/issues/1152) sees 34-35 Hz as the lowest in stable heating and 19-20 Hz only at a start; the T-CAP K with the same compressor (9KD420XBB21) is taken as 35 Hz up to about +4 °C and 19.5 Hz above it"
-        min_hz_confidence: "low"
       - outdoor_c: -15
         min_hz: 34.5
         min_stable_hz: null
         source: "minimum: the owner of a K 12 kW (WH-UDZ12KE8, https://github.com/heishamon/HeishaMon/issues/1152) sees 34-35 Hz as the lowest in stable heating and 19-20 Hz only at a start; the T-CAP K with the same compressor (9KD420XBB21) is taken as 35 Hz up to about +4 °C and 19.5 Hz above it"
-        min_hz_confidence: "low"
       - outdoor_c: -10
         min_hz: 34.5
         min_stable_hz: null
         source: "minimum: the owner of a K 12 kW (WH-UDZ12KE8, https://github.com/heishamon/HeishaMon/issues/1152) sees 34-35 Hz as the lowest in stable heating and 19-20 Hz only at a start; the T-CAP K with the same compressor (9KD420XBB21) is taken as 35 Hz up to about +4 °C and 19.5 Hz above it"
-        min_hz_confidence: "low"
       - outdoor_c: -7
         min_hz: 34.5
         min_stable_hz: null
         source: "minimum: the owner of a K 12 kW (WH-UDZ12KE8, https://github.com/heishamon/HeishaMon/issues/1152) sees 34-35 Hz as the lowest in stable heating and 19-20 Hz only at a start; the T-CAP K with the same compressor (9KD420XBB21) is taken as 35 Hz up to about +4 °C and 19.5 Hz above it"
-        min_hz_confidence: "low"
       - outdoor_c: -2
         min_hz: 34.5
         min_stable_hz: null
         source: "minimum: the owner of a K 12 kW (WH-UDZ12KE8, https://github.com/heishamon/HeishaMon/issues/1152) sees 34-35 Hz as the lowest in stable heating and 19-20 Hz only at a start; the T-CAP K with the same compressor (9KD420XBB21) is taken as 35 Hz up to about +4 °C and 19.5 Hz above it"
-        min_hz_confidence: "low"
       - outdoor_c: 2
         min_hz: 34.5
         min_stable_hz: null
         source: "minimum: the owner of a K 12 kW (WH-UDZ12KE8, https://github.com/heishamon/HeishaMon/issues/1152) sees 34-35 Hz as the lowest in stable heating and 19-20 Hz only at a start; the T-CAP K with the same compressor (9KD420XBB21) is taken as 35 Hz up to about +4 °C and 19.5 Hz above it"
-        min_hz_confidence: "low"
       - outdoor_c: 7
         min_hz: 19.5
         min_stable_hz: null
         source: "minimum: the owner of a K 12 kW (WH-UDZ12KE8, https://github.com/heishamon/HeishaMon/issues/1152) sees 34-35 Hz as the lowest in stable heating and 19-20 Hz only at a start; the T-CAP K with the same compressor (9KD420XBB21) is taken as 35 Hz up to about +4 °C and 19.5 Hz above it"
-        min_hz_confidence: "low"
       - outdoor_c: 12
         min_hz: 19.5
         min_stable_hz: null
         source: "minimum: the owner of a K 12 kW (WH-UDZ12KE8, https://github.com/heishamon/HeishaMon/issues/1152) sees 34-35 Hz as the lowest in stable heating and 19-20 Hz only at a start; the T-CAP K with the same compressor (9KD420XBB21) is taken as 35 Hz up to about +4 °C and 19.5 Hz above it"
-        min_hz_confidence: "low"
       - outdoor_c: 15
         min_hz: 19.5
         min_stable_hz: null
         source: "minimum: the owner of a K 12 kW (WH-UDZ12KE8, https://github.com/heishamon/HeishaMon/issues/1152) sees 34-35 Hz as the lowest in stable heating and 19-20 Hz only at a start; the T-CAP K with the same compressor (9KD420XBB21) is taken as 35 Hz up to about +4 °C and 19.5 Hz above it"
-        min_hz_confidence: "low"
       - outdoor_c: 20
         min_hz: 19.5
         min_stable_hz: null
         source: "minimum: the owner of a K 12 kW (WH-UDZ12KE8, https://github.com/heishamon/HeishaMon/issues/1152) sees 34-35 Hz as the lowest in stable heating and 19-20 Hz only at a start; the T-CAP K with the same compressor (9KD420XBB21) is taken as 35 Hz up to about +4 °C and 19.5 Hz above it"
-        min_hz_confidence: "low"
     frequency_max_steps:
       - up_to_c: -4
         max_hz: 77
-        confidence: "low"
         source: "the highest frequency the fitted heat pump model (2026.12.27-2) needs for the published points near full load at these temperatures (KEYMARK, Panasonic), rounded up; an estimate, up to about 20 % off, and a T-CAP or a cold day may allow more"
       - up_to_c: 4
         max_hz: 59
-        confidence: "low"
         source: "the highest frequency the fitted heat pump model (2026.12.27-2) needs for the published points near full load at these temperatures (KEYMARK, Panasonic), rounded up; an estimate, up to about 20 % off, and a T-CAP or a cold day may allow more"
       - up_to_c: null
         max_hz: 49.5
-        confidence: "low"
         source: "the highest frequency the fitted heat pump model (2026.12.27-2) needs for the published points near full load at these temperatures (KEYMARK, Panasonic), rounded up; an estimate, up to about 20 % off, and a T-CAP or a cold day may allow more"
 readings:
   - model: "UDZ12KE8"
