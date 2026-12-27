@@ -85,6 +85,8 @@ jobs:
           - {name: newest, python: "3.14", homeassistant: "homeassistant"}
           # 1 GB for Home Assistant: a 2 GB machine with half of it for the system and the add-ons
           - {name: little memory, python: "3.14", homeassistant: "homeassistant", memory: 1G}
+          # from the last release, with settings of before still stored
+          - {name: update, python: "3.14", homeassistant: "homeassistant", update: true}
     name: home-assistant (${{ matrix.name }})
     steps:
       - uses: actions/checkout@v4
@@ -96,8 +98,18 @@ jobs:
         env:
           PACKAGES: ${{ matrix.homeassistant }}
       - name: Setup, plan, actions, reload, removal
-        if: ${{ !matrix.memory }}
+        if: ${{ !matrix.memory && !matrix.update }}
         run: /tmp/venv/bin/python -u tests/real_ha.py /tmp/ha
+      - name: An update from the last release
+        if: ${{ matrix.update }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh release list --limit 1 --exclude-drafts --json tagName --jq '.[0].tagName')
+          echo "from $tag"
+          git fetch -q --depth 1 origin "refs/tags/$tag:refs/tags/$tag"
+          mkdir /tmp/older && git archive "$tag" custom_components/wp_optimizer | tar -x -C /tmp/older
+          UPDATE_FROM=/tmp/older/custom_components/wp_optimizer /tmp/venv/bin/python -u tests/real_ha.py /tmp/ha
       - name: The same with a memory limit
         if: ${{ matrix.memory }}
         run: >-

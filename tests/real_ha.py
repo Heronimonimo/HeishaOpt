@@ -8,6 +8,10 @@ With MEMORY_TEST set (the job runs it in a control group with a memory limit, as
 within that limit. No hot water in the plan: that needs days of history (tests/test_plan_extremes.py). What happens
 when memory runs out: tests/plan_out_of_memory.py.
 
+With UPDATE_FROM set (the folder of an older HeishaOpt, custom_components/wp_optimizer of the last release) an update
+instead: set up with the older one, settings of before added that later versions no longer have or no longer allow, then
+this version on the same configuration: it loads, keeps the settings, makes a new plan and logs no error.
+
 Usage: python tests/real_ha.py CONFIG_DIR (an empty folder; Home Assistant installed in this Python)."""
 import asyncio
 import datetime
@@ -30,6 +34,15 @@ PRICE = "sensor.day_ahead_price"
 START_S, PLAN_S = 420, 420                       # the first start installs Home Assistant's own packages
 SENT = "SENT TO THE HEAT PUMP"
 MEMORY_TEST = bool(os.environ.get("MEMORY_TEST"))
+UPDATE_FROM = os.environ.get("UPDATE_FROM")
+# stored by an older HeishaOpt: what stays, and what has gone or changed since (the settings review, 26 Dec 2026)
+TARGET = 20.5                                   # its own entity: kept by Home Assistant, not in the entry
+KEPT = {"min_on": 45, "flow_max": 41}
+GONE = {"flow_min": 25, "target_low": 24, "pump_dt_k": 4.5, "heater_kw": 3, "heating_liquid": "glycol"}
+OLD_OPTIONS = {"hide_panel": True, "heat_sources": [
+    {"name": "Stove", "kind": "fuel", "on_entity": "sensor.stove_temperature", "threshold": 35, "power_entity": None,
+     "own_room": True, "own_room_below_c": 5}]}
+OVER = {"tank_target_max": 55}                   # above what a J reaches by itself
 HEAVY = {"min_on": 120, "min_off": 60}           # what makes a plan large
 MB = 1024 * 1024
 
@@ -133,7 +146,21 @@ def write(path, text):
         f.write(text)
 
 
-def make_config(cfg):
+def put_heishaopt(cfg, source):
+    """HeishaOpt from this folder into the configuration, in place of what is there."""
+    own = os.path.join(cfg, "custom_components", DOMAIN)
+    shutil.rmtree(own, ignore_errors=True)
+    shutil.copytree(source, own)
+    tuning = os.path.join(own, "tuning.yaml")            # no 3 minutes for the room sensor to settle at every start
+    if not os.path.exists(tuning):                       # (up to 2026.12.0b56 in settings.yaml)
+        tuning = os.path.join(own, "settings.yaml")
+    with open(tuning, encoding="utf-8") as f:
+        text, n = re.subn(r"room_settle_s: \d+", "room_settle_s: 5", f.read())
+    assert n == 1
+    write(tuning, text)
+
+
+def make_config(cfg, source):
     fake = os.path.join(cfg, "custom_components", "heishamon")
     os.makedirs(fake)
     write(os.path.join(cfg, "configuration.yaml"), CONFIGURATION)
@@ -144,13 +171,7 @@ def make_config(cfg):
     for platform, rows in FAKE.items():
         write(os.path.join(fake, f"{platform}.py"), FAKE_PLATFORM.format(
             platform=platform, base=BASES[platform], rows=repr(rows), sent=SENT, price=PRICE, room=ROOM))
-    own = os.path.join(cfg, "custom_components", DOMAIN)
-    shutil.copytree(os.path.join(ROOT, "custom_components", DOMAIN), own)
-    tuning = os.path.join(own, "tuning.yaml")            # no 3 minutes for the room sensor to settle at every start
-    with open(tuning, encoding="utf-8") as f:
-        text, n = re.subn(r"room_settle_s: \d+", "room_settle_s: 5", f.read())
-    assert n == 1
-    write(tuning, text)
+    put_heishaopt(cfg, source)
 
 
 class Memory:
@@ -256,15 +277,20 @@ def answers(schema, given):
     return out
 
 
-async def set_up(api):
-    """The setup, from the first screen to the new entry; its id."""
+async def set_up(api, entry_id=None):
+    """The setup, from the first screen to the new entry; its id. With entry_id: Reconfigure with More settings, each
+    form sent as it is shown."""
     path = "/api/config/config_entries/flow"
-    step = await api.call("POST", path, {"handler": DOMAIN, "show_advanced_options": False})
-    given = {"room": ROOM, "price": PRICE, "tariff": "dynamic"}
+    given = {"room": ROOM, "price": PRICE, "tariff": "dynamic"} if entry_id is None else {"advanced": True}
+    step = await api.call("POST", path, {"handler": DOMAIN, "show_advanced_options": False,
+                                         **({} if entry_id is None else {"entry_id": entry_id})})
     for _ in range(12):
         print("setup:", step["type"], step.get("step_id"), step.get("errors") or "")
         if step["type"] == "create_entry":
             return step["result"]["entry_id"]
+        if entry_id is not None and step["type"] == "abort":
+            assert step["reason"] == "reconfigure_successful", step
+            return entry_id
         assert step["type"] in ("form", "menu") and not step.get("errors"), step
         data = ({"next_step_id": "model_continue"} if step["type"] == "menu" else answers(step["data_schema"], given))
         step = await api.call("POST", f"{path}/{step['flow_id']}", data)
@@ -274,6 +300,10 @@ async def set_up(api):
 async def entry_state(api, entry_id):
     entries = await api.call("GET", "/api/config/config_entries/entry")
     return next((e["state"] for e in entries if e["entry_id"] == entry_id), None)
+
+
+async def loaded(api, entry_id):
+    return await entry_state(api, entry_id) == "loaded"
 
 
 async def own_entities(api):
@@ -321,21 +351,89 @@ async def little_memory(api, own, hass):
     watch.cancel()
 
 
+async def started(api, hass, head=None):
+    """Home Assistant has started, and we are signed in (head: as before)."""
+    async def answers_now():
+        async with api.s.get(URL + ("/api/onboarding" if head is None else "/manifest.json")) as r:
+            return r.status == 200
+    await until("Home Assistant answers", START_S, answers_now, hass)
+    if head is None:
+        await api.sign_in()
+    else:
+        api.head = head
+
+    async def running():
+        return (await api.call("GET", "/api/config")).get("state") == "RUNNING"
+    await until("Home Assistant started", START_S, running, hass)
+    print("Home Assistant", (await api.call("GET", "/api/config"))["version"])
+
+
+async def use_older(hass):
+    """The setup and a first plan with the older HeishaOpt; what the update needs."""
+    async with aiohttp.ClientSession() as session:
+        api = Api(session)
+        await started(api, hass)
+        entry_id = await set_up(api)
+        own = {e["entity_id"] for e in await own_entities(api)}
+        await until("a plan of the older version", PLAN_S, lambda: plan_state(api, own), hass, doing(api, own))
+        await api.call("POST", "/api/services/number/set_value",
+                       {"entity_id": "number.wpo_target_temp", "value": TARGET})
+        await api.call("POST", "/api/services/homeassistant/stop", {}, ok=None)
+        return api.head, entry_id, own
+
+
+def store_older(cfg, entry_id):
+    """The settings of before in the stored entry, as an installation of some weeks has them."""
+    path = os.path.join(cfg, ".storage", "core.config_entries")
+    with open(path, encoding="utf-8") as f:
+        store = json.load(f)
+    entry = next(e for e in store["data"]["entries"] if e["entry_id"] == entry_id)
+    entry["options"].update(OLD_OPTIONS)
+    entry["options"].setdefault("settings", {}).update({**KEPT, **GONE, **OVER})
+    write(path, json.dumps(store))
+
+
+async def use_updated(hass, head, entry_id, own_before, stopped):
+    """This version on the older one's configuration."""
+    async with aiohttp.ClientSession() as session:
+        api = Api(session)
+        await started(api, hass, head)
+        assert await entry_state(api, entry_id) == "loaded", await entry_state(api, entry_id)
+        own = {e["entity_id"] for e in await own_entities(api)}
+        print("entities: gone", sorted(own_before - own), "new", sorted(own - own_before))
+        assert len(own) > 20
+        await until("a new plan", PLAN_S, lambda: plan_state(api, own, stopped), hass, doing(api, own))
+        assert await api.ws(type=f"{DOMAIN}/panel_data")
+        assert "heishaopt" in await api.ws(type="get_panels"), "no panel in the sidebar"
+        diag = (await api.call("GET", f"/api/diagnostics/config_entry/{entry_id}"))["data"]
+        now = diag["settings"]
+        assert {k: now.get(k) for k in KEPT} == KEPT, now
+        assert now["target_temp"] == TARGET, now["target_temp"]
+        assert not set(GONE) & set(now), sorted(set(GONE) & set(now))
+        print("tank_target_max:", now.get("tank_target_max"))
+
+        # a setting changed and a reload with the older options still there
+        await api.ws(type=f"{DOMAIN}/set_setting", key="min_on", value=60)
+        await api.call("POST", f"/api/config/config_entries/entry/{entry_id}/reload", {})
+        assert await entry_state(api, entry_id) == "loaded"
+        diag = (await api.call("GET", f"/api/diagnostics/config_entry/{entry_id}"))["data"]
+        assert diag["settings"]["min_on"] == 60, diag["settings"]
+        print("ok: updated, a setting changed, reloaded")
+
+        await set_up(api, entry_id)
+        await until("loaded again after Reconfigure", 60, lambda: loaded(api, entry_id), hass)
+        diag = (await api.call("GET", f"/api/diagnostics/config_entry/{entry_id}"))["data"]
+        sources = diag["options"]["heat_sources"]
+        assert [x["name"] for x in sources] == ["Stove"] and "threshold" not in sources[0], sources
+        assert diag["settings"]["target_temp"] == TARGET, diag["settings"]
+        print("ok: Reconfigure with the older options")
+        await api.call("POST", "/api/services/homeassistant/stop", {}, ok=None)
+
+
 async def use(hass):
     async with aiohttp.ClientSession() as session:
         api = Api(session)
-
-        async def answers_now():
-            async with session.get(URL + "/api/onboarding") as r:
-                return r.status == 200
-        await until("Home Assistant answers", START_S, answers_now, hass)
-        await api.sign_in()
-
-        async def running():
-            return (await api.call("GET", "/api/config")).get("state") == "RUNNING"
-        await until("Home Assistant started", START_S, running, hass)
-        print("Home Assistant", (await api.call("GET", "/api/config"))["version"])
-
+        await started(api, hass)
         entry_id = await set_up(api)
         assert await entry_state(api, entry_id) == "loaded", await entry_state(api, entry_id)
         ents = await own_entities(api)
@@ -400,16 +498,15 @@ def problems(log):
     return out
 
 
-def main():
-    cfg = os.path.abspath(sys.argv[1])
-    make_config(cfg)
-    log_path = os.path.join(cfg, "output.log")
+def run(cfg, job, log_name="output.log"):
+    """Home Assistant started, used by this job until it has stopped; (the job's answer, the log)."""
+    log_path = os.path.join(cfg, log_name)
     done = False
     with open(log_path, "w", encoding="utf-8") as log:
         hass = subprocess.Popen([sys.executable, "-m", "homeassistant", "-c", cfg], stdout=log,
                                 stderr=subprocess.STDOUT, cwd=cfg)     # not the repository: its custom_components
         try:
-            asyncio.run(use(hass))
+            got = asyncio.run(job(hass))
             hass.wait(90)
             done = True
         finally:
@@ -422,6 +519,22 @@ def main():
             if not done:
                 print("---- Home Assistant's log")
                 print(text if len(text) < 18000 else text[:9000] + "\n[...]\n" + text[-9000:])
+    return got, text
+
+
+def main():
+    cfg = os.path.abspath(sys.argv[1])
+    here = os.path.join(ROOT, "custom_components", DOMAIN)
+    if UPDATE_FROM:
+        make_config(cfg, UPDATE_FROM)
+        (head, entry_id, own), _ = run(cfg, use_older, "older.log")
+        store_older(cfg, entry_id)
+        put_heishaopt(cfg, here)
+        stopped = time.time()
+        _, text = run(cfg, lambda hass: use_updated(hass, head, entry_id, own, stopped))
+    else:
+        make_config(cfg, here)
+        _, text = run(cfg, use)
     bad = problems(text)
     assert not bad, "in Home Assistant's log:\n" + "\n".join(bad)
     print("real Home Assistant ok")
