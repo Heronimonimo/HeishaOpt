@@ -122,7 +122,7 @@ def _portable(p, s, steps):
     """The parameters for the child: of the unit map only the part the plan's steps read (MapUnit.cut_to: a few hundred
     kB instead of 8 to 15 MB), with the pump's electricity (kW) as numbers: the real one asks the coordinator. A flow
     not in them is a KeyError (then the plan is calculated in the thread)."""
-    if not isinstance(p.unit, MapUnit):
+    if not steps or not isinstance(p.unit, MapUnit):
         return p
     flows, (air, rh) = [float(f) for f in (p.unit.lpm, *(f for f, _ in s.pump_flows))], conditions(steps)
     unit = p.unit.cut_to(air, np.append(rh, RH_DEFAULT), flows)

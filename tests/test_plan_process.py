@@ -63,6 +63,7 @@ for name, u, flows, liquid in (("unit map, pump flows, glycol", unit, ((9.0, 0.0
     if u is unit:                                      # only the part of the map these steps look up goes to the child
         sent = PP._portable(p, s, steps).unit
         assert len(sent.v) < 0.7 * len(unit.v), (len(sent.v), len(unit.v))
+        assert PP._portable(p, s, []) is p             # no steps: the plan says so itself
     print(f"{name}: the same plan from the child ({time.perf_counter() - t:.2f} s) ok")
 PH.set_liquid(1.0)
 part = PP._portable(M.Params(**base, unit=unit), O.Settings(), steps).unit

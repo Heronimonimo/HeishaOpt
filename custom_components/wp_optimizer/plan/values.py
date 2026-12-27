@@ -26,12 +26,12 @@ NEAR_EUR = _P["near_eur"]              # €/kWh: a step with a price this far f
 class Checkpoints:
     """One value object per step 0 … n within VALUES_MB (#141: with a hot-water tank they came to 1.8 GB and more, and
     Home Assistant was killed for lack of memory). When they do not all fit, the last ones make room, but for some
-    milestones: the forward pass, which starts at step 0, has the others made again from there (the same arithmetic, so
-    the same values). The milestones lie further apart the later they are: while the forward pass is at the first ones,
-    most of them are still there, and there is less room for the steps in between. make(k, the value of k + 1) → the
-    value of k (with .nbytes), or None: it cannot be made from that one. dropped(k, value): called for each one that
-    makes room. near: the steps of which it then keeps what the plan will most likely read (Nearby). Beyond KNOWN_MB
-    these make room, and of their milestones all but every fourth."""
+    milestones: the forward pass, which starts at step 0, has the others made again from there (the same arithmetic,
+    so the same values). The milestones lie further apart the later they are: while the forward pass is at the first
+    ones, most of them are still there, and there is less room for the steps in between. make(k, the value of k + 1) →
+    the value of k (with .nbytes), or None: it cannot be made from that one. dropped(k, value): called for each one
+    that makes room. near: the steps of which it then keeps what the plan will most likely read (Nearby). Beyond
+    KNOWN_MB these make room, and of their milestones all but every fourth."""
 
     def __init__(self, n: int, last, make, dropped, near=()):
         self.n, self.make, self.dropped, self.near = n, make, dropped, set(near)
