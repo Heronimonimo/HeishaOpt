@@ -205,6 +205,11 @@ plan:
   water_top_min_k: 3             # K: ... but at least this
   water_near_k: 0.5              # K: a node nearer to the hottest than this is left out
   water_table: [0.25, 40, 0.1]   # the water step per plan: a table over excess (step, top, K) and heat (step, kW)
+  # the building mass in the backward pass follows the previous plan's path (step_physics.mass_nominal); a plan that turns out
+  # elsewhere is worked out again along its own path. 36 real houses, 210 plans of 24 h, most after a jump of the room or the
+  # wish: the second pass made those further off than this up to 1.5 € cheaper, the others not (0.01 % in all)
+  mass_off_k: 0.1               # K: the most the mass may be off
+  mass_passes: 3                # at most this many; the cheapest counts (a further pass was dearer once: 19.19 for 16.96 €)
   # a plan is worked out only in the rooms where it is expected (reach.Corridor): along the previous plan's path from near_steps
   # before to after, the first plan between the hard limits
   corridor_k: 0.45              # K: so far around them. Of 398 plans made again after large changes 392 were the same as with

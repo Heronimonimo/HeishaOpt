@@ -100,13 +100,15 @@ class StateSpace:
         return self.NB * self.ND * self.NW * self.NT * self.G * REAL().nbytes / 1e6
 
 
+def floor_penalty(sp: StateSpace, st: Step, tank: float) -> float:
+    """€: the penalty for a tank of this temperature below the Tank floor during this step: the room's hard-limit slope
+    (below_min_penalty per K·h)."""
+    return sp.s.below_min_penalty * max(0.0, sp.tank.floor - tank) * st.dt_h
+
+
 def tank_floor_penalty(sp: StateSpace, st: Step) -> list | None:
-    """Per tank node the penalty (€) for the tank below the Tank floor during this step: the room's hard-limit slope
-    (below_min_penalty per K·h). None without a tank."""
-    tk = sp.tank
-    if tk is None:
-        return None
-    return [sp.s.below_min_penalty * max(0.0, tk.floor - y) * st.dt_h for y in sp.TN]
+    """floor_penalty() of every tank node, None without a tank."""
+    return None if sp.tank is None else [floor_penalty(sp, st, node) for node in sp.TN]
 
 
 def water_table(p: Params, s: Settings, steps: list[Step], blev: list[float]):

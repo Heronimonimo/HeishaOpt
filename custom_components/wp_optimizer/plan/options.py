@@ -48,7 +48,8 @@ class TankUse(NamedTuple):
 
 class Option(NamedTuple):
     """A choice in a step."""
-    value: float                                       # €: what it costs from here to the horizon's end
+    value: float                                       # €: what it costs from here to the horizon's end ...
+    now: float                                         # €: ... and of that in this step
     heat: float                                        # kW: the heat pump's, at full power
     source: float                                      # kW: the second heat source's
     after: State
@@ -172,13 +173,13 @@ class Here:
         value = self._value(heat, ramp, source, self.sp.timers.base(heat_pump, source_after))
         if value == INF:
             return None
-        if starts:
-            # a little electricity: a plan that differs only by an extra stop and start keeps running, with a flat
-            # price too
-            value += START_TIE_KWH * self.physics.st.price
+        # a start costs a little electricity: a plan that differs only by an extra stop and start keeps running, with a
+        # flat price too
+        extra = START_TIE_KWH * self.physics.st.price if starts else 0.0
         stage, _ = self._stage(heat, ramp, source)
         after = State(heat_pump, source_after, 0, stage.room, stage.excess, stage.drop, self.tank_after)
-        return Option(value, heat, source, after, starts, stage, TankUse() if self.tank else None)
+        return Option(value + extra, stage.cost + stage.comfort + extra, heat, source, after, starts, stage,
+                      TankUse() if self.tank else None)
 
     def _run(self, timers, source: float, after: int) -> Option | None:
         """A Tank run: the compressor on, no heat of it for the house. after: the heat pump's timer after it."""
@@ -195,8 +196,10 @@ class Here:
         # each piece of a run costs a valve switch like a start, and a start when the compressor was off
         extra = START_TIE_KWH * self.physics.st.price * ((1.0 if starts else 0.0) + (1.0 if timers.run == 0 else 0.0))
         later = self.between.read(self.values, times.base(after, source_after, run), place)
-        value = (stage.cost + stage.comfort + later + extra + tank.late_cost(timers.run))
-        return Option(value, 0.0, source, State(after, source_after, run, *stage[2:5], tank.warmed), starts, stage,
+        late = tank.late_cost(timers.run)
+        value = stage.cost + stage.comfort + later + extra + late
+        return Option(value, stage.cost + stage.comfort + extra + late, 0.0, source,
+                      State(after, source_after, run, *stage[2:5], tank.warmed), starts, stage,
                       TankUse(True, tank.power, tank.share))
 
     # ------------------------------------------------------------------------------------------------ what a heat does
