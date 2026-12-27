@@ -6952,7 +6952,7 @@
      {
       "outdoor_c": -20,
       "min_hz": 19.5,
-      "max_hz": 69.5,
+      "max_hz": 75.5,
       "min_stable_hz": null,
       "min_hz_confidence": "medium",
       "max_hz_confidence": "low",
@@ -6971,7 +6971,7 @@
      {
       "outdoor_c": -15,
       "min_hz": 19.5,
-      "max_hz": 69.5,
+      "max_hz": 75.5,
       "min_stable_hz": null,
       "min_hz_confidence": "medium",
       "max_hz_confidence": "low",
@@ -7142,6 +7142,15 @@
     ],
     "series_rows": null,
     "max_steps": [
+     {
+      "up_to_c": -11,
+      "max_hz": 75.5,
+      "confidence": "low",
+      "origin": {
+       "origin": "verified",
+       "date": "2026-12-27"
+      }
+     },
      {
       "up_to_c": 4,
       "max_hz": 69.5,
