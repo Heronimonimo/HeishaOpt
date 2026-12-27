@@ -37,17 +37,18 @@ class StepValues:
         rows[:-1] = np.tile(values, sp.NW)
         return cls(sp, Area(0, sp.NW, 0, sp.G), np.tile(np.arange(sp.NT), sp.NB * sp.ND), rows)
 
-    def around(self, area: Area, tanks: range) -> StepValues:
-        """A small copy: only this part of the area, and these tank nodes (the others become impossible)."""
+    def around(self, area: Area, bases: list, tanks: range) -> StepValues:
+        """A small copy: only this part of the area, these timer bases and tank nodes (the others become impossible)."""
         sp, own = self.sp, self.area
         columns = np.arange(own.size).reshape(own.w1 - own.w0, own.g1 - own.g0)
         columns = columns[area.w0 - own.w0:area.w1 - own.w0, area.g0 - own.g0:area.g1 - own.g0].ravel()
-        place = np.full(len(self.place), len(self.rows) - 1, np.intp)
-        node = np.arange(len(place)) % sp.NT
-        kept = (node >= tanks.start) & (node < tanks.stop)
-        place[kept] = self.place[kept]
+        place = np.full((sp.NB, sp.ND, sp.NT), len(self.rows) - 1, np.intp)
+        part = np.ix_(bases, range(sp.ND), tanks)
+        place[part] = self.place.reshape(place.shape)[part]
         used, place = np.unique(place, return_inverse=True)
-        return StepValues(sp, area, place, self.rows[np.ix_(used, columns)])
+        rows = self.rows[np.ix_(used, columns)]
+        first, found = _equal_rows(rows)               # more are equal over this part than over the whole area
+        return StepValues(sp, area, found[place.ravel()], rows[first])
 
     def __getitem__(self, state: int) -> list:
         """The values of a state index over the rooms, as the forward pass reads them (lists: faster per value)."""

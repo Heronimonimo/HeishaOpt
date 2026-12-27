@@ -90,10 +90,11 @@ class Step:
     aux_off_kw: float = 0.0          # ... and with it off); a heater of unknown power is not in them (unit map info)
     t_nom: float | None = None       # nominal room temperature (the previous plan's) for the building mass in the
                                      # backward pass (None: the target)
-    # where the previous plan is after this step: the water's excess over the room (K) and the tank (°C). Only for
-    # which values this plan keeps (values.PlanValues); None: not known
+    # where the previous plan is after this step: the water's excess over the room (K) and the tank (°C), and what it
+    # does in it (timers.Act). Only for which values this plan keeps (values.Nearby); None: not known
     x_nom: float | None = None
     tank_nom: float | None = None
+    act_nom: tuple | None = None
 
 
 @dataclass

@@ -2,6 +2,7 @@
 or off, as far as it matters, and how that goes on in a step."""
 from __future__ import annotations
 
+import itertools
 from typing import NamedTuple
 
 from .plan_types import Settings, TankIn
@@ -12,6 +13,13 @@ class TimerState(NamedTuple):
     heat_pump: int
     source: int
     run: int
+
+
+class Act(NamedTuple):
+    """What a plan does in a step, as far as the minimum times go."""
+    on: bool                                           # the heat pump heats the house
+    source: bool                                       # the second heat source is on
+    run: bool                                          # a Tank run
 
 
 class Timers:
@@ -36,10 +44,22 @@ class Timers:
         run = max(1, int(tank.min_run_steps)) if tank is not None else 1
         self.runs = run + 1 if run > 1 else 1
         self.count = self.heat_pumps * self.sources * self.runs
+        self.acts = [Act(on, source, run) for on in (False, True) for source in (False, True)
+                     for run in (False, True) if not run or (tank is not None and not on)]
 
     def base(self, heat_pump: int, source: int, run: int = 0) -> int:
         """The number of a timer state."""
         return (heat_pump * self.sources + source) * self.runs + run
+
+    def after(self, states: set[TimerState], acts: list[Act]) -> set[TimerState]:
+        """The timer states a step can lead to from any of these with any of these acts."""
+        out: set = set()
+        for (heat_pump, source, run), act in itertools.product(states, acts):
+            heat_pumps = self.heat_pump_in_run(heat_pump) if act.run else [self.heat_pump_after(heat_pump, act.on)]
+            runs = {self.run_after(run), self.run_done} if act.run else {0}
+            out |= {TimerState(*state) for state in
+                    itertools.product(heat_pumps, [self.source_after(source, act.source)], runs) if None not in state}
+        return out
 
     def heat_pump_after(self, heat_pump: int, on: bool) -> int | None:
         """The heat pump's timer after a step in which it heats the house or is off, None: not allowed yet."""

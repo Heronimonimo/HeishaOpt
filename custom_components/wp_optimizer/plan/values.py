@@ -2,6 +2,7 @@
 are kept, Nearby for a small part of the others, PlanValues for the forward pass to read."""
 from __future__ import annotations
 
+import itertools
 import math
 
 from ..config import CFG
@@ -9,14 +10,16 @@ from .backward import BackwardPass
 from .interpolation import between
 from .plan_types import Step
 from .reach import Area, Reach
-from .state_space import State, StateSpace
+from .state_space import REAL, State, StateSpace
 from .step_physics import StepPhysics
 from .step_values import StepValues
+from .timers import TimerState
 
 _P = CFG["plan"]
 VALUES_MB = _P["values_mb"]            # MB: the values a plan keeps (Checkpoints)
 NEAR_STEPS = _P["near_steps"]          # Nearby: the previous plan's path from so many steps before to after,
-NEAR_K = _P["near_k"]                  # K: and so far around it (room, water, tank)
+NEAR_K = _P["near_k"]                  # K: and so far around it (room, water, tank),
+NEAR_KB = _P["near_kb"]                # kB: with more tank nodes as long as a step stays within this
 
 
 class Checkpoints:
@@ -62,12 +65,16 @@ class Checkpoints:
 
 
 class Nearby:
-    """A small part of the values Checkpoints drops: what a plan near the previous plan's path (Step.t_nom, x_nom,
-    tank_nom) can read. The new plan, 15 minutes later, usually goes there too, so most of them need not be made again.
-    They are the same values, and at() gives them only where they hold everything the plan can read."""
+    """A small part of the values Checkpoints drops: what a plan near the previous plan's path (Step.t_nom and the
+    fields after it) can read. The new plan, 15 minutes later, usually goes there too, so most of them need not be made
+    again. They are the same values, and at() gives them only where they hold everything the plan can read."""
 
-    def __init__(self, sp: StateSpace, steps: list[Step], reach: Reach):
+    def __init__(self, sp: StateSpace, steps: list[Step], reach: Reach, start: State):
         self.sp, self.steps, self.reach, self.kept = sp, steps, reach, {}
+        self.timers, now = [], {start.timers}          # per step: the timer states before it on that path
+        for st in steps:
+            self.timers.append(now)
+            now = sp.timers.after(now, [st.act_nom] if st.act_nom else []) or sp.timers.after(now, sp.timers.acts)
 
     def keep(self, k: int, values: StepValues) -> None:
         path = [st for st in self.steps[max(0, k - 2 - NEAR_STEPS):k - 1 + NEAR_STEPS] if st.x_nom is not None]
@@ -77,23 +84,32 @@ class Nearby:
         rooms, excesses = [st.t_nom for st in path], [st.x_nom for st in path]
         bounds = self.reach.after(before, min(rooms) - room, max(rooms) + room, max(0.0, min(excesses) - excess),
                                   max(excesses) + excess)
-        area, nodes = self.reach.area(*bounds).within(values.area), range(self.sp.NT)
+        area, nodes, times = self.reach.area(*bounds).within(values.area), range(self.sp.NT), self.sp.timers
+        # each timer as on the path, in any combination: a Tank run may start a step earlier or later in the heating
+        timers = set().union(*self.timers[max(0, k - 1 - NEAR_STEPS):k + NEAR_STEPS])
+        timers = {TimerState(*state) for state in itertools.product(*map(set, zip(*timers)))}
+        timers |= {TimerState(times.long_on, state.source, 0) for state in timers}          # the forward pass' way out
+        bases = sorted(times.base(*state) for state in times.after(timers, times.acts))
         if self.sp.tank is not None:
             tanks = [st.tank_nom for st in path if st.tank_nom is not None]
             if not tanks:
                 return
             nodes = self._nodes(self.sp.tank.after(k - 1, min(tanks) - tank)[0],
                                 self.sp.tank.after(k - 1, max(tanks) + tank)[1])
-        self.kept[k] = values.around(area, nodes), nodes
+            # with a Tank run at another time the tank is elsewhere for hours: as many nodes as fit
+            fit = NEAR_KB * 1000 // (len(bases) * self.sp.ND * area.size * REAL().nbytes)
+            more = max(0, fit - len(nodes) + 1) // 2
+            nodes = range(max(0, nodes.start - more), min(self.sp.NT, nodes.stop + more))
+        self.kept[k] = values.around(area, bases, nodes), nodes, timers
 
-    def at(self, k: int, bounds: tuple, tank: float) -> StepValues | None:
-        """The values at step k, for a plan that can be within these bounds then, from this tank in the step before;
+    def at(self, k: int, bounds: tuple, state: State) -> StepValues | None:
+        """The values at step k, for a plan that can be within these bounds then, from this state in the step before;
         None: they reach further than what is kept."""
-        values, nodes = self.kept.get(k, (None, None))
-        if values is None or not self.reach.inside(values.area, *bounds):
+        values, nodes, timers = self.kept.get(k, (None, None, None))
+        if values is None or state.timers not in timers or not self.reach.inside(values.area, *bounds):
             return None
         if self.sp.tank is not None:
-            need = self._nodes(*self.sp.tank.after(k - 1, tank))
+            need = self._nodes(*self.sp.tank.after(k - 1, state.tank))
             if need.start < nodes.start or need.stop > nodes.stop:
                 return None
         return values
@@ -120,7 +136,7 @@ class PlanValues:
         self.whole = Area(0, sp.NW, 0, sp.G)
         self.areas: dict = self.reach.areas(0, self.n, origin.room, origin.excess) if origin else {}
         self.first_areas = dict(self.areas)
-        self.near = Nearby(sp, steps, self.reach) if origin else None
+        self.near = Nearby(sp, steps, self.reach, origin) if origin else None
         self._fill_from_end(1)
 
     def _make(self, k: int, after: StepValues) -> StepValues | None:
@@ -146,7 +162,7 @@ class PlanValues:
         bounds = self.reach.after(physics, room, room, excess, excess) if self.reach else None
         if self.near:
             self.near.forget_before(k)
-            values = None if k in self.steps.kept else self.near.at(k, bounds, state.tank)
+            values = None if k in self.steps.kept else self.near.at(k, bounds, state)
             if values is not None:
                 return values
         if self.reach and k not in self.steps.kept:    # made again: only what can be reached from here
