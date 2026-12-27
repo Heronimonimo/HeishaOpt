@@ -2,6 +2,7 @@
 are kept, Nearby for a small part of the others, PlanValues for the forward pass to read."""
 from __future__ import annotations
 
+import itertools
 import math
 
 from ..config import CFG
@@ -9,39 +10,51 @@ from .backward import BackwardPass
 from .interpolation import between
 from .plan_types import Step
 from .reach import Area, Reach
-from .state_space import State, StateSpace
+from .state_space import REAL, State, StateSpace
 from .step_physics import StepPhysics
 from .step_values import StepValues
+from .timers import TimerState
 
 _P = CFG["plan"]
-VALUES_MB = _P["values_mb"]            # MB: the values a plan keeps (Checkpoints)
+VALUES_MB = _P["values_mb"]            # MB: the values a plan keeps (Checkpoints) ...
+KNOWN_MB = _P["known_mb"]              # MB: ... and of steps where Nearby's will most likely do
 NEAR_STEPS = _P["near_steps"]          # Nearby: the previous plan's path from so many steps before to after,
-NEAR_K = _P["near_k"]                  # K: and so far around it (room, water, tank)
+NEAR_K = _P["near_k"]                  # K: and so far around it (room, water, tank),
+NEAR_KB = _P["near_kb"]                # kB: with more tank nodes as long as a step stays within this
+NEAR_EUR = _P["near_eur"]              # €/kWh: a step with a price this far from the previous plan's ends the path
 
 
 class Checkpoints:
     """One value object per step 0 … n within VALUES_MB (#141: with a hot-water tank they came to 1.8 GB and more, and
-    Home Assistant was killed for lack of memory). When they do not all fit, the last ones make room, but for every
-    L-th: the forward pass, which starts at step 0, has them made again from there (the same arithmetic, so the same
-    values). make(k, the value of k + 1) → the value of k (with .nbytes), or None: it cannot be made from that one.
-    dropped(k, value): called for each one that makes room."""
+    Home Assistant was killed for lack of memory). When they do not all fit, the last ones make room, but for some
+    milestones: the forward pass, which starts at step 0, has the others made again from there (the same values, but
+    for a rare one a hair off: heat_search.py's sample of the columns can fall otherwise in a smaller area). The
+    milestones lie further apart the later they are: while the forward pass is at the first ones, most of them are
+    still there, and there is less room for the steps in between. make(k, the value of k + 1) → the value of k (with
+    .nbytes), or None: it cannot be made from that one. dropped(k, value): called for each one that makes room. near:
+    the steps of which it then keeps what the plan will most likely read (Nearby). Beyond KNOWN_MB these make room,
+    and of their milestones all but every fourth."""
 
-    def __init__(self, n: int, last, make, dropped):
-        self.n, self.make, self.dropped = n, make, dropped
-        self.every = math.isqrt(n) + 1
+    def __init__(self, n: int, last, make, dropped, near=()):
+        self.n, self.make, self.dropped, self.near = n, make, dropped, set(near)
+        milestones = itertools.accumulate(range(math.isqrt(n) // 2 + 1, n))
+        self.milestone_rank = {k: math.gcd(i, 4) for i, k in enumerate(milestones, 1) if k < n}
+        # 4: every fourth milestone, 2: the ones halfway between those, 1: the others (they make room first)
         self.kept = {n: last}
         self.bytes = last.nbytes
 
     def fill(self, k: int, passing: bool = False) -> bool:
         """Make every missing step down to k, from the nearest one kept. False: one could not be made. passing: on the
-        way down no more than VALUES_MB allows need stay; else at least those from k to the next L-th do."""
+        way down no more than VALUES_MB allows need stay; else at least those from k to the next milestone do."""
         j = min(i for i in self.kept if i >= k)
-        value = self.kept[j]
+        value, stay = self.kept[j], min((i for i in self.milestone_rank if i >= k), default=self.n)
+        if not passing:                                # the plan has left what is kept elsewhere of these
+            self.near -= set(range(k, j))
         for i in range(j - 1, k - 1, -1):
             value = self.make(i, value)
             if value is None:
                 return False
-            self._keep(i, value, i if passing else i + self.every)
+            self._keep(i, value, i if passing else stay)
         return True
 
     def forget_before(self, k: int) -> None:
@@ -52,22 +65,39 @@ class Checkpoints:
         """Keep this one; the steps up to `stay` do not make room."""
         self.kept[k] = value
         self.bytes += value.nbytes
-        while self.bytes > VALUES_MB * 1e6:
-            spare = max((i for i in self.kept if (self.n - i) % self.every), default=None)   # never every L-th
-            if spare is None or spare <= stay:
-                break
+        while (spare := self._spare(stay)) is not None:
             value = self.kept.pop(spare)
             self.bytes -= value.nbytes
             self.dropped(spare, value)
 
+    def _spare(self, stay: int) -> int | None:
+        """The step that makes room, None: none has to."""
+        kept, mb = [i for i in self.kept if stay < i < self.n], self.bytes / 1e6
+        near = [i for i in kept if i in self.near and self.milestone_rank.get(i, 0) < 4]
+        if near and mb > KNOWN_MB:
+            return min(near, key=lambda i: (self.milestone_rank.get(i, 0), -i))
+        if mb <= VALUES_MB:
+            return None
+        return max((i for i in kept if i not in self.milestone_rank), default=None)
+
 
 class Nearby:
-    """A small part of the values Checkpoints drops: what a plan near the previous plan's path (Step.t_nom, x_nom,
-    tank_nom) can read. The new plan, 15 minutes later, usually goes there too, so most of them need not be made again.
-    They are the same values, and at() gives them only where they hold everything the plan can read."""
+    """A small part of the values Checkpoints drops: what a plan near the previous plan's path (Step.t_nom and the
+    fields after it) can read. The new plan, 15 minutes later, usually goes there too, so most of them need not be made
+    again. They are the same values, and at() gives them only where they hold everything the plan can read. known: the
+    steps where the plan will most likely be there: up to the first one with another price than the previous plan
+    had."""
 
-    def __init__(self, sp: StateSpace, steps: list[Step], reach: Reach):
+    def __init__(self, sp: StateSpace, steps: list[Step], reach: Reach, start: State):
         self.sp, self.steps, self.reach, self.kept = sp, steps, reach, {}
+        same = itertools.takewhile(lambda st: st.price_nom is not None and abs(st.price - st.price_nom) < NEAR_EUR,
+                                   steps)
+        self.known = {k for k, st in enumerate(same, 2) if st.x_nom is not None}        # read in the step after it
+        self.timers, now = [], {start.timers}          # per step: the timer states before it on that path
+        for st in steps:
+            self.timers.append(now)
+            if st.x_nom is not None:                   # where the path is not possible from the actual start: any act
+                now = sp.timers.after(now, [st.act_nom] if st.act_nom else []) or sp.timers.after(now, sp.timers.acts)
 
     def keep(self, k: int, values: StepValues) -> None:
         path = [st for st in self.steps[max(0, k - 2 - NEAR_STEPS):k - 1 + NEAR_STEPS] if st.x_nom is not None]
@@ -77,23 +107,32 @@ class Nearby:
         rooms, excesses = [st.t_nom for st in path], [st.x_nom for st in path]
         bounds = self.reach.after(before, min(rooms) - room, max(rooms) + room, max(0.0, min(excesses) - excess),
                                   max(excesses) + excess)
-        area, nodes = self.reach.area(*bounds).within(values.area), range(self.sp.NT)
+        area, nodes, times = self.reach.area(*bounds).within(values.area), range(self.sp.NT), self.sp.timers
+        # each timer as on the path, in any combination: a Tank run may start a step earlier or later in the heating
+        timers = set().union(*self.timers[max(0, k - 1 - NEAR_STEPS):k + NEAR_STEPS])
+        timers = {TimerState(*state) for state in itertools.product(*map(set, zip(*timers)))}
+        timers |= {TimerState(times.long_on, state.source, 0) for state in timers}          # the forward pass' way out
+        bases = sorted(times.base(*state) for state in times.after(timers, times.acts))
         if self.sp.tank is not None:
             tanks = [st.tank_nom for st in path if st.tank_nom is not None]
             if not tanks:
                 return
             nodes = self._nodes(self.sp.tank.after(k - 1, min(tanks) - tank)[0],
                                 self.sp.tank.after(k - 1, max(tanks) + tank)[1])
-        self.kept[k] = values.around(area, nodes), nodes
+            # with a Tank run at another time the tank is elsewhere for hours: as many nodes as fit
+            fit = NEAR_KB * 1000 // (len(bases) * self.sp.ND * area.size * REAL().nbytes)
+            more = max(0, fit - len(nodes) + 1) // 2
+            nodes = range(max(0, nodes.start - more), min(self.sp.NT, nodes.stop + more))
+        self.kept[k] = values.around(area, bases, nodes), nodes, timers
 
-    def at(self, k: int, bounds: tuple, tank: float) -> StepValues | None:
-        """The values at step k, for a plan that can be within these bounds then, from this tank in the step before;
+    def at(self, k: int, bounds: tuple, state: State) -> StepValues | None:
+        """The values at step k, for a plan that can be within these bounds then, from this state in the step before;
         None: they reach further than what is kept."""
-        values, nodes = self.kept.get(k, (None, None))
-        if values is None or not self.reach.inside(values.area, *bounds):
+        values, nodes, timers = self.kept.get(k, (None, None, None))
+        if values is None or state.timers not in timers or not self.reach.inside(values.area, *bounds):
             return None
         if self.sp.tank is not None:
-            need = self._nodes(*self.sp.tank.after(k - 1, tank))
+            need = self._nodes(*self.sp.tank.after(k - 1, state.tank))
             if need.start < nodes.start or need.stop > nodes.stop:
                 return None
         return values
@@ -120,14 +159,14 @@ class PlanValues:
         self.whole = Area(0, sp.NW, 0, sp.G)
         self.areas: dict = self.reach.areas(0, self.n, origin.room, origin.excess) if origin else {}
         self.first_areas = dict(self.areas)
-        self.near = Nearby(sp, steps, self.reach) if origin else None
+        self.near = Nearby(sp, steps, self.reach, origin) if origin else None
         self._fill_from_end(1)
 
     def _make(self, k: int, after: StepValues) -> StepValues | None:
         return self.work.step(k, after, self.areas.get(k, self.whole))
 
     def _fill_from_end(self, k: int) -> None:
-        self.steps = Checkpoints(self.n, self.end, self._make, self._dropped)
+        self.steps = Checkpoints(self.n, self.end, self._make, self._dropped, self.near.known if self.near else ())
         if not self.steps.fill(k, passing=True):
             self._work_out_whole(k)
 
@@ -146,7 +185,7 @@ class PlanValues:
         bounds = self.reach.after(physics, room, room, excess, excess) if self.reach else None
         if self.near:
             self.near.forget_before(k)
-            values = None if k in self.steps.kept else self.near.at(k, bounds, state.tank)
+            values = None if k in self.steps.kept else self.near.at(k, bounds, state)
             if values is not None:
                 return values
         if self.reach and k not in self.steps.kept:    # made again: only what can be reached from here

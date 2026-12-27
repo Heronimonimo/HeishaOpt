@@ -2,8 +2,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 from ..config import CFG, setting_default
+
+if TYPE_CHECKING:
+    from .timers import Act
 
 OFF_KW = CFG["heat_pump"]["off_kw"]  # kW drawn in heating mode with the compressor off (water pump)
 OFF_KW_STOPPED = CFG["heat_pump"]["off_kw_stopped"]  # kW with the heat pump switched off in off steps (pump stopped)
@@ -90,10 +94,12 @@ class Step:
     aux_off_kw: float = 0.0          # ... and with it off); a heater of unknown power is not in them (unit map info)
     t_nom: float | None = None       # nominal room temperature (the previous plan's) for the building mass in the
                                      # backward pass (None: the target)
-    # where the previous plan is after this step: the water's excess over the room (K) and the tank (°C). Only for
-    # which values this plan keeps (values.PlanValues); None: not known
+    # where the previous plan is after this step: the water's excess over the room (K) and the tank (°C), and what it
+    # does in it (timers.Act). Only for which values this plan keeps (values.Nearby); None: not known
     x_nom: float | None = None
     tank_nom: float | None = None
+    act_nom: Act | None = None
+    price_nom: float | None = None   # €/kWh: the previous plan's price of this step (values.Nearby.known)
 
 
 @dataclass

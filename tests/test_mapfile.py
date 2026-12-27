@@ -1,6 +1,6 @@
 """Unit maps downloaded per Model (models/unit_map.py and models/map_file.py, ADR-0009): the manifest (a Model in it is supported; which HeishaMon
 string is which Model), the file format, the hash check and the lookup with the pump flow as an axis."""
-import array, gzip, hashlib, importlib, json, math, os, sys, types
+import array, gzip, hashlib, importlib, itertools, json, math, os, sys, types
 PKG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules.setdefault("wpo", pkg)
 MF = importlib.import_module("wpo.models.unit_map")       # the catalogue: manifest, identify, verify, load
@@ -98,6 +98,12 @@ for bad, why in (({k: v for k, v in head.items() if k != "aux_loads"}, "aux_load
 assert u.cop(4.0, 0.0, 35.0) > 2.5
 assert u.heat(60, 10, 45, 50) > 0                                      # a corner column with its end: still a value
 assert u.info()["map_version"] == "t1" and u.top_hz() == 60
+# only the part a plan looks up (plan_process: its own process gets no more): exactly the same values there
+part = u.part([60, None], [12.0], [1.0, 3.0])
+assert len(part.v) < len(u.v) and len(part.n) == len(part.r) == part._s[0] * len(part.rh) == len(part.v) // (2 * len(u.hz))
+for q, air, flow, rh in itertools.product((2.0, 4.0, 9.0), (1.0, 2.2, 3.0), (30.0, 45.0), (60, 68.5, None)):
+    assert part.by_heat(q, air, flow, rh) == u.by_heat(q, air, flow, rh), (q, air, flow, rh)
+    assert part.heat(45, air, flow, rh) == u.heat(45, air, flow, rh), (air, flow, rh)
 # #67: less heat than the floor gives is not extrapolated below the map's lowest frequency: the floor's Hz and electricity
 b = u.bottom_hz(); q_floor = u.heat(b, 0.0, 35.0, 75)
 hz0, e0 = u.by_heat(0.6 * q_floor, 0.0, 35.0, 75); hzf, ef = u.by_heat(q_floor, 0.0, 35.0, 75)

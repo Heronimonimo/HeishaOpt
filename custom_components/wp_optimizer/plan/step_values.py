@@ -23,7 +23,7 @@ class StepValues:
         size = sp.ND * sp.NT
         rows = values.reshape(-1, area.size)
         first, found = _equal_rows(rows)
-        place = np.full((sp.NB, size), len(first), np.intp)
+        place = np.full((sp.NB, size), len(first), np.int32)
         place[bases] = found.reshape(-1, size)
         kept = np.empty((len(first) + 1, area.size), REAL)
         rows.take(first, axis=0, out=kept[:-1], mode="clip")
@@ -32,21 +32,22 @@ class StepValues:
 
     @classmethod
     def at_end(cls, sp: StateSpace, values) -> StepValues:
-        """From the values at the horizon's end (state index, room)."""
-        v = np.asarray(values, REAL).reshape(sp.NB, sp.ND, sp.NW, sp.NT, sp.G).transpose(0, 1, 3, 2, 4)
-        return cls.pack(sp, Area(0, sp.NW, 0, sp.G), np.minimum(np.ascontiguousarray(v), BIG), np.arange(sp.NB))
+        """From the values at the horizon's end (tank node, room), the same for all timers, drops and water nodes."""
+        rows = np.full((sp.NT + 1, sp.NW * sp.G), BIG, REAL)
+        rows[:-1] = np.tile(values, sp.NW)
+        return cls(sp, Area(0, sp.NW, 0, sp.G), np.tile(np.arange(sp.NT), sp.NB * sp.ND), rows)
 
-    def around(self, area: Area, tanks: range) -> StepValues:
-        """A small copy: only this part of the area, and these tank nodes (the others become impossible)."""
+    def around(self, area: Area, bases: list, tanks: range) -> StepValues:
+        """A small copy: only this part of the area, these timer bases and tank nodes (the others become impossible)."""
         sp, own = self.sp, self.area
-        columns = np.arange(own.size).reshape(own.w1 - own.w0, own.g1 - own.g0)
-        columns = columns[area.w0 - own.w0:area.w1 - own.w0, area.g0 - own.g0:area.g1 - own.g0].ravel()
-        place = np.full(len(self.place), len(self.rows) - 1, np.intp)
-        node = np.arange(len(place)) % sp.NT
-        kept = (node >= tanks.start) & (node < tanks.stop)
-        place[kept] = self.place[kept]
+        place = np.full((sp.NB, sp.ND, sp.NT), len(self.rows) - 1, np.intp)
+        part = np.ix_(bases, range(sp.ND), tanks)
+        place[part] = self.place.reshape(place.shape)[part]
         used, place = np.unique(place, return_inverse=True)
-        return StepValues(sp, area, place, self.rows[np.ix_(used, columns)])
+        rows = self.rows.reshape(-1, own.w1 - own.w0, own.g1 - own.g0)
+        rows = rows[used, area.w0 - own.w0:area.w1 - own.w0, area.g0 - own.g0:area.g1 - own.g0].reshape(len(used), -1)
+        first, found = _equal_rows(rows)               # more are equal over this part than over the whole area
+        return StepValues(sp, area, found[place.ravel()], rows[first])
 
     def __getitem__(self, state: int) -> list:
         """The values of a state index over the rooms, as the forward pass reads them (lists: faster per value)."""
@@ -75,8 +76,8 @@ class StepValues:
 def _equal_rows(rows):
     """(the first row of each group of equal ones, per row its group). Rows with the same checksum are compared."""
     bits = rows.view(np.uint32)
-    factors = np.random.default_rng(1).integers(0, 1 << 32, bits.shape[1], np.uint32) | np.uint32(1)
+    factors = np.cumprod(np.full(bits.shape[1], 2654435769, np.uint32), dtype=np.uint32)       # as good as random, odd
     _, first, found = np.unique(np.einsum("ij,j->i", bits, factors), return_index=True, return_inverse=True)
     if any((bits[a:a + 64] != bits[first[found[a:a + 64]]]).any() for a in range(0, len(bits), 64)):
         _, first, found = np.unique(bits, axis=0, return_index=True, return_inverse=True)     # two of the same checksum
-    return first, found.ravel()
+    return first, found.ravel().astype(np.int32)

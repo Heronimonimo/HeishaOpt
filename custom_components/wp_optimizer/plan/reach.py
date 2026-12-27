@@ -63,21 +63,10 @@ def reachable_timers(sp: StateSpace, start: State | None) -> list[TimerState]:
         return [TimerState(*state) for state in
                 itertools.product(range(times.heat_pumps), range(times.sources), range(times.runs))]
     # the forward pass' way out when nothing is allowed: on for long enough, no Tank run
-    todo = [start.timers] + [TimerState(times.long_on, source, 0) for source in range(times.sources)]
-    seen = set()
-    while todo:
-        state = todo.pop()
-        if state in seen:
-            continue
-        seen.add(state)
-        for source in {times.source_after(state.source, False), times.source_after(state.source, True)} - {None}:
-            for on in (False, True):
-                heat_pump = times.heat_pump_after(state.heat_pump, on)
-                if heat_pump is not None:
-                    todo.append(TimerState(heat_pump, source, 0))
-            if sp.tank is not None:
-                todo += [TimerState(heat_pump, source, run) for heat_pump in times.heat_pump_in_run(state.heat_pump)
-                         for run in (times.run_after(state.run), times.run_done)]
+    seen = new = {start.timers} | {TimerState(times.long_on, source, 0) for source in range(times.sources)}
+    while new:
+        new = times.after(new, times.acts) - seen
+        seen = seen | new
     return sorted(seen)
 
 

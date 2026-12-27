@@ -95,7 +95,7 @@ assert WHOLE[0] >= 3, WHOLE
 print("an area too small: everything worked out, the same plan ok")
 
 # a plan made again 15 minutes later keeps the values around the previous plan's path (values.Nearby): the same plan, hardly a
-# step worked out twice; far from that path (another room and tank) still the same plan
+# step worked out twice; far from that path (another room, tank and prices) still the same plan
 calls, step_of = [0], VA.BackwardPass.step
 
 
@@ -116,7 +116,8 @@ for i in range(N):
     if row["water"] is None:
         continue
     far = 1.0 if i % 5 == 4 else 0.0
-    a[2] = [replace(st, t_out=st.t_out + 0.2, **path[st.ts]) for st in a[2][1:]]
+    a[2] = [replace(st, t_out=st.t_out + 0.2, price=st.price * (1 + 0.5 * far * (k % 7 > 3)), **path[st.ts])
+            for k, st in enumerate(a[2][1:])]
     a[3], a[4], a[8], a[11] = row["t_room"] + 0.03 + far, row["q"] > 0, max(0.0, path[row["ts"]]["x_nom"]), None
     if tk is not None:
         a[10] = replace(tk, t0=row["tank_temp"] - 0.3 - 4 * far, run0=0, **{
@@ -129,9 +130,41 @@ for i in range(N):
         twice[near] += 0 if far else calls[0] - len(a[2])
     a, b = plans
     assert (a.ok, a.cost, a.steps) == (b.ok, b.cost, b.steps), i
-VA.BackwardPass.step, VA.VALUES_MB = step_of, MB
 assert twice[True] < 0.2 * twice[False], twice
 print("a plan made again: the same, steps worked out twice", twice)
+
+# where the previous plan's path is followed: up to the first step with a new price (Nearby.known)
+p, s = M.Params(heat_loss=.15, thermal_mass=15., internal_heat_gain=.4, emitter_u=.35, emitter_n=1.1, water_mass=.35, unit=DefaultUnit()), O.Settings()
+steps = [O.Step(ts=1.8e9 + 900 * k, dt_h=.25, price=.25, t_out=3., wind=5., irr=0., tmin=20.7, target=21., tmax=21.3, hmin=20.5, hmax=21.5,
+                t_nom=21., x_nom=6., price_nom=.25 if k < 10 else .30) for k in range(16)]
+
+
+def known(steps):
+    sp = importlib.import_module("wpo.plan.state_space").StateSpace(p, s, steps, 21.)
+    sp.prepare(steps, {})
+    return VA.Nearby(sp, steps, None, RE.start_state(sp, steps[0], 21., 6., 0., False, False, None, None)).known
+
+
+assert known(steps) == set(range(2, 12)), known(steps)
+assert known([replace(st, price_nom=None) for st in steps]) == set()
+print("the previous plan's path: known up to the first new price ok")
+
+# a Tank run at another time than in the previous plan: the tank is elsewhere for hours, so nodes further from its path are kept too
+steps = [replace(st, price=.2 + .1 * (k % 24 > 11), price_nom=None, t_nom=None, x_nom=None) for k, st in enumerate(steps * 3)]
+steps = [replace(st, ts=1.8e9 + 900 * k) for k, st in enumerate(steps)]
+tank = T.tank_input(TM.TankModel(ok=True, loss_k=.15, use_h=[.2] * 24, capacity=.25, run_bands=[], run_all={
+    "t_out": None, "heat_kw": 3.0, "elec_kw": 1.1, "cop": None, "hz": 40.0, "length_h": 1.0, "runs": 5}, runs=5, days=9), steps, p, floor=40.0,
+    target=48.0, min_run_min=30, t0=44.0)
+first = O.optimise(p, s, steps, 21., False, None, False, 0., 3., False, tank)
+again = [replace(st, price=.2 + .1 * (k % 24 < 8), **PR.nominal(p, row)) for k, (st, row) in enumerate(zip(steps, first.steps))]
+KB, made = VA.NEAR_KB, {}
+for VA.NEAR_KB in (KB, 0):
+    calls[0] = 0
+    made[VA.NEAR_KB] = O.optimise(p, s, again, 21., False, None, False, 0., 3., False, tank).steps, calls[0]
+VA.NEAR_KB = KB
+assert made[KB][0] == made[0][0] and made[KB][1] < made[0][1], (made[KB][1], made[0][1])
+VA.BackwardPass.step, VA.VALUES_MB = step_of, MB
+print(f"a Tank run at another time: {made[KB][1]} instead of {made[0][1]} steps worked out ok")
 
 # full heat just before a dear step: the cost over the heat has two valleys there, so the search for the best heat has to
 # keep full heat in the choice (options.best_heat; without it this plan cost 3.39 €, the room cold in the dear hour)

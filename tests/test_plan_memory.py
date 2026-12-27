@@ -1,6 +1,6 @@
 """The memory a plan's values take (values.py, #141: with a hot-water tank and longer minimum times 1.8 GB, and Home
-Assistant was killed): within VALUES_MB, or the least two levels allow; exactly the same values and the same plan."""
-import importlib, math, os, sys
+Assistant was killed): within VALUES_MB, or what the milestones and the steps up to the next one need; exactly the same values and the same plan."""
+import importlib, itertools, math, os, sys
 from dataclasses import replace
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import numpy as np
@@ -15,33 +15,35 @@ VA = importlib.import_module("wpo.plan.values")
 M = importlib.import_module("wpo.models.house_model")
 T = importlib.import_module("wpo.plan.tank_plan")
 TM = importlib.import_module("wpo.models.tank_model")
-MB = VA.VALUES_MB
+MB, KNOWN_MB = VA.VALUES_MB, VA.KNOWN_MB
 
-# 1. the values alone: every step the same as with all of them kept, forwards and in any order, and never too many kept
+# 1. the values alone: every step the same as with all of them kept, forwards and in any order, and never too many kept.
+#    near: what Nearby has of them turns out not to do, every time
 for n in (1, 5, 48, 96, 192, 200):
-    for room in (2, 8, 30, 60, 500):
+    for room, near in itertools.product((2, 8, 30, 60, 500), ((), range(n))):
         calls, most = [0], [0]
 
         def step(k, v):
             calls[0] += 1
             return v * 1.01 + k
 
-        VA.VALUES_MB = room * 800 / 1e6                 # rows of 100 floats: 800 bytes
+        VA.VALUES_MB, VA.KNOWN_MB = room * 800 / 1e6, room * 400 / 1e6      # rows of 100 floats: 800 bytes
         end = np.arange(100.0)[None]
         full = [end]
         for k in range(n - 1, -1, -1):
             full.insert(0, full[0] * 1.01 + k)
-        v = VA.Checkpoints(n, end, step, lambda k, value: None)
-        assert v.fill(0)
-        least = 2 * (math.isqrt(n) + 1) + 2
-        assert len(v.kept) <= max(room, least) + 1, (n, room, len(v.kept))
+        v = VA.Checkpoints(n, end, step, lambda k, value: None, near)
+        assert v.fill(0, passing=True)
+        least = 3 * math.isqrt(n) // 2 + 3
+        assert len(v.kept) <= (max(room / 2, least / 3) if near else max(room, least)) + 1, (n, room, len(v.kept))
         assert v.bytes == sum(x.nbytes for x in v.kept.values())
         for k in range(1, n + 1):                      # as the forward pass reads them
             v.forget_before(k)
             assert v.fill(k) and np.array_equal(v.kept[k], full[k]), (n, room, k)
             most[0] = max(most[0], len(v.kept))
-        assert most[0] <= max(room, least) + 1 and calls[0] <= 2 * n, (n, room, most, calls)
-VA.VALUES_MB = MB
+        # near: once more, as what Nearby has fails every time
+        assert most[0] <= max(room, least) + 1 and calls[0] <= (3 if near else 2) * n, (n, room, most, calls)
+VA.VALUES_MB, VA.KNOWN_MB = MB, KNOWN_MB
 print("the values: the same with fewer kept ok")
 
 # equal rows are kept once, and come back in their places; outside the area, and for an impossible state, there is no value

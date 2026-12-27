@@ -16,12 +16,13 @@ What makes it fast (#109: 19 minutes a plan on a Home Assistant Green with a hot
 from __future__ import annotations
 
 import functools
+import math
 from typing import NamedTuple
 
 import numpy as np
 
 from .array_physics import rise_np, soft_penalty_np, water_step_np, water_table_np, whole_and_rest
-from .heat_search import HeatSearch, LookUps, Table, TankPlaces
+from .heat_search import HeatSearch, LookUps, Table, TankPlaces, per_action
 from .options import BIG, HALVINGS, START_TIE_KWH, heat_levels
 from .plan_types import Step
 from .reach import Area, reachable_timers
@@ -72,6 +73,8 @@ class BackwardPass:
         self.physics = functools.lru_cache(maxsize=None)(
             lambda k: StepPhysics(sp.p, sp.s, sp.A, steps[k], mass[k], sp.cop_memo))
         self._list_actions(reachable_timers(sp, origin))
+        # one step's values, the same memory for every step: fresh memory costs up to a tenth of a step's time
+        self.space = np.empty(len(self.bases) * sp.NC * sp.G, REAL)
 
     # ------------------------------------------------------------------------------------------------ the actions
     def _list_actions(self, states: list) -> None:
@@ -117,7 +120,9 @@ class BackwardPass:
         points = self.points[area.w0:area.w1, area.g0:area.g1].ravel()
         now = _Now(k, physics, np.asarray(physics.cop, REAL), self.rooms[points % sp.G], self.excesses[points // sp.G],
                    points, after, [])
-        values = np.full((len(self.bases), sp.ND, sp.NT, len(points)), BIG, REAL)
+        shape = len(self.bases), sp.ND, sp.NT, len(points)
+        values = self.space[:math.prod(shape)].reshape(shape)
+        values.fill(BIG)
         with np.errstate(all="ignore"):
             tank = _TankNodes(sp, self.tanks, now) if sp.tank is not None else None
             extra = functools.lru_cache(maxsize=None)(lambda use: self._extra(now, tank, use))
@@ -147,7 +152,7 @@ class BackwardPass:
     def _take_least(values, group: list, found, extra) -> None:
         """Give each state the least of its value so far and the group's; found: per action (drop, tank, point)."""
         room = np.empty_like(values[0])
-        for (_, used), value in zip(group, found):
+        for value, (_, used) in zip(found, group):     # found first: then it ends as well, and frees its arrays
             for use in used:
                 cost = extra(use[1:])
                 v = value if isinstance(cost, float) and cost == 0.0 else np.add(value, cost, out=room)
@@ -164,9 +169,11 @@ class BackwardPass:
         if not on:
             ok, cost, room, excess = self._physics(now, np.zeros((1, len(now.points)), REAL), False, ramp, source)
             cost = cost + st.price * (self.sp.s.off_kw + st.aux_off_kw) * st.dt_h
-            return table.per_action(table.read_all(self._look_ups(now, table, ok, cost, room, excess)))
-        look = self._look_ups(now, table, *self._heats(now, ramp, source))
-        return table.per_action(HeatSearch(table, look).best())
+            return per_action(table.which, table.read_all(self._look_ups(now, table, ok, cost, room, excess)))
+        look, which = self._look_ups(now, table, *self._heats(now, ramp, source)), table.which
+        found = HeatSearch(table, look).best()
+        del table, look                                # free before there are two of the values found
+        return per_action(which, found.T.copy())
 
     def _run_tank(self, now: _Now, tank: _TankNodes, source: float, actions: list):
         """The values of Tank runs: the house as with the heat pump off, the run's electricity, the tank warmer."""
@@ -175,9 +182,7 @@ class BackwardPass:
         table = Table(sp, now.after, bases, tank.gains, self._next_drops(now, source > 0))
         step = self._physics(now, np.zeros((1, len(now.points)), REAL), False, sp.timers.steady, source)
         cost = np.where(tank.can_run, st.price * (tank.run_kw + st.aux_on_kw) * st.dt_h, BIG)[:, None].astype(REAL)
-        for found in table.per_action(table.read_all(self._look_ups(now, table, *step))):
-            found += cost
-            yield found
+        return per_action(table.which, table.read_all(self._look_ups(now, table, *step)), cost)
 
     def _next_drops(self, now: _Now, heated: bool):
         """Per drop level the drop after the step."""
