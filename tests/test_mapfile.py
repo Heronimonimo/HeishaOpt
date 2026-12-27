@@ -1,10 +1,12 @@
-"""Unit maps downloaded per Model (models/unit_map.py and models/map_file.py, ADR-0009): the manifest (a Model in it is supported; which HeishaMon
+"""The manifest and the model build's unit maps (models/unit_map.py and tools/modelbuild/hw/map_file.py, ADR-0009): the manifest (a Model in it is supported; which HeishaMon
 string is which Model), the file format, the hash check and the lookup with the pump flow as an axis."""
 import array, gzip, hashlib, importlib, json, math, os, sys, types
 PKG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules.setdefault("wpo", pkg)
-MF = importlib.import_module("wpo.models.unit_map")       # the catalogue: manifest, identify, verify, load
-FF = importlib.import_module("wpo.models.map_file")       # the file: format, column rules, lookup
+MF = importlib.import_module("wpo.models.unit_map")       # the catalogue: manifest, identify
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+from tools.modelbuild import core  # noqa: E402
+FF = core.load_module("map_file")                        # the file: format, hash check, column rules, lookup
 CW = 4.186 / 60.0
 
 # ---- a synthetic map: heat = 0.1·Hz·(1 + 0.01·air), elec = heat / COP, COP = 3 + 0.05·(air) − 0.03·(ret − 30)
@@ -42,11 +44,11 @@ assert h2 == head and len(v2) == len(vals) and all((a == b) or (math.isnan(a) an
 assert FF.write(head, vals) == w
 
 # ---- the hash and size check
-assert MF.verify(data, entry) is None
-assert MF.verify(data + b"x", entry)                                   # size
-assert MF.verify(data, {**entry["map"], "sha256": "0" * 64})            # hash
+assert FF.verify(data, entry) is None
+assert FF.verify(data + b"x", entry)                                   # size
+assert FF.verify(data, {**entry["map"], "sha256": "0" * 64})            # hash
 try:
-    MF.load(data, {**entry, "map": {**entry["map"], "version": "t2"}}); raise AssertionError("version mismatch accepted")
+    FF.load(data, {**entry, "map": {**entry["map"], "version": "t2"}}); raise AssertionError("version mismatch accepted")
 except ValueError:
     pass
 assert MF.entry_for("TEST", man) is entry and MF.entry_for("OTHER", man) is None and MF.codes(man) == ["TEST"]
@@ -66,7 +68,7 @@ assert (MF.identify("E2 D5 0C 29 99 83 92 0D 29 98", _real) or {}).get("code") =
 assert (MF.identify("E2 D5 0B 34 99 83 92 0D 28 98", _real) or {}).get("code") == "WDG07LE5"
 
 # ---- the lookup
-u = MF.load(data, entry, lpm=12.0, pump_kw=lambda l: 0.002 * l)
+u = FF.load(data, entry, lpm=12.0, pump_kw=lambda l: 0.002 * l)
 # at a return temperature (what the model build checks its interpolation error with): the map's own values, no pump
 # and no electronics; on a grid point exact; a NaN corner is left out (the weights renormalised), not None
 qa, ea = u.at_return(40, 0.0, 20.0, 50, 6)
@@ -91,7 +93,7 @@ for bad, why in (({k: v for k, v in head.items() if k != "aux_loads"}, "aux_load
                  ({**head, "column_end": "nan-ends"}, "column rules")):
     _old = FF.write(bad, vals)
     try:
-        MF.load(_old, _ent(_old))
+        FF.load(_old, _ent(_old))
         raise AssertionError(f"accepted: {why}")
     except ValueError as ex:
         assert why in str(ex), ex

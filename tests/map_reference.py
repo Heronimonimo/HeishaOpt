@@ -1,5 +1,5 @@
 """The lookup in a unit map once more, slow and simple: one value at a time, by its definition and without NumPy. The
-real one (models/map_file.MapUnit) must give the same: test_map_lookup.py, test_mapfile_flat.py."""
+real one (tools/modelbuild/hw/map_file.MapUnit) must give the same: test_map_lookup.py, test_mapfile_flat.py."""
 import itertools, math
 
 CW = 4.186 / 60.0                                       # kW per (l/min · K) of water

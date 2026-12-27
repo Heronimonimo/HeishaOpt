@@ -79,8 +79,9 @@ def model_report(c) -> dict:
     Assistant)."""
     import time as _time
     from ..heatpump.unit_live import _integration_version
+    from ..models.fitted_unit import VERSION
     from ..models.unit_map import entry_for
-    map_version = ((entry_for(getattr(c.local_fit, "model_code", None)) or {}).get("map") or {}).get("version")
+    map_version = VERSION if entry_for(getattr(c.local_fit, "model_code", None)) else None
     rep = report(getattr(c.local_fit, "model_code", None), _integration_version(), map_version,
                  c.unit_map._track_stats(_time.time() - 86400) if hasattr(c.unit_map, "_track_stats") else None,
                  c.connection())

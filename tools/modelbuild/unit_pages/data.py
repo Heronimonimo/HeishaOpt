@@ -735,7 +735,7 @@ def _map(path: str):
     if k not in _MAPS:
         _MAPS.clear()
         with open(path, 'rb') as f:
-            _MAPS[k] = core.load_module('models.map_file').parse(f.read())
+            _MAPS[k] = core.load_module('map_file').parse(f.read())
     return _MAPS[k]
 
 
@@ -833,7 +833,7 @@ def _solver_map(path: str):
     the return from the heat and that flow."""
     from tools.modelbuild import core
     from tools.modelbuild.cycle_model import cycle
-    MF = core.load_module('models.map_file')
+    MF = core.load_module('map_file')
     cw = core.load_module('models.physics').CW
     head, vals = _map(path)
     mu = MF.MapUnit(head, vals)

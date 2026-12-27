@@ -197,6 +197,7 @@ plan:
   search_stride: 5               # ... and first looks at every so many of them, then between the best (heat_search.py)
   cop_q_points: 6                # the plan reads the COP between this many heats (minimum load … maximum) ...
   cop_flow_lo: 15                # ... and flows from this °C in 1 K steps (linear in between)
+  cop_steps: 16                  # ... for this many plan steps at a time
   water_nodes: [0, 1, 2, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 10, 12, 14, 16, 19, 24]   # K: the water's excess over the
                                  # room at the plan's nodes (linear in between), one grid for every house; the hottest at most the warmest
                                  # water Max flow temperature allows (state_space.water_nodes). Close where the water of a short run
@@ -762,7 +763,11 @@ unit_map:
   track_s: 86400                 # the live comparison keeps a day
   compare_min_heat_kw: 0.3       # kW: the live comparison of the unit map counts a minute from this heat on
   switch_settle_s: 600           # s: the live comparison waits this long after the valve switched (house ↔ tank)
-  download_timeout_s: 120         # s: downloading a unit map
+fitted_unit:                     # models/fitted_unit.py: the fitted heat pump model
+  steps: 6                       # rounds for the evaporating temperature (more: the electricity changes 0.02 % on average)
+  hz_steps: 7                    # the same from a frequency, where the heat is unknown too
+  search_rounds: 5               # rounds for the heat at the current limit
+  block: 8192                    # points worked out at a time
 alt_learn:                       # models/alt_offset.py: the alternative sensor's reading learned (offset + slope × T)
   keep_days: 120                 # days of hours with the sensor on kept
   seen_k: 3.5                    # K below the real temperature: the sensor has an offset, so it is a boost (they read 4-7 K low)

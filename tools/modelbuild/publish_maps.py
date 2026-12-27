@@ -32,7 +32,7 @@ OLD_INDEX = 'manifest.json'     # its name before 14 Dec 2026: renamed by the ne
 def _parse(path: str) -> tuple[dict, bytes]:
     with open(path, 'rb') as f:
         data = f.read()
-    head, _ = core.load_module('models.map_file').parse(data)
+    head, _ = core.load_module('map_file').parse(data)
     return head, data
 
 

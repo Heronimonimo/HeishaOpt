@@ -6,6 +6,7 @@ OEM data / on users' own units) and gate nothing. Pure Python, no Home Assistant
 from __future__ import annotations
 
 from . import unit_map as MF
+from .fitted_unit import VERSION
 
 REPO = "https://github.com/Heronimonimo/HeishaOpt"
 # the documentation site (MkDocs, published from each release): links from the setup, the repairs and the panel go
@@ -35,7 +36,7 @@ def support_of(model: str | None) -> dict:
     e = MF.entry_for(model) or {}
     return {"model": model, "series": e.get("series"), "supported": bool(e), "steerable": e.get("state") == "steerable",
             "oem_validated": bool(e.get("oem_validated")), "user_validated": bool(e.get("user_validated")),
-            "map_version": (e.get("map") or {}).get("version"), "help_url": DOCS}
+            "map_version": VERSION if e else None, "help_url": DOCS}
 
 
 def describe(raw: str | None, choice: str = "auto") -> dict:

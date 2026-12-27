@@ -290,6 +290,35 @@
      }
     }
    },
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {
+     "expansion_vessel": {
+      "power_kw": 0.03,
+      "on_below_c": 3,
+      "off_above_c": 4,
+      "runs": "always",
+      "enabled_by": "TOP109"
+     },
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
+     }
+    }
+   },
    "standby": {
     "p_sb_kw": 0.012
    },
@@ -620,6 +649,35 @@
      }
     }
    },
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {
+     "expansion_vessel": {
+      "power_kw": 0.03,
+      "on_below_c": 3,
+      "off_above_c": 4,
+      "runs": "always",
+      "enabled_by": "TOP109"
+     },
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
+     }
+    }
+   },
    "standby": {
     "p_sb_kw": 0.012
    },
@@ -943,6 +1001,35 @@
      "flow_lpm": {
       "min": 7,
       "max": 17
+     }
+    }
+   },
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {
+     "expansion_vessel": {
+      "power_kw": 0.03,
+      "on_below_c": 3,
+      "off_above_c": 4,
+      "runs": "always",
+      "enabled_by": "TOP109"
+     },
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
      }
     }
    },
@@ -1304,6 +1391,11 @@
      }
     }
    },
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {}
+   },
    "standby": {
     "p_sb_kw": 0.012
    },
@@ -1621,12 +1713,18 @@
      }
     }
    },
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {}
+   },
    "standby": {
     "p_sb_kw": 0.012
    },
    "pump": null,
    "backup_heater_kw": null,
    "deice": null,
+   "tank_max_c": null,
    "refrigerant": {
     "name": "R410A",
     "tsat": {
@@ -1960,6 +2058,11 @@
      }
     }
    },
+   "current_limit_kw": 5.3221,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {}
+   },
    "standby": {
     "p_sb_kw": 0.012,
     "p_to_kw": 0.012,
@@ -2288,6 +2391,11 @@
      }
     }
    },
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {}
+   },
    "standby": {
     "p_sb_kw": 0.012,
     "p_to_kw": 0.012,
@@ -2611,6 +2719,11 @@
       "max": 55
      }
     }
+   },
+   "current_limit_kw": 5.7621,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {}
    },
    "standby": {
     "p_sb_kw": 0.012,
@@ -2936,6 +3049,11 @@
      }
     }
    },
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {}
+   },
    "standby": {
     "p_sb_kw": 0.012,
     "p_to_kw": 0.012,
@@ -3250,12 +3368,18 @@
      }
     }
    },
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {}
+   },
    "standby": {
     "p_sb_kw": 0.012
    },
    "pump": null,
    "backup_heater_kw": null,
    "deice": null,
+   "tank_max_c": null,
    "refrigerant": {
     "name": "R410A",
     "tsat": {
@@ -3561,12 +3685,18 @@
      }
     }
    },
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {}
+   },
    "standby": {
     "p_sb_kw": 0.012
    },
    "pump": null,
    "backup_heater_kw": null,
    "deice": null,
+   "tank_max_c": null,
    "refrigerant": {
     "name": "R410A",
     "tsat": {
@@ -3876,6 +4006,11 @@
       "max": 31
      }
     }
+   },
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {}
    },
    "standby": {
     "p_sb_kw": 0.012
@@ -4215,6 +4350,35 @@
      "flow_lpm": {
       "min": 7,
       "max": null
+     }
+    }
+   },
+   "current_limit_kw": 2.3742,
+   "aux_loads": {
+    "electronics_kw": 0.01,
+    "unit_heaters": {
+     "expansion_vessel": {
+      "power_kw": 0.03,
+      "on_below_c": 3,
+      "off_above_c": 4,
+      "runs": "always",
+      "enabled_by": "TOP109"
+     },
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
      }
     }
    },
@@ -4563,6 +4727,35 @@
      "flow_lpm": {
       "min": 7,
       "max": null
+     }
+    }
+   },
+   "current_limit_kw": 3.2735,
+   "aux_loads": {
+    "electronics_kw": 0.01,
+    "unit_heaters": {
+     "expansion_vessel": {
+      "power_kw": 0.03,
+      "on_below_c": 3,
+      "off_above_c": 4,
+      "runs": "always",
+      "enabled_by": "TOP109"
+     },
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
      }
     }
    },
@@ -4937,6 +5130,35 @@
      }
     }
    },
+   "current_limit_kw": 3.3794,
+   "aux_loads": {
+    "electronics_kw": 0.01,
+    "unit_heaters": {
+     "expansion_vessel": {
+      "power_kw": 0.03,
+      "on_below_c": 3,
+      "off_above_c": 4,
+      "runs": "always",
+      "enabled_by": "TOP109"
+     },
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
+     }
+    }
+   },
    "standby": {
     "p_sb_kw": 0.01,
     "p_to_kw": 0.044,
@@ -5290,6 +5512,28 @@
      "flow_lpm": {
       "min": 7,
       "max": 31
+     }
+    }
+   },
+   "current_limit_kw": 3.2736,
+   "aux_loads": {
+    "electronics_kw": 0.01,
+    "unit_heaters": {
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
      }
     }
    },
@@ -5662,6 +5906,28 @@
      }
     }
    },
+   "current_limit_kw": 3.2736,
+   "aux_loads": {
+    "electronics_kw": 0.01,
+    "unit_heaters": {
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
+     }
+    }
+   },
    "standby": {
     "p_sb_kw": 0.01,
     "p_to_kw": 0.044,
@@ -5983,6 +6249,28 @@
      "flow_lpm": {
       "min": 7,
       "max": 17
+     }
+    }
+   },
+   "current_limit_kw": 2.3742,
+   "aux_loads": {
+    "electronics_kw": 0.008,
+    "unit_heaters": {
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
      }
     }
    },
@@ -6326,6 +6614,28 @@
      }
     }
    },
+   "current_limit_kw": 2.3742,
+   "aux_loads": {
+    "electronics_kw": 0.008,
+    "unit_heaters": {
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
+     }
+    }
+   },
    "standby": {
     "p_sb_kw": 0.008,
     "p_to_kw": 0.026,
@@ -6653,6 +6963,28 @@
      "flow_lpm": {
       "min": 7,
       "max": 31
+     }
+    }
+   },
+   "current_limit_kw": 2.8188,
+   "aux_loads": {
+    "electronics_kw": 0.01,
+    "unit_heaters": {
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
      }
     }
    },
@@ -7005,6 +7337,28 @@
      }
     }
    },
+   "current_limit_kw": 3.3548,
+   "aux_loads": {
+    "electronics_kw": 0.01,
+    "unit_heaters": {
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
+     }
+    }
+   },
    "standby": {
     "p_sb_kw": 0.01,
     "p_to_kw": 0.046,
@@ -7344,6 +7698,28 @@
      }
     }
    },
+   "current_limit_kw": 3.3548,
+   "aux_loads": {
+    "electronics_kw": 0.01,
+    "unit_heaters": {
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
+     }
+    }
+   },
    "standby": {
     "p_sb_kw": 0.01,
     "p_to_kw": 0.046,
@@ -7674,6 +8050,28 @@
      "flow_lpm": {
       "min": 7,
       "max": 11
+     }
+    }
+   },
+   "current_limit_kw": 2.3742,
+   "aux_loads": {
+    "electronics_kw": 0.008,
+    "unit_heaters": {
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
      }
     }
    },
@@ -8027,6 +8425,28 @@
      "flow_lpm": {
       "min": 7,
       "max": null
+     }
+    }
+   },
+   "current_limit_kw": 2.7046,
+   "aux_loads": {
+    "electronics_kw": 0.009,
+    "unit_heaters": {
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
      }
     }
    },
@@ -8403,6 +8823,28 @@
      "flow_lpm": {
       "min": 7,
       "max": null
+     }
+    }
+   },
+   "current_limit_kw": 3.3347,
+   "aux_loads": {
+    "electronics_kw": 0.009,
+    "unit_heaters": {
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
      }
     }
    },
@@ -8792,6 +9234,28 @@
      }
     }
    },
+   "current_limit_kw": 3.3347,
+   "aux_loads": {
+    "electronics_kw": 0.009,
+    "unit_heaters": {
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
+     }
+    }
+   },
    "standby": {
     "p_sb_kw": 0.009,
     "p_to_kw": 0.013,
@@ -9151,6 +9615,41 @@
      "flow_lpm": {
       "min": 5,
       "max": 41
+     }
+    }
+   },
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.009,
+    "unit_heaters": {
+     "expansion_vessel": {
+      "power_kw": 0.03,
+      "on_below_c": 3,
+      "off_above_c": 4,
+      "runs": "always",
+      "enabled_by": "TOP109"
+     },
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
+     },
+     "crankcase": {
+      "power_kw": null,
+      "on_below_c": 4,
+      "off_above_c": 6,
+      "runs": "compressor_off"
      }
     }
    },
@@ -9514,6 +10013,41 @@
      }
     }
    },
+   "current_limit_kw": 6.3179,
+   "aux_loads": {
+    "electronics_kw": 0.009,
+    "unit_heaters": {
+     "expansion_vessel": {
+      "power_kw": 0.03,
+      "on_below_c": 3,
+      "off_above_c": 4,
+      "runs": "always",
+      "enabled_by": "TOP109"
+     },
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
+     },
+     "crankcase": {
+      "power_kw": null,
+      "on_below_c": 4,
+      "off_above_c": 6,
+      "runs": "compressor_off"
+     }
+    }
+   },
    "standby": {
     "p_sb_kw": 0.009,
     "p_to_kw": 0.01,
@@ -9864,6 +10398,41 @@
      "flow_lpm": {
       "min": 5,
       "max": 41
+     }
+    }
+   },
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.009,
+    "unit_heaters": {
+     "expansion_vessel": {
+      "power_kw": 0.03,
+      "on_below_c": 3,
+      "off_above_c": 4,
+      "runs": "always",
+      "enabled_by": "TOP109"
+     },
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
+     },
+     "crankcase": {
+      "power_kw": null,
+      "on_below_c": 4,
+      "off_above_c": 6,
+      "runs": "compressor_off"
      }
     }
    },
@@ -10220,6 +10789,41 @@
      }
     }
    },
+   "current_limit_kw": 7.258,
+   "aux_loads": {
+    "electronics_kw": 0.009,
+    "unit_heaters": {
+     "expansion_vessel": {
+      "power_kw": 0.03,
+      "on_below_c": 3,
+      "off_above_c": 4,
+      "runs": "always",
+      "enabled_by": "TOP109"
+     },
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
+     },
+     "crankcase": {
+      "power_kw": null,
+      "on_below_c": 4,
+      "off_above_c": 6,
+      "runs": "compressor_off"
+     }
+    }
+   },
    "standby": {
     "p_sb_kw": 0.009,
     "p_to_kw": 0.01,
@@ -10573,6 +11177,41 @@
      }
     }
    },
+   "current_limit_kw": 10.348,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {
+     "expansion_vessel": {
+      "power_kw": 0.03,
+      "on_below_c": 3,
+      "off_above_c": 4,
+      "runs": "always",
+      "enabled_by": "TOP109"
+     },
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
+     },
+     "crankcase": {
+      "power_kw": null,
+      "on_below_c": 5,
+      "off_above_c": 7,
+      "runs": "compressor_off"
+     }
+    }
+   },
    "standby": {
     "p_sb_kw": 0.012,
     "p_to_kw": 0.014,
@@ -10898,6 +11537,11 @@
      }
     }
    },
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {}
+   },
    "standby": {
     "p_sb_kw": 0.012,
     "p_to_kw": 0.012,
@@ -10923,6 +11567,7 @@
     "auto_force_below_outdoor_c": null,
     "fallback": []
    },
+   "tank_max_c": null,
    "refrigerant": {
     "name": "R410A",
     "tsat": {
@@ -11244,6 +11889,11 @@
      }
     }
    },
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {}
+   },
    "standby": {
     "p_sb_kw": 0.012,
     "p_to_kw": 0.012,
@@ -11269,6 +11919,7 @@
     "auto_force_below_outdoor_c": null,
     "fallback": []
    },
+   "tank_max_c": null,
    "refrigerant": {
     "name": "R410A",
     "tsat": {
@@ -11583,6 +12234,11 @@
      }
     }
    },
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {}
+   },
    "standby": {
     "p_sb_kw": 0.012
    },
@@ -11605,6 +12261,7 @@
     "auto_force_below_outdoor_c": null,
     "fallback": []
    },
+   "tank_max_c": null,
    "refrigerant": {
     "name": "R410A",
     "tsat": {
@@ -11947,6 +12604,11 @@
      }
     }
    },
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {}
+   },
    "standby": {
     "p_sb_kw": 0.012,
     "p_to_kw": 0.012,
@@ -12283,6 +12945,11 @@
       "max": 41
      }
     }
+   },
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {}
    },
    "standby": {
     "p_sb_kw": 0.012,
@@ -12631,6 +13298,11 @@
      }
     }
    },
+   "current_limit_kw": 5.2106,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {}
+   },
    "standby": {
     "p_sb_kw": 0.012,
     "p_to_kw": 0.012,
@@ -12978,6 +13650,11 @@
      }
     }
    },
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {}
+   },
    "standby": {
     "p_sb_kw": 0.012,
     "p_to_kw": 0.012,
@@ -13314,6 +13991,11 @@
       "max": 41
      }
     }
+   },
+   "current_limit_kw": 6.0754,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {}
    },
    "standby": {
     "p_sb_kw": 0.012,
@@ -13672,6 +14354,11 @@
      }
     }
    },
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {}
+   },
    "standby": {
     "p_sb_kw": 0.012,
     "p_to_kw": 0.012,
@@ -14000,6 +14687,11 @@
      }
     }
    },
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {}
+   },
    "standby": {
     "p_sb_kw": 0.012,
     "p_to_kw": 0.012,
@@ -14009,6 +14701,7 @@
    "pump": null,
    "backup_heater_kw": null,
    "deice": null,
+   "tank_max_c": null,
    "refrigerant": {
     "name": "R410A",
     "tsat": {
@@ -14332,6 +15025,11 @@
      }
     }
    },
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {}
+   },
    "standby": {
     "p_sb_kw": 0.012,
     "p_to_kw": 0.012,
@@ -14341,6 +15039,7 @@
    "pump": null,
    "backup_heater_kw": null,
    "deice": null,
+   "tank_max_c": null,
    "refrigerant": {
     "name": "R410A",
     "tsat": {
@@ -14664,6 +15363,28 @@
      }
     }
    },
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.009,
+    "unit_heaters": {
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
+     }
+    }
+   },
    "standby": {
     "p_sb_kw": 0.009,
     "p_to_kw": 0.01,
@@ -14673,6 +15394,7 @@
    "pump": null,
    "backup_heater_kw": null,
    "deice": null,
+   "tank_max_c": null,
    "refrigerant": {
     "name": "R32",
     "tsat": {
@@ -15000,6 +15722,28 @@
      }
     }
    },
+   "current_limit_kw": 5.9654,
+   "aux_loads": {
+    "electronics_kw": 0.009,
+    "unit_heaters": {
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
+     }
+    }
+   },
    "standby": {
     "p_sb_kw": 0.009,
     "p_to_kw": 0.01,
@@ -15009,6 +15753,7 @@
    "pump": null,
    "backup_heater_kw": null,
    "deice": null,
+   "tank_max_c": null,
    "refrigerant": {
     "name": "R32",
     "tsat": {
@@ -15336,6 +16081,28 @@
      }
     }
    },
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.009,
+    "unit_heaters": {
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
+     }
+    }
+   },
    "standby": {
     "p_sb_kw": 0.009,
     "p_to_kw": 0.01,
@@ -15345,6 +16112,7 @@
    "pump": null,
    "backup_heater_kw": null,
    "deice": null,
+   "tank_max_c": null,
    "refrigerant": {
     "name": "R32",
     "tsat": {
@@ -15674,6 +16442,28 @@
      "flow_lpm": {
       "min": 7,
       "max": 41
+     }
+    }
+   },
+   "current_limit_kw": 6.9559,
+   "aux_loads": {
+    "electronics_kw": 0.009,
+    "unit_heaters": {
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
      }
     }
    },

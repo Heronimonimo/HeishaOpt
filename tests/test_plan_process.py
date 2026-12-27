@@ -1,27 +1,16 @@
-"""The plan in a Python process of its own (plan/plan_process.py): the same plan as here, with a unit map (its pump's
-electricity comes from the coordinator), glycol and a tank; a child that fails: the thread, and no further child; stopped
-while it runs: no plan and no fallback; nothing of Home Assistant and no secret goes into the child; of the unit map only
-the part these steps read, with the same numbers."""
+"""The plan in a Python process of its own (plan/plan_process.py): the same plan as here, with the fitted model (its
+pump's electricity comes from the coordinator), glycol and a tank; a child that fails: the thread, and no further child; stopped
+while it runs: no plan and no fallback; nothing of Home Assistant and no secret goes into the child."""
 import importlib, math, os, sys, threading, time
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as S  # noqa: E402,F401  (stand-in HA, the package as "wpo")
 from unit_fixture import DefaultUnit  # noqa: E402
-import array
 O = importlib.import_module("wpo.plan.optimizer")
 M = importlib.import_module("wpo.models.house_model")
 PP = importlib.import_module("wpo.plan.plan_process")
 PH = importlib.import_module("wpo.models.physics")
-MF = importlib.import_module("wpo.models.map_file")
-
-ax = {"rh": [40, 60, 100], "lpm": [5.0, 8.0, 20.0], "air": [-20.0, -10.0, 0.0, 10.0, 20.0], "ret": [20.0, 40.0, 60.0], "hz": [20.0, 40.0, 60.0, 80.0]}
-v = array.array("d")
-for _rh in ax["rh"]:
-    for lp in ax["lpm"]:
-        for a in ax["air"]:
-            for r in ax["ret"]:
-                for hz in ax["hz"]:
-                    q = 0.09 * hz * (1 + 0.012 * a)
-                    v.extend((q, q / (4.6 + 0.07 * a - 0.05 * (r - 30) + 0.01 * lp - 0.008 * hz)))
+FU = importlib.import_module("wpo.models.fitted_unit")
+UM = importlib.import_module("wpo.models.unit_map")
 
 
 class Coord:                                           # like the coordinator: cannot go to another process
@@ -31,7 +20,7 @@ class Coord:                                           # like the coordinator: c
         return 0.0 if lpm <= 0.5 else 0.01 + 0.0001 * lpm ** 2
 
 
-unit = MF.MapUnit({"order": list(ax), "axes": ax}, v, lpm=12.0, pump_kw=Coord().pump_kw_at)
+unit = FU.FittedUnit(UM.entry_for("MDC05J3E5"), lpm=12.0, pump_kw=Coord().pump_kw_at)
 base = dict(heat_loss=0.2, thermal_mass=20.0, mass_coupling=0.0, internal_heat_gain=0.5, emitter_u=0.2, emitter_n=1.2, off_drop=0.1)
 steps = [O.Step(ts=1_800_000_000.0 + k * 900, dt_h=0.25, price=0.25 + 0.1 * math.sin(k / 5), t_out=1.0 + 5.0 * math.sin(k / 6),
                 rh=(None, 65.0, 95.0)[k % 3], hz_lim=70.0, p_limit=(None, 1.0)[k // 12], wind=5.0, irr=0.0, tmin=20.5, target=21.0, tmax=21.5, hmin=20.0, hmax=22.0) for k in range(24)]
@@ -49,7 +38,7 @@ def child():
 
 
 args = (steps, 20.8, False, None, False, 0.0, None, False)
-for name, u, flows, liquid in (("unit map, pump flows, glycol", unit, ((9.0, 0.02), (15.0, 0.05)), 0.93), ("formula unit", DefaultUnit(), (), 1.0)):
+for name, u, flows, liquid in (("fitted model, pump flows, glycol", unit, ((9.0, 0.02), (15.0, 0.05)), 0.93), ("formula unit", DefaultUnit(), (), 1.0)):
     PH.set_liquid(liquid)
     p, s = M.Params(**base, unit=u), O.Settings(flow_max=45, pump_flows=flows)
     here = O.optimise(p, s, *args, tank)
@@ -60,14 +49,10 @@ for name, u, flows, liquid in (("unit map, pump flows, glycol", unit, ((9.0, 0.0
     assert here.ok and there.steps == here.steps and there.cost == here.cost and there.tank_runs == here.tank_runs, name
     assert any(r["q_limit"] for r in there.steps), name                                # the power limit counts in it
     assert type(there) is O.Plan and u is p.unit
-    if u is unit:                                      # only the part of the map these steps look up goes to the child
-        sent = PP._portable(p, s, steps).unit
-        assert len(sent.v) < 0.7 * len(unit.v), (len(sent.v), len(unit.v))
-        assert PP._portable(p, s, []) is p             # no steps: the plan says so itself
     print(f"{name}: the same plan from the child ({time.perf_counter() - t:.2f} s) ok")
 PH.set_liquid(1.0)
-part = PP._portable(M.Params(**base, unit=unit), O.Settings(), steps).unit
-assert [*map(list, (part.rh, part.lpm_ax, part.air))] == [[60, 100], [8, 20], [-10, 0, 10]] and len(part.v) * 15 == len(unit.v) * 4
+sent = PP._portable(M.Params(**base, unit=unit), O.Settings()).unit        # numbers instead of the coordinator
+assert sent.pump_kw(12.0) == unit.pump_kw(12.0) and sent.by_heat(3.0, 5.0) == unit.by_heat(3.0, 5.0)
 
 # a flow the child has no pump electricity for (or any other failure in it): the thread's plan, and no second child
 boot, PP._BOOT = PP._BOOT, "raise SystemExit('no such thing')"

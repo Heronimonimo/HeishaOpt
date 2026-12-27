@@ -11,8 +11,7 @@ and how to go back (or remove it) without leaving the heat pump in a state you d
 
 - **Right after the setup** HeishaOpt starts in **`shadow`**: it plans and shows what it would send, and sends nothing
   to the heat pump. The panel (**HeishaOpt** in the sidebar) shows a *Learning your house* notice during the first days.
-- **Within minutes:** it downloads your Model's unit map once (kept in `.storage/wp_optimizer_maps`), and one minute
-  after the start it runs a first fit of your house on the history Home Assistant already has, then makes the first
+- **Within minutes:** one minute after the start it runs a first fit of your house on the history Home Assistant already has, then makes the first
   plan (*Plan status*: "start-up: fitting the models (1-3 min), then the first plan"). After that it plans every 15
   minutes.
 - **The first fit is not applied.** The fit at a start (also after every restart) only shows its result (the panel's
@@ -112,5 +111,5 @@ So, the clean way back from `on`:
    outdoor sensor off if it had switched it on.
 4. Remove it: Settings → Marketplace → *HeishaOpt* → ⋮ → *Uninstall* (HACS on 2026.10 and older: HACS → *HeishaOpt* →
    ⋮ → *Remove*), or delete `custom_components/wp_optimizer`; then restart Home Assistant.
-5. Left behind, harmless: HeishaOpt's files in `.storage` (`wp_optimizer.*`, the map cache `wp_optimizer_maps`), which
+5. Left behind, harmless: HeishaOpt's files in `.storage` (`wp_optimizer.*`), which
    you may delete, and HeishaMon's *Installer settings* topics if HeishaOpt turned them on.

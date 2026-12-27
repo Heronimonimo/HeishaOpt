@@ -456,7 +456,7 @@ class WpoCoordinator:
         self.rules.start(self._unsubs)               # HeishaMon's rules: out of date, conflicts (read-only)
         # the defrost guard: after the start (boost on) and daily
         self.defrost_guard.guard_start()
-        self.hass.async_create_task(self.unit_map.async_load_unit_mapfile())   # the cached map, else downloaded once
+        self.hass.async_create_task(self.unit_map.async_load_unit())   # the heat pump's numbers
 
     def _write_log_stored(self) -> list:
         self.write_log.prune(_time.time())

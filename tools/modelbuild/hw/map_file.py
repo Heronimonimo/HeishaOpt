@@ -1,6 +1,6 @@
-"""The unit map file (ADR-0009, ADR-0010): its format, its column-end rules and its lookup (MapUnit). One module for
-the model build (tools/modelbuild/build_maps.py writes with write() and column()) and the integration (reads with
-parse() and MapUnit): what is validated is what ships.
+"""The unit map file (ADR-0009, ADR-0010): its format, its column-end rules and its lookup (MapUnit). For the
+model build only (build_maps.py writes with write() and column(), and checks with parse() and MapUnit): the integration
+uses the fitted model (models/fitted_unit.py, ADR-0013).
 
 File: gzip of one JSON header line, then little-endian float32 values, [heat kW, electricity kW] per grid point, the
 axes in the header's "order" (rh, lpm, air, ret, hz; hz fastest). Format 2 (ADR-0010; format 1 is refused): the
@@ -25,6 +25,7 @@ from __future__ import annotations
 import array
 import copy
 import gzip
+import hashlib
 import io
 import itertools
 import json
@@ -34,7 +35,7 @@ from collections.abc import Callable
 
 import numpy as np
 
-from .unit_view import DEFAULT_LPM, REF_FLOW, RH_DEFAULT, _Unit, cw
+from .models.unit_view import DEFAULT_LPM, REF_FLOW, RH_DEFAULT, _Unit, cw
 
 SOURCE_MAP = "unit map"
 FORMAT = 2
@@ -264,3 +265,27 @@ class MapUnit(_Unit):
                 "built_at": self.head.get("built_at"), "points": self.head.get("points"), "lpm": self.lpm,
                 "hz": [self.bottom_hz(), self.top_hz()],
                 "interpolation_error_pct": self.head.get("interpolation_error_pct")}
+
+
+def verify(data: bytes, entry: dict) -> str | None:
+    """None when the bytes are the manifest's file (entry: a Model's entry or its map part), else why not."""
+    entry = entry.get("map", entry)
+    if entry.get("size") is not None and len(data) != entry["size"]:
+        return f"size {len(data)} != {entry['size']}"
+    h = hashlib.sha256(data).hexdigest()
+    return None if h == entry.get("sha256") else f"sha256 {h[:12]}… != {str(entry.get('sha256'))[:12]}…"
+
+
+def load(data: bytes, entry: dict, **kw) -> MapUnit:
+    """A verified map file's MapUnit; ValueError when the bytes are not the manifest's file or not a map."""
+    why = verify(data, entry)
+    if why:
+        raise ValueError(why)
+    head, vals = parse(data)
+    if not isinstance((head.get("aux_loads") or {}).get("electronics_kw"), (int, float)):
+        raise ValueError("map header has no aux_loads.electronics_kw (ADR-0010: rebuild the map)")
+    ver = (entry.get("map") or {}).get("version")
+    if head.get("code") != entry.get("code") or head.get("map_version") != ver:
+        raise ValueError(f"map is {head.get('code')} {head.get('map_version')}, the manifest says "
+                         f"{entry.get('code')} {ver}")
+    return MapUnit(head, vals, entry, **kw)

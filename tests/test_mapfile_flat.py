@@ -1,4 +1,4 @@
-"""Unit maps with at-limit values (models/map_file.py, maps from 2026.12.13-3): above the current limit a column holds
+"""Unit maps with at-limit values (tools/modelbuild/hw/map_file.py, maps from 2026.12.13-3): above the current limit a column holds
 the heat where the electricity reaches the limit, flat, and the limit itself. by_heat must find the Hz in the rising
 part only and stop at that crossing (before: a divide by ~0 gave an absurd Hz). Maps without flat parts (2026.12.11-3
 and older) must give what the lookup's definition gives (map_reference.py): checked on a synthetic map and on the
@@ -8,7 +8,9 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 PKG = os.path.join(HERE, "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules.setdefault("wpo", pkg)
 MF = importlib.import_module("wpo.models.unit_map")
-FF = importlib.import_module("wpo.models.map_file")
+sys.path.insert(0, os.path.join(HERE, ".."))
+from tools.modelbuild import core  # noqa: E402
+FF = core.load_module("map_file")
 from map_reference import Reference  # noqa: E402
 
 
@@ -106,7 +108,7 @@ if True:
         raw = gzip.decompress(data)                    # a format-1 map (parse refuses it now): read for the lookup only
         nl = raw.index(b"\n")
         head, vals = json.loads(raw[:nl]), array.array("f", raw[nl + 1:])
-        assert MF.verify(data, ent) is None and head["format"] == 1
+        assert FF.verify(data, ent) is None and head["format"] == 1
         mn = FF.MapUnit(head, vals, ent, lpm=12.0, electronics_kw=0.0)  # format 1: the electronics in its values
         slow = Reference(head["axes"], vals)
         k = 0

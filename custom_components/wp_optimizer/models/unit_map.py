@@ -1,19 +1,15 @@
-"""The supported Models and their unit maps (ADR-0009): the manifest, identifying a Model and loading its map.
+"""The supported Models: the manifest, and identifying a Model.
 
 maps/manifest.json (tools/modelbuild/map_manifest.py) lists every supported Model: a Model that is not in it is not
-supported (no plan, no steering). Per Model: the HeishaMon entries that are it, its frequency limits, operating range
-and defrost condition (the HeishaMon defrost guard), the labels oem_validated / user_validated, and its map (version,
-a raw URL pinned to a commit of the repository's `maps` branch, size and SHA-256). The map is downloaded once per
-version, accepted only with the manifest's hash and cached in Home Assistant's config directory (heatpump/unit_live.py).
-The map file itself (format, column-end rules, lookup) is models/map_file.py."""
+supported (no plan, no steering). Per Model: the HeishaMon entries that are it, its frequency limits, operating range,
+current limit, Auxiliary loads and defrost condition (the HeishaMon defrost guard), and the labels oem_validated /
+user_validated. What the heat pump gives and uses comes from the fitted model (fitted_unit.py, ADR-0013); each entry's
+`map` belongs to the model build's unit maps (ADR-0009), which the integration no longer reads."""
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import re
-
-from .map_file import MapUnit, parse
 
 MANIFEST = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "maps", "manifest.json")
 _SIG = re.compile(r"^\s*(?:[0-9A-Fa-f]{2}[\s:,-]*){9}[0-9A-Fa-f]{2}\s*$")
@@ -87,27 +83,3 @@ def identify(raw, man: dict | None = None) -> dict | None:
     hits = [(len(_key(a)), e) for e in es for a in (e.get("aliases") or []) if _key(a) and _key(a) in k]
     hits += [(len(_key(e["code"])), e) for e in es if _key(e["code"]) in k]
     return max(hits, key=lambda h: h[0])[1] if hits else None
-
-
-def verify(data: bytes, entry: dict) -> str | None:
-    """None when the bytes are the manifest's file (entry: a Model's entry or its map part), else why not."""
-    entry = entry.get("map", entry)
-    if entry.get("size") is not None and len(data) != entry["size"]:
-        return f"size {len(data)} != {entry['size']}"
-    h = hashlib.sha256(data).hexdigest()
-    return None if h == entry.get("sha256") else f"sha256 {h[:12]}… != {str(entry.get('sha256'))[:12]}…"
-
-
-def load(data: bytes, entry: dict, **kw) -> MapUnit:
-    """A verified map file's MapUnit; ValueError when the bytes are not the manifest's file or not a map."""
-    why = verify(data, entry)
-    if why:
-        raise ValueError(why)
-    head, vals = parse(data)
-    if not isinstance((head.get("aux_loads") or {}).get("electronics_kw"), (int, float)):
-        raise ValueError("map header has no aux_loads.electronics_kw (ADR-0010: rebuild the map)")
-    ver = (entry.get("map") or {}).get("version")
-    if head.get("code") != entry.get("code") or head.get("map_version") != ver:
-        raise ValueError(f"map is {head.get('code')} {head.get('map_version')}, the manifest says "
-                         f"{entry.get('code')} {ver}")
-    return MapUnit(head, vals, entry, **kw)

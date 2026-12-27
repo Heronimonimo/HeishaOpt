@@ -2368,7 +2368,7 @@ function freqStatus(s) {
         tip: () => md(T('The most the emitters (radiators, underfloor heating, fancoils) give the house at the highest flow temperature (*Max flow temperature*, ') + Math.round(hb().flow_max) + T(' °C) with the room at ') + hb().target + T(' °C, from the Water loop model\'s emitter law.')) },
       { label: 'After a start', icon: 'mdi:rocket-launch-outline', when: () => !!(f().start_profile || []).length, value: () => f().start_profile.slice(0, 2).map((x) => x.minute + '′ ' + Math.round(x.heat * 100) + ' %').join(' · '), eid: fe,
         tip: () => md(T('The share of full heat in the minutes after a compressor start: ') + f().start_profile.map((x) => x.minute + '′ ' + Math.round(x.heat * 100) + ' %').join(' · ') + '.') },
-      { label: 'Heat pump data', icon: 'mdi:heat-pump-outline', when: () => !!p.attr('unit_map').unit_map, value: () => { const u = p.attr('unit_map').unit_map; return u.source === 'unit map' ? (u.map_version || T('unit map')) : T('no unit map'); }, eid: () => p.E('unit_map'),
+      { label: 'Heat pump data', icon: 'mdi:heat-pump-outline', when: () => !!p.attr('unit_map').unit_map, value: () => { const u = p.attr('unit_map').unit_map; return u.source ? (u.map_version || T('unit map')) : T('no unit map'); }, eid: () => p.E('unit_map'),
         tip: () => unitMapText(p) },
       { label: 'Other heat sources', icon: 'mdi:fireplace', when: () => (p.attr('other_heat').sources || []).length > 0, value: () => (p.attr('other_heat').sources || []).map((x) => x.name).join(', '), eid: () => p.E('other_heat'),
         tip: () => otherHeatText(p) },
@@ -2382,11 +2382,11 @@ function freqStatus(s) {
         tip: () => md(T('The heat per °C of tank temperature, from ') + tk().runs + T(' Tank runs: about **') + Math.round(tk().capacity / 0.001163) + T(' litres** of water.') + runText()) },
     ];
   }
-  // the heat pump's numbers: the Model's unit map (models/unit_map.py)
+  // the heat pump's numbers: the fitted model (models/fitted_unit.py)
   function unitMapText(p) {
     const a = p.attr('unit_map'), u = a.unit_map;
     if (!u) return '';
-    const src = u.source === 'unit map' ? T('the unit map of ') + (a.model || T('this Model')) + (u.map_version ? ' (' + u.map_version + ')' : '')
+    const src = u.source ? T('the fitted model of ') + (a.model || T('this Model')) + (u.map_version ? ' (' + u.map_version + ')' : '')
       : T('no unit map: ') + (u.map_file || T('not supported')) + T(' (no plan)');
     return md(T('Heat per Hz, COP, lowest and highest output come from ') + src + '.');
   }

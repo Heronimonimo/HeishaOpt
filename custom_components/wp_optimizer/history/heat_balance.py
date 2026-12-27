@@ -6,6 +6,8 @@ import functools
 import math
 from typing import NamedTuple
 
+import numpy as np
+
 from ..config import CFG
 from ..models.capacity import alt_reading, plan_limit
 from ..models.house_model import WIND_REF, Params, flow_for, local_air, sun_kw, unit_of
@@ -17,6 +19,7 @@ _S = CFG["heat_balance"]
 WINDY = _S["windy_kmh"]
 SUNNY = _S["sunny_wm2"]
 WATER_STEP = _S["water_step_c"]            # °C: the search for the warmest room reads the unit map this far apart
+WATER_FROM = float(_S["room_range_c"][0])          # °C: ... from the coldest room on
 _LOW, _HIGH = _S["outdoor_range_c"]
 OUTDOOR = range(_LOW, _HIGH + 1)                   # °C, the panel's points
 _LOW, _HIGH = _S["room_range_c"]
@@ -73,13 +76,13 @@ def _kw(v: float | None) -> float | None:
 
 
 class _Balance:
-    """The rooms' search reads the unit map once per outdoor temperature and WATER_STEP of water, linear in between:
-    reading it for every room took 8 s on a Home Assistant Green (#80)."""
+    """The heat pump's heat comes from one table, worked out at once: every outdoor temperature by WATER_STEP of water,
+    linear in between. Asking for every room took 8 s on a Home Assistant Green (#80)."""
 
     def __init__(self, inputs: Inputs):
         self.inputs, self.p, self.s = inputs, inputs.p, inputs.s
         self.most = functools.lru_cache(maxsize=None)(self._most)
-        self._heat = functools.lru_cache(maxsize=None)(self._heat)
+        self._table = functools.lru_cache(maxsize=None)(self._table)
 
     def demand(self, t: float, wind: float, sun: float = 0.0, room: float | None = None) -> float:
         """kW to hold the room (None: the comfort target) at outdoor t."""
@@ -94,30 +97,39 @@ class _Balance:
             air = self._air(t)
             return None if alt else qmax_at(self.p, self.s, air, None, air)
         water = flow_for(self.p, self.demand(t, WIND_REF), self.inputs.target)
-        heat = self._heat(t, alt, min(self.s.flow_max, water))
+        heat = self._heat(t, alt, water)
         return max(heat, self.most(t, False) or 0.0) if alt and heat is not None else heat
 
     def most_at(self, t: float, alt: bool, water: float) -> float | None:
         """The same at this water temperature (at most Max flow temperature)."""
         if not self.inputs.learned:
             return self.most(t, alt)
-        place = min(self.s.flow_max, water) / WATER_STEP
-        node = math.floor(place)
-        low, high = self._heat(t, alt, node * WATER_STEP), self._heat(t, alt, (node + 1) * WATER_STEP)
-        if low is None or high is None:
-            return None
-        heat = low + (place - node) * (high - low)
-        return max(heat, self.most_at(t, False, water) or 0.0) if alt else heat
+        heat = self._heat(t, alt, water)
+        return max(heat, self.most_at(t, False, water) or 0.0) if alt and heat is not None else heat
 
     def _air(self, t: float) -> float:
         """The air at the unit (the map's), its reading without the alternative sensor."""
         return t + local_air(self.p, 0.0, WIND_REF)
 
     def _heat(self, t: float, alt: bool, water: float) -> float | None:
-        """The unit map's kW at the frequency limit."""
-        air = self._air(t)
-        hz = plan_limit(self.inputs.steps, alt_reading(t, *self.inputs.alt_line) if alt else air)
-        return None if hz is None else unit_of(self.p).heat(hz, air, water)
+        """The heat pump's kW at the frequency limit and this water temperature (at most Max flow temperature)."""
+        table = self._table(alt)
+        if table is None:
+            return None
+        row = table[round((CROSSING[0] - t) * 10)]
+        place = max(0.0, (min(self.s.flow_max, water) - WATER_FROM) / WATER_STEP)
+        node = min(math.floor(place), len(row) - 2)
+        return row[node] + (place - node) * (row[node + 1] - row[node])
+
+    def _table(self, alt: bool) -> list[list[float]] | None:
+        """_heat() at every outdoor temperature of CROSSING, by WATER_STEP from WATER_FROM; None: no limits known."""
+        air = [self._air(t) for t in CROSSING]
+        hz = [plan_limit(self.inputs.steps, alt_reading(t, *self.inputs.alt_line) if alt else a)
+              for t, a in zip(CROSSING, air)]
+        if None in hz:
+            return None
+        water = np.arange(WATER_FROM, self.s.flow_max + 2 * WATER_STEP, WATER_STEP)
+        return unit_of(self.p).heat(np.array(hz)[:, None], np.array(air)[:, None], water).tolist()
 
     def too_hot(self, heat: float, room: float, water: float | None = None) -> bool:
         """The emitters need hotter water than Max flow temperature for this heat (water: what they need, if known)."""

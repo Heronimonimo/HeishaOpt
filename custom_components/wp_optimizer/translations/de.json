@@ -14,7 +14,7 @@
           "tariff": "Stromtarif"
         },
         "data_description": {
-          "hp_model": "Das Modell bestimmt, welches Gerätekennfeld HeishaOpt herunterlädt. Bei einem Modell, das HeishaOpt nicht steuert (kein Gerätekennfeld: gar kein Plan; oder nur shadow), erscheint im nächsten Schritt eine Warnung; dort kannst du zurückgehen oder trotzdem fortfahren.",
+          "hp_model": "Das Modell bestimmt, mit welcher Wärmepumpe HeishaOpt rechnet. Bei einem Modell, das HeishaOpt nicht steuert (kein Gerätekennfeld: gar kein Plan; oder nur shadow), erscheint im nächsten Schritt eine Warnung; dort kannst du zurückgehen oder trotzdem fortfahren.",
           "tariff": "Dynamisch: ein Preissensor mit den Preisen von heute (und morgen). Fest: ein Preis pro kWh. Zweitarif: ein Normal- und ein Niedertarifpreis nach Uhrzeit. Fest und Zweitarif brauchen keinen Preissensor.",
           "hybrid": "Angehakt: Es folgt ein Schritt für die zweite Wärmequelle, und der Plan wählt je Viertelstunde zwischen ihr und der Wärmepumpe. Ein Ofen oder Kamin, den du selbst anzündest, zählt nicht dazu: Füge ihn unter Weitere Einstellungen → Andere Wärmequellen hinzu. Nicht angehakt: HeishaOpt plant nur die Wärmepumpe.",
           "heat_meter": "Angehakt: Es folgt ein Schritt für Durchfluss, Vorlauf- und Rücklauftemperatur des Zählers; sie ersetzen die Messwerte von HeishaMon. Nicht angehakt: Es gelten die Messwerte von HeishaMon, korrigiert von HeishaOpt."

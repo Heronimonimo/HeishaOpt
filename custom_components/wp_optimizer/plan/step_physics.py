@@ -17,6 +17,7 @@ from .plan_types import Settings, Step
 
 _P = CFG["plan"]
 TIE_BREAK = _P["tie_break"]          # €/kWh heat, makes equal-cost plans unique (prefers less heat)
+COP_STEPS = _P["cop_steps"]            # ... for this many steps in one lookup
 COP_Q_POINTS = _P["cop_q_points"]    # the COP per step between this many heats from minimum load to maximum ...
 COP_FLOW_LO = _P["cop_flow_lo"]      # ... and flows from this (°C) in 1 K steps to the highest flow (linear between)
 # output levels of a modulating boiler between its minimum and maximum
@@ -210,6 +211,37 @@ def mass_nominal(steps: list[Step], m0: float | None) -> list[float | None]:
     return out
 
 
+def cop_tables(p: Params, s: Settings, steps: list[Step], memo: dict) -> None:
+    """Every step's COP table (StepPhysics) into memo, COP_STEPS steps in one lookup: one per step costs the heat pump's
+    formula several times as much, all of them together more memory."""
+    found = {}
+    for st in steps:
+        found.setdefault(_cop_key(p, s, st), st)
+    found = {key: st for key, st in found.items() if key not in memo and len(_cop_heats(*key[:2])) == COP_Q_POINTS}
+    keys, flows = list(found), np.array(_cop_flows(s))
+    for i in range(0, len(keys), COP_STEPS):
+        some = keys[i:i + COP_STEPS]
+        heats = np.array([_cop_heats(*key[:2]) for key in some])
+        air, rh = (x[:, None, None] for x in conditions([found[key] for key in some]))
+        memo.update(zip(some, cop_at(p, s, heats[:, :, None], flows, air, rh).tolist()))
+
+
+def _cop_key(p: Params, s: Settings, st: Step) -> tuple:
+    """What a step's COP table depends on (p and s are fixed for one plan)."""
+    high = max(0.0, qmax_step(p, s, st))
+    return min(qmin_step(p, st), high), high, unit_air(st), st.rh, st.irr, st.wind
+
+
+def _cop_heats(low: float, high: float) -> list[float]:
+    if high <= low + 1e-6:
+        return [low, low + 1e-3]
+    return [low + (high - low) * k / (COP_Q_POINTS - 1) for k in range(COP_Q_POINTS)]
+
+
+def _cop_flows(s: Settings) -> list[float]:
+    return [COP_FLOW_LO + k for k in range(int(s.flow_max - COP_FLOW_LO) + 3)]
+
+
 class StepPhysics:
     """Per step: the room step's coefficients (room_step is linear in the room and the heat), the COP over heat
     and flow (bilinear between points of the table / model), the heat limits."""
@@ -226,16 +258,11 @@ class StepPhysics:
         k_on = 1.0 - math.exp(-st.dt_h / OFF_DROP_RECOVER_H)
         self.d_off = lambda d: d + (-A - d) * k_off
         self.d_on = lambda d: d - d * k_on
-        hi_q = qmax_step(p, s, st)
-        self.qhi = max(0.0, hi_q)
-        self.qlo = min(qmin_step(p, st), self.qhi)
-        self.qs = [self.qlo + (self.qhi - self.qlo) * k / (COP_Q_POINTS - 1) for k in range(COP_Q_POINTS)] \
-            if self.qhi > self.qlo + 1e-6 else [self.qlo, self.qlo + 1e-3]
-        self.f0 = COP_FLOW_LO
-        self.fs = [self.f0 + k for k in range(int(s.flow_max - COP_FLOW_LO) + 3)]
-        # the COP table depends only on these (p and s fixed for one plan): computed once per plan for the backward
-        # pass, the forward pass and optimise()'s first plan
-        key = (self.qlo, self.qhi, unit_air(st), st.rh, st.irr, st.wind)
+        key = _cop_key(p, s, st)
+        self.qlo, self.qhi = key[:2]
+        self.qs, self.fs, self.f0 = _cop_heats(self.qlo, self.qhi), _cop_flows(s), COP_FLOW_LO
+        # the COP table: computed once per plan for the backward pass, the forward pass and optimise()'s first plan
+        # (cop_tables: for all steps together)
         cop = None if cop_memo is None else cop_memo.get(key)
         if cop is None:
             cop = cop_at(p, s, np.array(self.qs)[:, None], np.array(self.fs), unit_air(st), st.rh, st.irr,

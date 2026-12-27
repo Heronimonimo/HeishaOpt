@@ -14,7 +14,7 @@
           "tariff": "Electricity tariff"
         },
         "data_description": {
-          "hp_model": "The Model decides the unit map HeishaOpt downloads. A Model that HeishaOpt does not steer (no unit map: no plan at all; or shadow only) gets a warning on the next screen, where you can go back or continue anyway.",
+          "hp_model": "The Model decides which heat pump HeishaOpt calculates with. A Model that HeishaOpt does not steer (no unit map: no plan at all; or shadow only) gets a warning on the next screen, where you can go back or continue anyway.",
           "tariff": "Dynamic: a price sensor with today's (and tomorrow's) prices. Fixed: one price per kWh. Two-rate: a peak and an off-peak price by the clock. Fixed and two-rate need no price sensor.",
           "hybrid": "Ticked: a step for the second heat source follows, and the plan chooses per quarter hour between it and the heat pump. A stove or fireplace you light yourself is not one: add it under More settings → Other heat sources. Unticked: HeishaOpt plans the heat pump alone.",
           "heat_meter": "Ticked: a step for the meter's flow, outlet and inlet temperature follows; they replace HeishaMon's readings as the measured values. Unticked: HeishaMon's readings are used, corrected by HeishaOpt."

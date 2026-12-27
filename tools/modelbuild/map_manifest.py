@@ -116,7 +116,7 @@ def _sources() -> dict:
 def hardware_part(code: str, src: dict | None = None) -> dict:
     """A Model's manifest entry without `map`: everything the hardware files give (limits, HeishaMon names, ranges, ...),
     checked as the manifest needs it (a planned-for Model has its maximum frequency and a HeishaMon name)."""
-    from . import limits as LIM
+    from . import aux_loads as AUX, limits as LIM
     src = src or _sources()
     HC = core.load_module("hardware_config")
     m = src["models"][code]
@@ -136,6 +136,8 @@ def hardware_part(code: str, src: dict | None = None) -> dict:
                       "max_steps": _rows(lim["max_steps"], STEP_KEYS + ("origin",)),
                       "max_monotonic": HC.max_monotonic(HC.value(res.get("refrigerant")))},
         "operating_range": _plain(res.get("operating_range") or {}),
+        "current_limit_kw": AUX.current_limit(m)[0],
+        "aux_loads": {k: v for k, v in AUX.header(code).items() if k in ("electronics_kw", "unit_heaters")},
         "standby": _standby(m),
         "pump": _pump(m),
         "backup_heater_kw": _heater_kw(res),

@@ -130,3 +130,20 @@ def header(code: str) -> dict:
         'unit_heaters': heaters(code),
         'keymark_heaters_on': list(config().get('keymark_heaters_on') or []),
     }
+
+
+def current_limit(mf: dict) -> tuple[float | None, dict]:
+    """(kW, header block) of the Model's heating current limit: the Total Running Current Control threshold X (A,
+    current_limit_a) × the service manual's kW per A (max_input_kw / max_current_a, the same specification line), all
+    from the Model file (owner, 13 Dec 2026; no fitted factor). A value missing: no cut (None) and the block says why."""
+    v = lambda k: (mf.get(k) or {}).get('value') if isinstance(mf.get(k), dict) else mf.get(k)
+    src = lambda k: (mf.get(k) or {}).get('source') if isinstance(mf.get(k), dict) else None
+    x, kw, amp = v('current_limit_a'), v('max_input_kw'), v('max_current_a')
+    info = {'current_limit_a': x, 'max_input_kw': kw, 'max_current_a': amp,
+            'sources': {k: src(k) for k in ('current_limit_a', 'max_input_kw', 'max_current_a')}}
+    if not all(isinstance(t, (int, float)) and t > 0 for t in (x, kw, amp)):
+        info['warning'] = 'no current-limit cut: ' + ', '.join(k for k, t in (('current_limit_a', x), ('max_input_kw', kw),
+                                                                           ('max_current_a', amp)) if not t) + ' missing'
+        return None, info
+    info['kw_per_a'] = round(kw / amp, 5)
+    return round(x * kw / amp, 4), info

@@ -13,9 +13,8 @@ Electronics, the pump, the Unit heaters: aux_loads.py) and every frequency limit
 verified with its date, proposal with its date and Frequency log, fitted with its round; ADR-0011). The
 current limit (the whole unit's input) cuts the Map electricity at the limit less the Electronics.
 
-The file format and the column-end rules are the integration's models/map_file.py (one module for writing and
-reading): build_map() solves every column and lets map_file.column() end it. Also an interpolation-error report on
-random off-grid points, interpolated by the integration's own MapUnit (what ships). The fit's own options come with
+The file format and the column-end rules are hw/map_file.py (one module for writing and reading): build_map() solves every column and lets map_file.column() end it. Also an interpolation-error report on
+random off-grid points, interpolated by map_file.MapUnit. The fit's own options come with
 its parameter set (the "opt" of the params file). Writes the maps (<code>-<version>.map.gz) and the run's build
 report (<name>.json and <name>_units.md: per map its file, size, hash and interpolation error).
 
@@ -41,7 +40,7 @@ from . import limits as LIM
 from .cycle_model import model as M
 
 _CFG = core.load_module('config')
-MF = core.load_module('models.map_file')               # the map format, its column rules and its lookup (the integration's)
+MF = core.load_module('map_file')               # the map format, its column rules and its lookup 
 
 
 def read_yaml(path: str) -> dict:
@@ -155,28 +154,11 @@ def _slab(job, solve, rets, hzs, plim) -> list[float]:
 
 
 # ------------------------------------------------------------------------------------------------ main
-def current_limit(mf: dict) -> tuple[float | None, dict]:
-    """(kW, header block) of the Model's heating current limit: the Total Running Current Control threshold X (A,
-    current_limit_a) × the service manual's kW per A (max_input_kw / max_current_a, the same specification line), all
-    from the Model file (owner, 13 Dec 2026; no fitted factor). A value missing: no cut (None) and the block says why."""
-    v = lambda k: (mf.get(k) or {}).get('value') if isinstance(mf.get(k), dict) else mf.get(k)
-    src = lambda k: (mf.get(k) or {}).get('source') if isinstance(mf.get(k), dict) else None
-    x, kw, amp = v('current_limit_a'), v('max_input_kw'), v('max_current_a')
-    info = {'current_limit_a': x, 'max_input_kw': kw, 'max_current_a': amp,
-            'sources': {k: src(k) for k in ('current_limit_a', 'max_input_kw', 'max_current_a')}}
-    if not all(isinstance(t, (int, float)) and t > 0 for t in (x, kw, amp)):
-        info['warning'] = 'no current-limit cut: ' + ', '.join(k for k, t in (('current_limit_a', x), ('max_input_kw', kw),
-                                                                           ('max_current_a', amp)) if not t) + ' missing'
-        return None, info
-    info['kw_per_a'] = round(kw / amp, 5)
-    return round(x * kw / amp, 4), info
-
-
 def build(model: str, a, cfg: dict) -> dict:
     """Build one Model's map from the run's arguments a and maps.yaml cfg; write it and return its build-report entry."""
     ax, mf, rng = axes_for(model, cfg, a.round)
     M.apply_series(M.series_of([model]))               # this process too: the interpolation check below runs here
-    plim, plim_info = current_limit(mf)
+    plim, plim_info = AUX.current_limit(mf)
     aux = AUX.header(model)                            # refuses a Model without its Electronics or pump data (ADR-0010)
     plim_map = None if plim is None else round(plim - aux['electronics_kw'], 4)   # the limit on the Map electricity
     if plim is None:

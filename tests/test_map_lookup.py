@@ -1,4 +1,4 @@
-"""The lookup in a unit map (models/map_file.MapUnit) over arrays: the same as its definition worked out one value at a
+"""The lookup in a unit map (tools/modelbuild/hw/map_file.MapUnit) over arrays: the same as its definition worked out one value at a
 time (map_reference.py) and the same as for single numbers, on a made-up map with everything a real one has: columns
 that end early or are empty, flat ones at the current limit; and at points outside the map."""
 import array, importlib, math, os, random, sys, types
@@ -7,7 +7,9 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 pkg = types.ModuleType("wpo"); pkg.__path__ = [os.path.join(HERE, "..", "custom_components", "wp_optimizer")]
 sys.modules.setdefault("wpo", pkg)
 from map_reference import Reference  # noqa: E402
-FF, UV = (importlib.import_module("wpo.models." + m) for m in ("map_file", "unit_view"))
+sys.path.insert(0, os.path.join(HERE, ".."))
+from tools.modelbuild import core  # noqa: E402
+FF, UV = core.load_module("map_file"), core.load_module("models.unit_view")
 
 AXES = {"rh": [40.0, 70.0, 100.0], "lpm": [7.0, 12.0, 20.0, 31.0], "air": [-20.0, -7.0, 0.0, 4.0, 12.0, 25.0],
         "ret": [15.0, 25.0, 35.0, 50.0, 60.0], "hz": [16.0, 24.0, 35.0, 47.0, 60.0, 80.0]}
