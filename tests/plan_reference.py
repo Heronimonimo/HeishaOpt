@@ -15,6 +15,12 @@ def set_real(real):
         module.REAL = real
 
 
+def read_every_heat(search):
+    """heat_search.HeatSearch.best without its choice of heats."""
+    heat, point = np.indices((search.heats, len(search.top))).reshape(2, -1)
+    return search.table.read(search.look(heat, point)).reshape(search.heats, len(search.top), -1).min(axis=0)
+
+
 def every_heat(value, low, high):
     """The best of the backward pass's heats and the highest possible one."""
     heats = OP.heat_levels(low, high)
@@ -70,11 +76,11 @@ class Checked:
 
     def plan(self, *args, **kw):
         """optimise() with every heat tried and in the reference's precision."""
-        little, HS.HeatSearch.LITTLE = HS.HeatSearch.LITTLE, math.inf
+        best, HS.HeatSearch.best = HS.HeatSearch.best, read_every_heat
         set_real(np.float64)
         try:
             self.optimizer.PlanValues = self
             return self.optimizer.optimise(*args, **kw)
         finally:
-            self.optimizer.PlanValues, HS.HeatSearch.LITTLE = self.plan_values, little
+            self.optimizer.PlanValues, HS.HeatSearch.best = self.plan_values, best
             set_real(SS.REAL)

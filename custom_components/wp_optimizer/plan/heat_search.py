@@ -102,68 +102,54 @@ def _distinct(*keys):
 class HeatSearch:
     """Per point and column the least value over the heats, without reading them all. In a room too cold full heat is
     the best for every drop, timer and tank, in one too warm minimum load; only in the few rooms between the best heat
-    lies between them too, and differs. A sample shows which points are settled at an end: they are read there only."""
+    lies between them too, and differs. What a point is worth never depends on the other points: the values must come
+    out the same when they are made again for a smaller area (values.py)."""
     STRIDE = _P["search_stride"]
-    ROOMS = _P["search_rooms"]
-    LITTLE = 50000                                     # so few values are all read: quicker than to choose
 
-    def __init__(self, table: Table, look, top, heats: int, rooms: int):
+    def __init__(self, table: Table, look, top, heats: int):
         """look(heat, point): the LookUps of these, by their numbers; top: per point its highest heat; heats: how many
-        there are; rooms: the points of a water node."""
-        self.table, self.look, self.top, self.heats, self.rooms = table, look, top, heats, rooms
+        there are."""
+        self.table, self.look, self.top, self.heats = table, look, top, heats
 
     def best(self):
         """(point, column)."""
-        n, columns = len(self.top), self.table.values.shape[1]
-        # the look-ups of a place take as long as reading some ten columns
-        little = self.heats * n * (columns + 10) <= self.LITTLE
-        low, high = np.zeros((2, n), bool) if little else self._ends()
+        n, points = len(self.top), np.arange(len(self.top))
+        steps = self._steps()
+        look = self.look(steps.ravel(), np.tile(points, len(steps)))
+        # settled: an end is the best of these for the first and last timer and tank node, at every drop
+        few = self.table.only(np.unique(self.table.which[[0, -1]][:, [0, -1]]))
+        v = few.read(look).reshape(*steps.shape, -1)
+        least = v.min(axis=0)
+        low, high = (v[0] <= least).all(axis=1), (v[-1] <= least).all(axis=1)
         settled, rest = np.flatnonzero(low | high), np.flatnonzero(~(low | high))
-        # the settled points at their end, then the others at every heat: one look for all
-        heat, point = np.indices((self.heats, len(rest))).reshape(2, -1)
-        look = self.look(np.append(np.where(low, 0, self.top)[settled], heat), np.append(settled, rest[point]))
-        found = np.empty((n, columns), REAL)
-        found[settled] = self.table.read(look.part(slice(len(settled))))
+        found = np.empty((n, self.table.values.shape[1]), REAL)
+        found[settled] = self.table.read(look.part(np.where(low, 0, (len(steps) - 1) * n)[settled] + settled))
         if rest.size:
-            order, values = self._between(look.part(slice(len(settled), None)), self.top[rest])
-            found[rest[order]] = values
+            v = self.table.read(look.part((np.arange(len(steps))[:, None] * n + rest).ravel()))
+            self._between(steps[:, rest], v.reshape(len(steps), len(rest), -1), rest, found)
         return found
 
-    def _ends(self):
-        """Per point whether minimum load is the best heat of all columns, and whether the highest heat is: where it is
-        so in a sampled room on both sides, for a few heats and the first and last timer and tank node."""
-        few = self.table.only(np.unique(self.table.which[[0, -1]][:, [0, -1]]))
-        rooms = np.append(np.arange(0, self.rooms - 1, self.ROOMS), self.rooms - 1)
-        point = (np.arange(0, len(self.top), self.rooms)[:, None] + rooms).ravel()
-        top, steps = self.top[point], np.array([0, 1, *range(self.STRIDE, self.heats, 2 * self.STRIDE)])[:, None]
-        heat = np.concatenate([np.minimum(steps, np.maximum(top - 2, 0)), [np.maximum(top - 1, 0), top]])
-        v = few.read(self.look(heat.ravel(), np.tile(point, len(heat)))).reshape(*heat.shape, -1)
-        least, room = v.min(axis=0), np.arange(self.rooms)
-        for k in (0, -1):
-            end = (v[k] <= least).all(axis=1).reshape(-1, len(rooms))
-            yield (end[:, room // self.ROOMS] & end[:, (room + self.ROOMS - 1) // self.ROOMS]).ravel()
+    def _steps(self):
+        """The heats to look at first (step, point), rising: every few, and beside both ends."""
+        inner = np.array([0, 1, *range(self.STRIDE, self.heats, self.STRIDE)])[:, None]
+        return np.concatenate([np.minimum(inner, np.maximum(self.top - 2, 0)), [np.maximum(self.top - 1, 0), self.top]])
 
-    def _between(self, look: LookUps, top):
-        """(the order of the points, their values): read at every few heats, then between each of these that is a
-        column's best and the ones beside it."""
-        n, heat = len(top), np.arange(self.heats)
-        stride = 1 if len(look.at) * self.table.values.shape[1] <= self.LITTLE else self.STRIDE
-        steps = np.minimum(np.array([*range(0, self.heats, stride), self.heats])[:, None], top)
-        v = self.table.read(look.part((steps * n + np.arange(n)).ravel())).reshape(*steps.shape, -1)
-        values = v.min(axis=0)
-        if stride == 1:
-            return np.arange(n), values
-        best, below = (v == values).any(axis=2), heat // stride
-        todo = (best[below] | best[below + 1]) & (heat % stride > 0)[:, None] & (heat[:, None] < top)
+    def _between(self, steps, v, points, found) -> None:
+        """Find these points: the best of their steps (step, point, column), and of the heats between each step that is
+        a column's best and the ones beside it."""
+        values, heat = v.min(axis=0), np.arange(self.heats)[:, None, None]
+        best = (v == values).any(axis=2)
+        beside = best[:-1] | best[1:]
+        todo = ((heat > steps[:-1]) & (heat < steps[1:]) & beside).any(axis=1)                # (heat, point)
         # the first heat of every point, then the second of those with more ...: each for the first so many points
         count = todo.sum(axis=0)
         order = np.argsort(-count, kind="stable")
-        values, count = values[order], count[order]
+        points, values, count = points[order], values[order], count[order]
         point, heat = np.nonzero(todo.T[order])
-        turn = np.arange(count[0])[:, None] < count
-        by_turn = (np.cumsum(count) - count + np.arange(count[0])[:, None])[turn]
-        new, a = self.table.read(look.part((heat * n + order[point])[by_turn])), 0
-        for size in turn.sum(axis=1).tolist():
+        turn = np.arange(count[0])[:, None]
+        by_turn = (np.cumsum(count) - count + turn)[turn < count]
+        new, a = self.table.read(self.look(heat[by_turn], points[point[by_turn]])), 0
+        for size in (turn < count).sum(axis=1).tolist():
             np.minimum(values[:size], new[a:a + size], out=values[:size])
             a += size
-        return order, values
+        found[points] = values

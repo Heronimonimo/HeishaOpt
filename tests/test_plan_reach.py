@@ -11,6 +11,7 @@ from unit_fixture import DefaultUnit  # noqa: E402
 O = importlib.import_module("wpo.plan.optimizer")
 RE = importlib.import_module("wpo.plan.reach")
 HS = importlib.import_module("wpo.plan.heat_search")
+from plan_reference import read_every_heat  # noqa: E402
 VA = importlib.import_module("wpo.plan.values")
 PR = importlib.import_module("wpo.plan.plan_rows")
 M = importlib.import_module("wpo.models.house_model")
@@ -59,7 +60,7 @@ def plan(a, reach):
     return r.ok, r.message, r.cost, r.starts, r.tank_runs, r.steps
 
 
-MB, VA.VALUES_MB, LITTLE = VA.VALUES_MB, .001, HS.HeatSearch.LITTLE
+MB, VA.VALUES_MB, BEST = VA.VALUES_MB, .001, HS.HeatSearch.best
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 12
 ok = 0
 for i in range(N):
@@ -67,9 +68,9 @@ for i in range(N):
     x, y = plan(a, True), plan(a, False)
     assert x == y, (i, x[:5], y[:5])
     ok += x[0]
-    HS.HeatSearch.LITTLE = float("inf")               # every heat read, not only where a sample points to (HeatSearch)
+    HS.HeatSearch.best = read_every_heat              # not only where a few heats and states point to
     z = plan(a, True)
-    HS.HeatSearch.LITTLE = LITTLE
+    HS.HeatSearch.best = BEST
     assert x[0] == z[0] and x[3:5] == z[3:5] and (not x[0] or abs(x[2] - z[2]) < 5e-4), (i, x[:5], z[:5])
 print(f"only the states a plan can get to: the same plan, {N} cases ({ok} with a plan), {WHOLE[0]} times everything after all")
 assert ok > .7 * N and WHOLE[0] <= .15 * N, (ok, WHOLE)

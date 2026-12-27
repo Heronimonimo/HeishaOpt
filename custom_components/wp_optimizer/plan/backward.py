@@ -9,8 +9,8 @@ What makes it fast (#109: 19 minutes a plan on a Home Assistant Green with a hot
   once.
 * An action's value depends on where it leads, not on the state it leaves: each action is valued once, and every timer
   state takes the least of the actions it allows.
-* In most rooms the best heat is minimum load, or full heat, for every state an action can lead to. A sample shows where;
-  only in the others the heats between are tried (HeatSearch).
+* In most rooms the best heat is minimum load, or full heat, for every state an action can lead to. A few heats and
+  states show where; only in the others the heats between are tried (HeatSearch).
 * The values lie point first (a point: a water node and a room), and are read in batches that fit the processor's
   cache."""
 from __future__ import annotations
@@ -56,7 +56,6 @@ class _Now(NamedTuple):
     room: np.ndarray                                   # per point
     excess: np.ndarray
     points: np.ndarray                                 # the points' places in the whole grid
-    rooms: int                                         # ... so many per water node
     after: StepValues
     left: list                                         # [True] once a point can end outside the area of `after`
 
@@ -118,7 +117,7 @@ class BackwardPass:
         sp, physics = self.sp, self.physics(k)
         points = self.points[area.w0:area.w1, area.g0:area.g1].ravel()
         now = _Now(k, physics, np.asarray(physics.cop, REAL), self.rooms[points % sp.G], self.excesses[points // sp.G],
-                   points, area.g1 - area.g0, after, [])
+                   points, after, [])
         values = np.full((len(self.bases), sp.ND, sp.NT, len(points)), BIG, REAL)
         with np.errstate(all="ignore"):
             tank = _TankNodes(sp, self.tanks, now) if sp.tank is not None else None
@@ -171,7 +170,7 @@ class BackwardPass:
 
         def look(heat, point):
             return self._look_ups(now, table, *self._physics(now, heats[heat, point], True, ramp, source, point))
-        return table.per_action(HeatSearch(table, look, top, len(heats), now.rooms).best())
+        return table.per_action(HeatSearch(table, look, top, len(heats)).best())
 
     def _run_tank(self, now: _Now, tank: _TankNodes, source: float, actions: list):
         """The values of Tank runs: the house as with the heat pump off, the run's electricity, the tank warmer."""
