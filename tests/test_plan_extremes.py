@@ -14,8 +14,8 @@ M = importlib.import_module("wpo.models.house_model")
 T = importlib.import_module("wpo.plan.tank_plan")
 TM = importlib.import_module("wpo.models.tank_model")
 
-PEAK_MB = 750                          # a whole plan process, Python and NumPy included
-BASE_MB, WORK_STEPS = 100, 10          # on top of the values: Python and NumPy, and a step's own arrays (as many times its values)
+PEAK_MB = 550                          # a whole plan process, Python and NumPy included
+BASE_MB, WORK_STEPS = 100, 5           # on top of the values: Python and NumPy, and a step's own arrays (as many times its values)
 STEPS = 192                            # 48 h of 15 min
 P = M.Params(heat_loss=0.15, thermal_mass=15.0, internal_heat_gain=0.4, emitter_u=0.4, emitter_n=1.1, off_drop=0.1, unit=DefaultUnit())
 
@@ -78,7 +78,7 @@ usual = dict(band=0.5, hard=1.0, night=0.5, floor=40.0, top=53.0, flow=40.0)
 
 def values_mb(sp, n):
     """The most a plan keeps (values.Checkpoints): all, or the limit, or what two levels need."""
-    least = 2 * (math.isqrt(n) + 1) + 2
+    least = 3 * math.isqrt(n) // 2 + 3
     return min((n + 1) * sp.step_mb(), max(VA.VALUES_MB, least * sp.step_mb()))
 
 

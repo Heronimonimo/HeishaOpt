@@ -95,6 +95,7 @@ class Step:
     x_nom: float | None = None
     tank_nom: float | None = None
     act_nom: tuple | None = None
+    price_nom: float | None = None   # €/kWh: the previous plan's price of this step, for the same
 
 
 @dataclass

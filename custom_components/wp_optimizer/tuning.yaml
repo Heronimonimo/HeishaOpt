@@ -206,7 +206,7 @@ plan:
   water_top_min_k: 3             # K: ... but at least this
   water_near_k: 0.5              # K: a node nearer to the hottest than this is left out
   water_table: [0.25, 40, 0.1]   # the water step per plan: a table over excess (step, top, K) and heat (step, kW)
-  values_mb: 64                 # MB: the values a plan keeps in memory; the rest it works out again (values.Checkpoints, #141)
+  values_mb: 40                 # MB: the values a plan keeps in memory; the rest it works out again (values.Checkpoints, #141)
   # of the values that do not fit, a small part is kept around the previous plan's path (values.Nearby), so they need not
   # be worked out again: the path from this many steps before to after, and so far around it (K: room, water, tank).
   # 36 real plans made again: 96 steps worked out twice; with the water at 0.5 K 5 more, all of them with the tank only
@@ -214,6 +214,8 @@ plan:
   near_steps: 4
   near_k: [0.1, 1.0, 0.6]
   near_kb: 128                  # kB: the tank further from the path too, as long as a step's part stays within this
+  near_eur: 0.005               # €/kWh: from the first step with a price this far from the previous plan's (new prices) the
+                                 # plan may well leave its path: values are kept there as for a first plan
   step_mb: 16                   # MB: the most one step's values may take; above it no plan (optimizer.py, #141; its time counts too)
   grid_below_k: 1.5              # K: the grid reaches this far below the lowest (hard) minimum ...
   grid_above_k: 1.0              # K: ... and this far above the highest maximum

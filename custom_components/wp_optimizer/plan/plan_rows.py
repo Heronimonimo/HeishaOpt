@@ -66,7 +66,7 @@ def nominal(p: Params, row: dict) -> dict:
     room, water = row["t_room"] - row.get("drop", 0.0), row.get("water")
     excess = None if water is None else water - room - p.water_resistance * row["q"]
     act = Act(row["q_set"] > 0, (row.get("q_boiler") or 0.0) > 0, bool(row.get("tank")))
-    return {"t_nom": room, "x_nom": excess, "tank_nom": row.get("tank_temp"), "act_nom": act}
+    return {"t_nom": room, "x_nom": excess, "tank_nom": row.get("tank_temp"), "act_nom": act, "price_nom": row["price"]}
 
 
 def _source_use(s: Settings, st: Step, heat: float) -> _Source:

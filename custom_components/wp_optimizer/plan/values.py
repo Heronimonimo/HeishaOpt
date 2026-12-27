@@ -20,31 +20,38 @@ VALUES_MB = _P["values_mb"]            # MB: the values a plan keeps (Checkpoint
 NEAR_STEPS = _P["near_steps"]          # Nearby: the previous plan's path from so many steps before to after,
 NEAR_K = _P["near_k"]                  # K: and so far around it (room, water, tank),
 NEAR_KB = _P["near_kb"]                # kB: with more tank nodes as long as a step stays within this
+NEAR_EUR = _P["near_eur"]              # €/kWh: a step with a price this far from the previous plan's ends the path
 
 
 class Checkpoints:
     """One value object per step 0 … n within VALUES_MB (#141: with a hot-water tank they came to 1.8 GB and more, and
-    Home Assistant was killed for lack of memory). When they do not all fit, the last ones make room, but for every
-    L-th: the forward pass, which starts at step 0, has them made again from there (the same arithmetic, so the same
-    values). make(k, the value of k + 1) → the value of k (with .nbytes), or None: it cannot be made from that one.
-    dropped(k, value): called for each one that makes room."""
+    Home Assistant was killed for lack of memory). When they do not all fit, the last ones make room, but for some
+    milestones: the forward pass, which starts at step 0, has the others made again from there (the same arithmetic, so
+    the same values). The milestones lie further apart the later they are: while the forward pass is at the first ones,
+    most of them are still there, and there is less room for the steps in between. make(k, the value of k + 1) → the
+    value of k (with .nbytes), or None: it cannot be made from that one. dropped(k, value): called for each one that
+    makes room. near: the steps of which it then keeps what the plan will most likely read (Nearby). Beyond half of
+    VALUES_MB these make room, and of their milestones all but every fourth."""
 
-    def __init__(self, n: int, last, make, dropped):
-        self.n, self.make, self.dropped = n, make, dropped
-        self.every = math.isqrt(n) + 1
+    def __init__(self, n: int, last, make, dropped, near=()):
+        self.n, self.make, self.dropped, self.near = n, make, dropped, set(near)
+        milestones = itertools.accumulate(range(math.isqrt(n) // 2 + 1, n))
+        self.rank = {k: math.gcd(i, 4) for i, k in enumerate(milestones, 1) if k < n}   # 4: every fourth, 2: halfway
         self.kept = {n: last}
         self.bytes = last.nbytes
 
     def fill(self, k: int, passing: bool = False) -> bool:
         """Make every missing step down to k, from the nearest one kept. False: one could not be made. passing: on the
-        way down no more than VALUES_MB allows need stay; else at least those from k to the next L-th do."""
+        way down no more than VALUES_MB allows need stay; else at least those from k to the next milestone do."""
         j = min(i for i in self.kept if i >= k)
-        value = self.kept[j]
+        value, stay = self.kept[j], min((i for i in self.rank if i >= k), default=self.n)
+        if not passing:                                # the plan has left what is kept elsewhere of these
+            self.near -= set(range(k, j))
         for i in range(j - 1, k - 1, -1):
             value = self.make(i, value)
             if value is None:
                 return False
-            self._keep(i, value, i if passing else i + self.every)
+            self._keep(i, value, i if passing else stay)
         return True
 
     def forget_before(self, k: int) -> None:
@@ -55,26 +62,36 @@ class Checkpoints:
         """Keep this one; the steps up to `stay` do not make room."""
         self.kept[k] = value
         self.bytes += value.nbytes
-        while self.bytes > VALUES_MB * 1e6:
-            spare = max((i for i in self.kept if (self.n - i) % self.every), default=None)   # never every L-th
-            if spare is None or spare <= stay:
-                break
+        while (spare := self._spare(stay)) is not None:
             value = self.kept.pop(spare)
             self.bytes -= value.nbytes
             self.dropped(spare, value)
+
+    def _spare(self, stay: int) -> int | None:
+        """The step that makes room, None: none has to."""
+        kept, mb = [i for i in self.kept if stay < i < self.n], self.bytes / 1e6
+        near = [i for i in kept if i in self.near and self.rank.get(i, 0) < 4]
+        if near and mb > VALUES_MB / 2:
+            return min(near, key=lambda i: (self.rank.get(i, 0), -i))
+        return max((i for i in kept if i not in self.rank), default=None) if mb > VALUES_MB else None
 
 
 class Nearby:
     """A small part of the values Checkpoints drops: what a plan near the previous plan's path (Step.t_nom and the
     fields after it) can read. The new plan, 15 minutes later, usually goes there too, so most of them need not be made
-    again. They are the same values, and at() gives them only where they hold everything the plan can read."""
+    again. They are the same values, and at() gives them only where they hold everything the plan can read. known: the
+    steps where the plan will most likely be there: up to the first one with another price than the previous plan
+    had."""
 
     def __init__(self, sp: StateSpace, steps: list[Step], reach: Reach, start: State):
         self.sp, self.steps, self.reach, self.kept = sp, steps, reach, {}
+        same = itertools.takewhile(lambda st: st.price_nom is None or abs(st.price - st.price_nom) < NEAR_EUR, steps)
+        self.known = {k for k, st in enumerate(same, 2) if st.x_nom is not None}        # read in the step after it
         self.timers, now = [], {start.timers}          # per step: the timer states before it on that path
         for st in steps:
             self.timers.append(now)
-            now = sp.timers.after(now, [st.act_nom] if st.act_nom else []) or sp.timers.after(now, sp.timers.acts)
+            if st.x_nom is not None:                   # where the path is not possible from the actual start: any act
+                now = sp.timers.after(now, [st.act_nom] if st.act_nom else []) or sp.timers.after(now, sp.timers.acts)
 
     def keep(self, k: int, values: StepValues) -> None:
         path = [st for st in self.steps[max(0, k - 2 - NEAR_STEPS):k - 1 + NEAR_STEPS] if st.x_nom is not None]
@@ -143,7 +160,7 @@ class PlanValues:
         return self.work.step(k, after, self.areas.get(k, self.whole))
 
     def _fill_from_end(self, k: int) -> None:
-        self.steps = Checkpoints(self.n, self.end, self._make, self._dropped)
+        self.steps = Checkpoints(self.n, self.end, self._make, self._dropped, self.near.known if self.near else ())
         if not self.steps.fill(k, passing=True):
             self._work_out_whole(k)
 

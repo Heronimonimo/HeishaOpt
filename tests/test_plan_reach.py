@@ -95,7 +95,7 @@ assert WHOLE[0] >= 3, WHOLE
 print("an area too small: everything worked out, the same plan ok")
 
 # a plan made again 15 minutes later keeps the values around the previous plan's path (values.Nearby): the same plan, hardly a
-# step worked out twice; far from that path (another room and tank) still the same plan
+# step worked out twice; far from that path (another room, tank and prices) still the same plan
 calls, step_of = [0], VA.BackwardPass.step
 
 
@@ -116,7 +116,8 @@ for i in range(N):
     if row["water"] is None:
         continue
     far = 1.0 if i % 5 == 4 else 0.0
-    a[2] = [replace(st, t_out=st.t_out + 0.2, **path[st.ts]) for st in a[2][1:]]
+    a[2] = [replace(st, t_out=st.t_out + 0.2, price=st.price * (1 + 0.5 * far * (k % 7 > 3)), **path[st.ts])
+            for k, st in enumerate(a[2][1:])]
     a[3], a[4], a[8], a[11] = row["t_room"] + 0.03 + far, row["q"] > 0, max(0.0, path[row["ts"]]["x_nom"]), None
     if tk is not None:
         a[10] = replace(tk, t0=row["tank_temp"] - 0.3 - 4 * far, run0=0, **{
