@@ -19,7 +19,7 @@ class TankPlaces(NamedTuple):
     """Where the tank is after the step, per tank node before it."""
     node: np.ndarray                                   # the node below its temperature then ...
     share: np.ndarray                                  # ... the part of the way to the next (node, 1) ...
-    cost: np.ndarray                                   # ... and what comes with it, € (node, 1)
+    below: np.ndarray                                  # ... and the penalty for ending below the axis, € (node, 1)
 
 
 class LookUps(NamedTuple):
@@ -40,7 +40,7 @@ class Table:
         """bases: per (action, tank node) the timer base; tank: where the tank goes (None: no tank); drops: per
         drop level the next one."""
         self.drops = drops
-        node, share, cost = tank if tank is not None else (np.zeros(1, np.intp), None, None)
+        node, share, below = tank if tank is not None else (np.zeros(1, np.intp), None, None)
         first = (bases[None] * sp.ND + np.arange(sp.ND)[:, None, None]) * sp.NT + node       # (drop, action, tank node)
         if share is None:
             (at,), which = _distinct(after.place[first])
@@ -49,7 +49,7 @@ class Table:
             nodes = np.broadcast_to(np.arange(sp.NT), first.shape)
             (at, low, high), which = _distinct(nodes, after.place[first], after.place[first + 1])
             rows = _between(after.rows, low, high, share[at], "C" if sp.ND > 1 else "F")
-            rows += cost[at]
+            rows += below[at]
         self.drop_ends = [0, len(rows)]
         if sp.ND > 1:
             y = np.clip(-drops / sp.A * (sp.ND - 1), 0.0, sp.ND - 1.0)
@@ -88,11 +88,14 @@ class Table:
         return found
 
 
-def per_action(which, found):
-    """From (column, point) to (drop, tank node, point) per action; each valid until the next. which: Table.which."""
+def per_action(which, found, cost=None):
+    """From (column, point) to (drop, tank node, point) per action, plus this cost (tank node, 1); each valid until the
+    next. which: Table.which."""
     out = None
     for columns in which.transpose(1, 0, 2):
         out = found.take(columns, axis=0, out=out, mode="clip")
+        if cost is not None:
+            out += cost
         yield out
 
 

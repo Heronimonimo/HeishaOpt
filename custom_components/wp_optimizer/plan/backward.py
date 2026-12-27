@@ -179,11 +179,10 @@ class BackwardPass:
         """The values of Tank runs: the house as with the heat pump off, the run's electricity, the tank warmer."""
         sp, st = self.sp, now.physics.st
         bases = np.array([a.base + np.where(tank.reached, sp.timers.run_done, a.run) for a in actions])
-        cost = np.where(tank.can_run, st.price * (tank.run_kw + st.aux_on_kw) * st.dt_h, BIG)[:, None]
-        table = Table(sp, now.after, bases, tank.gains._replace(cost=tank.gains.cost + cost),
-                      self._next_drops(now, source > 0))
+        table = Table(sp, now.after, bases, tank.gains, self._next_drops(now, source > 0))
         step = self._physics(now, np.zeros((1, len(now.points)), REAL), False, sp.timers.steady, source)
-        return per_action(table.which, table.read_all(self._look_ups(now, table, *step)))
+        cost = np.where(tank.can_run, st.price * (tank.run_kw + st.aux_on_kw) * st.dt_h, BIG)[:, None].astype(REAL)
+        return per_action(table.which, table.read_all(self._look_ups(now, table, *step)), cost)
 
     def _next_drops(self, now: _Now, heated: bool):
         """Per drop level the drop after the step."""
