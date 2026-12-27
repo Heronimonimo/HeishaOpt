@@ -84,8 +84,9 @@ class BackwardPass:
         uses: dict = {}
         self.bases = np.array([sp.timers.base(*state) for state in states])
         place = {state: i for i, state in enumerate(states)}
-        # the state a heat pump goes on from where nothing is allowed
-        self.ways_out = [(i, place[times.way_out(state)]) for state, i in place.items() if times.held_on(state)]
+        # a heat pump held on: its step of the start-up profile, and the state it goes on from when it stops by itself
+        self.ways_out = [(i, times.held_ramp(state), place[times.way_out(state)])
+                         for state, i in place.items() if times.held_on(state)]
         for i, (heat_pump, second, run) in enumerate(states):
             locked, start = times.run_locked(run), 0.0 if times.compressor_on(heat_pump, run) else 1.0
             for source in sp.blev:
@@ -139,8 +140,9 @@ class BackwardPass:
             if tank is not None:
                 values += np.asarray(tank_floor_penalty(sp, physics.st), REAL)[:, None]
             values[values >= BIG / 1e3] = BIG
-            for state, out in self.ways_out:
-                np.copyto(values[state], values[out], where=values[state] == BIG)
+            for state, ramp, out in self.ways_out if physics.qhi > 0 else ():
+                stops = self._too_warm(now, ramp) & (values[state] == BIG)
+                np.copyto(values[state], values[out], where=stops)
         # beyond the corridor the values go on in a straight line: none from a possible room to an impossible one, and
         # none that makes the colder rooms cheaper (as below the hard minimum, where a Tank run may stop early)
         rooms = values.reshape(-1, area.w1 - area.w0, area.g1 - area.g0)
@@ -149,6 +151,11 @@ class BackwardPass:
         if area.g1 < sp.G:
             rooms[..., -1][rooms[..., -2] == BIG] = BIG
         return None if now.left else StepValues.pack(sp, area, values, self.bases)
+
+    def _too_warm(self, now: _Now, ramp: int):
+        """Where the water passes its maximum even at minimum load: the heat pump stops by itself there. (Not where a
+        power limit leaves no heat: a run must not be planned to end in it before its minimum on time.)"""
+        return ~self._water(now, np.full(len(now.points), now.physics.qlo, REAL), True, ramp, 0.0)[0]
 
     def _extra(self, now: _Now, tank: _TankNodes | None, use: _Use):
         """What an action costs a state on top of its own value (drop, tank node, point): (starts, lock, late)."""

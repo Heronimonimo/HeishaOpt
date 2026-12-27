@@ -45,8 +45,10 @@ def reference_step(sp, step, mass, k, after, rooms):
         for i, room in enumerate(rooms):
             here = OP.Here(options, physics, k, after, SS.State(0, 0, 0, sp.grid[room], excess, drop, tank))
             for state in timers:
-                allowed = here.options(state) or (here.options(times.way_out(state)) if times.held_on(state) else [])
-                best = min((option.value for option in allowed), default=math.inf)
+                best = min((option.value for option in here.options(state)), default=math.inf)
+                if best >= OP.BIG / 1e3 and times.held_on(state) and physics.qhi > 0 and here.stage(
+                        physics.qlo, times.held_ramp(state), 0.0) is None:       # too warm: it stops by itself
+                    best = min((option.value for option in here.options(times.way_out(state))), default=math.inf)
                 if best < OP.BIG / 1e3:
                     values[times.base(*state) * sp.NC + node][i] = best + floor[t]
     return values

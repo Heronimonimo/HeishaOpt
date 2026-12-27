@@ -37,4 +37,21 @@ for u in (0.082, 0.085, 0.0881, 0.091):                  # kW per K^n: at 45 °C
                 assert pl.steps[k + n - 1]["water"] > MAX_FLOW - 1.5, (u, name, k, n, pl.steps[k + n - 1]["water"])
 print("runs ended at the maximum water temperature:", failed)
 assert sum(failed.values()) > 0                          # the case is in here: it failed before the fix
+
+# a power limit that leaves no heat for a while: no run is planned into it that ends before the minimum on time
+p = M.Params(heat_loss=0.15, thermal_mass=15.0, internal_heat_gain=0.4, emitter_u=0.35, emitter_n=1.1, off_drop=0.2,
+             water_mass=0.35, water_resistance=1.35, unit=DefaultUnit())
+MIN_ON, LIMIT = 8, range(12, 17)
+for t_out in (11.0, 13.0):
+    steps = [O.Step(ts=1.8e9 + k * 900, dt_h=0.25, price=0.15 if 8 <= k < 12 else 0.4, t_out=t_out, wind=5.0, irr=0.0,
+                    tmin=20.7, target=21.0, tmax=21.3, hmin=20.5, hmax=21.5) for k in range(48)]
+    for k, st in enumerate(steps):
+        st.t_nom = 21.0
+        if k in LIMIT:
+            st.qmax, st.p_limit = 0.0, 0.1
+    pl = O.optimise(p, O.Settings(flow_max=40, min_on_steps=MIN_ON, min_off_steps=1), steps, 21.25, False)
+    on = [r["q_set"] > 0 for r in pl.steps]
+    runs = [(k, next((j for j in range(k, 48) if not on[j]), 48)) for k in range(48) if on[k] and not (k and on[k - 1])]
+    assert pl.ok and runs and not any(on[k] for k in LIMIT), (t_out, runs)
+    assert all(end - k >= MIN_ON or end == 48 for k, end in runs), (t_out, runs)
 print("small emitters ok")

@@ -119,6 +119,10 @@ class Timers:
         pass its maximum. The heat pump then stops by itself, so the plan may stop there too."""
         return TimerState(self.long_on, state.source, 0)
 
+    def held_ramp(self, state: TimerState) -> int:
+        """The step of the start-up profile a heat pump held on would do next."""
+        return self.ramp_step(self.heat_pump_after(state.heat_pump, True) or self.long_on)
+
     def run_locked(self, run: int) -> bool:
         """Whether a Tank run is within its Minimum run time."""
         return 0 < run < self.runs - 1
