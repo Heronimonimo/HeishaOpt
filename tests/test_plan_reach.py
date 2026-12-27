@@ -1,6 +1,7 @@
-"""A plan works out only the states it can get to (reach.py): the same plan as from every state, over many
-different houses, settings and starts, with few values kept (so most steps are worked out a second time, from where the
-plan is by then); and when an area proves too small, everything is worked out and the plan is still the same.
+"""A plan works out only the states that matter (reach.py): what it can get to, in the rooms where it is expected. The same
+plan as from every state, over many different houses, settings and starts, with few values kept (so most steps are worked
+out a second time, from where the plan is by then); and when an area proves too small, everything is worked out and the
+plan is still the same.
 The quick search for the best heat (heat_search.HeatSearch) gives a plan as cheap as with every heat tried.
 `python tests/test_plan_reach.py 200` tries that many cases (after a change to either)."""
 import importlib, os, random, sys
@@ -11,6 +12,7 @@ from unit_fixture import DefaultUnit  # noqa: E402
 O = importlib.import_module("wpo.plan.optimizer")
 RE = importlib.import_module("wpo.plan.reach")
 HS = importlib.import_module("wpo.plan.heat_search")
+from plan_reference import read_every_heat  # noqa: E402
 VA = importlib.import_module("wpo.plan.values")
 PR = importlib.import_module("wpo.plan.plan_rows")
 M = importlib.import_module("wpo.models.house_model")
@@ -54,12 +56,20 @@ def case(rnd):
 
 
 def plan(a, reach):
-    O.PlanValues = PLAN_VALUES if reach else lambda sp, steps, mass, end, _start: PLAN_VALUES(sp, steps, mass, end)
+    O.PlanValues = made if reach else lambda sp, steps, mass, end, *_: PLAN_VALUES(sp, steps, mass, end)
     r = O.optimise(*a)
     return r.ok, r.message, r.cost, r.starts, r.tank_runs, r.steps
 
 
-MB, VA.VALUES_MB, STRIDE = VA.VALUES_MB, .001, HS.HeatSearch.STRIDE
+PASSES = [0]
+
+
+def made(*args):
+    PASSES[0] += 1
+    return PLAN_VALUES(*args)
+
+
+MB, VA.VALUES_MB, BEST = VA.VALUES_MB, .001, HS.HeatSearch.best
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 12
 ok = 0
 for i in range(N):
@@ -67,11 +77,11 @@ for i in range(N):
     x, y = plan(a, True), plan(a, False)
     assert x == y, (i, x[:5], y[:5])
     ok += x[0]
-    HS.HeatSearch.STRIDE = 1000                       # every heat read, not only around the valleys of a sample (HeatSearch)
+    HS.HeatSearch.best = read_every_heat              # not only where a few heats and states point to
     z = plan(a, True)
-    HS.HeatSearch.STRIDE = STRIDE
+    HS.HeatSearch.best = BEST
     assert x[0] == z[0] and x[3:5] == z[3:5] and (not x[0] or abs(x[2] - z[2]) < 5e-4), (i, x[:5], z[:5])
-print(f"only the states a plan can get to: the same plan, {N} cases ({ok} with a plan), {WHOLE[0]} times everything after all")
+print(f"only the states that matter: the same plan, {N} cases ({ok} with a plan), {WHOLE[0]} times everything after all")
 assert ok > .7 * N and WHOLE[0] <= .15 * N, (ok, WHOLE)
 
 # areas that are too small (as if nothing changed in a step) are noticed, and the plan is still right
@@ -94,19 +104,23 @@ RE.Reach.areas, VA.VALUES_MB = areas, MB
 assert WHOLE[0] >= 3, WHOLE
 print("an area too small: everything worked out, the same plan ok")
 
-# a plan made again 15 minutes later keeps the values around the previous plan's path (values.Nearby): the same plan, hardly a
-# step worked out twice; far from that path (another room, tank and prices) still the same plan
+# a plan made again 15 minutes later is worked out along the previous plan's path (reach.Corridor) and keeps the values around
+# it (values.Nearby): the same plan, hardly a step worked out twice. Far from that path (another room, tank and prices): a second time
+# in a wider corridor, and still the same plan
 calls, step_of = [0], VA.BackwardPass.step
 
 
 def counting(self, *args):
     calls[0] += 1
-    return step_of(self, *args)
+    found = step_of(self, *args)
+    if found is not None and found.area.g0 > 0:        # else the straight line would make ever colder rooms ever cheaper
+        rooms = found.rows.reshape(-1, found.area.g1 - found.area.g0)
+        assert (rooms[:, 0] >= rooms[:, 1]).all()
+    return found
 
 
-O.PlanValues = PLAN_VALUES
 VA.BackwardPass.step, VA.VALUES_MB = counting, 0.001
-twice = {True: 0, False: 0}
+twice, wider = {True: 0, False: 0}, 0
 for i in range(N):
     a = list(case(random.Random(i)))
     first = O.optimise(*a)
@@ -122,16 +136,16 @@ for i in range(N):
     if tk is not None:
         a[10] = replace(tk, t0=row["tank_temp"] - 0.3 - 4 * far, run0=0, **{
             key: getattr(tk, key)[1:] for key in ("fall", "gain", "pel0", "pel1", "pel2", "heat", "fall2")})
-    plans = []
+    whole = plan(a, False)
     for near in (True, False):
-        calls[0], b = 0, list(a)
+        calls[0], PASSES[0], b = 0, 0, list(a)
         b[2] = a[2] if near else [replace(st, x_nom=None) for st in a[2]]
-        plans.append(O.optimise(*b))
-        twice[near] += 0 if far else calls[0] - len(a[2])
-    a, b = plans
-    assert (a.ok, a.cost, a.steps) == (b.ok, b.cost, b.steps), i
-assert twice[True] < 0.2 * twice[False], twice
-print("a plan made again: the same, steps worked out twice", twice)
+        assert plan(b, True) == whole, (i, near)
+        twice[near] += 0 if far else calls[0] - PASSES[0] * len(a[2])
+        wider += PASSES[0] > 1
+O.PlanValues = PLAN_VALUES
+assert twice[True] < 0.2 * twice[False] and wider, (twice, wider)
+print("a plan made again: the same, steps worked out twice", twice, "in a wider corridor", wider)
 
 # where the previous plan's path is followed: up to the first step with a new price (Nearby.known)
 p, s = M.Params(heat_loss=.15, thermal_mass=15., internal_heat_gain=.4, emitter_u=.35, emitter_n=1.1, water_mass=.35, unit=DefaultUnit()), O.Settings()

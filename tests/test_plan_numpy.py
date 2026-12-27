@@ -111,6 +111,9 @@ check("tight emitters", lambda rows: any(x["q_set"] > 0 and x["flow"] >= 32.5 fo
 check("power limit", lambda rows: all(x["q_set"] == 0 for x in rows[10:14]))
 # #101: a room below its minimum is heated at once, though 24 K above the room is above Max flow temperature
 check("low flow limit, long min on (#101)", lambda rows: rows[0]["q_set"] > 0 and max(x["flow"] or 0 for x in rows) < 39)
+# the water at its maximum within the minimum on time: the heat pump stops by itself, and the values know it (one real house's
+# plan ran into it at 10.34 € for a day that can cost 4.79 €)
+check("heavy floor, tight flow, gas boiler, drop", lambda rows: min(x["t_room"] for x in rows) > 20.5)
 p_, s_ = params(emitter_u=0.177, emitter_n=1.2, water_mass=0.68), O.Settings
 nodes = {fm: SS.water_nodes(p_, s_(flow_max=fm), steps(swing, t_out=10.0), 22.5) for fm in (25, 30, 40, 45, 60)}
 assert nodes[60] == list(SS.WATER_NODES) and 16 < nodes[40][-1] < 18.5 and nodes[25][-1] >= SS.WATER_TOP_MIN, nodes

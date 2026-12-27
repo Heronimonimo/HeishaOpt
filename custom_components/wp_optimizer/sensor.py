@@ -123,22 +123,27 @@ def _now_step(c) -> dict | None:
 
 
 def _plan_attrs(c) -> dict:
-    p = c.planner.plan
     out = {"message": c.plan_message, "generated_at": c.planner.plan_at.isoformat() if c.planner.plan_at else None}
     st = _now_step(c)
     # the state is the setpoint; this is what is expected to come out (start ramp)
     if st:
         out["expected_heat_now_kw"] = st.get("q")
-    if p:
+    return out | _plan_shown(c) if c.planner.plan else out
+
+
+def _plan_shown(c) -> dict:
+    """The plan in the attributes: made once per plan, as the sensor is written every ATTR_WRITE_S (ha/entity.py)."""
+    p, wo = c.planner.plan, rnd(c.water_off(), "temperature")
+    kept = getattr(c.planner, "shown", None)
+    if kept is None or kept[0] is not p or kept[1] != wo:
         # the plan's water is true; shown as the heat pump reads it
-        wo = rnd(c.water_off(), "temperature")
         sh = (lambda k, v: rnd(v + wo, "temperature") if wo and k in ("water", "flow", "ret")
               and isinstance(v, (int, float)) else v)
-        out["plan"] = [{"start": _iso(s["ts"]), **{k: sh(k, v) for k, v in s.items() if k != "ts"}} for s in p.steps]
-        out["water_offset_k"] = wo
-        out["horizon_end"] = _iso(p.steps[-1]["ts"]) if p.steps else None
-        out["not_counted"] = _not_counted(c, p.steps)
-    return out
+        kept = c.planner.shown = p, wo, {
+            "plan": [{"start": _iso(s["ts"]), **{k: sh(k, v) for k, v in s.items() if k != "ts"}} for s in p.steps],
+            "water_offset_k": wo, "horizon_end": _iso(p.steps[-1]["ts"]) if p.steps else None,
+            "not_counted": _not_counted(c, p.steps)}
+    return kept[2]
 
 
 def _not_counted(c, steps: list) -> list[str]:

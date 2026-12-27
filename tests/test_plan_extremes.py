@@ -93,7 +93,7 @@ for env in (usual, wide):
         s, steps, tank = case(c, 8)
         sp = SS.StateSpace(P, s, steps, 21.0, tank)
         n += 1
-        assert sp.XN == SS.water_nodes(P, s, steps, sp.grid[-1]), c      # the grid stays (owner, 25 Dec 2026)
+        assert sp.XN == SS.water_nodes(P, s, steps, min(st.tmin for st in steps)), c      # the grid stays (owner, 25 Dec 2026)
         if sp.step_mb() > O.STEP_MB:
             refused += 1
             pl = O.optimise(P, s, steps, 21.0, False, None, False, 0.0, None, False, tank)

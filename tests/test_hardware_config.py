@@ -11,11 +11,15 @@ HC = importlib.import_module("wpo.hardware_config")
 CFG = importlib.import_module("wpo.config")
 
 # every shipped file: inside the strict YAML subset (the same result with and without PyYAML) and valid
+try:
+    from yaml import safe_load
+except ImportError:
+    safe_load = CFG.parse
 for root, _, files in os.walk(HC.DIR):
     for n in files:
         if n.endswith(".yaml"):
             path = os.path.join(root, n)
-            assert CFG.parse(open(path, encoding="utf-8").read()) == CFG.load(path), path
+            assert safe_load(open(path, encoding="utf-8").read()) == CFG.load(path), path
 assert HC.validate() == [], HC.validate()
 series, models = HC.load_series(), HC.load_models()
 assert {"J", "TC", "L", "M", "H", "H5", "TCH", "TCH16", "K", "K3", "TCK", "JS", "JS5", "TC16"} <= set(series) and {"MDC05J3E5", "WDG09LE5"} <= set(models)

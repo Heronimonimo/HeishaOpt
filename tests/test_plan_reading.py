@@ -9,6 +9,7 @@ pkg = types.ModuleType("wpo"); pkg.__path__ = [os.path.join(HERE, "..", "custom_
 F = importlib.import_module("wpo.history.fit_run")
 M = importlib.import_module("wpo.models.house_model")
 opt = importlib.import_module("wpo.plan.optimizer"); SP = importlib.import_module("wpo.plan.step_physics")
+LIM = importlib.import_module("wpo.plan.step_limits")
 cap = importlib.import_module("wpo.models.capacity")
 FLM = importlib.import_module("wpo.models.frequency_limits")
 from parts_stub import flat
@@ -19,15 +20,17 @@ STEPS = [(-5, 50.0), (2, 40.0), (None, 30.0)]      # reading <= -5: 50 Hz, <= 2:
 
 class Unit:                                        # heat 0.15 kW/Hz at any air and outlet
     def heat(self, hz, air, flow=None, rh=None, lpm=None):
-        return 0.15 * hz
+        return 0.15 * hz + 0.0 * air
+
+    def qmin(self, air, flow=None, reading=None, rh=None):
+        return self.heat(18.0, air)
 
 
 def stub(p, alt=False, boost=True):
     class C:
-        _set_capacity = F.LocalFit._set_capacity
+        _set_frequency_limits = F.LocalFit._set_frequency_limits
         _set_readings, _alt_boost = F.LocalFit._set_readings, F.LocalFit._alt_boost
         sources = {F.SRC_OUT_HP: "sensor.hp_out", **({F.SRC_ALT: "switch.alt"} if alt else {})}
-        settings = {"flow_max": 45.0}
 
         def freq_steps(self):
             return STEPS
@@ -43,6 +46,12 @@ def stub(p, alt=False, boost=True):
     return flat(C())
 
 
+def limited(st, p, **kw):
+    """The step with the frequency limits the coordinator gives it and the heat the plan looks up at them."""
+    stub(p, **kw)._set_frequency_limits([st])
+    return LIM.with_limits(p, opt.Settings(flow_max=45.0), [st])[0]
+
+
 def step(t_out=4.0):
     return opt.Step(ts=0.0, dt_h=0.25, price=0.3, t_out=t_out, wind=M.WIND_REF, irr=0.0, target=20.5, tmin=20.0, tmax=21.0)
 
@@ -56,30 +65,30 @@ def params(offset=0.0):
 
 # 1. no local shift: the reading is the forecast, the limit as before (4 °C + 0.5 margin -> warmest step, 30 Hz)
 st = step()
-stub(params(0.0))._set_capacity([st])
+st = limited(st, params(0.0))
 assert st.t_reading == 4.0 and st.t_reading_alt is None, (st.t_reading, st.t_reading_alt)
 assert st.hz_lim == 30.0 and abs(st.qmax - 0.15 * 30) < 1e-9 and st.qmax_off is None, (st.hz_lim, st.qmax)
 
 # 2. the heat pump's reading 5 K below the forecast: it sees −1 °C, so the 40 Hz step (the plan counts on it)
 st = step()
-stub(params(-5.0))._set_capacity([st])
+st = limited(st, params(-5.0))
 assert st.t_reading == -1.0 and st.hz_lim == 40.0 and abs(st.qmax - 0.15 * 40) < 1e-9, (st.t_reading, st.hz_lim)
 # ... and 3 K above: still the warmest step
 st = step(1.0)
-stub(params(3.0))._set_capacity([st])
+st = limited(st, params(3.0))
 assert st.t_reading == 4.0 and st.hz_lim == 30.0, (st.t_reading, st.hz_lim)
 
 # 3. the alternative sensor: off the shifted reading, on its own reading; qmax_off from the reading without it
 st = step()
-stub(params(0.0), alt=True)._set_capacity([st])
+st = limited(st, params(0.0), alt=True)
 assert abs(st.t_reading_alt - (4.0 - 6.0 - 0.64)) < 1e-9, st.t_reading_alt
 assert st.hz_lim_off == 30.0 and st.hz_lim == 40.0, (st.hz_lim_off, st.hz_lim)
 assert abs(st.qmax_off - 4.5) < 1e-9 and abs(st.qmax - 6.0) < 1e-9 and SP.alt_needed(opt.Settings(), st, 5.0) is True
 st = step()                                         # a normal outdoor sensor (no offset seen, #118): nothing to gain
-stub(params(0.0), alt=True, boost=False)._set_capacity([st])
+st = limited(st, params(0.0), alt=True, boost=False)
 assert st.t_reading_alt is None and st.hz_lim == 30.0 and st.qmax_off is None, (st.t_reading_alt, st.hz_lim)
 st = step()                                         # with the shift the reading off is already in the 40 Hz step
-stub(params(-5.0), alt=True)._set_capacity([st])
+st = limited(st, params(-5.0), alt=True)
 assert st.hz_lim_off == 40.0 and st.qmax_off == st.qmax and SP.alt_needed(opt.Settings(), st, 5.0) is False
 
 # 4. the fallback without learned steps (qmax_at / qmin_at): the limit rows at the reading, the heat at the air
@@ -132,7 +141,7 @@ assert ur.max_hz(None) is None and ur.min_hz(None) == 18.0
 
 # 6. the unit map at the air at the outdoor unit (Step.t_air_unit = forecast + local shift), the house at t_out
 st = step(4.0)
-stub(params(1.0))._set_capacity([st])
+st = limited(st, params(1.0))
 assert st.t_air_unit == 5.0 == st.t_reading and M.unit_air(st) == 5.0
 assert M.unit_air({"t_out": 4.0}) == 4.0 and M.unit_air({"t_out": 4.0, "t_air_unit": None}) == 4.0
 assert M.unit_air({"t_out": 4.0, "t_air_unit": 5.0}) == 5.0 and M.unit_air(step(4.0)) == 4.0
@@ -143,7 +152,7 @@ st = step(4.0)
 st.t_air_unit = st.t_reading = 5.0
 want = ua.heat(ua.max_hz(5.0), 5.0, 45.0)
 assert abs(SP.qmax_step(p, s, st) - want) < 1e-9 and want > ua.heat(ua.max_hz(5.0), 4.0, 45.0)
-assert SP.max_rows(p, s, st)["hz_max"] == round(M.hz_at(p, SP.qmax_step(p, s, st), 5.0))
+assert SP.max_rows(p, s, [st])[0]["hz_max"] == round(M.hz_at(p, SP.qmax_step(p, s, st), 5.0))
 assert SP.cop_at(p, s, 3.0, 35.0, 5.0) > SP.cop_at(p, s, 3.0, 35.0, 4.0)   # warmer air at the unit: higher COP
 
 
@@ -155,7 +164,7 @@ def plan_of(shift, clear=False):
     sts = [opt.Step(ts=i * 900.0, dt_h=0.25, price=0.2 + 0.1 * (i % 8 > 4), t_out=2.0 - 0.1 * i, wind=M.WIND_REF, irr=0.0,
                     target=20.5, tmin=20.0, tmax=21.0) for i in range(24)]
     if shift is not None:
-        stub(pp)._set_capacity(sts)
+        stub(pp)._set_frequency_limits(sts)
     for st_ in sts if clear else []:              # as a plan before the readings: unit air and reading None
         st_.t_air_unit = st_.t_reading = None
     return opt.optimise(pp, opt.Settings(flow_max=45), sts, 20.3, False, 20.3)

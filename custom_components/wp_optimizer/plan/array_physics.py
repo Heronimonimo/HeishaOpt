@@ -9,8 +9,8 @@ from .state_space import WT_Q_STEP, WT_X_STEP
 
 
 def whole_and_rest(x, top: int):
-    """(the whole part of these numbers ≥ 0, at most top; what is left of them), in x's own precision."""
-    whole = np.minimum(np.floor(x), top)
+    """(the whole part of these numbers, from 0 to top; what is left of them), in x's own precision."""
+    whole = np.clip(np.floor(x), 0, top)
     return whole.astype(np.intp), x - whole
 
 

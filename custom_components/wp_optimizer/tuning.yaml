@@ -194,18 +194,28 @@ plan:
   search_tol_kw: 0.2             # kW: the backward pass tries the heat in levels this far apart, the forward pass searches
                                  # it to a quarter of this
   search_levels_max: 41          # at most this many levels (a wide range: further apart)
-  search_stride: 3               # the backward pass samples every so many levels to find where the best heat lies ...
-  search_sample: 12              # ... for this many of the states, then reads all states around it (heat_search.py)
+  search_stride: 5               # ... and first looks at every so many of them, then between the best (heat_search.py)
   cop_q_points: 6                # the plan reads the COP between this many heats (minimum load … maximum) ...
   cop_flow_lo: 15                # ... and flows from this °C in 1 K steps (linear in between)
   water_nodes: [0, 1, 2, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 10, 12, 14, 16, 19, 24]   # K: the water's excess over the
                                  # room at the plan's nodes (linear in between), one grid for every house; the hottest at most the warmest
-                                 # water Max flow temperature allows (state_space.water_nodes, #101). Close where the water of a short run
+                                 # water Max flow temperature allows (state_space.water_nodes). Close where the water of a short run
                                  # and a heavy floor usually are: a run's first step aimed at the node at 5 of 0, 5, 12, 24, above minimum
                                  # load, and a heavy floor moves tenths of a K a step (every 2 K: 3-5 % dearer there; 24 Dec)
   water_top_min_k: 3             # K: ... but at least this
   water_near_k: 0.5              # K: a node nearer to the hottest than this is left out
   water_table: [0.25, 40, 0.1]   # the water step per plan: a table over excess (step, top, K) and heat (step, kW)
+  # the building mass in the backward pass follows the previous plan's path (step_physics.mass_nominal); a plan that turns out
+  # elsewhere is worked out again along its own path. 36 real houses, 210 plans of 24 h, most after a jump of the room or the
+  # wish: the second pass made those further off than 0.1 K 3 % cheaper (up to 1.5 €), those between 0.05
+  # and 0.1 K 0.3 %, the others not
+  mass_off_k: 0.05              # K: the most the mass may be off
+  mass_passes: 3                # at most this many; the cheapest counts (a further pass was dearer once: 19.19 for 16.96 €)
+  # a plan is worked out only in the rooms where it is expected (reach.Corridor): along the previous plan's path from near_steps
+  # before to after, the first plan between the hard limits
+  corridor_k: 0.45              # K: so far around them. Of 398 plans made again after large changes 392 were the same as with
+  # all rooms (0.35: a few in a hundred up to 0.01 K and 0.6 cent apart, dearer or cheaper)
+  corridor_edge_k: 0.2          # K: a plan that comes nearer to the edge than this is worked out again in more rooms
   values_mb: 40                 # MB: the values a plan keeps in memory; the rest it works out again (values.Checkpoints, #141).
   # 64: 18 to 44 MB more at the peak, 5 to 41 fewer steps worked out twice (of 150 to 240)
   known_mb: 20                  # MB: ... and as much along the previous plan's path, where the small part below will mostly do
@@ -751,7 +761,6 @@ unit_map:
   track_s: 86400                 # the live comparison keeps a day
   compare_min_heat_kw: 0.3       # kW: the live comparison of the unit map counts a minute from this heat on
   switch_settle_s: 600           # s: the live comparison waits this long after the valve switched (house ↔ tank)
-  by_heat_iter: 4               # Newton steps for the frequency at a heat (unit_view by_heat)
   download_timeout_s: 120         # s: downloading a unit map
 alt_learn:                       # models/alt_offset.py: the alternative sensor's reading learned (offset + slope × T)
   keep_days: 120                 # days of hours with the sensor on kept

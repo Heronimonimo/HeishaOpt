@@ -25,9 +25,12 @@ from __future__ import annotations
 
 import math
 
+import numpy as np
+
 from ..config import CFG
-from ..models.house_model import local_hour, unit_air, unit_of
+from ..models.house_model import local_hour
 from .plan_types import TankIn
+from .step_physics import conditions
 from .tariff import _minutes
 
 _T = CFG["tank"]
@@ -114,29 +117,23 @@ def tank_input(model, steps: list, p, *, floor: float, target: float, min_run_mi
     top = target if top is None else max(float(target), float(top))
     pre = top > target + 1e-9                          # Tank preloading: the store goes on above the target
     nodes = tank_nodes(floor, target, top)
-    try:
-        unit = unit_of(p)
-    except Exception:  # noqa: BLE001 - no unit map: the learned runs only
-        unit = None
+    heats = np.array([model.run_heat(st.t_out, mode) or 0.0 for st in steps])
+    # the unit map's electricity of a run, with the tank's water at the target and at the floor
+    if p.unit is None:                                 # the learned runs only
+        high = low = [None] * len(steps)
+    else:
+        air, rh = conditions(steps)
+        high, low = ((heats / p.unit.cop(heats, air, tank + WATER_K, rh)).tolist() for tank in (target, floor))
     fall, fall2, gain, pel0, pel1, pel2, heat, per_k = [], [], [], [], [], [], [], []
     loss_per_k = model.loss_k / (target - AMBIENT_C) if pre and target > AMBIENT_C + 1.0 else 0.0
-    for st in steps:
+    for st, q, hi, lo in zip(steps, heats.tolist(), high, low):
         fall.append(model.fall_k(local_hour(st.ts), st.dt_h))
         fall2.append(loss_per_k * st.dt_h)
-        q = model.run_heat(st.t_out, mode)
         e = model.run_elec(st.t_out, mode) if model.learned_at(st.t_out, mode) else None
         e0 = e1 = None
         e2 = 0.0
-        if q is not None and q > 0:
-            learned = e is not None and e > 0
-            hi = lo = None
-            if unit is not None and (pre or not learned):   # the unit map's COP at the tank's water temperature
-                try:
-                    hi = q / unit.cop(q, unit_air(st), target + WATER_K, st.rh)
-                    lo = q / unit.cop(q, unit_air(st), floor + WATER_K, st.rh)
-                except Exception:  # noqa: BLE001 - no map value here: no run in this step (unless learned)
-                    hi = lo = None
-            if learned:
+        if q > 0:
+            if e is not None and e > 0:
                 e0, e1 = e, 0.0                        # the learned run: its measured electricity
                 # above the target the map's rise per K, relative to its value there
                 if pre and hi is not None and hi > 0:

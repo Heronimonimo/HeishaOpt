@@ -1,5 +1,6 @@
 """Building-mass node: the model, the fit (recovers a two-node house), the plan (exact forward pass, nominal mass in
 the backward pass) and the live state; and the off-step electricity (water pump)."""
+from dataclasses import replace
 import importlib, math, os, random, sys, time, types
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -98,7 +99,9 @@ def objective(pl, stp):
 
 # the nominal path changes only the backward pass: from the target path alone the plan is clearly worse
 # (it misjudges the horizon end); from a plan's own path (the previous plan's) good, and stable
-only_target = O._optimise(pa, s, steps(), 20.8, False, 20.0)
+passes, O.MASS_PASSES = O.MASS_PASSES, 1
+only_target = O.optimise(pa, s, steps(), 20.8, False, 20.0)
+O.MASS_PASSES = passes
 st2 = steps()
 for st, prev in zip(st2, plan.steps):
     st.t_nom = prev["t_room"]
@@ -106,6 +109,18 @@ plan_n = O.optimise(pa, s, st2, 20.8, False, 20.0)
 o_t, o_1, o_n = objective(only_target, steps()), objective(plan, steps()), objective(plan_n, st2)
 print(f"objective: target path €{o_t:.2f}, first plan (two passes) €{o_1:.2f}, from the previous plan €{o_n:.2f}")
 assert plan_n.ok and o_1 < o_t and o_n < 1.03 * o_1    # from its own path: as good or better (water node: €5.47 vs €5.65)
+# another wish than the previous plan's: worked out again along its own path, as good as from there straight away. (From
+# the old path alone real houses' plans were up to 1.4 € a day dearer.)
+cooler = [replace(st, tmin=st.tmin - 1, target=st.target - 1, tmax=st.tmax - 1, hmin=st.hmin - 1, hmax=st.hmax - 1) for st in steps()]
+old = [replace(st, t_nom=prev["t_room"]) for st, prev in zip(cooler, plan.steps)]
+moved = O.optimise(pa, s, old, 20.0, False, 20.0)
+O.MASS_PASSES = 1
+stale = O.optimise(pa, s, old, 20.0, False, 20.0)
+own = O.optimise(pa, s, [replace(st, t_nom=row["t_room"]) for st, row in zip(cooler, moved.steps)], 20.0, False, 20.0)
+O.MASS_PASSES = passes
+o_m, o_s, o_o = (objective(x, cooler) for x in (moved, stale, own))
+print(f"another wish: from the old path €{o_s:.2f}, with its own €{o_m:.2f}, from there €{o_o:.2f}")
+assert moved.ok and o_m < o_s - 0.01 and o_m < 1.01 * o_o
 
 # ---- off steps draw the water pump's OFF_KW (priced); on steps as before
 hot = O.optimise(pa, s, steps(price=lambda k: 0.6 if k < 32 else 0.2), 21.4, False, 21.4)   # warm, dear first

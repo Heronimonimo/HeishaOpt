@@ -3,14 +3,14 @@ end), worked out from the end to now, a whole step at once in numpy. The rules a
 forward pass reads one state at a time; tests/plan_reference.py works the values out with those.
 
 What makes it fast (#109: 19 minutes a plan on a Home Assistant Green with a hot-water tank; #141):
-* Only what a plan can get to (reach.py): the timer states that can occur and, per step, the rooms and water
-  temperatures.
+* Only what matters for a plan (reach.py): the timer states that can occur and, per step, the rooms near its path and
+  the water temperatures it can get to.
 * The physics depend on the heat, the room and the water alone, not on the tank, the drop or the timers: worked out
   once.
 * An action's value depends on where it leads, not on the state it leaves: each action is valued once, and every timer
   state takes the least of the actions it allows.
-* The best heat hardly differs between the states an action can lead to. A quick look at a few of them gives the range
-  of heats worth trying (HeatSearch) instead of all of them.
+* In most rooms the best heat is minimum load, or full heat, for every state an action can lead to. A few heats and
+  states show where; only in the others the heats between are tried (HeatSearch).
 * The values lie point first (a point: a water node and a room), and are read in batches that fit the processor's
   cache."""
 from __future__ import annotations
@@ -25,7 +25,7 @@ from .array_physics import rise_np, soft_penalty_np, water_step_np, water_table_
 from .heat_search import HeatSearch, LookUps, Table, TankPlaces, per_action
 from .options import BIG, HALVINGS, START_TIE_KWH, heat_levels
 from .plan_types import Step
-from .reach import Area, reachable_timers
+from .reach import Area, Corridor, reachable_timers
 from .state_space import GRID_STEP, REAL, State, StateSpace, tank_floor_penalty
 from .step_physics import TIE_BREAK, StepPhysics
 from .step_values import StepValues
@@ -63,8 +63,8 @@ class _Now(NamedTuple):
 class BackwardPass:
     """step(k, the values after it, area) → the values of step k in that area."""
 
-    def __init__(self, sp: StateSpace, steps: list[Step], mass: list, origin: State | None):
-        self.sp, self.steps, self.mass = sp, steps, mass
+    def __init__(self, sp: StateSpace, steps: list[Step], mass: list, origin: State | None, corridor: Corridor):
+        self.sp, self.steps, self.mass, self.corridor = sp, steps, mass, corridor
         self.rooms, self.excesses = np.asarray(sp.grid, REAL), np.asarray(sp.XN, REAL)
         self.drops, self.tanks = np.asarray(sp.DL, REAL), np.asarray(sp.TN, REAL)
         self.points = np.arange(sp.NW * sp.G).reshape(sp.NW, sp.G)
@@ -83,6 +83,10 @@ class BackwardPass:
         both = sp.s.source_room or sp.s.hybrid_parallel
         uses: dict = {}
         self.bases = np.array([sp.timers.base(*state) for state in states])
+        place = {state: i for i, state in enumerate(states)}
+        # a heat pump held on: its step of the start-up profile, and the state it goes on from when it stops by itself
+        self.ways_out = [(i, times.held_ramp(state), place[times.way_out(state)])
+                         for state, i in place.items() if times.held_on(state)]
         for i, (heat_pump, second, run) in enumerate(states):
             locked, start = times.run_locked(run), 0.0 if times.compressor_on(heat_pump, run) else 1.0
             for source in sp.blev:
@@ -136,7 +140,22 @@ class BackwardPass:
             if tank is not None:
                 values += np.asarray(tank_floor_penalty(sp, physics.st), REAL)[:, None]
             values[values >= BIG / 1e3] = BIG
+            for state, ramp, out in self.ways_out if physics.qhi > 0 else ():
+                stops = self._too_warm(now, ramp) & (values[state] == BIG)
+                np.copyto(values[state], values[out], where=stops)
+        # beyond the corridor the values go on in a straight line: none from a possible room to an impossible one, and
+        # none that makes the colder rooms cheaper (as below the hard minimum, where a Tank run may stop early)
+        rooms = values.reshape(-1, area.w1 - area.w0, area.g1 - area.g0)
+        if area.g0 > 0:
+            np.maximum(rooms[..., 0], rooms[..., 1], out=rooms[..., 0])
+        if area.g1 < sp.G:
+            rooms[..., -1][rooms[..., -2] == BIG] = BIG
         return None if now.left else StepValues.pack(sp, area, values, self.bases)
+
+    def _too_warm(self, now: _Now, ramp: int):
+        """Where the water passes its maximum even at minimum load: the heat pump stops by itself there. (Not where a
+        power limit leaves no heat: a run must not be planned to end in it before its minimum on time.)"""
+        return ~self._water(now, np.full(len(now.points), now.physics.qlo, REAL), True, ramp, 0.0)[0]
 
     def _extra(self, now: _Now, tank: _TankNodes | None, use: _Use):
         """What an action costs a state on top of its own value (drop, tank node, point): (starts, lock, late)."""
@@ -167,22 +186,23 @@ class BackwardPass:
         bases = np.repeat([[a.base] for a in actions], self.sp.NT, axis=1)
         table = Table(self.sp, now.after, bases, tank and tank.falls, self._next_drops(now, on or source > 0))
         if not on:
-            ok, cost, room, excess = self._physics(now, np.zeros((1, len(now.points)), REAL), False, ramp, source)
+            ok, cost, room, excess = self._physics(now, np.zeros(len(now.points), REAL), False, ramp, source)
             cost = cost + st.price * (self.sp.s.off_kw + st.aux_off_kw) * st.dt_h
-            return per_action(table.which, table.read_all(self._look_ups(now, table, ok, cost, room, excess)))
-        look, which = self._look_ups(now, table, *self._heats(now, ramp, source)), table.which
-        found = HeatSearch(table, look).best()
-        del table, look                                # free before there are two of the values found
-        return per_action(which, found.T.copy())
+            return per_action(table, table.read(self._look_ups(now, table, ok, cost, room, excess)))
+        heats, top = self._heats(now, ramp, source)
+
+        def look(heat, point):
+            return self._look_ups(now, table, *self._physics(now, heats[heat, point], True, ramp, source, point))
+        return per_action(table, HeatSearch(table, look, top, len(heats)).best())
 
     def _run_tank(self, now: _Now, tank: _TankNodes, source: float, actions: list):
         """The values of Tank runs: the house as with the heat pump off, the run's electricity, the tank warmer."""
         sp, st = self.sp, now.physics.st
         bases = np.array([a.base + np.where(tank.reached, sp.timers.run_done, a.run) for a in actions])
         table = Table(sp, now.after, bases, tank.gains, self._next_drops(now, source > 0))
-        step = self._physics(now, np.zeros((1, len(now.points)), REAL), False, sp.timers.steady, source)
+        step = self._physics(now, np.zeros(len(now.points), REAL), False, sp.timers.steady, source)
         cost = np.where(tank.can_run, st.price * (tank.run_kw + st.aux_on_kw) * st.dt_h, BIG)[:, None].astype(REAL)
-        return per_action(table.which, table.read_all(self._look_ups(now, table, *step)), cost)
+        return per_action(table, table.read(self._look_ups(now, table, *step)), cost)
 
     def _next_drops(self, now: _Now, heated: bool):
         """Per drop level the drop after the step."""
@@ -191,32 +211,48 @@ class BackwardPass:
         return (now.physics.d_on if heated else now.physics.d_off)(self.drops)
 
     def _heats(self, now: _Now, ramp: int, source: float):
-        """_physics() for the heats to try (level, point), rising. Where the water would get too warm at full heat, the
-        first level above the highest possible heat is that heat itself."""
-        physics = now.physics
+        """The heats to try (heat, point), rising, and per point the number of its highest one. Where the water would
+        get too warm at full heat, the first one above the highest possible heat is that heat itself."""
+        physics, n = now.physics, len(now.points)
         levels = np.array(heat_levels(physics.qlo, physics.qhi), REAL)
-        results = self._physics(now, np.repeat(levels[:, None], len(now.points), axis=1), True, ramp, source)
-        possible = results[0]
-        part = np.flatnonzero(possible[0] & ~possible[-1])
+        heats, top = np.repeat(levels[:, None], n, axis=1), np.full(n, len(levels) - 1)
+
+        def possible(heats, part=slice(None)):
+            return self._water(now, heats, True, ramp, source, part)[0]
+        part = np.flatnonzero(~possible(heats[-1]))
+        count = possible(heats[:, part], part).sum(axis=0) if part.size else part
+        part, count = part[count > 0], count[count > 0]                # the others are not possible at all
         if part.size:
-            low, high = np.full(part.size, levels[0]), np.full(part.size, levels[-1])
-            for _ in range(HALVINGS):
-                mid = 0.5 * (low + high)
-                ok = self._physics(now, mid[None], True, ramp, source, part)[0][0]
-                low, high = np.where(ok, mid, low), np.where(ok, high, mid)
-            level = np.argmin(possible[:, part], axis=0)
-            for all_, one in zip(results, self._physics(now, low[None], True, ramp, source, part)):
-                all_[level, part] = one[0]
-        return results
+            # as options.highest_possible finds it by halving: the pieces of the range from the last possible level on
+            low, piece = levels[0], (levels[-1] - levels[0]) / 2 ** HALVINGS
+            known, more = np.floor((levels[count - 1] - low) / piece), math.ceil((levels[1] - low) / piece) + 1
+            tries = (low + piece * (known + np.arange(more + 1)[:, None])).astype(REAL)
+            highest = tries[possible(tries, part).sum(axis=0) - 1, np.arange(len(part))]
+            heats[count, part] = highest
+            top[part] = count - (highest <= levels[count - 1])
+        return heats, top
 
     def _physics(self, now: _Now, heats, on: bool, ramp: int, source: float, part=slice(None)):
-        """options.Here.stage without the drop, for heats (level, point): (possible, cost and tie-break, next room, next
-        water excess). The electricity of a step without the heat pump on the house is left out (the caller adds it)."""
+        """options.Here.stage without the drop, for heats (point) or (heat, point): (possible, cost and tie-break, next
+        room, next water excess). The electricity of a step without the heat pump on the house is left out (the caller
+        adds it)."""
         sp, s, physics, st = self.sp, self.sp.s, now.physics, now.physics.st
-        room, excess, dt = now.room[part], now.excess[part], st.dt_h
-        heat_share, power_share = sp.timers.shares(ramp) if on else (1.0, 1.0)
+        ok, room, heat_in, excess2, warmth, cop_water = self._water(now, heats, on, ramp, source, part)
         to_room = source if s.source_room else 0.0
-        heat_in = heats * heat_share + (source - to_room)
+        power_share = sp.timers.shares(ramp)[1] if on else 1.0
+        power = heats / _cop(physics, now.cop, heats, cop_water) * power_share + st.aux_on_kw if on else 0.0
+        room2 = physics.a * room + physics.b * (warmth + to_room) + physics.c
+        cost = (st.price * power * st.dt_h + physics.src_eur * source * st.dt_h
+                + TIE_BREAK * (heat_in + to_room) * st.dt_h)
+        return ok, cost, room2, (room + excess2) - room2
+
+    def _water(self, now: _Now, heats, on: bool, ramp: int, source: float, part=slice(None)):
+        """What the heating water does with these heats: (whether it stays cool enough, the room, the heat into it, its
+        next excess, the heat it gives the room, its temperature for the COP)."""
+        sp, s = self.sp, self.sp.s
+        room, excess, dt = now.room[part], now.excess[part], now.physics.st.dt_h
+        to_room = source if s.source_room else 0.0
+        heat_in = heats * (sp.timers.shares(ramp)[0] if on else 1.0) + (source - to_room)
         rise = self.rise(heat_in)
         if not sp.water:
             excess2 = np.where(heat_in > 0, (np.maximum(0.0, heat_in) / sp.emitter_u) ** sp.emitter_ninv, 0.0)
@@ -229,22 +265,19 @@ class BackwardPass:
             outlet = room + excess2 + rise
             cop_water = room + 0.5 * (excess + excess2) + rise
         hottest = s.boiler_flow_max if source - to_room > 0 and not on else s.flow_max
-        power = heats / _cop(physics, now.cop, heats, cop_water) * power_share + st.aux_on_kw if on else 0.0
-        room2 = physics.a * room + physics.b * (warmth + to_room) + physics.c
-        cost = st.price * power * dt + physics.src_eur * source * dt + TIE_BREAK * (heat_in + to_room) * dt
-        return ~((heat_in > 0) & (outlet > hottest + 1e-9)), cost, room2, (room + excess2) - room2
+        return ~((heat_in > 0) & (outlet > hottest + 1e-9)), room, heat_in, excess2, warmth, cop_water
 
     def _look_ups(self, now: _Now, table: Table, ok, cost, room, excess) -> LookUps:
-        """Where in the table each (level, point) ends, and what it costs up to there (per drop level, with the
-        comfort)."""
+        """Where in the table each place ends, and what it costs up to there (per drop level, with the comfort)."""
         sp, physics, st = self.sp, now.physics, now.physics.st
         w0, w1, g0, g1 = now.after.area
         n = g1 - g0
         at = (room - sp.lo) / GRID_STEP
         below = np.where(at <= 0, -at * GRID_STEP * sp.pen_lo, 0.0)
-        i, f = whole_and_rest(np.clip(at, 0.0, sp.G - 1.0), sp.G - 2)
-        outside = (i < g0) | (i > g1 - 2)
-        i = np.clip(i - g0, 0, n - 2)
+        at = np.clip(at, 0.0, sp.G - 1.0) - g0
+        i, f = whole_and_rest(at, n - 2)               # beyond the corridor f < 0 or > 1: on in a straight line
+        _, _, low, high = self.corridor.area(now.k + 1)
+        outside = (at < 0) & (g0 > low) | (at > n - 1) & (g1 < high)
         if sp.NW == 1:
             corners, weights = (0, 1), (1 - f, f)
         else:
@@ -256,11 +289,10 @@ class BackwardPass:
             corners, weights = (0, 1, n, n + 1), ((1 - f) * (1 - g), f * (1 - g), (1 - f) * g, f * g)
         if (outside & ok).any():
             now.left.append(True)
-        felt = room[..., None] + table.drops
-        cost = np.where(ok, cost + below, BIG)[..., None] + sp.s.below_min_penalty * st.dt_h * (
+        felt = room + table.drops[:, None]
+        cost = np.where(ok, cost + below, BIG) + sp.s.below_min_penalty * st.dt_h * (
             soft_penalty_np(st.tmin - felt, physics.w_lo) + soft_penalty_np(felt - st.tmax, physics.w_hi))
-        weights = np.stack(weights, axis=-1).reshape(-1, len(corners))
-        return LookUps(i.ravel(), corners, weights.astype(REAL), cost.reshape(-1, sp.ND).astype(REAL), room.shape[1])
+        return LookUps(i, corners, np.array(weights, REAL), cost.astype(REAL))
 
 
 def _cop(physics: StepPhysics, table, heat, water):

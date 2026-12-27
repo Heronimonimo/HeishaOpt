@@ -56,6 +56,7 @@ Making the plan: inputs, forecasts, prices, the optimiser and the replan.
 
 - `plan/array_physics.py`: The step physics over whole arrays, for the backward pass: the same arithmetic as house_model.py and step_physics.py have for one value (tests/test_plan_numpy.py compares the two).
 - `plan/backward.py`: The plan's backward pass: what every state a plan can get to is worth (the least cost from there to the horizon's end), worked out from the end to now, a whole step at once in numpy.
+- `plan/child.py`: The plan's own process, started by plan_process.py for one plan: the optimiser's arguments from stdin, the Plan to stdout.
 - `plan/forecast.py`: Forecasts for the plan: the hourly weather (Open-Meteo, the only weather source since 2026.12) and the day-ahead price forecast.
 - `plan/heat_search.py`: The best of the heats for many states at once: where each heat leads (LookUps), the values there (Table), and which heats to read (HeatSearch).
 - `plan/inputs.py`: Turn HA states (prices, weather forecast, settings) into optimiser steps.
@@ -67,9 +68,10 @@ Making the plan: inputs, forecasts, prices, the optimiser and the replan.
 - `plan/plan_rows.py`: The Plan as everything else reads it: a row per plan step from the choices of the forward pass, and the totals.
 - `plan/plan_types.py`: What goes into a plan and what comes out: the settings, the steps, the hot-water tank and the plan itself.
 - `plan/price_forecast.py`: Price forecast to extend the plan past the last known price: EpexPredictor (github.com/b3nn0/EpexPredictor, open source, a free public server without a key), about 7 days of day-ahead prices per quarter hour for 13 price zones.
-- `plan/reach.py`: Which states a plan can get to from where it starts, so that the backward pass works out only those: the timer states that can occur, and per step an area of rooms and water temperatures.
+- `plan/reach.py`: Which states are worth working out for a plan: the timer states that can occur, the rooms near its path (Corridor), and per step an area of rooms and water temperatures it can get to (Reach).
 - `plan/replan.py`: Planning: the replan (forecasts, prices, steps, the optimiser), when it is due, the settings handed to the optimiser and the water target, and the plan step in force.
 - `plan/state_space.py`: The plan's state space: every situation the plan tells apart, which is the room, the heating water, the drop after the heat stops, the tank and the minimum times' timers (timers.py).
+- `plan/step_limits.py`: The least and the most heat a plan may give in each step.
 - `plan/step_physics.py`: One plan step's physics: the heat the heat pump can give, its COP and electricity, the second heat source and the cost of comfort; StepPhysics holds them for a step, ready for the plan's many look-ups.
 - `plan/step_values.py`: The values of all states at one step of a plan, kept small.
 - `plan/tank_plan.py`: The hot-water tank in the plan (ADR-0012 stage 2): the optimiser's tank input (plan_types.TankIn) from the Tank model (models/tank_model.py), the tank settings and the plan steps.

@@ -15,6 +15,12 @@ def set_real(real):
         module.REAL = real
 
 
+def read_every_heat(search):
+    """heat_search.HeatSearch.best without its choice of heats."""
+    heat, point = np.indices((search.heats, len(search.top))).reshape(2, -1)
+    return search.table.read(search.look(heat, point)).reshape(search.heats, len(search.top), -1).min(axis=0)
+
+
 def every_heat(value, low, high):
     """The best of the backward pass's heats and the highest possible one."""
     heats = OP.heat_levels(low, high)
@@ -40,6 +46,9 @@ def reference_step(sp, step, mass, k, after, rooms):
             here = OP.Here(options, physics, k, after, SS.State(0, 0, 0, sp.grid[room], excess, drop, tank))
             for state in timers:
                 best = min((option.value for option in here.options(state)), default=math.inf)
+                if best >= OP.BIG / 1e3 and times.held_on(state) and physics.qhi > 0 and here.stage(
+                        physics.qlo, times.held_ramp(state), 0.0) is None:       # too warm: it stops by itself
+                    best = min((option.value for option in here.options(times.way_out(state))), default=math.inf)
                 if best < OP.BIG / 1e3:
                     values[times.base(*state) * sp.NC + node][i] = best + floor[t]
     return values
@@ -54,7 +63,7 @@ class Checked:
         self.optimizer, self.plan_values = optimizer, optimizer.PlanValues
         self.diff, self.only_one, self.sp = 0.0, 0, None       # the greatest difference (€); states possible in only one
 
-    def __call__(self, sp, steps, mass, end, _start=None):
+    def __call__(self, sp, steps, mass, end, *_):
         values, self.sp = self.plan_values(sp, steps, mass, end), sp
         found = [np.minimum(value, OP.BIG).tolist() for value in values]
         for k, step in enumerate(steps):
@@ -70,11 +79,11 @@ class Checked:
 
     def plan(self, *args, **kw):
         """optimise() with every heat tried and in the reference's precision."""
-        stride, HS.HeatSearch.STRIDE = HS.HeatSearch.STRIDE, 1000
+        best, HS.HeatSearch.best = HS.HeatSearch.best, read_every_heat
         set_real(np.float64)
         try:
             self.optimizer.PlanValues = self
             return self.optimizer.optimise(*args, **kw)
         finally:
-            self.optimizer.PlanValues, HS.HeatSearch.STRIDE = self.plan_values, stride
+            self.optimizer.PlanValues, HS.HeatSearch.best = self.plan_values, best
             set_real(SS.REAL)

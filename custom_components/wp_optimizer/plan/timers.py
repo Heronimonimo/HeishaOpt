@@ -110,6 +110,19 @@ class Timers:
         """The Tank run's timer after the step in which the tank got to its top."""
         return self.runs - 1
 
+    def held_on(self, state: TimerState) -> bool:
+        """Whether the heat pump is within its minimum on time or a Tank run's."""
+        return self.off <= state.heat_pump < self.off + self.min_on - 1 or self.run_locked(state.run)
+
+    def way_out(self, state: TimerState) -> TimerState:
+        """The timers a heat pump held on goes on with where nothing is allowed: even at minimum load the water would
+        pass its maximum. The heat pump then stops by itself, so the plan may stop there too."""
+        return TimerState(self.long_on, state.source, 0)
+
+    def held_ramp(self, state: TimerState) -> int:
+        """The step of the start-up profile a heat pump held on would do next."""
+        return self.ramp_step(self.heat_pump_after(state.heat_pump, True) or self.long_on)
+
     def run_locked(self, run: int) -> bool:
         """Whether a Tank run is within its Minimum run time."""
         return 0 < run < self.runs - 1

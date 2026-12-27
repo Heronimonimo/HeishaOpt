@@ -9,7 +9,7 @@ from ..config import CFG
 from .backward import BackwardPass
 from .interpolation import between
 from .plan_types import Step
-from .reach import Area, Reach
+from .reach import NEAR_STEPS, Area, Corridor, Reach
 from .state_space import REAL, State, StateSpace
 from .step_physics import StepPhysics
 from .step_values import StepValues
@@ -18,8 +18,7 @@ from .timers import TimerState
 _P = CFG["plan"]
 VALUES_MB = _P["values_mb"]            # MB: the values a plan keeps (Checkpoints) ...
 KNOWN_MB = _P["known_mb"]              # MB: ... and of steps where Nearby's will most likely do
-NEAR_STEPS = _P["near_steps"]          # Nearby: the previous plan's path from so many steps before to after,
-NEAR_K = _P["near_k"]                  # K: and so far around it (room, water, tank),
+NEAR_K = _P["near_k"]                  # K: Nearby: so far around the previous plan's path (room, water, tank),
 NEAR_KB = _P["near_kb"]                # kB: with more tank nodes as long as a step stays within this
 NEAR_EUR = _P["near_eur"]              # €/kWh: a step with a price this far from the previous plan's ends the path
 
@@ -27,13 +26,12 @@ NEAR_EUR = _P["near_eur"]              # €/kWh: a step with a price this far f
 class Checkpoints:
     """One value object per step 0 … n within VALUES_MB (#141: with a hot-water tank they came to 1.8 GB and more, and
     Home Assistant was killed for lack of memory). When they do not all fit, the last ones make room, but for some
-    milestones: the forward pass, which starts at step 0, has the others made again from there (the same values, but
-    for a rare one a hair off: heat_search.py's sample of the columns can fall otherwise in a smaller area). The
-    milestones lie further apart the later they are: while the forward pass is at the first ones, most of them are
-    still there, and there is less room for the steps in between. make(k, the value of k + 1) → the value of k (with
-    .nbytes), or None: it cannot be made from that one. dropped(k, value): called for each one that makes room. near:
-    the steps of which it then keeps what the plan will most likely read (Nearby). Beyond KNOWN_MB these make room,
-    and of their milestones all but every fourth."""
+    milestones: the forward pass, which starts at step 0, has the others made again from there (the same arithmetic,
+    so the same values). The milestones lie further apart the later they are: while the forward pass is at the first
+    ones, most of them are still there, and there is less room for the steps in between. make(k, the value of k + 1) →
+    the value of k (with .nbytes), or None: it cannot be made from that one. dropped(k, value): called for each one
+    that makes room. near: the steps of which it then keeps what the plan will most likely read (Nearby). Beyond
+    KNOWN_MB these make room, and of their milestones all but every fourth."""
 
     def __init__(self, n: int, last, make, dropped, near=()):
         self.n, self.make, self.dropped, self.near = n, make, dropped, set(near)
@@ -111,7 +109,7 @@ class Nearby:
         # each timer as on the path, in any combination: a Tank run may start a step earlier or later in the heating
         timers = set().union(*self.timers[max(0, k - 1 - NEAR_STEPS):k + NEAR_STEPS])
         timers = {TimerState(*state) for state in itertools.product(*map(set, zip(*timers)))}
-        timers |= {TimerState(times.long_on, state.source, 0) for state in timers}          # the forward pass' way out
+        timers |= {times.way_out(state) for state in timers}          # the forward pass' way out
         bases = sorted(times.base(*state) for state in times.after(timers, times.acts))
         if self.sp.tank is not None:
             tanks = [st.tank_nom for st in path if st.tank_nom is not None]
@@ -129,7 +127,7 @@ class Nearby:
         """The values at step k, for a plan that can be within these bounds then, from this state in the step before;
         None: they reach further than what is kept."""
         values, nodes, timers = self.kept.get(k, (None, None, None))
-        if values is None or state.timers not in timers or not self.reach.inside(values.area, *bounds):
+        if values is None or state.timers not in timers or not self.reach.inside(k, values.area, *bounds):
             return None
         if self.sp.tank is not None:
             need = self._nodes(*self.sp.tank.after(k - 1, state.tank))
@@ -149,12 +147,15 @@ class Nearby:
 
 class PlanValues:
     """The values of a plan's states, for its forward pass: at(k, …) from step 1 on, in order. origin: the state the
-    plan starts from; None: work out every state, as when a plan turns out to leave the area reach.py gave."""
+    plan starts from, corridor: the rooms it is worked out in; None: work out every state, as when a plan turns out to
+    leave the area reach.py gave."""
 
-    def __init__(self, sp: StateSpace, steps: list[Step], mass: list, end, origin: State | None = None):
+    def __init__(self, sp: StateSpace, steps: list[Step], mass: list, end, origin: State | None = None,
+                 corridor: Corridor | None = None):
         self.n = len(steps)
-        self.work = BackwardPass(sp, steps, mass, origin)
-        self.reach = Reach(sp, self.work.physics) if origin else None
+        corridor = corridor or Corridor.whole(sp, self.n)
+        self.work = BackwardPass(sp, steps, mass, origin, corridor)
+        self.reach = Reach(sp, self.work.physics, corridor) if origin else None
         self.end = StepValues.at_end(sp, end)
         self.whole = Area(0, sp.NW, 0, sp.G)
         self.areas: dict = self.reach.areas(0, self.n, origin.room, origin.excess) if origin else {}
@@ -193,7 +194,7 @@ class PlanValues:
             for i, area in self.reach.areas(k - 1, j, room, excess).items():
                 if k <= i < j:
                     self.areas[i] = area.within(self.first_areas[i])
-        if self.reach and not self.reach.inside(self.areas[k], *bounds):
+        if self.reach and not self.reach.inside(k, self.areas[k], *bounds):
             self._work_out_whole(k)
         if not self.steps.fill(k):
             self._work_out_whole(k)
