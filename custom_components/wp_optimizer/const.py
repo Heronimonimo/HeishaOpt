@@ -234,7 +234,7 @@ REMOVED_ENTITIES = (*STEP7_SETTINGS, *STEP8_MOVED, ("number", "p_cop_k"), ("numb
                     ("sensor", "unit_heat_factor"), ("sensor", "unit_defrost_factor"),
                     ("sensor", "unit_outdoor_offset"))   # display only; the own 5-minute history it came from is gone
 # removed entities with a successor: a repair issue points to it (key → the successors' entity ids)
-REPLACED_ENTITIES = {"refrigerant_model": "sensor.wpo_unit_map (Unit map: power now)",
+REPLACED_ENTITIES = {"refrigerant_model": "sensor.wpo_unit_map (Fitted model: power now)",
                      **{k: "the service wp_optimizer.test_run (target, hz, minutes)"
                         for k in ("test_mode", "test_target", "test_max_min", "test_freq")},
                      **{k: "Settings → Devices & services → HeishaOpt → Reconfigure (the value is kept)"

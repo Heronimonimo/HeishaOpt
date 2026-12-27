@@ -29,7 +29,7 @@ class Settings:
     off_kw: float = OFF_KW
     # the pump flows the pump steering can set while heating, with the pump's electricity at each: ((l/min, kW), ...)
     # from the calibrated pump curve (Pump: steer pump duty on); the plan takes per step the one with the least heat
-    # pump + pump electricity (the unit map has the flow as an axis). Empty: the pump's usual flow (the map's lpm)
+    # pump + pump electricity (the fitted model has the flow as an axis). Empty: the pump's usual flow (the model's lpm)
     pump_flows: tuple = ()
     # hybrid: a second heat source (off: the heat pump alone, as before). The "boiler" fields hold for every kind:
     # a gas boiler or an electric element in the water circuit, a pellet stove or an airco in the room
@@ -81,7 +81,7 @@ class Step:
                                      # (with the alternative sensor, its shifted reading, when that gives more)
     hz_lim_off: float | None = None  # the same without the alternative sensor (None: no sensor or not known)
     t_air_unit: float | None = None  # °C the air at the outdoor unit: the forecast t_out + the local shift
-                                     # (model.local_air); every unit-map lookup of the step is read there (unit_air),
+                                     # (model.local_air); the fitted model of the step is read there (unit_air),
                                      # the house's weather stays t_out. None: t_out (history/fit_run.py sets it)
     t_reading: float | None = None   # °C the heat pump's own outdoor reading expected in this step, alternative sensor
                                      # off: the forecast + the local shift (model.local_air, learned from that reading,
@@ -92,7 +92,7 @@ class Step:
     price_est: bool = False          # price from a forecast, not yet published
     rh: float | None = None          # outdoor relative humidity (%), None: not known (COP at the dry temperature)
     aux_on_kw: float = 0.0           # kW: the Unit heaters that run in this step with the compressor running (ADR-0010;
-    aux_off_kw: float = 0.0          # ... and with it off); a heater of unknown power is not in them (unit map info)
+    aux_off_kw: float = 0.0          # ... and with it off); a heater of unknown power is not in them (model info)
     t_nom: float | None = None       # nominal room temperature (the previous plan's) for the building mass in the
                                      # backward pass (None: the target)
     # where the previous plan is after this step: the water's excess over the room (K) and the tank (°C), and what it
@@ -129,7 +129,7 @@ class TankIn:
     is one more continuous state (linear between `nodes`), a Tank run one more action. Per plan step: `fall` (K the
     tank falls outside a run), `gain` (K a whole run step adds; 0: no run allowed in the step: no learned run there, or
     its electricity above the step's power limit), the run's electricity `pel0 + pel1 · (tank − target)` (kW: the
-    learned run's, else the run's heat over the unit map's COP at the tank's water temperature) and `heat` (kW).
+    learned run's, else the run's heat over the fitted model's COP at the tank's water temperature) and `heat` (kW).
     Tank preloading (ADR-0012 decision 11): a run may go on up to `top` (the Maximum tank target; None: the target);
     above the target the fall grows by `fall2` K per K and the run's electricity by `pel2` kW per K (both 0 without
     preloading: the plan as before). The end value counts the tank only up to the target."""

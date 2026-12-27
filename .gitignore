@@ -1,6 +1,3 @@
 __pycache__/
 *.pyc
 .venv/
-tools/modelbuild/cache/
-tools/modelbuild/.cache/
-docs/models/

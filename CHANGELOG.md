@@ -12,7 +12,8 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Changed
 
-- **HeishaOpt no longer downloads a map of your heat pump:** a new model of the heat pump itself ships with it, for all supported types at once. It is a formula of the refrigerant cycle, fitted on certified and catalogue data. Plans, steering and what HeishaOpt learns use it. The old map in `.storage/wp_optimizer_maps` is removed.
+- **HeishaOpt no longer downloads a map of your heat pump:** one [model of the heat pump](https://heronimonimo.github.io/HeishaOpt/heat-pump-model/) ships with it, for all supported types at once. It is a formula of the refrigerant cycle, fitted on certified points (KEYMARK and EN 14511 tests). Plans, steering and what HeishaOpt learns use it, so planned electricity and frequency can differ a few percent from before. The old map in `.storage/wp_optimizer_maps` is removed.
+- **The documentation shows the frequency limits of every type in one place**, with every reading behind them: [Frequency limits per Model](https://heronimonimo.github.io/HeishaOpt/frequency-limits/). It replaces the page per type.
 
 ## [2026.12.0b57] - 2026-12-27
 

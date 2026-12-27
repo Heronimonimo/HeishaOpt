@@ -1,6 +1,6 @@
 # HeishaOpt
 
-A Home Assistant integration that plans and steers a Panasonic Aquarea heat pump through HeishaMon. The heat pump's side comes from a Unit map per Model, built from public data in the model build; the house and the water loop are fitted locally.
+A Home Assistant integration that plans and steers a Panasonic Aquarea heat pump through HeishaMon. The heat pump's side comes from a Fitted model per Model, built from public data in the model build; the house and the water loop are fitted locally.
 
 Lower-case *model* means a computation (House model, Cycle model); capitalised **Model** is always the hardware (one outdoor-unit code).
 
@@ -151,7 +151,7 @@ Heat entering the house other than from the heating system: sun heat gain and in
 _Avoid_: gain (alone), solar gain, internal gain
 
 **Local fit**:
-The fit the integration runs on the user's own history, about once a day when new prices arrive: the House model, the Water loop model, the start-up profile and the local corrections (outdoor air offset, frequency limits, the alternative sensor's offset); the Unit map is never fitted or scaled locally.
+The fit the integration runs on the user's own history, about once a day when new prices arrive: the House model, the Water loop model, the start-up profile and the local corrections (outdoor air offset, frequency limits, the alternative sensor's offset); the Fitted model is never fitted or scaled locally.
 _Avoid_: weekly fit, nightly fit, daily fit, local refrigerant fit
 
 **Heating day**:
@@ -193,15 +193,15 @@ One outdoor-unit code, e.g. MDC05J3E5 (shown as WH-MDC05J3E5), belonging to exac
 _Avoid_: variant, size, heat pump model (in UI text), L9 (as a type)
 
 **Unsupported Model**:
-A Model without a Unit map: HeishaOpt cannot plan or steer it yet; it can still send a Frequency report.
+A Model that is not in the Model catalogue: HeishaOpt cannot plan or steer it yet; it can still send a Frequency report.
 _Avoid_: unknown Model, tier 0
 
 **Supported Model**:
-A Model for which a Unit map ships; HeishaOpt plans for it and runs in shadow mode until the Model is Steerable.
+A Model in the Model catalogue; HeishaOpt plans for it and runs in shadow mode until the Model is Steerable.
 _Avoid_: support level, tier, Bronze / Silver / Gold
 
 **Steerable Model**:
-A Supported Model whose Unit map carries a Verified limit for both the minimum and the maximum frequency; only a Steerable Model may run with mode on.
+A Supported Model with a Verified limit for both the minimum and the maximum frequency; only a Steerable Model may run with mode on.
 _Avoid_: fully supported, verified Model, live Model
 
 **Fittable Model**:
@@ -285,32 +285,12 @@ _Avoid_: air conditioner (in UI text), second heat pump
 ## Model build
 
 **Model build**:
-The offline pipeline, on public data only, that fits the Cycle model in Fit rounds and builds the Unit maps; maps that ship are built on GitHub Actions only.
+The offline tools, on public data only, that fit the Fitted model and write the Model catalogue (`tools/modelbuild/`).
 _Avoid_: training, model pipeline
 
-**Fit round**:
-One fit of every Fittable Model with the Recipes of its time, kept in its own folder with its parameter sets and Fitted maxima; it may hold variants, of which one is kept.
-_Avoid_: run, job (that is one Series' part of a round), iteration
-
-**Variant**:
-One way a Fit round was fitted, named `<ROUND>/<VARIANT>` (R1/A: the shared Recipe; R1/B: the per-Series Recipes): its own parameter sets, each naming its Recipe, and its own Fitted maxima. A full variant covers every Series and may be kept; a partial one (a study of one Series' options inside the round) never is.
-_Avoid_: option set, flavour, alternative round
-
-**Current round**:
-The Fit round the owner has accepted; its parameter sets are the ones maps are built from.
-_Avoid_: latest round, live set, current set
-
-**Study**:
-A partial or experimental fit kept for the record; never current and never the source of a map.
-_Avoid_: round (for a partial fit), experiment (alone)
-
-**Recipe**:
-How a Series is fitted (sources, free parameters, bounds): one shared recipe, and per-Series overrides only where a hardware feature backs them.
-_Avoid_: flags, fit settings, config (alone)
-
-**Tilt**:
-The drift of a model's COP error over the table: the error fitted as a plane over the outdoor and the flow temperature, per source (KEYMARK, Panasonic), given as its two slopes in % per K and its value at four corners (−15/55, −7/35, 7/55, 12/35 °C); shown next to the MAPE scores.
-_Avoid_: bias (that is the mean error), skew, trend error (alone)
+**Model catalogue**:
+The Models HeishaOpt supports, with what the integration needs of each: its HeishaMon names, Frequency limits, operating range and Auxiliary loads (`maps/manifest.json`).
+_Avoid_: map list, database
 
 **Model file**:
 The hardware file of one Model: its hardware values, operating range and Verified limits only; no table points, fitted values or HeishaMon identity.
@@ -325,35 +305,19 @@ One published operating point of a Model (heat and electricity at given air, wat
 _Avoid_: datasheet point, rating (alone)
 
 **Tested point**:
-An EN 14511 declaration of a Model no KEYMARK certificate lists, backed by a test report (EHPA quality label, BAFA list), from `hw/data/tested/`; fitted on its electricity like a KEYMARK rated point (ADR-0010 amendment). A catalogue value equal to the factory capacity table is not one.
+An EN 14511 declaration of a Model no KEYMARK certificate lists, backed by a test report (EHPA quality label, BAFA list), from `hw/data/tested/`; fitted like a KEYMARK point (ADR-0010 amendment). A catalogue value equal to the factory capacity table is not one.
 _Avoid_: catalogue point, certified point
 
-**Cycle model**:
-The physical model of the heat pump the model build fits per Series and solves on a grid into the Unit maps: compressor, condenser, outdoor coil and the frost term (`tools/modelbuild/cycle_model/`). Formerly called the **Simple model** (until 16 Dec 2026). The earlier, never released model fitted on live data (retired per ADR-0008) is *the first cycle model (v9)*; older ADRs call it the cycle model.
-_Avoid_: Simple model (the old name), v9, SVA (in docs), series model, refrigerant model
+**Fitted model**:
+The one formula of the refrigerant cycle, with parameters all Models share, that ships with the integration: wanted heat, outdoor air, humidity, return water and flow in, electricity and compressor frequency out. It knows no Frequency limits; those come from the Model catalogue.
+_Avoid_: unit map (up to 2026.12.0b57: a downloaded table per Model), cycle model, capacity table
 
 **Frost term**:
-The Cycle model's average cost of frost and defrosts on the outdoor coil, as a function of the outdoor air and humidity.
+The Fitted model's average cost of frost and defrosts on the outdoor coil, as a function of the outdoor air and humidity.
 _Avoid_: defrost factor, ice factor
 
-**Unit map**:
-A grid of heat and Map electricity per compressor frequency, outdoor air, return water, outdoor humidity and pump flow for one Model, built by the model build and downloaded by the integration, which interpolates in it and adds the Auxiliary loads. Its header carries the Frequency limits, each with its origin.
-_Avoid_: capacity table, unit model, fitted model (for the map)
-
-**Production map**:
-A Unit map built on GitHub Actions from the Current round and published on the maps branch; the only kind the integration downloads.
-_Avoid_: release map, shipped map (in docs)
-
-**Development map**:
-A Unit map built locally into a cache to compare Fit rounds; never committed or shipped.
-_Avoid_: test map, local map (alone), draft map
-
-**Map electricity**:
-The electricity of the refrigerant cycle alone: compressor with its inverter, outdoor fan and defrosts on average. It never includes an Auxiliary load.
-_Avoid_: unit electricity, cycle power (alone), electricity without the pump
-
 **Auxiliary load**:
-An electrical load of the heat pump outside the refrigerant cycle: the Electronics, the circulation pump and each Unit heater. Declared per Model with the Unit map, not inside it, and added by the integration where it runs.
+An electrical load of the heat pump outside the refrigerant cycle: the Electronics, the circulation pump and each Unit heater. Declared per Model in the Model catalogue and added by the integration where it runs.
 _Avoid_: aux power, extras, standby (for all of them)
 
 **Electronics**:
@@ -367,10 +331,6 @@ _Avoid_: anti-freeze heater (alone), aux heater
 **Internal pump share**:
 The part of the circulation pump's electricity that a Table point includes under EN 14511: the work against the heat pump's own water-side pressure drop. The model build takes it off a Table point before fitting, so the pump is counted once.
 _Avoid_: pump correction, pump fraction
-
-**Parameter set**:
-The Cycle model's fitted parameters for one Series in one Fit round or Study; the integration ships only the Unit maps built from it.
-_Avoid_: fitted model, series model, series parameters, params
 
 **Meter scale error**:
 A meter's proportional deviation from the true value.

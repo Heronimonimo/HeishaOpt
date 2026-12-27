@@ -116,8 +116,8 @@ def _rows(sp: StateSpace, chosen: list[Chosen]) -> list[dict]:
 
 
 def _row(sp: StateSpace, choice: Chosen, hz: float, hz_limit: float, pump: float | None) -> dict:
-    """The house and the heat pump in a step. From the unit map: the frequency for its heat and for the most heat the
-    power limit allows, and with the pump steering on the pump flow (l/min)."""
+    """The house and the heat pump in a step. From the fitted model: the frequency for its heat and for the most heat
+    the power limit allows, and with the pump steering on the pump flow (l/min)."""
     p, s = sp.p, sp.s
     st, option, stage, mass = choice.step, choice.option, choice.option.stage, choice.mass
     heat, on, outlet = option.heat, option.heat > 0, stage.outlet

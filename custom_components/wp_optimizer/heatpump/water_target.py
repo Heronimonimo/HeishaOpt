@@ -24,7 +24,7 @@ than 2 K below the outlet, so it is sent in pulses (Pulse): at most pulse_s, the
 hold, then again: the 3-minute stop rule never completes.
 
 Control by frequency (control = "frequency"), for steps above minimum load: the planned heat is
-turned into a compressor frequency (hz_want, from the heat per Hz of the unit map, model.hz_at) and
+turned into a compressor frequency (hz_want, from the heat per Hz of the fitted model, model.hz_at) and
 the target steers to it. The Panasonic looks at the gap
 (target − outlet) once a minute, at a fixed moment (the check), and changes its frequency in a step
 that depends on the gap (docs/panasonic-direct-mode.md). heatpump/check_control.py does the steering:

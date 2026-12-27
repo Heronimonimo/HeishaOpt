@@ -14,7 +14,7 @@
           "tariff": "Eltarif"
         },
         "data_description": {
-          "hp_model": "Modellen afgør, hvilken varmepumpe HeishaOpt regner med. Hvis HeishaOpt ikke styrer modellen (intet enhedskort: slet ingen plan; eller kun shadow), vises en advarsel på næste skærm, hvor du kan gå tilbage eller fortsætte alligevel.",
+          "hp_model": "Modellen afgør, hvilken varmepumpe HeishaOpt regner med. Hvis HeishaOpt ikke styrer modellen (ingen varmepumpemodel: slet ingen plan; eller kun shadow), vises en advarsel på næste skærm, hvor du kan gå tilbage eller fortsætte alligevel.",
           "tariff": "Dynamisk: en prissensor med priserne for i dag (og i morgen). Fast: én pris pr. kWh. To-tarif: en pris i og en pris uden for spidslast efter klokken. Fast tarif og to-tarif kræver ingen prissensor.",
           "hybrid": "Med flueben: Der følger et trin for den anden varmekilde, og planen vælger for hvert kvarter mellem den og varmepumpen. En brændeovn eller pejs, du selv tænder op i, hører ikke til her: tilføj den under Flere indstillinger → Øvrige varmekilder. Uden flueben: HeishaOpt planlægger kun varmepumpen.",
           "heat_meter": "Med flueben: Der følger et trin for målerens vandflow og dens frem- og returløbstemperatur; de erstatter HeishaMons målinger som måleværdier. Uden flueben: HeishaMons målinger bruges, korrigeret af HeishaOpt."
@@ -56,7 +56,7 @@
           "inlet": "Returtemperatur (auto: HeishaMon)",
           "pump_flow": "Vandflow i L/min (auto: HeishaMon)",
           "compressor_freq": "Kompressorfrekvens (valgfrit; til minimumsydelse og opstartsprofil)",
-          "model": "Sensor for varmepumpens model fra HeishaMon (valgfrit, vælger modellen og dens enhedskort)",
+          "model": "Sensor for varmepumpens model fra HeishaMon (valgfrit, vælger modellen og dens varmepumpemodel)",
           "defrost": "Afrimningsstatus (auto: HeishaMons kontakt 'Defrost routine', som er slået til under hver afrimning)",
           "three_way_valve": "Trevejsventil rum/beholder (auto: HeishaMon; varme til varmt brugsvand regnes ikke som varme til huset)",
           "heater_hours": "Driftstimer for elpatronen til rumopvarmning (auto: HeishaMon; timer med elpatron udelades af COP-tilpasningen)",

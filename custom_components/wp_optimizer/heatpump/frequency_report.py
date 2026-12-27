@@ -1,6 +1,6 @@
 """The steering gate and the frequency report (ADR-0009).
 
-Steering gate (steering_support, ADR-0011 decision 13): a Model in the maps manifest is Supported (its unit map and
+Steering gate (steering_support, ADR-0011 decision 13): a Model in the maps manifest is Supported (its fitted model and
 frequency limits come with it: HeishaOpt plans, shadow mode); it steers (mode on) only when its entry's state is
 "steerable": its minimum and maximum frequency are Verified limits (tools/modelbuild/limits.py, map_manifest.py). A
 Supported Model with mode on runs as shadow and a repair issue says why and how to help (the frequency report). An
@@ -61,7 +61,7 @@ def steering_support(model_code: str | None, entry: dict | None, panaproxy: bool
         return {"state": SUPPORTED,
                 "reason": f"the frequency limits of {model_code or 'this Model'} are not verified yet: shadow only"}
     return {"state": UNSUPPORTED,
-            "reason": f"no unit map for {model_code or 'this heat pump (model unknown)'}: not supported"}
+            "reason": f"no fitted model for {model_code or 'this heat pump (model unknown)'}: not supported"}
 
 
 # ------------------------------------------------------------------------------------------------ the hourly report

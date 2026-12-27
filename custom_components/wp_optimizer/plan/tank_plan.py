@@ -3,7 +3,7 @@
 
 Per plan step: the tank's fall outside a run (the model's standing loss and use for that hour), what a whole run step
 adds (the learned run's heat over the tank's heat capacity) and the run's electricity: the learned run's where enough
-runs were measured near the step's outdoor temperature (model.learned_at), else the run's heat over the unit map's
+runs were measured near the step's outdoor temperature (model.learned_at), else the run's heat over the fitted model's
 COP at the tank's water temperature (the tank + run_water_k), linear between the floor and the target. A step whose
 run electricity does not fit under its power limit (*Power limit for the plan* and the schedules: Step.p_limit) holds
 no run (ADR-0012 decision 9: a run cannot be capped, so all or nothing).
@@ -12,7 +12,7 @@ Tank preloading (ADR-0012 decision 11): with a Maximum tank target above the Nor
 axis goes on to it and a run may end anywhere up to it; the plan stores heat where that pays. Above the Normal tank
 target nothing is learned yet (the runs went to it): the standing loss there is the learned one scaled by the tank's
 excess over its surroundings (ambient_c), (tank − ambient) / (target − ambient), and a learned run's electricity
-rises by the unit map's slope per K, relative to the map's value at the target. The tank is layered and the water
+rises by the fitted model's slope per K, relative to the model's value at the target. The tank is layered and the water
 leaving it is not measured: all of it is in the sensor's K (models/tank_model.py).
 
 Hot-water hours (#87): with *Hot water from* and *Hot water until* set, a run starts and goes on only within them
@@ -36,7 +36,7 @@ from .tariff import _minutes
 _T = CFG["tank"]
 NODE_K = _T["plan_node_k"]          # K: the plan's tank nodes between the floor and the target at most this far apart
 BELOW_K = _T["run_below_k"]         # K: a run starts or goes on only with the tank this far below the target
-WATER_K = _T["run_water_k"]         # K: the water a run heats with above the tank (the unit map's COP there)
+WATER_K = _T["run_water_k"]         # K: the water a run heats with above the tank (the fitted model's COP there)
 # K: outside the hot-water hours a run only for a tank that would fall below the floor + this
 RESCUE_K = _T["rescue_k"]
 RESCUE_EUR = _T["rescue_eur"]       # €: what such a run counts extra in the plan's choice (not in its cost)
@@ -108,8 +108,8 @@ def tank_input(model, steps: list, p, *, floor: float, target: float, min_run_mi
                running: bool = False, mode: str | None = None, top: float | None = None,
                hours: tuple | None = None) -> TankIn | None:
     """The optimiser's tank input, or None when the plan cannot hold the tank: no usable model, no tank temperature
-    now, a target not above the floor, or no step where a run is known (no learned run and no unit-map value). hours:
-    the hot-water hours (from, until), see run_hours."""
+    now, a target not above the floor, or no step where a run is known (neither learned nor from the fitted model).
+    hours: the hot-water hours (from, until), see run_hours."""
     if model is None or not model.ready or t0 is None or not steps or target <= floor + 0.5:
         return None
     dt_min = steps[0].dt_h * 60.0
@@ -118,7 +118,7 @@ def tank_input(model, steps: list, p, *, floor: float, target: float, min_run_mi
     pre = top > target + 1e-9                          # Tank preloading: the store goes on above the target
     nodes = tank_nodes(floor, target, top)
     heats = np.array([model.run_heat(st.t_out, mode) or 0.0 for st in steps])
-    # the unit map's electricity of a run, with the tank's water at the target and at the floor
+    # the fitted model's electricity of a run, with the tank's water at the target and at the floor
     if p.unit is None:                                 # the learned runs only
         high = low = [None] * len(steps)
     else:
@@ -135,10 +135,10 @@ def tank_input(model, steps: list, p, *, floor: float, target: float, min_run_mi
         if q > 0:
             if e is not None and e > 0:
                 e0, e1 = e, 0.0                        # the learned run: its measured electricity
-                # above the target the map's rise per K, relative to its value there
+                # above the target the model's rise per K, relative to its value there
                 if pre and hi is not None and hi > 0:
                     e2 = max(0.0, e * (hi - lo) / (target - floor) / hi)
-            elif hi is not None:                       # else the map's, linear between the floor and the target and on
+            elif hi is not None:                       # else the model's: linear from the floor to the target and on
                 e0, e1 = hi, (hi - lo) / (target - floor)
         peak = None if e0 is None else max(e0 + e1 * (y - target) + e2 * max(0.0, y - target)
                                            for y in (nodes[0], nodes[-1]))

@@ -50,9 +50,9 @@ def power_for_heat(u, q: float, flow_t: float, lpm: float, air: float, rh: float
 
 def map_at_measured(u, q: float, flow_t: float, lpm: float, air: float, rh: float | None, hz: float
                     ) -> tuple[float, float, float | None] | None:
-    """power_for_heat and the map's heat (kW) at the measured frequency hz: (kW electricity, Hz, kW heat or None).
+    """power_for_heat and the model's heat (kW) at the measured frequency hz: (kW electricity, Hz, kW heat or None).
     The two sides of one comparison: the electricity for the measured heat, and the heat for the measured Hz (#67: a
-    unit at its floor that gives less heat than the map shows it here, not as an electricity error)."""
+    unit at its floor that gives less heat than the model shows it here, not as an electricity error)."""
     m = power_for_heat(u, q, flow_t, lpm, air, rh)
     if not m:
         return None
@@ -94,7 +94,7 @@ class UnitMapLive(Part):
         self._track_last: dict | None = None
         self._track_tank, self._track_switch_at = False, 0.0
         self.unit: FittedUnit | None = None    # this Model from the fitted model, not stored
-        self.unit_note = "no unit map loaded"
+        self.unit_note = "no fitted model loaded"
         self._load_lock = asyncio.Lock()
 
     def unit_stored(self) -> dict:
@@ -187,7 +187,7 @@ class UnitMapLive(Part):
         """Newly loaded."""
         code, entry = getattr(self.coord.local_fit, "model_code", None), self.manifest_entry()
         if entry is None:
-            self.unit, self.unit_note = None, f"no unit map for {code or 'this heat pump (model unknown)'}"
+            self.unit, self.unit_note = None, f"no fitted model for {code or 'this heat pump (model unknown)'}"
             return False
         if self.unit is not None and self.unit.code == code:
             return False
@@ -256,7 +256,7 @@ class UnitMapLive(Part):
                                     "hot_water": bool(getattr(self.coord.live, "dhw_now", False))}
                 self._track.append((now, m[0], elec_kw, m[1], hz, m[2], args[1]))
         except Exception as err:  # noqa: BLE001 - shadow comparison: never break the integration
-            _LOGGER.debug("Unit map evaluation failed: %s", err)
+            _LOGGER.debug("Fitted model evaluation failed: %s", err)
         finally:
             self._track_busy = False
 

@@ -35,7 +35,7 @@ Pure Python, no Home Assistant: the physics, the house and unit models and the f
 - `models/frequency_limits.py`: Frequency limits per Model (GLOSSARY: Frequency limits, Minimum stable frequency; ADR-0004, ADR-0011).
 - `models/heat_curve.py`: The heat pump's own heating curve (weather compensation), set from the House model after each nightly fit, so the HeishaMon fallback rules (and the heat pump itself without HeishaOpt) heat about right (refactor step 7).
 - `models/house_fit.py`: The House model's fit: from a normal house, moved only as far as the measured days ask, on whole-day predictions.
-- `models/house_model.py`: The House model and the Water loop model (fitted locally) and the heat pump as the plan sees it (its Unit map).
+- `models/house_model.py`: The House model and the Water loop model (fitted locally) and the heat pump as the plan sees it (its Fitted model).
 - `models/linalg.py`: Small linear algebra for the fits (pure Python, no numpy): least squares by the normal equations, and two helpers for the hourly rows.
 - `models/model_support.py`: The Model behind a HeishaMon model string and whether it is supported: for the setup flow ("confirm the Model"), the Model sensor and the panel's badge.
 - `models/observer.py`: The Model bias (BiasObserver) and the Room estimate (RoomFilter): live corrections of the House model.
@@ -138,7 +138,7 @@ Other Home Assistant glue: the panel, discovery, the settings migration, the ent
 - `ha/discovery.py`: Find the source entities automatically.
 - `ha/energy_flow.py`: The panel's energy-flow schematic (frontend: the Energy flows card on Now & plan): per hour of the last 24 h and the plan's next hours, and now, the heat pump's split (heat = electricity + air) and the house's energy balance from the fitted House model (models/energy_balance.py), sent with panel_data as `energy_flow`.
 - `ha/entity.py`: Common base entity.
-- `ha/model_report.py`: The Heat pump report (docs/model-reports.md): one prefilled GitHub issue (.github/ISSUE_TEMPLATE/heat_pump_report.yml) with two parts, each there once the install has it: how far the unit map is off here (this module: the Model, the version and the accuracy numbers of the last day) and the compressor's frequency limits from the history (heatpump/frequency_report.py).
+- `ha/model_report.py`: The Heat pump report (docs/model-reports.md): one prefilled GitHub issue (.github/ISSUE_TEMPLATE/heat_pump_report.yml) with two parts, each there once the install has it: how far the fitted model is off here (this module: the Model, the version and the accuracy numbers of the last day) and the compressor's frequency limits from the history (heatpump/frequency_report.py).
 - `ha/panaproxy.py`: PanaProxy (IoTLabs; an ESPHome device on the heat pump's CN-CNT connector) as the way to the heat pump instead of HeishaMon (#95).
 - `ha/panel.py`: The HeishaOpt sidebar panel: a web component served by the integration itself (frontend/), so it works on every Home Assistant install type without pasting a dashboard or installing HACS cards.
 - `ha/panel_settings.py`: The panel's Settings tab is where every setting is edited, except what the setup sets (Reconfigure: the HeishaMon device, the Model, the room, the tariff with its prices or price sensor, the sources, HeishaMon's address, the hybrid, the other heat sources; the panel shows those read-only).

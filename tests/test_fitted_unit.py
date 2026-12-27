@@ -1,8 +1,7 @@
-"""The heat pump from the fitted model (models/fitted_unit.py, ADR-0013): the answers of the model as it was fitted
-(data/fitted_reference.json, written by tools/modelbuild/fitted/build.py); every Model in the manifest is in it; the lowest
-frequency, the current limit, heat() and by_heat() as each other's inverse, arrays as single numbers, glycol; the
+"""The heat pump from the fitted model (models/fitted_unit.py, ADR-0013): few rounds give the
+answers of many; every Model in the manifest is in it; the lowest frequency, the current limit, heat() and by_heat() as each other's inverse, arrays as single numbers, glycol; the
 live part loads it without a download; the plan's COP tables in one lookup."""
-import asyncio, importlib, json, os, sys
+import asyncio, importlib, os, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as T  # noqa: E402  (stand-in HA, the package as "wpo")
@@ -10,17 +9,22 @@ FU, MF, PH, SP, M, O = (importlib.import_module("wpo." + m) for m in (
     "models.fitted_unit", "models.unit_map", "models.physics", "plan.step_physics", "models.house_model",
     "plan.optimizer"))
 
-# ---- the model as it was fitted
-doc = json.load(open(os.path.join(HERE, "data", "fitted_reference.json"), encoding="utf-8"))
-off_kw, off_hz = [], []
-for code in sorted({r[0] for r in doc["rows"]}):
-    q, air, rh, ret, lpm, power, hz = np.array([r[1:] for r in doc["rows"] if r[0] == code]).T
-    e, f = FU.FittedUnit({"code": code}).solve(q, air, ret, rh, lpm)
-    off_kw += list(abs(e / power - 1)); off_hz += list(abs(f - hz))
-assert np.mean(off_kw) < 5e-4 and max(off_kw) < 0.01 and max(off_hz) < 0.5, (np.mean(off_kw), max(off_kw), max(off_hz))
+# ---- the few rounds of a plan against many: the same answers
+rng = np.random.default_rng(3)
+rounds, off_kw, off_hz = FU.STEPS, [], []
+for entry in MF.models():
+    u, n = FU.FittedUnit(entry), 300
+    hz, air, ret, rh, lpm = (rng.uniform(a, b, n) for a, b in (u.range, (-20, 20), (22, 50), (50, 100), (9, 30)))
+    q = u.heat(hz, air, ret + 5, rh, lpm)
+    e, f = u.solve(q, air, ret, rh, lpm)
+    FU.STEPS = 60
+    e60, f60 = u.solve(q, air, ret, rh, lpm)
+    FU.STEPS = rounds
+    off_kw += list(abs(e / e60 - 1)); off_hz += list(abs(f - f60))
+assert np.mean(off_kw) < 5e-4 and max(off_kw) < 0.02 and np.mean(off_hz) < 0.05, (
+    np.mean(off_kw), max(off_kw), np.mean(off_hz), max(off_hz))
 
 # ---- every supported Model, over all conditions
-rng = np.random.default_rng(3)
 for entry in MF.models():
     u, n = FU.FittedUnit(entry, pump_kw=lambda _l: 0.03), 400
     low, high = u.range

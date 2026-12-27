@@ -123,7 +123,7 @@ class WpoCoordinator:
         self.pump = Pump(self)                           # Pump duty and Pump calibration (heatpump/pump_live.py)
         # TOP92 bytes from MQTT (heatpump/model_bytes.py)
         self.model_bytes = ModelBytes(hass, lambda: self.local_fit.resolve_model())
-        self.unit_map = UnitMapLive(self)                # the Unit map live (heatpump/unit_live.py)
+        self.unit_map = UnitMapLive(self)                # the Fitted model live (heatpump/unit_live.py)
         # the HeishaMon link: writes, fail-safe (heatpump/heishamon_link.py)
         self.heishamon = HeishaMonLink(self)
         self.heat_curve = HeatCurveLive(self)            # the heat pump's heating curve (heatpump/heat_curve_live.py)
@@ -238,7 +238,7 @@ class WpoCoordinator:
         # HeishaMon's raw outlet − the meter's: the raw scale for every write
         self.meter_offset = heat_meter.MeterOffset()
         self.meter_since: float | None = None          # from when the live heat is this meter's (heat_meter.since)
-        # the unit map, the outdoor offset and the live comparison (heatpump/unit_live.py)
+        # the fitted model, the outdoor offset and the live comparison (heatpump/unit_live.py)
         self.unit_map._unit_init()
         # the Water loop model's last fit (fitting: fit_water_loop)
         self.local_fit.water_loop: dict | None = None

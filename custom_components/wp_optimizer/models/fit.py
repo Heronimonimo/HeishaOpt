@@ -63,7 +63,7 @@ def fit_all(rows: list[dict], defaults: Params, rows5: list[dict] | None = None,
     if not emitters_ok:                                # the house fit's own parameters back on p, the emitters' kept
         p = Params(**{**ph.as_dict(), "emitter_u": p.emitter_u})
     # no local heat-pump fits since step 7 (COP, heat per Hz, Q_min, the power model): the heat pump's side comes from
-    # the heat pump's numbers: the unit map (heatpump/unit_live.py); one House model fit here
+    # the heat pump's numbers: the fitted model (heatpump/unit_live.py); one House model fit here
 
     # ---- the air at the outdoor unit (its own reading against the station), from hours with the alternative sensor off
     la = fit_local_air(rows)

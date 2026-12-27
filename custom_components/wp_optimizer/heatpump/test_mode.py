@@ -39,7 +39,7 @@ class TestMode(Part):
             raise ValueError("test_run: a water target is needed")
         if not TEST_TARGET_RANGE[0] <= float(target) <= TEST_TARGET_RANGE[1]:
             raise ValueError(f"test_run: target {target} outside {TEST_TARGET_RANGE[0]}..{TEST_TARGET_RANGE[1]} °C")
-        # the Model's range (unit map / manifest)
+        # the Model's range (fitted model / manifest)
         lo, hi = self.coord.unit_map.hz_range() or tuple(CFG["test_mode"]["hz_range_fallback"])
         if hz and not lo <= float(hz) <= hi:
             raise ValueError(f"test_run: frequency {hz} outside {lo:g}..{hi:g} Hz, this Model's range (0: none)")

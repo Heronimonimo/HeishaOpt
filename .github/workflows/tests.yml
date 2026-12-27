@@ -53,8 +53,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.14"
-      - name: numpy (the planner; the version Home Assistant 2025.12-2026.12 ships), CoolProp (the model build's refrigerant states; its tests need it), plotly and latex2mathml (the unit pages' test)
-        run: pip install -q numpy==2.3.2 CoolProp plotly==7.2.0 latex2mathml==3.81.1
+      - name: numpy (the planner; the version Home Assistant 2025.12-2026.12 ships), CoolProp and SciPy (the model build's refrigerant states and fit; their tests need them)
+        run: pip install -q numpy==2.3.2 CoolProp scipy
       - name: Tests (shard ${{ matrix.shard }} of 10)
         run: |
           i=0; fail=0
@@ -147,8 +147,7 @@ jobs:
           path: panel_preview.html
   docs:
     # The documentation site (mkdocs.yml, docs/): mkdocs build --strict fails on a broken link or anchor, a page that is
-    # neither in the nav nor excluded, or a nav entry without a page. Published by pages.yml from dev. The unit pages
-    # (docs/models/, not committed) are generated first, as pages.yml does.
+    # neither in the nav nor excluded, or a nav entry without a page. Published by pages.yml.
     needs: gate
     if: needs.gate.outputs.skip != 'true'
     runs-on: ubuntu-latest
@@ -160,10 +159,8 @@ jobs:
           python-version: "3.13"
           cache: pip
           cache-dependency-path: requirements-docs.txt
-      - name: "Unit pages (python -m tools.modelbuild.unit_pages: a page per Model from the current round, into docs/models/)"
-        run: |
-          pip install -q -r requirements-docs.txt
-          python -m tools.modelbuild.unit_pages
+      - name: MkDocs
+        run: pip install -q -r requirements-docs.txt
       - name: mkdocs build --strict
         run: mkdocs build --strict --site-dir /tmp/site
   heishamon-rules:

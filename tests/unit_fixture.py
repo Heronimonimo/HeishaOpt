@@ -1,4 +1,4 @@
-"""A stand-in heat pump for tests (the former code defaults; the integration itself has only unit maps): heat =
+"""A stand-in heat pump for tests (the former code defaults; the integration itself has only fitted models): heat =
 hz_c + Hz·(hz_kw0 + hz_kw1·T), COP = k·Carnot + d·frost zone + m, fixed minimum / maximum output lines without
 frequency limits. Keyword arguments replace the numbers."""
 from __future__ import annotations

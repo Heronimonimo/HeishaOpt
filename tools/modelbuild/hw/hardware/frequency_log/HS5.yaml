@@ -81,74 +81,77 @@ proposals:
     frequency_limits:
       - outdoor_c: -20
         min_hz: 18.0
-        max_hz: null
         min_stable_hz: null
         source: "minimum: one measured owner report (photovoltaikforum.com thread 164577 p.294, p.303): 18 Hz at about 220 W (H 5 kW split)"
         confidence: "medium"
         note: "maximum not known yet (learned at runtime; contributions welcome)"
       - outdoor_c: -15
         min_hz: 18.0
-        max_hz: null
         min_stable_hz: null
         source: "minimum: one measured owner report (photovoltaikforum.com thread 164577 p.294, p.303): 18 Hz at about 220 W (H 5 kW split)"
         confidence: "medium"
         note: "maximum not known yet (learned at runtime; contributions welcome)"
       - outdoor_c: -10
         min_hz: 18.0
-        max_hz: null
         min_stable_hz: null
         source: "minimum: one measured owner report (photovoltaikforum.com thread 164577 p.294, p.303): 18 Hz at about 220 W (H 5 kW split)"
         confidence: "medium"
         note: "maximum not known yet (learned at runtime; contributions welcome)"
       - outdoor_c: -7
         min_hz: 18.0
-        max_hz: null
         min_stable_hz: null
         source: "minimum: one measured owner report (photovoltaikforum.com thread 164577 p.294, p.303): 18 Hz at about 220 W (H 5 kW split)"
         confidence: "medium"
         note: "maximum not known yet (learned at runtime; contributions welcome)"
       - outdoor_c: -2
         min_hz: 18.0
-        max_hz: null
         min_stable_hz: null
         source: "minimum: one measured owner report (photovoltaikforum.com thread 164577 p.294, p.303): 18 Hz at about 220 W (H 5 kW split)"
         confidence: "medium"
         note: "maximum not known yet (learned at runtime; contributions welcome)"
       - outdoor_c: 2
         min_hz: 18.0
-        max_hz: null
         min_stable_hz: null
         source: "minimum: one measured owner report (photovoltaikforum.com thread 164577 p.294, p.303): 18 Hz at about 220 W (H 5 kW split)"
         confidence: "medium"
         note: "maximum not known yet (learned at runtime; contributions welcome)"
       - outdoor_c: 7
         min_hz: 18.0
-        max_hz: null
         min_stable_hz: null
         source: "minimum: one measured owner report (photovoltaikforum.com thread 164577 p.294, p.303): 18 Hz at about 220 W (H 5 kW split)"
         confidence: "medium"
         note: "maximum not known yet (learned at runtime; contributions welcome)"
       - outdoor_c: 12
         min_hz: 18.0
-        max_hz: null
         min_stable_hz: null
         source: "minimum: one measured owner report (photovoltaikforum.com thread 164577 p.294, p.303): 18 Hz at about 220 W (H 5 kW split)"
         confidence: "medium"
         note: "maximum not known yet (learned at runtime; contributions welcome)"
       - outdoor_c: 15
         min_hz: 18.0
-        max_hz: null
         min_stable_hz: null
         source: "minimum: one measured owner report (photovoltaikforum.com thread 164577 p.294, p.303): 18 Hz at about 220 W (H 5 kW split)"
         confidence: "medium"
         note: "maximum not known yet (learned at runtime; contributions welcome)"
       - outdoor_c: 20
         min_hz: 18.0
-        max_hz: null
         min_stable_hz: null
         source: "minimum: one measured owner report (photovoltaikforum.com thread 164577 p.294, p.303): 18 Hz at about 220 W (H 5 kW split)"
         confidence: "medium"
         note: "maximum not known yet (learned at runtime; contributions welcome)"
+    frequency_max_steps:
+      - up_to_c: -4
+        max_hz: 86.0
+        confidence: "low"
+        source: "maximum: estimated by the last fit of the unit maps (round R1, variant B2; ADR-0013 replaced them)"
+      - up_to_c: 4
+        max_hz: 79.0
+        confidence: "low"
+        source: "maximum: estimated by the last fit of the unit maps (round R1, variant B2; ADR-0013 replaced them)"
+      - up_to_c: null
+        max_hz: 79.0
+        confidence: "low"
+        source: "maximum: estimated by the last fit of the unit maps (round R1, variant B2; ADR-0013 replaced them)"
 readings:
   - model: null
     size_kw: 5

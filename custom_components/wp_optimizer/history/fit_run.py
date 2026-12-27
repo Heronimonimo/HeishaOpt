@@ -339,7 +339,7 @@ class LocalFit(Part):
                    and (r.get("lpm") or 0) >= CFG["house"]["water_pump_min_lpm"]
                    and not (r.get("dhw") or 0) > CFG["statistics"]["dhw_on_kw"]]
         if len(lpm_run) >= 12:
-            # the unit map's flow (heatpump/unit_live.py)
+            # the fitted model's flow (heatpump/unit_live.py)
             self.coord.usual_lpm = rnd(float(statistics.median(lpm_run)), "flow_lpm")
         n_days = len({int(r["ts"]) // 86400 for r in rows5h})
         wl_days = f"water loop on {n_days} days of 5-minute statistics"
@@ -383,7 +383,7 @@ class LocalFit(Part):
         # the house part's own range
         fit.house_envelope = (await self.hass.async_add_executor_job(house_envelope, rows,
                                                                      int(self.settings["fit_days"])))
-        # daily: the outdoor offset and the unit map (heatpump/unit_live.py)
+        # daily: the outdoor offset and the fitted model (heatpump/unit_live.py)
         self.hass.async_create_task(self.coord.unit_map.async_update_unit())
         return fit
 
@@ -471,7 +471,7 @@ class LocalFit(Part):
         """At a start or reload: the stored fit taken back instead of a new one, when it is younger than REUSE_S and was
         made on the same sources, settings, Model and version, and the building mass is known (#80: every reload, so
         every changed setting, cost a full fit: minutes on small hardware). What a fit also does at a start is done
-        here: the Model looked up and the unit map checked; the Water loop model, the tank model, the water and flow
+        here: the Model looked up and the fitted model checked; the Water loop model, the tank model, the water and flow
         corrections and the passive pump fit are in the coordinator's own store."""
         try:
             d = await self.coord._fit_store.async_load() or {}
@@ -571,7 +571,7 @@ class LocalFit(Part):
         self._resolve_model()
         if self.model_code != before and self.model_code and hasattr(self.coord.unit_map, "async_update_unit"):
             # The model became known (or changed) after the start, e.g. HeishaMon's model sensor loaded later than
-            # HeishaOpt: load its unit map now instead of after the daily update.
+            # HeishaOpt: load its fitted model now instead of after the daily update.
             self.hass.async_create_task(self.coord.unit_map.async_update_unit(force=True))
 
     def _resolve_model(self) -> None:
@@ -596,7 +596,7 @@ class LocalFit(Part):
             elif not eid:
                 self.model_reason = "auto: no model sensor configured"
             else:
-                self.model_reason = f"auto: model '{raw}' is not supported (no unit map for it)"
+                self.model_reason = f"auto: model '{raw}' is not supported (no fitted model for it)"
         self._limit_tank_targets()
 
     def build_ramp(self, step: int) -> list[tuple[float, float]]:
@@ -676,7 +676,7 @@ class LocalFit(Part):
     def _balance_key(self, p: Params) -> tuple:
         """What the heat balance depends on, by value (#80: the unit view is a new copy with every params(), so its
         id never matched and the balance was computed with every sensor update): the fit, the comfort target, the
-        unit map with its limits, steps and usual flow, the alternative sensor and the climate (refetched yearly)."""
+        fitted model with its limits, steps and usual flow, the alternative sensor and the climate (new yearly)."""
         u = p.unit
         unit = None if u is None else (repr(u.key()), repr(getattr(u, "limits", None)), repr(getattr(u, "steps", None)),
                                        round(float(getattr(u, "lpm", 0.0) or 0.0), 1))
@@ -685,7 +685,7 @@ class LocalFit(Part):
 
     def heat_balance(self) -> dict | None:
         """The heat balance for the Fit status sensor, whose attributes are built with every update: the last one
-        computed, again after BALANCE_CACHE_S or sooner after a fit, a new comfort target, unit map or climate. The
+        computed, again after BALANCE_CACHE_S or sooner after a fit, a new comfort target, fitted model or climate. The
         calculation takes seconds on small hardware (#80: 8 s on a Home Assistant Green), so in Home Assistant it runs
         in the executor and the sensor shows the previous balance until it is done; without a running event loop
         (tests) it is computed at once."""
@@ -727,8 +727,8 @@ class LocalFit(Part):
 
     def _balance_inputs(self, p: Params) -> Inputs | None:
         """Everything the balance reads from Home Assistant and the coordinator, gathered in the event loop, so
-        balance can run in the executor; None: no unit map or plan settings (no balance)."""
-        if p.unit is None:                             # no unit map: not supported (no plan, no balance)
+        balance can run in the executor; None: no fitted model or plan settings (no balance)."""
+        if p.unit is None:                             # no fitted model: not supported (no plan, no balance)
             return None
         try:
             s = self.coord.planner.opt_settings()
@@ -743,10 +743,10 @@ class LocalFit(Part):
 
 
     def _set_readings(self, steps: list) -> None:
-        """Per step the air at the outdoor unit (Step.t_air_unit: every unit-map lookup of the step is read there, owner
+        """Per step the air at the outdoor unit (Step.t_air_unit: the fitted model of the step is read there, owner
         14 Dec 2026; the house's weather stays the forecast t_out) and the heat pump's own outdoor reading the plan
         expects (Step.t_reading, Step.t_reading_alt): the frequency limits go by it, as the heat pump's do (owner, 14
-        Dec 2026: the limits only bound the map's grid; per plan period the forecast reading sets them). The same
+        Dec 2026: the limits only bound the model's grid; per plan period the forecast reading sets them). The same
         definition as the live steering's for the steps ahead (live._alt_decide): sensor off the forecast + the local
         shift (model.local_air: offset, sun, wind, learned from the heat pump's own reading against the station, so its
         sensor's offset is in it); sensor on (the switch a source, i.e. *Use the alternative outdoor sensor* on) T +

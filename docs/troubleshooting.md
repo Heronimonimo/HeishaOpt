@@ -19,8 +19,8 @@ energy use show when people are home, so look at the file first if that matters 
 *Sensor health* says `no plan`; `sensor.wpo_plan_status` says why:
 
 - **"start-up: fitting the models (1-3 min), then the first plan"**: wait a few minutes after a start.
-- **"not supported: …"**: HeishaOpt has no unit map for your Model (below).
-- **"the unit map of … is not loaded yet (…)"**: only for a moment after a start; if it stays, the text in brackets
+- **"not supported: …"**: HeishaOpt does not know your Model yet (below).
+- **"the fitted model of … is not loaded yet (…)"**: only for a moment after a start; if it stays, the text in brackets
   says why (please open an issue).
 - **"room temperature unavailable (…)"**: the room sensor has no value; fix the sensor or pick another under
   Reconfigure.
@@ -42,10 +42,10 @@ pump you have* or *HeishaOpt does not support … yet*.
   that matches no Model. Check that HeishaMon is connected to the heat pump and the sensor has a value (Developer tools →
   States). HeishaOpt picks the Model up as soon as it is reported. Your Model may well be supported: if it is in the
   [Supported Models](supported-models.md), choose it by hand under Reconfigure → *Model* and you get a plan at once.
-- **Not supported:** there is no unit map for this Model yet, so there is no plan and no steering
+- **Not supported:** this Model is not in the catalogue yet, so there is no plan and no steering
   ([Supported Models](supported-models.md)). The panel's *Share heat pump data* (once your history holds enough running
   hours) is how a Model gets supported ([how to help](model-reports.md)).
-- **Supported, shadow only:** a Model with a unit map but without verified frequency limits plans in `shadow`; `on` is
+- **Supported, shadow only:** a Model without verified frequency limits plans in `shadow`; `on` is
   not offered (next).
 
 ### Mode `on` is missing from the list

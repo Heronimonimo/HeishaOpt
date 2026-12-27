@@ -27,7 +27,7 @@ NO_HEAT_KWH = _S["no_heat_kwh"]            # both sides below this much heat: a 
 ON_KW = _S["on_kw"]                        # kW: heat or the second heat source above this counts as on
 MIN_CHECK_KWH = _S["min_check_kwh"]        # kWh: the model check needs this much
 REHEAT_DELTA_K = CFG["tank"]["reheat_delta_k"]   # K: the reheat delta when TOP22 is not in the rows
-WATER_K = CFG["tank"]["run_water_k"]       # K: a run's water above the tank (the unit map's COP without a learned run)
+WATER_K = CFG["tank"]["run_water_k"]       # K: a run's water above the tank (the fitted model's COP: no learned run)
 ROW_H = ROW_S / HOUR_S
 I = {k: n for n, k in enumerate(FIELDS)}
 
@@ -58,7 +58,7 @@ class Day:
     tank: Tank | None
 
     def air(self, outdoor: float, irr, wind) -> float:
-        """°C at the outdoor unit: the unit map's air and the heat pump's reading."""
+        """°C at the outdoor unit: the fitted model's air and the heat pump's reading."""
         return outdoor + local_air(self.p, irr, wind) if self.air_shift else outdoor
 
 
@@ -330,7 +330,7 @@ def compute_day(p, s, rows: list[list], price, t0: float, t1: float, settings: d
     the all-in price; p, s: the House model's Params and the plan's Settings now. → the day's record.
     tank: {"model": the Tank model, "target": the Normal tank target, "mode": the run mode} for hot water in the
     saving (ADR-0012 stage 3); None, or a model that is not ready: hot water left out (the old behaviour).
-    air_shift: the unit map is read at the air at the outdoor unit as in the plan (the outdoor source + the local
+    air_shift: the fitted model is read at the air at the outdoor unit as in the plan (the outdoor source + the local
     shift, house_model.local_air, at the row's sun and wind; also the reading the frequency limits go by); off when the
     outdoor source is the heat pump's own sensor (already at the unit). The house side keeps the outdoor source."""
     sel = [r for r in rows if t0 < r[0] <= t1]

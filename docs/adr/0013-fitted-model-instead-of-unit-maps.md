@@ -1,19 +1,22 @@
 # The integration ships the fitted heat pump model itself, not unit maps
 
-Status: proposed (27 Dec 2026, on the branch `fitted-model`). Supersedes the distribution part of [ADR-0009](0009-unit-maps-built-per-model.md) (a unit map per Model, downloaded) and, for the running compressor, the adding of the Electronics in [ADR-0010](0010-map-electricity-and-auxiliary-loads.md).
+Status: proposed (27 Dec 2026, on the branch `fitted-model`). Supersedes [ADR-0009](0009-unit-maps-built-per-model.md) (a unit map per Model, downloaded), the Fit rounds, Recipes, Fitted maxima and unit pages of [ADR-0011](0011-fit-rounds-verified-limits-and-dashboard.md) and, for the running compressor, the adding of the Electronics in [ADR-0010](0010-map-electricity-and-auxiliary-loads.md). The hardware files, Verified limits and Proposals of ADR-0011 stay.
 
-Until now the model build solved the Cycle model on a grid per Model (about 5 MB each), the integration downloaded that map once and interpolated in it. The owner's fitted heat pump model (a refrigerant cycle with 21 shared parameters and a few numbers per Model, fitted on 1092 KEYMARK and catalogue points) needs heat, outdoor air, humidity, return water and flow, and gives electricity and compressor frequency: what the plan asks for.
+Until now the model build fitted a Cycle model per Series, solved it on a grid per Model (about 5 MB each), and the integration downloaded that map once and interpolated in it. The owner made one heat pump model for all of them: a refrigerant cycle with 20 shared parameters and a few numbers per Model. It needs heat, outdoor air, humidity, return water and flow, and gives electricity and compressor frequency: what the plan asks for.
 
 ## Decisions
 
-1. **The model ships in the integration** (`models/fitted_unit.py`, with `fitted_model.json` and `refrigerants.npz`, 135 kB for all Models): no download, no cache, no version per Model. NumPy only, so it runs wherever Home Assistant does; SciPy is needed only to write the refrigerant tables (`tools/modelbuild/fitted/build.py`).
-2. **It is the model as fitted**, not a new fit: `tests/test_fitted_unit.py` holds it to the original's own answers (the electricity within 1 %, on average 0.02 %).
-3. **What the model does not know stays in the manifest**: which Model it is, whether it may be steered, the frequency limits, and, new there, the current limit (`current_limit_kw`) and the Auxiliary loads (`aux_loads`), which were in the map's header.
-4. **As with the maps**: less heat than the lowest frequency gives costs that frequency's electricity (#67); the heat stops where the current limit is reached; the pump's electricity comes from the user's calibration (the model's own pump share is left out). The Electronics are in the model's electricity while the compressor runs, so they are not added again.
-5. **The model build's unit maps stay in the model build** for now (`tools/modelbuild/hw/map_file.py`, the manifest's `map`): nothing in the integration reads them.
+1. **The model ships in the integration** (`models/fitted_unit.py`, with `fitted_model.json` and `refrigerants.npz`, 135 kB for all Models): no download, no cache, no version per Model. NumPy only, so it runs wherever Home Assistant does.
+2. **It is fitted on our own files** (`tools/modelbuild/fitted/`): the KEYMARK and tested points, the values of the Model and Series files, and as boundaries the frequency limits known with a high or medium confidence. The formula in the fit is the integration's own. Panasonic's tables are compared, not fitted.
+3. **No number in the code**: the assumptions, the parameters' bounds and the choice of points are in `config/fitted.yaml`, physical constants in `physics.yaml`, the solver's settings in `tuning.yaml`.
+4. **The flow of the medium temperature points** is the one that gives 8 K at the rated heat, as EN 14511 tests them; with 5 K everywhere the Series the fit did not see came out worse.
+5. **What the model does not know is in the manifest**: which Model it is, whether it may be steered, the frequency limits, the current limit and the Auxiliary loads.
+6. **As with the maps**: less heat than the lowest frequency gives costs that frequency's electricity (#67); the heat stops where the current limit is reached; the pump's electricity comes from the user's calibration.
+7. **The old model build is removed**: rounds, recipes, studies, map builds and their workflow, unit pages. It is in the git history up to 2026.12.0b57. The branch `maps` stays, as installs up to b57 download from it. The maxima that only the last round's fit gave (nine Models, none of them Steerable) are now Proposals with a low confidence, with the same values.
 
 ## Consequences
 
-- One formula for every Model: a new Model needs its displacement, rated flow, pressure drop and air flow, no map build.
-- For the 5 kW J monobloc: closer to Panasonic's tables than its unit map (4.3 against 5.2 % off), a little further from the KEYMARK points (6.6 against 6.1 %); the frequency is an estimate, as no measured frequencies were in the fit. Nothing is corrected per house yet.
+- A new Model needs its displacement, rated flow, pressure drop and air flow, and a fit of ten seconds.
+- Off by 5.8 % on average on the 1087 fitted points and 5.2 % on Panasonic's 1309; 6.6 % and 5.9 % for a Series the fit did not see. In ten houses it is as close as the maps were (12.4 %).
+- The frequency is a result, held to the known limits only softly, and never a source for a limit.
 - A single value costs about 0.5 ms on a PC (a map: 0.05 ms), many at once under 1 µs each: code that needs many values asks for them in one call (the plan's COP tables, the heat balance).

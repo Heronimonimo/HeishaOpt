@@ -48,7 +48,7 @@ ENVELOPE_MIN_ROWS = CFG["fit"]["envelope_min_rows"]
 
 # ========================================================================================== the pump and the circuit
 # The water side between the heat pump and the house: the pump and the circuit's resistance. Separate from the
-# Unit map (the heat pump's side) because it changes with the house: thermostatic valves, pump settings,
+# Fitted model (the heat pump's side) because it changes with the house: thermostatic valves, pump settings,
 # the fancoils in cooling, our own pump steering.
 #
 # The pump's electricity is the installation's calibrated pump curve, else a passive fit on its own 5-minute history,

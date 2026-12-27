@@ -1,0 +1,82 @@
+# The fitted model's fit (tools/modelbuild/fitted, ADR-0013): one set of parameters for every Model, fitted on the
+# certified (HP KEYMARK) and tested points of the hardware files. Panasonic's own tables are not fitted, only compared.
+points:
+  kinds: ["keymark", "tested"]     # the kinds of table_points sources that are fitted (panasonic: compared only)
+  warmest_outdoor_c: 15.0        # °C: warmer points are left out
+  return_below_w35_k: 5.0        # K between flow and return at the rated heat, low temperature application (EN 14511)
+  return_below_w55_k: 8.0        # ... and medium temperature; the test keeps that flow at every load
+  # the tests' outdoor air (EN 14511-2): outdoor temperature and wet bulb, and the humidity where neither is set
+  wet_bulb_c:
+    - [-7, -8]
+    - [2, 1]
+    - [7, 6]
+    - [12, 11]
+  humidity_pct: 84
+  humidity_cold_pct: 60
+  cold_below_c: -10
+  pressure_drop_kpa: 40.0        # kPa inside the unit at the rated flow where Panasonic does not publish it (the M)
+  electricity_sd: 0.06           # an error of this share counts as one (about what the points scatter)
+  outlier_from: 2.0              # errors from this many times that count less and less (soft L1)
+limits:                          # known frequency limits: only a lower and an upper boundary, never a point at them
+  confidence: ["high", "medium"]   # of the hardware files' limits; the others are guesses or patterns
+  sd: 0.05                       # past a boundary by this share counts as one error
+refrigerants:                    # the ranges of refrigerants.npz
+  evap_to_c: 30.0
+  cond_to_c: 90.0
+  below_critical_k: 3.0          # K the condensing temperature stays below the critical one
+  least_work_kj_per_kg: 2.0      # keeps the flow finite where there is nothing left to lift
+reports:
+  demote_bias_pct: 15.0          # a user's report this far off does not validate the Model (user_reports.py)
+estimated_displacement: ["M"]    # Series whose displacement in the files is an estimate: fitted instead (ln_dm)
+# What the formula assumes and the fit leaves alone; it ships in fitted_model.json ("fixed")
+fixed:
+  superheat_k: 5.0               # K of the vapour into the compressor above evaporating (in refrigerants.npz)
+  subcooling_k: 4.0              # K of the liquid out of the condenser below condensing (in refrigerants.npz)
+  evap_from_c: -50.0             # °C: refrigerants.npz starts here, per 1 K
+  cond_from_c: 10.0
+  # the compressor's filling falls with the pressure ratio: exp(-slope x (cm³ / filling_size_cm3) ^ power x
+  # (ratio - filling_ratio)); slope and power from seven GMCC compressor maps (R32 13, R410A 15-42, R290 25-32 cm³)
+  filling_slope:
+    R32: [0.0268, -0.766]
+    R410A: [0.0268, -0.766]
+    R290: [0.0111, 0.0]
+  filling_size_cm3: 24.0
+  filling_ratio: 3.0
+  filling_range: [0.2, 1.2]
+  size_cm3: 30.0                 # the displacement k0 and k1 count from ...
+  size_ln_ratio: 1.3             # ... and the ln of the pressure ratio k1 counts from
+  loss_hz: 50.0                  # Hz the frequency losses count from
+  fan_load: 0.115                # kW of heat per m³/min at which the fan runs at its rated speed
+  fan_load_range: [0.15, 1.6]    # the loads (x that) between which the speed follows
+  fan_power: 3.0                 # the fan's electricity goes with its speed to this power
+  coil_below_air_k: [0.3, 32.0]  # K the evaporating temperature is below the air: least, most
+  freezes_at_c: -1.0             # °C of evaporating at which half the water on the coil freezes ...
+  freezes_within_k: 0.7          # ... and how sharply
+  defrost_most: 0.45             # the largest share of the heat the defrosts can take
+# [expected, lowest, highest, how far off it may well be]: a parameter's own error is its distance from the expected
+parameters:
+  ln_ntu_e: [0.3, -1.5, 2.5, 0.7]      # the outdoor coil: ln of its NTU at the rated air flow
+  ln_uac: [-1.6, -4.0, 1.0, 0.8]       # the water exchanger: ln of kW/K per l/min of rated flow
+  e0_R32: [0.62, 0.35, 0.95, 0.1]      # the compressor's best efficiency per refrigerant
+  e0_R410A: [0.62, 0.35, 0.95, 0.1]
+  e0_R290: [0.62, 0.35, 0.95, 0.1]
+  pr_curv: [0.15, 0.0, 1.5, 0.3]       # how fast it falls away from its best pressure ratio
+  ln_pr0: [1.1, 0.3, 2.0, 0.4]         # ln of that ratio
+  pr_cub: [0.0, -1.0, 1.0, 0.2]        # more (or less) at high ratios
+  loss_low: [0.05, 0.0, 0.6, 0.1]      # losses that weigh at a low frequency
+  loss_high: [0.05, 0.0, 0.6, 0.1]     # ... and at a high one
+  k0: [0.0, -1.0, 1.0, 0.1]            # smaller compressors: less efficient by this
+  k1: [0.0, -1.0, 1.0, 0.15]           # ... and more so at high ratios
+  sc: [0.0, -0.2, 0.2, 0.05]           # with a subcooler
+  vi: [0.0, -0.3, 0.4, 0.1]            # with vapour injection
+  v0: [0.95, 0.6, 1.15, 0.05]          # the compressor's filling at a pressure ratio of 3
+  ln_dm: [4.0, 3.2, 4.8, 0.3]          # ln cm³: the displacement Panasonic does not publish (the M)
+  n_air: [0.3, 0.0, 1.2, 0.3]          # the fan's speed with the load
+  fan: [0.8, 0.05, 4.0, 0.4]           # W per m³/min at the rated speed
+  elec0: [0.02, 0.0, 0.15, 0.02]       # kW: the electronics
+  kdef: [2.5, 0.0, 15.0, 2.5]          # the heat a defrost takes, x melting the ice
+# the page with every Model's frequency limits (limits_page.py): which points tell something about the maximum
+page:
+  hottest_water_c: 55.0          # °C: hotter water is hot-water territory
+  least_heat: 0.7                # x the rated heat: less is part load, not what the heat pump can reach
+  steps_c: [-11, -4, 4, 9]       # °C: Panasonic's steps, for a Model without steps of its own

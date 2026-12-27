@@ -1,4 +1,4 @@
-"""Live control waits for the unit map: just after a start the map is not loaded yet (heatpump/live.py update_target);
+"""Live control waits for the fitted model: just after a start the map is not loaded yet (heatpump/live.py update_target);
 no decision, no command and no NoUnit error until it is, the measuring goes on."""
 import asyncio, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -18,6 +18,6 @@ async def main():
     c.unit_map.unit_model = loaded
     c.live.update_target()
     assert "waiting" not in c.live.target_info and "freq_wanted" in c.live.target_info, c.live.target_info
-    print("unit map wait ok")
+    print("fitted model wait ok")
 
 asyncio.run(main())

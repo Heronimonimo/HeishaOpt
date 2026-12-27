@@ -7,9 +7,9 @@ there (owner's decision of 11 Dec 2026; the former support levels are gone):
   Steerable      its minimum and maximum frequency verified (the manifest's state; ADR-0011): mode on allowed
   Panasonic      Panasonic table points (hw/data/panasonic: service manual / catalogue capacity tables)
   KEYMARK        HP KEYMARK certified data (hw/data/keymark)
-  Freq. limits   the maximum frequency known: verified, proposed or fitted (map_manifest.has_frequency_limits)
-  OEM validated  the map checked on public OEM units (config/map_validation.yaml)
-  User validated the map checked on users' own units (config/map_validation.yaml, or an accepted model report)
+  Freq. limits   the maximum frequency known: verified or proposed (map_manifest.has_frequency_limits)
+  OEM validated  its fitted model (before ADR-0013) checked on public OEM units (config/map_validation.yaml)
+  User validated its heat pump data checked on users' own units (config/map_validation.yaml, or an accepted model report)
 
     python -m tools.modelbuild.support_table --write     # writes the doc
     python -m tools.modelbuild.support_table --check     # exit 1 when the doc is out of date (the Tests)
@@ -29,6 +29,7 @@ REPO = os.path.join(HERE, '..', '..')
 DOC = os.path.join(REPO, 'docs', 'supported-models.md')
 YES, NO = '✅', '—'
 REPORT_URL = 'https://github.com/Heronimonimo/HeishaOpt/issues/new?template=heat_pump_report.yml'
+CHARTS = 'https://heronimonimo.github.io/HeishaOpt/frequency-limits/'
 COLS = ('HeishaOpt', 'Steerable', 'Panasonic', 'KEYMARK', 'Freq. limits', 'OEM validated', 'User validated')
 
 
@@ -57,7 +58,7 @@ def rows() -> list[dict]:
         r['marks'] = (code in man, (man.get(code) or {}).get('state') == 'steerable', 'panasonic' in kinds,
                       'keymark' in kinds, bool(m) and has_frequency_limits(code),
                       bool(v.get('oem_validated')), bool(v.get('user_validated')) or code in reported)
-        r['page'] = bool(m)                           # a Model file: the docs have its unit page (models/<code>.md)
+        r['file'] = bool(m)
     return sorted(out.values(), key=lambda r: (not r['marks'][0], not r['marks'][1], str(r['series']), float(r['kw'] or 0),
                                                r['code']))
 
@@ -76,29 +77,29 @@ def render(rs: list[dict]) -> str:
              'three tiers:', '',
              f'- **Steers** ({ns}): Models with verified frequency limits (Steerable): '
              + (', '.join(steer) or 'none yet') + '.',
-             f'- **Plans, doesn\'t steer yet** ({len(plans)}): Models with a unit map but no verified limits '
+             f'- **Plans, doesn\'t steer yet** ({len(plans)}): Models without verified limits '
              '(Supported, shadow mode): ' + (', '.join(plans) + '.' if plans else
-                                            'none yet; more Models follow with the next unit maps.')
+                                            'none.')
              + f' Steering needs verified limits: a [Heat pump report]({REPORT_URL}) from the panel helps verify them.',
-             f'- **Other Models** ({len(rs) - n}): no unit map yet, so HeishaOpt installs but makes no plan; [help add yours](model-reports.md).', '',
-             'Each Model with a Model file links to its page: its state, frequency limits, unit map and fit '
-             '([Unit maps per Model](models/index.md)).', '',
-             '- **HeishaOpt**: a Supported Model, in HeishaOpt\'s Model catalogue (a unit map ships for it): '
+             f'- **Other Models** ({len(rs) - n}): not in the catalogue yet, so HeishaOpt installs but makes no plan; [help add yours](model-reports.md).', '',
+             'What each heat pump gives and uses comes from one [heat pump model](heat-pump-model.md) for all of them. A '
+             'Model links to its [frequency limits](' + CHARTS + '), with every reading behind them and its data file.', '',
+             '- **HeishaOpt**: a Supported Model, in HeishaOpt\'s Model catalogue: '
              'HeishaOpt plans for it and shows what it would send (shadow mode).',
              '- **Steerable**: its minimum and maximum compressor frequency are verified (Verified limits), so '
              'HeishaOpt may steer it (mode on). A Supported Model runs in shadow mode until then: a *Heat pump report* '
              'from the panel helps verify them.',
              '- **Panasonic**: Panasonic capacity-table points (`tools/modelbuild/hw/data/panasonic`).',
              '- **KEYMARK**: HP KEYMARK certified data (`tools/modelbuild/hw/data/keymark`).',
-             '- **Freq. limits**: the maximum compressor frequency per outdoor temperature is known (verified, '
-             'proposed or fitted).',
-             '- **OEM validated**: the unit map checked on public metered units of this Model.',
-             '- **User validated**: the unit map checked on a user\'s own unit (an accepted model report).', '',
+             '- **Freq. limits**: the maximum compressor frequency per outdoor temperature is known (verified '
+             'or proposed).',
+             '- **OEM validated**: the heat pump\'s data checked on public metered units of this Model.',
+             '- **User validated**: the heat pump\'s data checked on a user\'s own unit (an accepted model report).', '',
              '| Model | Series | kW | Type | ' + ' | '.join(COLS) + ' |',
              '|---|---|---|---|' + '---|' * len(COLS)]
     for r in rs:
         kw = '' if r['kw'] is None else f"{float(r['kw']):g}"
-        name = f"[{r['code']}](models/{r['code']}.md)" if r.get('page') else r['code']
+        name = f"[{r['code']}]({CHARTS}#{r['code']})" if r['file'] else r['code']
         lines.append(f"| {name} | {r['series'] or ''} | {kw} | {r['type'] or ''} | "
                      + ' | '.join(YES if x else NO for x in r['marks']) + ' |')
     return '\n'.join(lines) + '\n'

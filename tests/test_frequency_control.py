@@ -21,7 +21,7 @@ async def main():
     T0.src["water_target_set"] = "sensor.target_set"     # the heat pump's current target (to keep within a move)
     hass, c = T0.setup(T0.fc)
     c.settings["control_by"] = "frequency"
-    c.planner._min_freq = lambda: 19.0                   # minimum frequency 19 Hz (else the unit map's)
+    c.planner._min_freq = lambda: 19.0                   # minimum frequency 19 Hz (else the fitted model's)
     await c.planner.async_replan()
     assert c.planner.plan and c.planner.plan.ok
     info = c.live.target_info

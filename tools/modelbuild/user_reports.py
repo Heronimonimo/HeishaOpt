@@ -1,6 +1,6 @@
 """User model reports: how well the shipped model fits a user's own heat pump, as reported by that user (opt-in).
-An accepted report that does not contradict the map gives the Model its "User validated" checkmark in
-docs/supported-models.md (support_table.py); a report that shows the map is off (base.yaml reports: demote_bias_pct)
+An accepted report that does not contradict the model gives the Model its "User validated" checkmark in
+docs/supported-models.md (support_table.py); a report that shows the model is off (config/fitted.yaml reports: demote_bias_pct)
 does not validate it.
 
 Source: GitHub issues with the label `model-report` (form .github/ISSUE_TEMPLATE/heat_pump_report.yml; model_report.yml
@@ -44,9 +44,9 @@ from . import core
 
 HERE = os.path.dirname(__file__)
 OUT = os.path.join(HERE, 'config', 'user_reports.yaml')
-BASE = os.path.join(HERE, 'config', 'base.yaml')
+CONFIG = os.path.join(HERE, 'config', 'fitted.yaml')
 FIELDS_NUM = ('heating_days', 'electricity_mae_pct', 'electricity_bias_pct', 'heat_mae_pct', 'heat_bias_pct')
-# heating_days: older reports only; heat_mae_pct, heat_bias_pct: the map's heat at the measured frequency (since
+# heating_days: older reports only; heat_mae_pct, heat_bias_pct: the model's heat at the measured frequency (since
 # 2026.12.0b30; older reports: the removed unit heat factor's comparison)
 FIELDS_STR = ('model', 'heishaopt_version', 'map_version', 'connection', 'note')
 
@@ -63,7 +63,7 @@ def load() -> list[dict]:
 
 
 def thresholds() -> dict:
-    with open(BASE, encoding='utf-8') as f:
+    with open(CONFIG, encoding='utf-8') as f:
         lv = _parse_text(f.read()).get('reports') or {}
     return {'demote_bias_pct': float(lv.get('demote_bias_pct', 15.0))}
 

@@ -16,7 +16,7 @@ HeishaOpt is free and stays free. If it saves you money, you can buy me a coffee
 **Works with** (by Model, the outdoor or monobloc unit; [all Models](https://heronimonimo.github.io/HeishaOpt/supported-models/)):
 - **Steers:** Aquarea J monobloc WH-MDC05/07/09J3E5, H monobloc WH-MDC05H3E5, K 5 kW WH-UDZ05KE5, L Series WH-WDG05/07/09LE5.
 - **Plans, doesn't steer yet:** H monobloc WH-MDC07/09H3E5; T-CAP J WH-MXC09J3E5, WH-MXC09J3E8, WH-MXC12J6E5, WH-MXC12/16J9E8; T-CAP H WH-MXC09H3E8, WH-MXC12/16H9E8; split J WH-UD03/05/07/09JE5; split H WH-UD03/05/07/09/12/16HE5, WH-UD09/12/16HE8; K WH-UDZ03/07/09KE5; T-CAP split H WH-UX09/12HE5, WH-UX09/12/16HE8, WH-UQ09/12/16HE8; T-CAP split K WH-UXZ09/12KE5, WH-UXZ09/12KE8. HeishaOpt plans for these and shows what it would do (`shadow`); steering needs verified frequency limits. [Help by sending a frequency report](https://heronimonimo.github.io/HeishaOpt/model-reports/).
-- **Other Models:** no unit map yet, so HeishaOpt installs but makes no plan; [help add yours](https://heronimonimo.github.io/HeishaOpt/model-reports/).
+- **Other Models:** not in the catalogue yet, so HeishaOpt installs but makes no plan; [help add yours](https://heronimonimo.github.io/HeishaOpt/model-reports/).
 
 **Connects through:**
 - **HeishaMon**, with its Home Assistant integration: fully supported.
@@ -36,7 +36,7 @@ HeishaOpt is free and stays free. If it saves you money, you can buy me a coffee
 
 <sub>The HeishaOpt panel with simulated data. <a href="https://heronimonimo.github.io/HeishaOpt/demo/">Try the interactive demo</a>.</sub>
 
-A Home Assistant integration that heats your house when electricity is cheap and the heat pump runs efficiently, while keeping the rooms within your comfort band. Every 15 minutes it plans up to 48 hours ahead with a model of your **house**, learned every day from your own Home Assistant history, and a **unit map** of your heat pump Model, built from public data. It can just advise (`shadow`) or steer the heat pump itself (`on`) through the HeishaMon integration, and shows everything in its own **HeishaOpt panel** in the sidebar. Supported now: the J monobloc and the L Series, 5, 7 and 9 kW ([all Models](https://heronimonimo.github.io/HeishaOpt/supported-models/)).
+A Home Assistant integration that heats your house when electricity is cheap and the heat pump runs efficiently, while keeping the rooms within your comfort band. Every 15 minutes it plans up to 48 hours ahead with a model of your **house**, learned every day from your own Home Assistant history, and a **model of the heat pump**, fitted on public data. It can just advise (`shadow`) or steer the heat pump itself (`on`) through the HeishaMon integration, and shows everything in its own **HeishaOpt panel** in the sidebar. Supported now: the J monobloc and the L Series, 5, 7 and 9 kW ([all Models](https://heronimonimo.github.io/HeishaOpt/supported-models/)).
 
 **Any electricity tariff:**
 - **Dynamic** (hourly or 15-minute prices, e.g. Nord Pool, ENTSO-e): heat moves to the cheap and the efficient hours.

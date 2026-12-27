@@ -5,7 +5,7 @@ model whose afternoon is cheap and warm.
   (pre-heated); the tank never falls below the Tank floor; every run lasts the Minimum run time unless it ends at the
   Normal tank target (or the horizon); a power limit below the run's electricity blocks runs in its steps; a tank
   below the floor now is reheated at once.
-* The backward pass equals the slow and simple reference (plan_reference.py) on the tank path: the learned run, the unit-map run (electricity linear in the tank), drop levels, a power
+* The backward pass equals the slow and simple reference (plan_reference.py) on the tank path: the learned run, the fitted-model run (electricity linear in the tank), drop levels, a power
   limit, a 45-minute Minimum run time (four run-timer states) and a second heat source.
 * Without the tank the plans are bit for bit those of the planner before the tank (fingerprints of the rounded plan
   rows from commit b8c7a5a), and the replan gives the optimiser no tank without a tank source, without a usable model
@@ -170,15 +170,15 @@ fits = TP.tank_input(tank_model(), day(p_limit=1.2), p, floor=FLOOR, target=TARG
 assert all(g > 0 for g in fits.gain)                                    # exactly the run's electricity: fits
 print(f"power limit 0.7 kW 11-18 h: runs at {[(a / 4, b / 4) for a, b in runs_of(pll)]} h ok")
 
-# ---------------------------------------------------------------- 4. the tank input: the gate and the unit map
+# ---------------------------------------------------------------- 4. the tank input: the gate and the fitted model
 assert TP.tank_input(None, st, p, floor=FLOOR, target=TARGET, min_run_min=30, t0=46.0) is None
 assert TP.tank_input(TM.TankModel(), st, p, floor=FLOOR, target=TARGET, min_run_min=30, t0=46.0) is None
 assert TP.tank_input(tank_model(), st, p, floor=FLOOR, target=TARGET, min_run_min=30, t0=None) is None
 assert TP.tank_input(tank_model(), st, p, floor=48, target=48, min_run_min=30, t0=46.0) is None
 um = TP.tank_input(tank_model(bands=(20.0,)), st, p, floor=FLOOR, target=TARGET, min_run_min=30, t0=46.0)
-assert um.pel1[0] > 0 and um.pel0[0] > 0, (um.pel0[0], um.pel1[0])  # no run learned near 0 °C: the unit map's COP
+assert um.pel1[0] > 0 and um.pel0[0] > 0, (um.pel0[0], um.pel1[0])  # no run learned near 0 °C: the fitted model's COP
 assert um.pel0[0] > um.pel0[14 * 4] > 0                              # warmer: a better COP
-print(f"unit-map run at 0 °C: {um.pel0[0]:.3f} kW at the target, {um.pel1[0]:.4f} kW/K ok")
+print(f"fitted-model run at 0 °C: {um.pel0[0]:.3f} kW at the target, {um.pel1[0]:.4f} kW/K ok")
 
 # ---------------------------------------------------------------- 5. the same values as the slow and simple reference
 def same_as_reference(name, p_, s_, st_, tk_, t0=21.0, on0=False, **kw):
@@ -196,7 +196,7 @@ gas = dict(hybrid=True, gas_eur_kwh=0.2, gas_kwh_m3=9.77, boiler_eff=0.95, boile
            boiler_flow_max=60.0, hybrid_parallel=True)
 args = dict(floor=FLOOR, target=TARGET, min_run_min=30)
 same_as_reference("learned run", p, s, short, TP.tank_input(tank_model(), short, p, t0=43.0, **args))
-same_as_reference("unit-map run, a run in progress", p, s, short,
+same_as_reference("fitted-model run, a run in progress", p, s, short,
                   TP.tank_input(tank_model(bands=(20.0,)), short, p, t0=44.5, running=True, **args), on0=True)
 same_as_reference("drop levels, 45-minute runs", params(off_drop=0.25), s, short[:12],
                   TP.tank_input(tank_model(), short[:12], p, t0=41.5, floor=FLOOR, target=TARGET, min_run_min=45),
@@ -286,7 +286,7 @@ assert ple.ok and ple.tank_runs == 0, [r["tank"] for r in ple.steps]
 print("Tank preloading: stores before a dear day, at flat prices only for fewer runs, no credit above the target ok")
 same_as_reference("preloading (top 53 °C)", p, s, short,
                   TP.tank_input(tank_model(), short, p, t0=47.0, top=TOP, **args))
-same_as_reference("preloading, a unit-map run, a tank above the target", p, s, short,
+same_as_reference("preloading, a fitted-model run, a tank above the target", p, s, short,
                   TP.tank_input(tank_model(bands=(20.0,)), short, p, t0=50.5, top=TOP, **args))
 
 # ---------------------------------------------------------------- 8. the hot-water hours (#87; tank_plan.run_hours)

@@ -96,9 +96,9 @@ class LiveControl(Part):
         """Recompute the water target from the current plan step and the live heat pump state."""
         m = self._measure()
         if getattr(self.coord.local_fit.params(), "unit", None) is None:
-            # just after a start (or a Model without a unit map): no decision and no command until the unit map is
+            # just after a start (or a Model without a fitted model): no decision and no command until it is
             # loaded; the measuring above goes on
-            self.target_info = {**self.target_info, "waiting": "the unit map is not loaded"}
+            self.target_info = {**self.target_info, "waiting": "the fitted model is not loaded"}
             self.coord._notify()
             return
         self.target_info.pop("waiting", None)
@@ -218,7 +218,7 @@ class LiveControl(Part):
         # the heat pump's own electricity: without the heater's (measured by its meter); estimated only: unknown while
         # it runs
         elec_hp = (None if elec is None else max(0.0, elec - hk)) if how == "meter" else (None if hk else elec)
-        # the unit map against the measurements (heatpump/unit_live.py)
+        # the fitted model against the measurements (heatpump/unit_live.py)
         self.coord.unit_map.unit_map_track(now, running, elec_hp, self.heat_power)
         self.cop_now = self._cop(now, total, elec, heater=bool(hk) and how != "meter",
                                  heater_kw=hk if how == "meter" else 0.0,
@@ -338,7 +338,7 @@ class LiveControl(Part):
         """The frequency the plan step wants, or, in the last minutes before the next step, that step's (early): (early
         step or None, the step in force, wanted Hz or None)."""
         p = self.coord.local_fit.params()
-        t_step = unit_air(step or {})                  # the plan's frequency: the map at the air at the unit
+        t_step = unit_air(step or {})                  # the plan's frequency: the model at the air at the unit
         q_step = (step or {}).get("q_set") or 0.0
         hz_want = (hz_for(q_step, t_step, p, (step or {}).get("flow"), (step or {}).get("rh"))
                    if q_step > 0 and t_step is not None else None)
@@ -427,7 +427,7 @@ class LiveControl(Part):
         def elec(hz):
             try:
                 return pel(heat_at(p, hz, t_out, step.get("flow"), step.get("rh")))
-            except NoUnit:                    # just after start: the unit map is not loaded yet
+            except NoUnit:                    # just after start: the fitted model is not loaded yet
                 return None
         return elec
 

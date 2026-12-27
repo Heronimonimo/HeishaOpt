@@ -198,15 +198,15 @@ def model_warning(info: dict) -> str:
         return ("**HeishaMon reports no Model yet.** Is the HeishaMon integration set up and the heat pump connected? "
                 "Without a known Model HeishaOpt makes no plan and does not steer. Go back and pick your Model, or "
                 "continue: HeishaOpt picks it up as soon as HeishaMon reports it. " + links)
-    return (f"**{name} is not supported yet.** HeishaOpt has no unit map for this Model, so it makes **no plan** and "
-            "**never steers** it; most of the panel stays empty. You can still continue, for example to share your "
+    return (f"**{name} is not supported yet.** HeishaOpt has no fitted model for it, so it makes **no plan** "
+            "and **never steers** it; most of the panel stays empty. You can still continue, for example to share your "
             "unit's frequency data from the panel (*Contribute* → *Share heat pump data*) once your history holds "
             "enough running hours: that is how a Model gets supported. " + links)
 
 
 def welcome_text(level: str) -> str:
     """The notification at the end of a new setup."""
-    plan = ("The first plan comes within a few minutes, once your Model's unit map is downloaded."
+    plan = ("The first plan comes within a few minutes."
             if level in ("steerable", "supported") else
             "Your Model is not supported (yet), so there is no plan; the panel's *Contribute* tab can share its "
             "frequency data.")

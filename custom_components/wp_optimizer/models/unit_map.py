@@ -4,7 +4,7 @@ maps/manifest.json (tools/modelbuild/map_manifest.py) lists every supported Mode
 supported (no plan, no steering). Per Model: the HeishaMon entries that are it, its frequency limits, operating range,
 current limit, Auxiliary loads and defrost condition (the HeishaMon defrost guard), and the labels oem_validated /
 user_validated. What the heat pump gives and uses comes from the fitted model (fitted_unit.py, ADR-0013); each entry's
-`map` belongs to the model build's unit maps (ADR-0009), which the integration no longer reads."""
+`map` belongs to the model build's fitted models (ADR-0009), which the integration no longer reads."""
 from __future__ import annotations
 
 import json

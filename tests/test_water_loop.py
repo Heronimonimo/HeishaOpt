@@ -99,7 +99,7 @@ class Stub(PM.Pump):
         self.__dict__.update(kw)
 
     def unit_model(self):
-        return None                                 # no unit map: the table without a pump choice
+        return None                                 # no fitted model: the table without a pump choice
 
     def _usual_lpm(self):
         return 12.0

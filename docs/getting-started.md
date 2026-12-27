@@ -9,8 +9,8 @@ What you need, how to install HeishaOpt and the first setup. Every setup questio
 
 ??? note "Words used here"
     - **Model**: your heat pump's outdoor (or monobloc) unit code, e.g. WH-MDC05J3E5.
-    - **Unit map**: HeishaOpt's table of your Model's heat output and electricity at every outdoor temperature, water
-      temperature and compressor frequency, built from public data and downloaded once.
+    - **Fitted model**: what your Model gives and uses at every outdoor temperature, water temperature and compressor
+      frequency, [fitted on public data](heat-pump-model.md).
     - **Mode** `shadow` / `on`: in `shadow` (the default) HeishaOpt plans and shows what it would send, and sends
       nothing; in `on` it steers the heat pump. `off` does nothing.
     - **Fit**: HeishaOpt learning your house (heat loss, thermal mass, radiators) from your own Home Assistant history,
@@ -135,7 +135,7 @@ Everything runs locally in Home Assistant. HeishaOpt sends out only:
   for its rules and settings check);
 - your home location rounded to 0.1° (about 10 km) to api.open-meteo.com, for the weather (no other data, no key).
 
-It downloads your Model's unit map (once per version, from this repository) and, with the price forecast on, the
+With the price forecast on it downloads the
 forecast for your price zone from epexpredictor.batzill.com (and, without the euro, the exchange rates from
 www.ecb.europa.eu). The GitHub reports on the panel's *Contribute* tab are only sent when you
 submit them yourself. HeishaOpt keeps only its state in `.storage`, a local weather history and the last forecast; the

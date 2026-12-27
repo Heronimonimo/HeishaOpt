@@ -57,7 +57,7 @@ def summary(info: dict) -> str:
     elif model:
         head = f"HeishaMon reports '{raw}': Model **{model}**"
     elif raw:
-        return (f"HeishaMon reports '{raw}': this heat pump is **not supported** yet (HeishaOpt has no unit map for "
+        return (f"HeishaMon reports '{raw}': this heat pump is **not supported** yet (HeishaOpt has no fitted model for "
                 f"it), so HeishaOpt makes no plan and does not steer. [Supported Models]({info['help_url']})")
     else:
         return ("No model reported by HeishaMon yet (is the HeishaMon integration set up and the heat pump "

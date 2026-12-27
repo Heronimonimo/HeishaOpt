@@ -15,7 +15,7 @@ ha_stub.install()
 pkg = types.ModuleType("wpo")
 pkg.__path__ = [os.path.join(os.path.dirname(__file__), "..", "custom_components", "wp_optimizer")]
 sys.modules["wpo"] = pkg
-from unit_fixture import DefaultUnit  # noqa: E402  (the stand-in heat pump; the integration has only unit maps)
+from unit_fixture import DefaultUnit  # noqa: E402  (the stand-in heat pump; the integration has only fitted models)
 T = importlib.import_module("wpo.plan.tariff")
 K = importlib.import_module("wpo.const")
 I = importlib.import_module("wpo.plan.inputs")

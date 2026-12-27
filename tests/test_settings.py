@@ -864,7 +864,7 @@ for _k in ("frequency_control.HzCorrection()", "frequency_control._T['hz_corr_mi
            "live.STEADY_MIN", "live.STEADY_HZ_TOL", "frequency_control.HZ_CORR_RANGE", "frequency_control.HZ_CORR_RANGE "):
     assert SNAPSHOT.pop(_k, None) is not None or LIFTED.pop(_k, None) is not None, _k
 # maps only (ADR-0009): the capacity learning, the reference tables and the table COP, the frost zone, the fitted model
-# and its unit-map grid, the default unit and the support levels are gone; the Model list comes from the manifest
+# and its fitted-model grid, the default unit and the support levels are gone; the Model list comes from the manifest
 _GONE = ["capacity.LEARN_MAX_READING", "house_model.RH_RATED", "measured_history.KEEP_DAYS", "measured_history.COVER_S"]
 for _k in _GONE:
     assert SNAPSHOT.pop(_k, None) is not None or LIFTED.pop(_k, None) is not None, _k
@@ -1289,7 +1289,7 @@ LIFTED["water_target.UP_BAND_MAX"] = 2.5
 LIFTED["frequency_control.HZ_BAND"] = 2.5
 LIFTED["(check_control.UP_BAND, check_control.DOWN_BAND)"] = (2.5, 2.5)
 LIFTED["(frequency_control.HOLD_DOWN, frequency_control.HOLD_UP)"] = (1.15, 0.9)
-# maps only: the capacity learning and fit, the frost zone (the unit map holds the frost)
+# maps only: the capacity learning and fit, the frost zone (the fitted model holds the frost)
 for _e in ("capacity.DHW_MAX_KW", "house_model.FROST_ZONE", "fit_run.CAP_FETCH_DAYS", "capacity.LEARN_TOL_HZ", "capacity.LEARN_MIN_BANDS",
            "capacity.FIT_MIN_HEAT_KW", "capacity.FIT_ABOVE_HZ", "capacity.SLOPE_MIN_TEMPS", "capacity.SLOPE_RANGE",
            "(sig(capacity.learn_steps, 'min_hours'), sig(capacity.learn_steps, 'floor_hz'), sig(capacity.learn_steps, 'keep_hz'))",

@@ -18,7 +18,7 @@ from . import climate
 _S = CFG["heat_balance"]
 WINDY = _S["windy_kmh"]
 SUNNY = _S["sunny_wm2"]
-WATER_STEP = _S["water_step_c"]            # °C: the search for the warmest room reads the unit map this far apart
+WATER_STEP = _S["water_step_c"]            # °C: the search for the warmest room reads the fitted model this far apart
 WATER_FROM = float(_S["room_range_c"][0])          # °C: ... from the coldest room on
 _LOW, _HIGH = _S["outdoor_range_c"]
 OUTDOOR = range(_LOW, _HIGH + 1)                   # °C, the panel's points
@@ -34,7 +34,7 @@ class Inputs(NamedTuple):
     s: object                              # the plan's Settings
     target: float                          # °C, the comfort target
     steps: list | None                     # the compressor's maximum-frequency steps
-    learned: bool                          # the unit map's heat at the frequency limit; else the output settings
+    learned: bool                          # the fitted model's heat at the frequency limit; else the output settings
     alt: bool                              # the alternative sensor is in use ...
     alt_line: tuple[float, float]          # ... and reads with this offset and slope
     climate: dict | None
@@ -44,14 +44,14 @@ def balance(inputs: Inputs) -> dict:
     """Demand: the house model's steady heat to hold the comfort target, no sun, the mean internal heat gain, at the
     reference wind (WIND_REF km/h); as a band from a calm sunny day (SUNNY) to a windy grey day (WINDY, no sun).
     Maximum: the learned capacity at the frequency limit of the expected heat-pump reading, without and with the
-    alternative sensor (calm reference wind; the unit map's heat at that frequency), else the min/max output settings;
+    alternative sensor (calm reference wind; the fitted model's heat at that frequency), else the output settings;
     and what the emitters give at the maximum water temperature. Below `short_below` (°C) the demand is more than the
     heat pump without the alternative sensor gives over a day, or needs hotter water than Max flow temperature; below
     `short_below_alt` the same with it; `short_below_hp`: by the heat pump alone (with the sensor when it is in use)."""
     b, alt, clim = _Balance(inputs), inputs.alt, inputs.climate
     return {"target": inputs.target, "wind_kmh": [WIND_REF, WINDY], "sun_wm2": SUNNY,
             "radiators_kw": _kw(b.emitters()), "flow_max": inputs.s.flow_max,
-            "capacity": "unit map" if inputs.learned else "settings",
+            "capacity": "fitted model" if inputs.learned else "settings",
             "short_below": b.short_below(False), "short_below_alt": b.short_below(True) if alt else None,
             "short_below_hp": b.short_below(alt, water=False),
             "short_below_range": [b.short_below(False, 0.0, SUNNY), b.short_below(False, WINDY)],
@@ -108,7 +108,7 @@ class _Balance:
         return max(heat, self.most_at(t, False, water) or 0.0) if alt and heat is not None else heat
 
     def _air(self, t: float) -> float:
-        """The air at the unit (the map's), its reading without the alternative sensor."""
+        """The air at the unit (the model's), its reading without the alternative sensor."""
         return t + local_air(self.p, 0.0, WIND_REF)
 
     def _heat(self, t: float, alt: bool, water: float) -> float | None:

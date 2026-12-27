@@ -79,15 +79,15 @@ proposals:
       - up_to_c: -4
         max_hz: 63.5
         confidence: "low"
-        source: "maximum: estimated from the fit (round UB1, set ub1_js: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 63.5 / 65.8 / 111.3 Hz, lowered in the cold at high water by kw 0.034, t0 15.0 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
+        source: "maximum: estimated by the last fit of the unit maps (round R1, variant B2; ADR-0013 replaced them)"
       - up_to_c: 4
         max_hz: 63.5
         confidence: "low"
-        source: "maximum: estimated from the fit (round UB1, set ub1_js: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 63.5 / 65.8 / 111.3 Hz, lowered in the cold at high water by kw 0.034, t0 15.0 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
+        source: "maximum: estimated by the last fit of the unit maps (round R1, variant B2; ADR-0013 replaced them)"
       - up_to_c: null
         max_hz: 63.5
         confidence: "low"
-        source: "maximum: estimated from the fit (round UB1, set ub1_js: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 63.5 / 65.8 / 111.3 Hz, lowered in the cold at high water by kw 0.034, t0 15.0 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
+        source: "maximum: estimated by the last fit of the unit maps (round R1, variant B2; ADR-0013 replaced them)"
   - model: "UD09JE5"
     date: "2026-12-27"
     note: "The maximum steps and the minimum (27 Dec 2026, owner) from the one report of this Model (https://github.com/Heronimonimo/HeishaOpt/issues/104, round FR3: WH-SDC0709J3E5 with the UD09JE5, 1611 running hours, hourly means) at Panasonic's step points; before: 95 Hz from a forum post in the coldest step, 72.5 / 72.5 / 72 Hz from the fit above it, and a minimum of 19 Hz. The maximum is a step function of the unit's own outdoor reading: a reading up to and including up_to_c takes max_hz. Not used: the report's 11 °C bin, most likely a reading that stood still."

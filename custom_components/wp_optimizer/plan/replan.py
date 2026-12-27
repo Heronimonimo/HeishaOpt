@@ -200,7 +200,7 @@ class Planner(Part):
             raise _NoPlan("not supported: " + (fit.model_reason or "no Model"))
         if unit_map.unit is None:
             self.hass.async_create_task(unit_map.async_load_unit())
-        raise _NoPlan(f"the unit map of {fit.model_code} is not loaded yet ({unit_map.unit_note})")
+        raise _NoPlan(f"the fitted model of {fit.model_code} is not loaded yet ({unit_map.unit_note})")
 
     def _fill_sun(self, steps: list) -> None:
         """The smoothed sun of every step: carried from replan to replan (after a restart it starts at the current
@@ -511,7 +511,7 @@ class Planner(Part):
             cache = self._pel_cache = (now, self.coord.local_fit.params(), self.opt_settings())
         _, p, s = cache
         st = st or {}
-        room, t_out = st.get("t_room"), unit_air(st)             # the unit map at the air at the unit
+        room, t_out = st.get("t_room"), unit_air(st)             # the fitted model at the air at the unit
         if room is None or t_out is None:
             return lambda q: None
         rh, irr, wind = st.get("rh"), st.get("irr"), st.get("wind")
@@ -589,7 +589,7 @@ class Planner(Part):
 
     def _qmin_now(self, step: dict | None) -> float:
         p = self.coord.local_fit.params()
-        if p.unit is None:                             # a restored plan before the unit map is loaded
+        if p.unit is None:                             # a restored plan before the fitted model is loaded
             from ..models.house_model import QMIN_FLOOR_KW
             return QMIN_FLOOR_KW
         air = unit_air(step or {})

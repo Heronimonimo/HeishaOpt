@@ -1,7 +1,4 @@
-"""Offline model build for HeishaOpt (runs on GitHub Actions, Python ≥ 3.10, no Home Assistant, public data only).
+"""HeishaOpt's heat pump data and the fit of its model (Python ≥ 3.10, no Home Assistant, public data only).
 
-The Cycle model is fitted per Series on table points (Panasonic, KEYMARK) and public heat-pump monitoring data with
-class-2 heat meters (heatpumpmonitor.org, CC BY 4.0), then solved on a grid into one Unit map per Model
-(build_maps.py); the maps go to the orphan branch `maps`. The integration downloads them and never fits the
-heat pump's side locally.
-"""
+The Model and Series files, the certified and tested points and the frequency limits (hw/) give the integration's
+manifest (map_manifest.py) and the fitted model (fitted/, ADR-0013) that says what each heat pump gives and uses."""

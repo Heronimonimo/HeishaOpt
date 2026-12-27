@@ -14,7 +14,7 @@ The interface the plan uses (all temperatures °C, heat kW, time h, hour = local
   electricity, TOP41 when sourced), ``model.run_hz(t_out)`` (the compressor frequency,
   TOP8), linear between the outdoor bands' medians, else the median over all runs (None: not measured).
   ``model.learned_at(t_out)``: enough runs near this outdoor
-  temperature; the plan uses the learned run there and the unit map only elsewhere. Each takes ``mode=`` the run mode
+  temperature; the plan uses the learned run there and the fitted model only elsewhere. Each takes ``mode=`` the run mode
   in force (run_mode_key of the source's state, ADR-0012 decision 10): that mode's own runs when it has min_runs of
   them, else all runs.
 * ``model.capacity`` (kWh/K), ``model.loss_k`` (K/h), ``model.use_h`` (24 × K/h), ``model.daily_use_k()``.

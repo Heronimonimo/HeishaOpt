@@ -136,7 +136,7 @@ fit:
 
 # ---------------------------------------------------------------- heat pump model (models/house_model.py)
 heat_pump:
-  model_cop_range: [1.0, 12.0]   # a COP from the unit map is clamped to this, for every Model; the top: above what the
+  model_cop_range: [1.0, 12.0]   # a COP from the fitted model is clamped to this, for every Model; the top: above what the
                                  # maps give at minimum load, 15 °C outdoor and 24 °C water (underfloor heating; 10.4 at
                                  # most). At 8 the plan saw no difference between minimum and higher power in mild weather
   qmin_floor_kw: 0.2             # kW: the minimum heat output is never taken below this
@@ -632,7 +632,7 @@ tank:
   hour_min_rows: 24              # 5-minute pairs an hour of the day needs (fewer: from the hours next to it)
   capacity_range: [0.05, 2.0]    # kWh/K: a tank's heat capacity (100 l: 0.116, 300 l: 0.35)
   band_k: 5.0                    # K: a run's heat, electricity and frequency per outdoor band this wide ...
-  band_min_runs: 2               # ... from this many runs in the band (fewer: the plan takes the unit map there)
+  band_min_runs: 2               # ... from this many runs in the band (fewer: the plan takes the fitted model there)
   # the tank in the plan (plan/tank_plan.py, ADR-0012 stage 2): the tank temperature one more state of the plan
   plan_node_k: 2.0               # K: the plan's tank nodes between the Tank floor and the Normal tank target at most this
                                  # far apart (+ one node 1 K below the floor and 1 K above the target; 2 K: 7 nodes at
@@ -644,7 +644,7 @@ tank:
   rescue_eur: 2.0                # €: such a run counts this much extra in the plan's choice (not in its cost), so the plan
                                  # heats the tank within the hours; against below_min_penalty: the tank falls some
                                  # tenths of a degree below the floor before a run
-  run_water_k: 5.0               # K: a run's water above the tank, for the unit map's COP where no run was learned
+  run_water_k: 5.0               # K: a run's water above the tank, for the fitted model's COP where no run was learned
   # Tank preloading (ADR-0012 decision 11): above the Normal tank target nothing is learned yet, so the standing loss
   # there is the learned one (taken at the Normal tank target) scaled by the tank's excess over its surroundings
   ambient_c: 20.0                # °C: the tank's surroundings, for that scaling
@@ -750,24 +750,41 @@ model_defaults:
 
 
 # ---------------------------------------------------------------- the heat pump's numbers (models/unit_view.py, models/unit_map.py)
-# One source for heat per Hz, the electricity (COP), the minimum and maximum output: the Model's unit map (ADR-0009).
+# One source for heat per Hz, the electricity (COP), the minimum and maximum output: the Model's fitted model (ADR-0009).
 unit_map:
   rh_default: 85.0               # % RH for a lookup without the outdoor humidity
   ref_flow_c: 35.0               # °C outlet for a lookup without one
   default_lpm: 12.0              # l/min when the pump's usual flow is unknown
   run_share: 0.8                 # the compressor counts as running at this share of the Model's lowest frequency or more
   run_hz_default: 15.0           # Hz: ... without a Model range (no map, no manifest entry)
-  update_s: 86400                # the unit map is checked once a day
+  update_s: 86400                # the fitted model is checked once a day
   retry_s: 3600                  # without an update yet: try again at most this often
   eval_s: 60                     # the live comparison: one model evaluation per minute (in the executor)
   track_s: 86400                 # the live comparison keeps a day
-  compare_min_heat_kw: 0.3       # kW: the live comparison of the unit map counts a minute from this heat on
+  compare_min_heat_kw: 0.3       # kW: the live comparison of the fitted model counts a minute from this heat on
   switch_settle_s: 600           # s: the live comparison waits this long after the valve switched (house ↔ tank)
 fitted_unit:                     # models/fitted_unit.py: the fitted heat pump model
   steps: 6                       # rounds for the evaporating temperature (more: the electricity changes 0.02 % on average)
   hz_steps: 7                    # the same from a frequency, where the heat is unknown too
   search_rounds: 5               # rounds for the heat at the current limit
   block: 8192                    # points worked out at a time
+  min_heat_kw: 0.05              # less heat is taken as this
+  min_lpm: 0.5                   # ... and less flow as this
+  min_ratio: 1.05                # the lowest pressure ratio its logarithm is taken of
+  hz_range: [3.0, 250.0]         # Hz the calculation stays within
+  moisture_table_c: [-60.0, 45.0, 0.25]   # °C: from, to and step of the table of the air's moisture at the coil
+  # where the rounds start; they end at the same answer
+  start_hz_per_kw: 9.0
+  start_hz_range: [15.0, 90.0]
+  start_kw_per_hz: 0.002         # x the fan's m³/min
+  start_coil_k: 3.0              # K the coil is below the air ...
+  start_coil_k_per_load: 0.55    # ... and more with the load
+  start_moisture_per_k: 0.08     # the share the moisture at the coil changes per K
+  # how far one round may go
+  max_step_k: 8.0                # K of evaporating temperature
+  slope_range: [0.1, 1.1]        # the secant's slope, x the air side alone
+  limit_slope: 1.5               # at the current limit: the electricity's rise with the heat, both as logarithms
+  limit_slope_range: [0.7, 8.0]
 alt_learn:                       # models/alt_offset.py: the alternative sensor's reading learned (offset + slope × T)
   keep_days: 120                 # days of hours with the sensor on kept
   seen_k: 3.5                    # K below the real temperature: the sensor has an offset, so it is a boost (they read 4-7 K low)
@@ -807,7 +824,7 @@ heat_balance:
   cache_s: 900.0                 # s: computed again at most this often (same fit)
   windy_kmh: 30.0                # km/h: a windy day (a daily mean wind this high is a stormy day in the Netherlands)
   sunny_wm2: 80.0                # W/m²: a sunny day (the daily mean irradiance of a clear winter day in the Netherlands)
-  water_step_c: 2.0              # °C of water between the readings of the unit map, linear in between (60 balances on real
+  water_step_c: 2.0              # °C of water between the readings of the fitted model, linear in between (60 balances on real
                                  # maps: the warmest room at most 0.6 °C from reading it for every room, in a fifteenth of
                                  # the time)
 # ---------------------------------------------------------------- emitter fit (models/water_loop_fit.py)

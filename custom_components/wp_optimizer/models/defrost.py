@@ -3,7 +3,7 @@
 During a defrost the cycle runs in reverse and takes heat from the water circuit. The integration
 no longer counts defrosts or prices them in the plan: when the coil ices up, their cost and the latent
 heat humid air gives the evaporator cancel (measured over three winters), above it there are hardly
-any; the unit map has the defrosts in on average. What remains: the heat power (negative while defrosting) and the
+any; the fitted model has the defrosts in on average. What remains: the heat power (negative while defrosting) and the
 defrost hours, which the fits leave out.
 
 The service manual's deice condition is in the Series files of the model build

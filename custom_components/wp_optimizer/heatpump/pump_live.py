@@ -322,7 +322,7 @@ class Pump(Part):
         return int(fl) if fl is not None else None
 
     def standby_kw(self) -> float:
-        """The heat pump switched off (the Electronics): the unit map header's, else the manifest's KEYMARK P_SB,
+        """The heat pump switched off (the Electronics): the fitted model header's, else the manifest's KEYMARK P_SB,
         else the setting."""
         el = self.coord.unit_map.aux_loads().electronics_kw
         if el > 0:
@@ -575,7 +575,7 @@ class Pump(Part):
         st0 = next((st for st in (self.coord.planner.plan.steps if getattr(self.coord.planner, "plan", None) else [])
                     if (st.get("q_set") or 0) > 0 and st.get("flow") is not None), None)
         p0 = self.coord.local_fit.params_set()
-        # the unit map (None before it is loaded: no pump choice then)
+        # the fitted model (None before it is loaded: no pump choice then)
         p0.unit = self.coord.unit_map.unit_model()
         usual = self.coord.unit_map._usual_lpm()
         out = []
@@ -594,8 +594,8 @@ class Pump(Part):
     def pump_flows(self) -> tuple:
         """The pump flows the steering can set while heating, with the pump's electricity at each (plan_types.Settings
         .pump_flows): the calibrated curve's duties from the minimum flow up to the maximum flow (_heating_duties),
-        about PUMP_PLAN_FLOWS of them evenly spread; the pump's kW from the curve's power, else None (the unit map's own
-        pump). Empty when the pump is not steered or has no curve."""
+        about PUMP_PLAN_FLOWS of them evenly spread; the pump's kW from the curve's power, else None (the fitted
+        model's own pump). Empty when the pump is not steered or has no curve."""
         c = self.pump_curve_now()
         if c is None or not self.pump_steered():
             return ()

@@ -43,7 +43,7 @@ def soft_widths(st: Step) -> tuple[float, float]:
 
 
 def conditions(steps: list[Step]) -> tuple[np.ndarray, np.ndarray]:
-    """The air at the outdoor unit and its humidity in every step: for one lookup in the unit map for all of them."""
+    """The air at the outdoor unit and its humidity in every step: for one look in the fitted model for all of them."""
     return (np.array([unit_air(st) for st in steps]),
             np.array([RH_DEFAULT if st.rh is None else st.rh for st in steps]))
 
@@ -75,7 +75,7 @@ def alt_needed(s: Settings, st: Step, q: float) -> bool | None:
 
 
 def qmax_at(p: Params, s: Settings, t_out: float, rh: float | None = None, reading: float | None = None) -> float:
-    """Highest heat output: the unit map's heat at the air t_out (a step's: the air at the unit) at the frequency
+    """Highest heat output: the fitted model's heat at the air t_out (a step's: the air at the unit) at the frequency
     limit for the heat pump's own outdoor reading (None: t_out), at the warmest water allowed."""
     return max(qmin_at(p, t_out, None, rh, reading), _unit(p, s).qmax(t_out, s.flow_max, reading, rh))
 
@@ -151,7 +151,7 @@ def is_low(p: Params, s: Settings, st: Step, q: float) -> bool:
 
 
 def _unit(p: Params, s: Settings):
-    """The heat pump's numbers: Params.unit (the coordinator sets it: the Model's unit map)."""
+    """The heat pump's numbers: Params.unit (the coordinator sets it: the Model's fitted model)."""
     return unit_of(p)
 
 
@@ -160,7 +160,7 @@ def pump_choice(p: Params, s: Settings, q, flow, t_out: float, rh: float | None 
     """(l/min, electricity kW incl. the pump) for heat q at this outlet (numbers, or arrays that broadcast together):
     the pump flow of s.pump_flows with the least heat pump + pump electricity. The radiators need the water's mean
     (flow − outlet_rise); at a higher pump flow the outlet sits closer to it (half the smaller ΔT), so the compressor
-    works a little less hard, and the pump uses more. The unit map gives both (the calibrated pump curve through
+    works a little less hard, and the pump uses more. The fitted model gives both (the calibrated pump curve through
     unit.pump_kw). None without pump flows, or a number's electricity."""
     u = _unit(p, s)
     if not s.pump_flows or not hasattr(u, "pump_kw"):
@@ -178,7 +178,7 @@ def pump_choice(p: Params, s: Settings, q, flow, t_out: float, rh: float | None 
 def cop_at(p: Params, s: Settings, q, flow, t_out: float, rh: float | None = None, irr: float | None = None,
            wind: float | None = None):
     """COP for heat q at this flow temperature (numbers, or arrays that broadcast together) from the heat pump's
-    numbers in use (Params.unit: the unit map), at the plan's pump flow (pump_choice) when the pump is steered. The
+    numbers in use (Params.unit: the fitted model), at the plan's pump flow (pump_choice) when the pump is steered. The
     plan and the saving per K both use this."""
     pc = pump_choice(p, s, q, flow, t_out, rh, irr, wind)
     return _unit(p, s).cop(q, t_out, flow, rh, irr, wind) if pc is None else cop_of(q, pc[1])

@@ -17,7 +17,7 @@ ha_stub.install()
 pkg = types.ModuleType("wpo")
 pkg.__path__ = [os.path.join(os.path.dirname(__file__), "..", "custom_components", "wp_optimizer")]
 sys.modules["wpo"] = pkg
-from unit_fixture import DefaultUnit  # noqa: E402  (the stand-in heat pump; the integration has only unit maps)
+from unit_fixture import DefaultUnit  # noqa: E402  (the stand-in heat pump; the integration has only fitted models)
 S = importlib.import_module("wpo.history.saving")
 O = importlib.import_module("wpo.plan.optimizer")
 SP = importlib.import_module("wpo.plan.step_physics")
@@ -242,7 +242,7 @@ async def tracker_run():
     await t.async_run()
     assert t.days == {} and "waiting" in t.message
 asyncio.run(tracker_run())
-# the unit map at the air at the outdoor unit (the outdoor source + the local shift), as the plan: no shift is the
+# the fitted model at the air at the outdoor unit (the outdoor source + the local shift), as the plan: no shift is the
 # same day; a shift moves the model's electricity (Model factor) and the baseline; off for the heat pump's own sensor
 rows_a = day_rows()
 d0, d0_off = run(rows_a), S.compute_day(p, s, rows_a, flat, T0, T1, SET, TZ, 0.0, False, air_shift=False)

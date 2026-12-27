@@ -365,7 +365,7 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   check(hass.calls.some((c) => c[2] && c[2].action === 'rules_install' && c[2].overwrite === false) && /Installed/.test(adv.textContent), 'rules: installed after the confirmation');
   check(!/Configure → HeishaMon|Configure \(options\)/.test(root.textContent), 'no pointers to Configure for settings');
   p.showTab('contribute'); await sleep(200);
-  check(/How far the map is off for your unit/.test(root.textContent) && /Share heat pump data/.test(root.textContent) && !/Hardware data/.test(root.textContent) && /Open an issue/.test(root.textContent), 'contribute tab');
+  check(/How far the fitted model is off for your unit/.test(root.textContent) && /Share heat pump data/.test(root.textContent) && !/Hardware data/.test(root.textContent) && /Open an issue/.test(root.textContent), 'contribute tab');
   // the time under the cursor next to the window's time
   p.hoverTime(Date.parse('2026-12-12T10:15:00Z') / 1000);
   check(/\d\d:\d\d/.test(root.querySelector('.zoom .hover').textContent), 'hovered time shown next to the window');
@@ -529,7 +529,7 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   // an unsupported Model (heatpump/frequency_report.py support_panel): the box at the top names the unit by HeishaMon's
   // model string and asks for its frequency data; Share heat pump data once the history gives the link
   const shareBtn = () => { const b = root.querySelector('.banner.support'); return b && [...b.querySelectorAll('a.chipbtn')].find((a) => a.textContent === 'Share heat pump data'); };
-  p.ws.support = { state: 'unsupported', reason: 'no unit map', model: null, top92: 'WH-SXC09H3E5 9 1ph T-CAP', units: ['WH-SXC09H3E5'], hours: 12, min_hours: 50, ready: true, missing: null, error: null, url: null, bins: 3 };
+  p.ws.support = { state: 'unsupported', reason: 'no fitted model', model: null, top92: 'WH-SXC09H3E5 9 1ph T-CAP', units: ['WH-SXC09H3E5'], hours: 12, min_hours: 50, ready: true, missing: null, error: null, url: null, bins: 3 };
   p.renderBanners(); await sleep(50);
   let supb = root.querySelector('.banner.support');
   check(supb && /does not support WH-SXC09H3E5 yet/.test(supb.textContent) && /12 of 50 whole running hours/.test(supb.textContent) && !shareBtn(), 'unsupported Model: the box names the unit, no Share button below min_hours');
@@ -573,19 +573,19 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
     const box = p.$pages.contribute.querySelector('.freqtext');
     check(!box.classList.contains('hide') && box.value === '```yaml\nheishaopt_frequency_report: 1\n```', 'Contribute: copying refused, the report shows in a box to copy by hand');
     // the notice at the top has no box: refused there, a message says so (it stayed silent, 18 Dec 2026)
-    p.ws.support = { state: 'unsupported', reason: 'no unit map', model: null, top92: 'WH-SXC09H3E5', units: ['WH-SXC09H3E5'], hours: 400, min_hours: 50, ready: true, missing: null, error: null, bins: 3,
+    p.ws.support = { state: 'unsupported', reason: 'no fitted model', model: null, top92: 'WH-SXC09H3E5', units: ['WH-SXC09H3E5'], hours: 400, min_hours: 50, ready: true, missing: null, error: null, bins: 3,
       url: 'https://github.com/Heronimonimo/HeishaOpt/issues/new?template=heat_pump_report.yml&report=x', text: '```yaml\nheishaopt_frequency_report: 1\n```' };
     p.renderBanners(); await sleep(50);
     const bcopy = root.querySelector('.banner.support .freqcopy'); const tw = p.toast; let said = null;
     p.toast = (m) => { said = m; }; doc.execCommand = () => false;
     if (bcopy) bcopy.click(); await sleep(20); doc.execCommand = ex; p.toast = tw;
     check(bcopy && /Copying is blocked|Kopi|Kopier/.test(said || ''), 'notice: copying refused, a message says so (' + said + ')');
-    // no Model recognised: the notice says why and how to choose it, not "no unit map" (#16: a supported 5H)
+    // no Model recognised: the notice says why and how to choose it, not "no fitted model" (#16: a supported 5H)
     const nb = () => (root.querySelector('.banner.support') || {}).textContent || '';
     const sup0 = p.ws.support;
     p.ws.support = Object.assign({}, sup0, { model: null, top92: null, units: [], model_status: 'no_state' });
     p.renderBanners(); await sleep(50);
-    check(/does not know which heat pump you have/.test(nb()) && /reports nothing/.test(nb()) && /Reconfigure → Model/.test(nb()) && !/has no unit map/.test(nb()), 'notice: no Model recognised (no state): why, and choose it by hand');
+    check(/does not know which heat pump you have/.test(nb()) && /reports nothing/.test(nb()) && /Reconfigure → Model/.test(nb()) && !/has no fitted model/.test(nb()), 'notice: no Model recognised (no state): why, and choose it by hand');
     p.ws.support = Object.assign({}, sup0, { model: null, top92: 'WH-XYZ01', units: [], model_status: 'not_recognised' });
     p.renderBanners(); await sleep(50);
     check(/HeishaMon reports "WH-XYZ01", which is not one of the supported Models/.test(nb()), 'notice: a model string no Model matches');

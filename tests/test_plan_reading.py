@@ -139,7 +139,7 @@ ur = DefaultUnit(limits=rows_odd)
 assert ur.max_hz(1.5) == 40.0 and ur.min_hz(1.5) == 18.0 and ur.max_hz(0.9) == 55.0 and ur.min_hz(0.9) == 22.0
 assert ur.max_hz(None) is None and ur.min_hz(None) == 18.0
 
-# 6. the unit map at the air at the outdoor unit (Step.t_air_unit = forecast + local shift), the house at t_out
+# 6. the fitted model at the air at the outdoor unit (Step.t_air_unit = forecast + local shift), the house at t_out
 st = step(4.0)
 st = limited(st, params(1.0))
 assert st.t_air_unit == 5.0 == st.t_reading and M.unit_air(st) == 5.0

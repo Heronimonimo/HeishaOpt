@@ -281,8 +281,8 @@ heater, the wind, the clouds, rain and snow. It starts from your system's animat
 
 ## Models and learning
 
-- **Unit map:** the heat pump's heat and electricity come from your Model's unit map, built from public data and
-  downloaded once per version; it is not refitted locally. `sensor.wpo_model` shows the Model in use.
+- **Fitted model:** the heat pump's heat and electricity come from [one model](heat-pump-model.md) fitted on public data
+  that ships with HeishaOpt; it is not refitted locally. `sensor.wpo_model` shows the Model in use.
 - **House and Water loop models:** learned once a day from your own history and applied when the fit is good
   ([First days](first-days.md#the-first-days)). `sensor.wpo_fit_status` and `sensor.wpo_water_loop_model` show the
   results. How they work: [How it works](how-it-works.md).
@@ -372,5 +372,5 @@ is gone or outdated the boost is switched off at once with a repair issue. The s
 HeishaOpt does not learn the compressor's frequency limits from your history: it uses the table it ships with, and
 steers a Model only once its limits there are verified. To get your Model's limits in, send a **Heat pump report**:
 *Share heat pump data* on the panel's *Contribute* tab opens a prefilled GitHub issue with only the lowest and highest
-hourly frequency per 1 °C of your unit's own outdoor reading and how far the unit map is off for your unit (no time series,
+hourly frequency per 1 °C of your unit's own outdoor reading and how far the fitted model is off for your unit (no time series,
 no location, no entity names); you review and submit it ([Model reports](model-reports.md)).

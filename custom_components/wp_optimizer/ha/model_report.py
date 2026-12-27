@@ -1,6 +1,6 @@
 """The Heat pump report (docs/model-reports.md): one prefilled GitHub issue
-(.github/ISSUE_TEMPLATE/heat_pump_report.yml) with two parts, each there once the install has it: how far the unit map
-is off here (this module: the Model, the version and the accuracy numbers of the last day) and the compressor's
+(.github/ISSUE_TEMPLATE/heat_pump_report.yml) with two parts, each there once the install has it: how far the fitted
+model is off here (this module: the Model, the version and the accuracy numbers of the last day) and the compressor's
 frequency limits from the history (heatpump/frequency_report.py). No location, no entity names, no raw data. Opt-in:
 HeishaOpt only builds the link; the user opens it, reviews the text and submits the issue on GitHub. Until 2026.12.0b50
 these were two buttons and two issues, and the second was often never sent. Pure Python except where noted."""

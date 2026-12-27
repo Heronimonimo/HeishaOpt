@@ -1,4 +1,4 @@
-"""The House model and the Water loop model (fitted locally) and the heat pump as the plan sees it (its Unit map).
+"""The House model and the Water loop model (fitted locally) and the heat pump as the plan sees it (its Fitted model).
 
 Pure Python (no numpy) so it runs anywhere and can be tested outside Home Assistant.
 
@@ -71,19 +71,19 @@ class Params:
 
 
 class NoUnit(LookupError):
-    """No unit map for this heat pump (Model not supported, or its map not loaded yet)."""
+    """No fitted model for this heat pump (Model not supported, or its map not loaded yet)."""
 
 
 def unit_of(p: Params):
-    """The heat pump's numbers in use: Params.unit (the unit map); NoUnit without one."""
+    """The heat pump's numbers in use: Params.unit (the fitted model); NoUnit without one."""
     if p.unit is None:
-        raise NoUnit("no unit map for this heat pump")
+        raise NoUnit("no fitted model for this heat pump")
     return p.unit
 
 
 def cop(p: Params, t_flow: float, t_out: float, q: float = 3.0, rh: float | None = None, irr: float | None = None,
         wind: float | None = None) -> float:
-    """COP for heat q at this outlet and outdoor temperature (the unit map)."""
+    """COP for heat q at this outlet and outdoor temperature (the fitted model)."""
     return unit_of(p).cop(q, t_out, t_flow, rh, irr, wind)
 
 
@@ -112,7 +112,7 @@ def local_air(p: Params, irr: float | None, wind: float | None) -> float:
 
 
 def unit_air(st) -> float | None:
-    """The air at the outdoor unit in a plan step (a plan_types.Step or a plan row): every unit-map lookup for the step
+    """The air at the outdoor unit in a plan step (a plan_types.Step or a plan row): every fitted-model lookup for the step
     is read there (Step.t_air_unit: the forecast + local_air); the house's weather stays the forecast t_out. Without it
     (a step made before the readings were set, an older stored plan) t_out."""
     if isinstance(st, dict):

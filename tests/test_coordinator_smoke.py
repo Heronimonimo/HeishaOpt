@@ -44,7 +44,7 @@ def setup(forecast, settled=True):
     # forecast None: none, so the heat pump's outdoor reading held flat
     if forecast is not None:
         coord.forecast._om = om_forecast()
-    stub = DefaultUnit()                               # the stand-in heat pump (the integration has only unit maps)
+    stub = DefaultUnit()                               # the stand-in heat pump (the integration has only fitted models)
     coord.unit_map.unit_model = lambda: stub
 
     async def _stays():                                # the stand-in is the heat pump
