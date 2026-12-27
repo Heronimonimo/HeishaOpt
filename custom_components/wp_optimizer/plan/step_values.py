@@ -40,13 +40,12 @@ class StepValues:
     def around(self, area: Area, bases: list, tanks: range) -> StepValues:
         """A small copy: only this part of the area, these timer bases and tank nodes (the others become impossible)."""
         sp, own = self.sp, self.area
-        columns = np.arange(own.size).reshape(own.w1 - own.w0, own.g1 - own.g0)
-        columns = columns[area.w0 - own.w0:area.w1 - own.w0, area.g0 - own.g0:area.g1 - own.g0].ravel()
         place = np.full((sp.NB, sp.ND, sp.NT), len(self.rows) - 1, np.intp)
         part = np.ix_(bases, range(sp.ND), tanks)
         place[part] = self.place.reshape(place.shape)[part]
         used, place = np.unique(place, return_inverse=True)
-        rows = self.rows[np.ix_(used, columns)]
+        rows = self.rows.reshape(-1, own.w1 - own.w0, own.g1 - own.g0)
+        rows = rows[used, area.w0 - own.w0:area.w1 - own.w0, area.g0 - own.g0:area.g1 - own.g0].reshape(len(used), -1)
         first, found = _equal_rows(rows)               # more are equal over this part than over the whole area
         return StepValues(sp, area, found[place.ravel()], rows[first])
 
