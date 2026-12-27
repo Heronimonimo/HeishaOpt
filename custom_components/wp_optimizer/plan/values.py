@@ -16,7 +16,8 @@ from .step_values import StepValues
 from .timers import TimerState
 
 _P = CFG["plan"]
-VALUES_MB = _P["values_mb"]            # MB: the values a plan keeps (Checkpoints)
+VALUES_MB = _P["values_mb"]            # MB: the values a plan keeps (Checkpoints) ...
+KNOWN_MB = _P["known_mb"]              # MB: ... and of steps where Nearby's will most likely do
 NEAR_STEPS = _P["near_steps"]          # Nearby: the previous plan's path from so many steps before to after,
 NEAR_K = _P["near_k"]                  # K: and so far around it (room, water, tank),
 NEAR_KB = _P["near_kb"]                # kB: with more tank nodes as long as a step stays within this
@@ -30,13 +31,14 @@ class Checkpoints:
     the same values). The milestones lie further apart the later they are: while the forward pass is at the first ones,
     most of them are still there, and there is less room for the steps in between. make(k, the value of k + 1) → the
     value of k (with .nbytes), or None: it cannot be made from that one. dropped(k, value): called for each one that
-    makes room. near: the steps of which it then keeps what the plan will most likely read (Nearby). Beyond half of
-    VALUES_MB these make room, and of their milestones all but every fourth."""
+    makes room. near: the steps of which it then keeps what the plan will most likely read (Nearby). Beyond KNOWN_MB
+    these make room, and of their milestones all but every fourth."""
 
     def __init__(self, n: int, last, make, dropped, near=()):
         self.n, self.make, self.dropped, self.near = n, make, dropped, set(near)
         milestones = itertools.accumulate(range(math.isqrt(n) // 2 + 1, n))
-        self.rank = {k: math.gcd(i, 4) for i, k in enumerate(milestones, 1) if k < n}   # 4: every fourth, 2: halfway
+        self.milestone_rank = {k: math.gcd(i, 4) for i, k in enumerate(milestones, 1) if k < n}
+        # 4: every fourth milestone, 2: the ones halfway between those, 1: the others (they make room first)
         self.kept = {n: last}
         self.bytes = last.nbytes
 
@@ -44,7 +46,7 @@ class Checkpoints:
         """Make every missing step down to k, from the nearest one kept. False: one could not be made. passing: on the
         way down no more than VALUES_MB allows need stay; else at least those from k to the next milestone do."""
         j = min(i for i in self.kept if i >= k)
-        value, stay = self.kept[j], min((i for i in self.rank if i >= k), default=self.n)
+        value, stay = self.kept[j], min((i for i in self.milestone_rank if i >= k), default=self.n)
         if not passing:                                # the plan has left what is kept elsewhere of these
             self.near -= set(range(k, j))
         for i in range(j - 1, k - 1, -1):
@@ -70,10 +72,12 @@ class Checkpoints:
     def _spare(self, stay: int) -> int | None:
         """The step that makes room, None: none has to."""
         kept, mb = [i for i in self.kept if stay < i < self.n], self.bytes / 1e6
-        near = [i for i in kept if i in self.near and self.rank.get(i, 0) < 4]
-        if near and mb > VALUES_MB / 2:
-            return min(near, key=lambda i: (self.rank.get(i, 0), -i))
-        return max((i for i in kept if i not in self.rank), default=None) if mb > VALUES_MB else None
+        near = [i for i in kept if i in self.near and self.milestone_rank.get(i, 0) < 4]
+        if near and mb > KNOWN_MB:
+            return min(near, key=lambda i: (self.milestone_rank.get(i, 0), -i))
+        if mb <= VALUES_MB:
+            return None
+        return max((i for i in kept if i not in self.milestone_rank), default=None)
 
 
 class Nearby:

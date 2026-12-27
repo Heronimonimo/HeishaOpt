@@ -44,8 +44,8 @@ class Timers:
         run = max(1, int(tank.min_run_steps)) if tank is not None else 1
         self.runs = run + 1 if run > 1 else 1
         self.count = self.heat_pumps * self.sources * self.runs
-        self.acts = [Act(on, source, run) for on in (False, True) for source in (False, True)
-                     for run in (False, True) if not run or (tank is not None and not on)]
+        self.acts = [Act(on, source, tank_run) for on in (False, True) for source in (False, True)
+                     for tank_run in (False, True) if not tank_run or (tank is not None and not on)]
 
     def base(self, heat_pump: int, source: int, run: int = 0) -> int:
         """The number of a timer state."""

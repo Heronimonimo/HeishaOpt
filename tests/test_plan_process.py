@@ -58,6 +58,9 @@ for name, u, flows, liquid in (("unit map, pump flows, glycol", unit, ((9.0, 0.0
     assert pr.off is None, pr.off
     assert here.ok and there.steps == here.steps and there.cost == here.cost and there.tank_runs == here.tank_runs, name
     assert type(there) is O.Plan and u is p.unit
+    if u is unit:                                      # only the part of the map these steps look up goes to the child
+        sent = PP._portable(p, s, steps).unit
+        assert len(sent.v) < 0.7 * len(unit.v), (len(sent.v), len(unit.v))
     print(f"{name}: the same plan from the child ({time.perf_counter() - t:.2f} s) ok")
 PH.set_liquid(1.0)
 

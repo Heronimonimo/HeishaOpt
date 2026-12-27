@@ -77,7 +77,7 @@ usual = dict(band=0.5, hard=1.0, night=0.5, floor=40.0, top=53.0, flow=40.0)
 
 
 def values_mb(sp, n):
-    """The most a plan keeps (values.Checkpoints): all, or the limit, or what two levels need."""
+    """The most a plan keeps (values.Checkpoints): all, or the limit, or what the milestones and the steps up to the next one need."""
     least = 3 * math.isqrt(n) // 2 + 3
     return min((n + 1) * sp.step_mb(), max(VA.VALUES_MB, least * sp.step_mb()))
 
