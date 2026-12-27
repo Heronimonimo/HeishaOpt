@@ -70,9 +70,6 @@ class Params:
         return asdict(self)
 
 
-COP_RANGE = tuple(_HP["model_cop_range"])  # a COP from the unit map is clamped to this
-
-
 class NoUnit(LookupError):
     """No unit map for this heat pump (Model not supported, or its map not loaded yet)."""
 

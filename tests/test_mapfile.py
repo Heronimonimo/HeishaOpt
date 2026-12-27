@@ -72,7 +72,7 @@ u = MF.load(data, entry, lpm=12.0, pump_kw=lambda l: 0.002 * l)
 qa, ea = u.at_return(40, 0.0, 20.0, 50, 6)
 assert abs(qa - 4.0) < 1e-5 and abs(ea - 4.0 / (3 + 0.3 - 0.06)) < 1e-5, (qa, ea)
 assert u.at_return(50, 10.0, 40.0, 50, 6) is not None                  # next to the NaN column end
-assert u.n[0] == 3 and min(u.n) == 2                                    # the NaN ends one column after 2 points
+assert abs(u.at_return(60, 10.0, 40.0, 50, 6)[0] - 6.6) < 1e-5            # ... which goes on as its last two points do
 q = u.heat(40, 0.0, 35.0, 75)
 assert abs(q - 4.0) < 1e-4, q                                          # heat is linear: exact
 hz, e = u.by_heat(4.0, 0.0, 35.0, 75)

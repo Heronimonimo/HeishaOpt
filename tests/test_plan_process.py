@@ -63,8 +63,7 @@ for name, u, flows, liquid in (("unit map, pump flows, glycol", unit, ((9.0, 0.0
     print(f"{name}: the same plan from the child ({time.perf_counter() - t:.2f} s) ok")
 PH.set_liquid(1.0)
 part = PP._portable(M.Params(**base, unit=unit), O.Settings(), steps).unit
-assert [*map(list, (part.rh, part.lpm_ax, part.air))] == [[60, 100], [8, 20], [-10, 0, 10]]
-assert len(part.v) * 15 == len(unit.v) * 4
+assert [*map(list, (part.rh, part.lpm_ax, part.air))] == [[60, 100], [8, 20], [-10, 0, 10]] and len(part.v) * 15 == len(unit.v) * 4
 
 # a flow the child has no pump electricity for (or any other failure in it): the thread's plan, and no second child
 boot, PP._BOOT = PP._BOOT, "raise SystemExit('no such thing')"

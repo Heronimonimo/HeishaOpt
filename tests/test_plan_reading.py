@@ -20,7 +20,7 @@ STEPS = [(-5, 50.0), (2, 40.0), (None, 30.0)]      # reading <= -5: 50 Hz, <= 2:
 
 class Unit:                                        # heat 0.15 kW/Hz at any air and outlet
     def heat(self, hz, air, flow=None, rh=None, lpm=None):
-        return 0.15 * hz
+        return 0.15 * hz + 0.0 * air
 
     def qmin(self, air, flow=None, reading=None, rh=None):
         return self.heat(18.0, air)
@@ -49,7 +49,7 @@ def stub(p, alt=False, boost=True):
 def limited(st, p, **kw):
     """The step with the frequency limits the coordinator gives it and the heat the plan looks up at them."""
     stub(p, **kw)._set_frequency_limits([st])
-    return LIM.with_limits(p, opt.Settings(flow_max=45.0), st)
+    return LIM.with_limits(p, opt.Settings(flow_max=45.0), [st])[0]
 
 
 def step(t_out=4.0):
@@ -152,7 +152,7 @@ st = step(4.0)
 st.t_air_unit = st.t_reading = 5.0
 want = ua.heat(ua.max_hz(5.0), 5.0, 45.0)
 assert abs(SP.qmax_step(p, s, st) - want) < 1e-9 and want > ua.heat(ua.max_hz(5.0), 4.0, 45.0)
-assert SP.max_rows(p, s, st)["hz_max"] == round(M.hz_at(p, SP.qmax_step(p, s, st), 5.0))
+assert SP.max_rows(p, s, [st])[0]["hz_max"] == round(M.hz_at(p, SP.qmax_step(p, s, st), 5.0))
 assert SP.cop_at(p, s, 3.0, 35.0, 5.0) > SP.cop_at(p, s, 3.0, 35.0, 4.0)   # warmer air at the unit: higher COP
 
 

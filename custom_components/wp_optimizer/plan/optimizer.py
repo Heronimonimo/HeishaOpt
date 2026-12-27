@@ -42,7 +42,7 @@ def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m0
         m0 = None
     if tank is not None and len(tank.fall) < len(steps):
         tank = None
-    steps = [with_limits(p, s, st) for st in steps]
+    steps = with_limits(p, s, steps)
     cop_memo: dict = {}                                # the COP tables, shared by both passes of both plans
     if m0 is not None and steps and all(st.t_nom is None for st in steps):
         first = _choices(p, s, steps, t0, on0, m0, b_on0, d0, x0, hold_first, cop_memo, tank, run0, heating0)

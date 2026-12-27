@@ -6,6 +6,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import test_coordinator_smoke as T          # stand-in HA, the package as "wpo"
 import importlib
+import numpy as np
 P = importlib.import_module("wpo.models.pump_model")
 
 # (duty, rpm, l/min, S0 watts incl. ~7 W idle), measured: below 80 the pump stays at its floor
@@ -42,7 +43,7 @@ class FlowUnit:
         return 30.0, q / 4.0 * (1 + 0.03 * (flow - 30.0)) + self.pump_kw(lpm)
 
     def pump_kw(self, lpm):
-        return c.watts_at_flow(lpm) / 1000.0
+        return np.vectorize(c.watts_at_flow)(lpm) / 1000.0
 
 
 pp = M.Params(unit=FlowUnit())
@@ -53,8 +54,8 @@ assert 13.0 < lpm < 26.5 and all(e <= cost(4.5, l, w) + 1e-12 for l, w in flows)
 lo_q = SP.pump_choice(pp, O.Settings(pump_flows=flows), 2.0, 30.0, 5.0)[0]
 assert lo_q <= lpm, (lo_q, lpm)                                        # less heat: a lower flow is enough
 assert SP.pump_choice(pp, O.Settings(), 4.5, 35.0, 5.0) is None          # no pump steering: the usual flow
-s1 = O.Settings(pump_flows=flows); n0 = SP.pump_choice(pp, s1, 4.5, 35.0, 5.0)
-assert len(s1.pump_memo) == 1 and SP.pump_choice(pp, s1, 4.52, 35.1, 5.1) [0] == n0[0]   # the same rounded condition: memo
+table = SP.pump_choice(pp, O.Settings(pump_flows=flows), np.array([[2.0], [4.5]]), np.array([30.0, 35.0, 40.0]), 5.0)
+assert table[0].shape == table[1].shape == (2, 3) and (table[0][1, 1], table[1][1, 1]) == (lpm, e) and table[0][0, 0] == lo_q
 assert abs(SP.cop_at(pp, O.Settings(pump_flows=flows), 4.5, 35.0, 5.0) - 4.5 / e) < 1e-9
 print(f"plan's pump flow: {lpm:.1f} l/min at 4.5 kW, {lo_q:.1f} at 2 kW")
 
