@@ -4,7 +4,9 @@ HeishaMon fallback rules (and the heat pump itself without HeishaOpt) heat about
 Two points, a straight line between them, flat beyond (Panasonic's curve):
   * cold point: the coldest outdoor temperature in the local weather history (not below COLD_FLOOR_C), with the flow
     temperature the House model needs there: Q = heat_loss·(T_room − T_out) − internal_heat_gain;
-    the water's mean = T_room + (Q/U)^(1/n) (the emitters); flow = mean + ΔT/2 with ΔT = Q / (cp · flow rate);
+    the water's mean = T_room + (Q/U)^(1/n) (the emitters) + Q · water_resistance (what the heat needs to get from
+    the water into a screed; about 0 with radiators), as the plan has it (house_model.flow_for, #153);
+    flow = mean + ΔT/2 with ΔT = Q / (cp · flow rate);
   * warm point: where that needed flow temperature falls to the floor, T_room + Heat_Delta (HeishaMon TOP23, the heat
     pump's start / stop hysteresis) + FLOOR_MARGIN_K: below the floor the heat pump would never start; flat above it.
 Water temperatures in whole degrees (the cold one rounded up), outdoor temperatures in whole degrees. A point is written
@@ -58,25 +60,27 @@ class Curve:
                 "outside_high": self.t_warm, "target_low": self.w_warm}
 
 
-def needed_flow(t_out: float, heat_loss: float, gain: float, room: float, u: float, n: float, lpm: float) -> float:
-    """The flow temperature the house needs at an outdoor temperature (steady state)."""
+def needed_flow(t_out: float, heat_loss: float, gain: float, room: float, u: float, n: float, lpm: float,
+                resistance: float) -> float:
+    """The flow temperature the house needs at an outdoor temperature (steady state); resistance: K the water is above
+    the store that warms the room, per kW (Params.water_resistance)."""
     q = heat_loss * (room - t_out) - gain
     if q <= 0:
         return room
-    mean = room + (q / max(1e-6, u)) ** (1.0 / max(0.5, n))
+    mean = room + (q / max(1e-6, u)) ** (1.0 / max(0.5, n)) + resistance * q
     dt = q / (cw() * lpm) if lpm and lpm > 0 else 0.0
     return mean + dt / 2.0
 
 
 def compute(coldest: float | None, heat_loss: float, gain: float, room: float, u: float, n: float, lpm: float,
-            heat_delta: float | None = None, water_offset: float = 0.0) -> Curve | None:
+            resistance: float, heat_delta: float | None = None, water_offset: float = 0.0) -> Curve | None:
     """The curve for these House model values (None when they make no sense), its water points on the heat pump's raw
     scale (+ water_offset: the water sensors' offset in K, minus the buffer delta the heat pump adds itself)."""
     if heat_loss is None or heat_loss <= 0 or u is None or u <= 0 or n is None or room is None:
         return None
     t_cold = max(COLD_FLOOR_C, float(coldest if coldest is not None else COLD_FLOOR_C))
     floor = room + (DEFAULT_HEAT_DELTA if heat_delta is None else heat_delta) + FLOOR_MARGIN_K
-    f = lambda t: needed_flow(t, heat_loss, gain, room, u, n, lpm)
+    f = lambda t: needed_flow(t, heat_loss, gain, room, u, n, lpm, resistance)
     w_cold = f(t_cold)
     wo = float(water_offset or 0.0)
     target_high = max(WATER_MIN_C, float(round(floor + wo)))
@@ -90,18 +94,18 @@ def compute(coldest: float | None, heat_loss: float, gain: float, room: float, u
                  target_high)
 
 
-def rules_points(heat_loss: float, gain: float, room: float, u: float, n: float, lpm: float,
+def rules_points(heat_loss: float, gain: float, room: float, u: float, n: float, lpm: float, resistance: float,
                  heat_delta: float | None = None, water_offset: float = 0.0) -> list[tuple[float, float]] | None:
     """The curve for the fallback rules on HeishaMon: [(outdoor, water), ...] on the heat pump's raw scale, linear
     between the points, flat beyond. From COLD_FLOOR_C whatever the weather history holds (rules installed in autumn
     must do in a frost), with a point half way: the needed flow bends, one straight line is up to 2 K short."""
-    c = compute(COLD_FLOOR_C, heat_loss, gain, room, u, n, lpm, heat_delta, water_offset)
+    c = compute(COLD_FLOOR_C, heat_loss, gain, room, u, n, lpm, resistance, heat_delta, water_offset)
     if c is None:
         return None
     if c.w_cold <= c.w_warm or c.t_warm - c.t_cold < 4:       # flat at the floor
         return [(c.t_cold, c.w_warm)]
     wo = float(water_offset or 0.0)
-    f = lambda t: rnd(max(c.w_warm, needed_flow(t, heat_loss, gain, room, u, n, lpm) + wo), "temperature")
+    f = lambda t: rnd(max(c.w_warm, needed_flow(t, heat_loss, gain, room, u, n, lpm, resistance) + wo), "temperature")
     mid = float(round((c.t_cold + c.t_warm) / 2))
     return [(c.t_cold, f(c.t_cold)), (mid, f(mid)), (c.t_warm, c.w_warm)]
 

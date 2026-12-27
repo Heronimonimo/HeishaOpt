@@ -42,7 +42,7 @@ class HeatCurveLive(Part):
         # the model's water is true; the heat pump holds its curve by its raw reading
         wo = self.coord.water_off() - buf
         self.curve = HCV.compute(coldest, p.heat_loss, p.internal_heat_gain, room, p.emitter_u, p.emitter_n,
-                                 self._curve_lpm or HCV.DEFAULT_LPM, hd, wo)
+                                 self._curve_lpm or HCV.DEFAULT_LPM, p.water_resistance, hd, wo)
         self.info = {"curve": None if self.curve is None else self.curve.as_dict(), "coldest_outdoor": coldest,
                            "weather_history_days": rnd(self.coord.wx_hist.span_days(), "duration")
                      if getattr(self.coord, "wx_hist", None) else 0,
@@ -66,7 +66,7 @@ class HeatCurveLive(Part):
         hd_eid = self.coord.heishamon.entity("heat_delta")
         return HCV.rules_points(p.heat_loss, p.internal_heat_gain, float(self.settings.get("target_temp")
                                                                            or setting_default("target_temp")),
-                                p.emitter_u, p.emitter_n, lpm or HCV.DEFAULT_LPM,
+                                p.emitter_u, p.emitter_n, lpm or HCV.DEFAULT_LPM, p.water_resistance,
                                 _float(self.hass, hd_eid) if hd_eid else None,
                                 self.coord.water_off() - self.coord.heishamon.buffer_offset()), bool(lpm)
 

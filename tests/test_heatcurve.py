@@ -7,7 +7,7 @@ pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules["wpo"] = pkg
 HC = importlib.import_module("wpo.models.heat_curve")
 
 # the developer's house: heat loss 0.233 kW/K, gains 1.1 kW, room 21.25, emitters U 0.267 n 1.2, 10.5 l/min
-house = dict(heat_loss=0.233, gain=1.1, room=21.25, u=0.267, n=1.2, lpm=10.5)
+house = dict(heat_loss=0.233, gain=1.1, room=21.25, u=0.267, n=1.2, lpm=10.5, resistance=0.0)
 f = lambda t: HC.needed_flow(t, **house)
 for t, want in ((-10, 39.2), (0, 33.1), (10, 26.6)):
     assert abs(f(t) - want) < 0.15, (t, f(t))
@@ -53,4 +53,17 @@ raw = HC.rules_points(heat_delta=5.0, water_offset=2.29, **house)
 assert abs(raw[0][1] - pts[0][1] - 2.29) < 0.11 and raw[-1][1] == 29, raw
 assert HC.rules_points(heat_delta=5.0, **{**house, "heat_loss": 0.02}) == [(-20.0, 27.0)]
 assert HC.rules_points(heat_delta=5.0, **{**house, "heat_loss": 0.0}) is None
+# the water above the screed (#153): the curve and the rules need the same water as the plan (house_model.flow_for)
+HM = importlib.import_module("wpo.models.house_model")
+floor = {**house, "resistance": 0.88}
+wc = importlib.import_module("wpo.models.unit_view").cw()
+for t in (-15, -7, 0, 7):
+    q = floor["heat_loss"] * (floor["room"] - t) - floor["gain"]
+    p = HM.Params(emitter_u=floor["u"], emitter_n=floor["n"], water_resistance=0.88,
+                  loop_dt=[(q, q / (wc * floor["lpm"]))])
+    assert abs(HC.needed_flow(t, **floor) - HM.flow_for(p, q, floor["room"])) < 1e-6, t
+    assert abs(HC.needed_flow(t, **floor) - f(t) - 0.88 * q) < 1e-9, t
+assert HC.compute(-12.0, heat_delta=5.0, **floor).w_cold == math.ceil(HC.needed_flow(-12, **floor)) > c.w_cold
+fl = HC.rules_points(heat_delta=5.0, **floor)
+assert abs(fl[0][1] - HC.needed_flow(-20, **floor)) < 0.06 and fl[0][1] > pts[0][1] + 5, fl
 print("heat curve tests ok")
