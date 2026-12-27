@@ -17,6 +17,7 @@ OUTLET_WINDOW_S = _LIVE["outlet_window_s"]  # the outlet readings of this long c
 OUTLET_KNOWN_S = _LIVE["outlet_known_s"]    # ... once they cover at least this long
 OUTLET_KNOWN_N = _LIVE["outlet_known_n"]    # ... with at least this many readings
 REFINE_S = _LIVE["refine_s"]                # a refinement of the target while holding is sent at most this often
+START_GAP_S = _LIVE["start_gap_s"]          # ... and a start target (outlet + boost) at most this often
 MOVE_MIN_S = _LIVE["move_min_s"]            # a move this long or longer gets its observed rate
 
 
@@ -82,13 +83,19 @@ class Steering:
 
     def settle(self, now: float, d: Decision, value: int | None, reason: str, ts: TargetSettings, live: Live,
                hz1: float | None) -> float | None:
-        """Book the decision: while holding steady, a refinement is sent at most every REFINE_S seconds (starting or
+        """Book the decision: while holding steady, a refinement is sent at most every REFINE_S seconds, and a start
+        target, which follows the outlet until the compressor runs, at most every START_GAP_S (starting or
         stopping a move, a pulse and its end, a new push level and a new plan step always go through; a move aims one
         target around each check and then returns to the hold, by design); the kind in progress, the pulse, the move
-        log; the target and its reason. When the pulse's next change is due."""
+        log; the target and its reason. When the pulse's next change, or a start target held back, is due."""
+        held_until = None
         if (value is not None and self.target_now is not None and value != self.target_now
                 and d.kind == self.kind and d.kind in HOLD_KINDS and now - self.target_changed_at < REFINE_S):
             value, reason = self.target_now, f"{reason} (next change within {REFINE_S} s)"
+        elif (value is not None and self.target_now is not None and value != self.target_now
+              and d.kind == self.kind == "start" and now - self.target_changed_at < START_GAP_S):
+            value, reason = self.target_now, f"{reason} (next change within {START_GAP_S} s)"
+            held_until = self.target_changed_at + START_GAP_S
         if value is not None and value != self.target_now:
             self.target_changed_at = now
         self.kind, self.level = d.kind, d.level
@@ -103,7 +110,7 @@ class Steering:
         if value is not None:
             self.target_now = value
         self.target_reason = reason
-        return pulse_at
+        return pulse_at if held_until is None else held_until
 
     def to_dict(self) -> dict:
         """What survives a restart (the coordinator's store)."""

@@ -296,6 +296,7 @@ live:
   outlet_known_n: 6              # ... with at least this many readings (after a restart: a margin is assumed)
   freq_avg_s: 30.0               # s: mean frequency for diagnostics (the reading alternates between two values)
   refine_s: 15                   # s: a refinement of the target while holding is sent at most this often
+  start_gap_s: 30                # s: ... and before a start: the outlet swings as the pump gets going (#161: 8 in 77 s)
   move_min_s: 15                 # s: a frequency move this long or longer gets its observed rate recorded
   ramp_trim_heat: 0.03           # start-up ramp: trailing steps within this of steady heat ...
   ramp_trim_elec: 0.05           # ... and this of steady electricity are dropped

@@ -21,6 +21,26 @@ assert st.target_now == 36 and st.kind == "aimup" and st.level == 1.0
 st.settle(1021.0, T.Decision(None, "leave", "aimup", 1.0), None, "leave", ts, live, 30.0)
 assert st.target_now == 36 and st.target_reason == "leave"          # None: the target stays
 
+# before a start: outlet + boost follows the swinging outlet at most every START_GAP_S (#161: 8 targets in 77 s, then the
+# control panel's error H76); looked at again when the gap ends; planned off and the running compressor go through at once
+st = S.Steering()
+idle = T.Live(outlet=28.0, running=False, freq=0.0, min_freq=18.0, defrost=False)
+sent = []
+for at, v in ((0, 33), (7, 29), (12, 27), (22, 29), (32, 31), (47, 29), (57, 27), (77, 25), (107, 25)):
+    due = st.settle(3000.0 + at, T.Decision(v, "start", "start"), v, "start", ts, idle, 0.0)
+    if not sent or st.target_now != sent[-1][1]:
+        sent.append((at, st.target_now))
+    assert (due is None) == (st.target_now == v), (at, due)
+    assert due is None or due == 3000.0 + sent[-1][0] + S.START_GAP_S
+assert sent == [(0, 33), (32, 31), (77, 25)], sent
+st.settle(3110.0, T.Decision(27, "start", "start"), 27, "start", ts, idle, 0.0)
+st.settle(3112.0, T.Decision(20, "planned off", "off"), 20, "planned off", ts, idle, 0.0)
+assert st.target_now == 20                                           # stopping never waits
+st.settle(3113.0, T.Decision(31, "start", "start"), 31, "start", ts, idle, 0.0)
+assert st.target_now == 31                                           # nor does the first start target
+st.settle(3115.0, T.Decision(28, "start ramp", "warmup"), 28, "start ramp", ts, live, 20.0)
+assert st.target_now == 28                                           # nor the running compressor
+
 # the outlet window: the range only once the readings cover OUTLET_KNOWN_S with OUTLET_KNOWN_N readings
 st = S.Steering()
 for k in range(S.OUTLET_KNOWN_N):
