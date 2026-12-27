@@ -198,8 +198,12 @@ def resolve(code: str, round_name: str | None = None, hardware: str = HARDWARE, 
     ver, pro = _by_point(mf.get('frequency_limits')), _by_point(pr.get('frequency_limits'))
     cold = known_cold_steps(mf.get('frequency_max_steps') or pr.get('frequency_max_steps'))
 
+    # a Proposal with every step known (none a fit's estimate) keeps the warmest too: nothing is left to the fit
+    all_known = bool(pr.get('frequency_max_steps')) and all(
+        s.get('max_hz') is not None and not _is_fitted(s) for s in pr['frequency_max_steps'])
+
     def under_known(t) -> bool:
-        return any(t is not None and t <= th for th, _hz in cold or ())
+        return all_known or any(t is not None and t <= th for th, _hz in cold or ())
 
     steps = None
     vsteps, psteps = mf.get('frequency_max_steps'), pr.get('frequency_max_steps')
@@ -210,7 +214,7 @@ def resolve(code: str, round_name: str | None = None, hardware: str = HARDWARE, 
         steps = []
         for s in psteps:
             t = s.get('up_to_c')
-            if fit and not (t is not None and under_known(t)):
+            if fit and not under_known(t):
                 steps.append({'up_to_c': t, 'max_hz': fit[step_band(t)], 'confidence': 'low',
                               'origin': _origin(FITTED, round_name=rname)})
             else:

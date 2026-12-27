@@ -8,6 +8,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Changed
 
+- **New maximum frequencies for the 7 kW H split (WH-UD07HE5), from two owners' measurements** (#159 by chodki, #123 by hemertje): 63.5 Hz at −11 °C and colder, 61.5 Hz up to −4 °C, 56.5 Hz up to +4 °C, 50.5 Hz up to +9 °C and 45.5 Hz above that, instead of 55 Hz everywhere. This model stays in shadow mode for now.
 - **Fewer settings:** a review of every setting against the diagnostics you shared. Thank you for those! What is gone, and what happens instead:
   - *Hide the HeishaOpt panel in the sidebar*, and the *Configure* button that only held it. If you had hidden the panel, it shows again after the update; you can hide it for yourself in Home Assistant's own sidebar settings.
   - *Heating liquid*: HeishaOpt always uses what HeishaMon reports (*Liquid type*, TOP107). *Glycol share* is shown when that is glycol. If you had set water or glycol yourself, check the liquid type set on the heat pump.

@@ -1025,19 +1025,20 @@
      {
       "outdoor_c": -20,
       "min_hz": 19.5,
-      "max_hz": 55.0,
+      "max_hz": 63.5,
       "min_stable_hz": null,
       "min_hz_confidence": "low",
-      "max_hz_confidence": "low",
+      "max_hz_confidence": "medium",
       "origin": {
        "min_hz": {
         "origin": "proposal",
-        "date": "2026-12-25",
+        "date": "2026-12-27",
         "source": "frequency_log/HS.yaml"
        },
        "max_hz": {
-        "origin": "fitted",
-        "round": "R1/B2"
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/HS.yaml"
        },
        "min_stable_hz": null
       }
@@ -1045,19 +1046,20 @@
      {
       "outdoor_c": -15,
       "min_hz": 19.5,
-      "max_hz": 55.0,
+      "max_hz": 63.5,
       "min_stable_hz": null,
       "min_hz_confidence": "low",
-      "max_hz_confidence": "low",
+      "max_hz_confidence": "medium",
       "origin": {
        "min_hz": {
         "origin": "proposal",
-        "date": "2026-12-25",
+        "date": "2026-12-27",
         "source": "frequency_log/HS.yaml"
        },
        "max_hz": {
-        "origin": "fitted",
-        "round": "R1/B2"
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/HS.yaml"
        },
        "min_stable_hz": null
       }
@@ -1065,19 +1067,20 @@
      {
       "outdoor_c": -10,
       "min_hz": 19.5,
-      "max_hz": 55.0,
+      "max_hz": 61.5,
       "min_stable_hz": null,
       "min_hz_confidence": "low",
-      "max_hz_confidence": "low",
+      "max_hz_confidence": "medium",
       "origin": {
        "min_hz": {
         "origin": "proposal",
-        "date": "2026-12-25",
+        "date": "2026-12-27",
         "source": "frequency_log/HS.yaml"
        },
        "max_hz": {
-        "origin": "fitted",
-        "round": "R1/B2"
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/HS.yaml"
        },
        "min_stable_hz": null
       }
@@ -1085,19 +1088,20 @@
      {
       "outdoor_c": -7,
       "min_hz": 19.5,
-      "max_hz": 55.0,
+      "max_hz": 61.5,
       "min_stable_hz": null,
       "min_hz_confidence": "low",
-      "max_hz_confidence": "low",
+      "max_hz_confidence": "medium",
       "origin": {
        "min_hz": {
         "origin": "proposal",
-        "date": "2026-12-25",
+        "date": "2026-12-27",
         "source": "frequency_log/HS.yaml"
        },
        "max_hz": {
-        "origin": "fitted",
-        "round": "R1/B2"
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/HS.yaml"
        },
        "min_stable_hz": null
       }
@@ -1105,19 +1109,20 @@
      {
       "outdoor_c": -2,
       "min_hz": 19.5,
-      "max_hz": 55.0,
+      "max_hz": 56.5,
       "min_stable_hz": null,
       "min_hz_confidence": "low",
       "max_hz_confidence": "low",
       "origin": {
        "min_hz": {
         "origin": "proposal",
-        "date": "2026-12-25",
+        "date": "2026-12-27",
         "source": "frequency_log/HS.yaml"
        },
        "max_hz": {
-        "origin": "fitted",
-        "round": "R1/B2"
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/HS.yaml"
        },
        "min_stable_hz": null
       }
@@ -1125,19 +1130,20 @@
      {
       "outdoor_c": 2,
       "min_hz": 19.5,
-      "max_hz": 55.0,
+      "max_hz": 56.5,
       "min_stable_hz": null,
       "min_hz_confidence": "low",
       "max_hz_confidence": "low",
       "origin": {
        "min_hz": {
         "origin": "proposal",
-        "date": "2026-12-25",
+        "date": "2026-12-27",
         "source": "frequency_log/HS.yaml"
        },
        "max_hz": {
-        "origin": "fitted",
-        "round": "R1/B2"
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/HS.yaml"
        },
        "min_stable_hz": null
       }
@@ -1145,19 +1151,20 @@
      {
       "outdoor_c": 7,
       "min_hz": 19.5,
-      "max_hz": 55.0,
+      "max_hz": 50.5,
       "min_stable_hz": null,
       "min_hz_confidence": "low",
-      "max_hz_confidence": "low",
+      "max_hz_confidence": "medium",
       "origin": {
        "min_hz": {
         "origin": "proposal",
-        "date": "2026-12-25",
+        "date": "2026-12-27",
         "source": "frequency_log/HS.yaml"
        },
        "max_hz": {
-        "origin": "fitted",
-        "round": "R1/B2"
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/HS.yaml"
        },
        "min_stable_hz": null
       }
@@ -1165,19 +1172,20 @@
      {
       "outdoor_c": 12,
       "min_hz": 19.5,
-      "max_hz": 55.0,
+      "max_hz": 45.5,
       "min_stable_hz": null,
       "min_hz_confidence": "low",
-      "max_hz_confidence": "low",
+      "max_hz_confidence": "medium",
       "origin": {
        "min_hz": {
         "origin": "proposal",
-        "date": "2026-12-25",
+        "date": "2026-12-27",
         "source": "frequency_log/HS.yaml"
        },
        "max_hz": {
-        "origin": "fitted",
-        "round": "R1/B2"
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/HS.yaml"
        },
        "min_stable_hz": null
       }
@@ -1185,19 +1193,20 @@
      {
       "outdoor_c": 15,
       "min_hz": 19.5,
-      "max_hz": 55.0,
+      "max_hz": 45.5,
       "min_stable_hz": null,
       "min_hz_confidence": "low",
-      "max_hz_confidence": "low",
+      "max_hz_confidence": "medium",
       "origin": {
        "min_hz": {
         "origin": "proposal",
-        "date": "2026-12-25",
+        "date": "2026-12-27",
         "source": "frequency_log/HS.yaml"
        },
        "max_hz": {
-        "origin": "fitted",
-        "round": "R1/B2"
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/HS.yaml"
        },
        "min_stable_hz": null
       }
@@ -1205,19 +1214,20 @@
      {
       "outdoor_c": 20,
       "min_hz": 19.5,
-      "max_hz": 55.0,
+      "max_hz": 45.5,
       "min_stable_hz": null,
       "min_hz_confidence": "low",
-      "max_hz_confidence": "low",
+      "max_hz_confidence": "medium",
       "origin": {
        "min_hz": {
         "origin": "proposal",
-        "date": "2026-12-25",
+        "date": "2026-12-27",
         "source": "frequency_log/HS.yaml"
        },
        "max_hz": {
-        "origin": "fitted",
-        "round": "R1/B2"
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/HS.yaml"
        },
        "min_stable_hz": null
       }
@@ -1226,33 +1236,53 @@
     "series_rows": null,
     "max_steps": [
      {
-      "up_to_c": -4,
-      "max_hz": 55.0,
-      "confidence": "low",
+      "up_to_c": -11,
+      "max_hz": 63.5,
+      "confidence": "medium",
       "origin": {
-       "origin": "fitted",
-       "round": "R1/B2",
-       "placed": "panasonic step pattern"
+       "origin": "proposal",
+       "date": "2026-12-27",
+       "source": "frequency_log/HS.yaml"
+      }
+     },
+     {
+      "up_to_c": -4,
+      "max_hz": 61.5,
+      "confidence": "medium",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-27",
+       "source": "frequency_log/HS.yaml"
       }
      },
      {
       "up_to_c": 4,
-      "max_hz": 55.0,
+      "max_hz": 56.5,
       "confidence": "low",
       "origin": {
-       "origin": "fitted",
-       "round": "R1/B2",
-       "placed": "panasonic step pattern"
+       "origin": "proposal",
+       "date": "2026-12-27",
+       "source": "frequency_log/HS.yaml"
+      }
+     },
+     {
+      "up_to_c": 9,
+      "max_hz": 50.5,
+      "confidence": "medium",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-27",
+       "source": "frequency_log/HS.yaml"
       }
      },
      {
       "up_to_c": null,
-      "max_hz": 55.0,
-      "confidence": "low",
+      "max_hz": 45.5,
+      "confidence": "medium",
       "origin": {
-       "origin": "fitted",
-       "round": "R1/B2",
-       "placed": "panasonic step pattern"
+       "origin": "proposal",
+       "date": "2026-12-27",
+       "source": "frequency_log/HS.yaml"
       }
      }
     ],
@@ -1280,6 +1310,7 @@
    "pump": null,
    "backup_heater_kw": null,
    "deice": null,
+   "tank_max_c": null,
    "refrigerant": {
     "name": "R410A",
     "tsat": {
