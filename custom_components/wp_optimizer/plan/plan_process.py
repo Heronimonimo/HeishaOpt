@@ -131,7 +131,7 @@ def _portable(p, s, steps, *_):
     """The parameters for the child: only the part of the unit map that these steps look up (its 8-15 MB would be there
     twice while the child reads them, and here as long as it runs), the pump's electricity as numbers (PumpAt)."""
     unit = p.unit
-    if not isinstance(unit, MapUnit):
+    if not steps or not isinstance(unit, MapUnit):
         return p
     lpms = [unit.lpm, *(f for f, _ in s.pump_flows)]
     part = unit.part([st.rh for st in steps], lpms, [unit_air(st) for st in steps])
