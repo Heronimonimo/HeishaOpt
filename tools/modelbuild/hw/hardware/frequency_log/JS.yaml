@@ -89,76 +89,80 @@ proposals:
         confidence: "low"
         source: "maximum: estimated from the fit (round UB1, set ub1_js: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 63.5 / 65.8 / 111.3 Hz, lowered in the cold at high water by kw 0.034, t0 15.0 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
   - model: "UD09JE5"
-    date: "2026-12-15"
-    note: "the limits of models/UD09JE5.yaml before ADR-0011 (moved unchanged on 2026-12-16; date: the last change of those rows). The maximum as a step function of the unit's own outdoor reading (as the J monobloc): a reading up to and including up_to_c takes max_hz. The coldest step an owner's; the others the fit's own (fitted_max.py writes them)."
+    date: "2026-12-27"
+    note: "The maximum steps and the minimum (27 Dec 2026, owner) from the one report of this Model (https://github.com/Heronimonimo/HeishaOpt/issues/104, round FR3: WH-SDC0709J3E5 with the UD09JE5, 1611 running hours, hourly means) at Panasonic's step points; before: 95 Hz from a forum post in the coldest step, 72.5 / 72.5 / 72 Hz from the fit above it, and a minimum of 19 Hz. The maximum is a step function of the unit's own outdoor reading: a reading up to and including up_to_c takes max_hz. Not used: the report's 11 °C bin, most likely a reading that stood still."
     frequency_limits:
       - outdoor_c: -20
-        min_hz: 19.0
+        min_hz: 19.5
         min_stable_hz: null
-        source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W"
+        source: "minimum: https://github.com/Heronimonimo/HeishaOpt/issues/104 (round FR3): 19.5-19.6 Hz at +10 and +12 to +14 °C; taken as constant over the outdoor range (below +10 °C the load kept it higher). Two older owner reports say 19 Hz (photovoltaikforum.com thread 164577 p.298, p.396, p.419)"
         min_hz_confidence: "medium"
       - outdoor_c: -15
-        min_hz: 19.0
+        min_hz: 19.5
         min_stable_hz: null
-        source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W"
+        source: "minimum: https://github.com/Heronimonimo/HeishaOpt/issues/104 (round FR3): 19.5-19.6 Hz at +10 and +12 to +14 °C; taken as constant over the outdoor range (below +10 °C the load kept it higher). Two older owner reports say 19 Hz (photovoltaikforum.com thread 164577 p.298, p.396, p.419)"
         min_hz_confidence: "medium"
       - outdoor_c: -10
-        min_hz: 19.0
+        min_hz: 19.5
         min_stable_hz: null
-        source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W"
+        source: "minimum: https://github.com/Heronimonimo/HeishaOpt/issues/104 (round FR3): 19.5-19.6 Hz at +10 and +12 to +14 °C; taken as constant over the outdoor range (below +10 °C the load kept it higher). Two older owner reports say 19 Hz (photovoltaikforum.com thread 164577 p.298, p.396, p.419)"
         min_hz_confidence: "medium"
       - outdoor_c: -7
-        min_hz: 19.0
+        min_hz: 19.5
         min_stable_hz: null
-        source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W"
+        source: "minimum: https://github.com/Heronimonimo/HeishaOpt/issues/104 (round FR3): 19.5-19.6 Hz at +10 and +12 to +14 °C; taken as constant over the outdoor range (below +10 °C the load kept it higher). Two older owner reports say 19 Hz (photovoltaikforum.com thread 164577 p.298, p.396, p.419)"
         min_hz_confidence: "medium"
       - outdoor_c: -2
-        min_hz: 19.0
+        min_hz: 19.5
         min_stable_hz: null
-        source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W"
+        source: "minimum: https://github.com/Heronimonimo/HeishaOpt/issues/104 (round FR3): 19.5-19.6 Hz at +10 and +12 to +14 °C; taken as constant over the outdoor range (below +10 °C the load kept it higher). Two older owner reports say 19 Hz (photovoltaikforum.com thread 164577 p.298, p.396, p.419)"
         min_hz_confidence: "medium"
       - outdoor_c: 2
-        min_hz: 19.0
+        min_hz: 19.5
         min_stable_hz: null
-        source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W"
+        source: "minimum: https://github.com/Heronimonimo/HeishaOpt/issues/104 (round FR3): 19.5-19.6 Hz at +10 and +12 to +14 °C; taken as constant over the outdoor range (below +10 °C the load kept it higher). Two older owner reports say 19 Hz (photovoltaikforum.com thread 164577 p.298, p.396, p.419)"
         min_hz_confidence: "medium"
       - outdoor_c: 7
-        min_hz: 19.0
+        min_hz: 19.5
         min_stable_hz: null
-        source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W"
+        source: "minimum: https://github.com/Heronimonimo/HeishaOpt/issues/104 (round FR3): 19.5-19.6 Hz at +10 and +12 to +14 °C; taken as constant over the outdoor range (below +10 °C the load kept it higher). Two older owner reports say 19 Hz (photovoltaikforum.com thread 164577 p.298, p.396, p.419)"
         min_hz_confidence: "medium"
       - outdoor_c: 12
-        min_hz: 19.0
+        min_hz: 19.5
         min_stable_hz: null
-        source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W"
+        source: "minimum: https://github.com/Heronimonimo/HeishaOpt/issues/104 (round FR3): 19.5-19.6 Hz at +10 and +12 to +14 °C; taken as constant over the outdoor range (below +10 °C the load kept it higher). Two older owner reports say 19 Hz (photovoltaikforum.com thread 164577 p.298, p.396, p.419)"
         min_hz_confidence: "medium"
       - outdoor_c: 15
-        min_hz: 19.0
+        min_hz: 19.5
         min_stable_hz: null
-        source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W"
+        source: "minimum: https://github.com/Heronimonimo/HeishaOpt/issues/104 (round FR3): 19.5-19.6 Hz at +10 and +12 to +14 °C; taken as constant over the outdoor range (below +10 °C the load kept it higher). Two older owner reports say 19 Hz (photovoltaikforum.com thread 164577 p.298, p.396, p.419)"
         min_hz_confidence: "medium"
       - outdoor_c: 20
-        min_hz: 19.0
+        min_hz: 19.5
         min_stable_hz: null
-        source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W"
+        source: "minimum: https://github.com/Heronimonimo/HeishaOpt/issues/104 (round FR3): 19.5-19.6 Hz at +10 and +12 to +14 °C; taken as constant over the outdoor range (below +10 °C the load kept it higher). Two older owner reports say 19 Hz (photovoltaikforum.com thread 164577 p.298, p.396, p.419)"
         min_hz_confidence: "medium"
     frequency_max_steps:
       - up_to_c: -11
-        max_hz: 95.0
-        confidence: "medium"
-        source: "photovoltaikforum.com 189605 p.69 #682/#683 (Tigo Ambivalenter, Jan 2023, KIT-ADC09J3E5C): 'Obere Frequenz' 95 Hz, lower 19 Hz, no outdoor temperature stated (the J family's coldest step: below -10 C, up to and including -11 C as the J monobloc; owner, 15 Dec 2026)"
+        max_hz: 98.5
+        confidence: "low"
+        source: "https://github.com/Heronimonimo/HeishaOpt/issues/104: 98.5 Hz at -11 °C and 97.1 Hz at -12 °C (one hour each), 94.9 Hz at -16 °C (3 hours); as the J 9 kW monobloc's coldest step. A forum post says 95 Hz without an outdoor temperature (photovoltaikforum.com 189605 p.69 #682/#683)"
       - up_to_c: -4
-        max_hz: 72.5
-        confidence: "low"
-        source: "maximum: estimated from the fit (round UB1, set ub1_js: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 72.6 / 73.9 / 72.1 Hz, lowered in the cold at high water by kw 0.034, t0 15.0 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
+        max_hz: 73.5
+        confidence: "medium"
+        source: "https://github.com/Heronimonimo/HeishaOpt/issues/104: 73.5-73.6 Hz at -9 to -4 °C, about 40 hours near it; 74.3 Hz at -10 °C (2 hours that mix in the step below)"
       - up_to_c: 4
-        max_hz: 72.5
-        confidence: "low"
-        source: "maximum: estimated from the fit (round UB1, set ub1_js: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 72.6 / 73.9 / 72.1 Hz, lowered in the cold at high water by kw 0.034, t0 15.0 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
+        max_hz: 69.5
+        confidence: "medium"
+        source: "https://github.com/Heronimonimo/HeishaOpt/issues/104: 69.5-70 Hz at -2 to +4 °C, about 55 hours near it; 71 Hz at -3 °C (hours that mix in the step below)"
+      - up_to_c: 9
+        max_hz: 63.5
+        confidence: "medium"
+        source: "https://github.com/Heronimonimo/HeishaOpt/issues/104: 63.5-63.8 Hz at +5 to +8 °C, 62.4 Hz at +9 °C, about 30 hours near it"
       - up_to_c: null
-        max_hz: 72.0
-        confidence: "low"
-        source: "maximum: estimated from the fit (round UB1, set ub1_js: the Panasonic full-load cells below 0.98 x nominal run at a fitted maximum per band, outdoor <= -7 / -7..5 / >= 5 C: 72.6 / 73.9 / 72.1 Hz, lowered in the cold at high water by kw 0.034, t0 15.0 C; written by fitted_max.py: to 0.5 Hz, never rising with the outdoor temperature)"
+        max_hz: 57.5
+        confidence: "medium"
+        source: "https://github.com/Heronimonimo/HeishaOpt/issues/104: 57.5-57.6 Hz at +12 to +14 °C, 13 hours near it; one hour of 61.7 Hz at +10 °C, next to the step"
 readings:
   - model: "UD09JE5"
     size_kw: null

@@ -5362,20 +5362,20 @@
     "model_rows": [
      {
       "outdoor_c": -20,
-      "min_hz": 19.0,
-      "max_hz": 95.0,
+      "min_hz": 19.5,
+      "max_hz": 98.5,
       "min_stable_hz": null,
       "min_hz_confidence": "medium",
-      "max_hz_confidence": "medium",
+      "max_hz_confidence": "low",
       "origin": {
        "min_hz": {
         "origin": "proposal",
-        "date": "2026-12-15",
+        "date": "2026-12-27",
         "source": "frequency_log/JS.yaml"
        },
        "max_hz": {
         "origin": "proposal",
-        "date": "2026-12-15",
+        "date": "2026-12-27",
         "source": "frequency_log/JS.yaml"
        },
        "min_stable_hz": null
@@ -5383,20 +5383,20 @@
      },
      {
       "outdoor_c": -15,
-      "min_hz": 19.0,
-      "max_hz": 95.0,
+      "min_hz": 19.5,
+      "max_hz": 98.5,
       "min_stable_hz": null,
       "min_hz_confidence": "medium",
-      "max_hz_confidence": "medium",
+      "max_hz_confidence": "low",
       "origin": {
        "min_hz": {
         "origin": "proposal",
-        "date": "2026-12-15",
+        "date": "2026-12-27",
         "source": "frequency_log/JS.yaml"
        },
        "max_hz": {
         "origin": "proposal",
-        "date": "2026-12-15",
+        "date": "2026-12-27",
         "source": "frequency_log/JS.yaml"
        },
        "min_stable_hz": null
@@ -5404,160 +5404,168 @@
      },
      {
       "outdoor_c": -10,
-      "min_hz": 19.0,
-      "max_hz": 72.5,
+      "min_hz": 19.5,
+      "max_hz": 73.5,
       "min_stable_hz": null,
       "min_hz_confidence": "medium",
-      "max_hz_confidence": "low",
+      "max_hz_confidence": "medium",
       "origin": {
        "min_hz": {
         "origin": "proposal",
-        "date": "2026-12-15",
+        "date": "2026-12-27",
         "source": "frequency_log/JS.yaml"
        },
        "max_hz": {
-        "origin": "fitted",
-        "round": "R1/B2"
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/JS.yaml"
        },
        "min_stable_hz": null
       }
      },
      {
       "outdoor_c": -7,
-      "min_hz": 19.0,
-      "max_hz": 72.5,
+      "min_hz": 19.5,
+      "max_hz": 73.5,
       "min_stable_hz": null,
       "min_hz_confidence": "medium",
-      "max_hz_confidence": "low",
+      "max_hz_confidence": "medium",
       "origin": {
        "min_hz": {
         "origin": "proposal",
-        "date": "2026-12-15",
+        "date": "2026-12-27",
         "source": "frequency_log/JS.yaml"
        },
        "max_hz": {
-        "origin": "fitted",
-        "round": "R1/B2"
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/JS.yaml"
        },
        "min_stable_hz": null
       }
      },
      {
       "outdoor_c": -2,
-      "min_hz": 19.0,
-      "max_hz": 72.5,
+      "min_hz": 19.5,
+      "max_hz": 69.5,
       "min_stable_hz": null,
       "min_hz_confidence": "medium",
-      "max_hz_confidence": "low",
+      "max_hz_confidence": "medium",
       "origin": {
        "min_hz": {
         "origin": "proposal",
-        "date": "2026-12-15",
+        "date": "2026-12-27",
         "source": "frequency_log/JS.yaml"
        },
        "max_hz": {
-        "origin": "fitted",
-        "round": "R1/B2"
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/JS.yaml"
        },
        "min_stable_hz": null
       }
      },
      {
       "outdoor_c": 2,
-      "min_hz": 19.0,
-      "max_hz": 72.5,
+      "min_hz": 19.5,
+      "max_hz": 69.5,
       "min_stable_hz": null,
       "min_hz_confidence": "medium",
-      "max_hz_confidence": "low",
+      "max_hz_confidence": "medium",
       "origin": {
        "min_hz": {
         "origin": "proposal",
-        "date": "2026-12-15",
+        "date": "2026-12-27",
         "source": "frequency_log/JS.yaml"
        },
        "max_hz": {
-        "origin": "fitted",
-        "round": "R1/B2"
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/JS.yaml"
        },
        "min_stable_hz": null
       }
      },
      {
       "outdoor_c": 7,
-      "min_hz": 19.0,
-      "max_hz": 72.0,
+      "min_hz": 19.5,
+      "max_hz": 63.5,
       "min_stable_hz": null,
       "min_hz_confidence": "medium",
-      "max_hz_confidence": "low",
+      "max_hz_confidence": "medium",
       "origin": {
        "min_hz": {
         "origin": "proposal",
-        "date": "2026-12-15",
+        "date": "2026-12-27",
         "source": "frequency_log/JS.yaml"
        },
        "max_hz": {
-        "origin": "fitted",
-        "round": "R1/B2"
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/JS.yaml"
        },
        "min_stable_hz": null
       }
      },
      {
       "outdoor_c": 12,
-      "min_hz": 19.0,
-      "max_hz": 72.0,
+      "min_hz": 19.5,
+      "max_hz": 57.5,
       "min_stable_hz": null,
       "min_hz_confidence": "medium",
-      "max_hz_confidence": "low",
+      "max_hz_confidence": "medium",
       "origin": {
        "min_hz": {
         "origin": "proposal",
-        "date": "2026-12-15",
+        "date": "2026-12-27",
         "source": "frequency_log/JS.yaml"
        },
        "max_hz": {
-        "origin": "fitted",
-        "round": "R1/B2"
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/JS.yaml"
        },
        "min_stable_hz": null
       }
      },
      {
       "outdoor_c": 15,
-      "min_hz": 19.0,
-      "max_hz": 72.0,
+      "min_hz": 19.5,
+      "max_hz": 57.5,
       "min_stable_hz": null,
       "min_hz_confidence": "medium",
-      "max_hz_confidence": "low",
+      "max_hz_confidence": "medium",
       "origin": {
        "min_hz": {
         "origin": "proposal",
-        "date": "2026-12-15",
+        "date": "2026-12-27",
         "source": "frequency_log/JS.yaml"
        },
        "max_hz": {
-        "origin": "fitted",
-        "round": "R1/B2"
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/JS.yaml"
        },
        "min_stable_hz": null
       }
      },
      {
       "outdoor_c": 20,
-      "min_hz": 19.0,
-      "max_hz": 72.0,
+      "min_hz": 19.5,
+      "max_hz": 57.5,
       "min_stable_hz": null,
       "min_hz_confidence": "medium",
-      "max_hz_confidence": "low",
+      "max_hz_confidence": "medium",
       "origin": {
        "min_hz": {
         "origin": "proposal",
-        "date": "2026-12-15",
+        "date": "2026-12-27",
         "source": "frequency_log/JS.yaml"
        },
        "max_hz": {
-        "origin": "fitted",
-        "round": "R1/B2"
+        "origin": "proposal",
+        "date": "2026-12-27",
+        "source": "frequency_log/JS.yaml"
        },
        "min_stable_hz": null
       }
@@ -5567,39 +5575,52 @@
     "max_steps": [
      {
       "up_to_c": -11,
-      "max_hz": 95.0,
-      "confidence": "medium",
+      "max_hz": 98.5,
+      "confidence": "low",
       "origin": {
        "origin": "proposal",
-       "date": "2026-12-15",
+       "date": "2026-12-27",
        "source": "frequency_log/JS.yaml"
       }
      },
      {
       "up_to_c": -4,
-      "max_hz": 72.5,
-      "confidence": "low",
+      "max_hz": 73.5,
+      "confidence": "medium",
       "origin": {
-       "origin": "fitted",
-       "round": "R1/B2"
+       "origin": "proposal",
+       "date": "2026-12-27",
+       "source": "frequency_log/JS.yaml"
       }
      },
      {
       "up_to_c": 4,
-      "max_hz": 72.5,
-      "confidence": "low",
+      "max_hz": 69.5,
+      "confidence": "medium",
       "origin": {
-       "origin": "fitted",
-       "round": "R1/B2"
+       "origin": "proposal",
+       "date": "2026-12-27",
+       "source": "frequency_log/JS.yaml"
+      }
+     },
+     {
+      "up_to_c": 9,
+      "max_hz": 63.5,
+      "confidence": "medium",
+      "origin": {
+       "origin": "proposal",
+       "date": "2026-12-27",
+       "source": "frequency_log/JS.yaml"
       }
      },
      {
       "up_to_c": null,
-      "max_hz": 72.0,
-      "confidence": "low",
+      "max_hz": 57.5,
+      "confidence": "medium",
       "origin": {
-       "origin": "fitted",
-       "round": "R1/B2"
+       "origin": "proposal",
+       "date": "2026-12-27",
+       "source": "frequency_log/JS.yaml"
       }
      }
     ],

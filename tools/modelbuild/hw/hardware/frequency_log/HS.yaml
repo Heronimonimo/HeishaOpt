@@ -16,7 +16,7 @@ rounds:
 proposals:
   - model: "UD07HE5"
     date: "2026-12-27"
-    note: "minimum 19.5 Hz from the first report of this Model (#123, round FR3; the outdoor unit confirmed by the owner on #123); before: 17 Hz from 5 kW reports. The maximum steps (27 Dec 2026, owner) from the two owners' reports of this Model (#159, round FR4; #123, round FR3) at Panasonic's step points; a proposal until the owner of #159 confirms that quiet mode was off. Against it: one forum snippet of 93 Hz at -5 °C (haustechnikdialog.de 202052, not verified)"
+    note: "minimum 19.5 Hz from the first report of this Model (#123, round FR3; the outdoor unit confirmed by the owner on #123); before: 17 Hz from 5 kW reports. The maximum steps (27 Dec 2026, owner) from the two owners' reports of this Model (#159, round FR4; #123, round FR3) at Panasonic's step points; a proposal until the owner of #159 confirms that quiet mode was off. One forum snippet of 93 Hz at -5 °C (haustechnikdialog.de 202052, not verified) is most likely a 5 kW split (owner)"
     frequency_limits:
       - outdoor_c: -20
         min_hz: 19.5
@@ -187,7 +187,7 @@ readings:
     date: "2017"
     status: "snippet"
     round: "FR2"
-    summary: "Split UD07HE5 (owner of an H-generation split, size given as 7 kW in one summary): 93 Hz at -5 C outdoor, flow 39 / return 36 C."
+    summary: "Split UD07HE5 (owner of an H-generation split, size given as 7 kW in one summary): 93 Hz at -5 C outdoor, flow 39 / return 36 C; most likely a 5 kW split (owner, 27 Dec 2026: 5 kW H limits fit it, two 7 kW logs do not)."
   - model: null
     size_kw: 7
     kind: "min"
@@ -199,7 +199,7 @@ readings:
     date: "2017"
     status: "snippet"
     round: "FR2"
-    summary: "Split UD07HE5 (H generation split, same poster): minimum read so far 16 Hz, maximum so far 73 Hz, expects higher max at lower outdoor temps."
+    summary: "Split UD07HE5 (H generation split, same poster): minimum read so far 16 Hz, maximum so far 73 Hz, expects higher max at lower outdoor temps; most likely a 5 kW split (owner, 27 Dec 2026: 5 kW H limits fit it, two 7 kW logs do not)."
   - model: null
     size_kw: 7
     kind: "run"
@@ -211,7 +211,7 @@ readings:
     date: "2017"
     status: "snippet"
     round: "FR2"
-    summary: "Split UD07HE5 (H generation split): highest value read in milder weather before the 93 Hz report, 73 Hz."
+    summary: "Split UD07HE5 (H generation split): highest value read in milder weather before the 93 Hz report, 73 Hz; most likely a 5 kW split (owner, 27 Dec 2026: 5 kW H limits fit it, two 7 kW logs do not)."
   - model: null
     size_kw: 7
     kind: "dhw"
