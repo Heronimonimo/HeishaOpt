@@ -2,8 +2,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 from ..config import CFG, setting_default
+
+if TYPE_CHECKING:
+    from .timers import Act
 
 OFF_KW = CFG["heat_pump"]["off_kw"]  # kW drawn in heating mode with the compressor off (water pump)
 OFF_KW_STOPPED = CFG["heat_pump"]["off_kw_stopped"]  # kW with the heat pump switched off in off steps (pump stopped)
@@ -95,8 +99,8 @@ class Step:
     # does in it (timers.Act). Only for which values this plan keeps (values.Nearby); None: not known
     x_nom: float | None = None
     tank_nom: float | None = None
-    act_nom: tuple | None = None
-    price_nom: float | None = None   # €/kWh: the previous plan's price of this step, for the same
+    act_nom: Act | None = None
+    price_nom: float | None = None   # €/kWh: the previous plan's price of this step (values.Nearby.known)
 
 
 @dataclass
