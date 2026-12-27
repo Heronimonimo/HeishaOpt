@@ -45,7 +45,8 @@ def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m0
     if m0 is not None and steps and all(st.t_nom is None for st in steps):
         first = _optimise(p, s, steps, t0, on0, m0, b_on0, d0, x0, hold_first, cop_memo, tank, run0, heating0)
         if first.ok:
-            steps = [replace(st, **nominal(p, row)) for st, row in zip(steps, first.steps)]
+            # no price_nom: the second plan often goes elsewhere (Nearby.known)
+            steps = [replace(st, **nominal(p, row) | {"price_nom": None}) for st, row in zip(steps, first.steps)]
     return _optimise(p, s, steps, t0, on0, m0, b_on0, d0, x0, hold_first, cop_memo, tank, run0, heating0)
 
 

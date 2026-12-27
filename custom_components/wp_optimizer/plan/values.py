@@ -85,7 +85,8 @@ class Nearby:
 
     def __init__(self, sp: StateSpace, steps: list[Step], reach: Reach, start: State):
         self.sp, self.steps, self.reach, self.kept = sp, steps, reach, {}
-        same = itertools.takewhile(lambda st: st.price_nom is None or abs(st.price - st.price_nom) < NEAR_EUR, steps)
+        same = itertools.takewhile(lambda st: st.price_nom is not None and abs(st.price - st.price_nom) < NEAR_EUR,
+                                   steps)
         self.known = {k for k, st in enumerate(same, 2) if st.x_nom is not None}        # read in the step after it
         self.timers, now = [], {start.timers}          # per step: the timer states before it on that path
         for st in steps:
