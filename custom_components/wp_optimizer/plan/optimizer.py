@@ -13,11 +13,12 @@ import numpy as np
 from ..config import CFG
 from ..models.house_model import (Params, flow_for, local_hour, mass_step, qmin_at, room_step, sun_kw, unit_air)
 from .options import Options
-from .plan_rows import Chosen, nominal, plan_from
+from .plan_rows import Chosen, nominal, plan_from, where
 from .plan_types import Plan, Settings, Step, TankIn
 from .reach import start_state
 from .state_space import State, StateSpace, tank_floor_penalty
-from .step_physics import (StepPhysics, cop_at, heat_at, mass_nominal, qmax_step)
+from .step_limits import with_limits
+from .step_physics import (StepPhysics, cop_at, heat_at, mass_nominal, qmax_step, qmin_step)
 from .values import PlanValues
 
 _P = CFG["plan"]
@@ -41,12 +42,12 @@ def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m0
         m0 = None
     if tank is not None and len(tank.fall) < len(steps):
         tank = None
+    steps = with_limits(p, s, steps)
     cop_memo: dict = {}                                # the COP tables, shared by both passes of both plans
     if m0 is not None and steps and all(st.t_nom is None for st in steps):
-        first = _optimise(p, s, steps, t0, on0, m0, b_on0, d0, x0, hold_first, cop_memo, tank, run0, heating0)
-        if first.ok:
-            # no price_nom: the second plan often goes elsewhere (Nearby.known)
-            steps = [replace(st, **nominal(p, row) | {"price_nom": None}) for st, row in zip(steps, first.steps)]
+        first = _choices(p, s, steps, t0, on0, m0, b_on0, d0, x0, hold_first, cop_memo, tank, run0, heating0)
+        if not isinstance(first, str):
+            steps = [replace(st, **nominal(p, where(p, choice.option))) for st, choice in zip(steps, first[1])]
     return _optimise(p, s, steps, t0, on0, m0, b_on0, d0, x0, hold_first, cop_memo, tank, run0, heating0)
 
 
@@ -79,23 +80,33 @@ def _forward(sp: StateSpace, steps: list[Step], values, start: State, mass: floa
     return chosen
 
 
-def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m0: float | None,
-              b_on0: bool = False, d0: float = 0.0, x0: float | None = None, hold_first: bool = False,
-              cop_memo: dict | None = None, tank: TankIn | None = None, run0: int | None = None,
-              heating0: bool | None = None) -> Plan:
-    """One plan (optimise() may make two). Dynamic programming: from the last step back the values of every state that
-    can be reached (values.py, backward.py: the heat in levels), then from now on the best choice in each step
-    (options.py: the heat between the levels too, so the plan needs no averaging afterwards). A state
-    (state_space.State) is the room, the heating water, the drop after a stop, the tank and the timers: the minimum on
-    and off times, the Start-up profile, the second heat source's and a Tank run's.
+def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m0: float | None, *more) -> Plan:
+    """One plan (its _choices), with the cost of a plain thermostat to compare it with."""
+    found = _choices(p, s, steps, t0, on0, m0, *more)
+    if isinstance(found, str):
+        return Plan(message=found)
+    plan = plan_from(*found)
+    plan.baseline_cost = baseline(p, s, steps, t0, m0)
+    return plan
+
+
+def _choices(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m0: float | None,
+             b_on0: bool = False, d0: float = 0.0, x0: float | None = None, hold_first: bool = False,
+             cop_memo: dict | None = None, tank: TankIn | None = None, run0: int | None = None,
+             heating0: bool | None = None) -> tuple[StateSpace, list[Chosen]] | str:
+    """The best choice in each step, or a message (optimise() may ask twice). Dynamic programming: from the last step
+    back the values of every state that can be reached (values.py, backward.py: the heat in levels), then from now on
+    the best choice in each step (options.py: the heat between the levels too, so the plan needs no averaging
+    afterwards). A state (state_space.State) is the room, the heating water, the drop after a stop, the tank and the
+    timers: the minimum on and off times, the Start-up profile, the second heat source's and a Tank run's.
     x0: the water excess now (None: steady for the heat now). tank: the hot-water tank (ADR-0012)."""
     if not steps:
-        return Plan(message="no steps (prices or weather missing)")
+        return "no steps (prices or weather missing)"
     sp = StateSpace(p, s, steps, t0, tank)
     # the timers' states multiply (heat pump × second heat source × Tank run): long minimum times together make a plan
     # that takes too much memory and time (#141). No plan then, rather than a coarser one (owner, 25 Dec 2026)
     if sp.step_mb() > STEP_MB:
-        return Plan(message=TOO_MANY)
+        return TOO_MANY
     sp.prepare(steps, cop_memo)
     ref_end = steps[-1].target
     V_end = np.array([[sp.pen_lo * max(0.0, ref_end - t) for t in sp.grid]])          # (tank node, room)
@@ -108,11 +119,7 @@ def _optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m
     start = start_state(sp, steps[0], t0, x0, d0, on0, b_on0, run0, heating0)
     values = PlanValues(sp, steps, mass_nominal(steps, m0), V_end, start)
     chosen = _forward(sp, steps, values, start, m0, on0 if hold_first else None)
-    if isinstance(chosen, str):
-        return Plan(message=chosen)
-    plan = plan_from(sp, chosen)
-    plan.baseline_cost = baseline(p, s, steps, t0, m0)
-    return plan
+    return chosen if isinstance(chosen, str) else (sp, chosen)
 
 
 def baseline(p: Params, s: Settings, steps: list[Step], t0: float, m0: float | None = None) -> float:
@@ -125,7 +132,7 @@ def baseline(p: Params, s: Settings, steps: list[Step], t0: float, m0: float | N
                                                              + p.internal_heat_gain + mass + st.q_other)
         # thermostat: no alternative sensor
         q = min(st.qmax_off if st.qmax_off is not None else qmax_step(p, s, st), max(0.0, need))
-        qmn = qmin_at(p, unit_air(st), None, st.rh, st.t_reading)
+        qmn = qmin_step(p, st)
         if 0 < q < qmn:
             q = qmn if t < st.target else 0.0
         r = heat_at(p, s, q, t, unit_air(st), st.rh, st.irr, st.wind)

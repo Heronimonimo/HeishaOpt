@@ -3,6 +3,7 @@ a hot-water run. The forward pass takes the best of them; the backward pass (bac
 states at once, and tests/plan_reference.py checks it with this one."""
 from __future__ import annotations
 
+import functools
 import math
 from typing import NamedTuple
 
@@ -160,8 +161,8 @@ class Here:
             return None
         ramp, base = times.ramp_step(after), times.base(after, source_after)
         if (base, source) not in self._heats:
-            self._heats[base, source] = self.search(lambda heat: self._value(heat, ramp, source, base),
-                                                    physics.qlo, physics.qhi)
+            value = functools.cache(lambda heat: self._value(heat, ramp, source, base))    # the search asks some twice
+            self._heats[base, source] = self.search(value, physics.qlo, physics.qhi)
         heat = self._heats[base, source]
         return None if heat is None else self._house(heat, ramp, source, after, source_after, starts)
 

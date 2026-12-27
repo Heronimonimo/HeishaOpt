@@ -1,4 +1,4 @@
-"""settings.yaml and tuning.yaml: the refactor changed no value, the fallback parser is strict and deterministic, and no entry is dead.
+"""settings.yaml and tuning.yaml: the refactor changed no value, the parser is strict and deterministic, and no entry is dead.
 
 SNAPSHOT was generated from the code before the move to settings.yaml (dev 3eb46dc): the module constants, the
 dataclass defaults, the setting definitions and the initial model parameters, by importing that code.
@@ -724,7 +724,6 @@ LIFTED = {'fit.HEATING_KW': 0.3,
  'fit.START_MAX_FRACTION': 1.5,
  'fit.START_MIN_STARTS': 3,
  'house_model.FROST_ZONE': (1.0, 7.0),
- 'house_model.COP_RANGE': (1.0, 8.0),
  'house_model.QMIN_FLOOR_KW': 0.2,
  'fit_run.CAP_FETCH_DAYS': 1100,
  'live.OUTLET_KNOWN_N': 6,
@@ -872,7 +871,6 @@ for _k in _GONE:
 for _k in ("table", "capacity_learned"):
     SNAPSHOT["plan_types.Settings()"].pop(_k)
 SNAPSHOT["plan_types.Settings()"]["pump_flows"] = ()   # pump flow in the plan (from the pump curve)
-SNAPSHOT["plan_types.Settings()"]["pump_memo"] = {}   # the plan's pump flow per rounded condition (empty per plan)
 SNAPSHOT["const.SELECTS"]["hp_model"] = ("Heat pump model", ["auto", "none"] + c._map_codes(),
                                          *SNAPSHOT["const.SELECTS"]["hp_model"][2:])
 # architecture #1 (12 Dec 2026): the steering's own state and bookkeeping moved to heatpump/steering.py
@@ -1286,8 +1284,6 @@ ns = {**names, "sig": sig}
 for _k in [k for k in LIFTED if k.startswith(("fit.COP_", "fit.CT_", "fit.HZ_", "powermodel.", "fit.AIR_MIN_ON"))
            or k in ("fit.QMIN_TOL_KW", "live.PRESSURE_PER_HZ_KPA")]:
     del LIFTED[_k]
-# after 2026.12.0b50: the COP is cut off at 12, not 8: in mild weather more power looked free to the plan
-LIFTED["house_model.COP_RANGE"] = (1.0, 12.0)
 # step 7 write reduction: wider frequency bands, the hold kept over a wider range of the outlet
 LIFTED["water_target.UP_BAND_MAX"] = 2.5
 LIFTED["frequency_control.HZ_BAND"] = 2.5
@@ -1309,7 +1305,7 @@ print(f"values: {len(SNAPSHOT)} snapshot entries ({len(c.NUMBERS)} numbers, {len
 cfg = names["config"]
 texts = [open(path, encoding="utf-8").read() for path in cfg.PATHS]
 read = [cfg.parse(t) for t in texts]
-assert not same(read, [cfg.parse(t) for t in texts]), "fallback parser not deterministic"
+assert not same(read, [cfg.parse(t) for t in texts]), "parser not deterministic"
 assert not same({k: v for part in read for k, v in part.items()}, cfg.CFG), "not what was loaded"
 # settings.yaml: only what a user can change; tuning.yaml: all the rest
 assert all(k.startswith("settings_") for k in read[0]) and not any(k.startswith("settings_") for k in read[1])
@@ -1317,7 +1313,7 @@ try:
     import yaml
 except ImportError:
     yaml = None
-if yaml is not None:                       # in Home Assistant: PyYAML must read exactly the same
+if yaml is not None:                       # PyYAML must read exactly the same
     for t, part in zip(texts, read):
         assert not same(yaml.safe_load(t), part), same(yaml.safe_load(t), part)
 

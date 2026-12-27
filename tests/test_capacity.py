@@ -50,7 +50,7 @@ for st in steps:
 plan2 = opt.optimise(p, s, steps, 20.5, True)
 assert all(x["hz_max"] == 47 and x["hz_max_off"] == 35 for x in plan2.steps), plan2.steps[0]
 st1 = opt.Step(ts=0, dt_h=0.25, price=0.3, t_out=6.0, wind=10, irr=0, tmin=20, target=20.5, tmax=21.5)
-r1 = SP.max_rows(p, opt.Settings(), st1)
+r1 = SP.max_rows(p, opt.Settings(), [st1])[0]
 assert r1["hz_max_off"] is None and r1["hz_max"] > 0, r1               # no limit known: the frequency for the max heat
 print("capacity tests ok")
 

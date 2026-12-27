@@ -8,9 +8,9 @@ from typing import NamedTuple
 import numpy as np
 
 from ..config import CFG
-from ..models.house_model import Params, qmin_at, unit_air, water_mass, water_step
+from ..models.house_model import Params, water_mass, water_step
 from .plan_types import Settings, Step, TankIn
-from .step_physics import boiler_levels, qmax_step, rise_function
+from .step_physics import boiler_levels, qmax_step, qmin_step, rise_function
 from .timers import Timers, TimerState
 
 _P = CFG["plan"]
@@ -34,7 +34,7 @@ def water_nodes(p: Params, s: Settings, steps: list[Step], room: float) -> list[
     temperature, so a run can go on at every node. Until b46 it was always 24 K: above a maximum of 40 °C, so no run
     could go on there within its minimum on time, and through the interpolation between the nodes every start was
     impossible (#101). The nodes above the hottest are left out."""
-    q = max(qmin_at(p, unit_air(st), None, st.rh, st.t_reading) for st in steps)
+    q = max(qmin_step(p, st) for st in steps)
     dt, top = max(st.dt_h for st in steps), s.flow_max - room - rise_function(p)(q)
     lo, hi = WATER_TOP_MIN, WATER_NODES[-1]
     for _ in range(20):
@@ -112,15 +112,13 @@ def tank_floor_penalty(sp: StateSpace, st: Step) -> list | None:
 def water_table(p: Params, s: Settings, steps: list[Step], blev: list[float]):
     """The water step is the same function of (water excess, heat in) in every step of the same length (the first
     step's): wtab(x, q) → (next excess, heat into the room), bilinear in a table. None without the water node."""
+    from .array_physics import water_step_np           # here: array_physics needs this module
     dt = steps[0].dt_h
     qtop = max(max(qmax_step(p, s, st) for st in steps), 0.0) + (max(blev) if blev else 0.0) + 0.5
-    WX = [WT_X_STEP * i for i in range(int(WT_X_MAX / WT_X_STEP) + 2)]
-    WQ = [WT_Q_STEP * i for i in range(int(qtop / WT_Q_STEP) + 2)]
-    WTX = [[0.0] * len(WQ) for _ in WX]
-    WTE = [[0.0] * len(WQ) for _ in WX]
-    for a_, xx in enumerate(WX):
-        for b_, qq in enumerate(WQ):
-            WTX[a_][b_], WTE[a_][b_] = water_step(p, xx, qq, dt)
+    WX = WT_X_STEP * np.arange(int(WT_X_MAX / WT_X_STEP) + 2.0)
+    WQ = WT_Q_STEP * np.arange(int(qtop / WT_Q_STEP) + 2.0)
+    tables = water_step_np(p, WX[:, None], WQ, dt)
+    WTX, WTE = (table.tolist() for table in tables)
     nX, nQ = len(WX) - 1, len(WQ) - 1
 
     def wtab(x: float, q: float):
@@ -141,5 +139,5 @@ def water_table(p: Params, s: Settings, steps: list[Step], blev: list[float]):
         e = (E0[ib] * (1 - fv) + E0[ib + 1] * fv) * (1 - fu) + (E1[ib] * (1 - fv) + E1[ib + 1] * fv) * fu
         return x2, e
 
-    wtab.tables = (WTX, WTE)                          # for the numpy pass (water_table_np)
+    wtab.tables = tables                               # for the numpy pass (water_table_np)
     return wtab

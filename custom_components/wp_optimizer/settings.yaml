@@ -4,8 +4,8 @@
 # Read once when the integration loads (config.py). This file is replaced on every update of the
 # integration: personal values belong in the settings in Home Assistant, not here.
 #
-# Format: a strict subset of YAML, read the same with PyYAML and with the fallback parser in
-# config.py: 2-space indentation, plain keys, numbers (1, -2, 0.5; an exponent needs a dot and a
+# Format: a strict subset of YAML, read by the parser in config.py (the same as with PyYAML):
+# 2-space indentation, plain keys, numbers (1, -2, 0.5; an exponent needs a dot and a
 # sign: 1.0e-9), true / false / null, "double-quoted strings", inline lists [a, b]; no tabs,
 # anchors, unquoted strings or yes/no/on/off.
 

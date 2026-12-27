@@ -3,9 +3,8 @@
 Read once, at import. Home Assistant imports an integration's modules in an executor during
 setup, so this small synchronous file read does not run in the event loop.
 
-With PyYAML (always there in Home Assistant) the file is read with `yaml.safe_load`; without it
-(tests, tools) a small parser for a strict subset of YAML is used. The subset, and both files
-has to stay inside it, so that both give the same result:
+A small parser reads them, for a strict subset of YAML: it needs no PyYAML (tests, tools) and takes a tenth of
+the time of its `yaml.safe_load`, which gives the same result (tests/test_settings.py). The subset:
   * nested mappings by 2-space indentation; keys are plain identifiers ([A-Za-z_][A-Za-z0-9_]*,
     not yes/no/on/off/y/n/true/false/null: YAML 1.1 reads those as booleans), no duplicates
   * block lists `- value` and `- key: value` (a list of mappings), indented under their key
@@ -283,13 +282,9 @@ def load(path: str) -> dict:
     with open(path, encoding="utf-8") as f:
         text = f.read()
     try:
-        import yaml
-    except ImportError:
-        try:
-            return parse(text)
-        except ConfigError as e:
-            raise ConfigError(f"{os.path.basename(path)} {e}") from e
-    return yaml.safe_load(text)
+        return parse(text)
+    except ConfigError as e:
+        raise ConfigError(f"{os.path.basename(path)} {e}") from e
 
 
 def _load_all() -> dict:

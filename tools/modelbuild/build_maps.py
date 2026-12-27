@@ -45,7 +45,7 @@ MF = core.load_module('models.map_file')               # the map format, its col
 
 
 def read_yaml(path: str) -> dict:
-    """PyYAML where installed, else the integration's subset parser (config.load)."""
+    """The file, read by the integration's parser (config.load: a strict subset of YAML)."""
     return _CFG.load(path)
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))

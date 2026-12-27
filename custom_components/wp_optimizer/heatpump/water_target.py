@@ -299,11 +299,9 @@ def as_sent(step: dict | None, water_offset: float) -> dict | None:
     return {**step, "flow": step["flow"] + water_offset}
 
 
-def planned_target(step: dict, qmin_now: float, s: TargetSettings) -> int:
-    """Expected target for a future plan step, assuming the outlet sits at the planned flow."""
+def planned_target(step: dict, s: TargetSettings) -> int:
+    """Expected target for a step of a plan, assuming the outlet sits at the planned flow."""
     q, flow = step.get("q_set") or 0.0, step.get("flow")
     if q <= 0 or flow is None:
         return _clamp(s.t_low, s)
-    if step.get("mode") == "low" or (step.get("mode") is None and q <= qmin_now + s.minload_margin):
-        return _hold(flow, s)
-    return _clamp(flow, s)
+    return _hold(flow, s) if step["mode"] == "low" else _clamp(flow, s)

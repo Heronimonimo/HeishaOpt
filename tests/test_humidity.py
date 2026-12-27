@@ -12,8 +12,8 @@ p = M.Params(unit=DefaultUnit()); s = O.Settings(min_on_steps=1, min_off_steps=1
 
 # humidity through the forecast: weather_at gives it, steps carry it, plan rows show it (no defrost columns)
 fc = [(0.0, 1.0, 10.0, 0.0, 90.0), (3600.0, 1.0, 10.0, 0.0, 80.0)]
-assert I.weather_at(fc, 1800.0, (1.0, 10.0, 0.0, 95.0))[3] == 85.0
-assert I.weather_at([(0.0, 1.0, 10.0, 0.0)], 1800.0, (1.0, 10.0, 0.0))[3] is None     # nobody provides humidity
+assert I.weather_at(fc, [1800.0], (1.0, 10.0, 0.0, 95.0))[0][3] == 85.0
+assert I.weather_at([(0.0, 1.0, 10.0, 0.0)], [1800.0], (1.0, 10.0, 0.0))[0][3] is None     # nobody provides humidity
 steps = [O.Step(ts=k * 900.0, dt_h=0.25, price=0.3, t_out=6.0, wind=10, irr=0, tmin=21.0, target=21.0, tmax=22.0, rh=rh)
          for k, rh in enumerate([95] * 8 + [70] * 8)]
 plan = O.optimise(p, s, steps, 21.0, True)

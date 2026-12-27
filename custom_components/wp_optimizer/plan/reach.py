@@ -7,9 +7,10 @@ import bisect
 import itertools
 from typing import NamedTuple
 
-from ..models.house_model import qmin_at, unit_air, water_steady, water_step
+from ..models.house_model import water_steady, water_step
 from .plan_types import Step
 from .state_space import GRID_STEP, State, StateSpace
+from .step_physics import qmin_step
 from .timers import TimerState
 
 
@@ -41,8 +42,7 @@ def start_state(sp: StateSpace, step: Step, room: float, excess: float | None, d
     tank, times = sp.tank, sp.timers
     drop = min(0.0, drop) if sp.ND > 1 else 0.0
     if excess is None or not sp.water:
-        least = qmin_at(sp.p, unit_air(step), None, step.rh, step.t_reading)
-        excess = water_steady(sp.p, least) if on else 2.0
+        excess = water_steady(sp.p, qmin_step(sp.p, step)) if on else 2.0
     long_off = times.off - 1
     heating = on if heating is None else heating
     if steps_done is None:
