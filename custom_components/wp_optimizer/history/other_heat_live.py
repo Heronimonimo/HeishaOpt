@@ -19,7 +19,6 @@ part.py).
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from functools import partial
 import logging
 import math
 import time as _time
@@ -253,10 +252,9 @@ class OtherHeat:
         if not units:
             return {}
         try:
-            from .measured_history import _read_stats, _start_ts
-            stats = await _read_stats(self.hass, datetime.fromtimestamp(start, timezone.utc),
-                                      datetime.fromtimestamp(end, timezone.utc), {e for e, _u in units.values()},
-                                      "hour", None)
+            from .recorder import read_stats, start_ts
+            stats = await read_stats(self.hass, datetime.fromtimestamp(start, timezone.utc),
+                                     datetime.fromtimestamp(end, timezone.utc), {e for e, _u in units.values()}, "hour")
         except Exception as err:  # noqa: BLE001 - on / off then
             _LOGGER.warning("Other heat sources: statistics not read: %s", err)
             return {}
@@ -266,7 +264,7 @@ class OtherHeat:
                 self._learn_level(eid, [(power_kw(r.get("min"), unit), power_kw(r.get("mean"), unit))
                                          for r in stats.get(eid) or ()])
                 continue
-            t = {int(_start_ts(r)): temp_c(r.get("mean"), unit) for r in stats.get(eid) or ()}
+            t = {int(start_ts(r)): temp_c(r.get("mean"), unit) for r in stats.get(eid) or ()}
             out[sid] = {h: v for h, v in t.items() if v is not None}
         return out
 
@@ -354,37 +352,34 @@ class OtherHeat:
         if end <= start:
             return {}
         try:
-            from homeassistant.components.recorder import get_instance, history
+            from .recorder import state_history
             ids = sorted({s["on_entity"] for s in srcs} | {s["power_entity"] for s in srcs if s["power_entity"]})
-            t0 = datetime.fromtimestamp(start, timezone.utc)
-            t1 = datetime.fromtimestamp(end, timezone.utc)
-            rec = get_instance(self.hass)
-            if rec is None:
-                return {}
-            res = await rec.async_add_executor_job(partial(history.get_significant_states, self.hass, t0, t1, ids,
-                                                           None, True, False, False, False))
+            res = await state_history(self.hass, ids, datetime.fromtimestamp(start, timezone.utc),
+                                      datetime.fromtimestamp(end, timezone.utc))
         except Exception as err:  # noqa: BLE001 - the own log alone then
             _LOGGER.warning("Other heat sources: recorder history not read: %s", err)
+            return {}
+        if res is None:                                # no recorder
             return {}
         out = {}
         for s in srcs:
             if s["on_entity"] not in self.level_w:     # a power sensor without long-term statistics: from its states
                 seen: dict[int, list] = {}
-                for st in (res or {}).get(s["on_entity"], []):
+                for st in res.get(s["on_entity"], []):
                     unit = (st.attributes or {}).get("unit_of_measurement")
                     kw = power_kw(st.state, unit) if is_power(unit) else None
                     if kw is not None:
                         seen.setdefault(int(st.last_updated.timestamp()) // 3600, []).append(kw)
                 self._learn_level(s["on_entity"], [(min(v), sum(v) / len(v)) for v in seen.values()])
             ev = []
-            for st in (res or {}).get(s["on_entity"], []):
+            for st in res.get(s["on_entity"], []):
                 t = getattr(st, "last_updated", None) or getattr(st, "last_changed", None)
                 if t is not None:
                     ev.append((t.timestamp(), "on",
                                is_on(s["on_entity"], st.state, dict(st.attributes or {}), self._level(
                                    s["on_entity"], (st.attributes or {}).get("unit_of_measurement"),
                                    room.get(int(t.timestamp()) // 3600)))))
-            for st in (res or {}).get(s["power_entity"] or "", []) if s["mode"] == "measured" else ():
+            for st in res.get(s["power_entity"] or "", []) if s["mode"] == "measured" else ():
                 t = getattr(st, "last_updated", None) or getattr(st, "last_changed", None)
                 if t is not None:
                     ev.append((t.timestamp(), "p",

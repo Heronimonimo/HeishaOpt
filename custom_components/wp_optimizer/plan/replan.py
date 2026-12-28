@@ -2,6 +2,7 @@
 optimiser and the water target, and the plan step in force. A part of WpoCoordinator (coordinator.py, part.py)."""
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import datetime
 import logging
 import math
@@ -23,7 +24,7 @@ from ..models.tank_model import run_mode_key
 from ..models.house_model import mass_step, qmin_at, smooth_irr, unit_air
 from .optimizer import saving_per_k_day
 from .plan_rows import nominal
-from .plan_types import Settings
+from .plan_types import Plan, Settings
 from .step_physics import heat_at
 from .plan_process import PlanProcess
 from ..heatpump.water_target import DIRECT_MIN_C, TargetSettings, as_sent, planned_target
@@ -56,6 +57,23 @@ class Planner(Part):
     def __init__(self, coord) -> None:
         super().__init__(coord)
         self.process = PlanProcess()             # the calculation outside Home Assistant's own process
+        self._holiday: tuple | None = None       # (country, the public-holiday check): tariff_holiday
+        self.plan: Plan | None = None
+        # previous plan: covers the last seconds before a new plan starts
+        self._prev_steps: list = []
+        self.plan_at: datetime | None = None
+        self.plan_restored = False                     # the plan is the stored one from before a restart
+        self.saving_k_day: float | None = None
+        self._replan_timer: Callable[[], None] | None = None
+        self._last_plan = 0.0
+        self._irr_slow: tuple | None = None          # (ts, 3 h smoothed irradiance at ts)
+        self._price_note = ""
+
+    def close(self) -> None:
+        """No replan to come, and the calculation's own process ended."""
+        if self._replan_timer:
+            self._replan_timer()
+        self.process.stop()
 
     async def async_replan(self) -> None:
         if self.settings["mode"] == "off":
@@ -341,14 +359,18 @@ class Planner(Part):
         self._slot_lead = (ahead * 60 + 30) if (on_slot and early) else None
         return on_slot or _time.time() - self._last_plan >= every * 60 + REPLAN_CATCHUP_S
 
+    @property
+    def holiday(self):
+        """The public-holiday check made last (tariff_holiday); None before one was needed."""
+        return self._holiday[1] if self._holiday else None
+
     async def tariff_holiday(self):
         """The public-holiday check of a two-rate tariff whose holidays are off-peak (None otherwise), for the
         country Home Assistant is set to; made once in the executor (the `holidays` package imports its data)."""
         if not self.settings.get("tariff_offpeak_holidays") or tariff.kind(self.settings) != "two_rate":
             return None
         country = getattr(self.hass.config, "country", None)
-        cached = getattr(self, "_holiday", None)
-        if cached is None or cached[0] != country:
+        if self._holiday is None or self._holiday[0] != country:
             self._holiday = (country, await self.hass.async_add_executor_job(tariff.holiday_checker, country))
         return self._holiday[1]
 

@@ -12,6 +12,7 @@ import importlib   # noqa: E402
 
 HM = importlib.import_module("wpo.history.heat_meter")
 MH = importlib.import_module("wpo.history.measured_history")
+RC = importlib.import_module("wpo.history.recorder")
 WT = importlib.import_module("wpo.heatpump.water_target")
 
 # ---- units: the flow in l/min from l/min, l/h, m³/h; anything else is not a flow
@@ -145,8 +146,8 @@ async def main():
     c3.flow_zero.add_event(0.0, 1.13)
     assert c3.correct_history(rows)["meter"] == 0 and rows[0]["lpm"] == 14.0
     # the statistics fetch knows the meter's sources (their rows: m_lpm, m_flow, m_inlet, m_q)
-    assert {MH.ROW_KEYS[k] for k in HM.METER_SOURCES} == {"m_lpm", "m_flow", "m_inlet", "m_q"}
-    assert set(HM.METER_SOURCES) <= MH.FIT_KEYS and HM.SRC_M_HEAT in MH.POWER_SOURCES
+    assert {RC.ROW_KEYS[k] for k in HM.METER_SOURCES} == {"m_lpm", "m_flow", "m_inlet", "m_q"}
+    assert set(HM.METER_SOURCES) <= RC.FIT_KEYS and HM.SRC_M_HEAT in RC.POWER_SOURCES
     print("fit history with a heat meter ok")
 
 

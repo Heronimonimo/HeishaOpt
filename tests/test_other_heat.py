@@ -260,7 +260,7 @@ print("stove by its temperature ok")
 def power_source(stats, states):
     """An OtherHeat on a pellet stove's power sensor, its history read: the long-term statistics, else the states."""
     import asyncio, datetime as dt
-    MH = importlib.import_module("wpo.history.measured_history")
+    RC = importlib.import_module("wpo.history.recorder")
     async def read(*_a):
         return {"sensor.w": stats}
     async def job(fn, *a):
@@ -270,8 +270,8 @@ def power_source(stats, states):
         state=v, attributes=dict(W_), last_updated=dt.datetime.fromtimestamp(t, dt.timezone.utc)) for t, v in states]})
     comp = types.ModuleType("homeassistant.components.recorder")
     comp.get_instance, comp.history = (lambda _h: rec), hist
-    old, had = MH._read_stats, sys.modules.get("homeassistant.components.recorder")
-    MH._read_stats, sys.modules["homeassistant.components.recorder"] = read, comp
+    old, had = RC.read_stats, sys.modules.get("homeassistant.components.recorder")
+    RC.read_stats, sys.modules["homeassistant.components.recorder"] = read, comp
     try:
         hass = types.SimpleNamespace(states=types.SimpleNamespace(get=lambda e: types.SimpleNamespace(state="1", attributes=dict(W_))),
                                      async_add_executor_job=job)
@@ -280,7 +280,7 @@ def power_source(stats, states):
         rr = [{"ts": t0 + 3600 * h, "room": 20.0, "out": 5.0, "q": 1.0} for h in range(100)]
         asyncio.run(oh.rows(rr))
     finally:
-        MH._read_stats = old
+        RC.read_stats = old
         if had is None:
             del sys.modules["homeassistant.components.recorder"]
         else:

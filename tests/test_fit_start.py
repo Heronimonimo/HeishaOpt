@@ -5,6 +5,7 @@ import asyncio, importlib, json, math, os, random, sys, threading, time
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as T
 MH = importlib.import_module("wpo.history.measured_history")
+RC = importlib.import_module("wpo.history.recorder")
 FR = importlib.import_module("wpo.history.fit_run")
 WX = importlib.import_module("wpo.history.weather_history")
 CO = importlib.import_module("wpo.const")
@@ -74,7 +75,7 @@ def watched(obj, name):
 
 
 SEEN, LOOP = set(), threading.get_ident()
-for obj, name in ((MH._Rows, "add"), (MH._Rows, "finish"), (MH, "correct_rows"), (MH, "seed_from_rows"), (WX.WeatherHistory, "apply"),
+for obj, name in ((RC._Rows, "add"), (RC._Rows, "finish"), (MH, "correct_rows"), (MH, "seed_from_rows"), (WX.WeatherHistory, "apply"),
                   (FR, "mass_rows"), (FR, "defrost_hours"), (FR, "fit_all"), (FR, "house_envelope")):
     watched(obj, name)
 

@@ -15,7 +15,7 @@ from ..models.units import HOUR_S, ROW_S
 from ..plan.inputs import band_at
 from ..plan.optimizer import BASELINE_BACKOFF
 from ..plan.step_physics import heat_at, qmax_at
-from .measured_history import FIELDS
+from .recorder import FIELDS
 
 _S = CFG["saving"]
 VERSION = 1                                # of the computation: stored with each day (a change recomputes nothing)
@@ -326,7 +326,7 @@ def _simulate(day: Day, reheat: Reheat | None) -> Baseline:
 
 def compute_day(p, s, rows: list[list], price, t0: float, t1: float, settings: dict, tz, wind_ref: float,
                 hybrid: bool = False, day: str | None = None, air_shift: bool = True, tank: dict | None = None) -> dict:
-    """One day's measured saving. rows: the own history's rows (measured_history.FIELDS) of any range; price(ts):
+    """One day's measured saving. rows: the own history's rows (recorder.FIELDS) of any range; price(ts):
     the all-in price; p, s: the House model's Params and the plan's Settings now. → the day's record.
     tank: {"model": the Tank model, "target": the Normal tank target, "mode": the run mode} for hot water in the
     saving (ADR-0012 stage 3); None, or a model that is not ready: hot water left out (the old behaviour).

@@ -69,8 +69,8 @@ def _integration_version() -> str:
 
 # ============================================================================================ the coordinator part
 class UnitLive(Part):
-    def _unit_init(self) -> None:
-        self.coord.usual_lpm: float | None = None    # the pump's usual flow while running (the Water loop fit's rows)
+    def __init__(self, coord) -> None:
+        super().__init__(coord)
         self._track: list[tuple] = []          # (ts, model kW, measured kW, model Hz, measured Hz)
         self._track_busy = False
         self._track_at = 0.0
@@ -80,10 +80,10 @@ class UnitLive(Part):
         self.unit_note = "no fitted model loaded"
         self._load_lock = asyncio.Lock()
 
-    def unit_stored(self) -> dict:
+    def stored(self) -> dict:
         return {"lpm": self.coord.usual_lpm}
 
-    def unit_load(self, data: dict | None) -> None:
+    def load(self, data: dict | None) -> None:
         if not isinstance(data, dict):
             return
         if isinstance(data.get("lpm"), (int, float)):  # (an old "offset" or "grid" is ignored)

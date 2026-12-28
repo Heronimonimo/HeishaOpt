@@ -228,7 +228,7 @@ def now_frame(coord, p, is_fitted: bool, now: float | None = None) -> dict:
 def _past_sources(coord, ents: dict) -> tuple[dict, dict]:
     """(the sources for the first fetch, for the house heat fetch): the corrected sensors where they exist."""
     from ..const import SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_OUTLET, SRC_PUMP, SRC_ROOM
-    from ..history.measured_history import HEAT_POWER_ENTITY, HOUSE_HEAT_POWER_ENTITY
+    from ..history.recorder import HEAT_POWER_ENTITY, HOUSE_HEAT_POWER_ENTITY
     src = coord.sources or {}
     a = {SRC_ROOM: src.get(SRC_ROOM), SRC_ELEC: src.get(SRC_ELEC), SRC_FREQ: src.get(SRC_FREQ),
          SRC_HEAT: ents.get("heat_power") or HEAT_POWER_ENTITY,
@@ -240,15 +240,14 @@ def _past_sources(coord, ents: dict) -> tuple[dict, dict]:
 
 async def _past_rows(hass, coord, ents: dict) -> list[dict]:
     from datetime import timedelta
-    from homeassistant.util import dt as dt_util
     from ..const import SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_OUTLET, SRC_PUMP, SRC_ROOM
-    from ..history.measured_history import _fetch
-    end = dt_util.utcnow().replace(minute=0, second=0, microsecond=0)
+    from ..history.recorder import last_hour_end, read_rows
+    end = last_hour_end()
     start = end - timedelta(hours=PAST_H + WARM_H)
     a, b = _past_sources(coord, ents)
-    rows, _ = await _fetch(hass, a, {SRC_ROOM, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_OUTLET, SRC_INLET, SRC_PUMP},
-                           start, end, "hour")
-    house, _ = await _fetch(hass, b, {SRC_HEAT}, start, end, "hour")
+    rows, _ = await read_rows(hass, a, {SRC_ROOM, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_OUTLET, SRC_INLET, SRC_PUMP},
+                              start, end, "hour")
+    house, _ = await read_rows(hass, b, {SRC_HEAT}, start, end, "hour")
     hq = {r["ts"]: r.get("q") for r in house}
     for r in rows:
         r["q_house"] = hq.get(r["ts"])

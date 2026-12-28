@@ -23,7 +23,7 @@ S = importlib.import_module("wpo.history.saving")
 O = importlib.import_module("wpo.plan.optimizer")
 SP = importlib.import_module("wpo.plan.step_physics")
 M = importlib.import_module("wpo.models.house_model")
-MH = importlib.import_module("wpo.history.measured_history")
+RC = importlib.import_module("wpo.history.recorder")
 
 TZ = ZoneInfo("Europe/Amsterdam")
 DEF = {k: v for k, v in K.entry_setting_defaults().items() if k in T.KEYS}   # the tariff part (step 8: all entry settings)
@@ -143,7 +143,7 @@ assert T.panel_info(BASE, lambda v: v, TZ, None, 0, 1) == {"kind": "dynamic", "t
 print("holidays ok")
 
 # ---------------------------------------------------------------- measured saving with a fixed price: kWh saved
-FI = {k: n for n, k in enumerate(MH.FIELDS)}
+FI = {k: n for n, k in enumerate(RC.FIELDS)}
 p = M.Params(heat_loss=0.23, heat_loss_wind=0.0, thermal_mass=25.0, mass_coupling=0.0, internal_heat_gain=1.0,
              emitter_u=0.104, emitter_n=1.4, sun_heat_gain=0.0, sun_heat_gain_slow=0.0,
              unit=DefaultUnit(qmin=2.3, qmin_out=0.08, hz_kw0=0.0975, hz_kw1=0.004, hz_c=0.49, cop_part=0.2))
@@ -154,7 +154,7 @@ D0, D1 = S.day_bounds(DAY, TZ)
 
 
 def row(ts, room, out, q, e):
-    r = [None] * len(MH.FIELDS)
+    r = [None] * len(RC.FIELDS)
     r[0] = ts
     for k, v in dict(room=room, out=out, wind=0.0, irr=0.0, heat=q, elec=e, dhw=0.0, rh=85.0).items():
         r[FI[k]] = v

@@ -68,9 +68,9 @@ async def _run():
     # the store round trip: the usual pump flow (an old store's outdoor offset or grid is ignored)
     c.usual_lpm = 14.2
     d = c._stored()["unit"]
-    c2 = T.setup(T.fc)[1]; c2.unit_live.unit_load(d)
+    c2 = T.setup(T.fc)[1]; c2.unit_live.load(d)
     assert c2.usual_lpm == 14.2 and c2.unit_live._usual_lpm() == 14.2 and set(d) == {"lpm"}, d
-    c2.unit_live.unit_load({"offset": {"value": -3.0}, "grid": {"x": 1}})
+    c2.unit_live.load({"offset": {"value": -3.0}, "grid": {"x": 1}})
     assert c2.usual_lpm == 14.2 and not hasattr(c2, "unit_offset")
     print("live comparison and store in the coordinator ok")
 

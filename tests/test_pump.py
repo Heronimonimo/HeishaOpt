@@ -209,7 +209,7 @@ async def main():
     st.set("sensor.freq", 0)
     await tick()
     assert co.pump.pump_cal is not None and calls()[-1][2]["value"] == co.pump.pump_cal.grid[0] == 76, (calls(), co.pump.pump_cal_msg)
-    assert co.pump._pump_stored()["restore"] == 96                             # a restart would put 96 back
+    assert co.pump.stored()["restore"] == 96                             # a restart would put 96 back
     st.set("number.pump_duty", 76.0); st.set("sensor.pump_rpm", 1400)
     st.set("sensor.freq", 30)                                             # the compressor starts: stop, back to 96
     await tick()
@@ -269,7 +269,7 @@ async def main():
     # a restart during a calibration: the stored duty is put back
     hass2, co2 = T.setup(T.fc)
     hass2.states.set("number.pump_duty", 76.0, {"min": 64, "max": 254}); hass2.states.set("sensor.pump_rpm", 1400)
-    co2.pump._pump_load({"curve": c.to_dict(), "base": 96, "restore": 96})
+    co2.pump.load({"curve": c.to_dict(), "base": 96, "restore": 96})
     co2.settings["mode"] = "on"
     co2.live.update_target(); await asyncio.sleep(0)
     assert ("number", "set_value", {"entity_id": "number.pump_duty", "value": 96}) in hass2.services.calls, hass2.services.calls

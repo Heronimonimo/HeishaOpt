@@ -23,21 +23,24 @@ from ..const import (SRC_ALT, SRC_DEFROST, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INL
                      SRC_VALVE,
                     SRC_FORCE_DHW, SRC_LIQUID, SRC_OPERATING_MODE, SRC_STERILIZE)
 from .controller import ControlSettings, Controller, Now, Want, zone1_mode, zone1_sensor
-from .tank_control import CALM_WAIT_S as TANK_CALM_WAIT_S, START_WAIT_S as TANK_START_WAIT_S, TankNow, mode_has_dhw
+from .tank_control import (CALM_WAIT_S as TANK_CALM_WAIT_S, START_WAIT_S as TANK_START_WAIT_S, TankNow, TankSteer,
+                           mode_has_dhw)
 from ..models.defrost import OFFSET_MIN_H, heat_power_kw
+from .heating_run import HeatingRun
 from .frequency_control import EARLY_MAX_S, MOVE_KINDS, early_lead_s
 from .heater_control import (BOOST_K as HEATER_BOOST_K, DEFAULT_KW as HEATER_DEFAULT_KW, OUTDOOR_FREE_C,
                              OUTDOOR_FREE_TOL_K)
-from ..history.measured_history import source_kind
+from ..history.recorder import source_kind
 from ..models.house_model import (NoUnit, drop_step, emit, heat_at, hz_at, local_air, unit_air, water_reading,
                                   water_step, water_track)
 from ..models.power_units import EnergyRate
 from .water_target import DIRECT_MIN_C, Decision, Live, TargetSettings, as_sent, decide
 from ..ha.states import RUNNING_HZ, _float, _is_unknown, _running
 from ..models.fit import BOILER_ACTIVE_MIN
-from .dhw_only import DHW_ONLY, MIN_LEFT_S, ParkNow, mode_number, mode_option
+from .dhw_only import DHW_ONLY, MIN_LEFT_S, ModePark, ParkNow, mode_number, mode_option
 from .pump_live import HP_NO_PLAN_GRACE_S, HP_ON_LEAD_S, WATER_PUMP_MIN
 from ..models.rounding import rnd
+from ..models.units import HOUR_S
 from ..part import Part
 
 # the parts of the coordinator log under its name, as before the split into modules
@@ -57,6 +60,8 @@ COP_MIN_SAMPLES = _LIVE["cop_min_samples"]  # ... from this many readings ...
 COP_MIN_SPAN_S = _LIVE["cop_min_span_s"]    # ... covering this long ...
 COP_MIN_ELEC_KW = _LIVE["cop_min_elec_kw"]  # ... with a mean electricity above this
 COP_MAX = _LIVE["cop_max"]
+DROP_KEEP_H = CFG["house"]["off_drop_keep_h"]   # after a restart the room's stored drop holds this long ...
+WATER_KEEP_H = CFG["house"]["mass_init_h"]      # ... and the heat in the water and the floor this long
 DROP_OFF_KW = CFG["fit"]["heating_kw"]
 DROP_OFF_MIN = CFG["house"]["off_drop_live_min"]  # ... once it lasted this long (minutes: a defrost does not count)
 
@@ -90,6 +95,91 @@ class Decided:
 
 
 class LiveControl(Part):
+    def __init__(self, coord) -> None:
+        super().__init__(coord)
+        self._start_ts: float | None = None
+        self._was_running = False
+        self.heating = HeatingRun()              # for the min on and min off time
+        self._pulse_timer = None
+        self._pulse_at: float | None = None
+        self._aim_timer = None
+        self._aim_at: float | None = None
+        self.target_info: dict = {}
+        # the drop of the room reading after the heat stops (model.drop_step)
+        self.drop = 0.0
+        self.water_x: float | None = None           # the heating water's excess over the room (model.water_step)
+        self._water_ts: float | None = None
+        self._lpm_heating: float | None = None      # pump flow last measured while heating (pumping.loop_dt_table)
+        self._drop_ts: float | None = None
+        self._off_since: float | None = None
+        self.alt_want: bool | None = None
+        self.alt_needs: list = []
+        self.alt_reported: str | None = None        # what the switch (HeishaMon) reports
+        self.controller = Controller()
+        # commands of the last decision (sent in mode on, else would-send)
+        self.control_last: list = []
+        self._was_live = False
+        self._buffer_used = 0.0               # the buffer delta the water target was last sent with
+        # kW Heat power: all into the water incl. the tank, flow × ΔT corrected; < 0 in a defrost
+        self.heat_power: float | None = None
+        # kW House heat power: into the house only (0 while heating the tank)
+        self.house_heat_power: float | None = None
+        self.hot_water_heat_power: float | None = None   # kW Hot water heat power: into the tank only
+        # the corrected water now: flow / inlet (°C), lpm (measured_history)
+        self.water_corrected: dict = {}
+        self.outdoor_air: dict = {}                    # the air at the outdoor unit now (live.outdoor_air_now)
+        # measured: heat power / electricity over 15 min (space heating only)
+        self.cop_now: float | None = None
+        self.elec_now: float | None = None             # kW electricity now (the power source)
+        # the backup heater now: (kW, how) (heatpump/live.py _heater_power)
+        self.heater_now: tuple = (0.0, None)
+        self.hz_power: float | None = None             # ... and above it a frequency limit now (live._decide)
+        # Heater on outdoor temp to set (20 while steered, yours after)
+        self.heater_outdoor_want: float | None = None
+        # your own Heater on outdoor temp, put back when steering stops
+        self.heater_outdoor_user: float | None = None
+        self._cop_win: list[tuple[float, float, float]] = []
+        self.dhw_now = False
+        # °C the tank now (HeishaMon TOP10; None without a tank source)
+        self.tank_temp: float | None = None
+        self.tank_target: float | None = None        # °C the Tank target now (TOP9 / SET11)
+        self.tank_delta: float | None = None         # K the reheat delta now (TOP22)
+        self.park = ModePark()                      # DHW only between runs (heatpump/dhw_only.py)
+        # Plan hot water: the Tank target and Force DHW (ADR-0012 stage 4)
+        self.tank_steer = TankSteer()
+        self.tank_run_mode: str | None = None        # the run mode's state now (TOP145 / TOP140), read only
+
+    def stored(self) -> dict:
+        """What must survive a restart (the coordinator's store, among its other keys)."""
+        return {"drop": [self.drop, self._drop_ts], "water": [self.water_x, self._water_ts],
+                "heater_outdoor_user": self.heater_outdoor_user, "dhw_only": self.park.to_dict()}
+
+    def load(self, data: dict) -> None:
+        """The store read back (stored())."""
+        self.park.load(data.get("dhw_only"))
+        v = data.get("heater_outdoor_user")
+        self.heater_outdoor_user = float(v) if isinstance(v, (int, float)) else None
+        try:
+            dv, dts = data.get("drop") or (0.0, None)
+            if dts is not None and _time.time() - float(dts) < DROP_KEEP_H * HOUR_S:
+                self.drop = min(0.0, float(dv))
+        except (TypeError, ValueError):
+            pass
+        # the heat in the water and the floor: one reading does not show a floor's
+        try:
+            wx, wts = data.get("water") or (None, None)
+            if wx is not None and wts is not None and 0 <= _time.time() - float(wts) < WATER_KEEP_H * HOUR_S:
+                self.water_x, self._water_ts = max(0.0, float(wx)), float(wts)
+        except (TypeError, ValueError):
+            pass
+
+    def close(self) -> None:
+        """No timer left behind."""
+        for timer in (self._pulse_timer, self._aim_timer):
+            if timer:
+                timer()
+        self._pulse_timer = self._aim_timer = None
+
     @callback
     def update_target(self, _event=None) -> None:
         """Recompute the water target from the current plan step and the live heat pump state."""

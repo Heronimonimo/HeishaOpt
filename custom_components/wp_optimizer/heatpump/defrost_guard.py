@@ -67,7 +67,8 @@ ACTION = {
 class DefrostGuard(Part):
     """WpoCoordinator's defrost-guard check and the alternative-sensor boost's gate."""
 
-    def _guard_init(self) -> None:
+    def __init__(self, coord) -> None:
+        super().__init__(coord)
         self.guard: dict = {"status": "unknown", "reason": "not checked yet", "checked_at": None, "fails": 0,
                             "host": None, "host_from": None, "marker": None, "marker_found": None, "refused": None,
                             "boost_off": None}

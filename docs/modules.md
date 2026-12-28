@@ -41,6 +41,7 @@ Pure Python, no Home Assistant: the physics, the house and unit models and the f
 - `models/model_support.py`: The Model behind a HeishaMon model string and whether it is supported: for the setup flow ("confirm the Model"), the Model sensor and the panel's badge.
 - `models/observer.py`: The Model bias (BiasObserver) and the Room estimate (RoomFilter): live corrections of the House model.
 - `models/other_heat.py`: Other heat sources: heat in the house that is not on the heat pump's water loop and that the plan does not steer, only observes (a wood stove, a fireplace, an airco / split unit, an electric heater).
+- `models/other_heat_fit.py`: The Other heat sources (models/other_heat.py) in the House model fit (models/fit.py): which source's heat is learned, which is known and which hours are left out; a learned value outside its bounds is held at the bound and the fit asked again.
 - `models/physics.py`: Physical constants (physics.yaml, next to this file) and the moist-air formulas built on them: the one definition for the integration and the model build (tools load it with core.load_module('models.physics')).
 - `models/power_units.py`: Power sources may be power sensors (W, kW) or energy meters (Wh, kWh), e.g.
 - `models/pump_model.py`: The heat pump's own circulation pump: measured (calibration) and steered (pump duty per plan step).
@@ -120,8 +121,9 @@ The recorder's history, its corrections and what is learned from it: the fit run
 - `history/heat_balance.py`: The heat balance (the panel's What it learned): the house's heat demand over a day against the most the heat pump can give, per outdoor temperature.
 - `history/heat_meter.py`: An optional heat meter (a MID meter on the heating water; setup: *I have a heat meter*): its water flow, outlet (flow) and inlet (return) temperature, and its heat power if it gives one, replace HeishaMon's corrected readings as the measured truth (no flow-zero or water-offset correction on them).
 - `history/liquid.py`: The heating liquid: water or glycol (HeishaMon TOP107 Liquid_Type), and its factor on the heat from flow × ΔT (models/physics.cw).
-- `history/measured_history.py`: The measured history and its corrections: one place where every reading of the water side is made right before a model sees it, live or from the recorder.
+- `history/measured_history.py`: The corrections of the measured history: one place where every reading of the water side is made right before a model sees it, live or from the recorder (history/recorder.py reads it).
 - `history/other_heat_live.py`: Other heat sources (models/other_heat.py): the coordinator's part.
+- `history/recorder.py`: Home Assistant's recorder, read: its long-term and 5-minute statistics as rows for the fits, the frequency report, the measured saving and the energy flow, and the state history of what has no statistics (a mode).
 - `history/room_sensor.py`: Whether the room sensor is good enough to learn the house from and to plan on: its steps and how often it changes, from the recorder's state history, checked after a start and every night.
 - `history/saving.py`: Measured saving: what HeishaOpt saved on each past day against a plain thermostat on the same day.
 - `history/saving_day.py`: One day's measured saving: the measured day against the plain-thermostat baseline on the same day (saving.py says how the baseline is made and why).

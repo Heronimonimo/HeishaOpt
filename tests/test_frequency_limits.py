@@ -55,16 +55,16 @@ async def coordinator():
     hist = ([{"ts": T0 + h * 3600, "f": 90.0, "fmin": 89.0, "fmax": 91.0, "hp_out": 1.0, "q": 6.0} for h in range(48)]
             + [{"ts": T0 + 86400 * 3 + h * 3600, "f": 17.0, "fmin": 17.0, "fmax": 17.0, "hp_out": 6.0, "q": 1.0}
                for h in range(48)])
-    MH = importlib.import_module("wpo.history.measured_history")
-    fetch0 = MH._fetch
+    RC = importlib.import_module("wpo.history.recorder")
+    fetch0 = RC.read_rows
 
-    async def _fetch(*a, **k):
+    async def read_rows(*a, **k):
         return hist, []
-    MH._fetch = _fetch
+    RC.read_rows = read_rows
     try:
         await c.frequency_report.async_frequency_report(force=True)
     finally:
-        MH._fetch = fetch0
+        RC.read_rows = fetch0
     bins = {b["outdoor_c"]: b for b in c.frequency_report._freq_report["bins"]}
     assert bins[1]["max_hz"] == 90.0 and bins[6]["min_hz"] == 17.0, c.frequency_report._freq_report   # the report sees them
     assert c.local_fit.frequency_limits().rows == before and c.local_fit.freq_steps() == steps0

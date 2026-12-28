@@ -45,7 +45,7 @@ from ..plan import tariff
 from ..const import SRC_PRICE
 from ..plan.inputs import effective_price, parse_prices
 from ..ha.price_source import price_attributes
-from .measured_history import FIELDS, HOUSE_HEAT_POWER_ENTITY, fetch_saving_rows
+from .recorder import FIELDS, HOUSE_HEAT_POWER_ENTITY, fetch_saving_rows
 from .saving_day import VERSION, compute_day
 from ..models.tank_model import run_mode_key
 
@@ -184,9 +184,8 @@ class SavingTracker:
         """A fixed or two-rate tariff's all-in prices (plan/tariff.py) from start to end."""
         from homeassistant.util import dt as dt_util
         st = self.coord.settings
-        hol = getattr(self.coord.planner, "_holiday", None)
         return [(a, b, effective_price(v, st)) for a, b, v in
-                tariff.prices(st, dt_util.get_default_time_zone(), start, end, hol[1] if hol else None)]
+                tariff.prices(st, dt_util.get_default_time_zone(), start, end, self.coord.planner.holiday)]
 
     def _replace_from(self, t: float) -> None:
         """Drop the logged slots from t on (they are logged anew; a 15-minute tariff slot must not outlive an hourly

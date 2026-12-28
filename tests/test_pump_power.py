@@ -15,8 +15,9 @@ from parts_stub import flat
 
 class C(PM.Pump):
     def __init__(self, curve, steer, base=96, supported=True):
-        flat(self)
-        self._pump_init()
+        self.hass = self.entry = None
+        self.settings = {}
+        super().__init__(flat(self))
         self.pump_curve, self.pump_base = curve, base
         self.settings = {"control_pump": steer, "pump_min_flow": 12.0}
         self._supported = supported

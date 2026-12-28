@@ -85,7 +85,7 @@ def hot_water(r: dict, dhw_kw: float = DHW_KW, tank_k: float = DHW_TANK_K) -> bo
 def hourly_limits(rows: list[dict], min_run_hz: float, dhw_kw: float = DHW_KW,
                   max_jump_k: float = MAX_JUMP_K, near_hz: float = NEAR_HZ, t_max: float = 20.0,
                   tank_k: float = DHW_TANK_K) -> dict:
-    """Hourly statistics rows (measured_history._fetch: f, fmin, hp_out, dhw, valve_max, tank_rng, heater, hp_jump) ->
+    """Hourly statistics rows (recorder.read_rows: f, fmin, hp_out, dhw, valve_max, tank_rng, heater, hp_jump) ->
     {bins, hours, period, hot_water}: per 1 °C of the unit's own reading {outdoor_c, hours, min_hz, max_hz,
     near_min_hours, near_max_hours}; hot_water: {by (the signals that had values), left_out_hours, unfiltered_hours
     (used hours none of them covered)}."""
@@ -324,7 +324,7 @@ class FrequencyReport(Part):
         aggregate them; at most every refresh_h hours."""
         import time as _time
         from ..const import SRC_DHW, SRC_FREQ, SRC_HEATER_H, SRC_OUT_HP, SRC_TANK_TEMP, SRC_VALVE
-        from ..history.measured_history import _fetch
+        from ..history.recorder import last_hour_end, read_rows
         if self._freq_report_busy or (not force and _time.time() - self._freq_report_at < REFRESH_S
                                       and self._freq_report is not None):
             return
@@ -336,12 +336,12 @@ class FrequencyReport(Part):
             return
         self._freq_report_busy = True
         try:
-            from homeassistant.util import dt as dt_util
             from datetime import timedelta
-            end = dt_util.utcnow().replace(minute=0, second=0, microsecond=0)
-            rows, _missing = await _fetch(self.hass, src,
-                                          {SRC_FREQ, SRC_OUT_HP, SRC_DHW, SRC_HEATER_H, SRC_TANK_TEMP, SRC_VALVE},
-                                          end - timedelta(days=DAYS), end, "hour")
+            from homeassistant.util import dt as dt_util
+            end = last_hour_end()
+            rows, _missing = await read_rows(self.hass, src,
+                                             {SRC_FREQ, SRC_OUT_HP, SRC_DHW, SRC_HEATER_H, SRC_TANK_TEMP, SRC_VALVE},
+                                             end - timedelta(days=DAYS), end, "hour")
             limits = self.coord.local_fit.frequency_limits()
             warmest = float(limits.rows[-1]["outdoor_c"]) if limits else 20.0
             res = await self.hass.async_add_executor_job(hourly_limits, rows, self.coord.unit_live.run_hz(), DHW_KW,

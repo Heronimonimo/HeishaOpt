@@ -7,6 +7,7 @@ import dataclasses
 import functools
 import logging
 import math
+from datetime import datetime
 import statistics
 import time as _time
 
@@ -24,10 +25,10 @@ from ..models.fit import FitResult, drop_boiler_hours, fit_all, fit_off_drop, he
 from ..models.water_loop_fit import fit_water_loop, house_known
 from . import heat_meter
 from .heat_balance import Inputs, balance
-from .measured_history import (tsat_from, HOUSE_HEAT_POWER_ENTITY, circuit_ratio, correct_history_rows,
-                               envelope as water_loop_envelope, fetch_rows,
-                               fetch_rows_5min, fetch_rows_5min_house, house_envelope, seed_history,
-                               RecorderUnreadable, unreadable_note, DHW_ON_KW, fetch_rows_5min_tank)
+from .measured_history import (circuit_ratio, correct_history_rows, envelope as water_loop_envelope, house_envelope,
+                               seed_history, tsat_from)
+from .recorder import (DHW_ON_KW, HOUSE_HEAT_POWER_ENTITY, RecorderUnreadable, fetch_rows, fetch_rows_5min,
+                       fetch_rows_5min_house, fetch_rows_5min_tank, unreadable_note)
 from ..models.tank_model import TankModel, fit_tank, run_mode_key
 from ..models.house_model import Params, local_air, local_hour, mass_rows
 from ..models import catalogue as CAT
@@ -79,7 +80,35 @@ def _plain(v):
 
 
 class LocalFit(Part):
-    fit_applied_at: float | None = None        # the last applied fit (time.time()); None: none yet on this install
+    def __init__(self, coord) -> None:
+        super().__init__(coord)
+        self.fit: FitResult | None = None
+        self.fit_at: datetime | None = None
+        self._fit_tried = 0.0                        # last fit attempt (also a failed one), for the fallback
+        self.fit_missing: list[str] = []
+        self.model_code: str | None = None
+        self.model_reason = "not resolved yet"
+        # the last applied Local fit (None: none yet on this install)
+        self.fit_applied_at: float | None = None
+        # the Water loop model's last fit (fitting: fit_water_loop)
+        self.water_loop: dict | None = None
+        # the tank model's last fit (models/tank_model.py; ADR-0012)
+        self.tank: TankModel | None = None
+
+    def stored(self) -> dict:
+        """What must survive a restart (the coordinator's store, among its other keys; the fit itself: _fit_store)."""
+        return {"water_loop": self.water_loop, "tank": self.tank.to_dict() if self.tank else None,
+                "fit_applied_at": self.fit_applied_at}
+
+    def load(self, data: dict) -> None:
+        """The store read back (stored())."""
+        at = data.get("fit_applied_at")                # 0: an install from before this mark (panel.first_days_notice)
+        self.fit_applied_at = (float(at) if isinstance(at, (int, float))
+                               else (0.0 if data and data.get("first_start") is None else None))
+        wl = data.get("water_loop", data.get("hydraulic"))   # stored as "hydraulic" before 0.28
+        if isinstance(wl, dict):
+            self.water_loop = wl
+        self.tank = TankModel.from_dict(data.get("tank"))
 
     def _fit_weather(self):
         """The local weather history (Open-Meteo, the weather source since step 7) for the fits, when it holds any

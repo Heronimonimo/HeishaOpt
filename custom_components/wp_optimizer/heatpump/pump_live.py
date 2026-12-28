@@ -109,7 +109,9 @@ CAP_HINT = "; the heat pump sets the pump speed itself: the max pump duty is onl
 
 
 class Pump(Part):
-    def _pump_init(self) -> None:
+    def __init__(self, coord) -> None:
+        super().__init__(coord)
+        self.pump_cal_temps = None
         self.pump_curve: PumpCurve | None = None
         self.pump_passive: PassivePump | None = None   # the pump's electricity from the history (ADR-0010)
         self.pump_live = LiveTrim()                    # the curve corrected while running (pump_model.LiveTrim)
@@ -123,20 +125,19 @@ class Pump(Part):
         self._pump_cal_sent: int | None = None
         self.pump_want: tuple | None = None          # (duty, urgent, reason) for the controller
         self._pump_state = "base"
-        self.coord.hp_off_by_us = False                    # the heat pump was switched off by the stop in off steps
         self._no_plan_since: float | None = None
         self.hp_want: bool | None = None
         self.hp_reason: str | None = None
 
     # ---- storage
-    def _pump_stored(self) -> dict:
+    def stored(self) -> dict:
         return {"curve": self.pump_curve.to_dict() if self.pump_curve else None, "base": self.pump_base,
                 "state": self._pump_state, "hp_off_by_us": self.coord.hp_off_by_us,
                 "restore": self.pump_cal.base if self.pump_cal is not None and not self.pump_cal.done else None,
-                "cal_temps": getattr(self, "pump_cal_temps", None), "live": self.pump_live.to_dict(),
+                "cal_temps": self.pump_cal_temps, "live": self.pump_live.to_dict(),
                 "passive": self.pump_passive.to_dict() if self.pump_passive else None}
 
-    def _pump_load(self, d: dict | None) -> None:
+    def load(self, d: dict | None) -> None:
         d = d or {}
         self.pump_cal_temps = d.get("cal_temps")
         self.pump_curve = PumpCurve.from_dict(d.get("curve"))
@@ -733,7 +734,7 @@ class Pump(Part):
                "flow_sensor": self.coord.flow_zero.info(now),
                "speed_now": _float(self.hass, self.coord.sources.get(SRC_PUMP_SPEED)),
                "calibration": self.pump_cal.progress(now) if self.pump_cal is not None else self.pump_cal_msg,
-               "calibration_temperatures": cal_drop(getattr(self, "pump_cal_temps", None)),
+               "calibration_temperatures": cal_drop(self.pump_cal_temps),
                "stop_in_off_steps": self.hp_stop_active(), "stopped_by_us": self.coord.hp_off_by_us,
                "stop_reason": self.hp_reason,
                "curve": c.summary() if c else None,

@@ -12,7 +12,7 @@ import ha_stub
 ha_stub.install()
 PKG = os.path.join(os.path.dirname(__file__), "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools", "modelbuild", "hw")]; sys.modules["wpo"] = pkg
-WHERE = {'activity': 'ha.activity', 'alt_offset': 'models.alt_offset', 'capacity': 'models.capacity', 'check_control': 'heatpump.check_control', 'climate': 'history.climate', 'controller': 'heatpump.controller', 'defrost': 'models.defrost', 'defrost_guard': 'heatpump.defrost_guard', 'discovery': 'ha.discovery', 'entity': 'ha.entity', 'errors': 'heatpump.errors', 'fit': 'models.fit', 'fit_run': 'history.fit_run', 'forecast': 'plan.forecast', 'frequency_control': 'heatpump.frequency_control', 'frequency_limits': 'models.frequency_limits', 'frequency_report': 'heatpump.frequency_report', 'heat_curve': 'models.heat_curve', 'heater_control': 'heatpump.heater_control', 'heishamon_link': 'heatpump.heishamon_link', 'heishamon_rules': 'heatpump.heishamon_rules', 'heishamon_web': 'heatpump.heishamon_web', 'house_model': 'models.house_model', 'inputs': 'plan.inputs', 'linalg': 'models.linalg', 'live': 'heatpump.live', 'measured_history': 'history.measured_history', 'model_report': 'ha.model_report', 'model_support': 'models.model_support', 'observer': 'models.observer', 'open_meteo': 'plan.open_meteo', 'optimizer': 'plan.optimizer', 'plan_types': 'plan.plan_types', 'state_space': 'plan.state_space', 'step_physics': 'plan.step_physics', 'other_heat': 'models.other_heat', 'other_heat_live': 'history.other_heat_live', 'panel': 'ha.panel', 'physics': 'models.physics', 'power_limit': 'heatpump.power_limit', 'power_limit_schedule': 'heatpump.power_limit_schedule', 'power_units': 'models.power_units', 'price_forecast': 'plan.price_forecast', 'pump_live': 'heatpump.pump_live', 'pump_model': 'models.pump_model', 'replan': 'plan.replan', 'rules_delivery': 'heatpump.rules_delivery', 'saving': 'history.saving', 'settings_migrate': 'ha.settings_migrate', 'states': 'ha.states', 'steering': 'heatpump.steering', 'tariff': 'plan.tariff', 'test_mode': 'heatpump.test_mode', 'unit_live': 'heatpump.unit_live', 'unit_map': 'models.catalogue', 'unit_view': 'models.unit_view', 'water_target': 'heatpump.water_target', 'weather_history': 'history.weather_history'}   # module name -> its place in the package
+WHERE = {'activity': 'ha.activity', 'alt_offset': 'models.alt_offset', 'capacity': 'models.capacity', 'check_control': 'heatpump.check_control', 'climate': 'history.climate', 'controller': 'heatpump.controller', 'defrost': 'models.defrost', 'defrost_guard': 'heatpump.defrost_guard', 'discovery': 'ha.discovery', 'entity': 'ha.entity', 'errors': 'heatpump.errors', 'fit': 'models.fit', 'fit_run': 'history.fit_run', 'forecast': 'plan.forecast', 'frequency_control': 'heatpump.frequency_control', 'frequency_limits': 'models.frequency_limits', 'frequency_report': 'heatpump.frequency_report', 'heat_curve': 'models.heat_curve', 'heater_control': 'heatpump.heater_control', 'heishamon_link': 'heatpump.heishamon_link', 'heishamon_rules': 'heatpump.heishamon_rules', 'heishamon_web': 'heatpump.heishamon_web', 'house_model': 'models.house_model', 'inputs': 'plan.inputs', 'linalg': 'models.linalg', 'live': 'heatpump.live', 'measured_history': 'history.measured_history', 'recorder': 'history.recorder', 'model_report': 'ha.model_report', 'model_support': 'models.model_support', 'observer': 'models.observer', 'open_meteo': 'plan.open_meteo', 'optimizer': 'plan.optimizer', 'plan_types': 'plan.plan_types', 'state_space': 'plan.state_space', 'step_physics': 'plan.step_physics', 'other_heat': 'models.other_heat', 'other_heat_live': 'history.other_heat_live', 'panel': 'ha.panel', 'physics': 'models.physics', 'power_limit': 'heatpump.power_limit', 'power_limit_schedule': 'heatpump.power_limit_schedule', 'power_units': 'models.power_units', 'price_forecast': 'plan.price_forecast', 'pump_live': 'heatpump.pump_live', 'pump_model': 'models.pump_model', 'replan': 'plan.replan', 'rules_delivery': 'heatpump.rules_delivery', 'saving': 'history.saving', 'settings_migrate': 'ha.settings_migrate', 'states': 'ha.states', 'steering': 'heatpump.steering', 'tariff': 'plan.tariff', 'test_mode': 'heatpump.test_mode', 'unit_live': 'heatpump.unit_live', 'unit_map': 'models.catalogue', 'unit_view': 'models.unit_view', 'water_target': 'heatpump.water_target', 'weather_history': 'history.weather_history'}   # module name -> its place in the package
 M = lambda n: importlib.import_module("wpo." + WHERE.get(n, n))
 
 SNAPSHOT = {'fit_run.FIT_FETCH_DAYS': 400,
@@ -26,7 +26,7 @@ SNAPSHOT = {'fit_run.FIT_FETCH_DAYS': 400,
  'coordinator.FIT_FALLBACK_H': 36,
  'capacity.LEARN_MAX_READING': 15,
  'measured_history.KEEP_DAYS': 180,
- 'measured_history.MAX_GAP_S': 600,
+ 'measured_history.COUNTER_MAX_GAP_S': 600,
  'house_model.RH_RATED': 85.0,
  'house_model.SUN_TAU_H': 3.0,
  'fit.HEAT_DAY_MIN_H': 1,
@@ -809,8 +809,8 @@ LIFTED = {'fit.HEATING_KW': 0.3,
  'capacity.SLOPE_MIN_TEMPS': 3,
  'capacity.SLOPE_RANGE': (0.0, 0.4),
  'measured_history.COVER_S': 150.0,
- 'measured_history.FIVE_MIN_DAYS': 10,
- 'measured_history.HEATER_MIN_H': 0.01,
+ 'recorder.FIVE_MIN_DAYS': 10,
+ 'recorder.HEATER_MIN_H': 0.01,
  "open_meteo.query(52.1234, 5.1789)['latitude']": 52.1,
  "open_meteo.query(0.0, 0.0)['forecast_days']": 3}
 
@@ -832,7 +832,7 @@ def same(a, b, path="") -> list[str]:
 
 # ---------------------------------------------------------------- 1. the values are unchanged
 names = {n: M(n) for n in ("capacity", "check_control", "config", "const", "controller", "coordinator", "defrost", "fit",
-                           "fit_run", "forecast", "frequency_control", "measured_history", "inputs", "live", "house_model",
+                           "fit_run", "forecast", "frequency_control", "measured_history", "recorder", "inputs", "live", "house_model",
                            "observer", "open_meteo", "optimizer", "plan_types", "state_space", "step_physics", "replan", "power_units", "price_forecast", "steering", "water_target",
                            "test_mode", "states")}
 c = names["const"]

@@ -245,7 +245,7 @@ assert I.price_breakdown(None, "x", {}) is None
 from datetime import timezone as _tzu   # noqa: E402
 sys.modules["homeassistant.util.dt"].get_default_time_zone = lambda: _tzu.utc
 st = {"tariff": "fixed", "tariff_price": 0.3, "price_incl": False, "markup": 0.0, "energy_tax": 0.1, "vat": 10}
-pn = P.price_now_info(NS(settings=st, planner=NS(), sources={}, hass=None))
+pn = P.price_now_info(NS(settings=st, planner=NS(holiday=None), sources={}, hass=None))
 assert pn["base_from"] == "from the fixed tariff setting" and abs(pn["all_in"] - 0.44) < 1e-12, pn
 # the past weather of the sun, wind and humidity graphs (wp_optimizer/weather_past): the stored Open-Meteo hours in the
 # window, [ts, wind, sun, humidity]; an hour with none of the three left out; a short stored row padded; the sun, stored

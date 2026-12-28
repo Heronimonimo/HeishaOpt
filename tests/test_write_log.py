@@ -101,7 +101,7 @@ hm = X.hourly_columns([{**hr[0], "m_q": 4.12345, "m_flow": 35.123, "m_inlet": 30
 assert hm["meter_heat_kw"] == [4.123, None] and hm["heat_kw"][0] == 2.346, hm    # beside HeishaMon's, not instead of it
 assert (hm["meter_outlet"][0], hm["meter_inlet"][0], hm["meter_lpm"][0]) == (35.12, 30.46, 14.0), hm
 import asyncio as _aio, types as _types, importlib as _imp
-MH = _imp.import_module("wpo.history.measured_history")
+RC = _imp.import_module("wpo.history.recorder")
 asked = []
 
 
@@ -121,11 +121,11 @@ class _Wx:
 class _Hass:
     async def async_add_executor_job(self, f, *a):
         return f(*a)
-_was, MH.fetch_rows = MH.fetch_rows, _rows
+_was, RC.fetch_rows = RC.fetch_rows, _rows
 try:
     got = _aio.run(X._hourly(_Hass(), _types.SimpleNamespace(sources={"room": "sensor.r", "outlet": "sensor.o"}, wx_hist=_Wx())))
 finally:
-    MH.fetch_rows = _was
+    RC.fetch_rows = _was
 assert got["sun_wm2"] == [100, 100] and got["wind_kmh"] == [20, 20] and got["house_heat_kw"] == [2.5, None], got
 assert got["outdoor_weather"] == [1, None] and got["outdoor_hp"] == [5.0, 5.0], got   # never the heat pump's reading
 assert [d for _, d in asked] == [X.HOURLY_DAYS] * 2 and X.HOURLY_DAYS >= 60, asked

@@ -590,7 +590,7 @@ capacity:
   max_heat_iter: 4               # the plan's maximum heat per step: the heat at the frequency limit with the outlet the
                                  # emitters need for it, solved this many times at most (converges in 2-3)
 
-# ---------------------------------------------------------------- statistics and history (history/measured_history.py)
+# ---------------------------------------------------------------- statistics and history (history/recorder.py)
 statistics:
   history_days: 400              # d: the hourly history read for the fit (it uses the last fit_days heating days of it), and
                                  # how long the weather history and the savings are kept
