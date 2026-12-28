@@ -122,6 +122,15 @@ assert abs(got["floor"].water_mass - 4.0) < 1.0 and abs(got["floor"].water_resis
 assert 0.25 <= got["radiators"].water_mass < 0.6 and got["radiators"].water_resistance < 0.3, got["radiators"]
 # without an emitter law, or with too few hours of heating: the water loop's own values, no joint fit
 assert "water_mass" not in F.fit_all(loop_rows(rad), M.Params(**start), emitters_ok=False).params
+# the emitters' exponent is found on the long data too, within 1.0-1.5 also when the readings ask for more, and the water that a
+# heat needs with it
+for n_true, low, high, off in ((1.4, 1.27, 1.5, 0.5), (1.05, 1.0, 1.18, 0.5), (2.2, 1.5, 1.5, 1.6)):
+    pt = M.Params(**{**rad.as_dict(), "emitter_n": n_true, "emitter_u": 0.22 * 10 ** (1.2 - n_true)})
+    pn = M.Params(**{**start, **F.fit_all(loop_rows(pt, 60), M.Params(**start), emitters_ok=True).params})
+    far = max(abs(M.flow_for(pn, q, 21.0) - M.flow_for(pt, q, 21.0)) for q in (2.0, 3.0, 4.0, 5.0))
+    print(f"exponent {n_true}: {pn.emitter_n:.2f}, the outlet at 2-5 kW within {far:.2f} K")
+    assert low - 1e-6 <= pn.emitter_n <= high + 1e-6 and far < off, (n_true, pn.emitter_n, far)
+
 # the outlet and what is read back from it agree, with the resistance
 for q in (0.0, 1.5, 4.0):
     fl = M.flow_for(floor, q, 21.0)

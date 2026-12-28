@@ -228,9 +228,9 @@ def _house_data(rows: list[dict], hd: set[int], tm: dict, rh: dict, sources: Sou
 
 
 class _Loop:
-    """The water's side of the joint fit (house_fit.fit_house): with trial values of the emitters' U, the store and its
-    resistance the heat into the room per hour (room_heat_series) and the error of the water's temperature in the hours
-    of steady heating. The water alone shows a radiator loop well and a heavy floor badly, the room the other way round:
+    """The water's side of the joint fit (house_fit.fit_house): with trial values of the emitters' U and exponent, the
+    store and its resistance the heat into the room per hour (room_heat_series) and the error of the water's
+    temperature in the hours of steady heating. The water alone shows a radiator loop well and a heavy floor badly, the room the other way round:
     an underfloor house (#118) learned a store of 5 kWh/K and 7 h from both, its room error 24 h ahead 0.31 -> 0.27 K;
     houses with radiators keep the values of the water loop's own fit."""
 
@@ -250,9 +250,14 @@ class _Loop:
                     and not (_ok(r.get("flow_min"), r.get("inlet")) and r["flow_min"] < r["inlet"] - 1.0)):
                 self.at.append((r, water_in(still, r) - r["room"]))
         self.enough = len(self.at) >= _FIT["loop_min_hours"]
+        self.limits = {"emitter_n": _FIT["loop_emitter_n_range"]}
+        # K: the usual water over the room, where another exponent leaves the heat the same (U then says how much heat,
+        # the exponent how it changes)
+        self.usual = max(1.0, sorted(w for _r, w in self.at)[len(self.at) // 2]) if self.at else 1.0
 
     def learned(self, v: dict) -> dict:
-        return {"emitter_u": v["emitter_u"], "water_mass": self.water + v["store_extra"],
+        return {"emitter_u": v["emitter_u"] * self.usual ** (self.p.emitter_n - v["emitter_n"]),
+                "emitter_n": v["emitter_n"], "water_mass": self.water + v["store_extra"],
                 "water_resistance": v["water_resistance"]}
 
     def params(self, v: dict) -> Params:
@@ -336,9 +341,10 @@ def _fit_house(rows: list[dict], p: Params, res: FitResult, msgs: list[str], tm:
         out.update(loop.learned(v))
         rh = room_heat_series(rows, loop.params(v), rows5)
         msgs.append(f"water and house fitted together: store {out['water_mass']:.2f} kWh/K, resistance "
-                    f"{v['water_resistance']:.2f} K/kW, "
+                    f"{v['water_resistance']:.2f} K/kW, emitters U {out['emitter_u']:.3f} at n {out['emitter_n']:.2f}, "
                     f"delay {water_delay_h(loop.params(v)):.1f} h")
-        res.stderr.update(emitter_u=e["emitter_u"], water_mass=e["store_extra"], water_resistance=e["water_resistance"])
+        res.stderr.update(emitter_u=e["emitter_u"], emitter_n=e["emitter_n"], water_mass=e["store_extra"],
+                          water_resistance=e["water_resistance"])
     for k, x in out.items():
         setattr(p, k, x)
     res.params.update(out)

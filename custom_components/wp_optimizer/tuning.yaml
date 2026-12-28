@@ -70,8 +70,12 @@ fit:
   # data) plus what a floor adds
   loop_normal:
     emitter_u: [null, 0.4]
+    emitter_n: [1.2, 0.25]       # the exponent, within loop_emitter_n_range
     store_extra: [0.2, 1.6]      # kWh/K on top of the water's own: wide, only the room shows a heavy floor (5 on one of 5 houses)
     water_resistance: [0.3, 1.2] # K per kW
+  loop_emitter_n_range: [1.0, 1.5]   # underfloor ≈ 1.1, radiators ≈ 1.3, convectors up to 1.5. Free, seven of ten houses went to
+                                 # 1.5-2.4 (rooms opening, a sensor's error) for 0.5 % less error; water warmer than measured
+                                 # would then promise too much heat
   loop_min_kw: 0.8               # kW: hours with at least this heat (and the hour before) compare the water's temperature
   loop_min_hours: 48             # ... and at least this many of them, else the water loop's own fit is used as it is
   loop_error_k: 4.0              # K: the water's error, against house_error_k of the room (6 readings a day of 2 K each). Its

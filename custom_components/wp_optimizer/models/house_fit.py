@@ -98,7 +98,7 @@ def _predict(d: HouseData, k: np.ndarray, v: dict, extra) -> np.ndarray:
 def fit_house(d: HouseData, fixed: dict | None = None, extra_normal: list | None = None, loop=None) -> HouseFit | None:
     """The house from its hours; None without a usable prediction. fixed: parameters not fitted (wind 0 without wind
     readings). extra_normal: per learned Other heat source (its usual value, spread). loop: the water loop fitted along
-    (fit._Loop: normal, run(values) -> (heat per row, the water's errors)); d.heat then holds the known sources only."""
+    (fit._Loop: normal, limits, run(values) -> (heat per row, the water's errors)); d.heat then holds the known sources only."""
     fixed, extra_normal = dict(fixed or {}), list(extra_normal or [])
     d = HouseData(**{**d.__dict__, "out": np.nan_to_num(d.out), "heat": np.nan_to_num(d.heat)})
     k, use = _runs(d)
@@ -106,6 +106,7 @@ def fit_house(d: HouseData, fixed: dict | None = None, extra_normal: list | None
         return None
     normal = {**NORMAL, **(loop.normal if loop else {})}
     names = [n for n in normal if n not in fixed]
+    limits = loop.limits if loop else {}
     ran: dict = {}                                     # the water loop's runs, per values: the house's steps reuse them
     ne = len(extra_normal)
     y = d.room[np.minimum(k[:, None] + 1 + np.arange(HORIZON_H), len(d.ts) - 1)]
@@ -118,6 +119,8 @@ def fit_house(d: HouseData, fixed: dict | None = None, extra_normal: list | None
         for n, z in zip(names, x):
             m, s = normal[n]
             v[n] = m * math.exp(s * z) if n in FACTOR or n not in NORMAL else m + s * z
+            if n in limits:
+                v[n] = min(limits[n][1], max(limits[n][0], v[n]))
         return v, [m + s * z for (m, s), z in zip(extra_normal, x[len(names):])]
 
     def data_of(v) -> tuple[HouseData, np.ndarray]:

@@ -404,8 +404,9 @@ class LocalFit(Part):
             fit.message += f"; heating water: {wl.get('hours', 0)} h of heating, too few (value in use kept)"
         if wl.get("emitter_u") is not None:
             fit.params.update(emitter_u=fit.params["emitter_u"] if joint else wl["emitter_u"],
-                              emitter_n=wl["emitter_n"])
-            fit.message += f"; emitters U {wl['emitter_u']:g} at n {wl['emitter_n']:g} ({wl.get('n_from')}{n_note})"
+                              emitter_n=fit.params["emitter_n"] if joint else wl["emitter_n"])
+            fit.message += (f"; the water alone: emitters U {wl['emitter_u']:g} at n {wl['emitter_n']:g} "
+                            f"({wl.get('n_from')}{n_note})")
         else:
             fit.params.pop("emitter_u", None)
             fit.message += f"; emitter law not used ({wl.get('why')}): the House model on the measured heat"
