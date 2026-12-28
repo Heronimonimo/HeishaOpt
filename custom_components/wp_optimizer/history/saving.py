@@ -299,7 +299,7 @@ class SavingTracker:
         if getattr(lf, "tank_present", lambda: False)() and getattr(getattr(lf, "tank", None), "ready", False):
             tank = {"model": lf.tank, "target": float(settings.get("tank_target_normal")
                                                    or setting_default("tank_target_normal")),
-                    "mode": run_mode_key(getattr(c.live, "tank_run_mode", None))}
+                    "mode": run_mode_key(c.hot_water.run_mode)}
         res = await self.hass.async_add_executor_job(compute_days, p, s, rows, prices, todo, settings, tz, hybrid,
                                                      not own, tank)
         fit_at = c.local_fit.fit_at.isoformat() if getattr(c.local_fit, "fit_at", None) else None

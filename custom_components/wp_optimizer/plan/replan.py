@@ -252,7 +252,7 @@ class Planner(Part):
 
     def _compare_tank(self, plan, tank, steps: list) -> None:
         """The plan comparison with hot water: the heat pump's own reheat (ADR-0012 stage 3)."""
-        delta = getattr(self.coord.live, "tank_delta", None)
+        delta = self.coord.hot_water.delta
         plan.baseline_tank_cost = tank_plan.reheat_cost(tank, steps, abs(delta) if delta else REHEAT_DELTA_K,
                                                         plan.steps[-1].get("tank_temp"))
         plan.baseline_cost += plan.baseline_tank_cost
@@ -294,22 +294,21 @@ class Planner(Part):
         plan several times slower (#109). In mode on only while it steers the runs (heatpump/tank_control.py) and not
         blocked by runs that did not start today: without it a plan with runs would keep the house unheated through runs
         that do not happen. In shadow the runs are shown."""
-        lf, lv = self.coord.local_fit, self.coord.live
+        lf, hw = self.coord.local_fit, self.coord.hot_water
         if not lf.tank_present():
             return None
         if not self.settings.get("plan_hot_water"):
             return None
         if self.settings["mode"] == "on":
-            ts = getattr(lv, "tank_steer", None)
-            if not hasattr(lv, "tank_steering_on") or not lv.tank_steering_on() or (ts is not None and ts.blocked):
+            if not hw.steering_on() or hw.steer.blocked:
                 return None
         st = self.settings
         return tank_plan.tank_input(lf.tank, steps, p, floor=tank_plan.plan_floor(
-                                        st["tank_floor"], getattr(lv, "tank_delta", None)),
+                                        st["tank_floor"], hw.delta),
                                     target=float(st["tank_target_normal"]),
-                                    min_run_min=float(st["tank_min_run"]), t0=getattr(lv, "tank_temp", None),
-                                    running=bool(getattr(lv, "dhw_now", False)),
-                                    mode=run_mode_key(getattr(lv, "tank_run_mode", None)),
+                                    min_run_min=float(st["tank_min_run"]), t0=hw.temp,
+                                    running=bool(self.coord.live.dhw_now),
+                                    mode=run_mode_key(hw.run_mode),
                                     top=float(st.get("tank_target_max") or st["tank_target_normal"]),
                                     hours=(st.get("dhw_from"), st.get("dhw_until")))
 

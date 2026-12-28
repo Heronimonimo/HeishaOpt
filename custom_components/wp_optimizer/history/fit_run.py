@@ -186,31 +186,29 @@ class LocalFit(Part):
         if not self.tank_present():
             return None
         m: TankModel | None = self.tank
-        lv = self.coord.live
+        hw = self.coord.hot_water
         out = m.to_dict() if m else {"ok": False, "why": "no fit yet"}
         return {**out, "use_k_day": rnd(m.daily_use_k(), "temperature") if m else None,
-                "temp": getattr(lv, "tank_temp", None), "target": getattr(lv, "tank_target", None),
+                "temp": hw.temp, "target": hw.target,
                 # the run mode set now (read only): the plan takes that mode's learned runs (model.run_heat(t, mode=))
-                "run_mode_state": getattr(lv, "tank_run_mode", None),
-                "run_mode": run_mode_key(getattr(lv, "tank_run_mode", None)),
+                "run_mode_state": hw.run_mode,
+                "run_mode": run_mode_key(hw.run_mode),
                 "steer": self._tank_steer_info()}
 
-    def _tank_steer_info(self) -> dict | None:
+    def _tank_steer_info(self) -> dict:
         """*Plan hot water* (ADR-0012 stage 4) for the panel: switched on, available (else why not), steering now, the
         steering's state, runs that did not start today; outside_run: when a run outside the hot-water hours is planned
         (None: none); own_start: °C below which the heat pump starts by itself, when the Tank floor is set lower (None:
         it is not); night_block: an L all-in-one, whose *Smart DHW* (customer menu, not readable) blocks tank
         heating 20:00-05:00."""
-        lv = self.coord.live
-        if not hasattr(lv, "tank_steer_available"):
-            return None
-        ok, why = lv.tank_steer_available()
+        hw = self.coord.hot_water
+        ok, why = hw.available()
         series = str((CAT.entry_for(getattr(self, "model_code", None)) or {}).get("series") or "")
         return {"switch": bool(self.settings.get("plan_hot_water")), "available": ok, "why": why or None,
-                "on": lv.tank_steering_on(), **lv.tank_steer.info(), "night_block": series.upper().startswith("L"),
+                "on": hw.steering_on(), **hw.steer.info(), "night_block": series.upper().startswith("L"),
                 "outside_run": self._outside_run(), "own_start": self._own_start(),
-                "park": {**lv.park.info(), "switch": bool(self.settings.get("control_dhw_only")),
-                         "unavailable": lv.park_unavailable() or None}}
+                "park": {**hw.park.info(), "switch": bool(self.settings.get("control_dhw_only")),
+                         "unavailable": hw.park_unavailable() or None}}
 
     def tank_own_max(self) -> float | None:
         """The hottest tank the heat pump heats to by itself (°C, the catalogue's tank_max_c); None: not known."""
@@ -226,7 +224,7 @@ class LocalFit(Part):
 
     def _own_start(self) -> float | None:
         """Below which tank temperature the heat pump starts by itself, only when the Tank floor is set lower."""
-        own = tank_plan.own_start(getattr(self.coord.live, "tank_delta", None))
+        own = tank_plan.own_start(self.coord.hot_water.delta)
         return own if float(self.settings.get("tank_floor") or tank_plan.TARGET_MIN_C) < own else None
 
     def _outside_run(self) -> float | None:

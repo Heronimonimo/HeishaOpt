@@ -40,7 +40,8 @@ from .ha.settings_migrate import coerce, entry_settings
 from .history.fit_run import LocalFit
 from .plan.forecast import Forecast
 from .heatpump.steering import Steering
-from .heatpump.heater_control import HeaterDecider
+from .heatpump.backup_heater import BackupHeater
+from .heatpump.hot_water_live import HotWater
 from .history.other_heat_live import OtherHeat
 from .models.alt_offset import AltOffset
 from .history.measured_history import FlowZero, HeatCounters, WaterCal, correct_history_rows
@@ -112,6 +113,8 @@ class WpoCoordinator:
         self.planner = Planner(self)                     # the Plan and the Replan (plan/replan.py)
         self.local_fit = LocalFit(self)                  # the Local fit and the Model in use (history/fit_run.py)
         self.live = LiveControl(self)                    # live measurement and steering (heatpump/live.py)
+        self.hot_water = HotWater(self)                  # the tank: its runs, DHW only (heatpump/hot_water_live.py)
+        self.heater = BackupHeater(self)                 # the backup heater (heatpump/backup_heater.py)
         self.test_mode = TestMode(self)                  # the Test mode (heatpump/test_mode.py)
         self.pump = Pump(self)                           # Pump duty and Pump calibration (heatpump/pump_live.py)
         # TOP92 bytes from MQTT (heatpump/model_bytes.py)
@@ -155,8 +158,6 @@ class WpoCoordinator:
         self.elec_check = ElecCheck()
         # *Power limit now*: off below the minimum load (heatpump/power_limit.py) ...
         self.plimit = PowerLimiter()
-        # *Steer the backup heater*: free / blocked (heatpump/heater_control.py)
-        self.heater = HeaterDecider()
         self.dt_offset = DeltaTOffset()
         # the flow sensor's zero offset, measured at every pump stop (measured_history.FlowZero)
         self.flow_zero = FlowZero()
@@ -460,13 +461,13 @@ class WpoCoordinator:
                 "bias": {"kw": self.observer.bias_kw, "history": self.observer.history, "ts": _time.time()},
                 **self.steer.to_dict(),
                 "t_mass": list(self.t_mass) if self.t_mass else None, "pump": self.pump.stored(),
-                **self.live.stored(), **self.local_fit.stored(),
+                **self.live.stored(), **self.local_fit.stored(), **self.hot_water.stored(), **self.heater.stored(),
                 "pmin_kw": self.plimit.pmin_kw,
                 "flow_zero": [list(e) for e in self.flow_zero.events[-CFG["flow_zero"]["max_events"]:]],
                 "flow_corr_since": self.flow_corr_since, "liquid": self.liquid.to_dict(),
                 "watercal": [list(d) for d in self.watercal.days[-60:]], "heat_counters": self.heat_counters.to_list(),
                 "unit": self.unit_live.stored(),
-                "hplink": self.heishamon.to_dict(),
+                "hplink": {**self.heishamon.to_dict(), "tank_by_us": self.hot_water.steer.steered},
                 "other_heat": self.other_heat.to_dict(),
                 "learned": {k: self.settings[k] for k in LEARNED_KEYS if k in self.settings},
                 "errors": self.errors.to_dict(), "alt_offset": self.alt_offset.to_dict(),
@@ -558,6 +559,8 @@ class WpoCoordinator:
         self.first_start = float(v) if isinstance(v, (int, float)) else (0.0 if data else _time.time())
         self.local_fit.load(data)
         self.live.load(data)
+        self.hot_water.load(data)
+        self.heater.load(data)
         self.errors.load(data.get("errors"))
         self.alt_offset.load(data.get("alt_offset"))
         if data.get("dt_offset_turning"):          # else perhaps from a pump standing still (#124): learn again

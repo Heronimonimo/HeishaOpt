@@ -85,6 +85,7 @@ Making the plan: inputs, forecasts, prices, the optimiser and the replan.
 Reading and steering the heat pump through HeishaMon: the live tick, the steering, the defrost guard, the rules, the
 pump.
 
+- `heatpump/backup_heater.py`: The backup heater (coord.heater; a part of WpoCoordinator, part.py): whether it is on and what it draws, HeishaOpt's wish for it with *Steer the backup heater* on (heater_control.HeaterDecider), and the *Heater on outdoor temp* that would block it meanwhile.
 - `heatpump/check_control.py`: Check-aware compressor frequency control for a Panasonic Aquarea in direct mode.
 - `heatpump/controller.py`: Steering the heat pump (Mode on), or showing what it would send (Mode shadow).
 - `heatpump/defrost_guard.py`: The alternative-sensor boost's gate: it may only be on while HeishaMon runs HeishaOpt's defrost guard for this Model and the current alternative-sensor offset and slope (heatpump/heishamon_rules.py).
@@ -99,6 +100,7 @@ pump.
 - `heatpump/heishamon_link.py`: The link to the heat pump through the HeishaMon integration: what HeishaOpt writes and how often, the alternative sensor's fail-safe, and whether HeishaMon publishes its "Installer settings" topics.
 - `heatpump/heishamon_rules.py`: The HeishaMon rules HeishaOpt generates, and the check whether HeishaMon runs them.
 - `heatpump/heishamon_web.py`: HeishaMon's own web API, used only on the user's explicit request (step 8):.
+- `heatpump/hot_water_live.py`: Hot water (coord.hot_water; a part of WpoCoordinator, part.py): the tank now, *Plan hot water* (ADR-0012 stage 4: the Tank target and Force DHW; tank_control.TankSteer) and *Stop the water pump between runs (DHW only)* (the operating mode; dhw_only.ModePark).
 - `heatpump/live.py`: Live control: each heat-pump reading is measured (heat power, measured COP, the alternative-sensor state, the histories, starts and defrosts), the water target is decided from the plan step, and the heat pump is steered (mode on) or what would be sent is recorded (shadow).
 - `heatpump/model_bytes.py`: HeishaMon's model bytes (TOP92) straight from MQTT, for a Model the HeishaMon integration does not know yet.
 - `heatpump/power_limit.py`: Load balancing: a live cap on the heat pump's electricity (*Power limit now*, W; 0: none), e.g.

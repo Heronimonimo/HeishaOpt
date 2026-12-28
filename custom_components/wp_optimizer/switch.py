@@ -81,9 +81,9 @@ class WpoSwitch(WpoEntity, SwitchEntity, RestoreEntity):
     def extra_state_attributes(self) -> dict | None:
         if self.key != "plan_hot_water":
             return None
-        ok, why = self.coordinator.live.tank_steer_available()
-        info = self.coordinator.live.tank_steer.info()
-        return {"available_reason": why or None, "steering": self.coordinator.live.tank_steering_on(),
+        ok, why = self.coordinator.hot_water.available()
+        info = self.coordinator.hot_water.steer.info()
+        return {"available_reason": why or None, "steering": self.coordinator.hot_water.steering_on(),
                 "state": info["state"], "reason": info["reason"], "runs_not_started_today": info["fails_today"],
                 "blocked_today": info["blocked"]}
 
@@ -103,7 +103,7 @@ class WpoSwitch(WpoEntity, SwitchEntity, RestoreEntity):
             raise HomeAssistantError("Pump steering needs this installation's pump calibration first "
                                      "(the calibration runs by itself in a quiet off period, or Calibrate pump)")
         if self.key == "plan_hot_water":
-            ok, why = self.coordinator.live.tank_steer_available()
+            ok, why = self.coordinator.hot_water.available()
             if not ok:
                 self.async_write_ha_state()
                 raise HomeAssistantError(f"Plan hot water is not available: {why}")

@@ -424,7 +424,7 @@ class Pump(Part):
 
     def pump_stops(self) -> bool:
         """The water pump stops in planned off steps: the heat pump is switched off, or DHW only with a tank."""
-        return self.hp_stop_active() or not self.coord.live.park_unavailable()
+        return self.hp_stop_active() or not self.coord.hot_water.park_unavailable()
 
     def _hp_update(self, now: float, running: bool, unsafe: bool, step: dict | None, test: bool) -> None:
         """hp_want: False to switch the heat pump off (planned off), True to switch on what we switched off."""

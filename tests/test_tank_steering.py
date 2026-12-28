@@ -296,7 +296,7 @@ async def main():
     now = time.time()
     # a planned run: the floor outside it, the Normal tank target then Force DHW once, the reset, the floor after
     hass, c = setup()
-    assert c.live.tank_steer_available() == (True, "") and c.live.tank_steering_on()
+    assert c.hot_water.available() == (True, "") and c.hot_water.steering_on()
     await tick(hass, c, now, {**STEP, "tank": False})
     assert tank_calls(hass) == [("number", "set_value", {"entity_id": "number.tank_target", "value": 40.0})], hass.services.calls
     hass.services.calls.clear()
@@ -353,7 +353,7 @@ async def main():
     c.settings["power_limit"] = 800.0
     await tick(hass, c, now + 120, STEP, **{"sensor.valve": "Tank"})
     assert tank_calls(hass) == [("number", "set_value", {"entity_id": "number.tank_target", "value": 40.0})], tank_calls(hass)
-    assert "power limit" in c.live.tank_steer.last.reason
+    assert "power limit" in c.hot_water.steer.last.reason
     # a run HeishaOpt did not plan is never blocked: the valve on the tank, no planned run, a low limit: nothing more
     hass.services.calls.clear()
     await tick(hass, c, now + 4000, {**STEP, "tank": False}, **{"number.tank_target": 40.0})
@@ -362,8 +362,8 @@ async def main():
 
     # a mode without hot water: unavailable (the switch says why and refuses), nothing written
     hass, c = setup(mode_state="Heat only")
-    ok, why = c.live.tank_steer_available()
-    assert not ok and "no hot water" in why and not c.live.tank_steering_on(), why
+    ok, why = c.hot_water.available()
+    assert not ok and "no hot water" in why and not c.hot_water.steering_on(), why
     await tick(hass, c, now, STEP)
     assert tank_calls(hass) == []
     SW = importlib.import_module("wpo.switch")
@@ -425,7 +425,7 @@ async def main():
     h = logging.Handler(); h.emit = lambda r: seen.append((r.levelno, r.getMessage()))
     lg = logging.getLogger(type(c.live).__module__.rsplit(".", 2)[0] + ".coordinator"); old = lg.level
     lg.addHandler(h); lg.setLevel(logging.INFO)
-    c.live._tank_why = None; c.settings["plan_hot_water"] = True
+    c.hot_water._why = None; c.settings["plan_hot_water"] = True
     for state in ("Heat only", "unknown", "Heat only", "Heat+DHW", "Heat+DHW", "Heat only"):
         await tick(hass, c, now, STEP, **{"select.operating_mode": state})
     lg.removeHandler(h); lg.setLevel(old)
@@ -444,7 +444,7 @@ async def main():
         c.live.update_target()
         await c.planner.async_replan()
         assert c.planner.plan.ok and ("tank" in c.planner.plan.steps[0]) == sw, (sw, c.plan_message)
-    c.live.tank_steer.blocked = True
+    c.hot_water.steer.blocked = True
     await c.planner.async_replan()
     assert "tank" not in c.planner.plan.steps[0]
     print("a mode without hot water: unavailable, nothing written ok")
@@ -470,7 +470,7 @@ async def main():
     hass.services.calls.clear()
     await tick(hass, c, now + 60, {**STEP, "tank": False})
     assert tank_calls(hass) == [("number", "set_value", {"entity_id": "number.tank_target", "value": 48.0})], tank_calls(hass)
-    assert c.heishamon.to_dict()["tank_by_us"] is False
+    assert c._stored()["hplink"]["tank_by_us"] is False
     print("switch off: nothing; handed back after steering ok")
 
     # no tank at all: inert (nothing written, no tank in the panel data, the switch unavailable)
@@ -478,7 +478,7 @@ async def main():
     c.settings["plan_hot_water"] = True
     await tick(hass, c, now, STEP)
     assert tank_calls(hass) == [] and not [x for x in hass.services.calls if "tank" in str(x) or "force" in str(x)]
-    assert c.local_fit.tank_info() is None and not c.live.tank_steer_available()[0]
+    assert c.local_fit.tank_info() is None and not c.hot_water.available()[0]
     assert not SW.WpoSwitch(c, "plan_hot_water", "Plan hot water", False, "mdi:x").available
     print("no tank: inert ok")
 

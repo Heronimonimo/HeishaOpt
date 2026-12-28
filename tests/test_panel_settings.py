@@ -90,7 +90,7 @@ for k, v, ok in (("dhw_until", "16:00", True), ("dhw_from", "15:50", False), ("d
 # the Tank floor: not below where the heat pump starts by itself, 40 °C less its reheat delta (#146)
 for delta, low in ((-8.0, 32), (8.0, 32), (None, 32), (-12.0, 30), (-2.0, 38)):
     h2, e2 = fresh()
-    e2.runtime_data.live.tank_delta = delta
+    e2.runtime_data.hot_water.delta = delta
     assert PS.setting_meta(e2.runtime_data)["tank_floor"]["min"] == low, (delta, low)
     assert run(PS.set_setting(h2, e2, "tank_floor", low)) is None and e2.options[K.OPT_SETTINGS]["tank_floor"] == low
     r = run(PS.set_setting(h2, e2, "tank_floor", low - 1))
