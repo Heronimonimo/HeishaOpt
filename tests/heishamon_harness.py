@@ -250,4 +250,69 @@ for kind, text, body, name in only:
     if rc:
         fails += 1
         print(out[-3000:])
+# the frost valve guard (#143), next to the fallback: HeishaOpt sends a target now and then, so the fallback stays quiet
+FV = HR.generate(v, 94, curve=CURVE, w_max=42, tank_normal=48.0, mode_normal=4, guard=False, frost=True).text
+FV_PRE = """silent ThreeWay_Valve_State {valve}
+silent Main_Hex_Outlet_Temp {hex}
+silent Pump_Flow {flow}
+""" + MODE_PRE.format(mode=3, alt=0, out=2, pipe=2, target=28).replace("Compressor_Freq 40", "Compressor_Freq {hz}")
+STILL = dict(valve=0, hex=10, flow=0, hz=0)
+START = """
+adv 60
+expectnone
+adv 60
+expectcmd SetPump 1
+set Pump_Flow 23
+"""
+END = """
+adv 60
+expectcmd SetPump 0
+"""
+FV_SCEN = {
+    # warm at once: still 2 minutes, then off; the next round only once it is cold again
+    "a round": (STILL, START + """
+set Main_Hex_Outlet_Temp 22
+adv 60
+expectnone
+""" + END + """
+set Pump_Flow 0
+adv 3600
+expectnone
+set Main_Hex_Outlet_Temp 10
+adv 60
+expectcmd SetPump 1
+"""),
+    "warm after 3 minutes": (STILL, START + "\nadv 120\nexpectnone\nset Main_Hex_Outlet_Temp 15\n" + END),
+    # a cold house: 5 minutes, then a pause of 30
+    "it stays cold": (STILL, START + "\nadv 240\nexpectnone\n" + END + """
+set Pump_Flow 0
+adv 1740
+expectnone
+adv 60
+expectcmd SetPump 1
+"""),
+    "the stop is lost": (STILL, START + "\nset Main_Hex_Outlet_Temp 20\nadv 60\n" + END + END + "\nadv 600\nexpectnone\n"),
+    "HeishaMon restarted in a round": (dict(STILL, flow=23, hex=20), "\nadv 120\nexpectnone\n" + END),
+    "HeishaMon restarted, the compressor on": (dict(STILL, flow=23, hz=30), "\nadv 3600\nexpectnone\n"),
+    "11 °C": (dict(STILL, hex=11), "\nadv 3600\nexpectnone\n"),
+    "the compressor on": (dict(STILL, hz=30), "\nadv 3600\nexpectnone\n"),
+    "the water flows": (dict(STILL, flow=9), "\nset Heatpump_State 1\nsilent Operating_Mode_State 4\nadv 3600\nexpectnone\n"),
+    "the valve on the tank": (dict(STILL, valve=1), "\nadv 3600\nexpectnone\n"),
+}
+rc, out = run(FV)
+print(f"{'ok  ' if rc == 0 else 'FAIL'} parse with the frost valve guard")
+fails += rc != 0
+for name, (vals, body) in FV_SCEN.items():
+    rc, out = run(FV, FV_PRE.format(**vals) + body)
+    print(f"{'ok  ' if rc == 0 else 'FAIL'} scenario frost valve guard: {name}")
+    if rc:
+        fails += 1
+        print(out[-3000:])
+# ... and the fallback's own scenarios are the same with it in (warm water: no rounds)
+for n, (m, vals, body) in MODE_SCEN.items():
+    rc, out = run(FV, "silent Main_Hex_Outlet_Temp 25\nsilent Pump_Flow 15\nsilent ThreeWay_Valve_State 0\n" + MODE_PRE.format(mode=m, **vals) + body)
+    print(f"{'ok  ' if rc == 0 else 'FAIL'} scenario DHW only with the frost valve guard: {n}")
+    if rc:
+        fails += 1
+        print(out[-3000:])
 sys.exit(1 if fails else 0)

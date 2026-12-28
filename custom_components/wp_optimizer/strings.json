@@ -259,6 +259,10 @@
       "title": "HeishaOpt's rules on HeishaMon do not put the operating mode back",
       "description": "Stop the water pump between runs (DHW only) is on, but HeishaOpt does not use it: {reason}. If HeishaOpt stopped while the heat pump is on DHW only, this step in the rules would turn the heating back on.\n\nInstall the rules on the HeishaOpt panel: Settings → Advanced → HeishaMon. Or switch the setting off (Settings → Advanced → Hot-water tank)."
     },
+    "heishamon_rules_frost": {
+      "title": "The frost valve guard does not work yet",
+      "description": "Frost valve guard is on, but HeishaMon does not hold the right rules for it: {reason}. Until it does, your frost valves are not protected while the water pump stands still.\n\nInstall the rules on the HeishaOpt panel: Settings → Advanced → HeishaMon. Or switch the setting off there."
+    },
     "heishamon_rules_conflict": {
       "title": "HeishaMon rules write what HeishaOpt steers",
       "description": "These blocks in HeishaMon's rules (not HeishaOpt's) write commands HeishaOpt steers, so they work against each other:\n\n{blocks}\n\nRemove those commands from the rules, or keep HeishaOpt in mode shadow. HeishaOpt only reads HeishaMon's rules (daily) and never changes them on its own."

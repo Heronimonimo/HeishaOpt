@@ -36,6 +36,7 @@ ISSUE_OUTDATED = "heishamon_rules_outdated"
 ISSUE_CONFLICT = "heishamon_rules_conflict"
 ISSUE_TANK = "heishamon_rules_tank"
 ISSUE_MODE = "heishamon_rules_mode"
+ISSUE_FROST = "heishamon_rules_frost"
 ISSUE_NO_NET = "no_safety_net"
 START_DELAY_S = CFG["heishamon_web"]["rules_start_delay_s"]   # s: the first read-only check after a start
 # s: after mode on, time to install the rules before the warning
@@ -55,18 +56,21 @@ STEERED = {"@setz1heatrequesttemperature": "water target", "@setheatpump": "heat
 STEERED_TANK = {"@setdhwtemp": "tank target", "@setforcedhw": "Force DHW"}
 # ... and with DHW only between runs on (dhw_only.py)
 STEERED_MODE = {"@setoperationmode": "operating mode"}
+# ... and with the frost valve guard in the rules (#143)
+STEERED_FROST = {"@setpump": "water pump"}
 
 
 def own_names(want: HR.Rules) -> set[str]:
-    """The block names HeishaOpt's rules use (System#Boot, calcReal, deice, timers 91-95, ...)."""
+    """The block names HeishaOpt's rules use (System#Boot, calcReal, deice, timers 91-98, ...)."""
     blocks, _ = HR._blocks(HR.tokens(want.text))
     return {n for n, _b in blocks}
 
 
-def _conflicts(blocks: list, own: set[str], tank: bool, mode: bool) -> list[dict]:
+def _conflicts(blocks: list, own: set[str], tank: bool, mode: bool, frost: bool) -> list[dict]:
     """The blocks of the user's own (not in own) that write commands HeishaOpt steers: [{block, writes}]. tank: the
-    tank's commands too (*Plan hot water* on); mode: the operating mode too."""
-    steered = {**STEERED, **(STEERED_TANK if tank else {}), **(STEERED_MODE if mode else {})}
+    tank's commands too (*Plan hot water* on); mode: the operating mode too; frost: the water pump too."""
+    steered = {**STEERED, **(STEERED_TANK if tank else {}), **(STEERED_MODE if mode else {}),
+               **(STEERED_FROST if frost else {})}
     out = []
     for n, body in blocks:
         cmds = sorted({steered[t] for t in body.split(" ") if t in steered})
@@ -81,11 +85,10 @@ def analyse(text: str | None, want: HR.Rules, tank: bool = False, mode: bool = F
     too, Plan hot water on); the guard check."""
     blocks, problem = HR._blocks(HR.tokens(text or ""))
     markers = [n for n, _b in blocks if HR.MARKER.match(n)]
-    # without a version block nothing there is HeishaOpt's; rules from before may hold the guard, now only with the
-    # boost
-    own = own_names(want) | set(HR.GUARD_ONLY) if markers else set()
+    # without a version block nothing there is HeishaOpt's; rules from before may hold steps whose setting is off now
+    own = own_names(want) | set(HR.OPTIONAL_BLOCKS) if markers else set()
     foreign = [n for n, _b in blocks if n not in own and not HR.MARKER.match(n)]
-    conflicts = _conflicts(blocks, own, tank, mode)
+    conflicts = _conflicts(blocks, own, tank, mode, bool(want.values.get("frost")))
     if not (text or "").strip():
         kind = "empty"
     elif markers and not foreign and not problem:
@@ -281,7 +284,7 @@ class RulesCheck:
             mode = bool(self.settings.get("control_dhw_only"))
             if want is None:                              # no guard for this Model: only the conflict check
                 blocks, _p = HR._blocks(HR.tokens(text or ""))
-                a = {"kind": "other" if blocks else "empty", "conflicts": _conflicts(blocks, set(), tank, mode),
+                a = {"kind": "other" if blocks else "empty", "conflicts": _conflicts(blocks, set(), tank, mode, False),
                      "markers": [], "status": "unavailable", "reason": no_rules}
             else:
                 a = analyse(text, want, tank, mode)
@@ -306,6 +309,15 @@ class RulesCheck:
                                       translation_placeholders={"reason": tf, "marker": want.marker})
             else:
                 ir.async_delete_issue(self.hass, DOMAIN, ISSUE_TANK)
+            # the frost valve guard on: it only works from HeishaMon's rules
+            ff = HR.frost_guard(text, want) if want is not None else None
+            st["frost_guard"] = ff or ("ok" if want is not None and want.values.get("frost") else None)
+            if ff:
+                ir.async_create_issue(self.hass, DOMAIN, ISSUE_FROST, is_fixable=False, is_persistent=False,
+                                      severity=ir.IssueSeverity.WARNING, translation_key=ISSUE_FROST,
+                                      translation_placeholders={"reason": ff})
+            else:
+                ir.async_delete_issue(self.hass, DOMAIN, ISSUE_FROST)
             st.update(status=a["status"], reason=a["reason"], kind=a["kind"], conflicts=a["conflicts"],
                       markers=a["markers"])
             if a["conflicts"]:

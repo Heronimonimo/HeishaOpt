@@ -101,6 +101,26 @@ assert [c["block"] for c in RD.analyse(want.text + "\n" + own, want, mode=True)[
 assert RD.analyse(want.text + "\n" + own, want)["conflicts"] == [] and RD.analyse(want.text, want, mode=True)["conflicts"] == []
 print("the rules' mode step ok")
 
+# ---- the frost valve guard (#143): only when asked for; the rest of the rules and their marker stay the same
+fv = HR.generate(v, 80, 48.0, mode_normal=6, frost=True)
+assert "SetPump" not in want.text and fv.text.count("@SetPump = 1;") == 1 and fv.marker == want.marker
+assert HR.frost_guard(fv.text, fv) is None and HR.frost_guard(None, want) is None
+assert "not in them" in HR.frost_guard(want.text, fv) and "not in them" in HR.frost_guard(None, fv)
+for a, b in (("<= 10", "<= 1"), ("setTimer(98, 60);", ""), ("#frostWait = 30", "#frostWait = 3"), ("#frostRun = 99;", "")):
+    assert a in fv.text and "current" in HR.frost_guard(fv.text.replace(a, b, 1), fv), a
+# with it or without it the other steps are good: both ways, also for the fallback alone
+for a, b in ((fv, want), (want, fv)):
+    assert HR.check(a.text, b).ok and HR.mode_fallback(a.text, b) is None and HR.tank_fallback(a.text, b) is None
+f0, f1 = (HR.generate(HR.fallback_values("X", 0, 0)[0], 80, guard=False, frost=x) for x in (False, True))
+assert f0.marker == f1.marker and HR.check(f1.text, f0).ok and HR.check(f0.text, f1).ok and HR.frost_guard(f1.text, f1) is None
+# steps whose setting is off now are still HeishaOpt's own: replaced without asking about rules of the user's
+assert RD.analyse(fv.text, plain)["kind"] == "own" and RD.analyse(fv.text, f0)["kind"] == "own"
+# a rule of the user's own that steers the pump: a conflict only with the guard
+own = "on mypump then\n   @SetPump = 1;\nend\n"
+assert [c["writes"] for c in RD.analyse(fv.text + "\n" + own, fv)["conflicts"]] == [["water pump"]]
+assert RD.analyse(want.text + "\n" + own, want)["conflicts"] == [] == RD.analyse(fv.text, fv)["conflicts"]
+print("the frost valve guard in the rules ok")
+
 
 # ---------------------------------------------------------------- 3. on a stand-in Home Assistant
 async def main():

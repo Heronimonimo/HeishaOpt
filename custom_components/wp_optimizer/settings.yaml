@@ -599,6 +599,11 @@ settings_switches:
     name: "Stop the water pump between runs with a hot-water tank: DHW only in planned stops (mode on; needs HeishaOpt's rules on HeishaMon)"
     default: false
     icon: "mdi:water-pump-off"
+  frost_valve_guard:
+    place: "options"
+    name: "Frost valve guard in HeishaOpt's rules on HeishaMon: short pump rounds when the water in the unit gets cold"
+    default: false
+    icon: "mdi:snowflake-alert"
   control_pump:
     name: "Steer the pump duty (mode on; needs a pump calibration)"
     default: false                # on only after a calibration (the switch refuses without a curve)

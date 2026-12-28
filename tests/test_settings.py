@@ -1175,7 +1175,7 @@ assert {("number", "flow_min"), ("number", "target_low")} <= set(c.REMOVED_ENTIT
 
 # the config entry holds the setup and Configure settings (step 8); the tariff is part of the setup
 assert TARIFF_KEYS <= c.ENTRY_SETTING_KEYS == set(c.SETUP_KEYS) | set(c.OPTION_KEYS), c.ENTRY_SETTING_KEYS
-assert TARIFF_KEYS <= set(c.SETUP_KEYS) and c.NEVER_ENTITIES == TARIFF_KEYS | {"dhw_from", "dhw_until", "control_dhw_only", "price_zone"}
+assert TARIFF_KEYS <= set(c.SETUP_KEYS) and c.NEVER_ENTITIES == TARIFF_KEYS | {"dhw_from", "dhw_until", "control_dhw_only", "frost_valve_guard", "price_zone"}
 
 # 11 Dec 2026: the glossary's "heat gain" in full (sun heat gain, internal heat gain and its daily profile)
 for _k in ("c1", "c2", "s1", "s2"):
@@ -1218,6 +1218,10 @@ _sw = list(SNAPSHOT["const.SWITCHES"].items())
 _sw.insert(next(i for i, (k, _) in enumerate(_sw) if k == "control_hp_off") + 1,
            ("control_dhw_only", ("Stop the water pump between runs with a hot-water tank: DHW only in planned stops (mode on; needs "
                                  "HeishaOpt's rules on HeishaMon)", False, "mdi:water-pump-off")))
+# 28 Dec 2026: the frost valve guard in the rules (#143), off by default
+_sw.insert(next(i for i, (k, _) in enumerate(_sw) if k == "control_dhw_only") + 1,
+           ("frost_valve_guard", ("Frost valve guard in HeishaOpt's rules on HeishaMon: short pump rounds when the water in the "
+                                  "unit gets cold", False, "mdi:snowflake-alert")))
 _sw.insert(next(i for i, (k, _) in enumerate(_sw) if k == "control_heater") + 1,
            ("plan_hot_water", ("Plan hot water (mode on): start the planned Tank runs with the Tank target and Force DHW",
                                False, "mdi:water-boiler-auto")))

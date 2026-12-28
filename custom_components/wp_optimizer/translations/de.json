@@ -259,6 +259,10 @@
       "title": "HeishaOpts Regeln auf HeishaMon stellen die Betriebsart nicht zurück",
       "description": "Wasserpumpe zwischen den Ladungen stoppen (DHW only) ist an, aber HeishaOpt nutzt es nicht: {reason}. Fällt HeishaOpt aus, während die Wärmepumpe auf DHW only steht, schaltet dieser Schritt in den Regeln die Heizung wieder ein.\n\nInstalliere die Regeln im HeishaOpt-Panel: Einstellungen → Erweitert → HeishaMon. Oder schalte die Einstellung aus (Einstellungen → Erweitert → Warmwasserspeicher)."
     },
+    "heishamon_rules_frost": {
+      "title": "Der Frostventil-Schutz ist noch nicht aktiv",
+      "description": "Frostventil-Schutz ist an, aber HeishaMon hat nicht die richtigen Regeln dafür: {reason}. Bis dahin sind deine Frostschutzventile nicht geschützt, wenn die Wasserpumpe steht.\n\nInstalliere die Regeln im HeishaOpt-Panel: Einstellungen → Erweitert → HeishaMon. Oder schalte die Einstellung dort aus."
+    },
     "heishamon_rules_conflict": {
       "title": "HeishaMon-Regeln schreiben, was HeishaOpt steuert",
       "description": "Diese Blöcke in HeishaMons Regeln (nicht von HeishaOpt) schreiben Befehle, die HeishaOpt steuert, sodass beide gegeneinander arbeiten:\n\n{blocks}\n\nEntferne diese Befehle aus den Regeln oder lass HeishaOpt im Modus shadow. HeishaOpt liest HeishaMons Regeln nur (täglich) und ändert sie nie von sich aus."

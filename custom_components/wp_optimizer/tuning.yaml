@@ -372,7 +372,15 @@ heishamon_rules:
   version: 1                     # the defrost guard's template version (the block heishaopt_r<version>_<hash>); raise on every change of the guard (the fallback's tank and curve steps are checked by themselves)
   mode_below_c: 15.0             # °C outdoors: below this the fallback puts the operating mode back from DHW only (above it no heating is needed)
   mode_every_s: 300              # s: ... and tries again this often while HeishaOpt is silent and the mode is still DHW only
-  timer_first: 91                # the rules' timers are timer_first .. timer_first + 4, + 5 with a tank, + 6 with DHW only (91-97; 91-99 kept for HeishaOpt, the user's own rules use others)
+  timer_first: 91                # the rules' timers are timer_first .. timer_first + 4, + 5 with a tank, + 6 with DHW only, + 7 with the frost valve guard (91-98; 91-99 kept for HeishaOpt, the user's own rules use others)
+  # the frost valve guard (#143): with the compressor off the water in the outside pipes cools; frost valves open at
+  # about 3 °C in the pipe, when the water in the unit (TOP49) still reads 6 °C (measured, 2x 7 m of pipe)
+  frost_start_c: 10.0            # °C: TOP49 at or below this with the water standing still: a pump round
+  frost_stop_c: 15.0             # °C: ... which ends once TOP49 is back at this
+  frost_min_min: 2               # min: ... but not sooner, so the water goes all the way round
+  frost_max_min: 5               # min: ... and at the latest after this
+  frost_wait_min: 30             # min: after a round that did not warm the water, no next one for this long
+  frost_no_flow_lpm: 3.0         # l/min: below this the water stands still
   lock_min: 15                   # min: after a forced defrost no next one for this long (the defrost itself takes 3-10 min)
   deadman_min: 180               # min: no new water target from HeishaOpt for this long → the dead-man fallback (alternative sensor back, curve)
   curve_every_min: 30            # min: in the fallback, the water target from the heating curve this often

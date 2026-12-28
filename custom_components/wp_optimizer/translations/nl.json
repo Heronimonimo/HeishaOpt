@@ -259,6 +259,10 @@
       "title": "De regels van HeishaOpt op HeishaMon zetten de bedrijfsmodus niet terug",
       "description": "Waterpomp stoppen tussen de runs (DHW only) staat aan, maar HeishaOpt gebruikt het niet: {reason}. Als HeishaOpt stopt terwijl de warmtepomp op DHW only staat, zet deze stap in de regels de verwarming weer aan.\n\nInstalleer de regels in het HeishaOpt-paneel: Instellingen → Geavanceerd → HeishaMon. Of zet de instelling uit (Instellingen → Geavanceerd → Boiler)."
     },
+    "heishamon_rules_frost": {
+      "title": "De vorstventielbewaking werkt nog niet",
+      "description": "Vorstventielbewaking staat aan, maar HeishaMon heeft er de juiste regels niet voor: {reason}. Tot die er staan, zijn je vorstventielen niet beschermd als de waterpomp stilstaat.\n\nInstalleer de regels in het HeishaOpt-paneel: Instellingen → Geavanceerd → HeishaMon. Of zet de instelling daar uit."
+    },
     "heishamon_rules_conflict": {
       "title": "HeishaMon-regels schrijven wat HeishaOpt stuurt",
       "description": "Deze blokken in de regels van HeishaMon (niet van HeishaOpt) schrijven opdrachten die HeishaOpt ook stuurt, dus ze werken elkaar tegen:\n\n{blocks}\n\nHaal die opdrachten uit de regels, of laat HeishaOpt in modus shadow staan. HeishaOpt leest de regels van HeishaMon alleen uit (dagelijks) en wijzigt ze nooit uit zichzelf."
