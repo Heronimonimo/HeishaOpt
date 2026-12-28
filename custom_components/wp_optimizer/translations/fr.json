@@ -278,6 +278,10 @@
         }
       }
     },
+    "panaproxy_no_frost_guard": {
+      "title": "La protection des vannes antigel ne fonctionne pas avec un PanaProxy",
+      "description": "La protection des vannes antigel est activée, mais elle a besoin des règles de HeishaOpt sur HeishaMon, et un PanaProxy ne peut pas exécuter de règles. HeishaOpt **ne protège pas vos vannes antigel** tant que la pompe à eau est à l'arrêt.\n\nDésactivez le réglage dans le panneau HeishaOpt : Paramètres → Avancé → HeishaMon."
+    },
     "panaproxy_restart": {
       "title": "Redémarrez votre PanaProxy : il n'accepte pas encore de température d'eau",
       "description": "Le mode est sur **on** et la zone 1 est en mode direct, mais le PanaProxy n'autorise encore que les petites valeurs du mode loi d'eau (−5 à 5) ou une température ambiante. Il n'adopte la plage du mode direct qu'après un redémarrage. D'ici là, HeishaOpt n'envoie pas de température d'eau.\n\nRedémarrez le PanaProxy, par exemple en coupant brièvement son alimentation. HeishaOpt commence ensuite à piloter de lui-même et cet avis disparaît."

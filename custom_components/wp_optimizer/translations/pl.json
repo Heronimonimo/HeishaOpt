@@ -278,6 +278,10 @@
         }
       }
     },
+    "panaproxy_no_frost_guard": {
+      "title": "Ochrona zaworów przeciwzamrożeniowych nie działa z PanaProxy",
+      "description": "Ochrona zaworów przeciwzamrożeniowych jest włączona, ale potrzebuje reguł HeishaOpt na HeishaMon, a PanaProxy nie może wykonywać reguł. HeishaOpt **nie chroni zaworów przeciwzamrożeniowych**, gdy pompa wody stoi.\n\nWyłącz to ustawienie w panelu HeishaOpt: Ustawienia → Zaawansowane → HeishaMon."
+    },
     "panaproxy_restart": {
       "title": "Uruchom ponownie PanaProxy: nie przyjmuje jeszcze temperatury wody",
       "description": "Tryb jest ustawiony na **on**, a strefa 1 działa w trybie bezpośrednim, ale PanaProxy nadal dopuszcza tylko małe wartości trybu krzywej grzewczej (od −5 do 5) lub temperaturę pomieszczenia. Zakres trybu bezpośredniego przyjmie dopiero po ponownym uruchomieniu. Do tego czasu HeishaOpt nie wysyła temperatury wody.\n\nUruchom PanaProxy ponownie, na przykład odłączając go na chwilę od zasilania. HeishaOpt sam zacznie potem sterować, a to powiadomienie zniknie."

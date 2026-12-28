@@ -278,6 +278,10 @@
         }
       }
     },
+    "panaproxy_no_frost_guard": {
+      "title": "The frost valve guard does not work with a PanaProxy",
+      "description": "Frost valve guard is on, but it needs HeishaOpt's rules on HeishaMon, and a PanaProxy can't run rules. Your frost valves are **not protected** by HeishaOpt while the water pump stands still.\n\nSwitch the setting off on the HeishaOpt panel: Settings → Advanced → HeishaMon."
+    },
     "panaproxy_restart": {
       "title": "Restart your PanaProxy: it does not accept a water temperature yet",
       "description": "Mode is set to **on** and zone 1 is in direct mode, but the PanaProxy still allows only the small values of the heating-curve mode (−5 to 5) or a room temperature. It takes on the direct mode's range only after a restart. Until then HeishaOpt sends no water temperature.\n\nRestart the PanaProxy, for example by taking its power off for a moment. HeishaOpt then starts steering by itself, and this notice goes away."

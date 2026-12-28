@@ -186,7 +186,7 @@ async def main():
     c.settings["frost_valve_guard"] = c.settings["control_dhw_only"] = True
     assert c.defrost_guard.guard_rules() == c.defrost_guard.guard_rules(guard=True) == (None, P.NO_RULES)
     assert (await c.rules.check("test"))["status"] == "unavailable" and c.rules.mode_why == P.NO_RULES
-    assert issues["heishamon_rules_frost"]["translation_placeholders"]["reason"] == P.NO_RULES
+    assert issues["heishamon_rules_frost"]["translation_key"] == "panaproxy_no_frost_guard"
     c.settings["frost_valve_guard"] = False
     await c.rules.check("test")
     assert "heishamon_rules_frost" not in issues and "no_safety_net" not in issues

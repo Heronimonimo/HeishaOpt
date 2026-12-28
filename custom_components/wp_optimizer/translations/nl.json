@@ -278,6 +278,10 @@
         }
       }
     },
+    "panaproxy_no_frost_guard": {
+      "title": "De vorstventielbewaking werkt niet met een PanaProxy",
+      "description": "De vorstventielbewaking staat aan, maar heeft de regels van HeishaOpt op HeishaMon nodig, en een PanaProxy kan geen regels uitvoeren. HeishaOpt **beschermt je vorstventielen niet** zolang de waterpomp stilstaat.\n\nZet de instelling uit in het HeishaOpt-paneel: Instellingen → Geavanceerd → HeishaMon."
+    },
     "panaproxy_restart": {
       "title": "Herstart je PanaProxy: hij accepteert nog geen watertemperatuur",
       "description": "Modus staat op **on** en zone 1 staat in de directe modus, maar de PanaProxy staat alleen nog de kleine waarden van de stooklijnmodus (−5 tot 5) of een kamertemperatuur toe. Hij neemt het bereik van de directe modus pas over na een herstart. Tot dan stuurt HeishaOpt geen watertemperatuur.\n\nHerstart de PanaProxy, bijvoorbeeld door hem kort van de voeding te halen. HeishaOpt begint daarna vanzelf met sturen en deze melding verdwijnt."
