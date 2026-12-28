@@ -209,3 +209,15 @@ reports:
     electricity_bias_pct: 13.54
     heat_mae_pct: 13.76
     heat_bias_pct: 13.76
+  - model: "MDC07H3E5"
+    issue: 167
+    source: "GitHub issue #167"
+    date: "2026-12-28"
+    accepted: false
+    heishaopt_version: "2026.12.0b59"
+    model_version: "2026.12.27-4"
+    connection: "HeishaMon"
+    electricity_mae_pct: 8.05
+    electricity_bias_pct: -8.05
+    heat_mae_pct: 9.13
+    heat_bias_pct: 9.13
