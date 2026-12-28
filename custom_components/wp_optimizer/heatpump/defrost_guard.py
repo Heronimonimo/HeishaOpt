@@ -27,6 +27,7 @@ from . import heishamon_rules as HR
 from ..models import catalogue as CAT
 from ..config import CFG
 from ..const import DOMAIN, SRC_ALT, SRC_MODEL, SRC_TANK_TARGET, SRC_TARGET_SET
+from ..ha.panaproxy import NO_RULES
 from ..part import Part
 
 _LOGGER = logging.getLogger(__name__.rsplit(".", 2)[0] + ".coordinator")
@@ -86,6 +87,8 @@ class DefrostGuard(Part):
         Model's deice values, the current offset and slope); None: only when the alternative-sensor boost is on, or was
         just refused because its guard is not there (owner, 25 Dec 2026). Without it: the fallback alone, for every
         Model."""
+        if getattr(self.coord, "panaproxy", None) is not None:
+            return None, NO_RULES
         if guard is None:
             guard = (bool(self.settings.get("use_alt")) or self._boost_asked) and self.coord.live.alt_boost()
         try:

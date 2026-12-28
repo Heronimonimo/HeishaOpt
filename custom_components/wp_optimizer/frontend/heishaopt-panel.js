@@ -1468,7 +1468,9 @@
     // ask first. A select entity cannot ask, so the backend raises a repair issue as well; confirming that one ends both.
     confirmMode(v) {
       const s = this.ws.support;
+      if (v === 'on' && s && s.risk_open && !window.confirm(T('With a PanaProxy there is no safety net: if Home Assistant or HeishaOpt stops, the heat pump keeps its last water target, and if it was off, it stays off. Your house can get cold. You run it this way at your own risk.\n\nSwitch to on? HeishaOpt starts steering only after you confirm the notice under Settings → System → Repairs.'))) return false;
       if (v !== 'on' || !s || !s.untested) return true;
+      if (s.link === 'panaproxy') return window.confirm(T('HeishaOpt has not steered ') + (s.model ? 'WH-' + s.model : T('this Model')) + T(' on a real install yet. Its frequency limits are verified, ') + T('but no user has run it in mode on so far.\n\nSwitch to on? Then watch the room and the Steering log closely the first days.'));
       return window.confirm(T('HeishaOpt has not steered ') + (s.model ? 'WH-' + s.model : T('this Model')) + T(' on a real install yet. Its frequency limits are verified, ')
         + T('but no user has run it in mode on so far.\n\nSwitch to on? Then install HeishaOpt\'s HeishaMon fallback rules (Settings → Advanced → HeishaMon) and watch the room and the Steering log closely the first days.'));
     }
@@ -2199,6 +2201,7 @@ function freqStatus(s) {
       sec('learned', 'Learned values', false, 'Fitted from your own history. A value set here is used at once; the next fit replaces it when *Apply a fit automatically* is on. *Learn now* fits at once.', p.settings(null, LEARN_ACTIONS), p.text(() => activityText(p), 'note'), p.settings(null, LEARNED_ROWS)),
       sec('advanced', 'Advanced', false, 'Settings most installs never change.', p.settings(null, OPTIONS_ROWS), tankSettings(p), guardBox(p), p.settings(null, OPTIONS_ROWS_2),
         sub('HeishaMon', '**Check HeishaMon’s settings**: HeishaOpt works best with *Installer settings* and *Publish rule executions to MQTT* on; it can turn them on (it reads HeishaMon’s settings and sends them back unchanged with only these on; passwords stay as they are). **Install HeishaOpt’s rules**: HeishaOpt reads HeishaMon’s rules first and says what installing does (other rules: backed up, then overwritten); nothing changes before you confirm. Only in mode on: the fallback in the rules steers.'),
+        ((p.ws.support || {}).link === 'panaproxy') ? h('div', { class: 'note', html: md(T('Steering through a PanaProxy has no safety net on the heat pump: HeishaOpt can’t install rules on it. The frost valve guard, the alternative-sensor boost and *Stop the water pump between runs (DHW only)* need those rules, so they don’t work.')) }) : null,
         p.settings(null, [{ key: 'frost_valve_guard', dom: 'switch', name: 'Frost valve guard', tip: 'For frost valves on the pipes outside. When the water in the heat pump stands still and cools down to 10 °C, HeishaMon runs the water pump for 2 to 5 minutes, so warm water from the house flows through the outside pipes. The compressor stays off. It is part of HeishaOpt\'s rules on HeishaMon, so it also works when Home Assistant is down, but not in a power cut. After switching this on or off, install the rules again (below).' }]),
         p.heishamonBox(),
         langRow(p)));

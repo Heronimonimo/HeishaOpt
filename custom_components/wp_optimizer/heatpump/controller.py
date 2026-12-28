@@ -80,6 +80,7 @@ class ControlSettings:
     hp_min_dwell_s: float = _C["hp_min_dwell_s"]
     heartbeat_s: float = _C["heartbeat_s"]          # the target changes at least this often (live, valid plan)
     fallback_quiet_s: float = _C["fallback_quiet_s"]  # no target write by us this long: the rules may have taken over
+    rules: bool = True                              # HeishaOpt's rules can run on HeishaMon (not on a PanaProxy)
     user_pump: int | None = None                    # the user's own max pump duty (the rules set it back)
     items: tuple = ("target", "alt")
 
@@ -201,6 +202,8 @@ class Controller:
     def _fallback_like(self, now: float, item: str, value, cs: ControlSettings) -> bool:
         """What the HeishaMon fallback rules do when they take over, or any change once we have been quiet long enough
         for them to take over: not someone else's change to respect."""
+        if not cs.rules:
+            return False
         if item == "alt" and value is False:
             return True
         if item == "hp" and value is True:
@@ -260,7 +263,7 @@ class Controller:
                     if (cur.target is None or goal != cur.target) and not echo_pending:
                         out.append(("target", goal))
                         self._note(now, "target", "set" if self._nudge is None else "heartbeat (kept)", goal, dry)
-                    elif (not dry and cur.target is not None and self._target_seen is not None
+                    elif (not dry and cs.rules and cur.target is not None and self._target_seen is not None
                           and now - self._target_seen[1] >= cs.heartbeat_s and not echo_pending):
                         if self._nudge is not None and self._beat_ok(v, cur, cs):
                             hb = v                           # back to the plan's own value

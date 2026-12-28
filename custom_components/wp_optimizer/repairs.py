@@ -2,7 +2,8 @@
 settings and Publish rule executions on HeishaMon, after a confirmation); untested_model_on is confirmed once per Model
 (mode on for a Steerable Model not yet tried on a user's unit: heatpump/frequency_report.py), and the confirmation is
 stored; no_safety_net too (mode on without the fallback rules on HeishaMon, at the user's own risk:
-heatpump/rules_delivery.py); every other fixable issue just confirms."""
+heatpump/rules_delivery.py); panaproxy_no_safety_net as well: HeishaOpt steers through a PanaProxy only after it
+(heatpump/frequency_report.py); every other fixable issue just confirms."""
 from __future__ import annotations
 
 from homeassistant.components.repairs import ConfirmRepairFlow, RepairsFlow
@@ -75,6 +76,22 @@ class NoSafetyNetAck(RepairsFlow):
         return self.async_show_form(step_id="confirm")
 
 
+class PanaProxyRiskAck(RepairsFlow):
+    """"I understand": steering through a PanaProxy, without a fallback, starts only after this."""
+
+    async def async_step_init(self, user_input=None):
+        return await self.async_step_confirm()
+
+    async def async_step_confirm(self, user_input=None):
+        if user_input is not None:
+            entry = next(iter(self.hass.config_entries.async_entries(DOMAIN)), None)
+            coord = getattr(entry, "runtime_data", None) if entry is not None else None
+            if coord is not None:
+                coord.frequency_report.acknowledge_risk()
+            return self.async_create_entry(data={})
+        return self.async_show_form(step_id="confirm")
+
+
 async def async_create_fix_flow(hass, issue_id: str, data: dict | None) -> RepairsFlow:
     if issue_id == "heishamon_installer_topics":
         return HeishaMonSetupRepair(str((data or {}).get("problem") or ""))
@@ -82,4 +99,6 @@ async def async_create_fix_flow(hass, issue_id: str, data: dict | None) -> Repai
         return UntestedModelAck(str((data or {}).get("model") or ""))
     if issue_id == "no_safety_net":
         return NoSafetyNetAck()
+    if issue_id == "panaproxy_no_safety_net":
+        return PanaProxyRiskAck()
     return ConfirmRepairFlow()

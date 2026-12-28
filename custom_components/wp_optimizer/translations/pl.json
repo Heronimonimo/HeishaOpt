@@ -267,6 +267,21 @@
       "title": "Reguły HeishaMon zapisują to, czym steruje HeishaOpt",
       "description": "Te bloki w regułach HeishaMon (niepochodzące z HeishaOpt) zapisują polecenia, którymi steruje HeishaOpt, więc działają przeciwko sobie:\n\n{blocks}\n\nUsuń te polecenia z reguł lub pozostaw HeishaOpt w trybie shadow. HeishaOpt tylko odczytuje reguły HeishaMon (codziennie) i nigdy sam ich nie zmienia."
     },
+    "panaproxy_no_safety_net": {
+      "title": "HeishaOpt czeka na potwierdzenie, aby sterować przez PanaProxy",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "HeishaOpt czeka na potwierdzenie, aby sterować przez PanaProxy",
+            "description": "Ustawiono tryb **on**, a połączeniem z pompą ciepła jest PanaProxy. HeishaOpt zacznie sterować dopiero po potwierdzeniu.\n\n**Jeśli Home Assistant, HeishaOpt lub sieć przestanie działać, nic nie przejmie sterowania.** Pompa ciepła zachowa ostatnią temperaturę wody niezależnie od pogody, a jeśli była wyłączona, pozostanie wyłączona. Dom może się wychłodzić, na przykład podczas nieobecności. PanaProxy nie ma reguł takich jak HeishaMon, które by temu zapobiegły.\n\nSterowanie przez PanaProxy jest też nowe i eksperymentalne: w pierwszych dniach uważnie je obserwuj.\n\n**Korzystasz z tego na własne ryzyko. Twórcy HeishaOpt nie odpowiadają za szkody ani koszty.**\n\nWyślij, aby potwierdzić, że to przeczytano i że akceptujesz ryzyko. HeishaOpt zacznie wtedy sterować."
+          }
+        }
+      }
+    },
+    "panaproxy_restart": {
+      "title": "Uruchom ponownie PanaProxy: nie przyjmuje jeszcze temperatury wody",
+      "description": "Tryb jest ustawiony na **on**, a strefa 1 działa w trybie bezpośrednim, ale PanaProxy nadal dopuszcza tylko małe wartości trybu krzywej grzewczej (od −5 do 5) lub temperaturę pomieszczenia. Zakres trybu bezpośredniego przyjmie dopiero po ponownym uruchomieniu. Do tego czasu HeishaOpt nie wysyła temperatury wody.\n\nUruchom PanaProxy ponownie, na przykład odłączając go na chwilę od zasilania. HeishaOpt sam zacznie potem sterować, a to powiadomienie zniknie."
+    },
     "no_safety_net": {
       "title": "HeishaOpt działa bez zabezpieczenia",
       "fix_flow": {

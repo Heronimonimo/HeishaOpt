@@ -45,16 +45,17 @@ STEERABLE, SUPPORTED, UNSUPPORTED = "steerable", "supported", "unsupported"
 ISSUE = "limits_not_verified"           # the repair issue: mode on chosen for a Supported (not Steerable) Model
 # the repair issue: mode on chosen for a Steerable Model not yet tried on a user's unit
 UNTESTED = "untested_model_on"
+# the repair issue: mode on chosen with a PanaProxy, its risk (no fallback) not confirmed yet: shadow until then
+PANA_RISK = "panaproxy_no_safety_net"
 
 
 # ------------------------------------------------------------------------------------------------ the steering gate
 def steering_support(model_code: str | None, entry: dict | None, panaproxy: bool = False) -> dict:
     """{state, reason}: STEERABLE when the catalogue entry says so (its minimum and maximum frequency verified),
     SUPPORTED for any other entry (shadow only; also an entry without a state, from a catalogue before ADR-0011),
-    UNSUPPORTED without an entry. panaproxy: shadow only whatever the Model (no fallback when Home Assistant stops)."""
-    if entry and panaproxy:
-        return {"state": SUPPORTED, "link": "panaproxy",
-                "reason": "support for PanaProxy is experimental: shadow only, nothing is sent to the heat pump"}
+    UNSUPPORTED without an entry. panaproxy: the same, marked with link (experimental, no fallback rules)."""
+    if panaproxy:
+        return {**steering_support(model_code, entry), "link": "panaproxy"}
     if entry and entry.get("state") == STEERABLE:
         return {"state": STEERABLE, "reason": None, "user_validated": bool(entry.get("user_validated"))}
     if entry:
@@ -238,12 +239,47 @@ class FrequencyReport(Part):
 
     def steering_live(self) -> bool:
         """Mode on and the Model Steerable (verified limits): HeishaOpt writes to the heat pump (else shadow). Mode on
-        for a Supported Model raises the repair issue (limits not verified), anything else clears it."""
+        for a Supported Model raises the repair issue (limits not verified), anything else clears it. With a PanaProxy
+        only once its risk is confirmed: a mode on chosen while it was shadow only must not start to steer by itself."""
         on = self.settings.get("mode") == "on"
         st = self.steering_support()
-        self._limits_issue(on and st["state"] == SUPPORTED and not st.get("link"), st)
+        self._limits_issue(on and st["state"] == SUPPORTED, st)
         self._untested_issue(on and st["state"] == STEERABLE and not st.get("user_validated"))
-        return on and st["state"] == STEERABLE
+        ask = on and self.risk_open()
+        self._pana_issue(ask)
+        return on and st["state"] == STEERABLE and not ask
+
+    # a PanaProxy has no fallback for when Home Assistant stops: the user confirms that once (repairs.py; stored)
+    pana_ack: bool = False
+    _pana_open: bool = False
+
+    def risk_open(self) -> bool:
+        """A PanaProxy with a Steerable Model whose risk the user has not confirmed yet."""
+        st = self.steering_support()
+        return st["state"] == STEERABLE and st.get("link") == "panaproxy" and not self.pana_ack
+
+    def acknowledge_risk(self) -> None:
+        """The user confirmed steering through a PanaProxy without a fallback (repairs.py): stored, not asked again."""
+        self.pana_ack = True
+        self.coord.save_soon()
+        ent = getattr(self.coord, "_entities", {}).get("mode")            # it showed shadow until now
+        if ent is not None and getattr(ent, "hass", None) is not None:
+            ent.async_write_ha_state()
+
+    def _pana_issue(self, want: bool) -> None:
+        if want == self._pana_open:
+            return
+        self._pana_open = want
+        try:
+            from homeassistant.helpers import issue_registry as ir
+            from ..const import DOMAIN
+            if want:
+                ir.async_create_issue(self.hass, DOMAIN, PANA_RISK, is_fixable=True, is_persistent=False,
+                                      severity=ir.IssueSeverity.WARNING, translation_key=PANA_RISK)
+            else:
+                ir.async_delete_issue(self.hass, DOMAIN, PANA_RISK)
+        except Exception as err:  # noqa: BLE001 - a notice only: never break the control tick
+            _LOGGER.debug("PanaProxy issue: %s", err)
 
     # Mode on for a Steerable Model that has not run on a user's own unit yet (the catalogue's user_validated: an
     # accepted Model report; the L Series at the 2026.12 beta): a select cannot ask for a confirmation, so a fixable
@@ -408,6 +444,7 @@ class FrequencyReport(Part):
         # a Steerable Model not yet tried on a user's unit: the panel asks before it selects mode on (until confirmed)
         out["untested"] = bool(st["state"] == STEERABLE and not st.get("user_validated")
                                and out["model"] not in (self.untested_ack or set()))
+        out["risk_open"] = self.risk_open()          # a PanaProxy: the panel tells the risk before it selects mode on
         raw = self._model_raw()
         out["top92"], out["units"] = raw, unit_codes(raw)    # the panel names the unit by these when no Model is known
         out["model_status"] = self.model_status()

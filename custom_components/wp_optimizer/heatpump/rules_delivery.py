@@ -29,6 +29,7 @@ import logging
 import time as _time
 
 from . import heishamon_rules as HR
+from ..ha.panaproxy import NO_RULES
 
 _LOGGER = logging.getLogger(__name__.rsplit(".", 2)[0] + ".coordinator")
 
@@ -270,7 +271,16 @@ class RulesCheck:
         st = {"checked_at": _time.time(), "why": why}
         want, no_rules = self._guard_rules()
         base, _src = self._host()
-        if base is None:
+        if want is None and no_rules == NO_RULES:     # a PanaProxy: what needs rules says why it does not work
+            st.update(status="unavailable", reason=no_rules)
+            self.mode_why = no_rules
+            if self.settings.get("frost_valve_guard"):
+                ir.async_create_issue(self.hass, DOMAIN, ISSUE_FROST, is_fixable=False, is_persistent=False,
+                                      severity=ir.IssueSeverity.WARNING, translation_key=ISSUE_FROST,
+                                      translation_placeholders={"reason": no_rules})
+            else:
+                ir.async_delete_issue(self.hass, DOMAIN, ISSUE_FROST)
+        elif base is None:
             st.update(status="unknown", reason="HeishaMon's address is not known")
         else:
             try:

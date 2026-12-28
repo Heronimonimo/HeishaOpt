@@ -12,6 +12,7 @@ from homeassistant.util import dt as dt_util
 from ..config import setting_default
 from ..const import (SRC_FORCE_DHW, SRC_FREQ, SRC_OPERATING_MODE, SRC_ROOM, SRC_STERILIZE, SRC_TANK_DELTA,
                      SRC_TANK_RUN_MODE, SRC_TANK_TARGET, SRC_TANK_TEMP, SRC_TARGET_SET)
+from ..ha.panaproxy import NO_RULES
 from ..ha.states import RUNNING_HZ, _float, _is_unknown
 from ..models.tank_model import run_mode_key
 from ..part import Part
@@ -116,8 +117,10 @@ class HotWater(Part):
         if not self.coord.pump.tank_installed():
             return "no hot-water tank: HeishaMon's DHW installed (TOP100) does not say Installed"
         if (not s.get("control_target") or not src.get(SRC_TARGET_SET)
-            or getattr(self.coord.live, "zone1", None) in ("curve", "room", "wait")):
+            or getattr(self.coord.live, "zone1", None) in ("curve", "room", "wait", "range")):
             return "HeishaOpt does not steer the water target, so the rules cannot tell whether it is alive"
+        if getattr(self.coord, "panaproxy", None) is not None:
+            return f"{NO_RULES}, which put the operating mode back when Home Assistant stops"
         st = self.hass.states.get(src.get(SRC_OPERATING_MODE) or "")
         opts = (st.attributes.get("options") if st is not None else None) or []
         if not str(src.get(SRC_OPERATING_MODE) or "").startswith("select.") or mode_option(opts, DHW_ONLY) is None \

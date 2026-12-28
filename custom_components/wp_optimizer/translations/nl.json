@@ -267,6 +267,21 @@
       "title": "HeishaMon-regels schrijven wat HeishaOpt stuurt",
       "description": "Deze blokken in de regels van HeishaMon (niet van HeishaOpt) schrijven opdrachten die HeishaOpt ook stuurt, dus ze werken elkaar tegen:\n\n{blocks}\n\nHaal die opdrachten uit de regels, of laat HeishaOpt in modus shadow staan. HeishaOpt leest de regels van HeishaMon alleen uit (dagelijks) en wijzigt ze nooit uit zichzelf."
     },
+    "panaproxy_no_safety_net": {
+      "title": "HeishaOpt wacht op je bevestiging om via PanaProxy te sturen",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "HeishaOpt wacht op je bevestiging om via PanaProxy te sturen",
+            "description": "Je hebt de modus op **on** gezet, met een PanaProxy als verbinding met de warmtepomp. HeishaOpt begint pas met sturen nadat je dit hebt bevestigd.\n\n**Als Home Assistant, HeishaOpt of je netwerk uitvalt, neemt niets het over.** De warmtepomp houdt zijn laatste watertemperatuur, wat het weer ook doet, en als hij uit stond, blijft hij uit. Je huis kan koud worden, bijvoorbeeld als je weg bent. PanaProxy heeft geen regels zoals HeishaMon die dit kunnen opvangen.\n\nSturen via PanaProxy is ook nieuw en experimenteel: houd het de eerste dagen goed in de gaten.\n\n**Je gebruikt het zo op eigen risico. De makers van HeishaOpt zijn niet aansprakelijk voor schade of kosten.**\n\nVerzend om te bevestigen dat je dit hebt gelezen en het risico accepteert. HeishaOpt begint dan met sturen."
+          }
+        }
+      }
+    },
+    "panaproxy_restart": {
+      "title": "Herstart je PanaProxy: hij accepteert nog geen watertemperatuur",
+      "description": "Modus staat op **on** en zone 1 staat in de directe modus, maar de PanaProxy staat alleen nog de kleine waarden van de stooklijnmodus (−5 tot 5) of een kamertemperatuur toe. Hij neemt het bereik van de directe modus pas over na een herstart. Tot dan stuurt HeishaOpt geen watertemperatuur.\n\nHerstart de PanaProxy, bijvoorbeeld door hem kort van de voeding te halen. HeishaOpt begint daarna vanzelf met sturen en deze melding verdwijnt."
+    },
     "no_safety_net": {
       "title": "HeishaOpt draait zonder vangnet",
       "fix_flow": {

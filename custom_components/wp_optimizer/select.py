@@ -31,6 +31,13 @@ class WpoSelect(WpoEntity, SelectEntity, RestoreEntity):
         except Exception:  # noqa: BLE001 - before the coordinator is ready: offered
             return True
 
+    def _waits(self) -> bool:
+        """Mode on waits for the user's confirmation of the risk (a PanaProxy): shadow until then."""
+        try:
+            return self.coordinator.frequency_report.risk_open()
+        except Exception:  # noqa: BLE001 - before the coordinator is ready
+            return False
+
     @property
     def options(self) -> list[str]:
         if self.key == "mode" and not self._steers():
@@ -57,8 +64,8 @@ class WpoSelect(WpoEntity, SelectEntity, RestoreEntity):
     @property
     def current_option(self) -> str:
         v = self.coordinator.settings[self.key]
-        if self.key == "mode" and v == "on" and not self._steers():
-            return "shadow"                            # what it does: no steering for a Model that is not Steerable
+        if self.key == "mode" and v == "on" and (not self._steers() or self._waits()):
+            return "shadow"            # what it does: no steering (the Model not Steerable, a risk not confirmed)
         return v
 
     async def async_select_option(self, option: str) -> None:

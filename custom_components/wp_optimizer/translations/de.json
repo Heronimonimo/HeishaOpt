@@ -267,6 +267,21 @@
       "title": "HeishaMon-Regeln schreiben, was HeishaOpt steuert",
       "description": "Diese Blöcke in HeishaMons Regeln (nicht von HeishaOpt) schreiben Befehle, die HeishaOpt steuert, sodass beide gegeneinander arbeiten:\n\n{blocks}\n\nEntferne diese Befehle aus den Regeln oder lass HeishaOpt im Modus shadow. HeishaOpt liest HeishaMons Regeln nur (täglich) und ändert sie nie von sich aus."
     },
+    "panaproxy_no_safety_net": {
+      "title": "HeishaOpt wartet auf deine Bestätigung, um über PanaProxy zu steuern",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "HeishaOpt wartet auf deine Bestätigung, um über PanaProxy zu steuern",
+            "description": "Du hast den Modus auf **on** gestellt, mit einem PanaProxy als Verbindung zur Wärmepumpe. HeishaOpt steuert erst, nachdem du dies bestätigt hast.\n\n**Fällt Home Assistant, HeishaOpt oder dein Netzwerk aus, übernimmt nichts.** Die Wärmepumpe behält ihre letzte Wassertemperatur, egal wie das Wetter wird, und war sie aus, bleibt sie aus. Dein Haus kann auskühlen, zum Beispiel wenn du verreist bist. PanaProxy hat keine Regeln wie HeishaMon, die das auffangen.\n\nDas Steuern über PanaProxy ist außerdem neu und experimentell: Behalte es in den ersten Tagen genau im Auge.\n\n**Du nutzt es so auf eigene Gefahr. Die Entwickler von HeishaOpt haften nicht für Schäden oder Kosten.**\n\nMit dem Absenden bestätigst du, dass du dies gelesen hast und das Risiko akzeptierst. HeishaOpt beginnt dann zu steuern."
+          }
+        }
+      }
+    },
+    "panaproxy_restart": {
+      "title": "Starte deinen PanaProxy neu: Er nimmt noch keine Wassertemperatur an",
+      "description": "Der Modus steht auf **on** und Zone 1 ist im Direktmodus, aber der PanaProxy erlaubt noch nur die kleinen Werte des Heizkurvenmodus (−5 bis 5) oder eine Raumtemperatur. Den Bereich des Direktmodus übernimmt er erst nach einem Neustart. Bis dahin sendet HeishaOpt keine Wassertemperatur.\n\nStarte den PanaProxy neu, zum Beispiel indem du ihn kurz vom Strom trennst. HeishaOpt steuert danach von selbst und dieser Hinweis verschwindet."
+    },
     "no_safety_net": {
       "title": "HeishaOpt läuft ohne Sicherheitsnetz",
       "fix_flow": {

@@ -557,9 +557,20 @@ class LiveControl(Part):
         self._z1_since = getattr(self, "_z1_since", None) or now
         return "wait" if now - self._z1_since < Z1_WAIT_S else None
 
+    def _target_range(self) -> str | None:
+        """"range": a PanaProxy's water target still has the range of another heating mode (a curve shift, -5 to 5): it
+        takes on the direct mode's range only when it restarts, and Home Assistant refuses a water target until then."""
+        if getattr(self.coord, "panaproxy", None) is None:
+            return None
+        st = self.hass.states.get(self.coord.sources.get(SRC_TARGET_SET) or "")
+        try:
+            return "range" if float(st.attributes["max"]) < self.settings["flow_max"] else None
+        except (AttributeError, KeyError, TypeError, ValueError):
+            return None                                # no range known (unavailable)
+
     def _zone1_issue(self, key: str, want: bool) -> None:
-        """A repair issue on zone 1 while mode on would steer: "not_direct_mode" (the heat pump follows its curve) or
-        "zone1_room_thermostat" (zone 1 takes a room temperature)."""
+        """A repair issue on zone 1 while mode on would steer: "not_direct_mode" (the heat pump follows its curve),
+        "zone1_room_thermostat" (zone 1 takes a room temperature) or "panaproxy_restart" (_target_range)."""
         opened = self.__dict__.setdefault("_zone1_open", set())
         if want == (key in opened):
             return
@@ -608,13 +619,16 @@ class LiveControl(Part):
         # zone 1 must be in direct mode: in curve mode the water target is a shift, so it is not sent (and said so)
         # and take a water temperature: on a room thermostat the target would be the wanted room temperature
         self.zone1 = self._zone1_room(now) or self._zone1_mode()
+        if self.zone1 in (None, "direct"):
+            self.zone1 = self._target_range() or self.zone1
         waiting = self.coord.heishamon.buffer_seen == "wait" and now - self.coord._started < Z1_WAIT_S
         if waiting:
             items = tuple(i for i in items if i != "target")      # the buffer delta is not read yet after a start
-        if self.zone1 in ("curve", "room", "wait"):
+        if self.zone1 in ("curve", "room", "wait", "range"):
             items = tuple(i for i in items if i != "target")
         self._zone1_issue("not_direct_mode", live and self.zone1 == "curve")
         self._zone1_issue("zone1_room_thermostat", live and self.zone1 == "room")
+        self._zone1_issue("panaproxy_restart", live and self.zone1 == "range")
         # also in shadow: the plan's water target and the suggested heating curve are off by the delta too
         self._zone1_issue("buffer_delta_unknown", self.coord.heishamon.buffer_seen != "ok" and not waiting)
         if src.get(SRC_PUMP_DUTY) and self.coord.pump.pump_want is not None:
@@ -646,6 +660,7 @@ class LiveControl(Part):
         cs = ControlSettings(t_low=self.coord.planner.target_settings().t_low, flow_max=s["flow_max"],
                              fallback_target=s["fallback_target"], items=items,
                              override_pause_s=60.0 * float(s.get("override_pause_min") or 60),
+                             rules=getattr(self.coord, "panaproxy", None) is None,
                              user_pump=getattr(self.coord.pump, "pump_base", None))
         cmds = self.controller.decide(now, want, cur, cs, dry=not live)
         self._journal()

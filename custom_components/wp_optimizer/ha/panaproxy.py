@@ -3,9 +3,10 @@ HeishaMon (#95). It reads and writes the same data, but comes into Home Assistan
 names of its own. Here those names are matched to HeishaOpt's sources; the few values that differ are understood where
 they are read (heatpump/live.py: the three-way valve says "DHW Tank").
 
-Shadow only: HeishaOpt sends nothing to a PanaProxy (heatpump/frequency_report.steering_support). In direct mode the
-last water target would stay when Home Assistant stops, and PanaProxy has no fallback rules like HeishaOpt's on
-HeishaMon.
+Steering (owner, 28 Dec 2026) goes through its own number, switch and select entities, the same calls as with HeishaMon
+(heatpump/heishamon_link.py). PanaProxy has no rules engine, so no fallback: in direct mode the last water target stays
+when Home Assistant stops. So HeishaOpt steers only after the user confirmed that risk once
+(heatpump/frequency_report.steering_live), and what needs rules on HeishaMon is not available (NO_RULES).
 
 An entity is known by its name in the firmware, taken from its unique id, never by its entity id (the user's, and
 ESPHome gives some of them only the device's name). The unique id is, by Home Assistant's version:
@@ -16,6 +17,7 @@ import re
 
 PLATFORM = "esphome"
 LINK = "PanaProxy (ESPHome)"           # source_notes["connection"]
+NO_RULES = "a PanaProxy has no rules like HeishaMon's"      # why there are none (heatpump/defrost_guard.guard_rules)
 _V1 = re.compile(r"^[^/]+?-(?:sensor|binary_sensor|text_sensor|number|select|switch)-(.+?)(?:@\d+)?$")
 # an ESPHome device with at least this many of these entities is a PanaProxy (an adopted one may leave some out)
 _KNOWN_BY = {"main_inlet_temperature", "main_outlet_temperature", "compressor_frequency", "three_way_valve_state",

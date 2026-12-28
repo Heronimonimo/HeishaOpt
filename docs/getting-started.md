@@ -52,8 +52,8 @@ and the weather from **Open-Meteo**. The setup finds them itself and does not fi
    *Check:* Settings → System → General has your home location, and Home Assistant can reach the internet.
 
 ??? note "PanaProxy instead of HeishaMon (experimental)"
-    HeishaOpt can also read a [PanaProxy](https://github.com/IoTLabs-pl/PanaProxy), an ESPHome device, in `shadow` only:
-    it plans, but sends nothing to the heat pump. What works and what doesn't: [PanaProxy](panaproxy.md).
+    HeishaOpt can also read a [PanaProxy](https://github.com/IoTLabs-pl/PanaProxy), an ESPHome device, and steer
+    through it, without a safety net when Home Assistant stops. What works and what doesn't: [PanaProxy](panaproxy.md).
 
 ??? note "Other HeishaMon integrations are not supported"
     HeishaOpt finds the heat pump by the HeishaMon integration's entities (platform `aquarea`, unique ids ending in
