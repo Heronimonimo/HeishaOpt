@@ -1,6 +1,6 @@
 """The pump's electricity and the off steps' (heatpump/pump_live.Pump, ADR-0010): no pump constants — the calibrated
 curve (less the Electronics: it measures the whole unit), the user's duty when not steered, else the passive fit on the
-history, else none (said so: pump_basis); the Electronics from the map header, else the manifest's P_SB; pump steering
+history, else none (said so: pump_basis); the Electronics from the catalogue's P_SB; pump steering
 refused without a calibration."""
 import importlib, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -25,7 +25,7 @@ class C(PM.Pump):
     def aux_loads(self):
         return AX.AuxLoads({"electronics_kw": 0.010} if self._standby else None)
 
-    def manifest_entry(self):
+    def catalogue_entry(self):
         return {"standby": self._standby} if self._standby else {}
 
     def _usual_lpm(self):

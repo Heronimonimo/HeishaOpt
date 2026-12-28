@@ -13,7 +13,7 @@ Needed:
                    Proposal in the Frequency log)
   table points     Panasonic and/or HP KEYMARK points (hw/data; ADR-0011)
   fitted model     the shipped fitted model knows the Model (fitted/fit.py, ADR-0013)
-  max frequency    map_manifest.has_frequency_limits: frequency_max_steps, or max_hz at 3 grid points or more
+  max frequency    catalogue.has_frequency_limits: frequency_max_steps, or max_hz at 3 grid points or more
   HeishaMon name   heishamon_models.yaml (outdoor_code / same_as, or aliases)
   standby power    KEYMARK P_SB, or a stand-in
 Information only: already supported, verified limits (Steerable: the minimum and maximum verified at every grid point,
@@ -26,7 +26,7 @@ import os
 import sys
 
 from . import core
-from .map_manifest import OUT as MANIFEST, VALIDATED
+from .catalogue import OUT as CATALOGUE, VALIDATED
 
 NEEDED = ('model file', 'valid', 'operating range', 'frequency range', 'table points', 'fitted model', 'max frequency',
           'HeishaMon name', 'standby power')
@@ -95,11 +95,11 @@ def check(code: str) -> list[tuple[str, bool, str]]:
     out.append(('standby power', sb or stand_in, 'KEYMARK P_SB' if sb else
                 'a stand-in (standby_power_w; ADR-0010 amendment)' if stand_in else
                 'not declared (ADR-0010)'))
-    with open(MANIFEST, encoding='utf-8') as f:
-        ship = {e['code']: e for e in json.load(f).get('maps') or []}
+    with open(CATALOGUE, encoding='utf-8') as f:
+        ship = {e['code']: e for e in json.load(f).get('models') or []}
     e = ship.get(code)
     out.append(('supported now', bool(e), e['state'] if e else
-                f'not in maps/manifest.json yet: python -m tools.modelbuild.map_manifest --add {code} (the owner decides)'))
+                f'not in models/catalogue.json yet: python -m tools.modelbuild.catalogue --add {code} (the owner decides)'))
     kinds = sorted({(r['origin'].get(k) or {}).get('origin') for r in res['rows'] for k in ('min_hz', 'max_hz')} - {None})
     out.append(('verified limits', res['steerable'], 'steerable: the minimum and maximum verified at every grid point'
                 if res['steerable'] else 'not steerable (shadow only): the limits are ' + (', '.join(kinds) or 'unknown')

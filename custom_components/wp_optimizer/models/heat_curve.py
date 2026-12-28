@@ -41,7 +41,7 @@ FLOOR_MARGIN_K = _H["floor_margin_k"]      # K above room + Heat_Delta
 WATER_MIN_C = CFG["target"]["t_low"]       # °C: the lowest water temperature the heat pump takes
 MIN_MOVE_K = _H["min_move_k"]              # K: a point is written only when it moves this much
 DEFAULT_HEAT_DELTA = _H["default_heat_delta_k"]   # K: Heat_Delta when HeishaMon does not report it
-DEFAULT_LPM = CFG["unit_map"]["default_lpm"]       # l/min: the flow rate before one was seen while running
+DEFAULT_LPM = CFG["unit"]["default_lpm"]       # l/min: the flow rate before one was seen while running
 
 
 @dataclass

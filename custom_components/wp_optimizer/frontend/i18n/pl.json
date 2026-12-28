@@ -130,7 +130,7 @@
  "; none in the rest of the plan": "; w pozostałej części planu brak",
  "@1 h on forecast prices": "@1 h na prognozowanych cenach",
  "@1 heats only its own room: planned from @2 °C": "@1 ogrzewa tylko swoje pomieszczenie: planowane od @2 °C",
- "@1 is not supported (not in the manifest)": "@1 nie jest obsługiwany (brak w manifeście)",
+ "@1 is not supported (not in the Model catalogue)": "@1 nie jest obsługiwany (brak w katalogu modeli)",
  "@1 min": "@1 min",
  "@n days ago": "@n dni temu",
  "@n h ago": "@n godz. temu",

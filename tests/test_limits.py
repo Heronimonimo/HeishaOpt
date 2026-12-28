@@ -1,9 +1,9 @@
 """The limits a Unit uses (tools/modelbuild/limits.py, ADR-0011 decisions 11-13): per grid point and step the verified
 value, else the Proposal's; every value with its origin; Steerable only with the minimum and maximum verified; the
-manifest's state from the same call."""
+catalogue's state from the same call."""
 import os, shutil, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE); sys.path.insert(0, ROOT)
-from tools.modelbuild import limits as LIM, map_manifest as MM, core
+from tools.modelbuild import limits as LIM, catalogue as CAT, core
 from tools.modelbuild.fitted import data as FD
 
 V = lambda d: {"origin": "verified", "date": d}
@@ -59,11 +59,11 @@ assert FD.limits("UD07JE5", -10) == FD.limits("UDZ09KE8", 2) == (0.0, float("inf
 assert FD.limits("MDC05J3E5", -10) == (19.5, 58.5) and FD.limits("MDC07J3E5", 7) == (19.5, 48.5)
 assert FD.limits("WDG07LE5", -22) == (40.0, 77.0) and FD.limits("UDZ07KE5", 5) == (19.5, 54.5)
 
-# the manifest entry: its state and the rows as a Unit uses them
+# the catalogue entry: its state and the rows as a Unit uses them
 for code, want in (("MDC07J3E5", "steerable"), ("WDG05LE5", "steerable"), ("MXC09J3E8", "supported")):
-    e = MM.entry(code)
+    e = CAT.entry(code)
     assert e["state"] == want, (code, e["state"])
-assert MM.has_frequency_limits("WDG05LE5") and MM.has_frequency_limits("WXG12ME8")
+assert CAT.has_frequency_limits("WDG05LE5") and CAT.has_frequency_limits("WXG12ME8")
 
 # ---- a scratch hardware directory: verified wins per value, a Proposal fills the rest, Steerable needs both verified
 d = tempfile.mkdtemp()

@@ -1,6 +1,6 @@
 """Frequency limits per Model (GLOSSARY: Frequency limits, Minimum stable frequency; ADR-0004, ADR-0011).
 
-The limits come only from the maps manifest, as the model build resolved them (tools/modelbuild/limits.py: each value
+The limits come only from the Model catalogue, as the model build resolved them (tools/modelbuild/limits.py: each value
 a Verified limit, a Proposal or a Fitted maximum): one row per point of the Series' outdoor-temperature grid with
 min_hz, max_hz and (optional) min_stable_hz; the outdoor temperature is the unit's OWN reading (an alternative outdoor
 sensor included: the heat pump limits its frequency by what it reads, not by the weather). Nothing is learned on
@@ -8,10 +8,10 @@ site: what the unit's own history shows goes into the frequency report (heatpump
 limits change only with an update. A blank (null) is filled, in this order: the Series' row, then interpolation
 between known neighbours. On an R410A or R32 unit the maximum never decreases as it gets colder: an interpolated
 maximum below a warmer point's takes the warmer one; an R290 unit (the L) may dip in the cold, so its maximum is kept
-as found (the manifest's frequency.max_monotonic; owner, 15 Dec 2026).
+as found (the catalogue's frequency.max_monotonic; owner, 15 Dec 2026).
 
 The maximum is a step function of the reading, flat between its steps (the heat pump switches between a few fixed
-maxima). The manifest can give it directly (frequency_max_steps: `up_to_c` ascending, a reading up to and including
+maxima). The catalogue can give it directly (frequency_max_steps: `up_to_c` ascending, a reading up to and including
 it takes that `max_hz`, the last step `up_to_c: null` for everything warmer, its `max_hz` null when the maximum is
 not known there); the grid rows then follow from the steps.
 Blank grid points of the maximum are filled with the warmer neighbour's value (a flat step, conservative), never by
@@ -24,7 +24,7 @@ import math
 from ..config import CFG
 from .rounding import rnd
 
-RUN_HZ_DEFAULT = CFG["unit_map"]["run_hz_default"]   # a row's mean below the run frequency: off for part of the row
+RUN_HZ_DEFAULT = CFG["unit"]["run_hz_default"]   # a row's mean below the run frequency: off for part of the row
 
 ORIGIN_MODEL, ORIGIN_SERIES, ORIGIN_INTERP = "model file", "series file", "interpolated"
 LIMIT_KEYS = ("min_hz", "max_hz", "min_stable_hz")
@@ -49,7 +49,7 @@ def enforce_monotonic(rows: list[dict], key: str = "max_hz") -> list[dict]:
 
 def resolve(model_rows: list | None, series_rows: list | None, grid: list, model_steps: list | None = None,
             monotonic: bool = True) -> list[dict]:
-    """The limits in use per grid point, each value with its origin: the Model's rows (the manifest), else the
+    """The limits in use per grid point, each value with its origin: the Model's rows (the catalogue), else the
     Series' rows, else interpolation between known neighbours; then the maximum made monotonic (not for an R290 unit:
     monotonic False). On-site observations never enter here (ADR-0011: limits come from the table)."""
     by = lambda rows: {r.get("outdoor_c"): r for r in rows or [] if isinstance(r, dict)}

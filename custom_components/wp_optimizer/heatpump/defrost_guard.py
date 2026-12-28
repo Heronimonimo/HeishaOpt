@@ -24,7 +24,7 @@ import time as _time
 from homeassistant.core import callback
 
 from . import heishamon_rules as HR
-from ..models import unit_map as MF
+from ..models import catalogue as CAT
 from ..config import CFG
 from ..const import DOMAIN, SRC_ALT, SRC_MODEL, SRC_TANK_TARGET, SRC_TARGET_SET
 from ..part import Part
@@ -92,7 +92,7 @@ class DefrostGuard(Part):
         except Exception:  # noqa: BLE001 - the stored table key is used then
             pass
         code = getattr(self.coord.local_fit, "model_code", None)
-        cond = (MF.entry_for(code) or {}).get("deice")      # the manifest: the service manual's defrost condition
+        cond = (CAT.entry_for(code) or {}).get("deice")      # the catalogue: the service manual's defrost condition
         # learned, else the settings (a learned change: rules outdated)
         a, b, _src = self.coord.live.alt_params()
         v, why = HR.guard_values(code, cond, a, b) if guard else HR.fallback_values(code, a, b)

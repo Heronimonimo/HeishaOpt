@@ -1,18 +1,18 @@
 """The heat pump from the fitted model (models/fitted_unit.py, ADR-0013): few rounds give the
-answers of many; every Model in the manifest is in it; the lowest frequency, the current limit, heat() and by_heat() as each other's inverse, arrays as single numbers, glycol; the
+answers of many; every Model in the catalogue is in it; the lowest frequency, the current limit, heat() and by_heat() as each other's inverse, arrays as single numbers, glycol; the
 live part loads it without a download; the plan's COP tables in one lookup."""
 import asyncio, importlib, os, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as T  # noqa: E402  (stand-in HA, the package as "wpo")
-FU, MF, PH, SP, M, O = (importlib.import_module("wpo." + m) for m in (
-    "models.fitted_unit", "models.unit_map", "models.physics", "plan.step_physics", "models.house_model",
+FU, CAT, PH, SP, M, O = (importlib.import_module("wpo." + m) for m in (
+    "models.fitted_unit", "models.catalogue", "models.physics", "plan.step_physics", "models.house_model",
     "plan.optimizer"))
 
 # ---- the few rounds of a plan against many: the same answers
 rng = np.random.default_rng(3)
 rounds, off_kw, off_hz = FU.STEPS, [], []
-for entry in MF.models():
+for entry in CAT.models():
     u, n = FU.FittedUnit(entry), 300
     hz, air, ret, rh, lpm = (rng.uniform(a, b, n) for a, b in (u.range, (-20, 20), (22, 50), (50, 100), (9, 30)))
     q = u.heat(hz, air, ret + 5, rh, lpm)
@@ -25,7 +25,7 @@ assert np.mean(off_kw) < 5e-4 and max(off_kw) < 0.02 and np.mean(off_hz) < 0.05,
     np.mean(off_kw), max(off_kw), np.mean(off_hz), max(off_hz))
 
 # ---- every supported Model, over all conditions
-for entry in MF.models():
+for entry in CAT.models():
     u, n = FU.FittedUnit(entry, pump_kw=lambda _l: 0.03), 400
     low, high = u.range
     hz, air, out, rh, lpm = (rng.uniform(a, b, n) for a, b in ((low, high), (-20, 20), (25, 55), (50, 100), (9, 30)))
@@ -43,7 +43,7 @@ for entry in MF.models():
 
 # ---- the COP (owner, 27 Dec 2026): up with warmer air, down with warmer water and with a higher frequency, always. The
 # fit holds the last one at a few points per Model, so in between a step may be flat: at most 0.05 % up
-for entry in MF.models():
+for entry in CAT.models():
     u = FU.FittedUnit(entry)
     air, hz, out = np.meshgrid(np.arange(-20, 21, 4.0), np.linspace(*u.range, 12), np.arange(25, 61, 5.0), indexing="ij")
     for rh in (50.0, 85.0, 100.0):
@@ -52,7 +52,7 @@ for entry in MF.models():
         assert (np.diff(cop, axis=0) > 0).all() and (np.diff(cop, axis=2) < 0).all(), entry["code"]
         assert np.diff(cop, axis=1).max() < 5e-4, (entry["code"], np.diff(cop, axis=1).max())
 
-u = FU.FittedUnit(MF.entry_for("MDC05J3E5"), lpm=14.0, pump_kw=lambda _l: 0.02)
+u = FU.FittedUnit(CAT.entry_for("MDC05J3E5"), lpm=14.0, pump_kw=lambda _l: 0.02)
 assert u.range == (19.5, 68.5) and u.most_kw == 2.3742 and u.key() == ("fitted model", FU.VERSION, "MDC05J3E5")
 one = [u.by_heat(q, a, 35.0) for q, a in ((3.0, 5.0), (1.0, 5.0), (9.0, -10.0))]
 many = u.by_heat(np.array([3.0, 1.0, 9.0]), np.array([5.0, 5.0, -10.0]), 35.0)
@@ -86,7 +86,7 @@ for flows in ((), ((9.0, 0.02), (15.0, 0.05))):
 # ---- the live part: from the package, no download, the old maps' folder gone
 async def live(tmp):
     hass, c = T.setup(T.fc)
-    part = c.unit_map
+    part = c.unit_live
     del part.async_load_unit, part.unit_model                              # the smoke test's stand-ins
     hass.config.path = lambda *x: os.path.join(tmp, *x)
     old = hass.config.path(".storage", "wp_optimizer_maps")

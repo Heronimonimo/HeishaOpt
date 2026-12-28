@@ -115,7 +115,7 @@
     [/^no feasible action at step (\d+)$/, 'no feasible action at step @1'],
     [/^auto: model '(.*)' is not supported \(no fitted model for it\)$/, 'auto: model \'@1\' is not supported (no fitted model for it)'],
     [/^auto: (\S+) reports (.*)$/, 'auto: @1 reports @2'],
-    [/^(\S+) is not supported \(not in the manifest\)$/, '@1 is not supported (not in the manifest)'],
+    [/^(\S+) is not supported \(not in the Model catalogue\)$/, '@1 is not supported (not in the Model catalogue)'],
     [/^no fitted model for (.+)$/, 'no fitted model for @1'],
     [/^error: ([\s\S]*)$/, 'error: @1'],
     [/^fit: ([\s\S]*)$/, 'fit: @1'],
@@ -1505,7 +1505,7 @@
       const sup = this.supportBox();
       swap(this.$banner, sup, boxes);
     }
-    // A Model without a fitted model (not in the manifest) is not supported: no plan, no steering; a Supported Model whose
+    // A Model without a fitted model (not in the catalogue) is not supported: no plan, no steering; a Supported Model whose
     // frequency limits are not verified runs in shadow mode (ADR-0011). The panel asks for the unit's frequency data
     // (a prefilled GitHub issue the user submits; heatpump/frequency_report.py).
     supportBox() {
@@ -2324,17 +2324,17 @@ function freqStatus(s) {
     s += T('\n\n**Water loop model:** ') + (h2.status || T('not loaded')) + (cn ? T(' · circuit ') + cn.lpm_per_krpm + T(' l/min per 1000 rpm (') + Math.round(cn.shift * 100) + T(' % vs the fit)') + (cn.changed ? T(' ⚠️ *the circuit changed (a valve, fancoil or bypass?)*') : '') : '') + (h2.inside_envelope === false ? T(' · outside the range it was fitted on') : '');
     const a = p.attr('unit_map');
     s += T('\n\n**Fitted model vs measured:** ') + (a.status || T('not loaded')) + supportBadge(p);
-    if (a.now) s += T('\n**Now:** the model expects **') + Math.round(a.now.power_kw * 1000) + ' W** at ' + a.now.hz + T(' Hz for **') + a.now.heat_kw + T(' kW** of heat, measured ') + Math.round(a.now.power_measured_kw * 1000) + ' W at ' + a.now.hz_measured + ' Hz' + (a.now.heat_map_kw != null ? '. ' + T('At the measured frequency the model gives **') + a.now.heat_map_kw + ' ' + T('kW** of heat') : '');
+    if (a.now) s += T('\n**Now:** the model expects **') + Math.round(a.now.power_kw * 1000) + ' W** at ' + a.now.hz + T(' Hz for **') + a.now.heat_kw + T(' kW** of heat, measured ') + Math.round(a.now.power_measured_kw * 1000) + ' W at ' + a.now.hz_measured + ' Hz' + (a.now.heat_model_kw != null ? '. ' + T('At the measured frequency the model gives **') + a.now.heat_model_kw + ' ' + T('kW** of heat') : '');
     if (a.last_day) s += T('\n**Last day** (') + a.last_day.minutes + T(' min): electricity by the model ') + a.last_day.power_model_kwh + T(' vs measured ') + a.last_day.power_measured_kwh + T(' kWh · bias ') + a.last_day.bias_pct + ' %' + (a.last_day.heat_bias_pct != null ? ' · ' + T('heat at the measured frequency: bias') + ' ' + a.last_day.heat_bias_pct + ' %' : '');
     return md(s);
   }
-  // the Model: supported when the manifest lists it (sensor.wpo_model)
+  // the Model: supported when the catalogue lists it (sensor.wpo_model)
   function supportBadge(p) {
     const su = p.attr('model').support || {};
     if (!su.model) return '';
     if (!su.supported) return T(' · Model **') + su.model + T('**: **not supported** (no fitted model)') + (su.help_url ? T(' · [supported Models](') + su.help_url + ')' : '');
     const tags = [su.user_validated ? "validated on users' units" : null].filter(Boolean);
-    return T(' · Model **') + su.model + T('**: supported') + (tags.length ? ' (' + tags.join(', ') + ')' : '') + (su.map_version ? T(', fitted model ') + su.map_version : '');
+    return T(' · Model **') + su.model + T('**: supported') + (tags.length ? ' (' + tags.join(', ') + ')' : '') + (su.model_version ? T(', fitted model ') + su.model_version : '');
   }
   function pv(p, k) { const l = (p.ws.learned || {})[k]; if (typeof l === 'number') return l; const a = p.sv(p.Ed('p_' + k, 'number')); return a != null ? a : p.sv(p.E('fit_' + k)); }
   // the key figures of the fits as tiles, each with its explanation behind the (i)
@@ -2368,7 +2368,7 @@ function freqStatus(s) {
         tip: () => md(T('The most the emitters (radiators, underfloor heating, fancoils) give the house at the highest flow temperature (*Max flow temperature*, ') + Math.round(hb().flow_max) + T(' °C) with the room at ') + hb().target + T(' °C, from the Water loop model\'s emitter law.')) },
       { label: 'After a start', icon: 'mdi:rocket-launch-outline', when: () => !!(f().start_profile || []).length, value: () => f().start_profile.slice(0, 2).map((x) => x.minute + '′ ' + Math.round(x.heat * 100) + ' %').join(' · '), eid: fe,
         tip: () => md(T('The share of full heat in the minutes after a compressor start: ') + f().start_profile.map((x) => x.minute + '′ ' + Math.round(x.heat * 100) + ' %').join(' · ') + '.') },
-      { label: 'Heat pump data', icon: 'mdi:heat-pump-outline', when: () => !!p.attr('unit_map').unit_map, value: () => { const u = p.attr('unit_map').unit_map; return u.source ? (u.map_version || T('fitted model')) : T('no fitted model'); }, eid: () => p.E('unit_map'),
+      { label: 'Heat pump data', icon: 'mdi:heat-pump-outline', when: () => !!p.attr('unit_map').unit_map, value: () => { const u = p.attr('unit_map').unit_map; return u.source ? (u.model_version || T('fitted model')) : T('no fitted model'); }, eid: () => p.E('unit_map'),
         tip: () => unitMapText(p) },
       { label: 'Other heat sources', icon: 'mdi:fireplace', when: () => (p.attr('other_heat').sources || []).length > 0, value: () => (p.attr('other_heat').sources || []).map((x) => x.name).join(', '), eid: () => p.E('other_heat'),
         tip: () => otherHeatText(p) },
@@ -2386,8 +2386,8 @@ function freqStatus(s) {
   function unitMapText(p) {
     const a = p.attr('unit_map'), u = a.unit_map;
     if (!u) return '';
-    const src = u.source ? T('the fitted model of ') + (a.model || T('this Model')) + (u.map_version ? ' (' + u.map_version + ')' : '')
-      : T('no fitted model: ') + (u.map_file || T('not supported')) + T(' (no plan)');
+    const src = u.source ? T('the fitted model of ') + (a.model || T('this Model')) + (u.model_version ? ' (' + u.model_version + ')' : '')
+      : T('no fitted model: ') + (u.note || T('not supported')) + T(' (no plan)');
     return md(T('Heat per Hz, COP, lowest and highest output come from ') + src + '.');
   }
   function balanceText(p) {

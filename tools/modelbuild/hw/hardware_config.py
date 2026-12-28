@@ -1,5 +1,5 @@
 """The hardware files (ADR-0001, ADR-0002, ADR-0004): the model build's inputs (tools/modelbuild: the unit maps, the
-manifest, docs/supported-models.md).
+catalogue, docs/supported-models.md).
 
 hardware/series/<id>.yaml    one Series: refrigerant, compressor, the outdoor-temperature grid of the frequency limits,
                              the constants its Models share and the service manual's deice condition (each value with
@@ -318,7 +318,7 @@ def deice_condition(doc: dict | None) -> dict:
 
 # The maximum frequency never decreases as it gets colder on an R410A or R32 Series; an R290 Series (the L) has its
 # own step structure, its maximum may dip in the cold (the L7: 63 Hz at -10..-4 C below 68 Hz at -3..+4 C; owner,
-# 15 Dec 2026). The maps manifest carries it per Model (frequency.max_monotonic) to the integration.
+# 15 Dec 2026). The Model catalogue carries it per Model (frequency.max_monotonic) to the integration.
 MONOTONIC_MAX_REFRIGERANTS = frozenset({"R410A", "R32"})
 
 

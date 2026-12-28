@@ -1,11 +1,11 @@
 """The steering gate and the frequency report (ADR-0009).
 
-Steering gate (steering_support, ADR-0011 decision 13): a Model in the maps manifest is Supported (its fitted model and
+Steering gate (steering_support, ADR-0011 decision 13): a Model in the catalogue is Supported (its fitted model and
 frequency limits come with it: HeishaOpt plans, shadow mode); it steers (mode on) only when its entry's state is
-"steerable": its minimum and maximum frequency are Verified limits (tools/modelbuild/limits.py, map_manifest.py). A
+"steerable": its minimum and maximum frequency are Verified limits (tools/modelbuild/limits.py, catalogue.py). A
 Supported Model with mode on runs as shadow and a repair issue says why and how to help (the frequency report). An
-entry without a state (a manifest from before ADR-0011) counts as Supported: steering needs verified limits. A Model
-not in the manifest is Unsupported: no plan and no steering.
+entry without a state (a catalogue from before ADR-0011) counts as Supported: steering needs verified limits. A Model
+not in the catalogue is Unsupported: no plan and no steering.
 
 Frequency report: from the recorder's hourly long-term statistics (years, not the ~10 days of 5-minute statistics):
 whole running heating hours (the hour's lowest frequency ≥ min_run_hz: no stop; hot water, backup heater and a jump of
@@ -49,8 +49,8 @@ UNTESTED = "untested_model_on"
 
 # ------------------------------------------------------------------------------------------------ the steering gate
 def steering_support(model_code: str | None, entry: dict | None, panaproxy: bool = False) -> dict:
-    """{state, reason}: STEERABLE when the manifest entry says so (its minimum and maximum frequency verified),
-    SUPPORTED for any other entry (shadow only; also an entry without a state, from a manifest before ADR-0011),
+    """{state, reason}: STEERABLE when the catalogue entry says so (its minimum and maximum frequency verified),
+    SUPPORTED for any other entry (shadow only; also an entry without a state, from a catalogue before ADR-0011),
     UNSUPPORTED without an entry. panaproxy: shadow only whatever the Model (no fallback when Home Assistant stops)."""
     if entry and panaproxy:
         return {"state": SUPPORTED, "link": "panaproxy",
@@ -144,7 +144,7 @@ def unit_codes(raw: str | None) -> list[str]:
 def report(model_code: str | None, version: str | None, res: dict, period_dates: tuple[str, str] | None,
            signature: str | None = None, hp_model_setting: str | None = None, model_status: str | None = None,
            tank: bool | None = None, connection: str | None = None) -> dict:
-    """The report's fields. For a Model HeishaOpt does not know (no manifest entry: model None) what IS known names
+    """The report's fields. For a Model HeishaOpt does not know (no catalogue entry: model None) what IS known names
     the unit: HeishaMon's model string (top92: the 10 bytes or its label), the unit codes in it and a Model chosen by
     hand in the setup (not auto / none)."""
     hand = hp_model_setting if hp_model_setting not in (None, "", "auto", "none") else None
@@ -245,7 +245,7 @@ class FrequencyReport(Part):
         self._untested_issue(on and st["state"] == STEERABLE and not st.get("user_validated"))
         return on and st["state"] == STEERABLE
 
-    # Mode on for a Steerable Model that has not run on a user's own unit yet (the manifest's user_validated: an
+    # Mode on for a Steerable Model that has not run on a user's own unit yet (the catalogue's user_validated: an
     # accepted Model report; the L Series at the 2026.12 beta): a select cannot ask for a confirmation, so a fixable
     # repair issue says so the first time; confirming it (repairs.py) stores the Model as acknowledged and the issue is
     # not raised again for it. The panel asks the same before it selects on (heishaopt-panel.js).
@@ -304,7 +304,7 @@ class FrequencyReport(Part):
 
     def steering_support(self) -> dict:
         """The gate for this unit's Model (cached per Model: called on every control tick)."""
-        from ..models.unit_map import entry_for
+        from ..models.catalogue import entry_for
         code = getattr(self.coord.local_fit, "model_code", None)
         pana = getattr(self.coord, "panaproxy", None) is not None
         if self._support_cache is not None and self._support_cache[0] == ((code, "PanaProxy") if pana else code):
@@ -326,7 +326,7 @@ class FrequencyReport(Part):
         aggregate them; at most every refresh_h hours."""
         import time as _time
         from ..const import SRC_DHW, SRC_FREQ, SRC_HEATER_H, SRC_OUT_HP, SRC_TANK_TEMP, SRC_VALVE
-        from ..models.unit_map import entry_for
+        from ..models.catalogue import entry_for
         from ..history.measured_history import _fetch
         if self._freq_report_busy or (not force and _time.time() - self._freq_report_at < REFRESH_S
                                       and self._freq_report is not None):
@@ -347,7 +347,7 @@ class FrequencyReport(Part):
                                           end - timedelta(days=DAYS), end, "hour")
             grid = ((entry_for(getattr(self.coord.local_fit, "model_code", None)) or {}).get("frequency")
                     or {}).get("grid") or [20.0]
-            res = await self.hass.async_add_executor_job(hourly_limits, rows, self.coord.unit_map.run_hz(), DHW_KW,
+            res = await self.hass.async_add_executor_job(hourly_limits, rows, self.coord.unit_live.run_hz(), DHW_KW,
                                                          MAX_JUMP_K, NEAR_HZ,
                                                          float(max(grid)), DHW_TANK_K)
             if res["period"]:

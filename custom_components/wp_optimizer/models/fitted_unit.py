@@ -10,7 +10,7 @@ per 1 K evaporating (from -50 °C) and condensing temperature (from 10 °C). Bot
 the model build (tools/modelbuild/fitted), which fits theta with the formula below. It is worked out for many points at once with NumPy alone: the one unknown, the
 evaporating temperature, in a fixed number of secant steps.
 
-What the model itself does not know comes from the Model's manifest entry (unit_map.py): its lowest and highest
+What the model itself does not know comes from the Model's catalogue entry (catalogue.py): its lowest and highest
 frequency, and the electricity at which the heat pump limits its current. No Home Assistant."""
 from __future__ import annotations
 
@@ -96,7 +96,7 @@ def _where(mask, *points):
 
 
 class FittedUnit(_Unit):
-    """One Model. entry: its manifest entry; lpm: the flow for lookups without one (the pump's usual flow); pump_kw: the
+    """One Model. entry: its catalogue entry; lpm: the flow for lookups without one (the pump's usual flow); pump_kw: the
     pump's electricity at a flow; model: other numbers than the shipped ones (the fit). heat() and by_heat() take numbers, or arrays that broadcast together. Reads a file:
     make it in the executor. ValueError when the fitted model does not have this Model."""
     source = SOURCE
@@ -290,12 +290,12 @@ class FittedUnit(_Unit):
         return (self.source, VERSION, self.code)
 
     def info(self) -> dict:
-        return {"source": self.source, "map_version": VERSION, "lpm": self.lpm, "hz": list(self.range),
+        return {"source": self.source, "model_version": VERSION, "lpm": self.lpm, "hz": list(self.range),
                 "current_limit_kw": self.most_kw}
 
 
 def hz_range(entry: dict | None) -> tuple[float, float] | None:
-    """(lowest, highest) compressor frequency of a manifest entry's frequency limits; None without them."""
+    """(lowest, highest) compressor frequency of a catalogue entry's frequency limits; None without them."""
     known = (entry or {}).get("frequency") or {}
     rows = (known.get("model_rows") or []) + (known.get("series_rows") or [])
     low = [r["min_hz"] for r in rows if isinstance(r.get("min_hz"), (int, float))]

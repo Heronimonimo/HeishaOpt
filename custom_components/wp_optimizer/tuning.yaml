@@ -143,7 +143,7 @@ heat_pump:
   # temperature shape of the table COP (model.base_cop): above the anchor the table is read at the anchor and
   # scaled by exp(slope·(t_eff − anchor)); the table's 7 and 25 °C rows are rating / summer full-load points
   air_wind_ref_kmh: 15.0         # km/h: the local-air wind shift (model.local_air) is 0 at this wind
-  # off steps only for a Model without KEYMARK standby in the manifest (pumping.standby_kw / pump_kw_at use the
+  # off steps only for a Model without KEYMARK standby in the catalogue (pumping.standby_kw / pump_kw_at use the
   # Model's P_SB / P_TO and the calibrated pump curve)
   off_kw: 0.028                  # kW in heating mode with the compressor off, the water pump running
   off_kw_stopped: 0.007          # kW with the heat pump switched off (pump stopped too)
@@ -749,14 +749,14 @@ model_defaults:
   air_wind: 0.0                  # K per 10 km/h wind above air_wind_ref_kmh
 
 
-# ---------------------------------------------------------------- the heat pump's numbers (models/unit_view.py, models/unit_map.py)
-# One source for heat per Hz, the electricity (COP), the minimum and maximum output: the Model's fitted model (ADR-0009).
-unit_map:
+# ---------------------------------------------------------------- the heat pump's numbers (models/unit_view.py, models/catalogue.py)
+# One source for heat per Hz, the electricity (COP), the minimum and maximum output: the Model's fitted model (ADR-0013).
+unit:
   rh_default: 85.0               # % RH for a lookup without the outdoor humidity
   ref_flow_c: 35.0               # °C outlet for a lookup without one
   default_lpm: 12.0              # l/min when the pump's usual flow is unknown
   run_share: 0.8                 # the compressor counts as running at this share of the Model's lowest frequency or more
-  run_hz_default: 15.0           # Hz: ... without a Model range (no map, no manifest entry)
+  run_hz_default: 15.0           # Hz: ... without a Model range (no catalogue entry)
   eval_s: 60                     # the live comparison: one model evaluation per minute (in the executor)
   track_s: 86400                 # the live comparison keeps a day
   compare_min_heat_kw: 0.3       # kW: the live comparison of the fitted model counts a minute from this heat on

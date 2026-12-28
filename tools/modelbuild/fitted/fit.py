@@ -20,7 +20,7 @@ from . import data
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 OUT = os.path.join(REPO, "custom_components", "wp_optimizer", "models", "fitted_model.json")
 FU = core.load_module("models.fitted_unit")
-MF = core.load_module("models.unit_map")
+CAT = core.load_module("models.catalogue")
 NAMES = tuple(data.config()["parameters"])
 EXPECTED, LOWEST, HIGHEST, SPREAD = np.array([data.config()["parameters"][n] for n in NAMES], float).T
 
@@ -49,9 +49,9 @@ def predict(theta, points: dict) -> tuple[np.ndarray, np.ndarray]:
 
 @functools.cache
 def _rule_points() -> list:
-    """(manifest entry, outdoor, outlet, Hz) where the COP rule is checked, once per kind of heat pump."""
+    """(catalogue entry, outdoor, outlet, Hz) where the COP rule is checked, once per kind of heat pump."""
     c, kinds = data.config()["cop_falls_with_hz"], {}
-    for entry in MF.models():
+    for entry in CAT.models():
         if entry["code"] in data.units():
             low, high = FU.hz_range(entry)
             kinds.setdefault((json.dumps(data.units()[entry["code"]]), low, high), entry)

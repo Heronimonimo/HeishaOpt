@@ -1,5 +1,5 @@
 """Frequency limits (models/frequency_limits.py, ADR-0011): the limits come only from the table shipped with HeishaOpt
-(the manifest's Model and Series rows, as the model build resolved them): the fallback order Model → Series →
+(the catalogue's Model and Series rows, as the model build resolved them): the fallback order Model → Series →
 interpolated, the maximum never lower when colder (not for R290), the conservative lookup between grid points, the
 maximum as steps. Nothing is learned on site: the unit's own history never changes the plan's limits (it feeds only the
 frequency report), and an old store with learned values loads without error."""
@@ -44,7 +44,7 @@ cap = importlib.import_module("wpo.models.capacity")
 steps = FL.steps_from_grid(rows_known)
 assert cap.freq_limit(steps, -9) == 59.0 and cap.freq_limit(steps, -5) == 47.0 and cap.freq_limit(steps, 12) == 35.0
 
-# --- in the coordinator: the limits are the manifest's alone; the unit's own history never changes them
+# --- in the coordinator: the limits are the catalogue's alone; the unit's own history never changes them
 import asyncio
 
 
@@ -77,7 +77,7 @@ async def coordinator():
         assert all(o in (FL.ORIGIN_MODEL, FL.ORIGIN_SERIES, FL.ORIGIN_INTERP) for o in r["origin"].values()), r
     c.local_fit.freq_limits = None                                                  # recomputed: the same
     assert c.local_fit.frequency_limits()["rows"] == before and c.local_fit.freq_steps() == steps0
-    mu = c.unit_map.unit_model()
+    mu = c.unit_live.unit_model()
     if mu is not None:
         assert mu.max_hz(1.0) != 90.0 and (mu.min_hz(6.0) or 0) != 17.0
     c.local_fit.model_code = "MDC05J3E5"                                            # the Model file's steps in use

@@ -11,7 +11,7 @@ with NumPy, no Home Assistant; run from the repository root. Only public data.
 | `fitted/` | `data.py` (points and values from the files), `fit.py`, `refrigerants.py` |
 | `limits.py` | the frequency limits a heat pump uses |
 | `limits_page.py` | charts of the limits with every reading behind them (needs SciPy) |
-| `map_manifest.py` | writes the Model catalogue, `custom_components/wp_optimizer/maps/manifest.json` |
+| `catalogue.py` | writes the Model catalogue, `custom_components/wp_optimizer/models/catalogue.json` |
 | `support_table.py` | writes `docs/supported-models.md` |
 | `check_model.py` | what is still missing for a Model |
 | `keymark.py`, `table_points.py` | fetch and read the published points |
@@ -43,13 +43,13 @@ Accepting it is the owner's decision.
 2. **HeishaMon name**: an entry in `hw/hardware/heishamon_models.yaml` (`outdoor_code` or `same_as`).
 3. **Check**: `python -m tools.modelbuild.check_model <code>` lists what is missing.
 4. **Fit again** (above), so that the model knows the heat pump's values.
-5. **Support it**: `python -m tools.modelbuild.map_manifest --add <code>`, the owner's decision.
+5. **Support it**: `python -m tools.modelbuild.catalogue --add <code>`, the owner's decision.
 
 A new **Series** needs a file `hw/hardware/series/<S>.yaml` first: refrigerant, compressor displacement, coil air flow,
 the outdoor temperatures of its frequency limits and the operating range. A Series whose displacement is only an
 estimate goes in `estimated_displacement` (`config/fitted.yaml`): the fit then finds it.
 
-After any other change to a Model file: `python -m tools.modelbuild.map_manifest --refresh`. It rewrites the catalogue
+After any other change to a Model file: `python -m tools.modelbuild.catalogue --refresh`. It rewrites the catalogue
 and `docs/supported-models.md`; `tests/test_supported_models.py` fails while they differ from the files.
 
 ## Frequency limits: verified or proposed (ADR-0011)
@@ -78,7 +78,7 @@ and `docs/supported-models.md`; `tests/test_supported_models.py` fails while the
 2. Draw it: `python -m tools.modelbuild.limits_page <code>.png <code> --new` (needs SciPy and resvg-py). The new
    round stands out, earlier readings are faded; solid lines are the limits now, dotted what the fit suggests.
 3. Adjust the Proposal where the picture asks for it (a maximum below readings that are certain, a step in another
-   place), then `map_manifest --refresh` and draw it again. Verifying a limit is the owner's decision.
+   place), then `catalogue --refresh` and draw it again. Verifying a limit is the owner's decision.
 4. Put the picture on the branch `plots` and in the reply on GitHub:
    `![limits](https://raw.githubusercontent.com/Heronimonimo/HeishaOpt/plots/<issue>-<code>.png)`.
 

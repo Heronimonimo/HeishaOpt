@@ -39,7 +39,7 @@ def lowest_floor(coord) -> float:
 
 def highest_target(coord) -> float:
     """°C: the highest Normal or Maximum tank target that can be set: what the heat pump heats the tank to by
-    itself, where that is known (the manifest's tank_max_c)."""
+    itself, where that is known (the catalogue's tank_max_c)."""
     own = getattr(getattr(coord, "local_fit", None), "tank_own_max", lambda: None)()
     top = NUM_BY_KEY["tank_target_max"].max
     return top if own is None else min(top, float(own))

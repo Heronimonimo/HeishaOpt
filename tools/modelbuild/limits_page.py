@@ -18,7 +18,7 @@ import re
 
 import numpy as np
 
-from . import core, frequency_log, limits as LIM, limits_plot, map_manifest
+from . import catalogue as CAT, core, frequency_log, limits as LIM, limits_plot
 from .fitted import data, fit
 
 TEMPLATE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "limits_page.html")
@@ -96,7 +96,7 @@ def collect(codes=None) -> list[dict]:
     else:
         with concurrent.futures.ProcessPoolExecutor(min(6, os.cpu_count() or 1)) as pool:
             points = {code: rows for found in pool.map(needed, names) for code, rows in found.items()}
-    catalogue = {e["code"] for e in map_manifest._read()["maps"]}
+    catalogue = {e["code"] for e in CAT._read()["models"]}
     out = []
     for code, m in models.items():
         lim, kw = LIM.resolve(code), float(value(m["capacity_kw"]))

@@ -1002,7 +1002,7 @@
  "Copying is blocked in this browser": "La copie est bloquée dans ce navigateur",
  "Link copied": "Lien copié",
  "@1 h on forecast prices": "@1 h sur des prix prévus",
- "@1 is not supported (not in the manifest)": "@1 n'est pas pris en charge (absent du manifeste)",
+ "@1 is not supported (not in the Model catalogue)": "@1 n'est pas pris en charge (absent du catalogue des modèles)",
  "No plan": "Aucun plan",
  "Open-Meteo unreachable: planning on its forecast of @1": "Open-Meteo injoignable : plan sur sa prévision de @1",
  "Reduced": "Réduit",

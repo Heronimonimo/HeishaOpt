@@ -289,7 +289,7 @@ The offline tools, on public data only, that fit the Fitted model and write the 
 _Avoid_: training, model pipeline
 
 **Model catalogue**:
-The Models HeishaOpt supports, with what the integration needs of each: its HeishaMon names, Frequency limits, operating range and Auxiliary loads (`maps/manifest.json`).
+The Models HeishaOpt supports, with what the integration needs of each: its HeishaMon names, Frequency limits and Auxiliary loads (`models/catalogue.json`).
 _Avoid_: map list, database
 
 **Model file**:

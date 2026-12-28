@@ -18,7 +18,7 @@ from .physics import CW as CW, cw as cw  # kW per (l/min · K) (physics.yaml): C
 from .capacity import plan_reading
 from .frequency_limits import step_at
 
-_U = CFG["unit_map"]
+_U = CFG["unit"]
 RH_DEFAULT = float(_U["rh_default"])       # % RH for a lookup without the outdoor humidity
 REF_FLOW = float(_U["ref_flow_c"])         # °C outlet when a caller has none
 DEFAULT_LPM = float(_U["default_lpm"])     # l/min when the pump's usual flow is unknown

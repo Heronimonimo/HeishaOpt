@@ -219,7 +219,7 @@ class LiveControl(Part):
         # it runs
         elec_hp = (None if elec is None else max(0.0, elec - hk)) if how == "meter" else (None if hk else elec)
         # the fitted model against the measurements (heatpump/unit_live.py)
-        self.coord.unit_map.unit_map_track(now, running, elec_hp, self.heat_power)
+        self.coord.unit_live.unit_track(now, running, elec_hp, self.heat_power)
         self.cop_now = self._cop(now, total, elec, heater=bool(hk) and how != "meter",
                                  heater_kw=hk if how == "meter" else 0.0,
                                  running=running)
@@ -377,7 +377,7 @@ class LiveControl(Part):
         if limit_w > 0 and step is not None and not test:
             lo = mf_now if mf_now is not None else 0.0
             self.hz_power = self.coord.plimit.hz_limit(limit_w, lo, cap_now if cap_now is not None
-                                                       else (self.coord.unit_map.hz_range()
+                                                       else (self.coord.unit_live.hz_range()
                                                              or (0.0, CFG["power_limit"]["hz_cap_fallback"]))[1],
                                                  self._elec_of_hz(step, hz1 if running else None))
             if self.hz_power is not None:
@@ -433,11 +433,11 @@ class LiveControl(Part):
 
     def heater_kw(self) -> float:
         """The backup heater's power: the capacity set in the installer menu (TOP147), else the Model's
-        (maps/manifest.json backup_heater_kw, from its Model file), else heaterctl.DEFAULT_KW."""
+        (models/catalogue.json backup_heater_kw, from its Model file), else heaterctl.DEFAULT_KW."""
         cap = _float(self.hass, self.coord.sources.get(SRC_HEATER_CAP))
         if cap is not None and cap > 0:
             return cap
-        entry = self.coord.unit_map.manifest_entry() if hasattr(self.coord.unit_map, "manifest_entry") else None
+        entry = self.coord.unit_live.catalogue_entry() if hasattr(self.coord.unit_live, "catalogue_entry") else None
         return float((entry or {}).get("backup_heater_kw") or 0.0) or HEATER_DEFAULT_KW
 
     def _heater_free_now(self) -> bool | None:

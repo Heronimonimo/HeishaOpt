@@ -9,13 +9,13 @@ import test_coordinator_smoke as T   # noqa: E402
 async def main():
     hass, c = T.setup(T.fc)
     await c.planner.async_replan()
-    loaded = c.unit_map.unit_model
-    c.unit_map.unit_model = lambda: None          # not loaded yet
+    loaded = c.unit_live.unit_model
+    c.unit_live.unit_model = lambda: None          # not loaded yet
     c.settings["mode"] = "on"
     n = len(hass.services.calls)
     c.live.update_target()                        # no NoUnit
     assert c.live.target_info.get("waiting") and len(hass.services.calls) == n, c.live.target_info
-    c.unit_map.unit_model = loaded
+    c.unit_live.unit_model = loaded
     c.live.update_target()
     assert "waiting" not in c.live.target_info and "freq_wanted" in c.live.target_info, c.live.target_info
     print("fitted model wait ok")

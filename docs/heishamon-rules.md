@@ -20,7 +20,7 @@ them.
 
 ## Getting your rules
 
-Your rules are generated from your Model (its defrost condition from the service manual, in the manifest from
+Your rules are generated from your Model (its defrost condition from the service manual, in the catalogue from
 `tools/modelbuild/hw/hardware/series/`), your alternative-sensor offset and slope (the panel's Settings → Advanced) and your pump duty. Get them, filled in, from:
 
 - the panel → Settings → Advanced → *HeishaMon rules to paste* (to copy; installing: below);

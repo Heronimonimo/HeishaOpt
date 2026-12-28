@@ -1,11 +1,11 @@
 """The Model behind a HeishaMon model string and whether it is supported: for the setup flow ("confirm the Model"), the
-Model sensor and the panel's badge. A Model is supported when the manifest (maps/manifest.json, models/unit_map.py)
+Model sensor and the panel's badge. A Model is supported when the catalogue (models/catalogue.json, models/catalogue.py)
 lists it (HeishaOpt plans for it, shadow mode) and steerable when its entry's state is "steerable" (its minimum and
 maximum frequency verified: mode on, ADR-0011); user_validated: it ran on a user's own unit.
 Pure Python, no Home Assistant."""
 from __future__ import annotations
 
-from . import unit_map as MF
+from . import catalogue as CAT
 from .fitted_unit import VERSION
 
 REPO = "https://github.com/Heronimonimo/HeishaOpt"
@@ -24,19 +24,19 @@ def docs_url(page: str, anchor: str = "") -> str:
 
 def model_for(raw: str | None) -> str | None:
     """The supported Model code for HeishaMon's model string, else None."""
-    e = MF.identify(raw)
+    e = CAT.identify(raw)
     return e["code"] if e else None
 
 
 def support_of(model: str | None) -> dict:
-    """{model, series, supported, steerable, user_validated, map_version, help_url} of a Model.
-    user_validated (the manifest's flag: an accepted Model report from a user's own unit) is also what "tried on a real
+    """{model, series, supported, steerable, user_validated, model_version, help_url} of a Model.
+    user_validated (the catalogue's flag: an accepted Model report from a user's own unit) is also what "tried on a real
     install" means for the warning when mode on is chosen for a Steerable Model without it
     (heatpump/frequency_report.py)."""
-    e = MF.entry_for(model) or {}
+    e = CAT.entry_for(model) or {}
     return {"model": model, "series": e.get("series"), "supported": bool(e), "steerable": e.get("state") == "steerable",
             "user_validated": bool(e.get("user_validated")),
-            "map_version": VERSION if e else None, "help_url": DOCS}
+            "model_version": VERSION if e else None, "help_url": DOCS}
 
 
 def describe(raw: str | None, choice: str = "auto") -> dict:

@@ -7,7 +7,7 @@ any; the fitted model has the defrosts in on average. What remains: the heat pow
 defrost hours, which the fits leave out.
 
 The service manual's deice condition is in the Series files of the model build
-(tools/modelbuild/hw/hardware/series/*.yaml, deice) and reaches the integration through the manifest: the Defrost guard
+(tools/modelbuild/hw/hardware/series/*.yaml, deice) and reaches the integration through the catalogue: the Defrost guard
 (HeishaOpt's HeishaMon rules) forces a defrost with it at the real outdoor temperature while the alternative outdoor
 sensor lowers the heat pump's own reading. The integration itself does not steer defrosts (removed in 0.29); a forced
 defrost is a defrost like any other here."""

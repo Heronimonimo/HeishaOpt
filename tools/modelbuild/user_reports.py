@@ -12,7 +12,7 @@ and learned limits: no location, no entity names, no raw data. A maintainer acce
     heishaopt_model_report: 1
     model: "MDC05J3E5"
     heishaopt_version: "0.29.0"
-    map_version: "Y"
+    model_version: "Y"             # up to 2026.12.0b57: map_version
     connection: "HeishaMon"        # since 2026.12.0: HeishaMon or PanaProxy
     heating_days: 7.6
     electricity_mae_pct: 2.4
@@ -48,7 +48,8 @@ CONFIG = os.path.join(HERE, 'config', 'fitted.yaml')
 FIELDS_NUM = ('heating_days', 'electricity_mae_pct', 'electricity_bias_pct', 'heat_mae_pct', 'heat_bias_pct')
 # heating_days: older reports only; heat_mae_pct, heat_bias_pct: the model's heat at the measured frequency (since
 # 2026.12.0b30; older reports: the removed unit heat factor's comparison)
-FIELDS_STR = ('model', 'heishaopt_version', 'map_version', 'connection', 'note')
+# map_version: the unit map's version in reports up to 2026.12.0b57, model_version: the fitted model's since
+FIELDS_STR = ('model', 'heishaopt_version', 'map_version', 'model_version', 'connection', 'note')
 
 
 def _parse_text(text: str) -> dict:
@@ -155,8 +156,8 @@ def to_yaml(reports: list[dict]) -> str:
          'reports:']
     for r in reports:
         L.append(f'  - model: {_q(r["model"])}')
-        for k in ('issue', 'source', 'date', 'accepted', 'heishaopt_version', 'map_version', 'connection', *FIELDS_NUM[0:],
-                  'deice_rule_contradicted', 'note'):
+        for k in ('issue', 'source', 'date', 'accepted', 'heishaopt_version', 'map_version', 'model_version', 'connection',
+                  *FIELDS_NUM, 'deice_rule_contradicted', 'note'):
             if k in ('model',) or k not in r or r[k] is None:
                 continue
             v = r[k]

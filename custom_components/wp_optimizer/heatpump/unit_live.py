@@ -1,7 +1,7 @@
-"""Coordinator part (coord.unit_map): the heat pump's numbers of this Model (ADR-0013: the fitted model that ships with
+"""Coordinator part (coord.unit_live): the heat pump's numbers of this Model (ADR-0013: the fitted model that ships with
 HeishaOpt, models/fitted_unit.py) and the live comparison of its electricity with the measured one (always on).
 
-The numbers come only from the fitted model; a Model that is not in the manifest is not supported (no plan). They are
+The numbers come only from the fitted model; a Model that is not in the catalogue is not supported (no plan). They are
 never fitted or scaled locally (no unit level factor)."""
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ import shutil
 import statistics as S
 import time as _time
 
-from ..models import unit_map as MF
+from ..models import catalogue as CAT
 from ..models.aux_loads import AuxLoads
 from ..models.fitted_unit import VERSION, FittedUnit, hz_range
 from ..config import CFG
@@ -23,13 +23,13 @@ from ..part import Part
 
 _LOGGER = logging.getLogger(__name__)
 
-EVAL_S = CFG["unit_map"]["eval_s"]   # the live comparison: one model evaluation per minute (in the executor)
-TRACK_S = CFG["unit_map"]["track_s"]   # the live comparison keeps a day
-MIN_HEAT_KW = CFG["unit_map"]["compare_min_heat_kw"]
+EVAL_S = CFG["unit"]["eval_s"]   # the live comparison: one model evaluation per minute (in the executor)
+TRACK_S = CFG["unit"]["track_s"]   # the live comparison keeps a day
+MIN_HEAT_KW = CFG["unit"]["compare_min_heat_kw"]
 MIN_LPM = CFG["house"]["water_pump_min_lpm"]
-RUN_SHARE = CFG["unit_map"]["run_share"]
+RUN_SHARE = CFG["unit"]["run_share"]
 # s: the live comparison waits this long after the valve switched (house ↔ tank)
-SWITCH_SETTLE_S = CFG["unit_map"]["switch_settle_s"]
+SWITCH_SETTLE_S = CFG["unit"]["switch_settle_s"]
 
 
 def _rh_now(coord, now: float) -> float | None:
@@ -46,7 +46,7 @@ def power_for_heat(u, q: float, flow_t: float, lpm: float, air: float, rh: float
     return (e, hz) if e else None
 
 
-def map_at_measured(u, q: float, flow_t: float, lpm: float, air: float, rh: float | None, hz: float
+def model_at_measured(u, q: float, flow_t: float, lpm: float, air: float, rh: float | None, hz: float
                     ) -> tuple[float, float, float | None] | None:
     """power_for_heat and the model's heat (kW) at the measured frequency hz: (kW electricity, Hz, kW heat or None).
     The two sides of one comparison: the electricity for the measured heat, and the heat for the measured Hz (#67: a
@@ -80,7 +80,7 @@ def _integration_version() -> str:
 
 
 # ============================================================================================ the coordinator part
-class UnitMapLive(Part):
+class UnitLive(Part):
     def _unit_init(self) -> None:
         self.coord.usual_lpm: float | None = None    # the pump's usual flow while running (the Water loop fit's rows)
         self._track: list[tuple] = []          # (ts, model kW, measured kW, model Hz, measured Hz)
@@ -102,23 +102,23 @@ class UnitMapLive(Part):
             self.coord.usual_lpm = float(data["lpm"])
 
     # ---------------------------------------------------------------------------------------------- the numbers
-    def manifest_entry(self) -> dict | None:
-        """This Model's manifest entry (maps/manifest.json); None for an unsupported Model."""
-        return MF.entry_for(getattr(self.coord.local_fit, "model_code", None))
+    def catalogue_entry(self) -> dict | None:
+        """This Model's catalogue entry (models/catalogue.json); None for an unsupported Model."""
+        return CAT.entry_for(getattr(self.coord.local_fit, "model_code", None))
 
     def aux_loads(self) -> AuxLoads:
-        """The Auxiliary loads (ADR-0010): the Model's (its manifest entry) with HeishaMon's TOP109 / TOP114
+        """The Auxiliary loads (ADR-0010): the Model's (its catalogue entry) with HeishaMon's TOP109 / TOP114
         now; empty (nothing counted) for an unsupported Model."""
 
         def raw(key):
             eid = self.coord.sources.get(key)
             st = self.hass.states.get(eid) if eid else None
             return None if st is None or st.state in ("unknown", "unavailable", "") else st.state
-        return AuxLoads((self.manifest_entry() or {}).get("aux_loads"), raw(SRC_ANTI_FREEZE), raw(SRC_PAD_HEATER))
+        return AuxLoads((self.catalogue_entry() or {}).get("aux_loads"), raw(SRC_ANTI_FREEZE), raw(SRC_PAD_HEATER))
 
     def hz_range(self) -> tuple[float, float] | None:
-        """(lowest, highest) compressor frequency of this Model: the manifest's limits; None without."""
-        return hz_range(self.manifest_entry())
+        """(lowest, highest) compressor frequency of this Model: the catalogue's limits; None without."""
+        return hz_range(self.catalogue_entry())
 
     def run_hz(self) -> float:
         """The frequency from which the compressor counts as running: RUN_SHARE of the Model's lowest (J: 15.6 Hz)."""
@@ -159,7 +159,7 @@ class UnitMapLive(Part):
 
     async def _load_unit(self) -> bool:
         """Newly loaded."""
-        code, entry = getattr(self.coord.local_fit, "model_code", None), self.manifest_entry()
+        code, entry = getattr(self.coord.local_fit, "model_code", None), self.catalogue_entry()
         if entry is None:
             self.unit, self.unit_note = None, f"no fitted model for {code or 'this heat pump (model unknown)'}"
             return False
@@ -182,7 +182,7 @@ class UnitMapLive(Part):
         shutil.rmtree(self.hass.config.path(".storage", "wp_optimizer_maps"), ignore_errors=True)
 
     # ---------------------------------------------------------------------------------------------- live comparison
-    def unit_map_track(self, now: float, running: bool, elec_kw: float | None, heat_kw: float | None) -> None:
+    def unit_track(self, now: float, running: bool, elec_kw: float | None, heat_kw: float | None) -> None:
         """Once a minute while heating steadily (house or tank, not
         in the first minutes after the valve switched): the model's electricity and frequency for the measured Heat
         power (all water), outlet, flow and outdoor air, against the measured ones."""
@@ -216,13 +216,13 @@ class UnitMapLive(Part):
     async def _fitted_eval(self, now: float, args: tuple, elec_kw: float, hz: float) -> None:
         from homeassistant.util import dt as dt_util
         try:
-            m = await self.hass.async_add_executor_job(map_at_measured, *args, hz)
+            m = await self.hass.async_add_executor_job(model_at_measured, *args, hz)
             if m:
                 self._track_last = {"at": dt_util.utc_from_timestamp(now).isoformat(),
                                     "power_kw": rnd(m[0], "power_kw"),
                                     "power_measured_kw": rnd(elec_kw, "power_kw"), "hz": rnd(m[1], "power_kw"),
                                     "hz_measured": rnd(hz, "frequency_hz"), "heat_kw": rnd(args[1], "power_kw"),
-                                    "heat_map_kw": rnd(m[2], "power_kw") if m[2] is not None else None,
+                                    "heat_model_kw": rnd(m[2], "power_kw") if m[2] is not None else None,
                                     "flow": rnd(args[2], "temperature"),
                                     "lpm": rnd(args[3], "flow_lpm"), "outdoor": rnd(args[4], "temperature"),
                                     "hot_water": bool(getattr(self.coord.live, "dhw_now", False))}
@@ -256,15 +256,15 @@ class UnitMapLive(Part):
         air = _float(self.hass, self.coord.sources.get(SRC_OUTDOOR))
         return {**self.aux_loads().info(air), "pump": self.coord.pump.pump_basis()}
 
-    def unit_map_info(self) -> dict:
+    def unit_info(self) -> dict:
         from homeassistant.util import dt as dt_util
         now = _time.time()
         last = self._track_last
         mu = self.unit_model()
-        code, e = getattr(self.coord.local_fit, "model_code", None), self.manifest_entry() or {}
+        code, e = getattr(self.coord.local_fit, "model_code", None), self.catalogue_entry() or {}
         return {"status": f"Model {code}" if code else "Model unknown or not supported", "model": code,
                 "series": e.get("series"), "user_validated": e.get("user_validated"),
-                "unit_map": {**(mu.info() if mu else {"source": None}), "map_file": self.unit_note},
+                "unit_map": {**(mu.info() if mu else {"source": None}), "note": self.unit_note},
                 "auxiliary_loads": self._aux_info(),
                 "now": last if last and now - dt_util.parse_datetime(last["at"]).timestamp() < 3 * EVAL_S else None,
                 "last_hour": self._track_stats(now - 3600), "last_day": self._track_stats(now - 86400)}

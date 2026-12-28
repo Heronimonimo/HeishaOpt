@@ -1,5 +1,5 @@
 """The frequency limits a Model's Units use, each value with its origin (ADR-0011 decisions 1, 11-13): one call for the
-manifest, check_model and the fitted model.
+catalogue, check_model and the fitted model.
 
 Where the limits live:
   Verified limits   the Model file (hw/hardware/models/<code>.yaml): frequency_limits rows on the Series grid and
@@ -167,13 +167,13 @@ def is_steerable(rows: list, steps: list | None = None) -> bool:
 
 def has_maximum(res: dict, min_points: int = 3) -> bool:
     """The maximum frequency is known: steps, or max_hz at min_points grid points or more (the rule for a Model in the
-    manifest; docs/supported-models.md shows it)."""
+    catalogue; docs/supported-models.md shows it)."""
     return bool(res.get('max_steps')) or sum(1 for r in res['rows'] if r.get('max_hz') is not None) >= min_points
 
 
 def state(res: dict) -> str:
     """supported (shadow only) | steerable (the minimum and maximum verified: mode on allowed) of a Model in the
-    manifest; one that is not in it is unsupported."""
+    catalogue; one that is not in it is unsupported."""
     return STEERABLE if res['steerable'] else SUPPORTED
 
 

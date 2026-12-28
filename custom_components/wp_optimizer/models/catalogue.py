@@ -1,6 +1,6 @@
-"""The supported Models: the manifest, and identifying a Model.
+"""The Model catalogue: the supported Models, and identifying a Model.
 
-maps/manifest.json (tools/modelbuild/map_manifest.py) lists every supported Model: a Model that is not in it is not
+models/catalogue.json (tools/modelbuild/catalogue.py) lists every supported Model: a Model that is not in it is not
 supported (no plan, no steering). Per Model: the HeishaMon entries that are it, its frequency limits,
 current limit, Auxiliary loads and defrost condition (the HeishaMon defrost guard), and user_validated. What the
 heat pump gives and uses comes from the fitted model (fitted_unit.py, ADR-0013)."""
@@ -10,29 +10,29 @@ import json
 import os
 import re
 
-MANIFEST = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "maps", "manifest.json")
+CATALOGUE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "models", "catalogue.json")
 _SIG = re.compile(r"^\s*(?:[0-9A-Fa-f]{2}[\s:,-]*){9}[0-9A-Fa-f]{2}\s*$")
 _KW = re.compile(r"^\d+(?:[.,]\d+)?$")
 
 
-def _read_manifest(path: str = MANIFEST) -> dict:
+def _read(path: str = CATALOGUE) -> dict:
     try:
         with open(path, encoding="utf-8") as f:
             return json.load(f)
     except (OSError, ValueError):
-        return {"maps": []}
+        return {"models": []}
 
 
-_MANIFEST = _read_manifest()   # read at import (Home Assistant imports in an executor: no file I/O in the event loop)
+_CATALOGUE = _read()   # read at import (Home Assistant imports in an executor: no file I/O in the event loop)
 
 
-def manifest(path: str | None = None) -> dict:
-    return _MANIFEST if path is None else _read_manifest(path)
+def catalogue(path: str | None = None) -> dict:
+    return _CATALOGUE if path is None else _read(path)
 
 
 def models(man: dict | None = None) -> list[dict]:
     """Every supported Model's entry."""
-    return list((man or _MANIFEST).get("maps") or [])
+    return list((man or _CATALOGUE).get("models") or [])
 
 
 def codes(man: dict | None = None) -> list[str]:
@@ -41,7 +41,7 @@ def codes(man: dict | None = None) -> list[str]:
 
 
 def entry_for(code: str | None, man: dict | None = None) -> dict | None:
-    """The manifest entry of a Model code (e.g. MDC05J3E5), else None (not supported)."""
+    """The catalogue entry of a Model code (e.g. MDC05J3E5), else None (not supported)."""
     if not code:
         return None
     return next((e for e in models(man) if e.get("code") == code), None)

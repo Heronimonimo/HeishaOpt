@@ -299,8 +299,8 @@ LOW_OUTPUT_RATIO = _WC["low_output_ratio"]  # low output for the physics bound: 
 
 
 def tsat_from(poly: dict | None):
-    """The refrigerant's saturation temperature (°C) at p MPa absolute from the manifest's polynomial in ln p
-    (unit_map: the Model's refrigerant), or None without one."""
+    """The refrigerant's saturation temperature (°C) at p MPa absolute from the catalogue's polynomial in ln p
+    (the catalogue: the Model's refrigerant), or None without one."""
     if not poly or not poly.get("coefficients"):
         return None
     sc, c = float(poly["scale"]), [float(x) for x in poly["coefficients"]]
@@ -325,7 +325,7 @@ class WaterCal:
         self.check: dict | None = None             # the physics bound of the last estimate
 
     def set_model_range(self, run_hz: float, lowest_hz: float | None) -> None:
-        """The low-output band of the physics bound from the Model's range (coord.unit_map.run_hz / hz_range): from
+        """The low-output band of the physics bound from the Model's range (coord.unit_live.run_hz / hz_range): from
         the running threshold up to LOW_OUTPUT_RATIO × its lowest frequency (J: 15.6-27.3 Hz); None: no bound."""
         self.low_hz = None if not lowest_hz else (float(run_hz), LOW_OUTPUT_RATIO * float(lowest_hz))
 

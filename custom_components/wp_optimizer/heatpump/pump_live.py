@@ -316,25 +316,25 @@ class Pump(Part):
         return bool(self.settings.get("control_pump")) and self.pump_curve is not None
 
     def duty_floor(self) -> int | None:
-        """The Model's max pump duty floor (manifest pump.duty_floor: a lower duty runs as it; J and L: 80), else
+        """The Model's max pump duty floor (catalogue pump.duty_floor: a lower duty runs as it; J and L: 80), else
         None."""
-        fl = ((self.coord.unit_map.manifest_entry() or {}).get("pump") or {}).get("duty_floor")
+        fl = ((self.coord.unit_live.catalogue_entry() or {}).get("pump") or {}).get("duty_floor")
         return int(fl) if fl is not None else None
 
     def standby_kw(self) -> float:
-        """The heat pump switched off (the Electronics): the fitted model header's, else the manifest's KEYMARK P_SB,
+        """The heat pump switched off (the Electronics): the fitted model header's, else the catalogue's KEYMARK P_SB,
         else the setting."""
-        el = self.coord.unit_map.aux_loads().electronics_kw
+        el = self.coord.unit_live.aux_loads().electronics_kw
         if el > 0:
             return el
-        sb = (self.coord.unit_map.manifest_entry() or {}).get("standby") or {}
+        sb = (self.coord.unit_live.catalogue_entry() or {}).get("standby") or {}
         return float(sb["p_sb_kw"]) if sb.get("p_sb_kw") is not None else float(OFF_KW_STOPPED)
 
     def _cal_aux_w(self, airs: list | None) -> float:
         """W the unit drew besides the pump during a calibration (compressor off): the Electronics and the Unit
         heaters on at the air then (the expansion vessel heater below 3 °C with anti-freeze on), taken off the
         measured watts (ADR-0010). airs: the outdoor air per calibration point, else the outdoor reading now."""
-        aux = self.coord.unit_map.aux_loads()
+        aux = self.coord.unit_live.aux_loads()
         air = [a for a in (airs or []) if a is not None]
         if not air:
             now = _float(self.hass, self.coord.sources.get(SRC_OUTDOOR))
@@ -378,7 +378,7 @@ class Pump(Part):
     async def async_fit_pump_passive(self, rows5: list[dict]) -> None:
         """The daily fit's passive pump fit on the 5-minute rows (models/aux_loads.fit_passive_pump); a failed fit
         keeps the last one."""
-        fit = await self.hass.async_add_executor_job(fit_passive_pump, rows5, self.coord.unit_map.aux_loads(),
+        fit = await self.hass.async_add_executor_job(fit_passive_pump, rows5, self.coord.unit_live.aux_loads(),
                                                      _time.time())
         if fit is not None:
             self.pump_passive = fit
@@ -396,7 +396,7 @@ class Pump(Part):
             duty = next((d for d in c.duties() if c.flow(d) >= mf), c.duty_max)
             # the pump at duty
             return self.standby_kw() + max(0.0, (c.watts(duty) or 0.0) / 1000.0 - self._cal_aux_kw(c))
-        return self.standby_kw() + self.pump_kw_at(self.coord.unit_map._usual_lpm())
+        return self.standby_kw() + self.pump_kw_at(self.coord.unit_live._usual_lpm())
 
     def _duty_range(self) -> tuple[float, float]:
         st = self.hass.states.get(self.coord.sources.get(SRC_PUMP_DUTY) or "")
@@ -576,8 +576,8 @@ class Pump(Part):
                     if (st.get("q_set") or 0) > 0 and st.get("flow") is not None), None)
         p0 = self.coord.local_fit.params_set()
         # the fitted model (None before it is loaded: no pump choice then)
-        p0.unit = self.coord.unit_map.unit_model()
-        usual = self.coord.unit_map._usual_lpm()
+        p0.unit = self.coord.unit_live.unit_model()
+        usual = self.coord.unit_live._usual_lpm()
         out = []
         for q in LOOP_DT_Q:
             pc = (pump_choice(p0, self.coord.planner.opt_settings(), q, st0["flow"], unit_air(st0), st0.get("rh"),

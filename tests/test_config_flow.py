@@ -65,9 +65,9 @@ def flow(hass, cls=CF.WpoConfigFlow, context=None):
     return f
 
 
-# ---- the Model and whether it is supported (the manifest: maps/manifest.json)
+# ---- the Model and whether it is supported (the catalogue: models/catalogue.json)
 info = MS.describe("WH-MDC05J3E5 5 1ph HP")
-assert info["model"] == "MDC05J3E5" and info["supported"] and info["map_version"], info
+assert info["model"] == "MDC05J3E5" and info["supported"] and info["model_version"], info
 txt = MS.summary(info)
 assert "MDC05J3E5" in txt and "**supported**" in txt and "Supported Models" in txt, txt
 assert "no model reported" in MS.summary(MS.describe(None)).lower()

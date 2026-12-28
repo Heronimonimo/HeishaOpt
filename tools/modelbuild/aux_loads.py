@@ -1,5 +1,5 @@
 """Auxiliary loads (ADR-0010): what a certificate's electricity holds besides the refrigerant cycle, and what the
-manifest declares of it for the integration.
+catalogue declares of it for the integration.
 
   Electronics          the Model's KEYMARK standby power P_SB (Model file table_points, keymark p_sb_w); a Model no
                        certificate lists: its stand-in (Model file standby_power_w; ADR-0010

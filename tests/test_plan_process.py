@@ -10,7 +10,7 @@ M = importlib.import_module("wpo.models.house_model")
 PP = importlib.import_module("wpo.plan.plan_process")
 PH = importlib.import_module("wpo.models.physics")
 FU = importlib.import_module("wpo.models.fitted_unit")
-UM = importlib.import_module("wpo.models.unit_map")
+UM = importlib.import_module("wpo.models.catalogue")
 
 
 class Coord:                                           # like the coordinator: cannot go to another process

@@ -131,7 +131,7 @@
  "; none in the rest of the plan": "; ingen i resten af planen",
  "@1 h on forecast prices": "@1 h med prognosepriser",
  "@1 heats only its own room: planned from @2 °C": "@1 varmer kun sit eget rum: planlagt fra @2 °C",
- "@1 is not supported (not in the manifest)": "@1 er ikke understøttet (ikke i manifestet)",
+ "@1 is not supported (not in the Model catalogue)": "@1 er ikke understøttet (ikke i modelkataloget)",
  "@1 min": "@1 min",
  "@n days ago": "for @n dage siden",
  "@n h ago": "for @n h siden",

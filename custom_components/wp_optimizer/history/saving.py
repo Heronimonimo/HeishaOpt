@@ -266,7 +266,7 @@ class SavingTracker:
         if getattr(c.local_fit, "fit", None) is None:
             self.message = "waiting for the first House model fit"
             return
-        if c.unit_map.unit_model() is None:
+        if c.unit_live.unit_model() is None:
             self.message = "no fitted model (Model not supported, or its map not loaded yet)"
             return
         tz, now = dt_util.get_default_time_zone(), dt_util.now()

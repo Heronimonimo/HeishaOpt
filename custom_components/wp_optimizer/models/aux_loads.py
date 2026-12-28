@@ -1,5 +1,5 @@
 """The Auxiliary loads at runtime (ADR-0010): what the heat pump draws besides the Map electricity, from the Model's
-manifest entry (aux_loads) and the HeishaMon settings that enable them. Pure logic: the integration's parts read the
+catalogue entry (aux_loads) and the HeishaMon settings that enable them. Pure logic: the integration's parts read the
 states and call this.
 
 - Electronics: electronics_kw whenever the unit is on; while the compressor runs they are in the fitted model's

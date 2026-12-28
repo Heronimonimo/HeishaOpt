@@ -2,7 +2,7 @@
 
 WpoCoordinator is composed of parts (part.py), each owning its state and methods: forecast (plan/forecast.py), planner
 (plan/replan.py), local_fit (history/fit_run.py), live (heatpump/live.py), test_mode, pump (heatpump/pump_live.py),
-unit_map (heatpump/unit_live.py), heishamon (heatpump/heishamon_link.py), defrost_guard, frequency_report, rules,
+unit_live (heatpump/unit_live.py), heishamon (heatpump/heishamon_link.py), defrost_guard, frequency_report, rules,
 errors and other_heat. This module keeps the shared state, the sources and their health, listeners, settings,
 start / stop, storage and the clock ticks."""
 from __future__ import annotations
@@ -58,7 +58,7 @@ from .heatpump.power_limit import PowerLimiter
 from .heatpump.dhw_only import ModePark
 from .heatpump.tank_control import TankSteer
 from .heatpump.pump_live import Pump
-from .heatpump.unit_live import UnitMapLive
+from .heatpump.unit_live import UnitLive
 from .models.observer import BIAS_KEEP_H, HISTORY_KEEP as BIAS_HISTORY_KEEP, BiasObserver, RoomFilter
 from .plan.plan_types import Plan
 from .plan.replan import TICK_MIN, Planner
@@ -123,7 +123,7 @@ class WpoCoordinator:
         self.pump = Pump(self)                           # Pump duty and Pump calibration (heatpump/pump_live.py)
         # TOP92 bytes from MQTT (heatpump/model_bytes.py)
         self.model_bytes = ModelBytes(hass, lambda: self.local_fit.resolve_model())
-        self.unit_map = UnitMapLive(self)                # the Fitted model live (heatpump/unit_live.py)
+        self.unit_live = UnitLive(self)                # the Fitted model live (heatpump/unit_live.py)
         # the HeishaMon link: writes, fail-safe (heatpump/heishamon_link.py)
         self.heishamon = HeishaMonLink(self)
         self.heat_curve = HeatCurveLive(self)            # the heat pump's heating curve (heatpump/heat_curve_live.py)
@@ -239,7 +239,7 @@ class WpoCoordinator:
         self.meter_offset = heat_meter.MeterOffset()
         self.meter_since: float | None = None          # from when the live heat is this meter's (heat_meter.since)
         # the fitted model, the outdoor offset and the live comparison (heatpump/unit_live.py)
-        self.unit_map._unit_init()
+        self.unit_live._unit_init()
         # the Water loop model's last fit (fitting: fit_water_loop)
         self.local_fit.water_loop: dict | None = None
         # the tank model's last fit (models/tank_model.py; ADR-0012)
@@ -456,7 +456,7 @@ class WpoCoordinator:
         self.rules.start(self._unsubs)               # HeishaMon's rules: out of date, conflicts (read-only)
         # the defrost guard: after the start (boost on) and daily
         self.defrost_guard.guard_start()
-        self.hass.async_create_task(self.unit_map.async_load_unit())   # the heat pump's numbers
+        self.hass.async_create_task(self.unit_live.async_load_unit())   # the heat pump's numbers
 
     def _write_log_stored(self) -> list:
         self.write_log.prune(_time.time())
@@ -571,7 +571,7 @@ class WpoCoordinator:
                 "flow_zero": [list(e) for e in self.flow_zero.events[-CFG["flow_zero"]["max_events"]:]],
                 "flow_corr_since": self.flow_corr_since, "liquid": self.liquid.to_dict(),
                 "watercal": [list(d) for d in self.watercal.days[-60:]], "heat_counters": self.heat_counters.to_list(),
-                "water_loop": self.local_fit.water_loop, "unit": self.unit_map.unit_stored(),
+                "water_loop": self.local_fit.water_loop, "unit": self.unit_live.unit_stored(),
                 "tank": self.local_fit.tank.to_dict() if self.local_fit.tank else None,
                 "hplink": self.heishamon.to_dict(), "dhw_only": self.live.park.to_dict(),
                 "other_heat": self.other_heat.to_dict(),
@@ -689,7 +689,7 @@ class WpoCoordinator:
         if data.get("heat_counters") is not None:
             self.heat_counters = HeatCounters.from_list(data["heat_counters"])
         # (the old "refrigerant" and "series" fits are dropped)
-        self.unit_map.unit_load(data.get("unit") or data.get("unit_factors"))
+        self.unit_live.unit_load(data.get("unit") or data.get("unit_factors"))
         wl = data.get("water_loop", data.get("hydraulic"))   # stored as "hydraulic" before 0.28
         if isinstance(wl, dict):
             self.local_fit.water_loop = wl

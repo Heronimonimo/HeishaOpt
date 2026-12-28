@@ -1,7 +1,7 @@
-"""The integration's maps/manifest.json: per Model everything the integration needs of the hardware files at runtime
+"""The integration's models/catalogue.json: per Model everything the integration needs of the hardware files at runtime
 (what the heat pump gives and uses comes from the fitted model, ADR-0013).
 
-A Model in the manifest is Supported (HeishaOpt plans for it, shadow mode); one that is not, is Unsupported.
+A Model in the catalogue is Supported (HeishaOpt plans for it, shadow mode); one that is not, is Unsupported.
 Per entry:
   code, model, series      the Model (outdoor / monobloc code) and its Series
   state                    "steerable" (the minimum and maximum verified at every grid point: mode on allowed) or
@@ -22,9 +22,9 @@ Per entry:
 tests/test_supported_models.py fails when an entry differs from the hardware files. Which Models are in it is the
 owner's decision.
 
-    python -m tools.modelbuild.map_manifest --refresh [CODE ...]     rewrite these entries (none given: all) and
+    python -m tools.modelbuild.catalogue --refresh [CODE ...]     rewrite these entries (none given: all) and
                                                                      docs/supported-models.md (support_table)
-    python -m tools.modelbuild.map_manifest --add CODE ...           support these Models too"""
+    python -m tools.modelbuild.catalogue --add CODE ...           support these Models too"""
 from __future__ import annotations
 
 import argparse
@@ -35,17 +35,17 @@ from . import core
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
-OUT = os.path.join(REPO, "custom_components", "wp_optimizer", "maps", "manifest.json")
+OUT = os.path.join(REPO, "custom_components", "wp_optimizer", "models", "catalogue.json")
 VALIDATED = os.path.join(HERE, "config", "user_validated.yaml")
 LIMIT_KEYS = ("outdoor_c", "min_hz", "max_hz", "min_stable_hz")
 STEP_KEYS = ("up_to_c", "max_hz")
-FORMAT = 3
+FORMAT = 4
 MIN_MAX_POINTS = 3          # max_hz at this many grid points at least, without frequency_max_steps
 
 
 def has_frequency_limits(code: str) -> bool:
     """The Model's maximum frequency is known (verified or proposed: limits.resolve): steps, or max_hz at
-    MIN_MAX_POINTS grid points or more (the rule for a Model in the manifest; docs/supported-models.md shows it too)."""
+    MIN_MAX_POINTS grid points or more (the rule for a Model in the catalogue; docs/supported-models.md shows it too)."""
     from . import limits as LIM
     return LIM.has_maximum(LIM.resolve(code), MIN_MAX_POINTS)
 
@@ -98,7 +98,7 @@ def _sources() -> dict:
 
 
 def entry(code: str, src: dict | None = None) -> dict:
-    """A Model's manifest entry: everything the hardware files give (limits, HeishaMon names, ...), checked as the manifest needs it (a planned-for Model has its maximum frequency and a HeishaMon name)."""
+    """A Model's catalogue entry: everything the hardware files give (limits, HeishaMon names, ...), checked as the catalogue needs it (a planned-for Model has its maximum frequency and a HeishaMon name)."""
     from . import aux_loads as AUX, limits as LIM
     src = src or _sources()
     HC = core.load_module("hardware_config")
@@ -130,7 +130,7 @@ def entry(code: str, src: dict | None = None) -> dict:
     }
     if not has_frequency_limits(code):
         raise SystemExit(f"{code}: no frequency_max_steps and max_hz at fewer than {MIN_MAX_POINTS} grid points; "
-                         "a Model in the manifest is planned for, so its maximum frequency must be known")
+                         "a Model in the catalogue is planned for, so its maximum frequency must be known")
     if not e["heishamon"] and not e["aliases"]:
         raise SystemExit(f"{code}: no HeishaMon entry is this Model (heishamon_models.yaml)")
     return json.loads(json.dumps(e, ensure_ascii=False))     # as written: tuples as lists, the file's own types
@@ -152,26 +152,26 @@ def _changed(old: dict, new: dict) -> list[str]:
 
 
 def stale(path: str = OUT) -> dict[str, list[str]]:
-    """Per Model in the manifest, the fields that differ from the hardware files."""
+    """Per Model in the catalogue, the fields that differ from the hardware files."""
     src = _sources()
-    found = {e["code"]: _changed(e, entry(e["code"], src)) for e in _read(path)["maps"]}
+    found = {e["code"]: _changed(e, entry(e["code"], src)) for e in _read(path)["models"]}
     return {code: fields for code, fields in found.items() if fields}
 
 
 def refresh(codes=None, add=(), path: str = OUT) -> dict[str, list[str]]:
-    """Rewrite the entries of the Models in the manifest (all, or `codes`) from the hardware files, and add the Models
+    """Rewrite the entries of the Models in the catalogue (all, or `codes`) from the hardware files, and add the Models
     `add`; returns the changed fields per Model."""
     doc, src, changed = _read(path), _sources(), {}
-    have = {e["code"]: e for e in doc["maps"]}
+    have = {e["code"]: e for e in doc["models"]}
     unknown = [c for c in codes or () if c not in have]
     if unknown:
-        raise SystemExit(f"not in the manifest: {', '.join(unknown)} (--add supports a Model)")
+        raise SystemExit(f"not in the catalogue: {', '.join(unknown)} (--add supports a Model)")
     for code in [*(codes or have), *(c for c in add if c not in have)]:
         new = entry(code, src)
         if fields := _changed(have.get(code, {}), new):
             changed[code], have[code] = fields, new
     if changed:
-        _write({"format": FORMAT, "maps": list(have.values())}, path)
+        _write({"format": FORMAT, "models": list(have.values())}, path)
     return changed
 
 
