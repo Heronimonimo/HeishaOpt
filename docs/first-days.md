@@ -52,6 +52,10 @@ Switch the Mode to `on` when all of these hold:
   Series, HeishaOpt asks you to confirm first: in the panel, and as a repair issue.)
 - [ ] **Zone 1 is in direct mode** on the heat pump, **and set to water temperature**, not to its internal thermostat or a
   room thermistor.
+- [ ] **Radiator valves and room thermostats** are fully open in the main rooms, at least in the room with the room
+  sensor. HeishaOpt warms the house a little extra when electricity is cheap, and valves that close then block that heat.
+  A few rooms you want cooler, such as bedrooms, can keep their thermostats, as long as enough water can still flow
+  through the system.
 - [ ] **A few days of sensible shadow plans**, and at least one applied fit.
 - [ ] **No other controller** writes the water target, the heat pump's on/off, the pump duty or the heating curve (an
   automation, Node-RED, HeishaMon rules of your own); if one does, HeishaOpt pauses that item for 2 hours, and the
