@@ -51,7 +51,7 @@ for k in range(8 * 288):
 assert F.fit_off_drop(rows0, p0)["off_drop"] == 0.0
 
 # a stove that burns for 3 h from the moment the heat stops, in every other block: its heat hides the drop unless
-# fit_off_drop gets it (other_heat_hours); a block with an hour in which it is not known stops there
+# fit_off_drop gets it (SourcesInFit.hours); a block with an hour in which it is not known stops there
 STOVE = 2.0
 rows1, stove, t, tm, sl, dd = [], {}, 21.0, 21.0, None, 0.0
 T0 = 1_700_000_000 // 3600 * 3600
@@ -76,13 +76,23 @@ some = F.fit_off_drop(rows1, p0, other=unknown)
 assert 0 < some["blocks"] < with_["blocks"] and abs(some["off_drop"] - od["off_drop"]) < 0.02, some
 assert F.fit_off_drop(rows1, p0, other={})["blocks"] == 0        # no hour known
 
-# other_heat_hours: the learned kW × the share it was on, a metered source's own heat, None where it is not known
-specs = [{"id": "s", "col": "gain", "kw": 4.0, "scale": None}, {"id": "e", "col": "known", "kw": None, "scale": None}]
+# SourcesInFit.hours: the learned kW × the share it was on, a metered source's own heat, None where it is not known
+OHF = importlib.import_module("wpo.models.other_heat_fit")
+burnt = [{"ts": h * 3600, "other": {"s": (1.0, None)}} for h in range(200)]                # enough on-hours to learn
+sources = OHF.SourcesInFit(burnt, set(range(9)), [{"id": "s", "mode": "learned", "kind": "fuel"},
+                                                  {"id": "e", "mode": "measured", "kind": "electric"}])
+assert len(sources.normals()) == 1 and not sources.settle([4.0], [0.2])
 hrs = [{"q": 1.0, **r} for r in (
        {"ts": 0, "other": {"s": (0.5, None), "e": (1.0, 1.5)}}, {"ts": 3600, "other": {}},
        {"ts": 7200, "other_unknown": True}, {"ts": 10800, "other": {"e": (1.0, None)}},
        {"ts": 14400, "q": None})]
-assert F.other_heat_hours(hrs, specs) == {0: 3.5, 1: 0.0, 2: None, 3: None, 4: None}
+assert sources.hours(hrs) == {0: 3.5, 1: 0.0, 2: None, 3: None, 4: None}
+# ... a value outside its bounds is held there, as known heat, and the fit asked again
+assert sources.settle([-1.0], [0.2]) and not sources.normals() and sources.hours(hrs)[0] == 1.5
+assert sources.report()[0]["s"]["note"].endswith("fixed at 0 kW"), sources.report()
+# ... a rejected house fit reports a metered airco whose scale was still to be learned
+airco = OHF.SourcesInFit(burnt, set(range(9)), [{"id": "s", "mode": "measured", "kind": "airco"}])
+assert airco.normals() == [OHF.SCALE_NORMAL] and airco.report()[0]["s"]["scale"] is None and not airco.report()[1]
 assert "other_hours" not in __import__("dataclasses").asdict(F.FitResult())   # not stored with the fit
 
 # the plan: with the drop the room reading of an off step is lower, and a long off block before an expensive

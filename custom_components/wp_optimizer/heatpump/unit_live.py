@@ -13,11 +13,11 @@ import time as _time
 
 from ..models import catalogue as CAT
 from ..models.aux_loads import AuxLoads
-from ..models.fitted_unit import VERSION, FittedUnit, hz_range
+from ..models.fitted_unit import VERSION, FittedUnit
 from ..config import CFG
 from ..models import unit_view as UM
 from ..const import SRC_ANTI_FREEZE, SRC_FREQ, SRC_OUTDOOR, SRC_OUTLET, SRC_PAD_HEATER
-from ..models.frequency_limits import RUN_HZ_DEFAULT
+from ..models.frequency_limits import of_entry
 from ..models.rounding import rnd
 from ..part import Part
 
@@ -27,6 +27,7 @@ EVAL_S = CFG["unit"]["eval_s"]   # the live comparison: one model evaluation per
 TRACK_S = CFG["unit"]["track_s"]   # the live comparison keeps a day
 MIN_HEAT_KW = CFG["unit"]["compare_min_heat_kw"]
 MIN_LPM = CFG["house"]["water_pump_min_lpm"]
+RUN_HZ_DEFAULT = CFG["unit"]["run_hz_default"]   # the running frequency (run_hz) without a Model
 RUN_SHARE = CFG["unit"]["run_share"]
 # s: the live comparison waits this long after the valve switched (house ↔ tank)
 SWITCH_SETTLE_S = CFG["unit"]["switch_settle_s"]
@@ -105,7 +106,8 @@ class UnitLive(Part):
 
     def hz_range(self) -> tuple[float, float] | None:
         """(lowest, highest) compressor frequency of this Model: the catalogue's limits; None without."""
-        return hz_range(self.catalogue_entry())
+        limits = of_entry(self.catalogue_entry())
+        return limits.range if limits else None
 
     def run_hz(self) -> float:
         """The frequency from which the compressor counts as running: RUN_SHARE of the Model's lowest (J: 15.6 Hz)."""
@@ -117,22 +119,14 @@ class UnitLive(Part):
         unit_view.DEFAULT_LPM."""
         return self.coord.usual_lpm or UM.DEFAULT_LPM
 
-    def _limits_and_steps(self) -> tuple[list[dict] | None, list | None]:
-        """(the frequency limits' rows, the compressor's maximum-frequency steps); either None when unknown."""
-        try:
-            return (self.coord.local_fit.frequency_limits() or {}).get("rows"), self.coord.local_fit.freq_steps()
-        except Exception:  # noqa: BLE001 - the limits are optional
-            return None, None
-
     def unit_model(self):
-        """The heat pump's numbers in use (Params.unit): a view of this Model with the frequency limits, steps
-        and usual flow in force now (the loaded one itself is never changed: a plan in the executor keeps the view it
+        """The heat pump's numbers in use (Params.unit): a view of this Model with the usual flow in force
+        now (the loaded one itself is never changed: a plan in the executor keeps the view it
         was given), else None (not supported, or not loaded yet: no plan)."""
         mu = self.unit
         if mu is None or mu.code != getattr(self.coord.local_fit, "model_code", None):
             return None
-        rows, steps = self._limits_and_steps()
-        return mu.bound(rows, steps, self._usual_lpm())
+        return mu.with_flow(self._usual_lpm())
 
     async def async_load_unit(self) -> bool:
         """This Model from the fitted model that ships with HeishaOpt. True when it is in use. Never breaks the

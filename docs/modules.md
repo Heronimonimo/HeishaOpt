@@ -33,7 +33,7 @@ Pure Python, no Home Assistant: the physics, the house and unit models and the f
 - `models/energy_balance.py`: The house's energy balance per period from the fitted House model (the panel's energy-flow schematic).
 - `models/fit.py`: The Local fit's maths on the measured history: the House model (models/house_model.py), the drop after the heat stops, the start-up profile and the lowest steady frequency, over one window of heating days.
 - `models/fitted_unit.py`: The heat pump from the fitted model that ships with HeishaOpt (ADR-0013): a refrigerant cycle per Model, heat in, electricity and compressor frequency out.
-- `models/frequency_limits.py`: Frequency limits per Model (GLOSSARY: Frequency limits, Minimum stable frequency; ADR-0004, ADR-0011).
+- `models/frequency_limits.py`: The Frequency limits of one Model (GLOSSARY: Frequency limits, Minimum stable frequency; ADR-0004, ADR-0011).
 - `models/heat_curve.py`: The heat pump's own heating curve (weather compensation), set from the House model after each nightly fit, so the HeishaMon fallback rules (and the heat pump itself without HeishaOpt) heat about right (refactor step 7).
 - `models/house_fit.py`: The House model's fit: from a normal house, moved only as far as the measured days ask, on whole-day predictions.
 - `models/house_model.py`: The House model and the Water loop model (fitted locally) and the heat pump as the plan sees it (its Fitted model).

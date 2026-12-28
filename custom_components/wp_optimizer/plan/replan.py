@@ -399,12 +399,9 @@ class Planner(Part):
                               control="frequency" if self.coord.sources.get(SRC_FREQ) else "water_temperature")
 
     def _min_freq(self) -> float | None:
-        try:                                           # the Model's minimum stable frequency (frequency limits: the
-            if self.coord.unit_live._limits_and_steps()[0]:   # table shipped with HeishaOpt, never learned on site)
-                return self.coord.unit_live.unit_model().min_hz(None)
-        except AttributeError:
-            pass
-        return None
+        """The Model's Minimum stable frequency (Frequency limits: the table shipped with HeishaOpt)."""
+        unit = self.coord.unit_live.unit_model()
+        return unit.min_hz(None) if unit is not None else None
 
     def plan_age_min(self) -> float | None:
         return None if not self.plan_at else (dt_util.utcnow() - self.plan_at).total_seconds() / 60

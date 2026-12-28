@@ -12,7 +12,7 @@ K = [(-11, 69.0), (-4, 59.0), (4, 47.0), (None, 35.0)]     # a fixture step list
 # (the real steps come with the Model in the catalogue: frequency max_steps; the 5J's checked below)
 MF_ = importlib.import_module("wpo.models.catalogue")
 FL_ = importlib.import_module("wpo.models.frequency_limits")
-K5 = FL_.file_steps(MF_.entry_for("MDC05J3E5")["frequency"]["max_steps"])
+K5 = FL_.of_entry(MF_.entry_for("MDC05J3E5")).steps
 assert K5 == [(-11.0, 68.5), (-4.0, 58.5), (4.0, 46.5), (None, 33.5)], K5
 
 # ---- step table (reading in whole °C)

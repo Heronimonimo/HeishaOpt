@@ -58,8 +58,8 @@ one = [u.by_heat(q, a, 35.0) for q, a in ((3.0, 5.0), (1.0, 5.0), (9.0, -10.0))]
 many = u.by_heat(np.array([3.0, 1.0, 9.0]), np.array([5.0, 5.0, -10.0]), 35.0)
 assert all(isinstance(x, float) for x in one[0]) and np.allclose(np.array(one).T, many)
 assert one[1][0] == 19.5 and abs(one[2][1] - 2.3942) < 1e-9 and u.heat(0, 5.0) == 0.0 and u.pump_kw(5) == 0.02
-view = u.bound([{"outdoor_c": 20, "max_hz": 40.0, "min_hz": 22.0}], [(None, 45.0)], 20.0)
-assert (view.max_hz(0.0), view.min_hz(0.0), view.lpm, u.lpm) == (45.0, 22.0, 20.0, 14.0) and view.h1 is u.h1
+view = u.with_flow(20.0)
+assert (view.max_hz(0.0), view.min_hz(0.0), view.lpm, u.lpm) == (46.5, 19.5, 20.0, 14.0) and view.h1 is u.h1
 assert view.qmin(5.0) < view.qmax(5.0) and 2 < u.cop(3.0, 5.0, 35.0) < 8
 PH.set_liquid(0.93)
 glycol = u.by_heat(3.0, 5.0, 35.0)[1]

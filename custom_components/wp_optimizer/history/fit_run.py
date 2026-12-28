@@ -14,12 +14,12 @@ from homeassistant.core import callback
 from homeassistant.util import dt as dt_util
 
 from ..models.capacity import plan_limit
-from ..models import frequency_limits as FL
 from ..config import CFG
 from ..const import (SRC_HEX_OUT, FITTED_KEYS, NUM_BY_KEY, SRC_ALT, SRC_BOILER_ACTIVE, SRC_BOILER_HEAT, SRC_HEAT,
                     SRC_TANK_TEMP,
                     SRC_MODEL, SRC_OUT_HP, SRC_ROOM, SRC_OUTDOOR)
 from ..models.defrost import defrost_hours
+from ..models.frequency_limits import FrequencyLimits, of_entry
 from ..models.fit import FitResult, drop_boiler_hours, fit_all, fit_off_drop, heat_scale, scale_heat
 from ..models.water_loop_fit import fit_water_loop, house_known
 from . import heat_meter
@@ -615,63 +615,21 @@ class LocalFit(Part):
             out.pop()                                  # trailing steps already at steady state
         return [(rnd(h, "ratio"), rnd(e, "ratio")) for h, e in out]
 
-    def model_freq_steps(self) -> list | None:
-        """The Model file's frequency_max_steps of this heat pump's Model as [(up_to_c or None, max_hz)] when known up
-        to the warmest (the single source of the known steps), else None."""
-        files = self._limits_files()
-        fs = FL.file_steps(files[3]) if files else None
-        return fs if fs and fs[-1][0] is None else None
+    def frequency_limits(self) -> FrequencyLimits | None:
+        """This heat pump's Frequency limits from the catalogue alone (ADR-0011: nothing is learned on site)."""
+        return of_entry(CAT.entry_for(getattr(self, "model_code", None)))
 
     def freq_steps(self) -> list | None:
-        """The compressor's frequency steps: the Model's frequency_max_steps (known up to the warmest), else the
-        frequency limits in use (the Model's rows with their blanks filled: frequency_limits.resolve) as steps."""
-        known = self.model_freq_steps()
-        if known:
-            return known
-        lim = self.frequency_limits()
-        if not lim:
-            return None
-        return FL.steps_from_grid(lim["rows"])         # the steps' unknown part filled (Series, interpolated)
-
-    def _limits_files(self) -> tuple[list, list | None, list | None, list | None] | None:
-        """(grid, the Model's rows, the Series' rows, the Model's frequency_max_steps) of this heat pump's Model from
-        the catalogue, or None."""
-        fr = (CAT.entry_for(getattr(self, "model_code", None)) or {}).get("frequency") or {}
-        if not fr.get("grid"):
-            return None
-        return list(fr["grid"]), fr.get("model_rows"), fr.get("series_rows"), fr.get("max_steps")
-
-    def _max_monotonic(self) -> bool:
-        """Whether this Model's maximum frequency never decreases as it gets colder (R410A / R32; an R290 unit may dip;
-        the catalogue's frequency.max_monotonic, missing: yes)."""
-        fr = (CAT.entry_for(getattr(self, "model_code", None)) or {}).get("frequency") or {}
-        return fr.get("max_monotonic", True) is not False
-
-    def frequency_limits(self) -> dict | None:
-        """The limits in use per grid point, each value with its origin, and the status (which points are interpolated
-        or unknown): the Model's and Series' rows from the catalogue alone (ADR-0011: nothing is learned on site; the
-        unit's own history goes into the frequency report). Kept per Model and catalogue entry."""
-        entry = CAT.entry_for(getattr(self, "model_code", None))
-        key = (getattr(self, "model_code", None), id(entry))
-        lim = getattr(self, "freq_limits", None)
-        if lim is not None and lim.get("key") == key:
-            return lim
-        files = self._limits_files()
-        if not files:
-            self.freq_limits = None
-            return None
-        grid, mrows, srows, msteps = files
-        res = FL.resolve(mrows, srows, grid, msteps, self._max_monotonic())
-        lim = self.freq_limits = {"rows": res, "status": FL.status(res), "key": key}
-        return lim
+        """The compressor's maximum-frequency steps, [(reading up to, Hz), ...]; None for an unsupported Model."""
+        limits = self.frequency_limits()
+        return limits.steps if limits else None
 
     def _balance_key(self, p: Params) -> tuple:
         """What the heat balance depends on, by value (#80: the unit view is a new copy with every params(), so its
         id never matched and the balance was computed with every sensor update): the fit, the comfort target, the
-        fitted model with its limits, steps and usual flow, the alternative sensor and the climate (new yearly)."""
+        fitted model with its usual flow, the alternative sensor and the climate (new yearly)."""
         u = p.unit
-        unit = None if u is None else (repr(u.key()), repr(getattr(u, "limits", None)), repr(getattr(u, "steps", None)),
-                                       round(float(getattr(u, "lpm", 0.0) or 0.0), 1))
+        unit = None if u is None else (repr(u.key()), round(float(getattr(u, "lpm", 0.0) or 0.0), 1))
         return (id(self.fit), self.fit_at, self.settings.get("target_temp"), unit, self._alt_boost(),
                 id(getattr(getattr(self.coord, "forecast", None), "_clim", None)))
 

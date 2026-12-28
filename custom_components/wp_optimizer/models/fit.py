@@ -10,6 +10,7 @@ from ..config import CFG
 from .linalg import _ok, _pct, _solve_normal
 from .house_model import (WATER_MASS_DEFAULT, Params, local_hour, mass_rows, mass_step, room_step, smooth_irr_rows,
                           water_delay_h)
+from .other_heat_fit import SourcesInFit
 from .rounding import rnd
 from .units import ROW_S
 
@@ -38,7 +39,7 @@ class FitResult:
     n_starts: int = 0
     # per Other heat source: learned kW (or airco scale), on-hours, note
     other_heat: dict = field(default_factory=dict)
-    other_hours = None                               # other_heat_hours, for fit_off_drop; not a field: not stored
+    other_hours = None                               # SourcesInFit.hours, for fit_off_drop; not a field: not stored
 
 
 def fit_all(rows: list[dict], defaults: Params, rows5: list[dict] | None = None,
@@ -201,17 +202,17 @@ def room_heat_series(rows: list[dict], p: Params | None, rows5: list[dict] | Non
     return out
 
 
-def _house_data(rows: list[dict], hd: set[int], tm: dict, rh: dict, specs: list[dict] | None = None):
+def _house_data(rows: list[dict], hd: set[int], tm: dict, rh: dict, sources: SourcesInFit = SourcesInFit()):
     """The rows as house_fit.HouseData: the heat into the room (room_heat_series) with the known Other heat sources, one
     column per learned one. An hour outside the heating days, without an input, heating without a flow reading (a gap)
     or with an Other heat source on whose heat is unknown is not usable."""
     import numpy as np
     from .house_fit import HouseData
     slow = smooth_irr_rows(rows)
-    n_x = sum(1 for sp in specs or () if sp["col"] in ("gain", "scale"))
+    n_x = len(sources.normals())
     nan, col = math.nan, {k: [] for k in ("room", "out", "heat", "wind", "sun", "cos", "sin", "mass", "ok", "extra")}
     for r, sl in zip(rows, slow):
-        known, cols, skip = _other_row(r, specs)
+        known, cols, skip = sources.row(r)
         q, m = rh.get(r["ts"]), tm.get(r["ts"])
         ok = _ok(r["room"], r["out"], r["q"]) and q is not None and not skip and int(r["ts"]) // 86400 in hd
         a = 2.0 * math.pi * local_hour(r["ts"] + 1800) / 24.0
@@ -277,7 +278,6 @@ def _fit_house(rows: list[dict], p: Params, res: FitResult, msgs: list[str], tm:
     learned: the hours it was on are left out."""
     import numpy as np
     from .house_fit import fit_house
-    from .other_heat import GAIN_NORMAL_KW, SCALE_NORMAL
     hd = heating_days(rows)
     p.water_resistance = 0.0                           # until the water loop is fitted along (_Loop)
     rh = room_heat_series(rows, p, rows5)              # the room heat from the water node, every hour (once)
@@ -288,11 +288,11 @@ def _fit_house(rows: list[dict], p: Params, res: FitResult, msgs: list[str], tm:
         fixed["wind"] = 0.0
     if not any(_ok(r.get("irr")) and r["irr"] > 0 for r in rows):   # no irradiance: leave the sun out
         fixed["sun"] = 0.0
-    specs = _other_specs(rows, hd, others)
+    sources = SourcesInFit(rows, hd, others)
     loop = None                                        # with an emitter law: the water loop fitted along (_Loop)
     hours, h, tried = 0, None, []
-    for _attempt in range(1 + 2 * len(specs)):
-        data = _house_data(rows, hd, tm, rh, specs)
+    for _attempt in range(1 + 2 * len(sources)):
+        data = _house_data(rows, hd, tm, rh, sources)
         hours = res.hours_house = int(data.ok.sum())
         if hours < HOUSE_MIN_HOURS:
             break
@@ -303,9 +303,8 @@ def _fit_house(rows: list[dict], p: Params, res: FitResult, msgs: list[str], tm:
                 data.heat = data.heat - np.array([rh[r["ts"]] if u else 0.0 for r, u in zip(rows, data.ok)])
             else:
                 loop = None
-        h = fit_house(data, fixed, [GAIN_NORMAL_KW if sp["col"] == "gain" else SCALE_NORMAL
-                                    for sp in specs if sp["col"] in ("gain", "scale")], loop)
-        if h is None or not _other_bounds(specs, h.extra, h.extra_sd):
+        h = fit_house(data, fixed, sources.normals(), loop)
+        if h is None or not sources.settle(h.extra, h.extra_sd):
             break                                      # else a source fixed at its bound: fit the rest again
     diag = _house_diag(rows, hd, hours, tried)
     if h is not None and not HOUSE_LOSS_RANGE[0] <= h.value["heat_loss"] <= HOUSE_LOSS_RANGE[1]:
@@ -316,7 +315,7 @@ def _fit_house(rows: list[dict], p: Params, res: FitResult, msgs: list[str], tm:
         tried.append(f"little measured heat, and it does not explain the room temperature (R² {h.r2:.2f})")
         h = None
     if h is None:
-        res.other_heat = _other_report(specs, [])
+        res.other_heat, _lines = sources.report()
         res.house_diag = diag
         if hours < HOUSE_MIN_HOURS:
             msgs.append(f"house: too little data ({hours} usable hours, need {HOUSE_MIN_HOURS}); {diag['summary']}")
@@ -349,148 +348,11 @@ def _fit_house(rows: list[dict], p: Params, res: FitResult, msgs: list[str], tm:
                       mass_coupling=e["mass_coupling"], internal_heat_gain=e["internal_heat_gain"])
     if "sun" not in fixed:
         res.stderr.update(sun_heat_gain=0.5 * e["sun"], sun_heat_gain_slow=0.5 * e["sun"])
-    res.other_heat = _other_report(specs, msgs)
-    if specs:
-        res.other_hours = other_heat_hours(rows, specs)
-    res.house_rmse_24h, res.validation = _validate(rows, p, hd, tm, rh, _as_known(specs))
-
-
-def _other_specs(rows: list[dict], hd: set[int], others: list[dict] | None) -> list[dict]:
-    """How the house fit takes each Other heat source: col "gain" (its kW learned), "scale" (a metered airco's scale
-    learned), "known" (a metered electric heater: its heat added to Q), "skip" (too few on-hours to learn: the hours
-    it was on left out). Counted over the heating days' rows."""
-    from .other_heat import MIN_ON_HOURS, ON_FRAC
-    out = []
-    for o in others or ():
-        on_h = sum(1 for r in rows if int(r["ts"]) // 86400 in hd
-                   and ((r.get("other") or {}).get(o["id"]) or (None, None))[0] is not None
-                   and (r["other"][o["id"]][0] or 0.0) >= ON_FRAC)
-        if o.get("mode") == "measured":
-            col = "known" if o.get("kind") == "electric" or on_h < MIN_ON_HOURS else "scale"
-        else:
-            col = "gain" if on_h >= MIN_ON_HOURS else "skip"
-        out.append({"id": o["id"], "name": o.get("name", o["id"]), "kind": o.get("kind"), "mode": o.get("mode"),
-                    "col": col, "on_hours": on_h, "kw": None, "kw_sd": None, "scale": None, "scale_sd": None,
-                    "note": None, "warm": o.get("warm")})
-    return out
-
-
-def _other_row(r: dict, specs: list[dict] | None) -> tuple[float, list[float], bool]:
-    """One row's Other heat sources: (known heat kW into the room, the learned sources' columns, leave the row out)."""
-    known, cols = 0.0, []
-    if r.get("other_unknown"):                         # not known whether a source was on (history/other_heat_live.py)
-        return 0.0, [], True
-    for sp in specs or ():
-        frac, q = (r.get("other") or {}).get(sp["id"]) or (None, None)
-        on = (frac or 0.0) > 0.0
-        col = sp["col"]
-        if col == "gain":
-            cols.append(frac or 0.0)
-        elif col == "scale":
-            if q is None and on:
-                return 0.0, [], True
-            cols.append(q or 0.0)
-        elif col == "known":
-            if q is None and on:
-                return 0.0, [], True
-            known += (q or 0.0) * (sp["scale"] if sp["scale"] is not None else 1.0)
-        elif col == "known_gain":
-            known += (sp["kw"] or 0.0) * (frac or 0.0)
-        elif col == "skip" and on:
-            return 0.0, [], True
-    return known, cols, False
-
-
-def _other_bounds(specs: list[dict], values: list[float], sds: list[float]) -> bool:
-    """The learned sources' values (kW, or the scale on the COP curve) into their specs; one outside its bounds is fixed
-    at the bound (as known heat) and True asks for the fit again."""
-    from .other_heat import MAX_KW, SCALE_RANGE
-    j, changed = 0, False
-    for sp in specs:
-        if sp["col"] not in ("gain", "scale"):
-            continue
-        v, e = (values[j], sds[j]) if j < len(values) else (0.0, 0.0)
-        j += 1
-        if sp["col"] == "gain":
-            kw, sd = v, e
-            if kw < 0 or kw > MAX_KW:
-                sp.update(col="known_gain", kw=0.0 if kw < 0 else MAX_KW, kw_sd=None,
-                          note=f"fitted {kw:.2f} kW, outside 0-{MAX_KW:g}: fixed at {0.0 if kw < 0 else MAX_KW:g} kW")
-                changed = True
-            else:
-                sp.update(kw=kw, kw_sd=sd)
-        else:
-            sc, sd = v, e
-            if not SCALE_RANGE[0] <= sc <= SCALE_RANGE[1]:
-                b = min(SCALE_RANGE[1], max(SCALE_RANGE[0], sc))
-                sp.update(col="known", scale=b, scale_sd=None, note=f"fitted scale {sc:.2f}, outside "
-                          f"{SCALE_RANGE[0]:g}-{SCALE_RANGE[1]:g}: fixed at {b:g}")
-                changed = True
-            else:
-                sp.update(scale=sc, scale_sd=sd)
-    return changed
-
-
-def _as_known(specs: list[dict]) -> list[dict]:
-    """The specs with the learned values as known heat (for the simulation)."""
-    out = []
-    for sp in specs:
-        if sp["col"] == "gain":
-            out.append({**sp, "col": "known_gain"})
-        elif sp["col"] == "scale":
-            out.append({**sp, "col": "known"})
-        else:
-            out.append(sp)
-    return out
-
-
-def other_heat_hours(rows: list[dict], specs: list[dict]) -> dict[int, float | None]:
-    """{hour: kW the Other heat sources gave the room}, with the learned values; None where it is not known,
-    or the hour is left out of the house fit (no heat: a source heating only its own room, a boiler)."""
-    known = _as_known(specs)
-    out = {}
-    for r in rows:
-        kw, _cols, skip = _other_row(r, known)
-        out[int(r["ts"]) // 3600] = None if skip or r.get("q") is None else kw
-    return out
-
-
-def _other_report(specs: list[dict], msgs: list[str]) -> dict:
-    """Per source what the fit did with it, and a line in the fit message."""
-    from .other_heat import MIN_ON_HOURS
-    out = {}
-    for sp in specs:
-        learned = sp["col"] in ("gain", "known_gain")
-        rep = {"name": sp["name"], "kind": sp["kind"], "mode": sp["mode"], "on_hours": sp["on_hours"],
-               "kw": None if sp["kw"] is None else rnd(sp["kw"], "power_kw"),
-               "kw_sd": None if sp["kw_sd"] is None else rnd(sp["kw_sd"], "power_kw"),
-               "scale": None if sp["scale"] is None else rnd(sp["scale"], "ratio"),
-               "scale_sd": None if sp["scale_sd"] is None else rnd(sp["scale_sd"], "ratio"),
-               "identified": sp["col"] != "skip", "warm": sp.get("warm"),
-               "note": sp["note"]}
-        if sp["col"] == "skip":
-            rep["note"] = (f"{sp['on_hours']} on-hours, need {MIN_ON_HOURS} to learn its heat: the hours it was on "
-                           "are left out of the fit")
-            msgs.append(f"{sp['name']}: not identifiable ({sp['on_hours']} on-hours, need {MIN_ON_HOURS}), its hours "
-                        f"left out")
-        elif learned and sp["kw"] is not None:
-            msgs.append(f"{sp['name']}: {sp['kw']:.2f}" + (f" ± {sp['kw_sd']:.2f}" if sp["kw_sd"] is not None else "")
-                        + (f" kW while on, learned from {sp['on_hours']} on-hours" if not sp.get("warm") else
-                           f" kW when hot ({sp['warm']['hot_k']:.0f} K above its usual level), learned from "
-                           f"{sp['on_hours']} hot hours"
-                           + (f", cooling time constant {sp['warm']['tau_h']:.1f} h" if sp["warm"].get("tau_h")
-                              else "")))
-        elif sp["col"] == "known" and sp["kind"] == "airco":
-            if sp["scale"] is None:
-                rep["note"] = (f"{sp['on_hours']} on-hours, need {MIN_ON_HOURS} to refine its COP: the default COP "
-                               f"curve "
-                               "is used")
-            msgs.append(f"{sp['name']}: measured, COP × {sp['scale'] if sp['scale'] is not None else 1.0:.2f}")
-        elif sp["col"] == "scale":
-            msgs.append(f"{sp['name']}: measured, COP × {sp['scale']:.2f}"
-                        + (f" ± {sp['scale_sd']:.2f}" if sp["scale_sd"] is not None else ""))
-        out[sp["id"]] = rep
-    return out
+    res.other_heat, lines = sources.report()
+    msgs += lines
+    if sources:
+        res.other_hours = sources.hours(rows)
+    res.house_rmse_24h, res.validation = _validate(rows, p, hd, tm, rh, sources)
 
 
 def _house_diag(rows: list[dict], hd: set[int], hours: int, tried: list[str]) -> dict:
@@ -526,7 +388,7 @@ def water_in(p: Params, r: dict) -> float:
 
 
 def _validate(rows: list[dict], p: Params, days: set[int] | None = None, tm: dict | None = None,
-              rh: dict | None = None, specs: list[dict] | None = None):
+              rh: dict | None = None, sources: SourcesInFit = SourcesInFit()):
     """Free-running simulation, reset to the measurement every 24 h (on `days` only, when given); the
     building mass (tm: measured, by ts) is reset with it and then follows the simulated room.
     Returns (rmse, series)."""
@@ -547,7 +409,7 @@ def _validate(rows: list[dict], p: Params, days: set[int] | None = None, tm: dic
         w = r["wind"] if _ok(r.get("wind")) else 0.0
         irr = r["irr"] if _ok(r.get("irr")) else 0.0
         qr = rh.get(r["ts"])
-        known, _c, skip = _other_row(r, specs)
+        known, skip = sources.heat(r)
         if qr is None or skip:                         # heating without a flow reading: a gap, restart after it
             t_sim = None
             continue
@@ -598,7 +460,7 @@ def fit_off_drop(rows5: list[dict], p: Params, min_off_min: float = OFF_DROP_MIN
     heating) is followed for off_drop_horizon_h, past the restart: the room is simulated with the house model and
     the measured inputs, and the remaining error fitted as A × the drop state for A = 1 (model.drop_step: down
     while off, recovering while on), least squares in closed form. A short gap (a defrost of a few minutes) is not
-    a block. other: other_heat_hours (None: no Other heat sources). Their heat warms the room too: without it a stove
+    a block. other: SourcesInFit.hours (None: no Other heat sources). Their heat warms the room too: without it a stove
     that burns after the stop hides the drop. A block is followed up to the first hour in which it is not known.
     Returns {"blocks", "off_drop" (None with fewer than off_drop_min_blocks), "rmse_before", "rmse_after"}."""
     from .house_model import drop_step, mass_step, smooth_irr, water_step

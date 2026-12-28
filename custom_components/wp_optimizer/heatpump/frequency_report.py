@@ -25,7 +25,7 @@ import re
 from urllib.parse import urlencode
 
 from ..config import CFG
-from ..models.frequency_limits import _num
+from ..models.linalg import _ok
 from ..models.model_support import DOCS, FIRST_DAYS, REPO
 from ..models.rounding import rnd
 from ..part import Part
@@ -74,7 +74,7 @@ def hot_water(r: dict, dhw_kw: float = DHW_KW, tank_k: float = DHW_TANK_K) -> bo
     known = False
     for key, _name in DHW_SIGNALS:
         v = r.get(key)
-        if not _num(v):
+        if not _ok(v):
             continue
         known = True
         if (key == "dhw" and v > dhw_kw) or (key == "valve_max" and v >= 0.5) or (key == "tank_rng" and v >= tank_k):
@@ -95,14 +95,14 @@ def hourly_limits(rows: list[dict], min_run_hz: float, dhw_kw: float = DHW_KW,
     left_out = unfiltered = 0
     for r in rows:
         f, fmin, t = r.get("f"), r.get("fmin"), r.get("hp_out")
-        if not (_num(f) and _num(fmin) and _num(t)) or fmin < min_run_hz:
+        if not (_ok(f) and _ok(fmin) and _ok(t)) or fmin < min_run_hz:
             continue                                  # stopped during the hour (or no data)
-        by.update(name for key, name in DHW_SIGNALS if _num(r.get(key)))
+        by.update(name for key, name in DHW_SIGNALS if _ok(r.get(key)))
         hw = hot_water(r, dhw_kw, tank_k)
         if hw:
             left_out += 1
             continue                                  # hot water: its own limits
-        if r.get("heater") is True or (_num(r.get("hp_jump")) and r["hp_jump"] > max_jump_k):
+        if r.get("heater") is True or (_ok(r.get("hp_jump")) and r["hp_jump"] > max_jump_k):
             continue                                  # backup heater, or the reading jumped (sensor switch)
         if t > t_max:
             continue                                  # no heating limits this warm (cooling, hot water)
@@ -324,7 +324,6 @@ class FrequencyReport(Part):
         aggregate them; at most every refresh_h hours."""
         import time as _time
         from ..const import SRC_DHW, SRC_FREQ, SRC_HEATER_H, SRC_OUT_HP, SRC_TANK_TEMP, SRC_VALVE
-        from ..models.catalogue import entry_for
         from ..history.measured_history import _fetch
         if self._freq_report_busy or (not force and _time.time() - self._freq_report_at < REFRESH_S
                                       and self._freq_report is not None):
@@ -343,11 +342,11 @@ class FrequencyReport(Part):
             rows, _missing = await _fetch(self.hass, src,
                                           {SRC_FREQ, SRC_OUT_HP, SRC_DHW, SRC_HEATER_H, SRC_TANK_TEMP, SRC_VALVE},
                                           end - timedelta(days=DAYS), end, "hour")
-            grid = ((entry_for(getattr(self.coord.local_fit, "model_code", None)) or {}).get("frequency")
-                    or {}).get("grid") or [20.0]
+            limits = self.coord.local_fit.frequency_limits()
+            warmest = float(limits.rows[-1]["outdoor_c"]) if limits else 20.0
             res = await self.hass.async_add_executor_job(hourly_limits, rows, self.coord.unit_live.run_hz(), DHW_KW,
                                                          MAX_JUMP_K, NEAR_HZ,
-                                                         float(max(grid)), DHW_TANK_K)
+                                                         warmest, DHW_TANK_K)
             if res["period"]:
                 res["period_dates"] = tuple(dt_util.utc_from_timestamp(t).date().isoformat() for t in res["period"])
             self._freq_report = res

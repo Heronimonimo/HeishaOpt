@@ -22,6 +22,7 @@ import os
 import numpy as np
 
 from ..config import CFG
+from .frequency_limits import of_entry
 from .physics import CP_AIR, CW, EPS, H_FUS, H_VAP, P_ATM, PHYS, T0_K, cw
 from .unit_view import DEFAULT_LPM, REF_FLOW, RH_DEFAULT, _Unit
 
@@ -108,7 +109,8 @@ class FittedUnit(_Unit):
         if self.code not in model["units"]:
             raise ValueError(f"the fitted model has no {self.code}")
         self.lpm, self.pump_kw = float(lpm), pump_kw or (lambda _l: 0.0)
-        self.range, self.most_kw = hz_range(entry), entry.get("current_limit_kw")
+        self.limits, self.most_kw = of_entry(entry), entry.get("current_limit_kw")
+        self.range = self.limits.range if self.limits else None
         self.p, self.u, self.a = model["theta"], model["units"][self.code], model["fixed"]
         self._tables()
 
@@ -293,12 +295,3 @@ class FittedUnit(_Unit):
     def info(self) -> dict:
         return {"source": self.source, "model_version": VERSION, "lpm": self.lpm, "hz": list(self.range),
                 "current_limit_kw": self.most_kw}
-
-
-def hz_range(entry: dict | None) -> tuple[float, float] | None:
-    """(lowest, highest) compressor frequency of a catalogue entry's frequency limits; None without them."""
-    known = (entry or {}).get("frequency") or {}
-    rows = (known.get("model_rows") or []) + (known.get("series_rows") or [])
-    low = [r["min_hz"] for r in rows if isinstance(r.get("min_hz"), (int, float))]
-    high = [r["max_hz"] for r in rows + (known.get("max_steps") or []) if isinstance(r.get("max_hz"), (int, float))]
-    return (float(min(low)), float(max(high))) if low and high else None

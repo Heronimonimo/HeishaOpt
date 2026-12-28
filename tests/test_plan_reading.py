@@ -11,7 +11,6 @@ M = importlib.import_module("wpo.models.house_model")
 opt = importlib.import_module("wpo.plan.optimizer"); SP = importlib.import_module("wpo.plan.step_physics")
 LIM = importlib.import_module("wpo.plan.step_limits")
 cap = importlib.import_module("wpo.models.capacity")
-FLM = importlib.import_module("wpo.models.frequency_limits")
 from parts_stub import flat
 from unit_fixture import DefaultUnit
 
@@ -122,7 +121,7 @@ for t_out in (-8.0, 0.0, 4.0, 12.0):
 
 # 5. one rule for every plan limit (capacity.plan_reading: 0.5 K warmer, whole degrees): the learned steps
 #    (plan_limit) and the fallback (unit_view.max_hz / min_hz on the steps or the rows) agree at every reading
-ub = DefaultUnit(limits=rows).bound(rows, STEPS)
+ub = DefaultUnit(limits=rows, steps=STEPS)
 for k in range(-100, 101):
     r = k / 10.0
     assert ub.max_hz(r) == cap.plan_limit(STEPS, r), (r, ub.max_hz(r), cap.plan_limit(STEPS, r))
@@ -130,8 +129,8 @@ for k in range(-100, 101):
     assert u.min_hz(r) == next(x["min_stable_hz"] for x in rows if x["outdoor_c"] >= j or x is rows[-1]), r
 # the margin: a step up to 1.7 °C is not counted on at a reading of 1.5 (judged 2), the raw value would be
 odd = [(1.7, 40.0), (None, 30.0)]
-uo = DefaultUnit(limits=rows).bound(rows, odd)
-assert FLM.step_at(odd, 1.5) == 40.0 and uo.max_hz(1.5) == 30.0 == cap.plan_limit(odd, 1.5)
+uo = DefaultUnit(limits=rows, steps=odd)
+assert uo.max_hz(1.5) == 30.0 == cap.plan_limit(odd, 1.5)
 assert uo.max_hz(0.9) == 40.0 == cap.plan_limit(odd, 0.9)
 # rows: a grid point at 1.7 °C, the reading 1.5 judged 2 takes the next warmer row
 rows_odd = [{"outdoor_c": 1.7, "min_hz": 16, "min_stable_hz": 22, "max_hz": 55}, rows[2]]
