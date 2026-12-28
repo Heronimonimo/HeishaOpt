@@ -22,10 +22,10 @@ S = importlib.import_module("wpo.history.saving")
 O = importlib.import_module("wpo.plan.optimizer")
 SP = importlib.import_module("wpo.plan.step_physics")
 M = importlib.import_module("wpo.models.house_model")
-MH = importlib.import_module("wpo.history.measured_history")
+RC = importlib.import_module("wpo.history.recorder")
 
 TZ = ZoneInfo("Europe/Amsterdam")
-I = {k: n for n, k in enumerate(MH.FIELDS)}
+I = {k: n for n, k in enumerate(RC.FIELDS)}
 p = M.Params(heat_loss=0.23, heat_loss_wind=0.0, thermal_mass=25.0, mass_coupling=0.0, internal_heat_gain=1.0,
              emitter_u=0.104, emitter_n=1.4, sun_heat_gain=0.0, sun_heat_gain_slow=0.0,
              unit=DefaultUnit(qmin=2.3, qmin_out=0.08, hz_kw0=0.0975, hz_kw1=0.004, hz_c=0.49, cop_part=0.2))
@@ -37,7 +37,7 @@ OUT = 3.0
 
 
 def row(ts, room, out, q, e, **kw):
-    r = [None] * len(MH.FIELDS)
+    r = [None] * len(RC.FIELDS)
     r[0] = ts
     for k, v in dict(room=room, out=out, wind=0.0, irr=0.0, heat=q, elec=e, dhw=0.0, rh=85.0, **kw).items():
         r[I[k]] = v
@@ -53,7 +53,7 @@ def day_rows(q_of=lambda ts: steady_q(), meter=1.0, out=OUT, room=20.6, **kw):
     for k in range(1, 289):
         ts = T0 + k * 300
         q = q_of(ts)
-        e = s.off_kw if q <= 0 else SP.heat_at(p, s, q, room, out, 85.0, 0.0, 0.0)[2]
+        e = s.off_kw if q <= 0 else SP.heat_at(p, s, q, room, out, 85.0)[2]
         rows.append(row(ts, room, out, q, e * meter, **kw))
     return rows
 
@@ -185,7 +185,7 @@ from homeassistant.util import dt as dt_util  # noqa: E402
 tz = dt_util.get_default_time_zone()
 yday = dt_util.now().date() - timedelta(days=1)
 y0, y1 = S.day_bounds(yday, tz)
-yrows = [row(y0 + k * 300, 20.6, OUT, steady_q(), SP.heat_at(p, s, steady_q(), 20.6, OUT, 85.0, 0.0, 0.0)[2])
+yrows = [row(y0 + k * 300, 20.6, OUT, steady_q(), SP.heat_at(p, s, steady_q(), 20.6, OUT, 85.0)[2])
          for k in range(1, round((y1 - y0) / 300) + 1)]
 
 

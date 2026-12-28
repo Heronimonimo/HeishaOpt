@@ -70,7 +70,6 @@ def _water(climate: int, temp: int, tj: float) -> float:
 
 
 CLIMATES = {3: 'average', 2: 'colder', 1: 'warmer'}
-CLIMATE_CODE = {v: k for k, v in CLIMATES.items()}
 T_DESIGN = {3: -10.0, 2: -22.0, 1: 2.0}             # EN 14825 design temperature per climate
 MIN_LOAD_MARGIN = 1.02                             # Pdh above 1.02 x the building load: the unit at its lowest setting
 APPLICATION = {4: 'W35', 5: 'W55'}                # KEYMARK temperature code: low / medium temperature application

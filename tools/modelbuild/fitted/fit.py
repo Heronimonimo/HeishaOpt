@@ -21,6 +21,7 @@ REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..")
 OUT = os.path.join(REPO, "custom_components", "wp_optimizer", "models", "fitted_model.json")
 FU = core.load_module("models.fitted_unit")
 CAT = core.load_module("models.catalogue")
+FL = core.load_module("models.frequency_limits")
 NAMES = tuple(data.config()["parameters"])
 EXPECTED, LOWEST, HIGHEST, SPREAD = np.array([data.config()["parameters"][n] for n in NAMES], float).T
 
@@ -53,7 +54,7 @@ def _rule_points() -> list:
     c, kinds = data.config()["cop_falls_with_hz"], {}
     for entry in CAT.models():
         if entry["code"] in data.units():
-            low, high = FU.hz_range(entry)
+            low, high = FL.of_entry(entry).range
             kinds.setdefault((json.dumps(data.units()[entry["code"]]), low, high), entry)
     return [(entry, *np.meshgrid(c["outdoor_c"], c["outlet_c"], np.unique(np.clip(
         low + np.array(c["above_min_hz"], float), low, high)), indexing="ij")) for (_, low, high), entry in kinds.items()]

@@ -333,7 +333,7 @@ def _judge_n(results: dict, fit_n: bool, n_default: float) -> dict:
         why = "at the range's edge" if at_edge else "uncertain" if sd is None else f"± {sd:.2f} > {EMITTER_N_MAX_SD:g}"
         n_from = f"{n_default:g} until fitted; fitted n {n_fit} not used: {why}"
     return {"emitter_n": n_fit if ok else n_default, "emitter_n_fitted": n_fit, "emitter_n_ok": ok, "n_from": n_from,
-            "emitter_n_sd": None if sd is None else rnd(sd, "parameter"), "emitter_n_at_edge": at_edge}
+            "emitter_n_sd": rnd(sd, "parameter"), "emitter_n_at_edge": at_edge}
 
 
 def _judge_u(p: Params, n: float, found: _Found, rel_sd: float | None, known: bool) -> dict:
@@ -348,5 +348,5 @@ def _judge_u(p: Params, n: float, found: _Found, rel_sd: float | None, known: bo
         why = f"U {found.u:.3f} outside {low:.3f}-{high:.3f} ({what})"
     u = rnd(found.u, "parameter")
     return {"emitter_u": u if why is None else None, "emitter_u_fitted": u, "emitter_u_ok": why is None, "why": why,
-            "emitter_u_rel_sd": None if rel_sd is None else rnd(rel_sd, "parameter"),
+            "emitter_u_rel_sd": rnd(rel_sd, "parameter"),
             "range": [rnd(low, "parameter"), rnd(high, "parameter")], "range_from": what}

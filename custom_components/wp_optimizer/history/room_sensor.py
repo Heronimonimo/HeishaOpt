@@ -65,7 +65,7 @@ def check(states: list[tuple[float, str]]) -> dict:
 
 async def async_check(coord) -> dict | None:
     """Check the room sensor and set or clear its repair issue; None without one. A notice only: never raises."""
-    from .measured_history import fetch_states
+    from .recorder import fetch_states
     eid = (coord.sources or {}).get(SRC_ROOM)
     if not isinstance(eid, str) or "." not in eid:
         return None

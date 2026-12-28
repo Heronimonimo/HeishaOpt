@@ -5,6 +5,7 @@ import importlib, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as _T                    # stand-in HA, the package as "wpo"
 MH = importlib.import_module("wpo.history.measured_history")
+RC = importlib.import_module("wpo.history.recorder")
 CO = importlib.import_module("wpo.const")
 
 D = 86400.0
@@ -62,12 +63,12 @@ hs.sample(0, 3.6, True, False, False); hs.sample(500, 7.2, True, False, True); h
 assert [round(x, 4) for x in hs.to_list()] == [1.5, 0.0, 0.0, 0.5, 1.0], hs.to_list()
 # the House heat power's statistics, completed before they begin by the Heat power's (it meant the house until 0.28)
 st = lambda ts, v: {"start": float(ts), "mean": v}
-merged = MH.house_heat_stats([st(300, 2.0), st(600, 0.0)], [st(0, 1.0), st(300, 5.0), st(600, 5.0)])
+merged = RC.house_heat_stats([st(300, 2.0), st(600, 0.0)], [st(0, 1.0), st(300, 5.0), st(600, 5.0)])
 assert [(r["start"], r["mean"]) for r in merged] == [(0.0, 1.0), (300.0, 2.0), (600.0, 0.0)], merged
-assert len(MH.house_heat_stats([], [st(0, 1.0)])) == 1                # no house statistics yet: the old ones
+assert len(RC.house_heat_stats([], [st(0, 1.0)])) == 1                # no house statistics yet: the old ones
 print("heat split ok (counters, house statistics)")
 
 # -------------------------------------------------- 4. the rename and the live values
 assert ("sensor", "net_heat_power", "house_heat_power") in CO.RENAMED_ENTITIES   # the house's heat keeps its history
-assert MH.HEAT_POWER_ENTITY == "sensor.wpo_heat_power" and MH.HOUSE_HEAT_POWER_ENTITY == "sensor.wpo_house_heat_power"
+assert RC.HEAT_POWER_ENTITY == "sensor.wpo_heat_power" and RC.HOUSE_HEAT_POWER_ENTITY == "sensor.wpo_house_heat_power"
 print("measured history ok")

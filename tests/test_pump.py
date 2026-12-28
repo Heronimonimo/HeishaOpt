@@ -39,7 +39,7 @@ class FlowUnit:
     """A stand-in map with a flow axis: the compressor's electricity rises 3 % per K of outlet (a lower pump flow:
     a higher outlet for the same mean water); the pump's power at each flow from the calibrated curve, as the
     integration's map has it (unit.pump_kw_at)."""
-    def by_heat(self, q, air, flow=None, rh=None, irr=None, wind=None, lpm=None):
+    def by_heat(self, q, air, flow=None, rh=None, lpm=None):
         return 30.0, q / 4.0 * (1 + 0.03 * (flow - 30.0)) + self.pump_kw(lpm)
 
     def pump_kw(self, lpm):
@@ -47,10 +47,10 @@ class FlowUnit:
 
 
 pp = M.Params(unit=FlowUnit())
-flows = tuple((round(c.flow(d), 2), c.watts(d) / 1000.0) for d in range(80, 121, 4))
+flows = tuple(round(c.flow(d), 2) for d in range(80, 121, 4))
 lpm, e = SP.pump_choice(pp, O.Settings(pump_flows=flows), 4.5, 35.0, 5.0)
-cost = lambda q, l, w: FlowUnit().by_heat(q, 5.0, 35.0 + q / (4.186 * l / 60) / 2, lpm=l)[1]     # (no loop_dt: mean = 35)
-assert 13.0 < lpm < 26.5 and all(e <= cost(4.5, l, w) + 1e-12 for l, w in flows), (lpm, e, [round(cost(4.5, l, w), 4) for l, w in flows])
+cost = lambda q, l: FlowUnit().by_heat(q, 5.0, 35.0 + q / (4.186 * l / 60) / 2, lpm=l)[1]     # (no loop_dt: mean = 35)
+assert 13.0 < lpm < 26.5 and all(e <= cost(4.5, l) + 1e-12 for l in flows), (lpm, e, [round(cost(4.5, l), 4) for l in flows])
 lo_q = SP.pump_choice(pp, O.Settings(pump_flows=flows), 2.0, 30.0, 5.0)[0]
 assert lo_q <= lpm, (lo_q, lpm)                                        # less heat: a lower flow is enough
 assert SP.pump_choice(pp, O.Settings(), 4.5, 35.0, 5.0) is None          # no pump steering: the usual flow
@@ -209,7 +209,7 @@ async def main():
     st.set("sensor.freq", 0)
     await tick()
     assert co.pump.pump_cal is not None and calls()[-1][2]["value"] == co.pump.pump_cal.grid[0] == 76, (calls(), co.pump.pump_cal_msg)
-    assert co.pump._pump_stored()["restore"] == 96                             # a restart would put 96 back
+    assert co.pump.stored()["restore"] == 96                             # a restart would put 96 back
     st.set("number.pump_duty", 76.0); st.set("sensor.pump_rpm", 1400)
     st.set("sensor.freq", 30)                                             # the compressor starts: stop, back to 96
     await tick()
@@ -269,7 +269,7 @@ async def main():
     # a restart during a calibration: the stored duty is put back
     hass2, co2 = T.setup(T.fc)
     hass2.states.set("number.pump_duty", 76.0, {"min": 64, "max": 254}); hass2.states.set("sensor.pump_rpm", 1400)
-    co2.pump._pump_load({"curve": c.to_dict(), "base": 96, "restore": 96})
+    co2.pump.load({"curve": c.to_dict(), "base": 96, "restore": 96})
     co2.settings["mode"] = "on"
     co2.live.update_target(); await asyncio.sleep(0)
     assert ("number", "set_value", {"entity_id": "number.pump_duty", "value": 96}) in hass2.services.calls, hass2.services.calls
@@ -294,9 +294,9 @@ async def main():
     # Pump: maximum flow while heating (#66, noise): the plan's flows and the duty for a step stay at or below it;
     # 0 is no limit; the minimum flow wins where the two leave nothing
     top = c.flow(c.duty_max)
-    assert max(f for f, _ in co2.pump.pump_flows()) > 14.0 + 0.05 or top <= 14.0, (co2.pump.pump_flows(), top)
+    assert max(co2.pump.pump_flows()) > 14.0 + 0.05 or top <= 14.0, (co2.pump.pump_flows(), top)
     co2.settings["pump_max_flow"] = 14.0
-    assert co2.pump.pump_flows() and max(f for f, _ in co2.pump.pump_flows()) <= 14.0 + 0.05, co2.pump.pump_flows()
+    assert co2.pump.pump_flows() and max(co2.pump.pump_flows()) <= 14.0 + 0.05, co2.pump.pump_flows()
     d, _why = co2.pump._duty_for_plan(c, {"pump_lpm_plan": 30.0}, 96)
     assert c.flow(d) <= 14.0 + 0.05 and c.flow(d) >= float(co2.settings["pump_min_flow"]) - 0.05, (d, c.flow(d))
     co2.settings["pump_max_flow"] = 5.0                                       # below the minimum flow: the minimum wins

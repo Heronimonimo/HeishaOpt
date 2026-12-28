@@ -22,6 +22,7 @@ import os
 import numpy as np
 
 from ..config import CFG
+from .frequency_limits import of_entry
 from .physics import CP_AIR, CW, EPS, H_FUS, H_VAP, P_ATM, PHYS, T0_K, cw
 from .unit_view import DEFAULT_LPM, REF_FLOW, RH_DEFAULT, _Unit
 
@@ -97,8 +98,9 @@ def _where(mask, *points):
 
 class FittedUnit(_Unit):
     """One Model. entry: its catalogue entry; lpm: the flow for lookups without one (the pump's usual flow); pump_kw: the
-    pump's electricity at a flow; model: other numbers than the shipped ones (the fit). heat() and by_heat() take numbers, or arrays that broadcast together. Reads a file:
-    make it in the executor. ValueError when the fitted model does not have this Model."""
+    pump's electricity at a flow; model: other numbers than the shipped ones (the fit). heat() and by_heat() take
+    numbers, or arrays that broadcast together. Its tables take a moment to make: do that in the executor. ValueError
+    when the fitted model does not have this Model."""
     source = SOURCE
 
     def __init__(self, entry: dict, lpm: float = DEFAULT_LPM, pump_kw=None,
@@ -107,7 +109,8 @@ class FittedUnit(_Unit):
         if self.code not in model["units"]:
             raise ValueError(f"the fitted model has no {self.code}")
         self.lpm, self.pump_kw = float(lpm), pump_kw or (lambda _l: 0.0)
-        self.range, self.most_kw = hz_range(entry), entry.get("current_limit_kw")
+        self.limits, self.most_kw = of_entry(entry), entry.get("current_limit_kw")
+        self.range = self.limits.range if self.limits else None
         self.p, self.u, self.a = model["theta"], model["units"][self.code], model["fixed"]
         self._tables()
 
@@ -261,7 +264,7 @@ class FittedUnit(_Unit):
         q = np.where(np.asarray(hz) > 0, q, 0.0)
         return q if q.ndim else float(q)
 
-    def by_heat(self, q, air, flow=None, rh=None, irr=None, wind=None, lpm=None):
+    def by_heat(self, q, air, flow=None, rh=None, lpm=None):
         """(Hz, electricity kW incl. the pump and the electronics) for heat q at the outlet flow. Less heat than the
         lowest frequency gives: that frequency and its electricity, not less (#67). More than the current limit allows:
         the frequency where the limit is reached and its electricity."""
@@ -292,12 +295,3 @@ class FittedUnit(_Unit):
     def info(self) -> dict:
         return {"source": self.source, "model_version": VERSION, "lpm": self.lpm, "hz": list(self.range),
                 "current_limit_kw": self.most_kw}
-
-
-def hz_range(entry: dict | None) -> tuple[float, float] | None:
-    """(lowest, highest) compressor frequency of a catalogue entry's frequency limits; None without them."""
-    known = (entry or {}).get("frequency") or {}
-    rows = (known.get("model_rows") or []) + (known.get("series_rows") or [])
-    low = [r["min_hz"] for r in rows if isinstance(r.get("min_hz"), (int, float))]
-    high = [r["max_hz"] for r in rows + (known.get("max_steps") or []) if isinstance(r.get("max_hz"), (int, float))]
-    return (float(min(low)), float(max(high))) if low and high else None

@@ -8,6 +8,7 @@ import importlib
 import numpy as np
 
 _U = importlib.import_module("wpo.models.unit_view")    # the test sets up the "wpo" package (custom_components/wp_optimizer)
+FrequencyLimits = importlib.import_module("wpo.models.frequency_limits").FrequencyLimits
 COP_RANGE, REF_FLOW, _Unit = _U.COP_RANGE, _U.REF_FLOW, _U._Unit
 
 NUMBERS = {"cop_k": 0.45, "cop_defrost": -0.4, "cop_m": 0.3, "qmin": 1.2, "qmin_out": 0.0, "qmax0": 5.0,
@@ -25,11 +26,15 @@ def _frost(t_out):
 class DefaultUnit(_Unit):
     source = "test defaults"
 
-    def __init__(self, limits: list[dict] | None = None, **numbers) -> None:
+    def __init__(self, limits: list[dict] | None = None, steps: list | None = None, **numbers) -> None:
+        """limits: Frequency limit rows; steps: the maximum's [(reading up to, Hz), ...] (None: as the rows)."""
         unknown = set(numbers) - set(NUMBERS)
         if unknown:
             raise TypeError(f"unknown unit numbers: {sorted(unknown)}")
-        self.limits, self.v = limits, {**NUMBERS, **numbers}
+        self.v = {**NUMBERS, **numbers}
+        if limits:
+            steps = steps or [(r["outdoor_c"], r["max_hz"]) for r in limits[:-1]] + [(None, limits[-1]["max_hz"])]
+            self.limits = FrequencyLimits(limits, [{"up_to_c": up, "max_hz": hz} for up, hz in steps])
 
     def _kw(self, air):
         return np.maximum(0.03, self.v["hz_kw0"] + self.v["hz_kw1"] * air)
@@ -38,7 +43,7 @@ class DefaultUnit(_Unit):
         heat = np.where(np.asarray(hz) > 0, np.maximum(0.0, self.v["hz_c"] + hz * self._kw(air)), 0.0)
         return heat if heat.ndim else float(heat)
 
-    def by_heat(self, q, air, flow=None, rh=None, irr=None, wind=None, lpm=None):
+    def by_heat(self, q, air, flow=None, rh=None, lpm=None):
         v = self.v
         f = REF_FLOW if flow is None else flow
         c = v["cop_k"] * _carnot(f, air) + v["cop_defrost"] * _frost(air) + v["cop_m"]

@@ -318,7 +318,7 @@ def deice_condition(doc: dict | None) -> dict:
 
 # The maximum frequency never decreases as it gets colder on an R410A or R32 Series; an R290 Series (the L) has its
 # own step structure, its maximum may dip in the cold (the L7: 63 Hz at -10..-4 C below 68 Hz at -3..+4 C; owner,
-# 15 Dec 2026). The Model catalogue carries it per Model (frequency.max_monotonic) to the integration.
+# 15 Dec 2026).
 MONOTONIC_MAX_REFRIGERANTS = frozenset({"R410A", "R32"})
 
 
@@ -596,7 +596,7 @@ def top92_labels(code: str, directory: str = DIR) -> list[str]:
     return out
 
 
-def alias_owner(models: dict | None = None, directory: str = DIR) -> dict[str, str]:
+def alias_owner(directory: str = DIR) -> dict[str, str]:
     """{code as HeishaMon may report it: Model code} from heishamon_models.yaml aliases."""
     out: dict[str, str] = {}
     for code, cs in aliases(directory).items():

@@ -70,7 +70,7 @@ class NoSafetyNetAck(RepairsFlow):
             coord = getattr(entry, "runtime_data", None) if entry is not None else None
             if coord is not None:
                 coord.rules.no_net_ack = True
-                coord._store.async_delay_save(coord._stored, 1.0)
+                coord.save_soon()
             return self.async_create_entry(data={})
         return self.async_show_form(step_id="confirm")
 

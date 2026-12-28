@@ -46,7 +46,7 @@ pump:
   motor_input_w:
     value: 173
     source: "PAPAMY2003034CE §Specifications pp.12/15/18: pump, DC motor, input power 173 W (part ACXB53-00390)"
-# Unit heaters (ADR-0010): Auxiliary loads outside the unit map; a null power is never counted as zero.
+# Unit heaters (ADR-0010): Auxiliary loads outside the fitted model; a null power is never counted as zero.
 # No crankcase heater: none in PAPAMY2003034CE's parts list; the KEYMARK P_CK (10 W, certificates 011-1W0398..0400) equals its P_SB (10 W): no separate crankcase power measured.
 unit_heaters:
   expansion_vessel:     # on the expansion vessel in the unit (monobloc)

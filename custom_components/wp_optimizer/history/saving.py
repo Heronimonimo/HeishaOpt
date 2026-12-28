@@ -45,7 +45,7 @@ from ..plan import tariff
 from ..const import SRC_PRICE
 from ..plan.inputs import effective_price, parse_prices
 from ..ha.price_source import price_attributes
-from .measured_history import FIELDS, HOUSE_HEAT_POWER_ENTITY, fetch_saving_rows
+from .recorder import FIELDS, HOUSE_HEAT_POWER_ENTITY, fetch_saving_rows
 from .saving_day import VERSION, compute_day
 from ..models.tank_model import run_mode_key
 
@@ -184,9 +184,8 @@ class SavingTracker:
         """A fixed or two-rate tariff's all-in prices (plan/tariff.py) from start to end."""
         from homeassistant.util import dt as dt_util
         st = self.coord.settings
-        hol = getattr(self.coord.planner, "_holiday", None)
         return [(a, b, effective_price(v, st)) for a, b, v in
-                tariff.prices(st, dt_util.get_default_time_zone(), start, end, hol[1] if hol else None)]
+                tariff.prices(st, dt_util.get_default_time_zone(), start, end, self.coord.planner.holiday)]
 
     def _replace_from(self, t: float) -> None:
         """Drop the logged slots from t on (they are logged anew; a 15-minute tariff slot must not outlive an hourly
@@ -267,7 +266,7 @@ class SavingTracker:
             self.message = "waiting for the first House model fit"
             return
         if c.unit_live.unit_model() is None:
-            self.message = "no fitted model (Model not supported, or its map not loaded yet)"
+            self.message = "no fitted model (Model not supported, or its model not loaded yet)"
             return
         tz, now = dt_util.get_default_time_zone(), dt_util.now()
         todo = days_to_compute(self.days, now.date())
@@ -300,7 +299,7 @@ class SavingTracker:
         if getattr(lf, "tank_present", lambda: False)() and getattr(getattr(lf, "tank", None), "ready", False):
             tank = {"model": lf.tank, "target": float(settings.get("tank_target_normal")
                                                    or setting_default("tank_target_normal")),
-                    "mode": run_mode_key(getattr(c.live, "tank_run_mode", None))}
+                    "mode": run_mode_key(c.hot_water.run_mode)}
         res = await self.hass.async_add_executor_job(compute_days, p, s, rows, prices, todo, settings, tz, hybrid,
                                                      not own, tank)
         fit_at = c.local_fit.fit_at.isoformat() if getattr(c.local_fit, "fit_at", None) else None

@@ -183,6 +183,71 @@ def entity_ids(hass, entry) -> dict[str, str]:
     return out
 
 
+def _optional(part, *args):
+    """A part of panel_data; None when it cannot be made: the panel works without it."""
+    try:
+        return part(*args)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _settings(coord, entry) -> dict:
+    """The values the Settings tab edits."""
+    from ..const import LEARNED_KEYS, OPTION_KEYS, SETUP_KEYS
+    from . import reload_soon
+    from .panel_settings import highest_target
+    from .settings_migrate import entry_settings
+    out = {}
+    for k in ("mode", "target_temp", *SETUP_KEYS, *OPTION_KEYS, *LEARNED_KEYS):
+        try:
+            v = coord.settings.get(k)
+            out[k] = v if isinstance(v, (int, float, str, bool)) or v is None else str(v)
+        except Exception:  # noqa: BLE001
+            pass
+    if reload_soon.pending(coord):                     # changed, the reload still to come: show what was saved
+        out.update({k: v for k, v in entry_settings(entry.options).items() if k in OPTION_KEYS})
+        for k in ("tank_target_normal", "tank_target_max"):         # as in use: the Model's own maximum
+            out[k] = min(out[k], highest_target(coord))
+    return out
+
+
+def _learned(coord) -> dict:
+    """The learned values (no entities since step 8)."""
+    from ..const import LEARNED_KEYS
+    values = {k: coord.settings.get(k) for k in LEARNED_KEYS}
+    return {k.removeprefix("p_"): v for k, v in values.items() if isinstance(v, (int, float))}
+
+
+def _air(coord) -> dict:
+    """The air at the outdoor unit is Open-Meteo's plus this shift (house_model.local_air): the panel adds it to the
+    forecast, as the sensor does to Open-Meteo now. Without it the panel shows Open-Meteo's forecast."""
+    from ..models.house_model import WIND_REF
+    p = coord.local_fit.params()
+    return {"offset": p.air_offset, "sun": p.air_sun, "wind": p.air_wind, "wind_ref": WIND_REF}
+
+
+def _tariff(coord) -> dict | None:
+    """A fixed or two-rate tariff: the panel prices every hour from this; without it, from the price sensor."""
+    import time as _t
+    from homeassistant.util import dt as dt_util
+    from ..plan import tariff
+    from ..plan.inputs import effective_price
+    st, now = coord.settings, _t.time()
+    return tariff.panel_info(st, lambda v: effective_price(v, st), dt_util.get_default_time_zone(),
+                             coord.planner.holiday, now - HISTORY_S, now + 3 * 86400)
+
+
+def _saving(hass, entry) -> dict | None:
+    from ..history.saving import tracker
+    t = tracker(hass, entry)
+    return t.panel() if t is not None else None
+
+
+def _elec_check(coord) -> dict | None:
+    import time as _t
+    return coord.elec_check.summary(_t.time())
+
+
 def panel_data(hass, entry) -> dict:
     """What the panel needs beyond hass.states: sources, entity ids, and the attributes of PANEL_ATTR_KEYS."""
     from . import reload_soon
@@ -195,102 +260,13 @@ def panel_data(hass, entry) -> dict:
         st = hass.states.get(eid)
         if st is not None:
             attrs[key] = {"entity_id": eid, "state": st.state, "attributes": dict(st.attributes)}
-    settings, learned = {}, {}
-    if coord is not None:
-        from ..const import LEARNED_KEYS, OPTION_KEYS, SETUP_KEYS
-        from .panel_settings import highest_target
-        from .settings_migrate import entry_settings
-        # the values the Settings tab edits
-        for k in ("mode", "target_temp", *SETUP_KEYS, *OPTION_KEYS, *LEARNED_KEYS):
-            try:
-                v = coord.settings.get(k)
-                settings[k] = v if isinstance(v, (int, float, str, bool)) or v is None else str(v)
-            except Exception:  # noqa: BLE001
-                pass
-        if reload_soon.pending(coord):               # changed, the reload still to come: show what was saved
-            settings.update({k: v for k, v in entry_settings(entry.options).items() if k in OPTION_KEYS})
-            for k in ("tank_target_normal", "tank_target_max"):     # as in use: the Model's own maximum
-                settings[k] = min(settings[k], highest_target(coord))
-        for k in LEARNED_KEYS:                       # the learned values (no entities since step 8)
-            v = coord.settings.get(k)
-            if isinstance(v, (int, float)):
-                learned[k.removeprefix("p_")] = v
-    air = None
-    if coord is not None:
-        try:                                  # the air at the outdoor unit = Open-Meteo + this shift (model.local_air):
-            # the panel adds it to the forecast, as the sensor does to Open-Meteo now
-            from ..models.house_model import WIND_REF
-            p = coord.local_fit.params()
-            air = {"offset": p.air_offset, "sun": p.air_sun, "wind": p.air_wind, "wind_ref": WIND_REF}
-        except Exception:  # noqa: BLE001 - the panel shows Open-Meteo's forecast then
-            air = None
-    tariff_info = None
-    if coord is not None:
-        # fixed / two-rate: the panel prices every hour from this (no price sensor)
-        try:
-            import time as _t
-            from ..plan import tariff
-            from ..plan.inputs import effective_price
-            from homeassistant.util import dt as dt_util
-            st = coord.settings
-            hol = getattr(coord.planner, "_holiday", None)
-            now = _t.time()
-            tariff_info = tariff.panel_info(st, lambda v: effective_price(v, st), dt_util.get_default_time_zone(),
-                                            hol[1] if hol else None, now - HISTORY_S, now + 3 * 86400)
-        except Exception:  # noqa: BLE001 - the panel reads the price sensor then
-            tariff_info = None
-    price_now = None
-    if coord is not None:
-        try:                                  # the all-in price now and how it is built (Settings → Costs and tariff)
-            price_now = price_now_info(coord)
-        except Exception:  # noqa: BLE001 - the panel works without it
-            price_now = None
-    saving = None
-    try:
-        from ..history.saving import tracker
-        t = tracker(hass, entry)
-        saving = t.panel() if t is not None else None
-    except Exception:  # noqa: BLE001 - the panel works without it
-        saving = None
-    report = support = None
-    if coord is not None:
-        # the prefilled Heat pump report (opened only when the user clicks) and the steering gate: steering needs a
-        # Steerable Model (heatpump/frequency_report.py)
-        try:
-            r = heat_pump_report(coord)
-            support = r.pop("support")
-            report = r
-        except Exception:  # noqa: BLE001 - the panel works without it
-            report = support = None
-        try:                                  # every state: a Steerable Model's report checks its verified limits
-            hass.async_create_task(coord.frequency_report.async_frequency_report())   # refreshed at most daily
-        except Exception:  # noqa: BLE001 - the panel works without it
-            pass
-    guard = None
-    if coord is not None:
-        # the defrost guard's status and the rules to paste (heatpump/defrost_guard.py)
-        try:
-            guard = coord.defrost_guard.guard_panel()
-        except Exception:  # noqa: BLE001 - the panel works without it
-            guard = None
-    tank = None
-    if coord is not None:
-        try:                                  # the tank model and the tank now (ADR-0012); None without a tank
-            tank = coord.local_fit.tank_info()
-        except Exception:  # noqa: BLE001 - the panel works without it
-            tank = None
-    elec = hot_water = None
-    if coord is not None:
-        # the electricity sensor at 0 W while the compressor runs (heatpump/elec_check.py)
-        try:
-            import time as _t
-            elec = coord.elec_check.summary(_t.time())
-        except Exception:  # noqa: BLE001 - the panel works without it
-            elec = None
-        try:                                  # a tank only when HeishaMon's DHW installed (TOP100) says Installed
-            hot_water = coord.pump.tank_installed()
-        except Exception:  # noqa: BLE001
-            hot_water = None
+    settings, learned = ({}, {}) if coord is None else (_settings(coord, entry), _learned(coord))
+    # the prefilled Heat pump report (opened only when the user clicks) with the steering gate: steering needs a
+    # Steerable Model (heatpump/frequency_report.py)
+    report = _optional(heat_pump_report, coord)
+    support = report.pop("support", None) if report else None
+    if coord is not None:                              # whatever the state: a Steerable Model's limits are checked too
+        _optional(lambda: hass.async_create_task(coord.frequency_report.async_frequency_report()))   # at most daily
     return {"version": _version(), "entry_id": entry.entry_id, "sources": sources, "entities": ents,
             "report": report,
             # the steering gate and the request for frequency data (the box at the top; heatpump/frequency_report.py)
@@ -300,21 +276,23 @@ def panel_data(hass, entry) -> dict:
             # the Settings tab's editors (ha/panel_settings.py): the controls per setting and the entry's own choices
             "setting_meta": _meta(coord), "options": _options(entry),
             # the tariff (tariff.panel_info): kind, all-in prices, off-peak windows, weekend and holidays
-            "tariff": tariff_info, "price_now": price_now,
+            "tariff": _optional(_tariff, coord),
+            # the all-in price now and how it is built (Settings → Costs and tariff)
+            "price_now": _optional(price_now_info, coord),
             # the local air shift's parameters (model.local_air), for the forecast of the air at the outdoor unit
-            "air": air,
+            "air": _optional(_air, coord),
             # the measured saving per day against the plain-thermostat baseline (history/saving.py; None: not running)
-            "saving": saving,
+            "saving": _optional(_saving, hass, entry),
             # the alternative-sensor boost's defrost guard on HeishaMon: status, last check, the rules to paste
-            "defrost_guard": guard,
+            "defrost_guard": _optional(lambda: coord.defrost_guard.guard_panel()),
             # the hot-water tank: its learned model (What it learned) and temperature now; None without a tank
-            "tank": tank,
+            "tank": _optional(lambda: coord.local_fit.tank_info()),
             # hot water on this heat pump: HeishaMon's DHW installed (True, False, None: unknown); False hides it all
-            "hot_water": hot_water,
+            "hot_water": _optional(lambda: coord.pump.tank_installed()),
             "currency": CUR.info(hass),
             # the electricity sensor against the compressor (heatpump/elec_check.py): {running_min, zero_min, share,
             # flagged}
-            "elec_check": elec,
+            "elec_check": _optional(_elec_check, coord),
             # the heating liquid (history/liquid.py): {kind water|glycol, from heishamon|setting|default, glycol_pct,
             # factor, since}
             "liquid": coord.liquid.info() if getattr(coord, "liquid", None) else None,
@@ -342,9 +320,8 @@ def price_now_info(coord, now: float | None = None) -> dict | None:
         pst = coord.hass.states.get(eid) if eid else None
         prices = parse_prices(price_attributes(coord.hass, pst), tz, dt_util.now()) if pst else []
         return price_breakdown(price_at(prices, now), f"from {eid}" if eid else "no price sensor", st)
-    hol = getattr(coord.planner, "_holiday", None)
     label = "fixed tariff setting" if tariff.kind(st) == "fixed" else "two-rate tariff setting"
-    return price_breakdown(tariff.raw_price_at(now, st, tz, hol[1] if hol else None), "from the " + label, st)
+    return price_breakdown(tariff.raw_price_at(now, st, tz, coord.planner.holiday), "from the " + label, st)
 
 
 def first_days_notice(coord, now: float | None = None) -> dict | None:

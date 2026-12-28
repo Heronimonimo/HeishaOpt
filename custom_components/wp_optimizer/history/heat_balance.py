@@ -50,7 +50,7 @@ def balance(inputs: Inputs) -> dict:
     `short_below_alt` the same with it; `short_below_hp`: by the heat pump alone (with the sensor when it is in use)."""
     b, alt, clim = _Balance(inputs), inputs.alt, inputs.climate
     return {"target": inputs.target, "wind_kmh": [WIND_REF, WINDY], "sun_wm2": SUNNY,
-            "radiators_kw": _kw(b.emitters()), "flow_max": inputs.s.flow_max,
+            "radiators_kw": rnd(b.emitters(), "power_kw"), "flow_max": inputs.s.flow_max,
             "capacity": "fitted model" if inputs.learned else "settings",
             "short_below": b.short_below(False), "short_below_alt": b.short_below(True) if alt else None,
             "short_below_hp": b.short_below(alt, water=False),
@@ -58,8 +58,9 @@ def balance(inputs: Inputs) -> dict:
             "short_below_alt_range": [b.short_below(True, 0.0, SUNNY), b.short_below(True, WINDY)] if alt else None,
             # per °C: typical day (reference wind, no sun), windy grey day (worst), the maximum without and with the
             # alternative sensor, calm sunny day (best)
-            "points": [[t, _kw(b.demand(t, WIND_REF)), _kw(b.demand(t, WINDY)), _kw(b.most(t, False)),
-                        _kw(b.most(t, True) if alt else None), _kw(b.demand(t, 0.0, SUNNY))] for t in OUTDOOR],
+            "points": [[t, *(rnd(kw, "power_kw") for kw in (
+                b.demand(t, WIND_REF), b.demand(t, WINDY), b.most(t, False), b.most(t, True) if alt else None,
+                b.demand(t, 0.0, SUNNY)))] for t in OUTDOOR],
             # per °C: the warmest room held over a day, typical / windy grey (worst) / calm sunny (best), with the
             # alternative sensor when it is in use
             "max_room": [[t, b.warmest_room(t, alt), b.warmest_room(t, alt, WINDY),
@@ -69,10 +70,6 @@ def balance(inputs: Inputs) -> dict:
             "climate": [[t, climate.days_per_year(clim, t), climate.winter_chance(clim, t)] for t in OUTDOOR]
             if clim else None,
             "climate_years": len((clim or {}).get("winter_min") or []) or (clim or {}).get("years")}
-
-
-def _kw(v: float | None) -> float | None:
-    return None if v is None else rnd(v, "power_kw")
 
 
 class _Balance:

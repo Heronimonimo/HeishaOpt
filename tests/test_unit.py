@@ -9,11 +9,10 @@ SL = importlib.import_module("wpo.heatpump.unit_live")
 
 # the plan's way round: heat → (power incl. pump and electronics, Hz); more heat needs more of both
 u = DefaultUnit()
-lo, hi = SL.power_for_heat(u, 2.5, 33.0, 15.0, 8.0, 85.0), SL.power_for_heat(u, 5.0, 33.0, 15.0, 8.0, 85.0)
-assert lo and hi and hi[0] > lo[0] > 0.3 and hi[1] > lo[1] > 10, (lo, hi)
+lo, hi = (SL.model_at_measured(u, q, 33.0, 15.0, 8.0, 85.0, 30.0) for q in (2.5, 5.0))
+assert hi[0] > lo[0] > 0.3 and hi[1] > lo[1] > 10, (lo, hi)
 # #67: the map's heat at the measured frequency next to the electricity for the measured heat
-m = SL.model_at_measured(u, 2.5, 33.0, 15.0, 8.0, 85.0, 30.0)
-assert m and m[0] == lo[0] and m[1] == lo[1] and abs(m[2] - u.heat(30.0, 8.0, 33.0, 85.0)) < 1e-9, (m, lo)
+assert abs(lo[2] - u.heat(30.0, 8.0, 33.0, 85.0)) < 1e-9 and lo[2] == hi[2], (lo, hi)
 print("power for heat ok")
 
 for gone in ("steady_own", "steady_recorder", "heat_daily", "defrost_daily", "heat_factor", "defrost_factor",
@@ -69,9 +68,9 @@ async def _run():
     # the store round trip: the usual pump flow (an old store's outdoor offset or grid is ignored)
     c.usual_lpm = 14.2
     d = c._stored()["unit"]
-    c2 = T.setup(T.fc)[1]; c2.unit_live.unit_load(d)
+    c2 = T.setup(T.fc)[1]; c2.unit_live.load(d)
     assert c2.usual_lpm == 14.2 and c2.unit_live._usual_lpm() == 14.2 and set(d) == {"lpm"}, d
-    c2.unit_live.unit_load({"offset": {"value": -3.0}, "grid": {"x": 1}})
+    c2.unit_live.load({"offset": {"value": -3.0}, "grid": {"x": 1}})
     assert c2.usual_lpm == 14.2 and not hasattr(c2, "unit_offset")
     print("live comparison and store in the coordinator ok")
 

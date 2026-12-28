@@ -332,15 +332,7 @@ def discover(ents: list[Ent], entries: set[str] | None = None) -> tuple[dict[str
     link = "PanaProxy" if pana else "HeishaMon"
     if pana:
         notes["connection"] = panaproxy.LINK
-    for key in ("outlet", "inlet", "pump_flow", "heat_power", "elec_power", "dhw_power", "compressor_freq",
-                "model", "defrost", "three_way_valve", "heater_hours", "outdoor_pipe", "outdoor_hp", "alt_sensor",
-                "water_target_set",
-                "pump_duty_set", "pump_speed", "pump_mode", "heatpump_switch", "dhw_installed", "liquid_type",
-                "ext_heater_on", "sterilization", "quiet_mode", "powerful_mode", "room_heater_set", "heater_on",
-                "heater_capacity", "heater_outdoor_set", "high_pressure", "hex_outlet", "discharge_temp", "inside_pipe",
-                "eva_outlet", "expansion_valve", "ipm_temp", "fan_speed", "anti_freeze", "pad_heater", "error",
-                "tank_temp", "tank_target", "tank_delta", "tank_elec", "tank_run_mode", "force_dhw",
-                "operating_mode"):
+    for key in HP_RULES:
         if key in hp:
             eid, disabled = hp[key]
             if disabled and key not in REQUIRED_SOURCES:   # an optional source disabled in HA: not used (it would only

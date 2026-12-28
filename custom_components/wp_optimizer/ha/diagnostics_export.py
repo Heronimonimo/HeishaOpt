@@ -28,7 +28,7 @@ FORMAT = 1
 _C = CFG["diagnostics"]
 DAYS = _C["state_days"]
 HOURLY_DAYS = _C["hourly_days"]   # days of hourly rows: more than the House model's 40 heating days
-# the hourly columns: name in the file -> (row key of measured_history, decimals, what it is); outdoor_hp is the heat
+# the hourly columns: name in the file -> (row key of history/recorder, decimals, what it is); outdoor_hp is the heat
 # pump's own outdoor reading (some 6 K too low while the alternative outdoor sensor is on), outdoor_weather Open-Meteo's
 # temperature, which the House model learns from (empty where the weather history has none: the fit then takes the heat
 # pump's); heat_kw, outlet, inlet and flow_lpm are always HeishaMon's, meter_* the heat meter's (history/heat_meter.py),
@@ -101,7 +101,7 @@ def columns(sources: dict, stats: dict, start: float, end: float, units: dict, c
 
 
 def hourly_columns(rows: list[dict], house: dict | None = None) -> dict | None:
-    """The hourly rows (measured_history.fetch_rows, with the weather history applied) as columns (pure: the tests
+    """The hourly rows (recorder.fetch_rows, with the weather history applied) as columns (pure: the tests
     use it). house: {ts: the house heat power, kW}. A column without a value is left out; None without rows."""
     if not rows:
         return None
@@ -119,7 +119,7 @@ def hourly_columns(rows: list[dict], house: dict | None = None) -> dict | None:
 async def _hourly(hass, coord) -> dict | None:
     """The last HOURLY_DAYS of hourly rows as columns."""
     from ..const import SRC_HEAT
-    from ..history.measured_history import HOUSE_HEAT_POWER_ENTITY, fetch_rows
+    from ..history.recorder import HOUSE_HEAT_POWER_ENTITY, fetch_rows
     src = dict(coord.sources or {})
     rows, _ = await fetch_rows(hass, src, HOURLY_DAYS)
     house, _ = await fetch_rows(hass, {SRC_HEAT: HOUSE_HEAT_POWER_ENTITY}, HOURLY_DAYS)
@@ -189,7 +189,7 @@ def _sensor_sources(coord) -> dict:
 
 async def async_build(hass, entry) -> dict:
     from ..diagnostics import _clean, diagnostics
-    from ..history.measured_history import _read_stats
+    from ..history.recorder import fetch_states, read_stats
     coord = getattr(entry, "runtime_data", None)
     now = _time.time()
     start = now - DAYS * 86400
@@ -228,7 +228,7 @@ async def async_build(hass, entry) -> dict:
         a = datetime.fromtimestamp(start, timezone.utc)
         b = datetime.fromtimestamp(now, timezone.utc) + timedelta(minutes=5)
         report: list = []
-        stats = await _read_stats(hass, a, b, set(src.values()), "5minute", report)
+        stats = await read_stats(hass, a, b, set(src.values()), "5minute", report)
         out["series"] = columns(src, stats, start, now, units, counters)
         if report:
             out["series_note"] = [{"role": next((k for k, v in src.items() if v == r["entity"]), "?"),
@@ -244,7 +244,6 @@ async def async_build(hass, entry) -> dict:
         out["hourly"], out["hourly_error"] = None, str(err)
     # the state history of the sources without 5-minute statistics: defrost, the three-way valve, the water target sent,
     # the switches and selects (as [seconds from the start, state] changes)
-    from ..history.measured_history import fetch_states
     have = set((out.get("series") or {}).keys())
     a = datetime.fromtimestamp(start, timezone.utc)
     b = datetime.fromtimestamp(now, timezone.utc)

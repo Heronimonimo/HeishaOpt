@@ -67,7 +67,8 @@ ACTION = {
 class DefrostGuard(Part):
     """WpoCoordinator's defrost-guard check and the alternative-sensor boost's gate."""
 
-    def _guard_init(self) -> None:
+    def __init__(self, coord) -> None:
+        super().__init__(coord)
         self.guard: dict = {"status": "unknown", "reason": "not checked yet", "checked_at": None, "fails": 0,
                             "host": None, "host_from": None, "marker": None, "marker_found": None, "refused": None,
                             "boost_off": None}
@@ -107,7 +108,7 @@ class DefrostGuard(Part):
         rules = HR.generate(v, int(duty) if isinstance(duty, (int, float)) and duty > 0 else None,
                             None if tank is None else float(tank), curve,
                             float(self.settings["flow_max"]) - self.coord.heishamon.buffer_offset(), known,
-                            self.coord.live.park.normal if self.settings.get("control_dhw_only")
+                            self.coord.hot_water.park.normal if self.settings.get("control_dhw_only")
                             and self.coord.local_fit.tank_present() else None, guard=guard,
                             alt_back=self.coord.live.alt_boost())
         if guard:
@@ -252,7 +253,7 @@ class DefrostGuard(Part):
         if st is not None and str(st.state) == "on" and dom in ("switch", "input_boolean"):
             self.coord.alt_on_by_us = False
             self.coord.heishamon.writes.add(_time.time(), "alt")
-            self.coord._store.async_delay_save(self.coord._stored, 1.0)
+            self.coord.save_soon()
             _LOGGER.warning("Alternative outdoor sensor switched back to normal (%s)", eid)
             await self.hass.services.async_call(dom, "turn_off", {"entity_id": eid}, blocking=True)
         self.coord._notify()

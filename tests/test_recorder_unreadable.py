@@ -6,7 +6,7 @@ import asyncio, importlib, os, sqlite3, sys
 from datetime import datetime, timedelta, timezone
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as _T                    # stand-in HA, the package as "wpo"  # noqa: F401
-MH = importlib.import_module("wpo.history.measured_history")
+RC = importlib.import_module("wpo.history.recorder")
 CO = importlib.import_module("wpo.const")
 rec = sys.modules["homeassistant.components.recorder"]
 stats = sys.modules["homeassistant.components.recorder.statistics"]
@@ -56,29 +56,29 @@ run = lambda coro: asyncio.new_event_loop().run_until_complete(coro)
 # 1. a healthy database: one read, the whole window
 stats.statistics_during_period = fake("ok")
 calls.clear(); rep = []
-rows, missing = run(MH._fetch(Hass(), SRC, KEYS, START, END, "hour", rep))
+rows, missing = run(RC.read_rows(Hass(), SRC, KEYS, START, END, "hour", rep))
 assert len(calls) == 1 and rep == [] and missing == [] and len(rows) == 40 * 24, (len(calls), rep, len(rows))
 
 # 2. sensor.boiler unreadable before BAD_BEFORE: each sensor on its own, the boiler over shorter recent stretches,
 #    and every row from before its readable start dropped (not kept with the boiler's activity missing)
 stats.statistics_during_period = fake("old")
 calls.clear(); rep = []
-rows, _ = run(MH._fetch(Hass(), SRC, KEYS, START, END, "hour", rep))
+rows, _ = run(RC.read_rows(Hass(), SRC, KEYS, START, END, "hour", rep))
 assert [x["entity"] for x in rep] == ["sensor.boiler"], rep
 since = rep[0]["readable_from"]
 assert BAD_BEFORE <= since < END and "malformed" in rep[0]["error"], rep
 assert rows and all(r["ts"] >= since.timestamp() for r in rows), rows[0]
 assert all(r["room"] is not None and r["bact"] is not None for r in rows)        # both sensors in every row kept
-note = MH.unreadable_note(rep)
+note = RC.unreadable_note(rep)
 assert "sensor.boiler" in note and "repair" in note and since.strftime("%Y-%m-%d") in note, note
-assert MH.unreadable_note([]) == ""
+assert RC.unreadable_note([]) == ""
 
 # 3. no readable stretch at all: a clear error naming the sensor and the window (the fit keeps the last model)
 stats.statistics_during_period = fake("all")
 try:
-    run(MH._fetch(Hass(), SRC, KEYS, START, END, "hour", []))
+    run(RC.read_rows(Hass(), SRC, KEYS, START, END, "hour", []))
     raise AssertionError("expected RecorderUnreadable")
-except MH.RecorderUnreadable as err:
+except RC.RecorderUnreadable as err:
     msg = str(err)
     assert err.entity_id == "sensor.boiler" and "sensor.boiler" in msg and "repair" in msg and "malformed" in msg, msg
     assert START.strftime("%Y-%m-%d") in msg and END.strftime("%Y-%m-%d") in msg, msg
@@ -86,7 +86,7 @@ except MH.RecorderUnreadable as err:
 # 4. not a database error: raised as it is (no fallback hiding a programming error)
 stats.statistics_during_period = fake("other")
 try:
-    run(MH._fetch(Hass(), SRC, KEYS, START, END, "hour", []))
+    run(RC.read_rows(Hass(), SRC, KEYS, START, END, "hour", []))
     raise AssertionError("expected ValueError")
 except ValueError:
     pass
@@ -95,7 +95,7 @@ except ValueError:
 class DatabaseError(Exception):
     pass
 w = DatabaseError("(sqlite3.DatabaseError) database disk image is malformed"); w.orig = sqlite3.DatabaseError("x")
-assert MH._db_error(w) and MH._db_error(sqlite3.DatabaseError("x")) and not MH._db_error(ValueError("x"))
+assert RC._db_error(w) and RC._db_error(sqlite3.DatabaseError("x")) and not RC._db_error(ValueError("x"))
 
 stats.statistics_during_period = lambda *a, **k: {}
 print("recorder unreadable ok")

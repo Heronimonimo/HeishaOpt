@@ -72,7 +72,7 @@ class WeatherHistory:
         """The fit's weather from this history (one weather source, step 7): each row's out / wind / irr (and rh)
         replaced by the history's over the row's period [ts, ts + step_s): temperature and wind are Open-Meteo's
         values at the hour (their mean over the period: the value at its middle), radiation is the mean over the
-        hour before its time stamp. The measured values move to out_sensor / wind_sensor / irr_sensor (diagnostics).
+        hour before its time stamp. The heat pump's own reading moves to out_sensor (diagnostics).
         Rows the history does not cover keep the heat pump's outdoor reading (no wind, sun or humidity: since 2026.12
         Open-Meteo is the only weather source). Returns the number of rows replaced."""
         n = 0
@@ -82,8 +82,7 @@ class WeatherHistory:
             if t is None:
                 continue
             irr_row = self.rows.get(int(r["ts"] // 3600 * 3600) + 3600)
-            for k in ("out", "wind", "irr"):
-                r.setdefault(k + "_sensor", r.get(k))
+            r.setdefault("out_sensor", r.get("out"))
             r["out"] = t
             w = self._at(1, mid)
             if w is not None:

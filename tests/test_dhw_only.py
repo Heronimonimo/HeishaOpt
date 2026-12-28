@@ -138,38 +138,38 @@ async def main():
     st.set(S.src["room"], 21.2)
     plan(0)
     await tick()
-    assert sent() == [] and c.live.park_unavailable() == "switched off"                        # off by default
+    assert sent() == [] and c.hot_water.park_unavailable() == "switched off"                        # off by default
     c.settings["control_dhw_only"] = True
     await tick()
-    assert sent() == [] and "not checked" in c.live.park_unavailable()                         # the rules not read yet
+    assert sent() == [] and "not checked" in c.hot_water.park_unavailable()                         # the rules not read yet
     c.rules.mode_why = "the fallback has no step that puts the operating mode back"
     await tick()
-    assert sent() == [] and "no step" in c.live.park_unavailable()
+    assert sent() == [] and "no step" in c.hot_water.park_unavailable()
     assert not c.pump.pump_stops()
     c.rules.mode_why = None
-    assert c.live.park_unavailable() == "" and c.pump.pump_stops()       # the plan prices the off steps without the pump
+    assert c.hot_water.park_unavailable() == "" and c.pump.pump_stops()       # the plan prices the off steps without the pump
     await tick()
     assert sent() == ["DHW only"] and saves[-1][0]["ours"] and saves[-1][0]["saved"] == 4 and saves[-1][1] == 0, (sent(), saves)
     await tick("DHW only")
     await tick()
-    assert sent() == ["DHW only"] and c.live.park.info()["parked"]
+    assert sent() == ["DHW only"] and c.hot_water.park.info()["parked"]
     # heating planned: the user's mode back  (past the min off time)
     c.live.heating.stop = time.time() - 3600
     plan(3.0)
     await tick()
     assert sent() == ["DHW only", "Heat+DHW"], sent()
     await tick("Heat+DHW")
-    assert not c.live.park.ours
+    assert not c.hot_water.park.ours
     # parked again, then switched off: back at once, also in mode off
     plan(0)
     await tick()
     await tick("DHW only")
-    assert c.live.park.ours and sent()[-1] == "DHW only"
+    assert c.hot_water.park.ours and sent()[-1] == "DHW only"
     c.settings["mode"] = "off"
     await tick()
     assert sent()[-1] == "Heat+DHW", sent()
     await tick("Heat+DHW")
-    assert not c.live.park.ours
+    assert not c.hot_water.park.ours
     # the room below its hard minimum while parked: back at once, and not parked again for a while
     c.settings["mode"] = "on"
     await tick()
@@ -177,41 +177,41 @@ async def main():
     n = len(sent())
     st.set(S.src["room"], 15.0)
     await tick()
-    assert sent()[n:] == ["Heat+DHW"] and "hard minimum" in c.live.park.reason, (sent()[n:], c.live.park.reason)
+    assert sent()[n:] == ["Heat+DHW"] and "hard minimum" in c.hot_water.park.reason, (sent()[n:], c.hot_water.park.reason)
     st.set(S.src["room"], 21.2)
     await tick("Heat+DHW")
     await tick()
-    assert len(sent()) == n + 1 and "urgent" in c.live.park.reason
-    c.live.park.until = 0.0
+    assert len(sent()) == n + 1 and "urgent" in c.hot_water.park.reason
+    c.hot_water.park.until = 0.0
     # HeishaOpt unloads while parked: back
     c.settings["mode"] = "on"
     plan(0)
     await tick()
     await tick("DHW only")
     n = len(sent())
-    assert await c.live.async_mode_handback("test") and sent()[n:] == ["Heat+DHW"] and not c.live.park.ours
-    assert not await c.live.async_mode_handback("test")
+    assert await c.hot_water.async_mode_handback("test") and sent()[n:] == ["Heat+DHW"] and not c.hot_water.park.ours
+    assert not await c.hot_water.async_mode_handback("test")
     # a restart while parked: the rules not read yet right after the start is no reason to go back; after the grace it is
     await tick("Heat+DHW")
     await tick()
     await tick("DHW only")
-    assert c.live.park.ours
+    assert c.hot_water.park.ours
     stored = c._stored()["dhw_only"]
-    c.live.park = D.ModePark(); c.live.park.load(stored)
+    c.hot_water.park = D.ModePark(); c.hot_water.park.load(stored)
     c.rules.mode_why, c._started, n = "HeishaMon's rules are not checked yet", time.time(), len(sent())
     await tick()
-    assert len(sent()) == n and c.live.park.ours
+    assert len(sent()) == n and c.hot_water.park.ours
     c._started -= 1000
     await tick()
     assert sent()[n:] == ["Heat+DHW"], sent()
     # the user's own DHW only (not set by HeishaOpt) is left alone, also with heating planned
-    c.live.park = D.ModePark(); c.rules.mode_why = None; n = len(sent())
+    c.hot_water.park = D.ModePark(); c.rules.mode_why = None; n = len(sent())
     plan(3.0)
     await tick("DHW only")
-    assert len(sent()) == n and not c.live.park.ours
+    assert len(sent()) == n and not c.hot_water.park.ours
     # no tank: not used (the stop switches the heat pump off then)
     st.set("binary_sensor.tank", "off")
-    assert "no hot-water tank" in c.live.park_unavailable()
+    assert "no hot-water tank" in c.hot_water.park_unavailable()
     print("DHW only on the stand-in ok")
 
 asyncio.run(main())

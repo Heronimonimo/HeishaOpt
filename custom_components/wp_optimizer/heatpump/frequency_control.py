@@ -21,7 +21,6 @@ import math
 from typing import TYPE_CHECKING
 
 from ..config import CFG
-from ..models.house_model import Params, hz_at
 from ..models.rounding import rnd
 
 if TYPE_CHECKING:
@@ -136,13 +135,12 @@ class MoveLog:
 
     def __init__(self, keep: int = _T["move_log_keep"], done: list | None = None) -> None:
         self.keep, self.cur, self.after = keep, None, None
-        self.finished: dict | None = None          # the move just completed (with its overshoot): for learning
         self.done: list[dict] = list(done or [])[-keep:]
 
     def _finish(self) -> None:
         if self.after is not None:
             self.done = (self.done + [self.after])[-self.keep:]
-            self.finished, self.after = self.after, None
+            self.after = None
 
     def update(self, now: float, kind: str, level: float, hz: float | None, want: float | None) -> None:
         moving = kind in MOVE_KINDS
@@ -158,9 +156,8 @@ class MoveLog:
         if moving and hz is not None:
             if self.cur is None or self.cur["dir"] != dirn:
                 self.cur = {"start_ts": round(now), "dir": dirn, "hz_start": rnd(hz, "frequency_hz"),
-                            "want": rnd(want, "frequency_hz") if want is not None else None,
-                            "levels": [rnd(level, "ratio")],
-                            "paused": False}
+                            "want": rnd(want, "frequency_hz"),
+                            "levels": [rnd(level, "ratio")]}
             else:
                 if kind != "await" and level and rnd(level, "ratio") != self.cur["levels"][-1]:
                     self.cur["levels"].append(rnd(level, "ratio"))
@@ -169,18 +166,12 @@ class MoveLog:
         elif not moving and self.cur is not None:
             c = self.cur
             c.update(stop_ts=round(now), secs=round(now - c["start_ts"]),
-                     hz_end=rnd(hz, "frequency_hz") if hz is not None else None,
+                     hz_end=rnd(hz, "frequency_hz"),
                      overshoot=0.0)
             if c["want"] is None:
                 c["want"] = rnd(hz, "frequency_hz") if hz is not None else 0.0
             self._finish()
             self.after, self.cur = c, None
-
-
-def hz_for(q: float, t_out: float, p: Params, flow: float | None = None, rh: float | None = None) -> float:
-    """Compressor frequency for q kW heat at this outlet and outdoor humidity (the heat pump's numbers in use,
-    unitmap)."""
-    return hz_at(p, q, t_out, flow, rh)
 
 
 CHANGE_HZ_MIN = _T["change_hz_min"]   # aimed at the checks: up to ~7 Hz per check (one a minute), less at the end

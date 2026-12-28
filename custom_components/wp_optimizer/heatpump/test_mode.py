@@ -26,6 +26,14 @@ TEST_MINUTES_RANGE = tuple(CFG["test_mode"]["minutes_range"])   # min: the safet
 
 
 class TestMode(Part):
+    def __init__(self, coord) -> None:
+        super().__init__(coord)
+        # test mode: target more than 2 K below the outlet (latched)
+        self._test_deep = False
+        # test mode (identification): since when, fixed-gap step input
+        self._test_since: float | None = None
+        self._test_msg: str | None = None
+
     def test_run(self, target: float | None, hz: float = 0.0, minutes: float = 60) -> str:
         """wp_optimizer.test_run: start a test (send the water target, or with hz > 0 and frequency control steer to
         that frequency) for at most `minutes`; minutes 0 stops it. The safety rules of _test_check stay. Applied at

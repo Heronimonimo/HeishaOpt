@@ -74,8 +74,8 @@ def summary(info: dict) -> str:
 
 
 def level(info: dict) -> str:
-    """What the setup warns about: "steerable", "supported" (shadow only), "unsupported" (a Model HeishaOpt has no unit
-    map for, or none chosen) or "unknown" (HeishaMon reports no Model yet and none is chosen)."""
+    """What the setup warns about: "steerable", "supported" (shadow only), "unsupported" (a Model HeishaOpt has no
+    fitted model for, or none chosen) or "unknown" (HeishaMon reports no Model yet and none is chosen)."""
     if info.get("model") and info.get("supported"):
         return "steerable" if info.get("steerable") else "supported"
     if info.get("raw") or info.get("choice") not in (None, "", "auto"):

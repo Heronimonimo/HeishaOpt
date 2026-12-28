@@ -2131,7 +2131,7 @@ function freqStatus(s) {
       h('div', { class: 'chips kofi', style: 'margin-top:8px;align-items:center;gap:8px' },
         h('a', { class: 'chipbtn', href: 'https://ko-fi.com/heronimonimo', target: '_blank', rel: 'noopener', style: 'background:#FF5E5B;border-color:#FF5E5B;color:#fff', title: 'Opens HeishaOpt’s Ko-fi page' }, '☕ Buy me a coffee'),
         h('span', { class: 'note' }, 'HeishaOpt is free and stays free. If it saves you money, a coffee is welcome; never expected.'))));
-    // one report (ha/model_report.heat_pump_report): how far the map is off and the frequency limits, whichever the install has.
+    // one report (ha/model_report.heat_pump_report): how far the fitted model is off and the frequency limits, whichever the install has.
     // Without either the button opens nothing (it used to open the empty form, which looked like a prefill that failed)
     const freq = h('a', { class: 'chipbtn', target: '_blank', rel: 'noopener', title: 'Opens a prefilled GitHub issue; you review and submit it yourself' }, 'Share heat pump data');
     const freqNote = h('div', { class: 'note', style: 'margin-top:6px' });
@@ -2572,7 +2572,7 @@ function freqStatus(s) {
         sets.push(by('max_hz')); series.push({ label: 'Maximum', unit: 'Hz', color: PAL.plan, width: 2.5 });
         sets.push(by('min_hz')); series.push({ label: 'Minimum', unit: 'Hz', color: PAL.low, width: 2 });
         sets.push(by('min_stable_hz')); series.push({ label: 'Minimum stable frequency', unit: 'Hz', color: PAL.low, dash: [5, 4], width: 1.5 });
-        const oc = { model: VIRIDIS[0], series: VIRIDIS[2], interpolated: VIRIDIS[4] };
+        const oc = { model: VIRIDIS[0], series: VIRIDIS[2] };
         sets.push(lim.filter((r) => r.max_hz != null).map((r) => [r.outdoor_c, r.max_hz, oc[String((r.origin && typeof r.origin === 'object' ? r.origin.max_hz : r.origin) || '').split(/[ :]/)[0]] || '#888'])); series.push({ label: 'Origin (maximum)', unit: 'Hz', color: '#888', points: true, size: 4, opacity: 1 });
       }
       if (steps.length) {
@@ -2805,7 +2805,7 @@ function freqStatus(s) {
         tank: !!(valve && /^(tank|dhw|hot.?water|on|1|true)$/i.test(valve.state)), tank_temp: p.sv(p.S('tank_temp')), tank_target: p.sv(p.S('tank_target')),
         tank_mode: ((s) => s && !/^(unknown|unavailable)$/i.test(s.state) ? String(s.state) : null)(p.st(p.S('tank_run_mode'))), defrost: !!(dfr && /^(on|1|true|defrost.*)$/i.test(dfr.state)),
         fan: p.sv(p.S('fan_speed')), dis: p.sv(p.S('discharge_temp')), eva: p.sv(p.S('eva_outlet')), xv: p.sv(p.S('expansion_valve')), pipe: p.sv(p.S('outdoor_pipe')), liq: p.sv(p.S('inside_pipe')), hp: p.sv(p.S('high_pressure')), hex: p.sv(p.S('hex_outlet')),
-        ...((hn) => hn && hn.how ? { bh_kw: num(hn.kw), bh_how: hn.how } : hn ? { bh_kw: null, bh_how: null } :   // heatpump/live.py _heater_power
+        ...((hn) => hn && hn.how ? { bh_kw: num(hn.kw), bh_how: hn.how } : hn ? { bh_kw: null, bh_how: null } :   // heatpump/backup_heater.py
           { bh_kw: /^(on|1|true)$/i.test((p.st(p.S('heater_on')) || {}).state || '') ? (num((p.attr('water_target').backup_heater || {}).kw) || num(p.setting('heater_kw', 'number')) || 3) : null, bh_how: 'setting' })(p.attr('water_target').heater_now), cop15: p.sv(p.E('cop_now')),
         heater: onS('heater_on'), ext_heat: onS('ext_heater_on'), steril: onS('sterilization'), quiet: lvl('quiet_mode'), powerful: lvl('powerful_mode'),
         boiler_on: boilerOn, boiler_real: !!(bA && !/^(unknown|unavailable)$/i.test(bA.state)), others: p.attr('other_heat').sources || [] };

@@ -60,7 +60,7 @@ print("max flow temperature in the shortfall ok", cool["short_below"], cool["sho
 lf = co.local_fit
 import copy
 p1, p2 = lf.params(), lf.params()
-p2.unit = copy.copy(p1.unit)                      # as unit_view.bound makes it in Home Assistant
+p2.unit = copy.copy(p1.unit)                      # as unit_view.with_flow makes it in Home Assistant
 assert p1.unit is not p2.unit and lf._balance_key(p1) == lf._balance_key(p2), (lf._balance_key(p1), lf._balance_key(p2))
 n_calc = [0]
 _calc = _FR.balance

@@ -11,22 +11,19 @@ AX = importlib.import_module("wpo.models.aux_loads")
 from test_pump import PTS
 from parts_stub import flat
 
-STANDBY = {"p_sb_kw": 0.010, "p_to_kw": 0.044, "p_off_kw": 0.002, "p_ck_kw": 0.010}
 
 
 class C(PM.Pump):
-    def __init__(self, curve, steer, base=96, standby=STANDBY):
-        flat(self)
-        self._pump_init()
+    def __init__(self, curve, steer, base=96, supported=True):
+        self.hass = self.entry = None
+        self.settings = {}
+        super().__init__(flat(self))
         self.pump_curve, self.pump_base = curve, base
         self.settings = {"control_pump": steer, "pump_min_flow": 12.0}
-        self._standby = standby
+        self._supported = supported
 
     def aux_loads(self):
-        return AX.AuxLoads({"electronics_kw": 0.010} if self._standby else None)
-
-    def catalogue_entry(self):
-        return {"standby": self._standby} if self._standby else {}
+        return AX.AuxLoads({"electronics_kw": 0.010} if self._supported else None)
 
     def _usual_lpm(self):
         return 18.0
@@ -53,7 +50,7 @@ s = C(cur, True)
 assert s.pump_steered() and s.pump_kw_at(25.0) > s.pump_kw_at(13.0) > 0
 d_off = next(d for d in cur.duties() if cur.flow(d) >= 12.0)
 assert abs(s.off_step_kw(False) - cur.watts(d_off) / 1000.0) < 1e-9
-assert all(pk is not None and pk >= 0 for _, pk in s.pump_flows())
+assert len(s.pump_flows()) > 1 and min(s.pump_flows()) >= 11.95
 # calibrated with a Unit heater on (here 5 W besides the 10 W Electronics): taken off the measured watts too
 hc = P.PumpCurve.from_dict({**cur.to_dict(), "aux_w": 15.0})
 assert P.PumpCurve.from_dict(hc.to_dict()).aux_w == 15.0 and P.PumpCurve.from_dict(cur.to_dict()).aux_w is None
@@ -62,7 +59,7 @@ assert abs(h.pump_kw_at(12.0) - (cur.watts(96) / 1000.0 - 0.015)) < 1e-9
 assert abs(h.pump_kw_at(12.0) - (u.pump_kw_at(12.0) - 0.005)) < 1e-9
 h.settings["control_pump"] = True
 assert abs(h.off_step_kw(False) - (0.010 + cur.watts(d_off) / 1000.0 - 0.015)) < 1e-9   # the Electronics + the pump
-# a Model without KEYMARK standby: the settings' fallbacks
-f = C(None, False, standby=None)
+# an unsupported Model (no Auxiliary loads known): the fallback
+f = C(None, False, supported=False)
 assert abs(f.standby_kw() - PM.OFF_KW_STOPPED) < 1e-9 and abs(f.off_step_kw(False) - PM.OFF_KW_STOPPED) < 1e-9
 print("pump power ok")

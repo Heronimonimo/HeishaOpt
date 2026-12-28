@@ -4,7 +4,7 @@ import asyncio, importlib, math, os, random, sys, types
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as T  # noqa: E402  (stand-in HA, the package as "wpo")
 R = importlib.import_module("wpo.history.room_sensor")
-MH = importlib.import_module("wpo.history.measured_history")
+RC = importlib.import_module("wpo.history.recorder")
 T0, DAY = 1_800_000_000.0, 86400
 
 
@@ -44,7 +44,7 @@ hist = []
 
 async def states(hass, eid, a, b):
     return list(hist)
-_was, MH.fetch_states = MH.fetch_states, states
+_was, RC.fetch_states = RC.fetch_states, states
 try:
     co = types.SimpleNamespace(hass=object(), sources={"room": "sensor.thermostat"})
     run = lambda: asyncio.run(R.async_check(co))
@@ -67,5 +67,5 @@ try:
     co.sources = {}
     assert run() is None
 finally:
-    MH.fetch_states = _was
+    RC.fetch_states = _was
 print("room sensor issues ok")

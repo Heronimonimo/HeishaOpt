@@ -49,6 +49,12 @@ assert SN._radiator_heat(c) == (round(M.emit(_p, 10.0), 3) if _p.water_mass > 0 
 ar = SN._alt_reading_attrs(c)
 assert set(ar) == {"available", "in_use", "offset_k", "slope", "offset_from", "reading_offset_off", "state"}, ar
 assert ar["offset_k"] == float(c.settings.get("alt_offset_k", -6.0)) and ar["slope"] == float(c.settings.get("alt_slope", -0.16)), ar
+# ... and the Frequency limits of the Model, each value with where it came from
+c.local_fit.model_code = "MDC05J3E5"
+tab = SN._table_attrs(c)
+assert tab["frequency_steps"][-1] == {"reading_up_to": None, "max_hz": 33.5} and len(tab["frequency_limits"]) == 10, tab
+assert tab["frequency_limits"][0] == {"outdoor_c": -20, "min_hz": 19.5, "max_hz": 68.5, "min_stable_hz": None,
+                                      "origin": {"min_hz": "model file", "max_hz": "model file"}}, tab
 # the device page shows the version (Dylantje2 asked, Tweakers 18 Dec 2026)
 import json as _json, os as _os
 _man = _json.load(open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "custom_components", "wp_optimizer", "manifest.json"), encoding="utf-8"))

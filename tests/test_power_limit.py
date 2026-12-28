@@ -74,17 +74,17 @@ async def _coord():
     assert abs(c.live.hz_power - 30.0) < 0.2 and info["freq_cap"] is not None and abs(info["freq_cap"] - (c.live.hz_power - band)) < 1e-6, \
         (c.live.hz_power, info["freq_cap"])
     assert info["freq_wanted"] is None or info["freq_wanted"] <= round(c.live.hz_power - band, 1) + 0.05, info["freq_wanted"]
-    assert c.live._power_limit_info(c.planner.current_step())["hz_limit"] == round(c.live.hz_power, 1)
+    assert c.live._power_limit_info()["hz_limit"] == round(c.live.hz_power, 1)
     c.set_setting("power_limit", 300.0)
     c.plimit.pmin_kw = 0.6                                       # the minimum load draws 600 W: 300 W is below it
     c.live.heating.start = now - 60                                       # just started: min on time would keep it at minimum ...
     g = c.planner.current_step()
     assert g["q_set"] == 0.0 and g["mode"] == "off" and g["guard"].startswith("power limit"), g   # ... the limit wins
     c.live.update_target()
-    info = c.live._power_limit_info(g)
+    info = c.live._power_limit_info()
     assert info["limit_w"] == 300.0 and info["off"] and info["capped"], info
     c.set_setting("power_limit", 0.0)
-    assert c.planner.current_step()["q_set"] > 0 and c.live._power_limit_info(c.planner.current_step()) is None
+    assert c.planner.current_step()["q_set"] > 0 and c.live._power_limit_info() is None
     c.set_setting("power_limit", 300.0)
     c.live.dhw_now = True                                             # hot water: not limited (set after: the update reads it)
     assert "power_cap" not in (c.planner.current_step() or {})
@@ -113,8 +113,8 @@ async def _early():
     lim = round(c.live._elec_of_hz(nxt)(28.0) * 1000)                # 28 Hz worth of electricity
     c.set_setting("power_limit", float(lim))
     c.live.update_target()
-    FC = importlib.import_module("wpo.heatpump.frequency_control")
-    hz_raw = FC.hz_for(6.0, nxt.get("t_out"), c.local_fit.params())
+    M = importlib.import_module("wpo.models.house_model")
+    hz_raw = M.hz_at(c.local_fit.params(), 6.0, nxt.get("t_out"))
     want = c.live.target_info["freq_wanted"]
     assert want <= 28.1 - c.planner.target_settings().hz_band / 2 and want < hz_raw - 3, (want, hz_raw, c.steer.target_reason)
     print(f"early ramp within the power limit ok ({want} Hz wanted; without the limit {hz_raw:.1f})")

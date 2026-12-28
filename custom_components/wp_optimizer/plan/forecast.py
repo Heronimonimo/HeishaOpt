@@ -33,6 +33,19 @@ NO_FORECAST_ISSUE = "no_weather_forecast"  # repair issue: Open-Meteo unreachabl
 
 
 class Forecast(Part):
+    def __init__(self, coord) -> None:
+        super().__init__(coord)
+        self._weather_fallback: str | None = None
+        self._pfc: tuple | None = None                # (fetched ts, price forecast in €, zone)
+        self._pfc_try: dict = {}                      # zone: the last try
+        self._rates: tuple | None = None              # (fetched ts, {currency: per €})
+        self._rates_try = 0.0
+        self._om: tuple | None = None                 # (fetched ts, forecast, current) from Open-Meteo, stored
+        # days per year per daily mean °C (history/climate.py), stored
+        self._clim: dict | None = None
+        self._clim_loaded = False
+        self._clim_tried = 0.0
+
     def _http_get(self):
         """GET with Home Assistant's shared session and the forecast timeout, for both fetchers (each keeps its
         own cache and fallback). aiohttp is imported here, on first use, as before: not needed outside HA."""

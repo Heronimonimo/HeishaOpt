@@ -13,11 +13,11 @@ import time as _time
 
 from ..models import catalogue as CAT
 from ..models.aux_loads import AuxLoads
-from ..models.fitted_unit import VERSION, FittedUnit, hz_range
+from ..models.fitted_unit import VERSION, FittedUnit
 from ..config import CFG
 from ..models import unit_view as UM
 from ..const import SRC_ANTI_FREEZE, SRC_FREQ, SRC_OUTDOOR, SRC_OUTLET, SRC_PAD_HEATER
-from ..models.frequency_limits import RUN_HZ_DEFAULT
+from ..models.frequency_limits import of_entry
 from ..models.rounding import rnd
 from ..part import Part
 
@@ -27,6 +27,7 @@ EVAL_S = CFG["unit"]["eval_s"]   # the live comparison: one model evaluation per
 TRACK_S = CFG["unit"]["track_s"]   # the live comparison keeps a day
 MIN_HEAT_KW = CFG["unit"]["compare_min_heat_kw"]
 MIN_LPM = CFG["house"]["water_pump_min_lpm"]
+RUN_HZ_DEFAULT = CFG["unit"]["run_hz_default"]   # the running frequency (run_hz) without a Model
 RUN_SHARE = CFG["unit"]["run_share"]
 # s: the live comparison waits this long after the valve switched (house ↔ tank)
 SWITCH_SETTLE_S = CFG["unit"]["switch_settle_s"]
@@ -39,26 +40,13 @@ def _rh_now(coord, now: float) -> float | None:
 
 
 # ============================================================================================ pure calculations
-def power_for_heat(u, q: float, flow_t: float, lpm: float, air: float, rh: float | None) -> tuple[float, float] | None:
-    """(kW electricity incl. the pump and the electronics, Hz) for the measured heat q (kW) at outlet flow_t, flow lpm
-    and outdoor air from the unit view, the plan's way round; None when it has no such point."""
-    hz, e = u.by_heat(q, air, flow_t, rh, lpm=lpm)
-    return (e, hz) if e else None
-
-
 def model_at_measured(u, q: float, flow_t: float, lpm: float, air: float, rh: float | None, hz: float
-                    ) -> tuple[float, float, float | None] | None:
-    """power_for_heat and the model's heat (kW) at the measured frequency hz: (kW electricity, Hz, kW heat or None).
-    The two sides of one comparison: the electricity for the measured heat, and the heat for the measured Hz (#67: a
-    unit at its floor that gives less heat than the model shows it here, not as an electricity error)."""
-    m = power_for_heat(u, q, flow_t, lpm, air, rh)
-    if not m:
-        return None
-    try:
-        qh = u.heat(hz, air, flow_t, rh, lpm=lpm)
-    except TypeError:                                   # a unit view without a flow argument
-        qh = u.heat(hz, air, flow_t, rh)
-    return m[0], m[1], (qh if qh and qh > 0 else None)
+                      ) -> tuple[float, float, float]:
+    """The two sides of one comparison from the unit view, at the measured outlet flow_t, flow lpm and outdoor air:
+    (kW electricity incl. the pump and the electronics and Hz for the measured heat q, kW heat at the measured hz).
+    A unit at its floor that gives less heat than the model shows it in the heat, not as an electricity error (#67)."""
+    model_hz, power = u.by_heat(q, air, flow_t, rh, lpm)
+    return power, model_hz, u.heat(hz, air, flow_t, rh, lpm)
 
 
 def _read_version() -> str:
@@ -81,8 +69,8 @@ def _integration_version() -> str:
 
 # ============================================================================================ the coordinator part
 class UnitLive(Part):
-    def _unit_init(self) -> None:
-        self.coord.usual_lpm: float | None = None    # the pump's usual flow while running (the Water loop fit's rows)
+    def __init__(self, coord) -> None:
+        super().__init__(coord)
         self._track: list[tuple] = []          # (ts, model kW, measured kW, model Hz, measured Hz)
         self._track_busy = False
         self._track_at = 0.0
@@ -92,10 +80,10 @@ class UnitLive(Part):
         self.unit_note = "no fitted model loaded"
         self._load_lock = asyncio.Lock()
 
-    def unit_stored(self) -> dict:
+    def stored(self) -> dict:
         return {"lpm": self.coord.usual_lpm}
 
-    def unit_load(self, data: dict | None) -> None:
+    def load(self, data: dict | None) -> None:
         if not isinstance(data, dict):
             return
         if isinstance(data.get("lpm"), (int, float)):  # (an old "offset" or "grid" is ignored)
@@ -118,7 +106,8 @@ class UnitLive(Part):
 
     def hz_range(self) -> tuple[float, float] | None:
         """(lowest, highest) compressor frequency of this Model: the catalogue's limits; None without."""
-        return hz_range(self.catalogue_entry())
+        limits = of_entry(self.catalogue_entry())
+        return limits.range if limits else None
 
     def run_hz(self) -> float:
         """The frequency from which the compressor counts as running: RUN_SHARE of the Model's lowest (J: 15.6 Hz)."""
@@ -130,22 +119,14 @@ class UnitLive(Part):
         unit_view.DEFAULT_LPM."""
         return self.coord.usual_lpm or UM.DEFAULT_LPM
 
-    def _limits_and_steps(self) -> tuple[list[dict] | None, list | None]:
-        """(the frequency limits' rows, the compressor's maximum-frequency steps); either None when unknown."""
-        try:
-            return (self.coord.local_fit.frequency_limits() or {}).get("rows"), self.coord.local_fit.freq_steps()
-        except Exception:  # noqa: BLE001 - the limits are optional
-            return None, None
-
     def unit_model(self):
-        """The heat pump's numbers in use (Params.unit): a view of this Model with the frequency limits, steps
-        and usual flow in force now (the loaded one itself is never changed: a plan in the executor keeps the view it
+        """The heat pump's numbers in use (Params.unit): a view of this Model with the usual flow in force
+        now (the loaded one itself is never changed: a plan in the executor keeps the view it
         was given), else None (not supported, or not loaded yet: no plan)."""
         mu = self.unit
         if mu is None or mu.code != getattr(self.coord.local_fit, "model_code", None):
             return None
-        rows, steps = self._limits_and_steps()
-        return mu.bound(rows, steps, self._usual_lpm())
+        return mu.with_flow(self._usual_lpm())
 
     async def async_load_unit(self) -> bool:
         """This Model from the fitted model that ships with HeishaOpt. True when it is in use. Never breaks the
@@ -217,16 +198,15 @@ class UnitLive(Part):
         from homeassistant.util import dt as dt_util
         try:
             m = await self.hass.async_add_executor_job(model_at_measured, *args, hz)
-            if m:
-                self._track_last = {"at": dt_util.utc_from_timestamp(now).isoformat(),
-                                    "power_kw": rnd(m[0], "power_kw"),
-                                    "power_measured_kw": rnd(elec_kw, "power_kw"), "hz": rnd(m[1], "power_kw"),
-                                    "hz_measured": rnd(hz, "frequency_hz"), "heat_kw": rnd(args[1], "power_kw"),
-                                    "heat_model_kw": rnd(m[2], "power_kw") if m[2] is not None else None,
-                                    "flow": rnd(args[2], "temperature"),
-                                    "lpm": rnd(args[3], "flow_lpm"), "outdoor": rnd(args[4], "temperature"),
-                                    "hot_water": bool(getattr(self.coord.live, "dhw_now", False))}
-                self._track.append((now, m[0], elec_kw, m[1], hz, m[2], args[1]))
+            self._track_last = {"at": dt_util.utc_from_timestamp(now).isoformat(),
+                                "power_kw": rnd(m[0], "power_kw"),
+                                "power_measured_kw": rnd(elec_kw, "power_kw"), "hz": rnd(m[1], "power_kw"),
+                                "hz_measured": rnd(hz, "frequency_hz"), "heat_kw": rnd(args[1], "power_kw"),
+                                "heat_model_kw": rnd(m[2], "power_kw"),
+                                "flow": rnd(args[2], "temperature"),
+                                "lpm": rnd(args[3], "flow_lpm"), "outdoor": rnd(args[4], "temperature"),
+                                "hot_water": bool(getattr(self.coord.live, "dhw_now", False))}
+            self._track.append((now, m[0], elec_kw, m[1], hz, m[2], args[1]))
         except Exception as err:  # noqa: BLE001 - shadow comparison: never break the integration
             _LOGGER.debug("Fitted model evaluation failed: %s", err)
         finally:
@@ -238,8 +218,8 @@ class UnitLive(Part):
             return None
         e = [100 * (t[1] - t[2]) / t[2] for t in tr if t[2] > 0.05]
         dh = [t[3] - t[4] for t in tr]
-        # map heat at the measured Hz
-        eq = [100 * (t[5] - t[6]) / t[6] for t in tr if len(t) > 6 and t[5] is not None and t[6] > 0.05]
+        # the model's heat at the measured Hz
+        eq = [100 * (t[5] - t[6]) / t[6] for t in tr if t[6] > 0.05]
         return {"minutes": len(tr), "power_model_kwh": rnd(sum(t[1] for t in tr) / 60, "energy_kwh"),
                 "power_measured_kwh": rnd(sum(t[2] for t in tr) / 60, "energy_kwh"),
                 "abs_err_pct": rnd(S.median(abs(x) for x in e), "percent") if e else None,
@@ -250,8 +230,8 @@ class UnitLive(Part):
                 "heat_bias_pct": rnd(S.median(eq), "percent") if eq else None}
 
     def _aux_info(self) -> dict:
-        """What the plan counts besides the Map electricity now: the Electronics, the Unit heaters at the outdoor
-        temperature now (missing: running but their power unknown, never counted as zero) and the pump's basis."""
+        """What the plan counts besides the fitted model's electricity now: the Electronics, the Unit heaters at the
+        outdoor temperature now (missing: running, their power unknown, never counted as zero) and the pump's basis."""
         from ..ha.states import _float
         air = _float(self.hass, self.coord.sources.get(SRC_OUTDOOR))
         return {**self.aux_loads().info(air), "pump": self.coord.pump.pump_basis()}

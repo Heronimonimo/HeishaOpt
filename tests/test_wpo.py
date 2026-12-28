@@ -23,11 +23,11 @@ for h in range(24 * 30):
     target = 20.5 if 7 <= hod < 23 else 19.5
     if t < target - 0.15: on = True
     elif t > target + 0.15: on = False
-    q = min(model.qmax(true, out), 1.0 + 2.0 * max(0, target + 0.3 - t) + 0.12 * (target - out)) if on else 0.0
+    q = min(max(model.qmin_at(true, out), true.unit.qmax(out)), 1.0 + 2.0 * max(0, target + 0.3 - t) + 0.12 * (target - out)) if on else 0.0
     q = max(q, model.qmin_at(true, out)) if on else 0.0
     if random.random() < 0.05: q = 0.0           # DHW hours: no space heating
     flow = model.flow_for(true, q, t) if q else t + 2
-    pel = q / (model.cop(true, flow, out) * (1 + random.gauss(0, 0.05))) if q else 0.01
+    pel = q / (true.unit.cop(3.0, out, flow) * (1 + random.gauss(0, 0.05))) if q else 0.01
     rows.append(dict(ts=t0 + h * 3600, room=t + random.gauss(0, 0.01), out=out, wind=wind, irr=irr,
                      q=q, pel=pel, dhw=0.0, flow=flow))
     t = model.room_step(true, t, q, out, wind, irr, 1.0)

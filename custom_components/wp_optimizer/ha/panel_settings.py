@@ -34,7 +34,7 @@ def lowest_floor(coord) -> float:
     its reheat delta now), in whole degrees; a lower one would have no effect."""
     from ..plan.tank_plan import plan_floor
     low = NUM_BY_KEY["tank_floor"].min
-    return float(math.ceil(plan_floor(low, getattr(getattr(coord, "live", None), "tank_delta", None)) - 1e-6))
+    return float(math.ceil(plan_floor(low, getattr(getattr(coord, "hot_water", None), "delta", None)) - 1e-6))
 
 
 def highest_target(coord) -> float:

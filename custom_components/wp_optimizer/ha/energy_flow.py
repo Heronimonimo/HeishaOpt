@@ -47,10 +47,6 @@ def fitted(coord) -> bool:
     return getattr(coord.local_fit, "fit_applied_at", None) is not None
 
 
-def _r(v, kind):
-    return None if v is None else rnd(v, kind)
-
-
 def _band(settings: dict | None, ts: float) -> tuple | None:
     """(free min, reference, free max, hard min, hard max) at this time (plan.inputs.band_at, local time)."""
     if not settings or settings.get("target_temp") is None:
@@ -77,16 +73,16 @@ def measured_frames(p, rows: list[dict], target: float | None, is_fitted: bool, 
         hw = hardware(r.get("q"), r.get("pel"))
         q_house = r.get("q_house")
         dhw = None if r.get("q") is None or q_house is None else max(0.0, r["q"] - q_house)
-        fr = {"ts": _iso(r["ts"]), "kind": "measured", "t_out": _r(r.get("out"), "temperature"),
+        fr = {"ts": _iso(r["ts"]), "kind": "measured", "t_out": rnd(r.get("out"), "temperature"),
               "t_air": None if r.get("out") is None
               else rnd(r["out"] + local_air(p, r.get("irr"), r.get("wind")), "temperature"),
-              "wind": _r(r.get("wind"), "wind"), "irr": None if r.get("irr") is None else round(r["irr"]),
+              "wind": rnd(r.get("wind"), "wind"), "irr": None if r.get("irr") is None else round(r["irr"]),
               "rh": None if r.get("rh") is None else round(r["rh"]),
-              "room": _r(r.get("room"), "temperature"), "target": target,
-              **hw, "house_kw": _r(q_house, "power_kw"), "dhw_kw": _r(dhw, "power_kw"),
-              "hz": _r(r.get("f"), "frequency_hz"), "flow": _r(r.get("flow"), "temperature"),
-              "ret": _r(r.get("inlet"), "temperature"), "lpm": _r(r.get("lpm"), "flow_lpm"),
-              "boiler_kw": _r(r.get("boiler"), "power_kw"), "house": None}
+              "room": rnd(r.get("room"), "temperature"), "target": target,
+              **hw, "house_kw": rnd(q_house, "power_kw"), "dhw_kw": rnd(dhw, "power_kw"),
+              "hz": rnd(r.get("f"), "frequency_hz"), "flow": rnd(r.get("flow"), "temperature"),
+              "ret": rnd(r.get("inlet"), "temperature"), "lpm": rnd(r.get("lpm"), "flow_lpm"),
+              "boiler_kw": rnd(r.get("boiler"), "power_kw"), "house": None}
         if is_fitted and r.get("room") is not None and r.get("out") is not None:
             a = rows[i - 1].get("room") if i > 0 else None
             b = rows[i + 1].get("room") if i + 1 < len(rows) else None
@@ -98,8 +94,8 @@ def measured_frames(p, rows: list[dict], target: float | None, is_fitted: bool, 
                                         room_change_kh=ch, t_mass=mass[i], target=target)
         b = _band(settings, r["ts"] + 3600)
         if b:
-            fr["tmin"], fr["tmax"] = _r(b[0], "temperature"), _r(b[2], "temperature")
-            fr["hmin"], fr["hmax"] = _r(b[3], "temperature"), _r(b[4], "temperature")
+            fr["tmin"], fr["tmax"] = rnd(b[0], "temperature"), rnd(b[2], "temperature")
+            fr["hmin"], fr["hmax"] = rnd(b[3], "temperature"), rnd(b[4], "temperature")
             if fr["house"]:
                 fr["store"] = store_levels(p, fr["house"].get("stored_kwh"), target, b[0], b[2], b[3], b[4])
         out.append(fr)
@@ -154,18 +150,20 @@ def plan_frames(p, steps: list[dict], room0: float | None, irr_slow0: tuple | No
         # a Tank run's electricity is in the step's: the heat pump's heat is the house's and the tank's
         hw = hardware(m["q"] if m["tank_q"] is None else m["q"] + m["tank_q"], m["pel"])
         fr = {"ts": _iso(g[0]["ts"]), "kind": "plan", "hours": rnd(len(g) * dt / 3600, "duration"),
-              "t_out": _r(m["t_out"], "temperature"), "t_air": _r(m["t_air"], "temperature"),
-              "wind": _r(m["wind"], "wind"),
-              "irr": None if m["irr"] is None else round(m["irr"]), "room": _r(m["room"], "temperature"),
-              "rh": None if m["rh"] is None else round(m["rh"]), "p_limit": _r(min(lims), "power_kw") if lims else None,
-              "target": m["target"], "tmin": _r(m["tmin"], "temperature"), "tmax": _r(m["tmax"], "temperature"),
-              "hmin": _r(m["hmin"], "temperature"), "hmax": _r(m["hmax"], "temperature"),
-              **hw, "house_kw": _r(m["q"], "power_kw"), "dhw_kw": _r(m["tank_q"], "power_kw"),
-              "hz": _r(m["hz"], "frequency_hz"),
-              "flow": _r(m["flow"], "temperature"), "ret": _r(m["ret"], "temperature"), "lpm": _r(m["lpm"], "flow_lpm"),
-              "boiler_kw": _r(m["boiler"], "power_kw"), "house": None}
+              "t_out": rnd(m["t_out"], "temperature"), "t_air": rnd(m["t_air"], "temperature"),
+              "wind": rnd(m["wind"], "wind"),
+              "irr": None if m["irr"] is None else round(m["irr"]), "room": rnd(m["room"], "temperature"),
+              "rh": None if m["rh"] is None else round(m["rh"]),
+              "p_limit": rnd(min(lims), "power_kw") if lims else None,
+              "target": m["target"], "tmin": rnd(m["tmin"], "temperature"), "tmax": rnd(m["tmax"], "temperature"),
+              "hmin": rnd(m["hmin"], "temperature"), "hmax": rnd(m["hmax"], "temperature"),
+              **hw, "house_kw": rnd(m["q"], "power_kw"), "dhw_kw": rnd(m["tank_q"], "power_kw"),
+              "hz": rnd(m["hz"], "frequency_hz"),
+              "flow": rnd(m["flow"], "temperature"), "ret": rnd(m["ret"], "temperature"),
+              "lpm": rnd(m["lpm"], "flow_lpm"),
+              "boiler_kw": rnd(m["boiler"], "power_kw"), "house": None}
         if g[-1].get("tank_temp") is not None:
-            fr["tank_temp"] = _r(g[-1]["tank_temp"], "temperature")
+            fr["tank_temp"] = rnd(g[-1]["tank_temp"], "temperature")
         hs = [r["house"] for r in g if r.get("house")]
         if hs:
             keys = [k for k in hs[0] if k != "stored_kw"]
@@ -197,7 +195,7 @@ def now_frame(coord, p, is_fitted: bool, now: float | None = None) -> dict:
     st = st or ((plan.steps[0] if plan and plan.steps else None))
     room = getattr(coord.room_filter, "value", None)
     fr = {"ts": _iso(now), "kind": "now", "house": None, "target": (coord.settings or {}).get("target_temp"),
-          "room": _r(room, "temperature")}
+          "room": rnd(room, "temperature")}
     if st:
         fr.update({"t_out": st.get("t_out"), "wind": st.get("wind"), "irr": st.get("irr"), "rh": st.get("rh"),
                    "tmin": st.get("tmin"), "tmax": st.get("tmax")})
@@ -206,11 +204,11 @@ def now_frame(coord, p, is_fitted: bool, now: float | None = None) -> dict:
     # not used, the house heat power, not the default law (a default U showed 10.5 kW for 2.6 kW made, Tweakers 21 Dec)
     law = (getattr(coord.local_fit, "water_loop", None) or {}).get("emitter_u") is not None
     radiators = emit(p, wx) if wx is not None and law else None
-    fr["radiators_kw"] = _r(radiators, "power_kw")
-    fr["house_kw"], fr["dhw_kw"] = _r(house_q, "power_kw"), _r(dhw, "power_kw")
-    if getattr(lv, "tank_temp", None) is not None:          # the tank now (ADR-0012), only with its source
-        fr["tank_temp"], fr["tank_target"] = _r(lv.tank_temp,
-                                                "temperature"), _r(getattr(lv, "tank_target", None), "temperature")
+    fr["radiators_kw"] = rnd(radiators, "power_kw")
+    fr["house_kw"], fr["dhw_kw"] = rnd(house_q, "power_kw"), rnd(dhw, "power_kw")
+    hw = coord.hot_water
+    if hw.temp is not None:                            # the tank now (ADR-0012), only with its source
+        fr["tank_temp"], fr["tank_target"] = rnd(hw.temp, "temperature"), rnd(hw.target, "temperature")
     if is_fitted and st and room is not None and st.get("t_out") is not None:
         irs = getattr(coord.planner, "_irr_slow", None)
         tm = getattr(coord, "t_mass", None)
@@ -222,7 +220,7 @@ def now_frame(coord, p, is_fitted: bool, now: float | None = None) -> dict:
         fr["emit_from"] = "radiators" if radiators is not None else "house heat power"
         b = _band(coord.settings, now)
         if b:
-            fr["hmin"], fr["hmax"] = _r(b[3], "temperature"), _r(b[4], "temperature")
+            fr["hmin"], fr["hmax"] = rnd(b[3], "temperature"), rnd(b[4], "temperature")
             fr["store"] = store_levels(p, fr["house"].get("stored_kwh"), fr["target"], b[0], b[2], b[3], b[4])
     return fr
 
@@ -230,7 +228,7 @@ def now_frame(coord, p, is_fitted: bool, now: float | None = None) -> dict:
 def _past_sources(coord, ents: dict) -> tuple[dict, dict]:
     """(the sources for the first fetch, for the house heat fetch): the corrected sensors where they exist."""
     from ..const import SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_OUTLET, SRC_PUMP, SRC_ROOM
-    from ..history.measured_history import HEAT_POWER_ENTITY, HOUSE_HEAT_POWER_ENTITY
+    from ..history.recorder import HEAT_POWER_ENTITY, HOUSE_HEAT_POWER_ENTITY
     src = coord.sources or {}
     a = {SRC_ROOM: src.get(SRC_ROOM), SRC_ELEC: src.get(SRC_ELEC), SRC_FREQ: src.get(SRC_FREQ),
          SRC_HEAT: ents.get("heat_power") or HEAT_POWER_ENTITY,
@@ -242,15 +240,14 @@ def _past_sources(coord, ents: dict) -> tuple[dict, dict]:
 
 async def _past_rows(hass, coord, ents: dict) -> list[dict]:
     from datetime import timedelta
-    from homeassistant.util import dt as dt_util
     from ..const import SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INLET, SRC_OUTLET, SRC_PUMP, SRC_ROOM
-    from ..history.measured_history import _fetch
-    end = dt_util.utcnow().replace(minute=0, second=0, microsecond=0)
+    from ..history.recorder import last_hour_end, read_rows
+    end = last_hour_end()
     start = end - timedelta(hours=PAST_H + WARM_H)
     a, b = _past_sources(coord, ents)
-    rows, _ = await _fetch(hass, a, {SRC_ROOM, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_OUTLET, SRC_INLET, SRC_PUMP},
-                           start, end, "hour")
-    house, _ = await _fetch(hass, b, {SRC_HEAT}, start, end, "hour")
+    rows, _ = await read_rows(hass, a, {SRC_ROOM, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_OUTLET, SRC_INLET, SRC_PUMP},
+                              start, end, "hour")
+    house, _ = await read_rows(hass, b, {SRC_HEAT}, start, end, "hour")
     hq = {r["ts"]: r.get("q") for r in house}
     for r in rows:
         r["q_house"] = hq.get(r["ts"])

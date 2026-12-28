@@ -96,14 +96,10 @@ fit:
     on_below_k: 2.5              # K: a reading this far below the window's median difference: the sensor on
     above_k: 4.0                 # K: this far above it: left out (a glitch)
     jump_k: 2.5                  # K: an hour whose reading moved this much: left out (switched, defrost)
-  # Q_min at the lowest compressor frequency, from hours that ran the whole hour at it
+  # the lowest compressor frequency, from hours that ran the whole hour at it
   qmin:
     tol_hz: 2.0                  # Hz: the hour never went above the lowest frequency + this
     low_pct: 0.02                # the lowest frequency: this percentile of the hourly minimum
-    min_hours: 6                 # steady hours needed
-    line_min_hours: 12           # a line in the outdoor temperature from this many hours ...
-    line_min_spread_k: 4         # ... spanning at least this many K outdoor (else a constant, the median)
-                                 # (a year window once gave 2.36 kW at 8.6 °C, 16 Hz, against 2.8-2.95 kW measured)
   # start-up profile from the 5-minute statistics: heat / electricity relative to steady running
   start_profile:
     bins: 9                      # 5-minute bins after a start (45 min)
@@ -136,8 +132,8 @@ fit:
 
 # ---------------------------------------------------------------- heat pump model (models/house_model.py)
 heat_pump:
-  model_cop_range: [1.0, 12.0]   # a COP from the fitted model is clamped to this, for every Model; the top: above what the
-                                 # maps give at minimum load, 15 °C outdoor and 24 °C water (underfloor heating; 10.4 at
+  model_cop_range: [1.0, 12.0]   # a COP from the fitted model is clamped to this, for every Model; the top: above what
+                                 # it gives at minimum load, 15 °C outdoor and 24 °C water (underfloor heating; 10.4 at
                                  # most). At 8 the plan saw no difference between minimum and higher power in mild weather
   qmin_floor_kw: 0.2             # kW: the minimum heat output is never taken below this
   # temperature shape of the table COP (model.base_cop): above the anchor the table is read at the anchor and
@@ -298,7 +294,6 @@ live:
   freq_avg_s: 30.0               # s: mean frequency for diagnostics (the reading alternates between two values)
   refine_s: 15                   # s: a refinement of the target while holding is sent at most this often
   start_gap_s: 30                # s: ... and before a start: the outlet swings as the pump gets going (#161: 8 in 77 s)
-  move_min_s: 15                 # s: a frequency move this long or longer gets its observed rate recorded
   ramp_trim_heat: 0.03           # start-up ramp: trailing steps within this of steady heat ...
   ramp_trim_elec: 0.05           # ... and this of steady electricity are dropped
   # measured COP now: heat / electricity over the last cop_window_s of space heating
@@ -595,7 +590,7 @@ capacity:
   max_heat_iter: 4               # the plan's maximum heat per step: the heat at the frequency limit with the outlet the
                                  # emitters need for it, solved this many times at most (converges in 2-3)
 
-# ---------------------------------------------------------------- statistics and history (history/measured_history.py)
+# ---------------------------------------------------------------- statistics and history (history/recorder.py)
 statistics:
   history_days: 400              # d: the hourly history read for the fit (it uses the last fit_days heating days of it), and
                                  # how long the weather history and the savings are kept
@@ -822,8 +817,8 @@ heat_balance:
   cache_s: 900.0                 # s: computed again at most this often (same fit)
   windy_kmh: 30.0                # km/h: a windy day (a daily mean wind this high is a stormy day in the Netherlands)
   sunny_wm2: 80.0                # W/m²: a sunny day (the daily mean irradiance of a clear winter day in the Netherlands)
-  water_step_c: 2.0              # °C of water between the readings of the fitted model, linear in between (60 balances on real
-                                 # maps: the warmest room at most 0.6 °C from reading it for every room, in a fifteenth of
+  water_step_c: 2.0              # °C of water between the readings of the fitted model, linear in between (60 balances of real
+                                 # houses: the warmest room at most 0.6 °C from reading it for every room, in a fifteenth of
                                  # the time)
 # ---------------------------------------------------------------- emitter fit (models/water_loop_fit.py)
 emitters:

@@ -11,7 +11,6 @@ M = importlib.import_module("wpo.models.house_model")
 opt = importlib.import_module("wpo.plan.optimizer"); SP = importlib.import_module("wpo.plan.step_physics")
 LIM = importlib.import_module("wpo.plan.step_limits")
 cap = importlib.import_module("wpo.models.capacity")
-FLM = importlib.import_module("wpo.models.frequency_limits")
 from parts_stub import flat
 from unit_fixture import DefaultUnit
 
@@ -83,13 +82,13 @@ st = step()
 st = limited(st, params(0.0), alt=True)
 assert abs(st.t_reading_alt - (4.0 - 6.0 - 0.64)) < 1e-9, st.t_reading_alt
 assert st.hz_lim_off == 30.0 and st.hz_lim == 40.0, (st.hz_lim_off, st.hz_lim)
-assert abs(st.qmax_off - 4.5) < 1e-9 and abs(st.qmax - 6.0) < 1e-9 and SP.alt_needed(opt.Settings(), st, 5.0) is True
+assert abs(st.qmax_off - 4.5) < 1e-9 and abs(st.qmax - 6.0) < 1e-9 and SP.alt_needed(st, 5.0) is True
 st = step()                                         # a normal outdoor sensor (no offset seen, #118): nothing to gain
 st = limited(st, params(0.0), alt=True, boost=False)
 assert st.t_reading_alt is None and st.hz_lim == 30.0 and st.qmax_off is None, (st.t_reading_alt, st.hz_lim)
 st = step()                                         # with the shift the reading off is already in the 40 Hz step
 st = limited(st, params(-5.0), alt=True)
-assert st.hz_lim_off == 40.0 and st.qmax_off == st.qmax and SP.alt_needed(opt.Settings(), st, 5.0) is False
+assert st.hz_lim_off == 40.0 and st.qmax_off == st.qmax and SP.alt_needed(st, 5.0) is False
 
 # 4. the fallback without learned steps (qmax_at / qmin_at): the limit rows at the reading, the heat at the air
 rows = [{"outdoor_c": -5, "min_hz": 16, "min_stable_hz": 24, "max_hz": 60},
@@ -107,7 +106,7 @@ for t_out, rd in ((4.0, -3.0), (4.0, 3.0), (-3.0, 4.0)):
     assert abs(SP.qmax_step(p, s, st) - max(want_min, want_max)) < 1e-9, (t_out, rd)
     assert abs(SP.StepPhysics(p, s, 1.0, st, None).qlo - want_min) < 1e-9, (t_out, rd, SP.StepPhysics(p, s, 1.0, st, None).qs)
     assert abs(M.qmin_at(p, t_out, None, None, rd) - want_min) < 1e-9
-    assert abs(M.qmax(p, t_out, 45.0, rd) - max(want_min, want_max)) < 1e-9
+    assert abs(SP.qmax_at(p, s, t_out, reading=rd) - max(want_min, want_max)) < 1e-9
 # the reading colder than the air: a higher maximum and minimum than at the air
 st = step(4.0)
 st.t_reading = -3.0
@@ -122,7 +121,7 @@ for t_out in (-8.0, 0.0, 4.0, 12.0):
 
 # 5. one rule for every plan limit (capacity.plan_reading: 0.5 K warmer, whole degrees): the learned steps
 #    (plan_limit) and the fallback (unit_view.max_hz / min_hz on the steps or the rows) agree at every reading
-ub = DefaultUnit(limits=rows).bound(rows, STEPS)
+ub = DefaultUnit(limits=rows, steps=STEPS)
 for k in range(-100, 101):
     r = k / 10.0
     assert ub.max_hz(r) == cap.plan_limit(STEPS, r), (r, ub.max_hz(r), cap.plan_limit(STEPS, r))
@@ -130,8 +129,8 @@ for k in range(-100, 101):
     assert u.min_hz(r) == next(x["min_stable_hz"] for x in rows if x["outdoor_c"] >= j or x is rows[-1]), r
 # the margin: a step up to 1.7 °C is not counted on at a reading of 1.5 (judged 2), the raw value would be
 odd = [(1.7, 40.0), (None, 30.0)]
-uo = DefaultUnit(limits=rows).bound(rows, odd)
-assert FLM.step_at(odd, 1.5) == 40.0 and uo.max_hz(1.5) == 30.0 == cap.plan_limit(odd, 1.5)
+uo = DefaultUnit(limits=rows, steps=odd)
+assert uo.max_hz(1.5) == 30.0 == cap.plan_limit(odd, 1.5)
 assert uo.max_hz(0.9) == 40.0 == cap.plan_limit(odd, 0.9)
 # rows: a grid point at 1.7 °C, the reading 1.5 judged 2 takes the next warmer row
 rows_odd = [{"outdoor_c": 1.7, "min_hz": 16, "min_stable_hz": 22, "max_hz": 55}, rows[2]]

@@ -1,6 +1,6 @@
 """The House model and the Water loop model (fitted locally) and the heat pump as the plan sees it (its Fitted model).
 
-Pure Python (no numpy) so it runs anywhere and can be tested outside Home Assistant.
+Pure Python, so it can be tested outside Home Assistant.
 
 House (air node + building-mass node, with wind and sun), per hour k:
     C·dT/dt = (H + Hw·wind)·(T_out − T) + Q + g·I + gs·I_slow + q0 + Hm·(T_m − T)
@@ -71,7 +71,7 @@ class Params:
 
 
 class NoUnit(LookupError):
-    """No fitted model for this heat pump (Model not supported, or its map not loaded yet)."""
+    """No fitted model for this heat pump (Model not supported, or its model not loaded yet)."""
 
 
 def unit_of(p: Params):
@@ -79,12 +79,6 @@ def unit_of(p: Params):
     if p.unit is None:
         raise NoUnit("no fitted model for this heat pump")
     return p.unit
-
-
-def cop(p: Params, t_flow: float, t_out: float, q: float = 3.0, rh: float | None = None, irr: float | None = None,
-        wind: float | None = None) -> float:
-    """COP for heat q at this outlet and outdoor temperature (the fitted model)."""
-    return unit_of(p).cop(q, t_out, t_flow, rh, irr, wind)
 
 
 def heat_at(p: Params, hz: float, t_out: float, flow: float | None = None, rh: float | None = None) -> float:
@@ -173,12 +167,6 @@ def qmin_at(p: Params, t_out: float, flow: float | None = None, rh: float | None
     """The minimum heat output: the heat at the Model's minimum stable frequency (unit_view) for the heat pump's own
     outdoor reading (None: t_out), the heat looked up at the air t_out."""
     return max(QMIN_FLOOR_KW, unit_of(p).qmin(t_out, flow, reading, rh))
-
-
-def qmax(p: Params, t_out: float, flow: float | None = None, reading: float | None = None,
-         rh: float | None = None) -> float:
-    """The maximum heat output: the heat at the frequency limit for the reading (unit_view)."""
-    return max(qmin_at(p, t_out, flow, rh, reading), unit_of(p).qmax(t_out, flow, reading, rh))
 
 
 SUN_TAU_H = CFG["house"]["sun_tau_h"]      # time constant of the smoothed irradiance, h

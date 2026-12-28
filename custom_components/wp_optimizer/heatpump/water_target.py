@@ -246,9 +246,9 @@ def _decide(step: dict | None, qmin_now: float, live: Live, s: TargetSettings) -
         return Decision(None, "just started: waiting for the frequency, the target stays", "none")
     if s.control == "frequency" and live.freq is not None:
         if low and live.min_freq is not None:
-            return _by_checks(live, s, live.min_freq + MIN_AIM_HZ, hold, minimum=True)
+            return _by_checks(live, s, live.min_freq + MIN_AIM_HZ, minimum=True)
         if not low and live.hz_want is not None:
-            return _by_checks(live, s, live.hz_want, hold)
+            return _by_checks(live, s, live.hz_want)
     if low:
         if above:
             # above the minimum frequency: a target below the hold (in pulses) brings it down to the minimum
@@ -266,7 +266,7 @@ def _decide(step: dict | None, qmin_now: float, live: Live, s: TargetSettings) -
     return Decision(hold, f"at minimum frequency: just below outlet (planned flow {rnd(want, "temperature")})", "atmin")
 
 
-def _by_checks(live: Live, s: TargetSettings, want: float, hold: int, minimum: bool = False) -> Decision:
+def _by_checks(live: Live, s: TargetSettings, want: float, minimum: bool = False) -> Decision:
     """Frequency control aimed at the heat pump's once-a-minute check (check_control): inside the dead
     band between checks, one aimed target around each check while the frequency is off."""
     cap, x, o = live.hz_cap, live.freq, live.outlet

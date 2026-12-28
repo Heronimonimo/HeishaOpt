@@ -29,12 +29,14 @@ import time as _time
 
 from homeassistant.core import callback
 
-from ..config import CFG, setting_default
+from ..config import CFG
 from ..const import (DOMAIN, SRC_ALT, SRC_FORCE_DHW, SRC_OPERATING_MODE, SRC_HEATER_OUTDOOR, SRC_HEATER_SET,
                      SRC_HP_SWITCH, SRC_PUMP_DUTY,
                      SRC_TANK_TARGET, SRC_TARGET_SET)
 from ..models.units import DAY_S, HOUR_S
 from ..part import Part
+from .dhw_only import mode_option
+from .water_target import DIRECT_MIN_C
 
 _LOGGER = logging.getLogger(__name__.rsplit(".", 2)[0] + ".coordinator")
 _W = CFG["writes"]
@@ -174,25 +176,52 @@ class HeishaMonLink(Part):
         self.buffer_seen = "ok"
 
     def to_dict(self) -> dict:
-        ts = getattr(self.coord.live, "tank_steer", None)
-        return {"writes": self.writes.to_list(), "alt_on_by_us": self.coord.alt_on_by_us,
-                "tank_by_us": bool(ts and ts.steered)}
+        return {"writes": self.writes.to_list(), "alt_on_by_us": self.coord.alt_on_by_us}
 
     def load(self, d: dict | None) -> None:
         d = d or {}
         self.writes.load(d.get("writes"), _time.time())
         self.coord.alt_on_by_us = bool(d.get("alt_on_by_us"))
-        ts = getattr(self.coord.live, "tank_steer", None)
-        # the Tank target steered before a restart: handed back if no longer on
-        if ts is not None:
-            ts.steered = bool(d.get("tank_by_us"))
+
+    def command(self, item: str, value) -> tuple | None:
+        """The service call (domain, service, data) that sets an item (WRITE_SINKS) to a value; None: its entity does
+        not take it. The water target is given as the heat pump should follow it (its buffer delta is taken off)."""
+        eid = self.coord.sources.get(WRITE_SINKS[item]) or ""
+        if item in ("target", "pump", "heater_outdoor", "tank"):
+            if item == "target":
+                value = max(DIRECT_MIN_C, value - self.buffer_offset())
+            return "number", "set_value", {"entity_id": eid, "value": value}
+        if item in ("alt", "hp"):
+            return "switch", "turn_on" if value else "turn_off", {"entity_id": eid}
+        if item == "heater":
+            return "select", "select_option", {"entity_id": eid, "option": "free" if value else "blocked"}
+        domain = eid.split(".", 1)[0]
+        if item == "force" and domain in ("switch", "input_boolean"):      # HeishaMon's; else a select's on / off
+            return domain, "turn_on" if value else "turn_off", {"entity_id": eid}
+        st = self.hass.states.get(eid)
+        options = (st.attributes.get("options") if st is not None else None) or []
+        if item == "mode":
+            opt = None if value is None else mode_option(options, value)
+        else:
+            want = ("on", "1", "true") if value else ("off", "0", "false")
+            opt = next((o for o in map(str, options) if o.lower() in want), None)
+        return None if opt is None else ("select", "select_option", {"entity_id": eid, "option": opt})
+
+    def send(self, now: float, item: str, value, why: str) -> None:
+        """Send one command to the heat pump: logged, counted, not waited for."""
+        call = self.command(item, value)
+        if call is None:
+            return
+        _LOGGER.info("%s: %s %s.%s %s", why, item, *call)
+        self.count_command(now, item, value)
+        self.hass.async_create_task(self.hass.services.async_call(*call, blocking=False))
 
     def count_command(self, now: float, item: str, value) -> None:
         """A command HeishaOpt sends (live); the alternative sensor's flag for the fail-safe."""
         self.writes.add(now, item)
         if item == "alt":
             self.coord.alt_on_by_us = bool(value)
-            self.coord._store.async_delay_save(self.coord._stored, 1.0)
+            self.coord.save_soon()
 
     @callback
     def tick(self, now: float) -> None:
@@ -279,27 +308,6 @@ class HeishaMonLink(Part):
     def writes_info(self) -> dict:
         return {**self.writes.info(_time.time()), "installer_settings": self.installer_problem or "ok"}
 
-    async def async_tank_handback(self, why: str) -> bool:
-        """The Normal tank target back when Plan hot water steered the Tank target (it may stand at the Tank floor) and
-        HeishaOpt unloads. True: a command was sent."""
-        ts = getattr(self.coord.live, "tank_steer", None)
-        eid = (getattr(self.coord, "_sources", None) or {}).get(SRC_TANK_TARGET)
-        if ts is None or not ts.steered or not eid:
-            return False
-        ts.steered = False
-        normal = float(round(float(self.settings.get("tank_target_normal")
-                             or setting_default("tank_target_normal"))))
-        st = self.hass.states.get(eid)
-        try:
-            if st is not None and round(float(st.state)) == normal:
-                return False
-        except (TypeError, ValueError):
-            pass
-        _LOGGER.info("Normal tank target %.0f °C set back (%s): Plan hot water steered the Tank target", normal, why)
-        self.writes.add(_time.time(), "tank")
-        await self.hass.services.async_call("number", "set_value", {"entity_id": eid, "value": normal}, blocking=True)
-        return True
-
     async def async_alt_failsafe(self, why: str) -> bool:
         """Switch the alternative sensor off if HeishaOpt switched it on and it is still on. True: a command was
         sent."""
@@ -308,7 +316,7 @@ class HeishaMonLink(Part):
             return False
         st = self.hass.states.get(eid)
         self.coord.alt_on_by_us = False
-        self.coord._store.async_delay_save(self.coord._stored, 1.0)
+        self.coord.save_soon()
         if st is None or str(st.state) != "on":
             return False
         _LOGGER.warning("Alternative outdoor sensor switched off (%s): HeishaOpt switched it on, and without HeishaOpt "

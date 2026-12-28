@@ -26,14 +26,14 @@ What Home Assistant loads by fixed name (setup, config flow, repairs, the entity
 Pure Python, no Home Assistant: the physics, the house and unit models and the fitting maths.
 
 - `models/alt_offset.py`: The alternative outdoor sensor's reading, learned.
-- `models/aux_loads.py`: The Auxiliary loads at runtime (ADR-0010): what the heat pump draws besides the Map electricity, from the Model's catalogue entry (aux_loads) and the HeishaMon settings that enable them.
+- `models/aux_loads.py`: The Auxiliary loads at runtime (ADR-0010): what the heat pump draws besides the fitted model's electricity, from the Model's catalogue entry (aux_loads) and the HeishaMon settings that enable them.
 - `models/capacity.py`: The compressor's frequency limit by the heat pump's own outdoor reading and the alternative outdoor sensor.
 - `models/catalogue.py`: The Model catalogue: the supported Models, and identifying a Model.
 - `models/defrost.py`: Defrost helpers: heat power, the ΔT sensor offset, the defrost state and defrost hours.
 - `models/energy_balance.py`: The house's energy balance per period from the fitted House model (the panel's energy-flow schematic).
 - `models/fit.py`: The Local fit's maths on the measured history: the House model (models/house_model.py), the drop after the heat stops, the start-up profile and the lowest steady frequency, over one window of heating days.
 - `models/fitted_unit.py`: The heat pump from the fitted model that ships with HeishaOpt (ADR-0013): a refrigerant cycle per Model, heat in, electricity and compressor frequency out.
-- `models/frequency_limits.py`: Frequency limits per Model (GLOSSARY: Frequency limits, Minimum stable frequency; ADR-0004, ADR-0011).
+- `models/frequency_limits.py`: The Frequency limits of one Model (GLOSSARY: Frequency limits, Minimum stable frequency; ADR-0004, ADR-0011).
 - `models/heat_curve.py`: The heat pump's own heating curve (weather compensation), set from the House model after each nightly fit, so the HeishaMon fallback rules (and the heat pump itself without HeishaOpt) heat about right (refactor step 7).
 - `models/house_fit.py`: The House model's fit: from a normal house, moved only as far as the measured days ask, on whole-day predictions.
 - `models/house_model.py`: The House model and the Water loop model (fitted locally) and the heat pump as the plan sees it (its Fitted model).
@@ -41,6 +41,7 @@ Pure Python, no Home Assistant: the physics, the house and unit models and the f
 - `models/model_support.py`: The Model behind a HeishaMon model string and whether it is supported: for the setup flow ("confirm the Model"), the Model sensor and the panel's badge.
 - `models/observer.py`: The Model bias (BiasObserver) and the Room estimate (RoomFilter): live corrections of the House model.
 - `models/other_heat.py`: Other heat sources: heat in the house that is not on the heat pump's water loop and that the plan does not steer, only observes (a wood stove, a fireplace, an airco / split unit, an electric heater).
+- `models/other_heat_fit.py`: The Other heat sources (models/other_heat.py) in the House model fit (models/fit.py): which source's heat is learned, which is known and which hours are left out; a learned value outside its bounds is held at the bound and the fit asked again.
 - `models/physics.py`: Physical constants (physics.yaml, next to this file) and the moist-air formulas built on them: the one definition for the integration and the model build (tools load it with core.load_module('models.physics')).
 - `models/power_units.py`: Power sources may be power sensors (W, kW) or energy meters (Wh, kWh), e.g.
 - `models/pump_model.py`: The heat pump's own circulation pump: measured (calibration) and steered (pump duty per plan step).
@@ -84,6 +85,7 @@ Making the plan: inputs, forecasts, prices, the optimiser and the replan.
 Reading and steering the heat pump through HeishaMon: the live tick, the steering, the defrost guard, the rules, the
 pump.
 
+- `heatpump/backup_heater.py`: The backup heater (coord.heater; a part of WpoCoordinator, part.py): whether it is on and what it draws, HeishaOpt's wish for it with *Steer the backup heater* on (heater_control.HeaterDecider), and the *Heater on outdoor temp* that would block it meanwhile.
 - `heatpump/check_control.py`: Check-aware compressor frequency control for a Panasonic Aquarea in direct mode.
 - `heatpump/controller.py`: Steering the heat pump (Mode on), or showing what it would send (Mode shadow).
 - `heatpump/defrost_guard.py`: The alternative-sensor boost's gate: it may only be on while HeishaMon runs HeishaOpt's defrost guard for this Model and the current alternative-sensor offset and slope (heatpump/heishamon_rules.py).
@@ -98,6 +100,7 @@ pump.
 - `heatpump/heishamon_link.py`: The link to the heat pump through the HeishaMon integration: what HeishaOpt writes and how often, the alternative sensor's fail-safe, and whether HeishaMon publishes its "Installer settings" topics.
 - `heatpump/heishamon_rules.py`: The HeishaMon rules HeishaOpt generates, and the check whether HeishaMon runs them.
 - `heatpump/heishamon_web.py`: HeishaMon's own web API, used only on the user's explicit request (step 8):.
+- `heatpump/hot_water_live.py`: Hot water (coord.hot_water; a part of WpoCoordinator, part.py): the tank now, *Plan hot water* (ADR-0012 stage 4: the Tank target and Force DHW; tank_control.TankSteer) and *Stop the water pump between runs (DHW only)* (the operating mode; dhw_only.ModePark).
 - `heatpump/live.py`: Live control: each heat-pump reading is measured (heat power, measured COP, the alternative-sensor state, the histories, starts and defrosts), the water target is decided from the plan step, and the heat pump is steered (mode on) or what would be sent is recorded (shadow).
 - `heatpump/model_bytes.py`: HeishaMon's model bytes (TOP92) straight from MQTT, for a Model the HeishaMon integration does not know yet.
 - `heatpump/power_limit.py`: Load balancing: a live cap on the heat pump's electricity (*Power limit now*, W; 0: none), e.g.
@@ -120,8 +123,9 @@ The recorder's history, its corrections and what is learned from it: the fit run
 - `history/heat_balance.py`: The heat balance (the panel's What it learned): the house's heat demand over a day against the most the heat pump can give, per outdoor temperature.
 - `history/heat_meter.py`: An optional heat meter (a MID meter on the heating water; setup: *I have a heat meter*): its water flow, outlet (flow) and inlet (return) temperature, and its heat power if it gives one, replace HeishaMon's corrected readings as the measured truth (no flow-zero or water-offset correction on them).
 - `history/liquid.py`: The heating liquid: water or glycol (HeishaMon TOP107 Liquid_Type), and its factor on the heat from flow × ΔT (models/physics.cw).
-- `history/measured_history.py`: The measured history and its corrections: one place where every reading of the water side is made right before a model sees it, live or from the recorder.
+- `history/measured_history.py`: The corrections of the measured history: one place where every reading of the water side is made right before a model sees it, live or from the recorder (history/recorder.py reads it).
 - `history/other_heat_live.py`: Other heat sources (models/other_heat.py): the coordinator's part.
+- `history/recorder.py`: Home Assistant's recorder, read: its long-term and 5-minute statistics as rows for the fits, the frequency report, the measured saving and the energy flow, and the state history of what has no statistics (a mode).
 - `history/room_sensor.py`: Whether the room sensor is good enough to learn the house from and to plan on: its steps and how often it changes, from the recorder's state history, checked after a start and every night.
 - `history/saving.py`: Measured saving: what HeishaOpt saved on each past day against a plain thermostat on the same day.
 - `history/saving_day.py`: One day's measured saving: the measured day against the plain-thermostat baseline on the same day (saving.py says how the baseline is made and why).

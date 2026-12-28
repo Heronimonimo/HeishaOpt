@@ -2,6 +2,7 @@
 optimiser and the water target, and the plan step in force. A part of WpoCoordinator (coordinator.py, part.py)."""
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import datetime
 import logging
 import math
@@ -23,7 +24,7 @@ from ..models.tank_model import run_mode_key
 from ..models.house_model import mass_step, qmin_at, smooth_irr, unit_air
 from .optimizer import saving_per_k_day
 from .plan_rows import nominal
-from .plan_types import Settings
+from .plan_types import Plan, Settings
 from .step_physics import heat_at
 from .plan_process import PlanProcess
 from ..heatpump.water_target import DIRECT_MIN_C, TargetSettings, as_sent, planned_target
@@ -56,6 +57,23 @@ class Planner(Part):
     def __init__(self, coord) -> None:
         super().__init__(coord)
         self.process = PlanProcess()             # the calculation outside Home Assistant's own process
+        self._holiday: tuple | None = None       # (country, the public-holiday check): tariff_holiday
+        self.plan: Plan | None = None
+        # previous plan: covers the last seconds before a new plan starts
+        self._prev_steps: list = []
+        self.plan_at: datetime | None = None
+        self.plan_restored = False                     # the plan is the stored one from before a restart
+        self.saving_k_day: float | None = None
+        self._replan_timer: Callable[[], None] | None = None
+        self._last_plan = 0.0
+        self._irr_slow: tuple | None = None          # (ts, 3 h smoothed irradiance at ts)
+        self._price_note = ""
+
+    def close(self) -> None:
+        """No replan to come, and the calculation's own process ended."""
+        if self._replan_timer:
+            self._replan_timer()
+        self.process.stop()
 
     async def async_replan(self) -> None:
         if self.settings["mode"] == "off":
@@ -141,8 +159,7 @@ class Planner(Part):
         self._take(plan)
         coord.plan_message = self._made_note(plan, steps, start, own_room, bool(forecast))
         first, price = steps[0], sum(st.price for st in steps) / len(steps)
-        self.saving_k_day = saving_per_k_day(p, s, first.t_out, first.target, price, first.rh, first.irr, first.wind,
-                                             unit_air(first))
+        self.saving_k_day = saving_per_k_day(p, s, first.t_out, first.target, price, first.rh, unit_air(first))
 
     def _wait_for_room(self) -> None:
         """After a restart the room average can read low for a while: the first plan waits."""
@@ -235,7 +252,7 @@ class Planner(Part):
 
     def _compare_tank(self, plan, tank, steps: list) -> None:
         """The plan comparison with hot water: the heat pump's own reheat (ADR-0012 stage 3)."""
-        delta = getattr(self.coord.live, "tank_delta", None)
+        delta = self.coord.hot_water.delta
         plan.baseline_tank_cost = tank_plan.reheat_cost(tank, steps, abs(delta) if delta else REHEAT_DELTA_K,
                                                         plan.steps[-1].get("tank_temp"))
         plan.baseline_cost += plan.baseline_tank_cost
@@ -277,22 +294,21 @@ class Planner(Part):
         plan several times slower (#109). In mode on only while it steers the runs (heatpump/tank_control.py) and not
         blocked by runs that did not start today: without it a plan with runs would keep the house unheated through runs
         that do not happen. In shadow the runs are shown."""
-        lf, lv = self.coord.local_fit, self.coord.live
+        lf, hw = self.coord.local_fit, self.coord.hot_water
         if not lf.tank_present():
             return None
         if not self.settings.get("plan_hot_water"):
             return None
         if self.settings["mode"] == "on":
-            ts = getattr(lv, "tank_steer", None)
-            if not hasattr(lv, "tank_steering_on") or not lv.tank_steering_on() or (ts is not None and ts.blocked):
+            if not hw.steering_on() or hw.steer.blocked:
                 return None
         st = self.settings
         return tank_plan.tank_input(lf.tank, steps, p, floor=tank_plan.plan_floor(
-                                        st["tank_floor"], getattr(lv, "tank_delta", None)),
+                                        st["tank_floor"], hw.delta),
                                     target=float(st["tank_target_normal"]),
-                                    min_run_min=float(st["tank_min_run"]), t0=getattr(lv, "tank_temp", None),
-                                    running=bool(getattr(lv, "dhw_now", False)),
-                                    mode=run_mode_key(getattr(lv, "tank_run_mode", None)),
+                                    min_run_min=float(st["tank_min_run"]), t0=hw.temp,
+                                    running=bool(self.coord.live.dhw_now),
+                                    mode=run_mode_key(hw.run_mode),
                                     top=float(st.get("tank_target_max") or st["tank_target_normal"]),
                                     hours=(st.get("dhw_from"), st.get("dhw_until")))
 
@@ -342,14 +358,18 @@ class Planner(Part):
         self._slot_lead = (ahead * 60 + 30) if (on_slot and early) else None
         return on_slot or _time.time() - self._last_plan >= every * 60 + REPLAN_CATCHUP_S
 
+    @property
+    def holiday(self):
+        """The public-holiday check made last (tariff_holiday); None before one was needed."""
+        return self._holiday[1] if self._holiday else None
+
     async def tariff_holiday(self):
         """The public-holiday check of a two-rate tariff whose holidays are off-peak (None otherwise), for the
         country Home Assistant is set to; made once in the executor (the `holidays` package imports its data)."""
         if not self.settings.get("tariff_offpeak_holidays") or tariff.kind(self.settings) != "two_rate":
             return None
         country = getattr(self.hass.config, "country", None)
-        cached = getattr(self, "_holiday", None)
-        if cached is None or cached[0] != country:
+        if self._holiday is None or self._holiday[0] != country:
             self._holiday = (country, await self.hass.async_add_executor_job(tariff.holiday_checker, country))
         return self._holiday[1]
 
@@ -400,12 +420,9 @@ class Planner(Part):
                               control="frequency" if self.coord.sources.get(SRC_FREQ) else "water_temperature")
 
     def _min_freq(self) -> float | None:
-        try:                                           # the Model's minimum stable frequency (frequency limits: the
-            if self.coord.unit_live._limits_and_steps()[0]:   # table shipped with HeishaOpt, never learned on site)
-                return self.coord.unit_live.unit_model().min_hz(None)
-        except AttributeError:
-            pass
-        return None
+        """The Model's Minimum stable frequency (Frequency limits: the table shipped with HeishaOpt)."""
+        unit = self.coord.unit_live.unit_model()
+        return unit.min_hz(None) if unit is not None else None
 
     def plan_age_min(self) -> float | None:
         return None if not self.plan_at else (dt_util.utcnow() - self.plan_at).total_seconds() / 60
@@ -513,10 +530,10 @@ class Planner(Part):
         room, t_out = st.get("t_room"), unit_air(st)             # the fitted model at the air at the unit
         if room is None or t_out is None:
             return lambda q: None
-        rh, irr, wind = st.get("rh"), st.get("irr"), st.get("wind")
+        rh = st.get("rh")
 
         def pel(q: float):
-            r = heat_at(p, s, q, room, t_out, rh, irr, wind)
+            r = heat_at(p, s, q, room, t_out, rh)
             return None if r is None else r[2]
         return pel
 

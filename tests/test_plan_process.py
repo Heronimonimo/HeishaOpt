@@ -38,7 +38,7 @@ def child():
 
 
 args = (steps, 20.8, False, None, False, 0.0, None, False)
-for name, u, flows, liquid in (("fitted model, pump flows, glycol", unit, ((9.0, 0.02), (15.0, 0.05)), 0.93), ("formula unit", DefaultUnit(), (), 1.0)):
+for name, u, flows, liquid in (("fitted model, pump flows, glycol", unit, (9.0, 15.0), 0.93), ("formula unit", DefaultUnit(), (), 1.0)):
     PH.set_liquid(liquid)
     p, s = M.Params(**base, unit=u), O.Settings(flow_max=45, pump_flows=flows)
     here = O.optimise(p, s, *args, tank)

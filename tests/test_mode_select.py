@@ -80,7 +80,7 @@ co.settings["mode"] = "on"
 co.frequency_report.steering_live()
 assert [i for _d, i, _k in ir.ISSUES] == [FR.UNTESTED, FR.UNTESTED]            # on again before confirming: again
 saves = []
-co._store = types.SimpleNamespace(async_delay_save=lambda fn, d: saves.append(d)); co._stored = lambda: {}
+co.save_soon = lambda: saves.append(1.0)
 class _Flow:
     def async_show_form(self, step_id, description_placeholders=None, **kw):
         return {"type": "form", "step_id": step_id, "description_placeholders": description_placeholders or {}}

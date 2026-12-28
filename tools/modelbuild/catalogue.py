@@ -50,10 +50,16 @@ def has_frequency_limits(code: str) -> bool:
     return LIM.has_maximum(LIM.resolve(code), MIN_MAX_POINTS)
 
 
-def _rows(rows, keys) -> list[dict] | None:
-    if not rows:
-        return None
-    return [{k: r[k] for k in keys if k in r} for r in rows if isinstance(r, dict)]
+def _frequency(code: str, lim: dict) -> dict:
+    """The Frequency limits as the integration uses them (models/frequency_limits.py), without a gap: a minimum and a
+    maximum at every grid point and the maximum's steps up to the warmest air. A Model in the catalogue is planned for."""
+    rows = [{k: r.get(k) for k in LIMIT_KEYS} for r in lim["rows"]]
+    steps = [{k: s.get(k) for k in STEP_KEYS} for s in lim["max_steps"] or []]
+    gaps = [r["outdoor_c"] for r in rows if r["min_hz"] is None or r["max_hz"] is None]
+    if gaps or not rows or not steps or steps[-1]["up_to_c"] is not None or any(s["max_hz"] is None for s in steps):
+        raise SystemExit(f"{code}: Frequency limits not complete (minimum or maximum missing at {gaps} °C, steps: "
+                         f"{steps}); a Model in the catalogue is planned for: add a Proposal (frequency_log/)")
+    return {"rows": rows, "max_steps": steps}
 
 
 def _tsat_poly(fluid: str | None) -> dict | None:
@@ -64,16 +70,6 @@ def _tsat_poly(fluid: str | None) -> dict | None:
         return None
     d = cfg.load(path)["saturation_temperature_by_log_pressure"]
     return {"scale": float(d["scale"]), "coefficients": [float(x) for x in d["coefficients"]]}
-
-
-def _standby(m: dict) -> dict | None:
-    """The declared power without the compressor running (HP KEYMARK, EN 14825; table_points / hw/keymark_data.AUX_POWER), kW:
-    standby (p_sb)."""
-    for s in (m.get("table_points") or {}).get("sources") or []:
-        if s.get("kind") == "keymark" and s.get("p_sb_w") is not None:
-            return {"p_sb_kw": round(float(s["p_sb_w"]) / 1000.0, 4)}
-    sb = core.load_module("hardware_config").value(m.get("standby_power_w"))   # a stand-in (ADR-0010 amendment)
-    return {"p_sb_kw": round(float(sb) / 1000.0, 4)} if isinstance(sb, (int, float)) and sb > 0 else None
 
 
 def _pump(m: dict) -> dict | None:
@@ -112,14 +108,9 @@ def entry(code: str, src: dict | None = None) -> dict:
         "heishamon": [{"bytes": h.get("top92_bytes"), "label": h.get("top92_label"), "kw": h.get("kw")}
                       for h in src["hm"] if h.get("outdoor_code") == code or h.get("same_as") == code],
         "aliases": HC.aliases().get(code, []),
-        "frequency": {"grid": list(src["series"][m["series"]].get("frequency_grid_outdoor_c") or []),
-                      "model_rows": _rows(lim["rows"], LIMIT_KEYS),
-                      "series_rows": _rows(src["series"][m["series"]].get("frequency_limits"), LIMIT_KEYS),
-                      "max_steps": _rows(lim["max_steps"], STEP_KEYS),
-                      "max_monotonic": HC.max_monotonic(HC.value(res.get("refrigerant")))},
+        "frequency": _frequency(code, lim),
         "current_limit_kw": AUX.current_limit(m),
         "aux_loads": {"electronics_kw": AUX.standby_kw(code), "unit_heaters": AUX.heaters(code)},
-        "standby": _standby(m),
         "pump": _pump(m),
         "backup_heater_kw": _heater_kw(res),
         "deice": cond if cond.get("pipe_line_c") else None,
@@ -128,9 +119,6 @@ def entry(code: str, src: dict | None = None) -> dict:
                         "tsat": _tsat_poly(HC.value(res.get("refrigerant")))},
         "user_validated": code in src["validated"],
     }
-    if not has_frequency_limits(code):
-        raise SystemExit(f"{code}: no frequency_max_steps and max_hz at fewer than {MIN_MAX_POINTS} grid points; "
-                         "a Model in the catalogue is planned for, so its maximum frequency must be known")
     if not e["heishamon"] and not e["aliases"]:
         raise SystemExit(f"{code}: no HeishaMon entry is this Model (heishamon_models.yaml)")
     return json.loads(json.dumps(e, ensure_ascii=False))     # as written: tuples as lists, the file's own types
