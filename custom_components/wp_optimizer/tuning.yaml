@@ -195,11 +195,15 @@ plan:
   cop_q_points: 6                # the plan reads the COP between this many heats (minimum load … maximum) ...
   cop_flow_lo: 15                # ... and flows from this °C in 1 K steps (linear in between)
   cop_steps: 16                  # ... for this many plan steps at a time
-  water_nodes: [0, 1, 2, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 10, 12, 14, 16, 19, 24]   # K: the water's excess over the
+  water_nodes: [0, 0.5, 1, 1.25, 1.5, 1.75, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 7, 8, 10, 14, 24]   # K: the water's excess over the
                                  # room at the plan's nodes (linear in between), one grid for every house; the hottest at most the warmest
                                  # water Max flow temperature allows (state_space.water_nodes). Close where the water of a short run
                                  # and a heavy floor usually are: a run's first step aimed at the node at 5 of 0, 5, 12, 24, above minimum
-                                 # load, and a heavy floor moves tenths of a K a step (every 2 K: 3-5 % dearer there; 24 Dec)
+                                 # load, and a heavy floor moves tenths of a K a step (every 2 K: 3-5 % dearer there; 24 Dec). 28 Dec:
+                                 # closer below 3 K, where a large floor's water is, and wider above 8 K. 76 plans of real houses: the
+                                 # two with such floors up to 13 % cheaper, the rest within 0.9 %; processor time about +5 %. As many
+                                 # nodes as before: 22 took the heaviest plan past 550 MB. Without 5.5: 3 % dearer on one; a
+                                 # quarter everywhere below 3 K: +9-21 % time, little better
   water_top_min_k: 3             # K: ... but at least this
   water_near_k: 0.5              # K: a node nearer to the hottest than this is left out
   water_table: [0.25, 40, 0.1]   # the water step per plan: a table over excess (step, top, K) and heat (step, kW)
