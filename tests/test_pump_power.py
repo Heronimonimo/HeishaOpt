@@ -52,7 +52,8 @@ n.off_lpm = 10.0
 assert abs(n.off_step_kw(False) - (0.010 + n.pump_passive.watts_at(10.0) / 1000)) < 1e-9
 assert abs(n.off_step_kw(True) - 0.010) < 1e-9
 o = C(cur, False); o.off_lpm = 13.0                                        # calibrated: the curve at that flow
-assert abs(o.off_step_kw(False) - cur.watts_at_flow(13.0) / 1000.0) < 1e-9 < o.pump_kw_at(13.0) - o.off_step_kw(False)
+assert abs(o.off_step_kw(False) - cur.watts_at_flow(13.0) / 1000.0) < 1e-9
+assert o.off_step_kw(False) < o.standby_kw() + o.pump_kw_at(13.0) - 0.005          # less than at the user's duty
 # calibrated, not steered: the user's duty whatever the flow asked
 u = C(cur, False)
 w96 = cur.watts(96) / 1000.0 - 0.010
