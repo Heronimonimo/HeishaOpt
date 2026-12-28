@@ -14,6 +14,8 @@ public data. It ships with HeishaOpt, so nothing is downloaded and nothing about
   Panasonic's service manuals.
 - **Frequency limits** of the heat pumps HeishaOpt can steer: only those are verified. They are only a lower and an upper boundary for the compressor
   frequency of a point; no point is taken to be at a limit.
+- **A rule for the efficiency (COP):** a higher compressor frequency never gives a higher COP. That the COP rises with
+  warmer outdoor air and falls with warmer water follows from the formula; the tests check all three.
 - **Refrigerant properties** from the equations of state (CoolProp).
 
 Panasonic's own capacity tables are not fitted. They are the check: how well does the model predict points it never saw?
@@ -25,8 +27,8 @@ the electricity and the compressor frequency.
 
 | Checked on | Points | Electricity off by, on average |
 |---|---|---|
-| The certified and tested points it is fitted on | 1087 | 5.8 % |
-| Panasonic's tables, not in the fit | 1309 | 5.2 % |
+| The certified and tested points it is fitted on | 1087 | 5.9 % |
+| Panasonic's tables, not in the fit | 1309 | 5.6 % |
 
 At home the difference is often larger, because a heat pump, its meters and its water circuit are never the same as in
 a laboratory. The panel shows how far the model is off for yours.

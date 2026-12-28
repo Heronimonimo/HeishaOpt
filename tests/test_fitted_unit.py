@@ -41,17 +41,16 @@ for entry in MF.models():
     f, e = u.by_heat(0.3 * u.heat(low, air, out, rh, lpm), air, out, rh, lpm=lpm)
     assert np.allclose(f, low), entry["code"]                                 # below the lowest frequency: held (#67)
 
-# ---- the COP (owner, 27 Dec 2026): up with warmer air, down with warmer water, always; down with the frequency from
-# 33 Hz on (below that the electronics and the compressor's fixed losses weigh more: best at about 25 Hz)
+# ---- the COP (owner, 27 Dec 2026): up with warmer air, down with warmer water and with a higher frequency, always. The
+# fit holds the last one at a few points per Model, so in between a step may be flat: at most 0.05 % up
 for entry in MF.models():
     u = FU.FittedUnit(entry)
-    air, hz, out = np.meshgrid(np.arange(-20, 21, 4.0), np.linspace(*u.range, 6), np.arange(25, 56, 5.0), indexing="ij")
-    power, q = u.solve_hz(hz, air, out, 85.0, u.lpm)
-    assert (np.diff(q / power, axis=0) > 0).all() and (np.diff(q / power, axis=2) < 0).all(), entry["code"]
-    if u.range[1] > 35:
-        air, hz, out = np.meshgrid(np.arange(-20, 21, 4.0), np.linspace(33, u.range[1], 6), (30.0, 45.0), indexing="ij")
-        power, q = u.solve_hz(hz, air, out, 85.0, u.lpm)
-        assert (np.diff(q / power, axis=1) < 0).all(), entry["code"]
+    air, hz, out = np.meshgrid(np.arange(-20, 21, 4.0), np.linspace(*u.range, 12), np.arange(25, 61, 5.0), indexing="ij")
+    for rh in (50.0, 85.0, 100.0):
+        power, q = u.solve_hz(hz, air, out, rh, u.lpm)
+        cop = np.log(q / power)
+        assert (np.diff(cop, axis=0) > 0).all() and (np.diff(cop, axis=2) < 0).all(), entry["code"]
+        assert np.diff(cop, axis=1).max() < 5e-4, (entry["code"], np.diff(cop, axis=1).max())
 
 u = FU.FittedUnit(MF.entry_for("MDC05J3E5"), lpm=14.0, pump_kw=lambda _l: 0.02)
 assert u.range == (19.5, 68.5) and u.most_kw == 2.3742 and u.key() == ("fitted model", FU.VERSION, "MDC05J3E5")

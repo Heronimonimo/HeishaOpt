@@ -19,15 +19,18 @@ with NumPy, no Home Assistant; run from the repository root. Only public data.
 
 ## Fitting again
 
-After a change to the points, the heat pumps' values or `config/fitted.yaml` (needs SciPy; about ten seconds):
+After a change to the points, the heat pumps' values or `config/fitted.yaml` (needs SciPy; about 40 seconds):
 
     python -m tools.modelbuild.fitted.fit                          # fit and show how good it is
     python -m tools.modelbuild.fitted.fit --held-out               # each Series predicted by a fit without it
-    python -m tools.modelbuild.fitted.fit --version 2026.12.27-2   # fit and write models/fitted_model.json
+    python -m tools.modelbuild.fitted.fit --version 2026.12.27-4   # fit and write models/fitted_model.json
 
 The version is the date and a number. After a change of refrigerant, superheat or subcooling also
 `python -m tools.modelbuild.fitted.refrigerants` (needs CoolProp), which writes `models/refrigerants.npz`.
 `tests/test_fitted_model_fresh.py` fails when either file no longer follows from the data; it repeats the fit.
+
+The fit also holds a rule: a higher frequency never gives a higher COP (`cop_falls_with_hz` in `config/fitted.yaml`).
+`tests/test_fitted_unit.py` checks it, and that the COP rises with warmer air and falls with warmer water.
 
 A new fit changes every plan: look at the held-out error and at Panasonic's tables (never fitted) before shipping it.
 Accepting it is the owner's decision.
@@ -53,8 +56,8 @@ and `docs/supported-models.md`; `tests/test_supported_models.py` fails while the
 
 - **Verified limits** live in the Model file only: `frequency_limits` rows on the Series grid and
   `frequency_max_steps`, every row with `verified: <YYYY-MM-DD>` (the day the owner signed it off) next to its source;
-  `hardware_config.validate()` refuses a row or step without it. Verifying is the owner's decision. Today: the J
-  monobloc (MDC05/07/09J3E5) and the L (WDG05/07/09LE5), 16 Dec 2026.
+  `hardware_config.validate()` refuses a row or step without it. Verifying is the owner's decision. Which Models have
+  them: the steerable ones in `docs/supported-models.md`.
 - **Proposals** live in the Series' **Frequency log** (`hw/hardware/frequency_log/<SERIES>.yaml`, `frequency_log.py`):
   `proposals`, at most one per Model, with its date, a note and the same rows and steps, every value with its source.
   The log also keeps every reading behind them, one entry per source (kind cap / step / run / min / dhw / quiet /

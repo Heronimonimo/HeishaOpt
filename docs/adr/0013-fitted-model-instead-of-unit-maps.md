@@ -13,10 +13,11 @@ Until now the model build fitted a Cycle model per Series, solved it on a grid p
 5. **What the model does not know is in the manifest**: which Model it is, whether it may be steered, the frequency limits, the current limit and the Auxiliary loads.
 6. **As with the maps**: less heat than the lowest frequency gives costs that frequency's electricity (#67); the heat stops where the current limit is reached; the pump's electricity comes from the user's calibration.
 7. **The old model build is removed**: rounds, recipes, studies, map builds and their workflow, unit pages. It is in the git history up to 2026.12.0b57. The branch `maps` stays, as installs up to b57 download from it. The maxima that only the last round's fit gave (nine Models, none of them Steerable) are now Proposals, with the same values.
+8. **A higher frequency never gives a higher COP** (owner, 27 Dec 2026), a boundary in the fit. Without it the COP was best at about 25 to 32 Hz, which the certificates do not confirm. The price is 0.1 % on the fitted points and 0.3 % on Panasonic's; the parameter for the Electronics ends near 0 and is not to be read as a measurement.
 
 ## Consequences
 
-- A new Model needs its displacement, rated flow, pressure drop and air flow, and a fit of ten seconds.
-- Off by 5.8 % on average on the 1087 fitted points and 5.2 % on Panasonic's 1309; 6.6 % and 5.9 % for a Series the fit did not see. In ten houses it is as close as the maps were (12.4 %).
+- A new Model needs its displacement, rated flow, pressure drop and air flow, and a fit of about 40 seconds.
+- Off by 5.9 % on average on the 1087 fitted points and 5.6 % on Panasonic's 1309; 6.5 % on the fitted points of a Series the fit did not see. In ten houses it is as close as the maps were (12.0 % against 12.4 %).
 - The frequency is a result, held to the known limits only softly, and never a source for a limit.
 - A single value costs about 0.5 ms on a PC (a map: 0.05 ms), many at once under 1 µs each: code that needs many values asks for them in one call (the plan's COP tables, the heat balance).

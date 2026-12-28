@@ -1,13 +1,14 @@
 """Fit the fitted model (ADR-0013) on the hardware files' certified and tested points (data.py) with the very formula
 the integration runs (models/fitted_unit.py), and write its fitted_model.json. Needs SciPy (the integration does not).
 
-    python -m tools.modelbuild.fitted.fit --version 2026.12.27-2     fit and write
+    python -m tools.modelbuild.fitted.fit --version 2026.12.27-4     fit and write
     python -m tools.modelbuild.fitted.fit --held-out                 each Series predicted by a fit without it
     python -m tools.modelbuild.fitted.fit --score                    how close the shipped parameters are"""
 from __future__ import annotations
 
 import argparse
 import concurrent.futures
+import functools
 import json
 import os
 
@@ -19,6 +20,7 @@ from . import data
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 OUT = os.path.join(REPO, "custom_components", "wp_optimizer", "models", "fitted_model.json")
 FU = core.load_module("models.fitted_unit")
+MF = core.load_module("models.unit_map")
 NAMES = tuple(data.config()["parameters"])
 EXPECTED, LOWEST, HIGHEST, SPREAD = np.array([data.config()["parameters"][n] for n in NAMES], float).T
 
@@ -30,10 +32,13 @@ def pump_kw(points: dict) -> np.ndarray:
                      for c, f in zip(points["code"], points["flow_lpm"])])
 
 
+def _model(theta) -> dict:
+    return {"theta": dict(zip(NAMES, map(float, theta))), "units": data.units(), "fixed": data.config()["fixed"]}
+
+
 def predict(theta, points: dict) -> tuple[np.ndarray, np.ndarray]:
     """(electricity kW without the pump, Hz) at the points."""
-    model = {"theta": dict(zip(NAMES, map(float, theta))), "units": data.units(),
-             "fixed": data.config()["fixed"]}
+    model = _model(theta)
     power, hz = np.empty(len(points["code"])), np.empty(len(points["code"]))
     for code in np.unique(points["code"]):
         i = points["code"] == code
@@ -42,9 +47,31 @@ def predict(theta, points: dict) -> tuple[np.ndarray, np.ndarray]:
     return power, hz
 
 
+@functools.cache
+def _rule_points() -> list:
+    """(manifest entry, outdoor, outlet, Hz) where the COP rule is checked, once per kind of heat pump."""
+    c, kinds = data.config()["cop_falls_with_hz"], {}
+    for entry in MF.models():
+        if entry["code"] in data.units():
+            low, high = FU.hz_range(entry)
+            kinds.setdefault((json.dumps(data.units()[entry["code"]]), low, high), entry)
+    return [(entry, *np.meshgrid(c["outdoor_c"], c["outlet_c"], np.unique(np.clip(
+        low + np.array(c["above_min_hz"], float), low, high)), indexing="ij")) for (_, low, high), entry in kinds.items()]
+
+
+def cop_slopes(theta) -> np.ndarray:
+    """How the COP (without the pump) goes with the frequency, both in logarithms: must be below 0."""
+    model, out = _model(theta), []
+    for entry, air, outlet, hz in _rule_points():
+        unit = FU.FittedUnit(entry, model=model)
+        power, heat = unit.solve_hz(hz, air, outlet, data.config()["cop_falls_with_hz"]["humidity_pct"], unit.lpm)
+        out.append((np.diff(np.log(heat / power), axis=2) / np.diff(np.log(hz), axis=2)).ravel())
+    return np.concatenate(out)
+
+
 def errors(theta, points: dict, pump) -> np.ndarray:
-    """What the fit makes small: the electricity against the points, the Hz past a known limit, the parameters away
-    from what is expected."""
+    """What the fit makes small: the electricity against the points, the Hz past a known limit, a COP that does not
+    fall with the frequency, the parameters away from what is expected."""
     c, (power, hz) = data.config(), predict(theta, points)
     root = np.sqrt(points["weight"])
     off = np.log((power + pump) / points["elec_kw"]) / c["points"]["electricity_sd"]
@@ -52,7 +79,9 @@ def errors(theta, points: dict, pump) -> np.ndarray:
     off = np.sign(off) * k * np.sqrt(2 * (np.sqrt(1 + (off / k) ** 2) - 1))      # squared: the soft L1
     past = np.maximum(np.log(hz / points["high_hz"]), 0) + np.maximum(
         np.log(np.maximum(points["low_hz"], 1e-3) / hz), 0)
-    return np.concatenate((root * off, root * past / c["limits"]["sd"], (theta - EXPECTED) / SPREAD))
+    rule = c["cop_falls_with_hz"]
+    rises = np.maximum(cop_slopes(theta) + rule["margin"], 0) / rule["sd"]
+    return np.concatenate((root * off, root * past / c["limits"]["sd"], rises, (theta - EXPECTED) / SPREAD))
 
 
 def slopes(theta, points: dict, pump) -> np.ndarray:
