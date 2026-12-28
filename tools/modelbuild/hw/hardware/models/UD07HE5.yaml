@@ -20,7 +20,6 @@ constants:
 keymark_certificates:
   value: null
   note: "no HP KEYMARK certificate found (hplib's KEYMARK database searched again 25 Dec 2026); tested EN 14511 points in hw/data/tested"
-own_fit: []
 # The frequency limits: verified by the owner on 27 Dec 2026 (the readings: the frequency log). The maximum is a step
 # function of the unit's own outdoor reading: a reading up to and including up_to_c takes max_hz.
 frequency_limits:
@@ -95,9 +94,6 @@ frequency_max_steps:
     max_hz: 45.5
     verified: "2026-12-27"
     source: "https://github.com/Heronimonimo/HeishaOpt/issues/123: 45.5-45.6 Hz at +10 and +11 °C; https://github.com/Heronimonimo/HeishaOpt/issues/159: 45.5-45.6 Hz at +11 and +13 °C"
-reference_table:
-  value: "UD07HE5"
-  source: "service-manual capacity table in table_points below (PAPAMY1703036CE)"
 pump:
   max_flow_l_per_min:
     value: null

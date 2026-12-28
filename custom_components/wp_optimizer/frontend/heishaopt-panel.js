@@ -2328,12 +2328,12 @@ function freqStatus(s) {
     if (a.last_day) s += T('\n**Last day** (') + a.last_day.minutes + T(' min): electricity by the model ') + a.last_day.power_model_kwh + T(' vs measured ') + a.last_day.power_measured_kwh + T(' kWh · bias ') + a.last_day.bias_pct + ' %' + (a.last_day.heat_bias_pct != null ? ' · ' + T('heat at the measured frequency: bias') + ' ' + a.last_day.heat_bias_pct + ' %' : '');
     return md(s);
   }
-  // the Model: supported when the manifest lists it (sensor.wpo_model); the validation labels gate nothing
+  // the Model: supported when the manifest lists it (sensor.wpo_model)
   function supportBadge(p) {
     const su = p.attr('model').support || {};
     if (!su.model) return '';
     if (!su.supported) return T(' · Model **') + su.model + T('**: **not supported** (no fitted model)') + (su.help_url ? T(' · [supported Models](') + su.help_url + ')' : '');
-    const tags = [su.oem_validated ? T('validated on OEM data') : null, su.user_validated ? "validated on users' units" : null].filter(Boolean);
+    const tags = [su.user_validated ? "validated on users' units" : null].filter(Boolean);
     return T(' · Model **') + su.model + T('**: supported') + (tags.length ? ' (' + tags.join(', ') + ')' : '') + (su.map_version ? T(', fitted model ') + su.map_version : '');
   }
   function pv(p, k) { const l = (p.ws.learned || {})[k]; if (typeof l === 'number') return l; const a = p.sv(p.Ed('p_' + k, 'number')); return a != null ? a : p.sv(p.E('fit_' + k)); }

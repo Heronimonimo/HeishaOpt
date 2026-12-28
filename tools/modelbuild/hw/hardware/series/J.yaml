@@ -98,18 +98,9 @@ constants:
   compressor_displacement_m3:
     value: 2.4e-05
     source: "Panasonic Industry model page 9KD240XBD21 (https://industrial.panasonic.com/ww/products/pt/rotary-compressors-vs/models/9KD240XBD21): displacement 24.00 cm3, R32, K2P series; the 05/07/09 J share it (service manual PAPAMY2003034CE parts list: COMPRESSOR 9KD240XBD21; the manual gives no displacement)"
-  fan_power_700rpm_kw:
-    value: 0.103
-    source: "measured: 213 fan-only samples on the developer's WH-MDC05J3E5 (proportional to rpm cubed)"
   coil_airflow_520rpm_m3_per_s:
     value: 0.6633333333333333
     source: "Panasonic service manual, Aquarea J generation monobloc WH-MDC05/07/09J3E5 (as in tools/modelbuild/series.py): 39.8 m3/min at 520 rpm (heating)"
-  compressor_rps_per_hz:
-    value: 1.0
-    source: "documented: Panasonic rates its inverter rotary compressors in 'Hz' = mechanical revolutions per second (rotary catalogue 2020: test supply DC 280 V / 57.5 Hz next to cm3/rev; EU catalogue 2026: speed range 15-110 rps); HeishaMon TOP8 Compressor_Freq passes the unit's integer Hz through (ProtocolByteDecrypt.md). Was 1.044152 (fitted in an old joint fit, unsupported; 13 Dec 2026). The default where a fit leaves hzs fixed"
-  rated_volumetric_efficiency:
-    value: 0.88
-    source: "Panasonic Industry model page 9KD240XBD21: 6855 W cooling, 2515 W input at P-JIS (evaporating 7, condensing 55, suction 18, liquid 55 C, 57.5 rps; condition table: Panasonic rotary compressor catalogue 2020); mass flow = capacity / (h_suction - h_liquid) = 31.06 g/s, / (24.0 cm3 x 57.5 rps x 25.51 kg/m3) = 0.882 (R32 tables, Climalife). Was 0.857 (variant XCA21 with suction 15 C, the P-JIS-A condition; 13 Dec 2026)"
 # The compressor datasheet point the Cycle model fit anchors to (--w-datasheet): its capacity and input at one rated
 # condition and speed. A Series without one: the fit has no datasheet anchor.
 compressor_datasheet:

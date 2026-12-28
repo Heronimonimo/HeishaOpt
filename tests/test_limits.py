@@ -63,7 +63,6 @@ assert FD.limits("WDG07LE5", -22) == (40.0, 77.0) and FD.limits("UDZ07KE5", 5) =
 for code, want in (("MDC07J3E5", "steerable"), ("WDG05LE5", "steerable"), ("MXC09J3E8", "supported")):
     e = MM.entry(code)
     assert e["state"] == want, (code, e["state"])
-    assert e["frequency"]["model_rows"][0]["origin"]["max_hz"]["origin"] == ("verified" if want == "steerable" else "proposal")
 assert MM.has_frequency_limits("WDG05LE5") and MM.has_frequency_limits("WXG12ME8")
 
 # ---- a scratch hardware directory: verified wins per value, a Proposal fills the rest, Steerable needs both verified

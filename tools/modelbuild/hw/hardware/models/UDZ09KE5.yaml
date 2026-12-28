@@ -20,7 +20,6 @@ constants:
 keymark_certificates:
   value: ["011-1W0605"]
   source: "heatpumpkeymark.com, holder Panasonic Marketing Europe GmbH (9 Dec 2026)"
-own_fit: []
 # The frequency limits: verified by the owner on 27 Dec 2026 (the readings: the frequency log). The maximum is a step
 # function of the unit's own outdoor reading: a reading up to and including up_to_c takes max_hz.
 frequency_limits:
@@ -87,9 +86,6 @@ frequency_max_steps:
     max_hz: 71.5
     verified: "2026-12-27"
     source: "https://github.com/Heronimonimo/HeishaOpt/issues/157: 71.4 Hz in one hour at +5 °C; the fitted model needs 68.9 Hz for the 9 kW at +7 °C"
-reference_table:
-  value: "UDZ09KE5"
-  source: "service-manual capacity table in table_points below (PAPAMY2306062CE / PAPAMY2302047CE; the same as Panasonic Aquarea range 2025/2026 catalogue p.125)"
 pump:
   max_flow_l_per_min:
     value: null

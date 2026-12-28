@@ -31,33 +31,31 @@ async def _run():
         c.local_fit._resolve_model()
         assert (c.settings["tank_target_normal"], c.settings["tank_target_max"]) == (48, high), code
     c.settings.update(before)
-    # The model known only after the start (HeishaMon loaded later): resolve_model starts the unit update at once
+    # The model known only after the start (HeishaMon loaded later): resolve_model loads its numbers at once
     calls = []
-    real_update = c.unit_map.async_update_unit
+    real_load = c.unit_map.async_load_unit
 
-    async def _upd(force=False):
-        calls.append(force)
-    c.unit_map.async_update_unit = _upd
+    async def _load():
+        calls.append(1)
+    c.unit_map.async_load_unit = _load
     c.local_fit.model_code = None
     c.local_fit._resolve_model = lambda: setattr(c.local_fit, "model_code", "MDC05J3E5")
     c.local_fit.resolve_model()
     await asyncio.sleep(0)
-    assert calls == [True], calls
-    c.local_fit.resolve_model()                                     # no change: no second update
+    assert calls == [1], calls
+    c.local_fit.resolve_model()                                     # no change: no second load
     await asyncio.sleep(0)
-    assert calls == [True], calls
-    c.unit_map.async_update_unit = real_update
-    print("unit update started when the model becomes known after the start ok")
+    assert calls == [1], calls
+    c.unit_map.async_load_unit = real_load
+    print("load started when the model becomes known after the start ok")
     c.local_fit.resolve_model = lambda: None
     c.local_fit._resolve_model = lambda: None
     assert not hasattr(c, "unit_heat_factor") and not hasattr(c, "fitted_spec")
     now = _t.time()
-    await c.unit_map.async_update_unit(force=True)
-    assert c.unit_map._unit_note == "Model MDC05J3E5", c.unit_map._unit_note
+    assert c.unit_map.unit_map_info()["status"] == "Model MDC05J3E5"
     # the live comparison: the map run for the measured heat
     for k, v in (("compressor_freq", 25.0), ("outlet", 33.0), ("pump_flow", 15.0), ("outdoor_hp", 5.0)):
         hass.states.set(T.src[k], v)
-    c.unit_map._unit_at = now
     c.unit_map.unit_map_track(now, True, 0.8, 3.0); await asyncio.sleep(0)
     for _ in range(50):
         if c.unit_map._track_last:
@@ -75,6 +73,6 @@ async def _run():
     assert c2.usual_lpm == 14.2 and c2.unit_map._usual_lpm() == 14.2 and set(d) == {"lpm"}, d
     c2.unit_map.unit_load({"offset": {"value": -3.0}, "grid": {"x": 1}})
     assert c2.usual_lpm == 14.2 and not hasattr(c2, "unit_offset")
-    print("unit update, live comparison and store in the coordinator ok")
+    print("live comparison and store in the coordinator ok")
 
 asyncio.run(_run())

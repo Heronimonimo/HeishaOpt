@@ -30,10 +30,6 @@ plate_hex:
   plate_length_mm:
     value: 535
     source: "Panasonic service manual PCZ2411004CE (WH-SDC0316M9E8 + WH-WXG09/12/16ME8) p.19: 72.0 x 535 x 120.5 mm"
-own_fit: []
-reference_table:
-  value: "WXG16ME8"
-  source: "catalogue capacity table in table_points below (Panasonic Aquarea range 2025/2026 catalogue p.122; PCZ2411004CE p.291-293 not extracted)"
 pump:
   max_flow_l_per_min:
     value: null

@@ -90,10 +90,6 @@ frequency_max_steps:
     max_hz: 54.5
     verified: "2026-12-25"
     source: "https://github.com/Heronimonimo/HeishaOpt/issues/94 (Frequency log H5, round FR6: a second owner's MDC05H3E5, 2520 running hours, hourly means per 1 °C): the highest hourly mean is 54.6 Hz in all six bins from +12 to +17 °C (22 h near it), so a cap of 54.5 Hz (Panasonic limits are often .5 values); 57.5 / 55.3 Hz at +10 / +11 °C are hourly means of a reading that flips across +9 °C, Panasonic's step point (the 9 kW J, the 7 and 9 kW L); the first unit (round FR5) stays at or below 54.6 Hz from +10 °C; one house; verified by the owner 25 Dec 2026"
-own_fit: []
-reference_table:
-  value: "MDC05H3E5"
-  source: "service-manual capacity table in table_points below (the integration's fallback)"
 pump:
   max_flow_l_per_min:
     value: null

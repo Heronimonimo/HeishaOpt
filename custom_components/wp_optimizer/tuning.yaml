@@ -757,8 +757,6 @@ unit_map:
   default_lpm: 12.0              # l/min when the pump's usual flow is unknown
   run_share: 0.8                 # the compressor counts as running at this share of the Model's lowest frequency or more
   run_hz_default: 15.0           # Hz: ... without a Model range (no map, no manifest entry)
-  update_s: 86400                # the fitted model is checked once a day
-  retry_s: 3600                  # without an update yet: try again at most this often
   eval_s: 60                     # the live comparison: one model evaluation per minute (in the executor)
   track_s: 86400                 # the live comparison keeps a day
   compare_min_heat_kw: 0.3       # kW: the live comparison of the fitted model counts a minute from this heat on

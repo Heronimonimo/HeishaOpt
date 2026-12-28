@@ -1,10 +1,9 @@
 """The supported Models: the manifest, and identifying a Model.
 
 maps/manifest.json (tools/modelbuild/map_manifest.py) lists every supported Model: a Model that is not in it is not
-supported (no plan, no steering). Per Model: the HeishaMon entries that are it, its frequency limits, operating range,
-current limit, Auxiliary loads and defrost condition (the HeishaMon defrost guard), and the labels oem_validated /
-user_validated. What the heat pump gives and uses comes from the fitted model (fitted_unit.py, ADR-0013); each entry's
-`map` belongs to the model build's fitted models (ADR-0009), which the integration no longer reads."""
+supported (no plan, no steering). Per Model: the HeishaMon entries that are it, its frequency limits,
+current limit, Auxiliary loads and defrost condition (the HeishaMon defrost guard), and user_validated. What the
+heat pump gives and uses comes from the fitted model (fitted_unit.py, ADR-0013)."""
 from __future__ import annotations
 
 import json

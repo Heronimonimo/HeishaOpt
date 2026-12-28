@@ -1,6 +1,6 @@
 """Load the pure-Python modules without Home Assistant as the package 'wpocore': the integration's (config,
-measured_history, ...) and the build-only ones in tools/modelbuild/hw (refrigerant, hardware_config,
-reference_tables_data; the hardware files in hw/hardware), and common helpers."""
+measured_history, ...) and the build-only ones in tools/modelbuild/hw (refrigerant, hardware_config;
+the hardware files in hw/hardware), and common helpers."""
 from __future__ import annotations
 
 import importlib

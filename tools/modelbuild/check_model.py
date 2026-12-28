@@ -17,7 +17,7 @@ Needed:
   HeishaMon name   heishamon_models.yaml (outdoor_code / same_as, or aliases)
   standby power    KEYMARK P_SB, or a stand-in
 Information only: already supported, verified limits (Steerable: the minimum and maximum verified at every grid point,
-ADR-0011), validated."""
+ADR-0011), user validated."""
 from __future__ import annotations
 
 import argparse
@@ -26,7 +26,7 @@ import os
 import sys
 
 from . import core
-from .map_manifest import OUT as MANIFEST, VALIDATION
+from .map_manifest import OUT as MANIFEST, VALIDATED
 
 NEEDED = ('model file', 'valid', 'operating range', 'frequency range', 'table points', 'fitted model', 'max frequency',
           'HeishaMon name', 'standby power')
@@ -104,10 +104,8 @@ def check(code: str) -> list[tuple[str, bool, str]]:
     out.append(('verified limits', res['steerable'], 'steerable: the minimum and maximum verified at every grid point'
                 if res['steerable'] else 'not steerable (shadow only): the limits are ' + (', '.join(kinds) or 'unknown')
                 + '; the owner verifies them in the Model file (frequency reports help)'))
-    val = core.load_module('config').load(VALIDATION) or {}
-    v = val.get(code) or {}
-    out.append(('validated', bool(v.get('oem_validated') or v.get('user_validated')),
-                ', '.join(k for k in ('oem_validated', 'user_validated') if v.get(k)) or 'not yet'))
+    tried = (core.load_module('config').load(VALIDATED) or {}).get(code)
+    out.append(('user validated', bool(tried), f"ran on a user's own unit ({tried})" if tried else 'not yet'))
     return out
 
 

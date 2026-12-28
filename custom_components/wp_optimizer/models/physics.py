@@ -40,7 +40,6 @@ def cw() -> float:
 P_ATM = float(PHYS["air"]["pressure_pa"])                          # Pa
 P_ATM_MPA = P_ATM / 1e6
 CP_AIR = float(PHYS["air"]["cp_dry_j_per_kg_k"])                   # J/(kg·K)
-CP_VAP = float(PHYS["air"]["cp_vapour_j_per_kg_k"])                # J/(kg·K)
 EPS = float(PHYS["air"]["molar_mass_ratio"])
 PSYCHRO_A = float(PHYS["air"]["psychrometer_coefficient_per_k"])   # 1/K
 H_VAP = float(PHYS["water_phase"]["latent_vaporisation_j_per_kg"])  # J/kg
@@ -54,22 +53,6 @@ def psat(t: float) -> float:
     """Saturation vapour pressure (Pa) over water (t ≥ 0 °C) or ice (t < 0 °C)."""
     a, b, c = _MW if t >= 0 else _MI
     return a * math.exp(b * t / (c + t))
-
-
-def dpsat(t: float, p: float | None = None) -> float:
-    """d psat / dt (Pa/K) at t; p: psat(t) when already known."""
-    a, b, c = _MW if t >= 0 else _MI
-    return (psat(t) if p is None else p) * b * c / (c + t) ** 2
-
-
-def humidity_ratio(pv: float, p: float = P_ATM) -> float:
-    """kg water per kg dry air at vapour pressure pv (Pa)."""
-    return EPS * pv / (p - pv)
-
-
-def h_air(t: float, w: float) -> float:
-    """Moist-air enthalpy, J per kg dry air, at t °C and humidity ratio w."""
-    return CP_AIR * t + w * (H_VAP + CP_VAP * t)
 
 
 def cop_line(t_out: float, cop_7: float, cop_m7: float) -> float:

@@ -135,8 +135,7 @@ def main(args):
     for k in sorted(found):
         src = (f"Panasonic service manual {', '.join(MANUALS.get(k, ['?']))}, section 'Heating Capacity Table' (pdftotext, "
                "tools/extract_capacity_tables.py)")
-        if not table_points.set_panasonic(k, dict(found[k], name=describe(k)), src, "service manual"):
-            print(f"{k}: no Model file (hardware/models/{k}.yaml): not written")
+        table_points.set_panasonic(k, dict(found[k], name=describe(k)), src, "service manual")
     print(f"{len(found)} tables read")
 
 

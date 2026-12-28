@@ -81,9 +81,6 @@ constants:
   compressor_displacement_m3:
     value: 2.4e-05
     source: "Panasonic service manual PAPAMY1709003CE (Mono Bloc Unit WH-MDC05H3E5 / WH-MDC07H3E5 / WH-MDC09H3E5, 2017) p.224: 5KD240XCC21; 24.00 cm3 (Panasonic compressor page of the 5KD240 family)"
-  fan_power_700rpm_kw:
-    value: 0.103
-    source: "an estimate: the J monobloc's fan (one 60 W DC 8-pole propeller fan, the same fan motor class: Panasonic service manual PAPAMY1709003CE (Mono Bloc Unit WH-MDC05H3E5 / WH-MDC07H3E5 / WH-MDC09H3E5, 2017) p.9/12 'Output Power 60 W'), measured on a WH-MDC05J3E5"
   coil_airflow_520rpm_m3_per_s:
     value: 0.6724137931034483
     source: "Panasonic service manual PAPAMY1709003CE (Mono Bloc Unit WH-MDC05H3E5 / WH-MDC07H3E5 / WH-MDC09H3E5, 2017) p.9: 45.0 m3/min at 580 rpm heating (MDC07H3E5); scaled to 520 rpm (the MDC09 file has its own)"

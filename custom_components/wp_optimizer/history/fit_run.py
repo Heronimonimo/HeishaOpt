@@ -383,8 +383,6 @@ class LocalFit(Part):
         # the house part's own range
         fit.house_envelope = (await self.hass.async_add_executor_job(house_envelope, rows,
                                                                      int(self.settings["fit_days"])))
-        # daily: the outdoor offset and the fitted model (heatpump/unit_live.py)
-        self.hass.async_create_task(self.coord.unit_map.async_update_unit())
         return fit
 
     def _stats_issue(self, missing: list[str]) -> None:
@@ -492,7 +490,6 @@ class LocalFit(Part):
         self.fit, self.fit_at = fit, dt_util.utc_from_timestamp(float(d["fit_at"]))
         self.fit_missing = []
         self._fit_tried = float(d["fit_at"])           # the fallback (a missed night) counts from it
-        self.hass.async_create_task(self.coord.unit_map.async_update_unit())
         _LOGGER.info("The fit of %.1f h ago is still valid: no new fit at this start", age / 3600)
         self.coord._notify()
         return True
@@ -569,10 +566,10 @@ class LocalFit(Part):
         """The Model: selected by hand, or 'auto' from the HeishaMon model sensor (the manifest, unit_map.identify)."""
         before = getattr(self, "model_code", None)
         self._resolve_model()
-        if self.model_code != before and self.model_code and hasattr(self.coord.unit_map, "async_update_unit"):
+        if self.model_code != before and self.model_code and hasattr(self.coord.unit_map, "async_load_unit"):
             # The model became known (or changed) after the start, e.g. HeishaMon's model sensor loaded later than
-            # HeishaOpt: load its fitted model now instead of after the daily update.
-            self.hass.async_create_task(self.coord.unit_map.async_update_unit(force=True))
+            # HeishaOpt. A load that failed is tried again by the next plan (plan/replan.py).
+            self.hass.async_create_task(self.coord.unit_map.async_load_unit())
 
     def _resolve_model(self) -> None:
         choice = self.settings["hp_model"]

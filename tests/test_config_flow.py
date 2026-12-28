@@ -75,7 +75,7 @@ assert MS.describe("WH-MDC05J3E5 5 1ph HP", "none")["model"] is None
 assert "**supported**" in MS.summary(MS.describe("WH-SDC0509L3E5 9 1 ph HP"))                  # L (maps 2026.12.13-3)
 assert "shadow mode only" in MS.summary(MS.describe("WH-SDC0316M9E8 12 3ph T-CAP - M-series"))
 u = MS.support_of("XYZ")
-assert not u["supported"] and not u["oem_validated"] and u["help_url"] == "https://heronimonimo.github.io/HeishaOpt/supported-models/", u
+assert not u["supported"] and not u["user_validated"] and u["help_url"] == "https://heronimonimo.github.io/HeishaOpt/supported-models/", u
 
 # ---- fresh install: main → prices → entry
 hass = make_hass()

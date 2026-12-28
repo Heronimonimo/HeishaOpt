@@ -20,10 +20,6 @@ constants:
 keymark_certificates:
   value: null
   note: "no HP KEYMARK certificate found (hplib's KEYMARK database searched again 25 Dec 2026); tested EN 14511 points in hw/data/tested"
-own_fit: []
-reference_table:
-  value: "UD09HE5"
-  source: "service-manual capacity table in table_points below (PAPAMY1703036CE)"
 pump:
   max_flow_l_per_min:
     value: null

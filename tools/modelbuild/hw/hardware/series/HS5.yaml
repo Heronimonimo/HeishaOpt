@@ -28,9 +28,6 @@ constants:
   compressor_displacement_m3:
     value: 1.32e-05
     source: "Panasonic service manual PAPAMY1703036CE (WH-SDC0x / WH-UD03/05/07/09HE5-1, 2017) p.241 (parts list); WH-UD03HE5 without -1: manualslib.com 2396974 p.214; displacement decoded from the part number (<refrigerant digit><family>D<cm3 x 10>, as 9JD420 = 42.0 cm3)"
-  fan_power_700rpm_kw:
-    value: 0.069
-    source: "an estimate: the J monobloc fan (0.103 kW at 700 rpm, a 60 W motor) scaled by motor output 40/60 W; this unit has one 40 W DC fan motor"
 refrigerant_charge_kg:
   value: 1.2
   source: "Panasonic service manual PAPAMY1703036CE (as grouped in reference_tables.SERIES)"

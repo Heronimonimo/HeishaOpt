@@ -97,9 +97,6 @@ constants:
   compressor_displacement_m3:
     value: 4.2e-05
     source: "H420D7KZ* (Panasonic EU HVAC-R catalogue 2026 / CGZ catalogue): 42 cm3; the same 42 cm3 in the part number 9KD420XAD21 of PAPAMY2303060CE §9 (the 9KD240 of the J: 24.0 cm3)"
-  fan_power_700rpm_kw:
-    value: 0.103
-    source: "as the J fan (one fan): an estimate"
   coil_airflow_520rpm_m3_per_s:
     value: 0.8933333333333333
     source: "Panasonic service manual PAPAMY2307068CE (Aquarea L generation WH-WDG05/07/09LE5): 45.0 m3/min at 440 rpm (05), 51.0 at 490 (07); 53.6 m3/min at 520 rpm"

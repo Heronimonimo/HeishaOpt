@@ -16,10 +16,6 @@ backup_heater:
   stages_kw:
     value: [3]
     source: "Panasonic service manual PAPAMY1709003CE (Mono Bloc Unit WH-MDC05H3E5 / WH-MDC07H3E5 / WH-MDC09H3E5, 2017) p.11: integrated electric heater 3.00 kW"
-own_fit: []
-reference_table:
-  value: "MDC07H3E5"
-  source: "service-manual capacity table in table_points below (the integration's fallback)"
 pump:
   max_flow_l_per_min:
     value: null

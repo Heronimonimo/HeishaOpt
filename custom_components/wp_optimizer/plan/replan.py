@@ -198,8 +198,7 @@ class Planner(Part):
             return
         if not getattr(fit, "model_code", None):
             raise _NoPlan("not supported: " + (fit.model_reason or "no Model"))
-        if unit_map.unit is None:
-            self.hass.async_create_task(unit_map.async_load_unit())
+        self.hass.async_create_task(unit_map.async_load_unit())
         raise _NoPlan(f"the fitted model of {fit.model_code} is not loaded yet ({unit_map.unit_note})")
 
     def _fill_sun(self, steps: list) -> None:

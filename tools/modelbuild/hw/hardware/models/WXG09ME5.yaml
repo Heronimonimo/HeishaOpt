@@ -20,10 +20,6 @@ constants:
   coil_airflow_520rpm_m3_per_s:
     value: 1.7983333333333333
     source: "Panasonic service manual PCZ2411004CE (WH-SDC0316M9E8 + WH-WXG09/12/16ME8): the ME5 (1-phase) values taken as the ME8 ones (catalogue: same performance and charge; the ME5 manual was not read): 83.0 m3/min at 400 rpm heating; 107.9 m3/min at 520 rpm"
-own_fit: []
-reference_table:
-  value: null
-  note: "the service manual's capacity tables (PCZ2411004CE p.291-293) are not extracted yet"
 pump:
   max_flow_l_per_min:
     value: null

@@ -10,14 +10,14 @@ Per entry:
                            one Model (hardware/heishamon_models.yaml: outdoor_code or same_as)
   aliases                  other unit codes that are this Model (heishamon_models.yaml aliases)
   frequency                grid (the unit's own outdoor reading), the Model's rows and steps as a Unit uses them
-                           (limits.resolve: verified or proposed, each value with its origin), Series rows
-  operating_range          heating and cooling: outdoor, outlet, pump flow
+                           (limits.resolve: verified or proposed; where each value comes from: the files, the
+                           limits page), Series rows
   pump                     duty_floor: the lowest max pump duty that changes anything (the pump calibration starts there)
   deice                    the service manual's defrost condition (the HeishaMon defrost guard's rules)
   tank_max_c               the hottest tank the heat pump heats to by itself (service manual); null: not known
   refrigerant              its name and saturation temperature polynomial (the water-sensor check's physics bound)
-  oem_validated, user_validated   labels only (true / false): validated on OEM data / on users' own units; the
-                           evidence stays in config/map_validation.yaml; they gate nothing
+  user_validated           it ran on a user's own unit (config/user_validated.yaml): mode on without the warning that
+                           nobody tried it yet
 
 tests/test_supported_models.py fails when an entry differs from the hardware files. Which Models are in it is the
 owner's decision.
@@ -36,7 +36,7 @@ from . import core
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 OUT = os.path.join(REPO, "custom_components", "wp_optimizer", "maps", "manifest.json")
-VALIDATION = os.path.join(HERE, "config", "map_validation.yaml")
+VALIDATED = os.path.join(HERE, "config", "user_validated.yaml")
 LIMIT_KEYS = ("outdoor_c", "min_hz", "max_hz", "min_stable_hz")
 STEP_KEYS = ("up_to_c", "max_hz")
 FORMAT = 3
@@ -48,17 +48,6 @@ def has_frequency_limits(code: str) -> bool:
     MIN_MAX_POINTS grid points or more (the rule for a Model in the manifest; docs/supported-models.md shows it too)."""
     from . import limits as LIM
     return LIM.has_maximum(LIM.resolve(code), MIN_MAX_POINTS)
-
-
-def _plain(v):
-    """A file value without its sources: {value, source} → value, source/note keys dropped, recursively."""
-    if isinstance(v, dict):
-        if "value" in v:
-            return _plain(v["value"])
-        return {k: _plain(x) for k, x in v.items() if k not in ("source", "note", "sources")}
-    if isinstance(v, list):
-        return [_plain(x) for x in v]
-    return v
 
 
 def _rows(rows, keys) -> list[dict] | None:
@@ -79,11 +68,10 @@ def _tsat_poly(fluid: str | None) -> dict | None:
 
 def _standby(m: dict) -> dict | None:
     """The declared power without the compressor running (HP KEYMARK, EN 14825; table_points / hw/keymark_data.AUX_POWER), kW:
-    standby (p_sb), thermostat-off (p_to: on, compressor stopped, the pump as tested), off mode, crankcase heater."""
+    standby (p_sb)."""
     for s in (m.get("table_points") or {}).get("sources") or []:
         if s.get("kind") == "keymark" and s.get("p_sb_w") is not None:
-            return {k[:-2] + "_kw": round(float(s[k]) / 1000.0, 4) for k in ("p_sb_w", "p_to_w", "p_off_w", "p_ck_w")
-                    if s.get(k) is not None}
+            return {"p_sb_kw": round(float(s["p_sb_w"]) / 1000.0, 4)}
     sb = core.load_module("hardware_config").value(m.get("standby_power_w"))   # a stand-in (ADR-0010 amendment)
     return {"p_sb_kw": round(float(sb) / 1000.0, 4)} if isinstance(sb, (int, float)) and sb > 0 else None
 
@@ -103,14 +91,14 @@ def _heater_kw(res: dict) -> float | None:
 
 
 def _sources() -> dict:
-    """The hardware files every entry is built from: Models, Series, HeishaMon names, the validation labels."""
+    """The hardware files every entry is built from: Models, Series, HeishaMon names, the Models that ran on a user's unit."""
     HC, cfg = core.load_module("hardware_config"), core.load_module("config")
     hm = [h for h in cfg.load(os.path.join(HC.DIR, "heishamon_models.yaml")).get("models") or [] if isinstance(h, dict)]
-    return {"models": HC.load_models(), "series": HC.load_series(), "hm": hm, "val": cfg.load(VALIDATION) or {}}
+    return {"models": HC.load_models(), "series": HC.load_series(), "hm": hm, "validated": cfg.load(VALIDATED) or {}}
 
 
 def entry(code: str, src: dict | None = None) -> dict:
-    """A Model's manifest entry: everything the hardware files give (limits, HeishaMon names, ranges, ...), checked as the manifest needs it (a planned-for Model has its maximum frequency and a HeishaMon name)."""
+    """A Model's manifest entry: everything the hardware files give (limits, HeishaMon names, ...), checked as the manifest needs it (a planned-for Model has its maximum frequency and a HeishaMon name)."""
     from . import aux_loads as AUX, limits as LIM
     src = src or _sources()
     HC = core.load_module("hardware_config")
@@ -118,7 +106,6 @@ def entry(code: str, src: dict | None = None) -> dict:
     lim = LIM.resolve(code)
     res = HC.resolve(m, src["series"][m["series"]])
     cond = HC.deice_condition(res)
-    val = src["val"]
     e = {
         "code": code, "model": m.get("model"), "series": m.get("series"),
         "state": LIM.state(lim),
@@ -126,11 +113,10 @@ def entry(code: str, src: dict | None = None) -> dict:
                       for h in src["hm"] if h.get("outdoor_code") == code or h.get("same_as") == code],
         "aliases": HC.aliases().get(code, []),
         "frequency": {"grid": list(src["series"][m["series"]].get("frequency_grid_outdoor_c") or []),
-                      "model_rows": _rows(lim["rows"], LIMIT_KEYS + ("origin",)),
+                      "model_rows": _rows(lim["rows"], LIMIT_KEYS),
                       "series_rows": _rows(src["series"][m["series"]].get("frequency_limits"), LIMIT_KEYS),
-                      "max_steps": _rows(lim["max_steps"], STEP_KEYS + ("origin",)),
+                      "max_steps": _rows(lim["max_steps"], STEP_KEYS),
                       "max_monotonic": HC.max_monotonic(HC.value(res.get("refrigerant")))},
-        "operating_range": _plain(res.get("operating_range") or {}),
         "current_limit_kw": AUX.current_limit(m),
         "aux_loads": {"electronics_kw": AUX.standby_kw(code), "unit_heaters": AUX.heaters(code)},
         "standby": _standby(m),
@@ -140,8 +126,7 @@ def entry(code: str, src: dict | None = None) -> dict:
         "tank_max_c": HC.value(res.get("tank_max_c")),
         "refrigerant": {"name": HC.value(res.get("refrigerant")),
                         "tsat": _tsat_poly(HC.value(res.get("refrigerant")))},
-        "oem_validated": bool((val.get(code) or {}).get("oem_validated")),
-        "user_validated": bool((val.get(code) or {}).get("user_validated")),
+        "user_validated": code in src["validated"],
     }
     if not has_frequency_limits(code):
         raise SystemExit(f"{code}: no frequency_max_steps and max_hz at fewer than {MIN_MAX_POINTS} grid points; "

@@ -16,10 +16,6 @@ backup_heater:
 keymark_certificates:
   value: ["011-1W0562", "011-1W0563", "011-1W0564"]
   source: "heatpumpkeymark.com, holder Panasonic Marketing Europe GmbH (9 Dec 2026)"
-own_fit: []
-reference_table:
-  value: "MXC16J9E8"
-  source: "service-manual capacity table PAPAMY2112029CE p.201 (identical in Panasonic Aquarea range 2025/2026 catalogue p.124), in table_points below"
 pump:
   max_flow_l_per_min:
     value: null

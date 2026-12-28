@@ -6,7 +6,7 @@ The catalogue "Aquarea range 2025/2026" (Panasonic; e.g. panasonicproclub.com, A
 section "Heating and cooling capacity tables" (pages 120-128): per outdoor unit the heating capacity (HC), input power
 (IP) and COP over the outdoor air Tamb (rows, -25..25 °C) and the leaving water LWC (columns, 25..75 °C); "—" and
 "On request" are outside the table. Only the heating tables are read. A model the service-manual tables
-(reference_tables_data.py, tools/extract_capacity_tables.py) already have is left out: where both exist they agree
+(tools/extract_capacity_tables.py) already have is left out: where both exist they agree
 point for point (checked 9 Dec 2026: L WDG05/07/09LE5, J MDC05/07/09J3E5, T-CAP J MXC09J3E8/MXC12J9E8, K UDZ03/05/07/
 09KE5, H UQ09/12/16HE8 identical). Each table's COP column is checked against HC / IP.
 """
@@ -82,8 +82,7 @@ def main(args):
     found = {k: v for k, v in parse(text).items() if k not in manual and k[:3] in PAGES}
     for k in sorted(found, key=lambda k: (k[:3], k)):
         src = SOURCE.format(page=PAGES[k[:3]] + (1 if k[:3] == "WXG" and int(k[3:5]) >= 20 else 0)) + EXTRA_SOURCE.get(k, "")
-        if not table_points.set_panasonic(k, dict(found[k], name=describe(k)), src, "catalogue"):
-            print(f"{k}: no Model file: add it to reference_tables_catalogue.NO_MODEL_FILE by hand ({src})")
+        table_points.set_panasonic(k, dict(found[k], name=describe(k)), src, "catalogue")
     print(f"{len(found)} tables read")
 
 

@@ -20,10 +20,6 @@ constants:
 keymark_certificates:
   value: ["011-1W0510"]
   source: "heatpumpkeymark.com, holder Panasonic Marketing Europe GmbH (9 Dec 2026)"
-own_fit: []
-reference_table:
-  value: "UQ16HE8"
-  source: "service-manual capacity table in table_points below (PAPAMY1611081CE / PAPAMY1711064CE); the same as Panasonic Aquarea range 2025/2026 catalogue p.128"
 pump:
   max_flow_l_per_min:
     value: null

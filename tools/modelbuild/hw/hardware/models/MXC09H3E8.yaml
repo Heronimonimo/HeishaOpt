@@ -16,10 +16,6 @@ backup_heater:
   stages_kw:
     value: [3]
     source: "Panasonic model code: the digit before E5/E8 is the backup heater kW (H3)"
-own_fit: []
-reference_table:
-  value: "MXC09H3E8"
-  source: "service-manual capacity table in table_points below (the integration's fallback)"
 pump:
   max_flow_l_per_min:
     value: null

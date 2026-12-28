@@ -23,8 +23,6 @@ from ..part import Part
 
 _LOGGER = logging.getLogger(__name__)
 
-UPDATE_S = CFG["unit_map"]["update_s"]   # the Model is checked once a day
-RETRY_S = CFG["unit_map"]["retry_s"]   # without an update yet: try again at most this often
 EVAL_S = CFG["unit_map"]["eval_s"]   # the live comparison: one model evaluation per minute (in the executor)
 TRACK_S = CFG["unit_map"]["track_s"]   # the live comparison keeps a day
 MIN_HEAT_KW = CFG["unit_map"]["compare_min_heat_kw"]
@@ -85,9 +83,6 @@ def _integration_version() -> str:
 class UnitMapLive(Part):
     def _unit_init(self) -> None:
         self.coord.usual_lpm: float | None = None    # the pump's usual flow while running (the Water loop fit's rows)
-        self._unit_busy = False
-        self._unit_at = 0.0
-        self._unit_note = "not computed yet"
         self._track: list[tuple] = []          # (ts, model kW, measured kW, model Hz, measured Hz)
         self._track_busy = False
         self._track_at = 0.0
@@ -105,27 +100,6 @@ class UnitMapLive(Part):
             return
         if isinstance(data.get("lpm"), (int, float)):  # (an old "offset" or "grid" is ignored)
             self.coord.usual_lpm = float(data["lpm"])
-
-    async def async_update_unit(self, force: bool = False) -> None:
-        """The Model and its numbers (daily, or at once when the Model becomes known). Never breaks the integration."""
-        if self._unit_busy:
-            return
-        now = _time.time()
-        if not force and now - self._unit_at < UPDATE_S:
-            return
-        # (not resolve_model: that schedules this update on a change)
-        self.coord.local_fit._resolve_model()
-        self._unit_busy = True
-        try:
-            code = getattr(self.coord.local_fit, "model_code", None)
-            self._unit_note = f"Model {code}" if code else "Model unknown or not supported"
-            self._unit_at = now if code else 0.0           # model unknown: retry soon
-            self.hass.async_create_task(self.async_load_unit())
-        except Exception as err:  # noqa: BLE001 - never break the integration
-            _LOGGER.warning("Unit update failed: %s", err)
-            self._unit_note = f"failed: {err}"
-        finally:
-            self._unit_busy = False
 
     # ---------------------------------------------------------------------------------------------- the numbers
     def manifest_entry(self) -> dict | None:
@@ -175,7 +149,7 @@ class UnitMapLive(Part):
 
     async def async_load_unit(self) -> bool:
         """This Model from the fitted model that ships with HeishaOpt. True when it is in use. Never breaks the
-        integration: without it there is no plan. One load at a time (start-up, the daily update and a plan can each
+        integration: without it there is no plan. One load at a time (start-up, a changed Model and a plan can each
         ask)."""
         async with self._load_lock:
             new = await self._load_unit()
@@ -209,11 +183,9 @@ class UnitMapLive(Part):
 
     # ---------------------------------------------------------------------------------------------- live comparison
     def unit_map_track(self, now: float, running: bool, elec_kw: float | None, heat_kw: float | None) -> None:
-        """Daily: the outdoor offset and the Model. Once a minute while heating steadily (house or tank, not
+        """Once a minute while heating steadily (house or tank, not
         in the first minutes after the valve switched): the model's electricity and frequency for the measured Heat
         power (all water), outlet, flow and outdoor air, against the measured ones."""
-        if now - self._unit_at > (UPDATE_S if self._unit_at else RETRY_S) and not self._unit_busy:
-            self.hass.async_create_task(self.async_update_unit(force=True))
         self._track = [t for t in self._track if now - t[0] < TRACK_S]
         if self._track_busy or now - self._track_at < EVAL_S:
             return
@@ -289,10 +261,9 @@ class UnitMapLive(Part):
         now = _time.time()
         last = self._track_last
         mu = self.unit_model()
-        e = MF.entry_for(getattr(self.coord.local_fit, "model_code", None)) or {}
-        return {"status": self._unit_note, "model": getattr(self.coord.local_fit, "model_code", None),
-                "series": e.get("series"),
-                "oem_validated": e.get("oem_validated"), "user_validated": e.get("user_validated"),
+        code, e = getattr(self.coord.local_fit, "model_code", None), self.manifest_entry() or {}
+        return {"status": f"Model {code}" if code else "Model unknown or not supported", "model": code,
+                "series": e.get("series"), "user_validated": e.get("user_validated"),
                 "unit_map": {**(mu.info() if mu else {"source": None}), "map_file": self.unit_note},
                 "auxiliary_loads": self._aux_info(),
                 "now": last if last and now - dt_util.parse_datetime(last["at"]).timestamp() < 3 * EVAL_S else None,

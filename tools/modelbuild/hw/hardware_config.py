@@ -23,86 +23,9 @@ import re
 from . import refrigerant as RF
 from .config import ConfigError, load as _load
 
-# the names a Series or Model file may use under constants and own_fit (the parameters of the first cycle model (v9), retired,
-# kept as the hardware files' vocabulary)
-CONSTANT_NAMES = frozenset({
-    "antifreeze_heater_kw",
-    "coil_airflow_520rpm_m3_per_s",
-    "coil_airflow_exponent",
-    "coil_conductance_kw_per_k",
-    "coil_latent_share",
-    "coil_ua_kw_per_k",
-    "compartment_rise_k",
-    "compressor_displacement_m3",
-    "compressor_rps_per_hz",
-    "compressor_efficiency",
-    "compressor_leakage_share",
-    "compressor_leakage_speed_exponent",
-    "compressor_shell_loss_kw_per_k",
-    "delta_t_sensor_offset_k",
-    "discharge_pressure_drop_coefficient",
-    "discharge_sensor_offset_k",
-    "discharge_time_constant_min",
-    "economiser_effectiveness",
-    "efficiency_ratio_curvature",
-    "efficiency_ratio_slope",
-    "efficiency_speed_curvature",
-    "exhaust_recirculation_share",
-    "fan_dead_share",
-    "fan_power_700rpm_kw",
-    "friction_constant_kw",
-    "friction_viscous_kw",
-    "frost_heaters_kw",
-    "frost_latent_loss_share",
-    "hex_outlet_sensor_condensing_pull",
-    "hex_outlet_sensor_offset_k",
-    "high_pressure_sensor_offset_mpa",
-    "ice_conductance_loss",
-    "injection_on_above_ratio",
-    "injection_on_below_air_c",
-    "injection_present",
-    "injection_pressure_factor",
-    "inside_pipe_sensor_offset_k",
-    "inverter_loss_quadratic_per_kw",
-    "inverter_loss_share",
-    "ipm_rise_k",
-    "ipm_rise_k_per_w",
-    "liquid_subcooling_share",
-    "microclimate_running_share",
-    "outside_pipe_sensor_offset_k",
-    "pin_volumetric_to_rated",
-    "plate_hex_area_m2",
-    "plate_hex_gas_zone_share",
-    "plate_hex_liquid_zone_share",
-    "plate_hex_refrigerant_flow_exponent",
-    "plate_hex_refrigerant_ua_kw_per_k",
-    "plate_hex_ua_per_area_kw_per_k_m2",
-    "plate_hex_water_flow_exponent",
-    "plate_hex_water_ua_kw_per_k",
-    "rated_volumetric_efficiency",
-    "refrigerant_cooled_loss_kw",
-    "reversing_valve_exchange_kw_per_k",
-    "running_base_power_kw",
-    "scroll_builtin_ratio",
-    "scroll_compressor",
-    "speed_offset_hz",
-    "speed_scale",
-    "startup_heat_deficit_kw",
-    "startup_time_constant_min",
-    "subcooler_bypass_cold_rise",
-    "subcooler_bypass_share",
-    "subcooler_effectiveness",
-    "subcooler_present",
-    "subcooling_rise_low_speed_share",
-    "suction_pressure_drop_k",
-    "suction_superheat_k",
-    "superheat_rise_low_speed_k",
-    "volumetric_efficiency_factor",
-    "volumetric_loss",
-    "water_sensor_compartment_coupling",
-    "water_sensors_offset_k",
-    "water_side_loss_kw_per_k",
-})
+# the names a Series or Model file may use under constants
+CONSTANT_NAMES = frozenset({"coil_airflow_520rpm_m3_per_s", "compressor_displacement_m3", "injection_present",
+                            "subcooler_present"})
 
 DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "hardware")
 GRID_KEYS = ("outdoor_c", "min_hz", "max_hz")
@@ -589,8 +512,8 @@ def validate(directory: str = DIR) -> list[str]:
         if code not in (s.get("models") or []):
             errors.append(f"{w}: not listed in series/{m['series']}.yaml models")
         _check_block(m, ("capacity_kw", "fan_rated_rpm", "refrigerant_charge_kg", "refrigerant", "constants",
-                         "plate_hex", "backup_heater", "pump", "reference_table", "max_input_kw",
-                         "max_current_a", "current_limit_a", "fan_cooling_rpm", "en14511_a2w35_heat_kw", "en14511_a2w35_cop",
+                         "plate_hex", "backup_heater", "pump", "max_input_kw",
+                         "max_current_a", "current_limit_a", "en14511_a2w35_heat_kw", "en14511_a2w35_cop",
                          "standby_power_w"), w, errors)
         sbw = m.get("standby_power_w")
         if sbw is not None and not (isinstance(value(sbw), (int, float)) and value(sbw) > 0):
@@ -613,9 +536,6 @@ def validate(directory: str = DIR) -> list[str]:
         for k in (m.get("constants") or {}):
             if k not in CONSTANT_NAMES:
                 errors.append(f"{w}: constants.{k} is not a known hardware constant")
-        for k in m.get("own_fit") or []:
-            if k not in CONSTANT_NAMES:
-                errors.append(f"{w}: own_fit {k} is not a known hardware constant")
         mono = max_monotonic(value(m.get("refrigerant")) or value(s.get("refrigerant")))
         check_frequency_limits(m.get("frequency_limits"), s.get("frequency_grid_outdoor_c") or [], w, errors, mono,
                                bool(m.get("frequency_max_steps")))

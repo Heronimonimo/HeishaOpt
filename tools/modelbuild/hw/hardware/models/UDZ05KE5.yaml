@@ -93,10 +93,6 @@ frequency_max_steps:
     max_hz: 44.5
     verified: "2026-12-18"
     source: "max: the step above +4 °C: at least 44 Hz at +8 °C (holzmannk's HeishaMon snapshot, outlet 57.5 °C, Frequency log K), so with .5 steps at least 44.5; rvdgaag's lower maxima above +4 °C are the house's demand; the fit's 41.5 Hz is below the measured 44; owner decision 18 Dec 2026"
-own_fit: []
-reference_table:
-  value: "UDZ05KE5"
-  source: "service-manual capacity table in table_points below (PAPAMY2306062CE / PAPAMY2302047CE; the same as Panasonic Aquarea range 2025/2026 catalogue p.125)"
 pump:
   max_flow_l_per_min:
     value: null
