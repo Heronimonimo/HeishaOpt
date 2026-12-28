@@ -288,9 +288,9 @@ class StepPhysics:
 def rise_function(p: Params):
     """house_model.water_rise for one plan, its table's heats bound once (the same arithmetic, without the key
     function bisect would call on every comparison)."""
-    t, res = p.loop_dt, p.water_resistance
+    t, res, shift = p.loop_dt, p.water_resistance, p.water_shift
     if not t:
-        return (lambda q: res * q if q > 0 else 0.0) if res else (lambda q: 0.0)
+        return (lambda q: shift + res * q if q > 0 else 0.0) if res or shift else (lambda q: 0.0)
     keys = [r[0] for r in t]
     (qa, da), (qz, dz) = t[0], t[-1]
     bl = bisect.bisect_left
@@ -299,10 +299,10 @@ def rise_function(p: Params):
         if q <= 0:
             return 0.0
         if q <= qa:
-            return (0.5 * da * q / qa if qa > 0 else 0.5 * da) + res * q
+            return (0.5 * da * q / qa if qa > 0 else 0.5 * da) + shift + res * q
         if q >= qz:
-            return 0.5 * dz * q / qz + res * q
+            return 0.5 * dz * q / qz + shift + res * q
         i = bl(keys, q)
         (q0, d0), (q1, d1) = t[i - 1], t[i]
-        return 0.5 * (d0 + (d1 - d0) * (q - q0) / (q1 - q0)) + res * q
+        return 0.5 * (d0 + (d1 - d0) * (q - q0) / (q1 - q0)) + shift + res * q
     return rise

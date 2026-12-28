@@ -5,7 +5,7 @@ from typing import NamedTuple
 
 import numpy as np
 
-from ..models.house_model import Params, hz_at
+from ..models.house_model import Params, hz_at, into_store
 from ..models.rounding import rnd
 from ..models.unit_view import REF_FLOW
 from .options import Option
@@ -70,7 +70,7 @@ def where(p: Params, option: Option) -> dict:
     stage = option.stage
     row = {"t_room": rnd(stage.room + stage.drop, "temperature"), "drop": rnd(stage.drop, "temperature"),
            "q": rnd(stage.heat, "power_kw"), "q_set": rnd(option.heat, "power_kw"),
-           "water": rnd(stage.room + stage.excess + p.water_resistance * stage.heat, "temperature")}
+           "water": rnd(stage.room + stage.excess + into_store(p, stage.heat), "temperature")}
     if option.source > 0:
         row["q_boiler"] = rnd(option.source, "power_kw")
     if option.tank is not None:
@@ -82,7 +82,7 @@ def nominal(p: Params, row: dict) -> dict:
     """What a plan's row says of where the plan is after the step, as the next plan's Step has it. Of a where() alone
     without its price: the second pass of a first plan often goes elsewhere (values.Nearby.known)."""
     room, water = row["t_room"] - row.get("drop", 0.0), row.get("water")
-    excess = None if water is None else water - room - p.water_resistance * row["q"]
+    excess = None if water is None else water - room - into_store(p, row["q"])
     act = Act(row["q_set"] > 0, (row.get("q_boiler") or 0.0) > 0, bool(row.get("tank")))
     return {"t_nom": room, "x_nom": excess, "tank_nom": row.get("tank_temp"), "act_nom": act,
             "price_nom": row.get("price")}

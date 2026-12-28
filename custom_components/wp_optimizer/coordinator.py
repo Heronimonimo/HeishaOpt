@@ -55,6 +55,7 @@ from .heatpump.live import LiveControl
 from .heatpump.power_limit import PowerLimiter
 from .heatpump.pump_live import Pump
 from .heatpump.unit_live import UnitLive
+from .models.water_correction import WaterCorrection
 from .models.observer import BIAS_KEEP_H, HISTORY_KEEP as BIAS_HISTORY_KEEP, BiasObserver, RoomFilter
 from .plan.plan_types import Plan
 from .plan.replan import TICK_MIN, Planner
@@ -142,6 +143,7 @@ class WpoCoordinator:
         self._started = _time.time()                  # integration start: the room sensor may still be settling
         self.steer = Steering()                       # the water-target steering's own state (heatpump/steering.py)
         self.observer = BiasObserver()
+        self.water_correction_live = WaterCorrection()
         self.room_filter = RoomFilter()               # the room temperature the plan starts from
         self.alt = AltState()                       # actual alternative-sensor state (judged from the reading)
         self.alt_offset = AltOffset()               # its reading with the sensor on, learned (models/alt_offset.py)
@@ -460,7 +462,7 @@ class WpoCoordinator:
     def _stored(self) -> dict:
         return {"dt_offset": self.dt_offset.offset, "dt_offset_hours": self.dt_offset.hours, "dt_offset_turning": True,
                 "bias": {"kw": self.observer.bias_kw, "history": self.observer.history, "ts": _time.time()},
-                **self.steer.to_dict(),
+                "water_correction": self.water_correction_live.to_dict(), **self.steer.to_dict(),
                 "t_mass": list(self.t_mass) if self.t_mass else None, "pump": self.pump.stored(),
                 **self.live.stored(), **self.local_fit.stored(), **self.hot_water.stored(), **self.heater.stored(),
                 "pmin_kw": self.plimit.pmin_kw,
@@ -605,6 +607,7 @@ class WpoCoordinator:
                 self.t_mass, self.mass_seeded = (float(tm[0]), float(tm[1])), True
         except (TypeError, ValueError, IndexError):
             pass
+        self.water_correction_live.load(data.get("water_correction"), _time.time())
         bias = data.get("bias") or {}
         if bias and _time.time() - float(bias.get("ts", 0)) < BIAS_KEEP_H * 3600:   # a restart keeps the correction
             self.observer.bias_kw = float(bias.get("kw", 0.0))

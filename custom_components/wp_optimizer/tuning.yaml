@@ -71,7 +71,12 @@ fit:
   loop_normal:
     emitter_u: [null, 0.4]
     store_extra: [0.2, 1.6]      # kWh/K on top of the water's own: wide, only the room shows a heavy floor (5 on one of 5 houses)
-    water_resistance: [0.3, 1.2] # K per kW
+  # not fitted: the readings cannot tell these two from U and the store (ten houses, weeks left out of the fit, 28 Dec
+  # 2026: fitted along, the water while heating 1.12 K off, with these 1.14 K, the room the same; the exponent was
+  # uncertain by 0.25 and the resistance differed up to 3 times between two halves of a house's data)
+  loop_emitter_n: 1.5            # how the whole system takes heat, not the emitters alone (underfloor ≈ 1.1, radiators ≈ 1.3): in
+                                 # the cold more rooms and valves open. 1.3: 1.23 K
+  loop_resistance: 0.6           # K per kW the water is above the store. 0: 1.23 K
   loop_min_kw: 0.8               # kW: hours with at least this heat (and the hour before) compare the water's temperature
   loop_min_hours: 48             # ... and at least this many of them, else the water loop's own fit is used as it is
   loop_error_k: 4.0              # K: the water's error, against house_error_k of the room (6 readings a day of 2 K each). Its
@@ -572,6 +577,17 @@ observer:
   bias_keep_h: 12                # h: a restart within this keeps the learned bias
   filter_step_h: 0.25            # h: the room filter's gain is given per 15 minutes
   filter_max_gap_h: 2.0          # h: a longer gap (or none yet): start again from the reading
+
+# ---------------------------------------------------------------- the water's live correction (models/water_correction.py)
+# tested on ten houses with 20-60 days; 6-72 h and 2-12 h about equal
+water_correction:
+  tau_h: 24.0                    # h of heating: an hour this long ago counts e^-1
+  zero_h: 6.0                    # h without an error it is averaged with: few hours correct only in part
+  max_k: 2.0                     # K: at most this much (2 K cost nothing against no limit)
+  large_error_k: 6.0             # K: a larger error of an hour counts as this
+  keep_h: 240                    # h of readings kept
+  min_share: 0.9                 # of an hour with readings, else it does not count
+  max_sample_h: 0.25             # h: a longer time between two readings is a gap
 
 # ---------------------------------------------------------------- net heat and defrost hours (models/defrost.py)
 defrost:

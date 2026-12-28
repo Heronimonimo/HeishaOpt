@@ -49,6 +49,7 @@ Pure Python, no Home Assistant: the physics, the house and unit models and the f
 - `models/tank_model.py`: The hot-water tank model (ADR-0012): the tank temperature (HeishaMon TOP10) falls by a standing loss and by use per hour of the day (the draws), and a Tank run heats it by the run's heat over the tank's heat capacity.
 - `models/unit_view.py`: The heat pump as the plan and the steering see it: heat per Hz, the electricity (COP), the minimum and the maximum output.
 - `models/units.py`: The fixed lengths of time (the recorder's rows, a price slot, the plan's step) and reading a number from text: one definition each.
+- `models/water_correction.py`: The Water correction: how much warmer the heating water is while heating than the Water loop model says, over about the last day of heating.
 - `models/water_loop_fit.py`: The Water loop model's fit: the heating water's heat capacity and the emitter law (U, n) together, on the integration's own 5-minute rows.
 
 ## `plan/`

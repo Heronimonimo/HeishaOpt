@@ -481,6 +481,7 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
         WpoEnergySensor(c, "heat_removed_defrost", "Heat removed by defrost", "defrost", "mdi:snowflake-melt"),
         WpoSensor(c, "radiator_heat", "Heat into the house (radiators)", _radiator_heat, "kW", "mdi:radiator",
                   lambda c: {"water_excess_k": None if c.live.water_x is None else rnd(c.live.water_x, "temperature"),
+                             "water_correction_k": c.water_correction_live.value,
                              "how": "the radiator law on the heating water's temperature over the room: measured "
                                     "(outlet) "
                                     "while the pump runs, carried on by the water model when it stands still"}),

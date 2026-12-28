@@ -154,6 +154,7 @@ class LocalFit(Part):
             # the water's mean from outlet and inlet (Params.loop_dt)
             self.coord._loop_dt = self.coord.pump.loop_dt_table() or []
             p_in = self.params()
+            p_in.water_shift = 0.0                     # the fits explain the readings themselves
             wl, rows5h, n_note, wl_days = await self._fit_water_loop(src, p_in, ratio if house_q else 1.0, wx)
             fit = await self._fit_house(rows, rows5, dts, p_in, wl, n_note, wl_days, used)
             if fit.ok:
@@ -404,8 +405,9 @@ class LocalFit(Part):
             fit.message += f"; heating water: {wl.get('hours', 0)} h of heating, too few (value in use kept)"
         if wl.get("emitter_u") is not None:
             fit.params.update(emitter_u=fit.params["emitter_u"] if joint else wl["emitter_u"],
-                              emitter_n=wl["emitter_n"])
-            fit.message += f"; emitters U {wl['emitter_u']:g} at n {wl['emitter_n']:g} ({wl.get('n_from')}{n_note})"
+                              emitter_n=fit.params["emitter_n"] if joint else wl["emitter_n"])
+            fit.message += (f"; the water alone: emitters U {wl['emitter_u']:g} at n {wl['emitter_n']:g} "
+                            f"({wl.get('n_from')}{n_note})")
         else:
             fit.params.pop("emitter_u", None)
             fit.message += f"; emitter law not used ({wl.get('why')}): the House model on the measured heat"
@@ -564,6 +566,7 @@ class LocalFit(Part):
                 ent.async_write_ha_state()
         if getattr(self.fit, "other_heat", None):      # the Other heat sources' learned kW (history/other_heat_live.py)
             self.coord.other_heat.learn(self.fit.other_heat)
+        self.coord.water_correction_live.update(self.params())
         # the first days' notice ends after the first applied fit (ha/panel.py)
         self.fit_applied_at = _time.time()
         # the learned values (no entities since step 8)
@@ -586,6 +589,7 @@ class LocalFit(Part):
             except AttributeError:                     # during set-up, before the sources and the pump are known
                 return p
         p.loop_dt = self.coord._loop_dt or None
+        p.water_shift = self.coord.water_correction_live.value
         try:
             p.unit = self.coord.unit_live.unit_model()                 # the heat pump's numbers (models/unit_view.py)
         except Exception as err:  # noqa: BLE001 - before the Model is known

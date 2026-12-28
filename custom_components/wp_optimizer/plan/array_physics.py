@@ -16,16 +16,16 @@ def whole_and_rest(x, top: int):
 
 def rise_np(p: Params):
     """step_physics.rise_function over arrays (the same branches; between the table's heats np.interp)."""
-    t, res = p.loop_dt, p.water_resistance
+    t, res, shift = p.loop_dt, p.water_resistance, p.water_shift
     if not t:
-        return lambda q: res * np.maximum(q, 0.0)
+        return lambda q: np.where(q <= 0, 0.0, shift + res * q)
     keys, ds = np.array([r[0] for r in t], float), np.array([r[1] for r in t], float)
     (qa, da), (qz, dz) = t[0], t[-1]
 
     def rise(q):
         out = np.where(q >= qz, 0.5 * dz * q / qz, 0.5 * np.interp(q, keys, ds))
         out = np.where(q <= qa, 0.5 * da * q / qa if qa > 0 else 0.5 * da, out)
-        return np.where(q <= 0, 0.0, out + res * q)
+        return np.where(q <= 0, 0.0, out + shift + res * q)
     return rise
 
 

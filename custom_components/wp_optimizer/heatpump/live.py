@@ -28,8 +28,8 @@ from .heating_run import HeatingRun
 from .frequency_control import EARLY_MAX_S, MOVE_KINDS, early_lead_s
 from .heater_control import (BOOST_K as HEATER_BOOST_K)
 from ..history.recorder import source_kind
-from ..models.house_model import (NoUnit, drop_step, emit, heat_at, hz_at, local_air, unit_air, water_reading,
-                                  water_step, water_track)
+from ..models.house_model import (NoUnit, drop_step, emit, heat_at, hz_at, into_store, local_air, unit_air,
+                                  water_reading, water_step, water_track)
 from ..models.power_units import EnergyRate
 from .water_target import Decision, Live, TargetSettings, as_sent, decide
 from ..ha.states import RUNNING_HZ, _float, _is_unknown, _running
@@ -701,6 +701,10 @@ class LiveControl(Part):
                     and not unsafe and not self.dhw_now)
         if measured and heat is not None and heat >= DROP_OFF_KW:
             self._lpm_heating = pump
+        # nothing goes into the heating water while the tank heats
+        self.coord.water_correction_live.sample(now, 0.0 if self.dhw_now else heat,
+                                                None if not measured else water_reading(p, outlet, inlet, heat)
+                                                + into_store(p, heat or 0.0) - room, p)
         if measured:
             dt = 0.0 if self._water_ts is None else max(0.0, now - self._water_ts) / 3600
             self.water_x = water_track(p, None if self._water_ts is None else self.water_x,
