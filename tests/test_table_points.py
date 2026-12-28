@@ -24,11 +24,11 @@ def test_every_model_has_sourced_points():
                 assert p['heat_kw'] <= 1.02 * p['load_kw'] + 1e-9, (code, p)
 
 
-def test_reference_tables_round_trip():
-    R = core.load_module('reference_tables_data')
-    t = R.TABLES['MDC05J3E5']
+def test_panasonic_table_as_a_grid():
+    t = HC.panasonic_tables(HC.load_model('MDC05J3E5'))[0]
     assert t['water'] == [25, 35, 45, 55, 60] and t['cap'][0][4] is None and t['pin'][3][1] == 1400
-    assert 'UDZ12KE5' in R.TABLES and set(R.SUPPLEMENT) == {'WXG09ME5', 'WXG12ME5'}
+    # tables without a Model file yet are kept with the others
+    assert HC._panasonic_points(os.path.dirname(TP.PANASONIC), 'UDZ12KE5')
 
 
 def test_points_are_public_data_not_in_model_files():

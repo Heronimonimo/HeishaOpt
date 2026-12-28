@@ -10,336 +10,295 @@ rounds:
   - id: "FR2"
     date: "2026-12-24"
     note: "user frequency report (#122, martiensch): the first of an M 12 kW 3-phase, WH-WXG12ME8 (TOP92; not recognised by HeishaOpt), with a non-Panasonic tank, on 2026.12.0b50, 1173 running hours with 217 hot-water hours left out by heat power and tank temperature. The minimum is 16.5 Hz from 0 to +18 °C, 58-96 hours near it in most bins from +4 to +10 °C: as the 9 kW (#78), and 0.5 Hz above the 16 Hz assumed in the Proposal. Below 0 °C the lowest means are 25-27 Hz with few hours near them: demand or a step, not decided. Highest 57.7 Hz at -3 °C (one hour near it); the owner saw 70 Hz in hot water. Bins under 5 hours left out. Readings only: the M Series is not modelled yet and the limits are not changed"
+  - id: "FR3"
+    date: "2026-12-27"
+    note: "the 82-94 Hz of a forum thread moved from the proposed limits of the WXG09ME8 (11 Dec 2026) to a reading of its own; every M gets a proposed maximum"
 proposals:
   - model: "WXG09ME5"
-    date: "2026-12-11"
-    note: "the limits of models/WXG09ME5.yaml before ADR-0011 (moved unchanged on 2026-12-16; date: the last change of those rows)"
+    date: "2026-12-27"
+    note: "so that HeishaOpt can plan for this Model in shadow mode (owner, 27 Dec 2026): no maximum is published or reported, so it is an estimate; to be replaced by an owner's frequency report"
     frequency_limits:
       - outdoor_c: -20
-        min_hz: null
-        max_hz: null
+        min_hz: 16.5
         min_stable_hz: null
-        note: "not known yet (learned at runtime; contributions welcome)"
+        source: "minimum: 16.5 Hz as the lowest hourly mean of a 9 kW (https://github.com/Heronimonimo/HeishaOpt/issues/78, +5 and +8 °C) and a 12 kW (https://github.com/Heronimonimo/HeishaOpt/issues/122, +2 to +16 °C); three owners in photovoltaikforum.com thread 253868 name 16 Hz; colder it was not reached, taken as the same; the 1-phase taken as the 3-phase"
       - outdoor_c: -15
-        min_hz: null
-        max_hz: null
+        min_hz: 16.5
         min_stable_hz: null
-        note: "not known yet (learned at runtime; contributions welcome)"
+        source: "minimum: 16.5 Hz as the lowest hourly mean of a 9 kW (https://github.com/Heronimonimo/HeishaOpt/issues/78, +5 and +8 °C) and a 12 kW (https://github.com/Heronimonimo/HeishaOpt/issues/122, +2 to +16 °C); three owners in photovoltaikforum.com thread 253868 name 16 Hz; colder it was not reached, taken as the same; the 1-phase taken as the 3-phase"
       - outdoor_c: -10
-        min_hz: null
-        max_hz: null
+        min_hz: 16.5
         min_stable_hz: null
-        note: "not known yet (learned at runtime; contributions welcome)"
+        source: "minimum: 16.5 Hz as the lowest hourly mean of a 9 kW (https://github.com/Heronimonimo/HeishaOpt/issues/78, +5 and +8 °C) and a 12 kW (https://github.com/Heronimonimo/HeishaOpt/issues/122, +2 to +16 °C); three owners in photovoltaikforum.com thread 253868 name 16 Hz; colder it was not reached, taken as the same; the 1-phase taken as the 3-phase"
       - outdoor_c: -7
-        min_hz: null
-        max_hz: null
+        min_hz: 16.5
         min_stable_hz: null
-        note: "not known yet (learned at runtime; contributions welcome)"
+        source: "minimum: 16.5 Hz as the lowest hourly mean of a 9 kW (https://github.com/Heronimonimo/HeishaOpt/issues/78, +5 and +8 °C) and a 12 kW (https://github.com/Heronimonimo/HeishaOpt/issues/122, +2 to +16 °C); three owners in photovoltaikforum.com thread 253868 name 16 Hz; colder it was not reached, taken as the same; the 1-phase taken as the 3-phase"
       - outdoor_c: -2
-        min_hz: null
-        max_hz: null
+        min_hz: 16.5
         min_stable_hz: null
-        note: "not known yet (learned at runtime; contributions welcome)"
+        source: "minimum: 16.5 Hz as the lowest hourly mean of a 9 kW (https://github.com/Heronimonimo/HeishaOpt/issues/78, +5 and +8 °C) and a 12 kW (https://github.com/Heronimonimo/HeishaOpt/issues/122, +2 to +16 °C); three owners in photovoltaikforum.com thread 253868 name 16 Hz; colder it was not reached, taken as the same; the 1-phase taken as the 3-phase"
       - outdoor_c: 2
-        min_hz: null
-        max_hz: null
+        min_hz: 16.5
         min_stable_hz: null
-        note: "not known yet (learned at runtime; contributions welcome)"
+        source: "minimum: 16.5 Hz as the lowest hourly mean of a 9 kW (https://github.com/Heronimonimo/HeishaOpt/issues/78, +5 and +8 °C) and a 12 kW (https://github.com/Heronimonimo/HeishaOpt/issues/122, +2 to +16 °C); three owners in photovoltaikforum.com thread 253868 name 16 Hz; colder it was not reached, taken as the same; the 1-phase taken as the 3-phase"
       - outdoor_c: 7
-        min_hz: null
-        max_hz: null
+        min_hz: 16.5
         min_stable_hz: null
-        note: "not known yet (learned at runtime; contributions welcome)"
+        source: "minimum: 16.5 Hz as the lowest hourly mean of a 9 kW (https://github.com/Heronimonimo/HeishaOpt/issues/78, +5 and +8 °C) and a 12 kW (https://github.com/Heronimonimo/HeishaOpt/issues/122, +2 to +16 °C); three owners in photovoltaikforum.com thread 253868 name 16 Hz; colder it was not reached, taken as the same; the 1-phase taken as the 3-phase"
       - outdoor_c: 12
-        min_hz: null
-        max_hz: null
+        min_hz: 16.5
         min_stable_hz: null
-        note: "not known yet (learned at runtime; contributions welcome)"
+        source: "minimum: 16.5 Hz as the lowest hourly mean of a 9 kW (https://github.com/Heronimonimo/HeishaOpt/issues/78, +5 and +8 °C) and a 12 kW (https://github.com/Heronimonimo/HeishaOpt/issues/122, +2 to +16 °C); three owners in photovoltaikforum.com thread 253868 name 16 Hz; colder it was not reached, taken as the same; the 1-phase taken as the 3-phase"
       - outdoor_c: 15
-        min_hz: null
-        max_hz: null
+        min_hz: 16.5
         min_stable_hz: null
-        note: "not known yet (learned at runtime; contributions welcome)"
+        source: "minimum: 16.5 Hz as the lowest hourly mean of a 9 kW (https://github.com/Heronimonimo/HeishaOpt/issues/78, +5 and +8 °C) and a 12 kW (https://github.com/Heronimonimo/HeishaOpt/issues/122, +2 to +16 °C); three owners in photovoltaikforum.com thread 253868 name 16 Hz; colder it was not reached, taken as the same; the 1-phase taken as the 3-phase"
       - outdoor_c: 20
-        min_hz: null
-        max_hz: null
+        min_hz: 16.5
         min_stable_hz: null
-        note: "not known yet (learned at runtime; contributions welcome)"
+        source: "minimum: 16.5 Hz as the lowest hourly mean of a 9 kW (https://github.com/Heronimonimo/HeishaOpt/issues/78, +5 and +8 °C) and a 12 kW (https://github.com/Heronimonimo/HeishaOpt/issues/122, +2 to +16 °C); three owners in photovoltaikforum.com thread 253868 name 16 Hz; colder it was not reached, taken as the same; the 1-phase taken as the 3-phase"
+    frequency_max_steps:
+      - up_to_c: -11
+        max_hz: 58.5
+        source: "the highest frequency the fitted heat pump model (2026.12.27-2) needs for the published points near full load at these temperatures (KEYMARK, Panasonic), rounded up; an estimate, up to about 20 % off, and a T-CAP or a cold day may allow more"
+      - up_to_c: -4
+        max_hz: 47
+        source: "the highest frequency the fitted heat pump model (2026.12.27-2) needs for the published points near full load at these temperatures (KEYMARK, Panasonic), rounded up; an estimate, up to about 20 % off, and a T-CAP or a cold day may allow more"
+      - up_to_c: 4
+        max_hz: 39
+        source: "at least 38.7 Hz: seen in heating at -2 °C (https://github.com/Heronimonimo/HeishaOpt/issues/78); the fitted model needs 35.3 Hz for the published points. Owners in photovoltaikforum.com thread 253868 mention 82-94 Hz at 0 to +1 °C without saying whether that was heating or hot water, so the real limit can be much higher"
+      - up_to_c: null
+        max_hz: 30
+        source: "the highest frequency the fitted heat pump model (2026.12.27-2) needs for the published points near full load at these temperatures (KEYMARK, Panasonic), rounded up; an estimate, up to about 20 % off, and a T-CAP or a cold day may allow more"
   - model: "WXG09ME8"
-    date: "2026-12-11"
-    note: "the limits of models/WXG09ME8.yaml before ADR-0011 (moved unchanged on 2026-12-16; date: the last change of those rows)"
+    date: "2026-12-27"
+    note: "so that HeishaOpt can plan for this Model in shadow mode (owner, 27 Dec 2026): no maximum is published or reported, so it is an estimate; to be replaced by an owner's frequency report"
     frequency_limits:
       - outdoor_c: -20
-        min_hz: 16.0
-        max_hz: null
+        min_hz: 16.5
         min_stable_hz: null
-        source: "minimum: owner reports, 3 (one second-hand; photovoltaikforum.com thread 253868 p.1, p.2, p.27, p.30-31): 16 Hz at about 800 W electrical, held to about 4 C"
-        confidence: "medium"
-        note: "maximum not known yet (learned at runtime; contributions welcome)"
+        source: "minimum: 16.5 Hz as the lowest hourly mean of a 9 kW (https://github.com/Heronimonimo/HeishaOpt/issues/78, +5 and +8 °C) and a 12 kW (https://github.com/Heronimonimo/HeishaOpt/issues/122, +2 to +16 °C); three owners in photovoltaikforum.com thread 253868 name 16 Hz; colder it was not reached, taken as the same"
       - outdoor_c: -15
-        min_hz: 16.0
-        max_hz: null
+        min_hz: 16.5
         min_stable_hz: null
-        source: "minimum: owner reports, 3 (one second-hand; photovoltaikforum.com thread 253868 p.1, p.2, p.27, p.30-31): 16 Hz at about 800 W electrical, held to about 4 C"
-        confidence: "medium"
-        note: "maximum not known yet (learned at runtime; contributions welcome)"
+        source: "minimum: 16.5 Hz as the lowest hourly mean of a 9 kW (https://github.com/Heronimonimo/HeishaOpt/issues/78, +5 and +8 °C) and a 12 kW (https://github.com/Heronimonimo/HeishaOpt/issues/122, +2 to +16 °C); three owners in photovoltaikforum.com thread 253868 name 16 Hz; colder it was not reached, taken as the same"
       - outdoor_c: -10
-        min_hz: 16.0
-        max_hz: null
+        min_hz: 16.5
         min_stable_hz: null
-        source: "minimum: owner reports, 3 (one second-hand; photovoltaikforum.com thread 253868 p.1, p.2, p.27, p.30-31): 16 Hz at about 800 W electrical, held to about 4 C"
-        confidence: "medium"
-        note: "maximum not known yet (learned at runtime; contributions welcome)"
+        source: "minimum: 16.5 Hz as the lowest hourly mean of a 9 kW (https://github.com/Heronimonimo/HeishaOpt/issues/78, +5 and +8 °C) and a 12 kW (https://github.com/Heronimonimo/HeishaOpt/issues/122, +2 to +16 °C); three owners in photovoltaikforum.com thread 253868 name 16 Hz; colder it was not reached, taken as the same"
       - outdoor_c: -7
-        min_hz: 16.0
-        max_hz: null
+        min_hz: 16.5
         min_stable_hz: null
-        source: "minimum: owner reports, 3 (one second-hand; photovoltaikforum.com thread 253868 p.1, p.2, p.27, p.30-31): 16 Hz at about 800 W electrical, held to about 4 C"
-        confidence: "medium"
-        note: "maximum not known yet (learned at runtime; contributions welcome)"
+        source: "minimum: 16.5 Hz as the lowest hourly mean of a 9 kW (https://github.com/Heronimonimo/HeishaOpt/issues/78, +5 and +8 °C) and a 12 kW (https://github.com/Heronimonimo/HeishaOpt/issues/122, +2 to +16 °C); three owners in photovoltaikforum.com thread 253868 name 16 Hz; colder it was not reached, taken as the same"
       - outdoor_c: -2
-        min_hz: 16.0
-        max_hz: null
+        min_hz: 16.5
         min_stable_hz: null
-        source: "minimum: owner reports, 3 (one second-hand; photovoltaikforum.com thread 253868 p.1, p.2, p.27, p.30-31): 16 Hz at about 800 W electrical, held to about 4 C"
-        confidence: "medium"
-        note: "maximum not known yet (learned at runtime; contributions welcome)"
+        source: "minimum: 16.5 Hz as the lowest hourly mean of a 9 kW (https://github.com/Heronimonimo/HeishaOpt/issues/78, +5 and +8 °C) and a 12 kW (https://github.com/Heronimonimo/HeishaOpt/issues/122, +2 to +16 °C); three owners in photovoltaikforum.com thread 253868 name 16 Hz; colder it was not reached, taken as the same"
       - outdoor_c: 2
-        min_hz: 16.0
-        max_hz: 94.0
+        min_hz: 16.5
         min_stable_hz: null
-        source: "minimum: owner reports, 3 (one second-hand; photovoltaikforum.com thread 253868 p.1, p.2, p.27, p.30-31): 16 Hz at about 800 W electrical, held to about 4 C; maximum: owner reports (photovoltaikforum.com thread 253868): 82-94 Hz seen at about 0..+1 C (an observed level: the cap may be higher)"
-        confidence: "medium"
+        source: "minimum: 16.5 Hz as the lowest hourly mean of a 9 kW (https://github.com/Heronimonimo/HeishaOpt/issues/78, +5 and +8 °C) and a 12 kW (https://github.com/Heronimonimo/HeishaOpt/issues/122, +2 to +16 °C); three owners in photovoltaikforum.com thread 253868 name 16 Hz; colder it was not reached, taken as the same"
       - outdoor_c: 7
-        min_hz: 16.0
-        max_hz: null
+        min_hz: 16.5
         min_stable_hz: null
-        source: "minimum: owner reports, 3 (one second-hand; photovoltaikforum.com thread 253868 p.1, p.2, p.27, p.30-31): 16 Hz at about 800 W electrical, held to about 4 C"
-        confidence: "medium"
-        note: "maximum not known yet (learned at runtime; contributions welcome)"
+        source: "minimum: 16.5 Hz as the lowest hourly mean of a 9 kW (https://github.com/Heronimonimo/HeishaOpt/issues/78, +5 and +8 °C) and a 12 kW (https://github.com/Heronimonimo/HeishaOpt/issues/122, +2 to +16 °C); three owners in photovoltaikforum.com thread 253868 name 16 Hz; colder it was not reached, taken as the same"
       - outdoor_c: 12
-        min_hz: 16.0
-        max_hz: null
+        min_hz: 16.5
         min_stable_hz: null
-        source: "minimum: owner reports, 3 (one second-hand; photovoltaikforum.com thread 253868 p.1, p.2, p.27, p.30-31): 16 Hz at about 800 W electrical, held to about 4 C"
-        confidence: "medium"
-        note: "maximum not known yet (learned at runtime; contributions welcome)"
+        source: "minimum: 16.5 Hz as the lowest hourly mean of a 9 kW (https://github.com/Heronimonimo/HeishaOpt/issues/78, +5 and +8 °C) and a 12 kW (https://github.com/Heronimonimo/HeishaOpt/issues/122, +2 to +16 °C); three owners in photovoltaikforum.com thread 253868 name 16 Hz; colder it was not reached, taken as the same"
       - outdoor_c: 15
-        min_hz: 16.0
-        max_hz: null
+        min_hz: 16.5
         min_stable_hz: null
-        source: "minimum: owner reports, 3 (one second-hand; photovoltaikforum.com thread 253868 p.1, p.2, p.27, p.30-31): 16 Hz at about 800 W electrical, held to about 4 C"
-        confidence: "medium"
-        note: "maximum not known yet (learned at runtime; contributions welcome)"
+        source: "minimum: 16.5 Hz as the lowest hourly mean of a 9 kW (https://github.com/Heronimonimo/HeishaOpt/issues/78, +5 and +8 °C) and a 12 kW (https://github.com/Heronimonimo/HeishaOpt/issues/122, +2 to +16 °C); three owners in photovoltaikforum.com thread 253868 name 16 Hz; colder it was not reached, taken as the same"
       - outdoor_c: 20
-        min_hz: 16.0
-        max_hz: null
+        min_hz: 16.5
         min_stable_hz: null
-        source: "minimum: owner reports, 3 (one second-hand; photovoltaikforum.com thread 253868 p.1, p.2, p.27, p.30-31): 16 Hz at about 800 W electrical, held to about 4 C"
-        confidence: "medium"
-        note: "maximum not known yet (learned at runtime; contributions welcome)"
+        source: "minimum: 16.5 Hz as the lowest hourly mean of a 9 kW (https://github.com/Heronimonimo/HeishaOpt/issues/78, +5 and +8 °C) and a 12 kW (https://github.com/Heronimonimo/HeishaOpt/issues/122, +2 to +16 °C); three owners in photovoltaikforum.com thread 253868 name 16 Hz; colder it was not reached, taken as the same"
+    frequency_max_steps:
+      - up_to_c: -11
+        max_hz: 58.5
+        source: "the highest frequency the fitted heat pump model (2026.12.27-2) needs for the published points near full load at these temperatures (KEYMARK, Panasonic), rounded up; an estimate, up to about 20 % off, and a T-CAP or a cold day may allow more"
+      - up_to_c: -4
+        max_hz: 47
+        source: "the highest frequency the fitted heat pump model (2026.12.27-2) needs for the published points near full load at these temperatures (KEYMARK, Panasonic), rounded up; an estimate, up to about 20 % off, and a T-CAP or a cold day may allow more"
+      - up_to_c: 4
+        max_hz: 39
+        source: "at least 38.7 Hz: seen in heating at -2 °C (https://github.com/Heronimonimo/HeishaOpt/issues/78); the fitted model needs 35.3 Hz for the published points. Owners in photovoltaikforum.com thread 253868 mention 82-94 Hz at 0 to +1 °C without saying whether that was heating or hot water, so the real limit can be much higher"
+      - up_to_c: null
+        max_hz: 30
+        source: "the highest frequency the fitted heat pump model (2026.12.27-2) needs for the published points near full load at these temperatures (KEYMARK, Panasonic), rounded up; an estimate, up to about 20 % off, and a T-CAP or a cold day may allow more"
   - model: "WXG12ME5"
-    date: "2026-12-11"
-    note: "the limits of models/WXG12ME5.yaml before ADR-0011 (moved unchanged on 2026-12-16; date: the last change of those rows)"
+    date: "2026-12-27"
+    note: "so that HeishaOpt can plan for this Model in shadow mode (owner, 27 Dec 2026): no maximum is published or reported, so it is an estimate; to be replaced by an owner's frequency report"
     frequency_limits:
       - outdoor_c: -20
-        min_hz: null
-        max_hz: null
+        min_hz: 16.5
         min_stable_hz: null
-        note: "not known yet (learned at runtime; contributions welcome)"
+        source: "minimum: 16.5 Hz as the lowest hourly mean of a 9 kW (https://github.com/Heronimonimo/HeishaOpt/issues/78, +5 and +8 °C) and a 12 kW (https://github.com/Heronimonimo/HeishaOpt/issues/122, +2 to +16 °C); three owners in photovoltaikforum.com thread 253868 name 16 Hz; colder it was not reached, taken as the same; the 1-phase taken as the 3-phase"
       - outdoor_c: -15
-        min_hz: null
-        max_hz: null
+        min_hz: 16.5
         min_stable_hz: null
-        note: "not known yet (learned at runtime; contributions welcome)"
+        source: "minimum: 16.5 Hz as the lowest hourly mean of a 9 kW (https://github.com/Heronimonimo/HeishaOpt/issues/78, +5 and +8 °C) and a 12 kW (https://github.com/Heronimonimo/HeishaOpt/issues/122, +2 to +16 °C); three owners in photovoltaikforum.com thread 253868 name 16 Hz; colder it was not reached, taken as the same; the 1-phase taken as the 3-phase"
       - outdoor_c: -10
-        min_hz: null
-        max_hz: null
+        min_hz: 16.5
         min_stable_hz: null
-        note: "not known yet (learned at runtime; contributions welcome)"
+        source: "minimum: 16.5 Hz as the lowest hourly mean of a 9 kW (https://github.com/Heronimonimo/HeishaOpt/issues/78, +5 and +8 °C) and a 12 kW (https://github.com/Heronimonimo/HeishaOpt/issues/122, +2 to +16 °C); three owners in photovoltaikforum.com thread 253868 name 16 Hz; colder it was not reached, taken as the same; the 1-phase taken as the 3-phase"
       - outdoor_c: -7
-        min_hz: null
-        max_hz: null
+        min_hz: 16.5
         min_stable_hz: null
-        note: "not known yet (learned at runtime; contributions welcome)"
+        source: "minimum: 16.5 Hz as the lowest hourly mean of a 9 kW (https://github.com/Heronimonimo/HeishaOpt/issues/78, +5 and +8 °C) and a 12 kW (https://github.com/Heronimonimo/HeishaOpt/issues/122, +2 to +16 °C); three owners in photovoltaikforum.com thread 253868 name 16 Hz; colder it was not reached, taken as the same; the 1-phase taken as the 3-phase"
       - outdoor_c: -2
-        min_hz: null
-        max_hz: null
+        min_hz: 16.5
         min_stable_hz: null
-        note: "not known yet (learned at runtime; contributions welcome)"
+        source: "minimum: 16.5 Hz as the lowest hourly mean of a 9 kW (https://github.com/Heronimonimo/HeishaOpt/issues/78, +5 and +8 °C) and a 12 kW (https://github.com/Heronimonimo/HeishaOpt/issues/122, +2 to +16 °C); three owners in photovoltaikforum.com thread 253868 name 16 Hz; colder it was not reached, taken as the same; the 1-phase taken as the 3-phase"
       - outdoor_c: 2
-        min_hz: null
-        max_hz: null
+        min_hz: 16.5
         min_stable_hz: null
-        note: "not known yet (learned at runtime; contributions welcome)"
+        source: "minimum: 16.5 Hz as the lowest hourly mean of a 9 kW (https://github.com/Heronimonimo/HeishaOpt/issues/78, +5 and +8 °C) and a 12 kW (https://github.com/Heronimonimo/HeishaOpt/issues/122, +2 to +16 °C); three owners in photovoltaikforum.com thread 253868 name 16 Hz; colder it was not reached, taken as the same; the 1-phase taken as the 3-phase"
       - outdoor_c: 7
-        min_hz: null
-        max_hz: null
+        min_hz: 16.5
         min_stable_hz: null
-        note: "not known yet (learned at runtime; contributions welcome)"
+        source: "minimum: 16.5 Hz as the lowest hourly mean of a 9 kW (https://github.com/Heronimonimo/HeishaOpt/issues/78, +5 and +8 °C) and a 12 kW (https://github.com/Heronimonimo/HeishaOpt/issues/122, +2 to +16 °C); three owners in photovoltaikforum.com thread 253868 name 16 Hz; colder it was not reached, taken as the same; the 1-phase taken as the 3-phase"
       - outdoor_c: 12
-        min_hz: null
-        max_hz: null
+        min_hz: 16.5
         min_stable_hz: null
-        note: "not known yet (learned at runtime; contributions welcome)"
+        source: "minimum: 16.5 Hz as the lowest hourly mean of a 9 kW (https://github.com/Heronimonimo/HeishaOpt/issues/78, +5 and +8 °C) and a 12 kW (https://github.com/Heronimonimo/HeishaOpt/issues/122, +2 to +16 °C); three owners in photovoltaikforum.com thread 253868 name 16 Hz; colder it was not reached, taken as the same; the 1-phase taken as the 3-phase"
       - outdoor_c: 15
-        min_hz: null
-        max_hz: null
+        min_hz: 16.5
         min_stable_hz: null
-        note: "not known yet (learned at runtime; contributions welcome)"
+        source: "minimum: 16.5 Hz as the lowest hourly mean of a 9 kW (https://github.com/Heronimonimo/HeishaOpt/issues/78, +5 and +8 °C) and a 12 kW (https://github.com/Heronimonimo/HeishaOpt/issues/122, +2 to +16 °C); three owners in photovoltaikforum.com thread 253868 name 16 Hz; colder it was not reached, taken as the same; the 1-phase taken as the 3-phase"
       - outdoor_c: 20
-        min_hz: null
-        max_hz: null
+        min_hz: 16.5
         min_stable_hz: null
-        note: "not known yet (learned at runtime; contributions welcome)"
+        source: "minimum: 16.5 Hz as the lowest hourly mean of a 9 kW (https://github.com/Heronimonimo/HeishaOpt/issues/78, +5 and +8 °C) and a 12 kW (https://github.com/Heronimonimo/HeishaOpt/issues/122, +2 to +16 °C); three owners in photovoltaikforum.com thread 253868 name 16 Hz; colder it was not reached, taken as the same; the 1-phase taken as the 3-phase"
+    frequency_max_steps:
+      - up_to_c: -11
+        max_hz: 75
+        source: "the highest frequency the fitted heat pump model (2026.12.27-2) needs for the published points near full load at these temperatures (KEYMARK, Panasonic), rounded up; an estimate, up to about 20 % off, and a T-CAP or a cold day may allow more"
+      - up_to_c: -4
+        max_hz: 62
+        source: "the highest frequency the fitted heat pump model (2026.12.27-2) needs for the published points near full load at these temperatures (KEYMARK, Panasonic), rounded up; an estimate, up to about 20 % off, and a T-CAP or a cold day may allow more"
+      - up_to_c: 4
+        max_hz: 58
+        source: "at least 57.7 Hz: seen in heating at -3 °C (https://github.com/Heronimonimo/HeishaOpt/issues/122); the fitted model needs 47.3 Hz for the published points"
+      - up_to_c: null
+        max_hz: 40
+        source: "the highest frequency the fitted heat pump model (2026.12.27-2) needs for the published points near full load at these temperatures (KEYMARK, Panasonic), rounded up; an estimate, up to about 20 % off, and a T-CAP or a cold day may allow more"
   - model: "WXG12ME8"
-    date: "2026-12-11"
-    note: "the limits of models/WXG12ME8.yaml before ADR-0011 (moved unchanged on 2026-12-16; date: the last change of those rows)"
+    date: "2026-12-27"
+    note: "so that HeishaOpt can plan for this Model in shadow mode (owner, 27 Dec 2026): no maximum is published or reported, so it is an estimate; to be replaced by an owner's frequency report"
     frequency_limits:
       - outdoor_c: -20
-        min_hz: 16.0
-        max_hz: null
+        min_hz: 16.5
         min_stable_hz: null
-        source: "minimum: assumed as the 9 kW (same compressor family, unconfirmed; photovoltaikforum.com threads 253868 and 258110: the 16 kW about 1,000 W electrical minimum, no Hz)"
-        confidence: "low"
-        note: "maximum not known yet (learned at runtime; contributions welcome)"
+        source: "minimum: 16.5 Hz as the lowest hourly mean of a 9 kW (https://github.com/Heronimonimo/HeishaOpt/issues/78, +5 and +8 °C) and a 12 kW (https://github.com/Heronimonimo/HeishaOpt/issues/122, +2 to +16 °C); three owners in photovoltaikforum.com thread 253868 name 16 Hz; colder it was not reached, taken as the same"
       - outdoor_c: -15
-        min_hz: 16.0
-        max_hz: null
+        min_hz: 16.5
         min_stable_hz: null
-        source: "minimum: assumed as the 9 kW (same compressor family, unconfirmed; photovoltaikforum.com threads 253868 and 258110: the 16 kW about 1,000 W electrical minimum, no Hz)"
-        confidence: "low"
-        note: "maximum not known yet (learned at runtime; contributions welcome)"
+        source: "minimum: 16.5 Hz as the lowest hourly mean of a 9 kW (https://github.com/Heronimonimo/HeishaOpt/issues/78, +5 and +8 °C) and a 12 kW (https://github.com/Heronimonimo/HeishaOpt/issues/122, +2 to +16 °C); three owners in photovoltaikforum.com thread 253868 name 16 Hz; colder it was not reached, taken as the same"
       - outdoor_c: -10
-        min_hz: 16.0
-        max_hz: null
+        min_hz: 16.5
         min_stable_hz: null
-        source: "minimum: assumed as the 9 kW (same compressor family, unconfirmed; photovoltaikforum.com threads 253868 and 258110: the 16 kW about 1,000 W electrical minimum, no Hz)"
-        confidence: "low"
-        note: "maximum not known yet (learned at runtime; contributions welcome)"
+        source: "minimum: 16.5 Hz as the lowest hourly mean of a 9 kW (https://github.com/Heronimonimo/HeishaOpt/issues/78, +5 and +8 °C) and a 12 kW (https://github.com/Heronimonimo/HeishaOpt/issues/122, +2 to +16 °C); three owners in photovoltaikforum.com thread 253868 name 16 Hz; colder it was not reached, taken as the same"
       - outdoor_c: -7
-        min_hz: 16.0
-        max_hz: null
+        min_hz: 16.5
         min_stable_hz: null
-        source: "minimum: assumed as the 9 kW (same compressor family, unconfirmed; photovoltaikforum.com threads 253868 and 258110: the 16 kW about 1,000 W electrical minimum, no Hz)"
-        confidence: "low"
-        note: "maximum not known yet (learned at runtime; contributions welcome)"
+        source: "minimum: 16.5 Hz as the lowest hourly mean of a 9 kW (https://github.com/Heronimonimo/HeishaOpt/issues/78, +5 and +8 °C) and a 12 kW (https://github.com/Heronimonimo/HeishaOpt/issues/122, +2 to +16 °C); three owners in photovoltaikforum.com thread 253868 name 16 Hz; colder it was not reached, taken as the same"
       - outdoor_c: -2
-        min_hz: 16.0
-        max_hz: null
+        min_hz: 16.5
         min_stable_hz: null
-        source: "minimum: assumed as the 9 kW (same compressor family, unconfirmed; photovoltaikforum.com threads 253868 and 258110: the 16 kW about 1,000 W electrical minimum, no Hz)"
-        confidence: "low"
-        note: "maximum not known yet (learned at runtime; contributions welcome)"
+        source: "minimum: 16.5 Hz as the lowest hourly mean of a 9 kW (https://github.com/Heronimonimo/HeishaOpt/issues/78, +5 and +8 °C) and a 12 kW (https://github.com/Heronimonimo/HeishaOpt/issues/122, +2 to +16 °C); three owners in photovoltaikforum.com thread 253868 name 16 Hz; colder it was not reached, taken as the same"
       - outdoor_c: 2
-        min_hz: 16.0
-        max_hz: null
+        min_hz: 16.5
         min_stable_hz: null
-        source: "minimum: assumed as the 9 kW (same compressor family, unconfirmed; photovoltaikforum.com threads 253868 and 258110: the 16 kW about 1,000 W electrical minimum, no Hz)"
-        confidence: "low"
-        note: "maximum not known yet (learned at runtime; contributions welcome)"
+        source: "minimum: 16.5 Hz as the lowest hourly mean of a 9 kW (https://github.com/Heronimonimo/HeishaOpt/issues/78, +5 and +8 °C) and a 12 kW (https://github.com/Heronimonimo/HeishaOpt/issues/122, +2 to +16 °C); three owners in photovoltaikforum.com thread 253868 name 16 Hz; colder it was not reached, taken as the same"
       - outdoor_c: 7
-        min_hz: 16.0
-        max_hz: null
+        min_hz: 16.5
         min_stable_hz: null
-        source: "minimum: assumed as the 9 kW (same compressor family, unconfirmed; photovoltaikforum.com threads 253868 and 258110: the 16 kW about 1,000 W electrical minimum, no Hz)"
-        confidence: "low"
-        note: "maximum not known yet (learned at runtime; contributions welcome)"
+        source: "minimum: 16.5 Hz as the lowest hourly mean of a 9 kW (https://github.com/Heronimonimo/HeishaOpt/issues/78, +5 and +8 °C) and a 12 kW (https://github.com/Heronimonimo/HeishaOpt/issues/122, +2 to +16 °C); three owners in photovoltaikforum.com thread 253868 name 16 Hz; colder it was not reached, taken as the same"
       - outdoor_c: 12
-        min_hz: 16.0
-        max_hz: null
+        min_hz: 16.5
         min_stable_hz: null
-        source: "minimum: assumed as the 9 kW (same compressor family, unconfirmed; photovoltaikforum.com threads 253868 and 258110: the 16 kW about 1,000 W electrical minimum, no Hz)"
-        confidence: "low"
-        note: "maximum not known yet (learned at runtime; contributions welcome)"
+        source: "minimum: 16.5 Hz as the lowest hourly mean of a 9 kW (https://github.com/Heronimonimo/HeishaOpt/issues/78, +5 and +8 °C) and a 12 kW (https://github.com/Heronimonimo/HeishaOpt/issues/122, +2 to +16 °C); three owners in photovoltaikforum.com thread 253868 name 16 Hz; colder it was not reached, taken as the same"
       - outdoor_c: 15
-        min_hz: 16.0
-        max_hz: null
+        min_hz: 16.5
         min_stable_hz: null
-        source: "minimum: assumed as the 9 kW (same compressor family, unconfirmed; photovoltaikforum.com threads 253868 and 258110: the 16 kW about 1,000 W electrical minimum, no Hz)"
-        confidence: "low"
-        note: "maximum not known yet (learned at runtime; contributions welcome)"
+        source: "minimum: 16.5 Hz as the lowest hourly mean of a 9 kW (https://github.com/Heronimonimo/HeishaOpt/issues/78, +5 and +8 °C) and a 12 kW (https://github.com/Heronimonimo/HeishaOpt/issues/122, +2 to +16 °C); three owners in photovoltaikforum.com thread 253868 name 16 Hz; colder it was not reached, taken as the same"
       - outdoor_c: 20
-        min_hz: 16.0
-        max_hz: null
+        min_hz: 16.5
         min_stable_hz: null
-        source: "minimum: assumed as the 9 kW (same compressor family, unconfirmed; photovoltaikforum.com threads 253868 and 258110: the 16 kW about 1,000 W electrical minimum, no Hz)"
-        confidence: "low"
-        note: "maximum not known yet (learned at runtime; contributions welcome)"
+        source: "minimum: 16.5 Hz as the lowest hourly mean of a 9 kW (https://github.com/Heronimonimo/HeishaOpt/issues/78, +5 and +8 °C) and a 12 kW (https://github.com/Heronimonimo/HeishaOpt/issues/122, +2 to +16 °C); three owners in photovoltaikforum.com thread 253868 name 16 Hz; colder it was not reached, taken as the same"
+    frequency_max_steps:
+      - up_to_c: -11
+        max_hz: 75
+        source: "the highest frequency the fitted heat pump model (2026.12.27-2) needs for the published points near full load at these temperatures (KEYMARK, Panasonic), rounded up; an estimate, up to about 20 % off, and a T-CAP or a cold day may allow more"
+      - up_to_c: -4
+        max_hz: 62
+        source: "the highest frequency the fitted heat pump model (2026.12.27-2) needs for the published points near full load at these temperatures (KEYMARK, Panasonic), rounded up; an estimate, up to about 20 % off, and a T-CAP or a cold day may allow more"
+      - up_to_c: 4
+        max_hz: 58
+        source: "at least 57.7 Hz: seen in heating at -3 °C (https://github.com/Heronimonimo/HeishaOpt/issues/122); the fitted model needs 47.3 Hz for the published points"
+      - up_to_c: null
+        max_hz: 40
+        source: "the highest frequency the fitted heat pump model (2026.12.27-2) needs for the published points near full load at these temperatures (KEYMARK, Panasonic), rounded up; an estimate, up to about 20 % off, and a T-CAP or a cold day may allow more"
   - model: "WXG16ME8"
-    date: "2026-12-11"
-    note: "the limits of models/WXG16ME8.yaml before ADR-0011 (moved unchanged on 2026-12-16; date: the last change of those rows)"
+    date: "2026-12-27"
+    note: "so that HeishaOpt can plan for this Model in shadow mode (owner, 27 Dec 2026): no maximum is published or reported, so it is an estimate; to be replaced by an owner's frequency report"
     frequency_limits:
       - outdoor_c: -20
-        min_hz: 16.0
-        max_hz: null
+        min_hz: 16.5
         min_stable_hz: null
-        source: "minimum: assumed as the 9 kW (same compressor family, unconfirmed; photovoltaikforum.com threads 253868 and 258110: the 16 kW about 1,000 W electrical minimum, no Hz)"
-        confidence: "low"
-        note: "maximum not known yet (learned at runtime; contributions welcome)"
+        source: "minimum: 16.5 Hz as the lowest hourly mean of a 9 kW (https://github.com/Heronimonimo/HeishaOpt/issues/78, +5 and +8 °C) and a 12 kW (https://github.com/Heronimonimo/HeishaOpt/issues/122, +2 to +16 °C); three owners in photovoltaikforum.com thread 253868 name 16 Hz; colder it was not reached, taken as the same; the 16 kW taken as the 9 and 12 kW"
       - outdoor_c: -15
-        min_hz: 16.0
-        max_hz: null
+        min_hz: 16.5
         min_stable_hz: null
-        source: "minimum: assumed as the 9 kW (same compressor family, unconfirmed; photovoltaikforum.com threads 253868 and 258110: the 16 kW about 1,000 W electrical minimum, no Hz)"
-        confidence: "low"
-        note: "maximum not known yet (learned at runtime; contributions welcome)"
+        source: "minimum: 16.5 Hz as the lowest hourly mean of a 9 kW (https://github.com/Heronimonimo/HeishaOpt/issues/78, +5 and +8 °C) and a 12 kW (https://github.com/Heronimonimo/HeishaOpt/issues/122, +2 to +16 °C); three owners in photovoltaikforum.com thread 253868 name 16 Hz; colder it was not reached, taken as the same; the 16 kW taken as the 9 and 12 kW"
       - outdoor_c: -10
-        min_hz: 16.0
-        max_hz: null
+        min_hz: 16.5
         min_stable_hz: null
-        source: "minimum: assumed as the 9 kW (same compressor family, unconfirmed; photovoltaikforum.com threads 253868 and 258110: the 16 kW about 1,000 W electrical minimum, no Hz)"
-        confidence: "low"
-        note: "maximum not known yet (learned at runtime; contributions welcome)"
+        source: "minimum: 16.5 Hz as the lowest hourly mean of a 9 kW (https://github.com/Heronimonimo/HeishaOpt/issues/78, +5 and +8 °C) and a 12 kW (https://github.com/Heronimonimo/HeishaOpt/issues/122, +2 to +16 °C); three owners in photovoltaikforum.com thread 253868 name 16 Hz; colder it was not reached, taken as the same; the 16 kW taken as the 9 and 12 kW"
       - outdoor_c: -7
-        min_hz: 16.0
-        max_hz: null
+        min_hz: 16.5
         min_stable_hz: null
-        source: "minimum: assumed as the 9 kW (same compressor family, unconfirmed; photovoltaikforum.com threads 253868 and 258110: the 16 kW about 1,000 W electrical minimum, no Hz)"
-        confidence: "low"
-        note: "maximum not known yet (learned at runtime; contributions welcome)"
+        source: "minimum: 16.5 Hz as the lowest hourly mean of a 9 kW (https://github.com/Heronimonimo/HeishaOpt/issues/78, +5 and +8 °C) and a 12 kW (https://github.com/Heronimonimo/HeishaOpt/issues/122, +2 to +16 °C); three owners in photovoltaikforum.com thread 253868 name 16 Hz; colder it was not reached, taken as the same; the 16 kW taken as the 9 and 12 kW"
       - outdoor_c: -2
-        min_hz: 16.0
-        max_hz: null
+        min_hz: 16.5
         min_stable_hz: null
-        source: "minimum: assumed as the 9 kW (same compressor family, unconfirmed; photovoltaikforum.com threads 253868 and 258110: the 16 kW about 1,000 W electrical minimum, no Hz)"
-        confidence: "low"
-        note: "maximum not known yet (learned at runtime; contributions welcome)"
+        source: "minimum: 16.5 Hz as the lowest hourly mean of a 9 kW (https://github.com/Heronimonimo/HeishaOpt/issues/78, +5 and +8 °C) and a 12 kW (https://github.com/Heronimonimo/HeishaOpt/issues/122, +2 to +16 °C); three owners in photovoltaikforum.com thread 253868 name 16 Hz; colder it was not reached, taken as the same; the 16 kW taken as the 9 and 12 kW"
       - outdoor_c: 2
-        min_hz: 16.0
-        max_hz: null
+        min_hz: 16.5
         min_stable_hz: null
-        source: "minimum: assumed as the 9 kW (same compressor family, unconfirmed; photovoltaikforum.com threads 253868 and 258110: the 16 kW about 1,000 W electrical minimum, no Hz)"
-        confidence: "low"
-        note: "maximum not known yet (learned at runtime; contributions welcome)"
+        source: "minimum: 16.5 Hz as the lowest hourly mean of a 9 kW (https://github.com/Heronimonimo/HeishaOpt/issues/78, +5 and +8 °C) and a 12 kW (https://github.com/Heronimonimo/HeishaOpt/issues/122, +2 to +16 °C); three owners in photovoltaikforum.com thread 253868 name 16 Hz; colder it was not reached, taken as the same; the 16 kW taken as the 9 and 12 kW"
       - outdoor_c: 7
-        min_hz: 16.0
-        max_hz: null
+        min_hz: 16.5
         min_stable_hz: null
-        source: "minimum: assumed as the 9 kW (same compressor family, unconfirmed; photovoltaikforum.com threads 253868 and 258110: the 16 kW about 1,000 W electrical minimum, no Hz)"
-        confidence: "low"
-        note: "maximum not known yet (learned at runtime; contributions welcome)"
+        source: "minimum: 16.5 Hz as the lowest hourly mean of a 9 kW (https://github.com/Heronimonimo/HeishaOpt/issues/78, +5 and +8 °C) and a 12 kW (https://github.com/Heronimonimo/HeishaOpt/issues/122, +2 to +16 °C); three owners in photovoltaikforum.com thread 253868 name 16 Hz; colder it was not reached, taken as the same; the 16 kW taken as the 9 and 12 kW"
       - outdoor_c: 12
-        min_hz: 16.0
-        max_hz: null
+        min_hz: 16.5
         min_stable_hz: null
-        source: "minimum: assumed as the 9 kW (same compressor family, unconfirmed; photovoltaikforum.com threads 253868 and 258110: the 16 kW about 1,000 W electrical minimum, no Hz)"
-        confidence: "low"
-        note: "maximum not known yet (learned at runtime; contributions welcome)"
+        source: "minimum: 16.5 Hz as the lowest hourly mean of a 9 kW (https://github.com/Heronimonimo/HeishaOpt/issues/78, +5 and +8 °C) and a 12 kW (https://github.com/Heronimonimo/HeishaOpt/issues/122, +2 to +16 °C); three owners in photovoltaikforum.com thread 253868 name 16 Hz; colder it was not reached, taken as the same; the 16 kW taken as the 9 and 12 kW"
       - outdoor_c: 15
-        min_hz: 16.0
-        max_hz: null
+        min_hz: 16.5
         min_stable_hz: null
-        source: "minimum: assumed as the 9 kW (same compressor family, unconfirmed; photovoltaikforum.com threads 253868 and 258110: the 16 kW about 1,000 W electrical minimum, no Hz)"
-        confidence: "low"
-        note: "maximum not known yet (learned at runtime; contributions welcome)"
+        source: "minimum: 16.5 Hz as the lowest hourly mean of a 9 kW (https://github.com/Heronimonimo/HeishaOpt/issues/78, +5 and +8 °C) and a 12 kW (https://github.com/Heronimonimo/HeishaOpt/issues/122, +2 to +16 °C); three owners in photovoltaikforum.com thread 253868 name 16 Hz; colder it was not reached, taken as the same; the 16 kW taken as the 9 and 12 kW"
       - outdoor_c: 20
-        min_hz: 16.0
-        max_hz: null
+        min_hz: 16.5
         min_stable_hz: null
-        source: "minimum: assumed as the 9 kW (same compressor family, unconfirmed; photovoltaikforum.com threads 253868 and 258110: the 16 kW about 1,000 W electrical minimum, no Hz)"
-        confidence: "low"
-        note: "maximum not known yet (learned at runtime; contributions welcome)"
+        source: "minimum: 16.5 Hz as the lowest hourly mean of a 9 kW (https://github.com/Heronimonimo/HeishaOpt/issues/78, +5 and +8 °C) and a 12 kW (https://github.com/Heronimonimo/HeishaOpt/issues/122, +2 to +16 °C); three owners in photovoltaikforum.com thread 253868 name 16 Hz; colder it was not reached, taken as the same; the 16 kW taken as the 9 and 12 kW"
+    frequency_max_steps:
+      - up_to_c: -11
+        max_hz: 95
+        source: "the highest frequency the fitted heat pump model (2026.12.27-2) needs for the published points near full load at these temperatures (KEYMARK, Panasonic), rounded up; an estimate, up to about 20 % off, and a T-CAP or a cold day may allow more"
+      - up_to_c: -4
+        max_hz: 80
+        source: "the highest frequency the fitted heat pump model (2026.12.27-2) needs for the published points near full load at these temperatures (KEYMARK, Panasonic), rounded up; an estimate, up to about 20 % off, and a T-CAP or a cold day may allow more"
+      - up_to_c: 4
+        max_hz: 62.5
+        source: "the highest frequency the fitted heat pump model (2026.12.27-2) needs for the published points near full load at these temperatures (KEYMARK, Panasonic), rounded up; an estimate, up to about 20 % off, and a T-CAP or a cold day may allow more"
+      - up_to_c: null
+        max_hz: 52.5
+        source: "the highest frequency the fitted heat pump model (2026.12.27-2) needs for the published points near full load at these temperatures (KEYMARK, Panasonic), rounded up; an estimate, up to about 20 % off, and a T-CAP or a cold day may allow more"
 readings:
   - model: "WXG09ME8"
     size_kw: 9
@@ -1109,3 +1068,15 @@ readings:
     status: "verified"
     round: "FR2"
     summary: "HeishaOpt frequency report (owner's HeishaMon, 2026-02-03..2026-12-24, hot-water hours left out): highest hourly mean 18.7 Hz over 5 whole running heating hours at 16 °C (3 h near it); the maximum is at least this"
+  - model: "WXG09ME8"
+    size_kw: 9
+    kind: "run"
+    hz: 94
+    outdoor_c: 0.5
+    water_c: null
+    source: "photovoltaikforum.com thread 253868"
+    who: null
+    date: null
+    status: "verified"
+    round: "FR3"
+    summary: "82-94 Hz seen at about 0 to +1 °C; not stated whether heating or hot water"

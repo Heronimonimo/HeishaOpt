@@ -150,7 +150,7 @@ def _not_counted(c, steps: list) -> list[str]:
     """What the plan's electricity leaves out (ADR-0010): a Unit heater that runs in some step but whose power is
     unknown, and the pump before a calibration or the passive fit; an assumed heater setting is said too."""
     try:
-        aux = c.unit_map.aux_loads()
+        aux = c.unit_live.aux_loads()
         out: set[str] = set()
         for s in steps:
             air = s.get("t_air_unit") if s.get("t_air_unit") is not None else s.get("t_out")
@@ -372,11 +372,11 @@ def _alt_reading_attrs(c) -> dict:
 
 
 def _table_attrs(c) -> dict:
-    """The Model (the manifest, models/unit_map.py): why this one, its unit map, frequency steps and limits, support."""
-    mu = c.unit_map.unit_model()
+    """The Model (models/catalogue.py): why this one, fitted model, frequency steps and limits, support."""
+    mu = c.unit_live.unit_model()
     out = {"reason": c.local_fit.model_reason, "unit_map": mu.info() if mu else {"source": None},
            "frequency_steps": [{"reading_up_to": th, "max_hz": hz} for th, hz in (c.local_fit.freq_steps() or [])],
-           # supported (in the manifest) and its validation labels
+           # supported (in the catalogue) and tried on a user's unit
            "support": support_of(c.local_fit.model_code),
            # the steps go by the unit's own reading; with the alternative sensor on it reads T + offset + slope·T
            # (the panel draws the steps against the real air both ways)
@@ -393,7 +393,7 @@ def _table_attrs(c) -> dict:
         flow = st.get("flow") or DIRECT_MIN_C
         q = st.get("q_set") or 0.0
         mid = (mu.bottom_hz() + mu.top_hz()) / 2.0             # heat per Hz in the middle of the Model's range
-        air = unit_air(st)                                     # the map at the air at the unit, as the plan
+        air = unit_air(st)                                     # the model at the air at the unit, as the plan
         out.update(t_out=st["t_out"], t_air_unit=air, flow=flow, unit_source=mu.source,
                    cop_now=_r(mu.cop(q or 1.0, air, flow, st.get("rh")), "cop"),
                    heat_per_hz_kw=_r(mu.heat(mid, air, flow, st.get("rh")) / mid, "power_kw"),
@@ -487,9 +487,9 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                   lambda c: {"electricity_kw": _r(getattr(c.live, "elec_now", None), "power_kw")}),
         WpoSensor(c, "other_heat", "Other heat sources (observed)", lambda c: c.other_heat.kw, "kW", "mdi:fireplace",
                   lambda c: c.other_heat.info()),
-        WpoFittedSensor(c, "unit_map", "Unit map: power now",
-                        lambda c: (c.unit_map.unit_map_info().get("now") or {}).get("power_kw"), "kW", "mdi:heat-pump",
-                        lambda c: c.unit_map.unit_map_info()),
+        WpoFittedSensor(c, "unit_map", "Fitted model: power now",
+                        lambda c: (c.unit_live.unit_info().get("now") or {}).get("power_kw"), "kW", "mdi:heat-pump",
+                        lambda c: c.unit_live.unit_info()),
         WpoSensor(c, "water_loop_model", "Water loop model: water capacity",
                   lambda c: (c.local_fit.water_loop or {}).get("water_mass"), "kWh/K", "mdi:pipe",
                   lambda c: c.pump.water_loop_info()),

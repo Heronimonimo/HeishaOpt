@@ -1,6 +1,6 @@
 # The Frequency log of Series HS9 (tools/modelbuild/frequency_log.py): every compressor-frequency reading
 # behind its frequency limits, also the weak and the contradicting, and the Proposals made from them (not
-# verified yet; a Verified limit lives in the Model file). Research rounds append. Until 25 Dec 2026 in HS12.yaml.
+# verified yet; a Verified limit lives in the Model file). Research rounds append.
 
 series: "HS9"
 rounds: []
@@ -11,72 +11,52 @@ proposals:
     frequency_limits:
       - outdoor_c: -20
         min_hz: 19.5
-        max_hz: null
         min_stable_hz: null
         source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: not known (no KEYMARK certificate with a standby power: not in round H1; learned at runtime)"
-        min_hz_confidence: "low"
-        max_hz_confidence: "low"
       - outdoor_c: -15
         min_hz: 19.5
-        max_hz: null
         min_stable_hz: null
         source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: not known (no KEYMARK certificate with a standby power: not in round H1; learned at runtime)"
-        min_hz_confidence: "low"
-        max_hz_confidence: "low"
       - outdoor_c: -10
         min_hz: 19.5
-        max_hz: null
         min_stable_hz: null
         source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: not known (no KEYMARK certificate with a standby power: not in round H1; learned at runtime)"
-        min_hz_confidence: "low"
-        max_hz_confidence: "low"
       - outdoor_c: -7
         min_hz: 19.5
-        max_hz: null
         min_stable_hz: null
         source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: not known (no KEYMARK certificate with a standby power: not in round H1; learned at runtime)"
-        min_hz_confidence: "low"
-        max_hz_confidence: "low"
       - outdoor_c: -2
         min_hz: 19.5
-        max_hz: null
         min_stable_hz: null
         source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: not known (no KEYMARK certificate with a standby power: not in round H1; learned at runtime)"
-        min_hz_confidence: "low"
-        max_hz_confidence: "low"
       - outdoor_c: 2
         min_hz: 19.5
-        max_hz: null
         min_stable_hz: null
         source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: not known (no KEYMARK certificate with a standby power: not in round H1; learned at runtime)"
-        min_hz_confidence: "low"
-        max_hz_confidence: "low"
       - outdoor_c: 7
         min_hz: 19.5
-        max_hz: null
         min_stable_hz: null
         source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: not known (no KEYMARK certificate with a standby power: not in round H1; learned at runtime)"
-        min_hz_confidence: "low"
-        max_hz_confidence: "low"
       - outdoor_c: 12
         min_hz: 19.5
-        max_hz: null
         min_stable_hz: null
         source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: not known (no KEYMARK certificate with a standby power: not in round H1; learned at runtime)"
-        min_hz_confidence: "low"
-        max_hz_confidence: "low"
       - outdoor_c: 15
         min_hz: 19.5
-        max_hz: null
         min_stable_hz: null
         source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: not known (no KEYMARK certificate with a standby power: not in round H1; learned at runtime)"
-        min_hz_confidence: "low"
-        max_hz_confidence: "low"
       - outdoor_c: 20
         min_hz: 19.5
-        max_hz: null
         min_stable_hz: null
         source: "minimum: no HS12 reading (frequency research FR1); taken as the T-CAP H with the same compressor 5JD420 above +4 C (19-20 Hz, github.com/heishamon/HeishaMon discussion 1159), without the T-CAP's cold floor (a T-CAP control); frequency_log; maximum: not known (no KEYMARK certificate with a standby power: not in round H1; learned at runtime)"
-        min_hz_confidence: "low"
-        max_hz_confidence: "low"
+    frequency_max_steps:
+      - up_to_c: -4
+        max_hz: 61.5
+        source: "maximum: estimated by the last fit of the unit maps (round R1, variant B2; ADR-0013 replaced them)"
+      - up_to_c: 4
+        max_hz: 61.5
+        source: "maximum: estimated by the last fit of the unit maps (round R1, variant B2; ADR-0013 replaced them)"
+      - up_to_c: null
+        max_hz: 61.5
+        source: "maximum: estimated by the last fit of the unit maps (round R1, variant B2; ADR-0013 replaced them)"
 readings: []

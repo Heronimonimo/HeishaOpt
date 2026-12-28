@@ -20,10 +20,6 @@ constants:
 keymark_certificates:
   value: ["011-1W0515"]
   source: "heatpumpkeymark.com, holder Panasonic Marketing Europe GmbH (9 Dec 2026)"
-own_fit: []
-reference_table:
-  value: "UD12HE5"
-  source: "service-manual capacity table in table_points below (PAPAMY2104016CE)"
 pump:
   max_flow_l_per_min:
     value: null

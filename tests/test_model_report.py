@@ -41,7 +41,7 @@ fq = c.frequency_report
 bins = {"hours": 400, "bins": [{"outdoor_c": 5, "hours": 400, "min_hz": 19.0, "max_hz": 60.0, "near_min_hours": 9, "near_max_hours": 9}], "period": None}
 stats = lambda *a: {"abs_err_pct": 5.0, "bias_pct": -5.0}
 for freq, acc in ((None, None), (None, stats), (bins, None), (bins, stats)):
-    fq._freq_report, c.unit_map._track_stats, c.local_fit.model_code = freq, acc or (lambda *a: {}), "MDC05J3E5"
+    fq._freq_report, c.unit_live._track_stats, c.local_fit.model_code = freq, acc or (lambda *a: {}), "MDC05J3E5"
     h = R.heat_pump_report(c)
     assert (h["frequency"], h["model"]) == (bool(freq), bool(acc)) and bool(h["url"]) == bool(freq or acc) == bool(h["text"]), h
     t = h["text"] or ""

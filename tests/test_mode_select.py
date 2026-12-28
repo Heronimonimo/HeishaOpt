@@ -47,7 +47,7 @@ assert co.frequency_report.steering_live()                    # the J monobloc i
 # chosen "on" runs as shadow and a repair issue says why and how to help; leaving mode on clears it
 ir = sys.modules["homeassistant.helpers.issue_registry"]
 ir.ISSUES.clear(); ir.DELETED.clear()
-UM = importlib.import_module("wpo.models.unit_map")
+UM = importlib.import_module("wpo.models.catalogue")
 _entry_for = UM.entry_for
 UM.entry_for = lambda code, man=None: dict(_entry_for("WDG07LE5"), state="supported") if code == "WDG07LE5" else _entry_for(code, man)
 co.local_fit.model_code = "WDG07LE5"
@@ -63,11 +63,11 @@ assert not co.frequency_report.steering_live() and [i for _d, i in ir.DELETED] =
 co.settings["mode"] = "on"
 UM.entry_for = _entry_for
 
-# a Steerable Model not yet tried on a user's own unit (the L Series: user_validated false in the manifest): mode on
+# a Steerable Model not yet tried on a user's own unit (the L Series: user_validated false in the catalogue): mode on
 # steers, and a fixable repair issue warns once; leaving mode on clears it, confirming it (repairs.py) stores the Model
 # and it is not raised again; a user-validated Model (MDC05J3E5) raises nothing
 ir.ISSUES.clear(); ir.DELETED.clear()
-co.local_fit.model_code, co.frequency_report._support_cache = "WDG07LE5", None      # the real manifest entry again
+co.local_fit.model_code, co.frequency_report._support_cache = "WDG07LE5", None      # the real catalogue entry again
 assert co.frequency_report.steering_live() and co.frequency_report.steering_live()
 assert [i for _d, i, _k in ir.ISSUES] == [FR.UNTESTED], ir.ISSUES
 kw = ir.ISSUES[0][2]

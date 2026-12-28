@@ -95,7 +95,7 @@ for delta, low in ((-8.0, 32), (8.0, 32), (None, 32), (-12.0, 30), (-2.0, 38)):
     assert run(PS.set_setting(h2, e2, "tank_floor", low)) is None and e2.options[K.OPT_SETTINGS]["tank_floor"] == low
     r = run(PS.set_setting(h2, e2, "tank_floor", low - 1))
     assert r and (f"lower than {low} °C" in r or low == 30) and e2.options[K.OPT_SETTINGS]["tank_floor"] == low, (delta, r)
-# the tank targets: not above what the heat pump heats the tank to by itself (the manifest's tank_max_c), and not above 60 °C
+# the tank targets: not above what the heat pump heats the tank to by itself (the catalogue's tank_max_c), and not above 60 °C
 for own, high in ((51, 51), (52, 52), (65, 60), (None, 60)):
     h2, e2 = fresh()
     e2.runtime_data.local_fit = types.SimpleNamespace(tank_own_max=lambda own=own: own)

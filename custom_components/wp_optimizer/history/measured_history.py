@@ -48,7 +48,7 @@ ENVELOPE_MIN_ROWS = CFG["fit"]["envelope_min_rows"]
 
 # ========================================================================================== the pump and the circuit
 # The water side between the heat pump and the house: the pump and the circuit's resistance. Separate from the
-# Unit map (the heat pump's side) because it changes with the house: thermostatic valves, pump settings,
+# Fitted model (the heat pump's side) because it changes with the house: thermostatic valves, pump settings,
 # the fancoils in cooling, our own pump steering.
 #
 # The pump's electricity is the installation's calibrated pump curve, else a passive fit on its own 5-minute history,
@@ -299,8 +299,8 @@ LOW_OUTPUT_RATIO = _WC["low_output_ratio"]  # low output for the physics bound: 
 
 
 def tsat_from(poly: dict | None):
-    """The refrigerant's saturation temperature (°C) at p MPa absolute from the manifest's polynomial in ln p
-    (unit_map: the Model's refrigerant), or None without one."""
+    """The refrigerant's saturation temperature (°C) at p MPa absolute from the catalogue's polynomial in ln p
+    (the catalogue: the Model's refrigerant), or None without one."""
     if not poly or not poly.get("coefficients"):
         return None
     sc, c = float(poly["scale"]), [float(x) for x in poly["coefficients"]]
@@ -325,7 +325,7 @@ class WaterCal:
         self.check: dict | None = None             # the physics bound of the last estimate
 
     def set_model_range(self, run_hz: float, lowest_hz: float | None) -> None:
-        """The low-output band of the physics bound from the Model's range (coord.unit_map.run_hz / hz_range): from
+        """The low-output band of the physics bound from the Model's range (coord.unit_live.run_hz / hz_range): from
         the running threshold up to LOW_OUTPUT_RATIO × its lowest frequency (J: 15.6-27.3 Hz); None: no bound."""
         self.low_hz = None if not lowest_hz else (float(run_hz), LOW_OUTPUT_RATIO * float(lowest_hz))
 

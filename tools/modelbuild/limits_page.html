@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frequency limits of every Model · HeishaOpt</title>
+<style>
+:root { color-scheme: light; --page: #f6f6f4; --card: #ffffff; --text: #191919; --soft: #666666; --grid: #e6e6e3; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--text); font: 15px/1.45 system-ui, sans-serif; }
+main { max-width: 1500px; margin: 0 auto; padding: 24px 16px 48px; }
+h1 { font-size: 24px; margin: 0 0 4px; } 
+p { max-width: 75ch; margin: 4px 0 12px; color: var(--soft); }
+.bar { position: sticky; top: 0; z-index: 2; background: var(--page); padding: 10px 0; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; border-bottom: 1px solid var(--grid); }
+.bar input[type=search], .bar select { font: inherit; padding: 6px 8px; border: 1px solid #c9c9c4; border-radius: 6px; background: #fff; color: inherit; }
+.bar label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; white-space: nowrap; }
+.grid { margin-top: 14px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 12px; }
+.card { background: var(--card); border: 1px solid var(--grid); border-radius: 8px; padding: 10px 10px 4px; min-width: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.card:hover, .card:focus-visible { border-color: #8c8c8c; outline: none; }
+.card b { font-size: 15px; } .card small, .sub { color: var(--soft); font-size: 13px; }
+svg { overflow: visible; display: block; width: 100%; height: auto; }
+.card svg text { font-size: 26px; } .card .hz { display: none; } [hidden] { display: none; }
+.no-need .need, .no-other .other, .no-high .high, .no-low .low, .no-said .said, .no-fitted .fitted, .no-proposed .proposed, .no-firm .firm { display: none; }
+#units { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 8px 0; } #units label { display: inline-flex; gap: 4px; align-items: center; cursor: pointer; }
+dialog { width: min(1100px, 96vw); max-height: 94vh; border: 0; border-radius: 10px; padding: 18px; color: inherit; }
+dialog::backdrop { background: rgb(0 0 0 / .4); }
+.head { display: flex; justify-content: space-between; gap: 12px; align-items: start; }
+button.close { font: inherit; padding: 6px 12px; border: 1px solid #c9c9c4; border-radius: 6px; background: #fff; color: inherit; cursor: pointer; }
+#tip { height: 7.5em; overflow-y: auto; font-size: 14px; margin: 6px 0; overflow-wrap: anywhere; }
+.scroll { overflow-x: auto; } table { border-collapse: collapse; font-size: 13px; width: 100%; } th, td { text-align: left; padding: 4px 10px 4px 0; border-bottom: 1px solid var(--grid); vertical-align: top; }
+td.n { text-align: right; font-variant-numeric: tabular-nums; } td:last-child { overflow-wrap: anywhere; }
+summary { cursor: pointer; margin: 8px 0; }
+</style>
+</head>
+<body>
+<main>
+<h1>Frequency limits of every Model</h1>
+<p>The compressor frequency (Hz) a heat pump may use, by its own outdoor reading (°C), with every reading behind it. Click a chart for the details. Black limits are verified, grey ones proposed. Each colour is one unit (every report of that heat pump together), with a thin line through its highest readings; grey marks are single reports. The dotted line is the highest frequency the <a href="../heat-pump-model/">heat pump model</a> needs to reach the published points near full load: an estimate, up to about 20 % off.</p>
+<div class="bar">
+  <input type="search" id="find" placeholder="Model or refrigerant" aria-label="Find a Model, a Series or a refrigerant">
+  <select id="state" aria-label="Which Models"><option value="">All Models</option><option value="steerable">Steerable</option><option value="supported">Shadow mode only</option><option value="not in the catalogue">Not in the catalogue</option></select>
+  <span id="layers" style="display:contents"></span>
+</div>
+<div id="all" class="grid"></div>
+<dialog id="big" aria-labelledby="big-title"><div class="head"><div><b id="big-title"></b><div class="sub" id="big-sub"></div></div><button class="close" id="shut">Close</button></div>
+<div id="units"></div><div id="chart"></div><div id="tip" aria-live="polite"></div><details><summary>All readings as a list</summary><div class="scroll"><table id="rows"></table></div></details></dialog>
+</main>
+<script>
+const MODELS = /*MODELS*/[];
+const LAYERS = /*LAYERS*/[];
+const LOOKS = /*LOOKS*/[];
+const $ = (id) => document.getElementById(id);
+const many = (m) => `${m.readings} readings${m.units.length ? `, ${m.units.length} unit${m.units.length > 1 ? 's' : ''} with a log` : ''}`;
+const reports = (name) => name.replace(/#(\d+)/g, '<a href="https://github.com/Heronimonimo/HeishaOpt/issues/$1">#$1</a>');
+const word = (m) => (m.state === 'supported' ? 'shadow mode only' : m.state);
+$('all').innerHTML = MODELS.map((m, i) => `<button class="card" data-i="${i}"><b>${m.code}</b> <small>Series ${m.series} · ${m.kw} kW · ${m.refrigerant} · ${word(m)} · ${many(m)}</small>${m.svg}</button>`).join('');
+$('layers').innerHTML = LAYERS.map(([k, name, look]) => `<label><input type="checkbox" data-k="${k}" ${k === 'need' || k === 'other' ? '' : 'checked'}><svg style="width:26px" viewBox="0 0 26 14" aria-hidden="true">${look}</svg>${name}</label>`).join('');
+function show() {
+  for (const box of $('layers').querySelectorAll('input')) document.body.classList.toggle('no-' + box.dataset.k, !box.checked);
+  const text = $('find').value.trim().toUpperCase(), state = $('state').value;
+  for (const card of document.querySelectorAll('.card')) {
+    const m = MODELS[card.dataset.i];
+    card.hidden = !((!text || m.code.includes(text) || m.series === text || m.refrigerant.toUpperCase() === text) && (!state || m.state === state));
+  }
+}
+const brief = (all) => (all.length > 5 ? [...all.slice(0, 4), `and ${all.length - 4} more here: untick units above to see them`] : all);
+const hint = 'Move over a mark to see where it comes from.';
+function enlarge(m) {
+  $('big-title').textContent = m.code;
+  $('big-sub').innerHTML = `Series ${m.series} · ${m.kw} kW · ${m.refrigerant} · ${word(m)} · ${many(m)} · <a href="https://github.com/Heronimonimo/HeishaOpt/blob/dev/tools/modelbuild/hw/hardware/models/${m.code}.yaml">data file</a>`;
+  $('chart').innerHTML = m.svg; $('tip').textContent = hint;
+  $('units').innerHTML = !m.units.length ? '' : [...m.units.map((name, i) => [i, 'Unit ' + reports(name), LOOKS[Math.min(i, LOOKS.length - 2)]]), ['x', 'Single reports', LOOKS[LOOKS.length - 1]]]
+    .map(([k, name, look]) => `<label><input type="checkbox" data-u="${k}" checked><svg style="width:26px" viewBox="0 0 26 14" aria-hidden="true">${look}</svg>${name}</label>`).join('');
+  const svg = $('chart').firstChild, spots = [...svg.querySelectorAll('.mark')].map((g) => {
+    const title = g.querySelector('title'), text = title.textContent; title.remove();
+    return { g, text, x: +g.dataset.x, y: +g.dataset.y };
+  });
+  const near = (e) => {
+    const box = svg.getBoundingClientRect(), k = svg.viewBox.baseVal.width / box.width;
+    const x = (e.clientX - box.left) * k, y = (e.clientY - box.top) * k; let least = 14;
+    const seen = spots.filter((s) => getComputedStyle(s.g).display !== 'none').map((s) => [Math.hypot(s.x - x, s.y - y), s]);
+    for (const [d] of seen) least = Math.min(least, d);
+    // every mark at that spot: units often lie exactly on each other
+    $('tip').replaceChildren(...(seen.some(([d]) => d < 14) ? brief(seen.filter(([d]) => d <= least + 1).map(([, s]) => s.text)) : [hint]).map((t) => { const p = document.createElement('div'); p.textContent = t; return p; }));
+  };
+  svg.addEventListener('pointermove', near); svg.addEventListener('pointerdown', near);
+  $('rows').innerHTML = ''; for (const s of spots) if (!s.g.classList.contains('need')) $('rows').insertRow().insertCell().textContent = s.text;
+  history.replaceState(null, '', '#' + m.code);
+  if (!$('big').open) $('big').showModal();
+}
+function linked() { const m = MODELS.find((x) => '#' + x.code === location.hash); if (m) enlarge(m); }
+$('layers').addEventListener('change', show); $('find').addEventListener('input', show); $('state').addEventListener('change', show);
+$('all').addEventListener('click', (e) => { const c = e.target.closest('.card'); if (c) enlarge(MODELS[c.dataset.i]); });
+$('units').addEventListener('change', (e) => { for (const g of $('chart').querySelectorAll('.u' + e.target.dataset.u)) g.style.display = e.target.checked ? '' : 'none'; });
+// a unit's name pointed at: only its marks in full colour
+const only = (e) => { const box = e.type === 'pointerover' && e.target.closest('label'), k = box && 'u' + box.firstChild.dataset.u;
+  for (const g of $('chart').querySelectorAll('[class*=" u"]')) {
+    g.style.opacity = !k || g.classList.contains(k) ? '' : 0.06;
+    if (k && g.classList.contains(k)) g.parentNode.append(g);
+  } };
+$('units').addEventListener('pointerover', only); $('units').addEventListener('pointerout', only);
+$('shut').addEventListener('click', () => $('big').close());
+$('big').addEventListener('close', () => history.replaceState(null, '', location.pathname));
+addEventListener('hashchange', linked);
+show(); linked();
+</script>
+</body>
+</html>

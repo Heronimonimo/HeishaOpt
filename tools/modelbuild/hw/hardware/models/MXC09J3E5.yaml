@@ -13,9 +13,6 @@ backup_heater:
   stages_kw:
     value: [3]
     source: "Panasonic model code: the digit before E5/E8 is the backup heater kW (J3); 3 kW steps assumed"
-reference_table:
-  value: "MXC09J3E5"
-  source: "catalogue capacity table in table_points below (Panasonic Aquarea range 2025/2026 catalogue p.124)"
 refrigerant_charge_kg:
   value: null
   note: "not in the extracted service-manual notes yet"
@@ -30,4 +27,3 @@ pump:
   internal_pressure_drop_kpa:
     value: 35.0
     source: "as the WH-MXC09J3E8 (PAPAMY2110029CE p.13: 35.0 kPa): Series TC takes the 1-phase E5 as the 3-phase E8 (same compressor, charge and oil, PAPAMY2101001CE p.10); the E5 manual's own value not checked"
-own_fit: []

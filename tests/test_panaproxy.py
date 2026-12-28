@@ -117,7 +117,7 @@ async def main():
     ents = pana()
     fr = c.frequency_report
     fr._support_cache = None
-    entry_for = importlib.import_module("wpo.models.unit_map").entry_for
+    entry_for = importlib.import_module("wpo.models.catalogue").entry_for
     code = next(k for k in ("MDC05J3E5", "WDG07LE5") if (entry_for(k) or {}).get("state") == "steerable")
     c.local_fit.model_code = code
     c.settings["mode"] = "on"

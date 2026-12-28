@@ -96,9 +96,9 @@ class LiveControl(Part):
         """Recompute the water target from the current plan step and the live heat pump state."""
         m = self._measure()
         if getattr(self.coord.local_fit.params(), "unit", None) is None:
-            # just after a start (or a Model without a unit map): no decision and no command until the unit map is
+            # just after a start (or a Model without a fitted model): no decision and no command until it is
             # loaded; the measuring above goes on
-            self.target_info = {**self.target_info, "waiting": "the unit map is not loaded"}
+            self.target_info = {**self.target_info, "waiting": "the fitted model is not loaded"}
             self.coord._notify()
             return
         self.target_info.pop("waiting", None)
@@ -218,8 +218,8 @@ class LiveControl(Part):
         # the heat pump's own electricity: without the heater's (measured by its meter); estimated only: unknown while
         # it runs
         elec_hp = (None if elec is None else max(0.0, elec - hk)) if how == "meter" else (None if hk else elec)
-        # the unit map against the measurements (heatpump/unit_live.py)
-        self.coord.unit_map.unit_map_track(now, running, elec_hp, self.heat_power)
+        # the fitted model against the measurements (heatpump/unit_live.py)
+        self.coord.unit_live.unit_track(now, running, elec_hp, self.heat_power)
         self.cop_now = self._cop(now, total, elec, heater=bool(hk) and how != "meter",
                                  heater_kw=hk if how == "meter" else 0.0,
                                  running=running)
@@ -338,7 +338,7 @@ class LiveControl(Part):
         """The frequency the plan step wants, or, in the last minutes before the next step, that step's (early): (early
         step or None, the step in force, wanted Hz or None)."""
         p = self.coord.local_fit.params()
-        t_step = unit_air(step or {})                  # the plan's frequency: the map at the air at the unit
+        t_step = unit_air(step or {})                  # the plan's frequency: the model at the air at the unit
         q_step = (step or {}).get("q_set") or 0.0
         hz_want = (hz_for(q_step, t_step, p, (step or {}).get("flow"), (step or {}).get("rh"))
                    if q_step > 0 and t_step is not None else None)
@@ -377,7 +377,7 @@ class LiveControl(Part):
         if limit_w > 0 and step is not None and not test:
             lo = mf_now if mf_now is not None else 0.0
             self.hz_power = self.coord.plimit.hz_limit(limit_w, lo, cap_now if cap_now is not None
-                                                       else (self.coord.unit_map.hz_range()
+                                                       else (self.coord.unit_live.hz_range()
                                                              or (0.0, CFG["power_limit"]["hz_cap_fallback"]))[1],
                                                  self._elec_of_hz(step, hz1 if running else None))
             if self.hz_power is not None:
@@ -427,17 +427,17 @@ class LiveControl(Part):
         def elec(hz):
             try:
                 return pel(heat_at(p, hz, t_out, step.get("flow"), step.get("rh")))
-            except NoUnit:                    # just after start: the unit map is not loaded yet
+            except NoUnit:                    # just after start: the fitted model is not loaded yet
                 return None
         return elec
 
     def heater_kw(self) -> float:
         """The backup heater's power: the capacity set in the installer menu (TOP147), else the Model's
-        (maps/manifest.json backup_heater_kw, from its Model file), else heaterctl.DEFAULT_KW."""
+        (models/catalogue.json backup_heater_kw, from its Model file), else heaterctl.DEFAULT_KW."""
         cap = _float(self.hass, self.coord.sources.get(SRC_HEATER_CAP))
         if cap is not None and cap > 0:
             return cap
-        entry = self.coord.unit_map.manifest_entry() if hasattr(self.coord.unit_map, "manifest_entry") else None
+        entry = self.coord.unit_live.catalogue_entry() if hasattr(self.coord.unit_live, "catalogue_entry") else None
         return float((entry or {}).get("backup_heater_kw") or 0.0) or HEATER_DEFAULT_KW
 
     def _heater_free_now(self) -> bool | None:

@@ -70,7 +70,7 @@ Berechnung (das Hausmodell, das Wasserkreismodell).
 | Model | Modell | Ein Außengerätecode mit seiner Leistung, etwa die J 7 kW. |
 | Supported Model | Unterstütztes Modell | HeishaOpt hat ein Gerätekennfeld für dieses Modell und kann planen (Modus *shadow*). |
 | Steerable Model | Steuerbares Modell (nur in der Dokumentation) | Auch die Frequenzgrenzen sind bekannt, also darf HeishaOpt das Modell steuern (Modus *on*). |
-| Unit map | Gerätekennfeld | Leistung und Verbrauch des Modells je Außentemperatur, Wassertemperatur und Frequenz. |
+| Fitted model | Wärmepumpenmodell | Leistung und Verbrauch des Modells je Außentemperatur, Wassertemperatur und Frequenz. |
 | Frequency limits | Frequenzgrenzen | Die niedrigste und höchste Verdichterfrequenz, die das Modell nutzt, je Außentemperatur. |
 | Frequency report | Frequenzbericht (nur in der Dokumentation) | Ein Bericht, den du aus dem Panel teilst (*Beitragen*), damit die Grenzen deines Modells bekannt werden. |
 

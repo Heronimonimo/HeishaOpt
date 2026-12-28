@@ -19,12 +19,12 @@ def series(off: float, days: int = 3, outlet_over_tc: float = -1.5):
                      "hex": (water + 1.5 if on else water), "hp_p": p_g, "flow_min": water + off})
     return rows
 
-MF = importlib.import_module("wpo.models.unit_map")
-TSAT = WC.tsat_from(MF.entry_for("MDC05J3E5")["refrigerant"]["tsat"])   # the Model's refrigerant (R32, the manifest)
+CAT = importlib.import_module("wpo.models.catalogue")
+TSAT = WC.tsat_from(CAT.entry_for("MDC05J3E5")["refrigerant"]["tsat"])   # the Model's refrigerant (R32, the catalogue)
 
 
 def _psat(tc: float) -> float:
-    """MPa at which the manifest's saturation temperature is tc (the inverse, by bisection)."""
+    """MPa at which the catalogue's saturation temperature is tc (the inverse, by bisection)."""
     lo, hi = 0.05, 6.0
     for _ in range(60):
         mid = (lo * hi) ** 0.5

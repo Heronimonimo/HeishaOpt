@@ -105,7 +105,7 @@ class Planner(Part):
         forecast, current = weather
         await coord.forecast._ensure_climate()
         steps = await self._steps(forecast, current)
-        self._need_unit_map()
+        self._need_unit()
         coord.local_fit._set_frequency_limits(steps)
         # the heat pump's ΔT per heat at the pump flow it will run at
         coord._loop_dt = coord.pump.loop_dt_table() or []
@@ -191,16 +191,15 @@ class Planner(Part):
             all_in = lambda v: (v + st["markup"] + st["energy_tax"]) * (1 + st["vat"] / 100.0)
         return price_forecast.extend(prices, spot, all_in)
 
-    def _need_unit_map(self) -> None:
-        fit, unit_map = self.coord.local_fit, self.coord.unit_map
+    def _need_unit(self) -> None:
+        fit, unit_live = self.coord.local_fit, self.coord.unit_live
         fit.resolve_model()
-        if unit_map.unit_model() is not None:
+        if unit_live.unit_model() is not None:
             return
         if not getattr(fit, "model_code", None):
             raise _NoPlan("not supported: " + (fit.model_reason or "no Model"))
-        if unit_map.unit_mapfile is None:
-            self.hass.async_create_task(unit_map.async_load_unit_mapfile())
-        raise _NoPlan(f"the unit map of {fit.model_code} is not loaded yet ({unit_map._mapfile_note})")
+        self.hass.async_create_task(unit_live.async_load_unit())
+        raise _NoPlan(f"the fitted model of {fit.model_code} is not loaded yet ({unit_live.unit_note})")
 
     def _fill_sun(self, steps: list) -> None:
         """The smoothed sun of every step: carried from replan to replan (after a restart it starts at the current
@@ -402,8 +401,8 @@ class Planner(Part):
 
     def _min_freq(self) -> float | None:
         try:                                           # the Model's minimum stable frequency (frequency limits: the
-            if self.coord.unit_map._limits_and_steps()[0]:   # table shipped with HeishaOpt, never learned on site)
-                return self.coord.unit_map.unit_model().min_hz(None)
+            if self.coord.unit_live._limits_and_steps()[0]:   # table shipped with HeishaOpt, never learned on site)
+                return self.coord.unit_live.unit_model().min_hz(None)
         except AttributeError:
             pass
         return None
@@ -511,7 +510,7 @@ class Planner(Part):
             cache = self._pel_cache = (now, self.coord.local_fit.params(), self.opt_settings())
         _, p, s = cache
         st = st or {}
-        room, t_out = st.get("t_room"), unit_air(st)             # the unit map at the air at the unit
+        room, t_out = st.get("t_room"), unit_air(st)             # the fitted model at the air at the unit
         if room is None or t_out is None:
             return lambda q: None
         rh, irr, wind = st.get("rh"), st.get("irr"), st.get("wind")
@@ -589,7 +588,7 @@ class Planner(Part):
 
     def _qmin_now(self, step: dict | None) -> float:
         p = self.coord.local_fit.params()
-        if p.unit is None:                             # a restored plan before the unit map is loaded
+        if p.unit is None:                             # a restored plan before the fitted model is loaded
             from ..models.house_model import QMIN_FLOOR_KW
             return QMIN_FLOOR_KW
         air = unit_air(step or {})

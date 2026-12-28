@@ -14,7 +14,7 @@
           "tariff": "Electricity tariff"
         },
         "data_description": {
-          "hp_model": "The Model decides the unit map HeishaOpt downloads. A Model that HeishaOpt does not steer (no unit map: no plan at all; or shadow only) gets a warning on the next screen, where you can go back or continue anyway.",
+          "hp_model": "The Model decides which heat pump HeishaOpt calculates with. A Model that HeishaOpt does not steer (no fitted model: no plan at all; or shadow only) gets a warning on the next screen, where you can go back or continue anyway.",
           "tariff": "Dynamic: a price sensor with today's (and tomorrow's) prices. Fixed: one price per kWh. Two-rate: a peak and an off-peak price by the clock. Fixed and two-rate need no price sensor.",
           "hybrid": "Ticked: a step for the second heat source follows, and the plan chooses per quarter hour between it and the heat pump. A stove or fireplace you light yourself is not one: add it under More settings → Other heat sources. Unticked: HeishaOpt plans the heat pump alone.",
           "heat_meter": "Ticked: a step for the meter's flow, outlet and inlet temperature follows; they replace HeishaMon's readings as the measured values. Unticked: HeishaMon's readings are used, corrected by HeishaOpt."
@@ -56,7 +56,7 @@
           "inlet": "Inlet (return) temperature (auto: HeishaMon)",
           "pump_flow": "Pump flow in L/min (auto: HeishaMon)",
           "compressor_freq": "Compressor frequency (optional; for minimum output and start-up profile)",
-          "model": "Heat pump model sensor from HeishaMon (optional, selects the Model and its unit map)",
+          "model": "Heat pump model sensor from HeishaMon (optional, selects the Model and its fitted model)",
           "defrost": "Defrost state (auto: HeishaMon 'Defrost routine' switch, which is on during every defrost)",
           "three_way_valve": "3-way valve Room/Tank (auto: HeishaMon; hot-water heat is not counted as house heat)",
           "heater_hours": "Room backup heater operating hours (auto: HeishaMon; heater hours are left out of the COP fit)",

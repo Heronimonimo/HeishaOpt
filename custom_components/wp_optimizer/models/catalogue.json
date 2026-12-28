@@ -1,0 +1,8671 @@
+{
+ "format": 4,
+ "models": [
+  {
+   "code": "MDC07H3E5",
+   "model": "WH-MDC07H3E5",
+   "series": "H",
+   "state": "supported",
+   "heishamon": [
+    {
+     "bytes": "E2 CF 0B 14 33 42 D1 0B 17 33",
+     "label": "WH-MDC07H3E5 7 1ph HP",
+     "kw": 7
+    }
+   ],
+   "aliases": [
+    "MDC07H3E5"
+   ],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 17.0,
+      "max_hz": 58.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 17.0,
+      "max_hz": 58.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 17.0,
+      "max_hz": 58.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 17.0,
+      "max_hz": 58.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 17.0,
+      "max_hz": 58.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 17.0,
+      "max_hz": 58.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 17.0,
+      "max_hz": 58.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 17.0,
+      "max_hz": 58.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 17.0,
+      "max_hz": 58.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 17.0,
+      "max_hz": 58.0,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 58.0
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 58.0
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 58.0
+     }
+    ],
+    "max_monotonic": true
+   },
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {
+     "expansion_vessel": {
+      "power_kw": 0.03,
+      "on_below_c": 3,
+      "off_above_c": 4,
+      "runs": "always",
+      "enabled_by": "TOP109"
+     },
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
+     }
+    }
+   },
+   "standby": {
+    "p_sb_kw": 0.012
+   },
+   "pump": null,
+   "backup_heater_kw": 3.0,
+   "deice": {
+    "pipe_line_c": [
+     [
+      -20,
+      -26
+     ],
+     [
+      5,
+      -6
+     ]
+    ],
+    "min_heating_min": 35,
+    "pipe_below_min": 3,
+    "auto_force_after_h": null,
+    "auto_force_below_outdoor_c": null,
+    "fallback": []
+   },
+   "tank_max_c": 51,
+   "refrigerant": {
+    "name": "R410A",
+    "tsat": {
+     "scale": 1.9723672774893306,
+     "coefficients": [
+      7.167049903075807,
+      65.3531884329472,
+      15.920095038758532,
+      2.9817709273684105,
+      0.12894861218664744,
+      -0.4772455585546691,
+      -0.695108523022693,
+      -0.33833189077868475
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "MDC09H3E5",
+   "model": "WH-MDC09H3E5",
+   "series": "H",
+   "state": "supported",
+   "heishamon": [
+    {
+     "bytes": "E2 CF 0B 15 33 42 D1 0B 18 33",
+     "label": "WH-MDC09H3E5 9 1ph HP",
+     "kw": 9
+    }
+   ],
+   "aliases": [
+    "MDC09H3E5"
+   ],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 17.0,
+      "max_hz": 67.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 17.0,
+      "max_hz": 67.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 17.0,
+      "max_hz": 67.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 17.0,
+      "max_hz": 67.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 17.0,
+      "max_hz": 59.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 17.0,
+      "max_hz": 59.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 17.0,
+      "max_hz": 59.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 17.0,
+      "max_hz": 59.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 17.0,
+      "max_hz": 59.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 17.0,
+      "max_hz": 59.5,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 67.5
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 59.5
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 59.5
+     }
+    ],
+    "max_monotonic": true
+   },
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {
+     "expansion_vessel": {
+      "power_kw": 0.03,
+      "on_below_c": 3,
+      "off_above_c": 4,
+      "runs": "always",
+      "enabled_by": "TOP109"
+     },
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
+     }
+    }
+   },
+   "standby": {
+    "p_sb_kw": 0.012
+   },
+   "pump": null,
+   "backup_heater_kw": 3.0,
+   "deice": {
+    "pipe_line_c": [
+     [
+      -20,
+      -26
+     ],
+     [
+      5,
+      -6
+     ]
+    ],
+    "min_heating_min": 35,
+    "pipe_below_min": 3,
+    "auto_force_after_h": null,
+    "auto_force_below_outdoor_c": null,
+    "fallback": []
+   },
+   "tank_max_c": 51,
+   "refrigerant": {
+    "name": "R410A",
+    "tsat": {
+     "scale": 1.9723672774893306,
+     "coefficients": [
+      7.167049903075807,
+      65.3531884329472,
+      15.920095038758532,
+      2.9817709273684105,
+      0.12894861218664744,
+      -0.4772455585546691,
+      -0.695108523022693,
+      -0.33833189077868475
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "MDC05H3E5",
+   "model": "WH-MDC05H3E5",
+   "series": "H5",
+   "state": "steerable",
+   "heishamon": [
+    {
+     "bytes": "E2 CF 0B 13 33 32 D1 0C 16 33",
+     "label": "WH-MDC05H3E5 5 1ph HP",
+     "kw": 5
+    }
+   ],
+   "aliases": [
+    "MDC05H3E5"
+   ],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 17.5,
+      "max_hz": 94.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 17.5,
+      "max_hz": 94.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 17.5,
+      "max_hz": 94.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 17.5,
+      "max_hz": 94.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 17.5,
+      "max_hz": 84.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 17.5,
+      "max_hz": 84.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 17.5,
+      "max_hz": 63.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 17.5,
+      "max_hz": 54.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 17.5,
+      "max_hz": 54.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 17.5,
+      "max_hz": 54.5,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 94.0
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 84.5
+     },
+     {
+      "up_to_c": 9,
+      "max_hz": 63.5
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 54.5
+     }
+    ],
+    "max_monotonic": true
+   },
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {
+     "expansion_vessel": {
+      "power_kw": 0.03,
+      "on_below_c": 3,
+      "off_above_c": 4,
+      "runs": "always",
+      "enabled_by": "TOP109"
+     },
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
+     }
+    }
+   },
+   "standby": {
+    "p_sb_kw": 0.012
+   },
+   "pump": null,
+   "backup_heater_kw": 3.0,
+   "deice": {
+    "pipe_line_c": [
+     [
+      -20,
+      -26
+     ],
+     [
+      5,
+      -6
+     ]
+    ],
+    "min_heating_min": 35,
+    "pipe_below_min": 3,
+    "auto_force_after_h": null,
+    "auto_force_below_outdoor_c": null,
+    "fallback": []
+   },
+   "tank_max_c": 51,
+   "refrigerant": {
+    "name": "R410A",
+    "tsat": {
+     "scale": 1.9723672774893306,
+     "coefficients": [
+      7.167049903075807,
+      65.3531884329472,
+      15.920095038758532,
+      2.9817709273684105,
+      0.12894861218664744,
+      -0.4772455585546691,
+      -0.695108523022693,
+      -0.33833189077868475
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "UD07HE5",
+   "model": "WH-UD07HE5",
+   "series": "HS",
+   "state": "steerable",
+   "heishamon": [
+    {
+     "bytes": "E2 CF 0C 54 14 12 D0 0B 14 08",
+     "label": "WH-SDC07H3E5-1 7 1 ph HP",
+     "kw": 7
+    }
+   ],
+   "aliases": [],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 19.5,
+      "max_hz": 63.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 19.5,
+      "max_hz": 63.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 19.5,
+      "max_hz": 61.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 19.5,
+      "max_hz": 61.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 19.5,
+      "max_hz": 56.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 19.5,
+      "max_hz": 56.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 19.5,
+      "max_hz": 50.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 19.5,
+      "max_hz": 45.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 19.5,
+      "max_hz": 45.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 19.5,
+      "max_hz": 45.5,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -11,
+      "max_hz": 63.5
+     },
+     {
+      "up_to_c": -4,
+      "max_hz": 61.5
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 56.5
+     },
+     {
+      "up_to_c": 9,
+      "max_hz": 50.5
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 45.5
+     }
+    ],
+    "max_monotonic": true
+   },
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {}
+   },
+   "standby": {
+    "p_sb_kw": 0.012
+   },
+   "pump": null,
+   "backup_heater_kw": null,
+   "deice": null,
+   "tank_max_c": null,
+   "refrigerant": {
+    "name": "R410A",
+    "tsat": {
+     "scale": 1.9723672774893306,
+     "coefficients": [
+      7.167049903075807,
+      65.3531884329472,
+      15.920095038758532,
+      2.9817709273684105,
+      0.12894861218664744,
+      -0.4772455585546691,
+      -0.695108523022693,
+      -0.33833189077868475
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "UD09HE5",
+   "model": "WH-UD09HE5",
+   "series": "HS",
+   "state": "supported",
+   "heishamon": [
+    {
+     "bytes": "E2 CF 0C 55 14 12 D0 0B 15 08",
+     "label": "WH-SDC09H3E5 9 1 ph HP",
+     "kw": 9
+    },
+    {
+     "bytes": "E2 CF 0C 43 00 12 D0 0B 15 08",
+     "label": "WH-ADC0309H3E5 9 1 ph HP - All-In-One",
+     "kw": 9
+    }
+   ],
+   "aliases": [],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 17.0,
+      "max_hz": 62.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 17.0,
+      "max_hz": 62.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 17.0,
+      "max_hz": 62.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 17.0,
+      "max_hz": 62.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 17.0,
+      "max_hz": 58.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 17.0,
+      "max_hz": 58.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 17.0,
+      "max_hz": 58.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 17.0,
+      "max_hz": 58.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 17.0,
+      "max_hz": 58.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 17.0,
+      "max_hz": 58.0,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 62.0
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 58.0
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 58.0
+     }
+    ],
+    "max_monotonic": true
+   },
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {}
+   },
+   "standby": {
+    "p_sb_kw": 0.012
+   },
+   "pump": null,
+   "backup_heater_kw": null,
+   "deice": null,
+   "tank_max_c": null,
+   "refrigerant": {
+    "name": "R410A",
+    "tsat": {
+     "scale": 1.9723672774893306,
+     "coefficients": [
+      7.167049903075807,
+      65.3531884329472,
+      15.920095038758532,
+      2.9817709273684105,
+      0.12894861218664744,
+      -0.4772455585546691,
+      -0.695108523022693,
+      -0.33833189077868475
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "UD12HE5",
+   "model": "WH-UD12HE5",
+   "series": "HS12",
+   "state": "supported",
+   "heishamon": [
+    {
+     "bytes": "E2 CF 0B 75 09 12 D0 0C 06 11",
+     "label": "WH-ADC1216H6E5 12 1ph T-CAP",
+     "kw": 12
+    },
+    {
+     "bytes": "42 D4 0B 15 76 12 D0 0B 10 11",
+     "label": "WH-ADC1216H6E5C 12 1ph HP - All-In-One Compact",
+     "kw": 12
+    },
+    {
+     "bytes": "E2 CF 0B 82 09 12 D0 0B 10 11",
+     "label": "WH-SDC12H6E5 12 1ph HP",
+     "kw": 12
+    },
+    {
+     "bytes": "E2 CF 0B 75 09 12 D0 0B 10 11",
+     "label": "WH-ADC1216H6E5 12 1ph HP - All-In-One",
+     "kw": 12
+    }
+   ],
+   "aliases": [],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 19.5,
+      "max_hz": 63.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 19.5,
+      "max_hz": 63.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 19.5,
+      "max_hz": 63.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 19.5,
+      "max_hz": 63.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 19.5,
+      "max_hz": 54.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 19.5,
+      "max_hz": 54.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 19.5,
+      "max_hz": 54.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 19.5,
+      "max_hz": 54.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 19.5,
+      "max_hz": 54.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 19.5,
+      "max_hz": 54.0,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 63.0
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 54.0
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 54.0
+     }
+    ],
+    "max_monotonic": true
+   },
+   "current_limit_kw": 5.3221,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {}
+   },
+   "standby": {
+    "p_sb_kw": 0.012
+   },
+   "pump": null,
+   "backup_heater_kw": null,
+   "deice": null,
+   "tank_max_c": 51,
+   "refrigerant": {
+    "name": "R410A",
+    "tsat": {
+     "scale": 1.9723672774893306,
+     "coefficients": [
+      7.167049903075807,
+      65.3531884329472,
+      15.920095038758532,
+      2.9817709273684105,
+      0.12894861218664744,
+      -0.4772455585546691,
+      -0.695108523022693,
+      -0.33833189077868475
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "UD12HE8",
+   "model": "WH-UD12HE8",
+   "series": "HS12",
+   "state": "supported",
+   "heishamon": [
+    {
+     "bytes": "E2 CF 0C 89 05 12 D0 0C 98 05",
+     "label": "WH-SDC12H9E8 12 3ph HP",
+     "kw": 12
+    }
+   ],
+   "aliases": [],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 19.5,
+      "max_hz": 65.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 19.5,
+      "max_hz": 65.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 19.5,
+      "max_hz": 65.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 19.5,
+      "max_hz": 65.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 19.5,
+      "max_hz": 56.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 19.5,
+      "max_hz": 56.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 19.5,
+      "max_hz": 56.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 19.5,
+      "max_hz": 56.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 19.5,
+      "max_hz": 56.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 19.5,
+      "max_hz": 56.5,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 65.0
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 56.5
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 56.5
+     }
+    ],
+    "max_monotonic": true
+   },
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {}
+   },
+   "standby": {
+    "p_sb_kw": 0.012
+   },
+   "pump": null,
+   "backup_heater_kw": null,
+   "deice": null,
+   "tank_max_c": 51,
+   "refrigerant": {
+    "name": "R410A",
+    "tsat": {
+     "scale": 1.9723672774893306,
+     "coefficients": [
+      7.167049903075807,
+      65.3531884329472,
+      15.920095038758532,
+      2.9817709273684105,
+      0.12894861218664744,
+      -0.4772455585546691,
+      -0.695108523022693,
+      -0.33833189077868475
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "UD16HE5",
+   "model": "WH-UD16HE5",
+   "series": "HS12",
+   "state": "supported",
+   "heishamon": [],
+   "aliases": [
+    "UD16HE5"
+   ],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 19.5,
+      "max_hz": 71.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 19.5,
+      "max_hz": 71.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 19.5,
+      "max_hz": 71.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 19.5,
+      "max_hz": 71.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 19.5,
+      "max_hz": 62.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 19.5,
+      "max_hz": 62.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 19.5,
+      "max_hz": 62.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 19.5,
+      "max_hz": 62.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 19.5,
+      "max_hz": 62.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 19.5,
+      "max_hz": 62.0,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 71.0
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 62.0
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 62.0
+     }
+    ],
+    "max_monotonic": true
+   },
+   "current_limit_kw": 5.7621,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {}
+   },
+   "standby": {
+    "p_sb_kw": 0.012
+   },
+   "pump": null,
+   "backup_heater_kw": null,
+   "deice": null,
+   "tank_max_c": 51,
+   "refrigerant": {
+    "name": "R410A",
+    "tsat": {
+     "scale": 1.9723672774893306,
+     "coefficients": [
+      7.167049903075807,
+      65.3531884329472,
+      15.920095038758532,
+      2.9817709273684105,
+      0.12894861218664744,
+      -0.4772455585546691,
+      -0.695108523022693,
+      -0.33833189077868475
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "UD16HE8",
+   "model": "WH-UD16HE8",
+   "series": "HS12",
+   "state": "supported",
+   "heishamon": [],
+   "aliases": [
+    "UD16HE8"
+   ],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 19.5,
+      "max_hz": 71.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 19.5,
+      "max_hz": 71.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 19.5,
+      "max_hz": 71.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 19.5,
+      "max_hz": 71.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 19.5,
+      "max_hz": 59.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 19.5,
+      "max_hz": 59.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 19.5,
+      "max_hz": 59.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 19.5,
+      "max_hz": 59.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 19.5,
+      "max_hz": 59.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 19.5,
+      "max_hz": 59.0,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 71.0
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 59.0
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 59.0
+     }
+    ],
+    "max_monotonic": true
+   },
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {}
+   },
+   "standby": {
+    "p_sb_kw": 0.012
+   },
+   "pump": null,
+   "backup_heater_kw": null,
+   "deice": null,
+   "tank_max_c": 51,
+   "refrigerant": {
+    "name": "R410A",
+    "tsat": {
+     "scale": 1.9723672774893306,
+     "coefficients": [
+      7.167049903075807,
+      65.3531884329472,
+      15.920095038758532,
+      2.9817709273684105,
+      0.12894861218664744,
+      -0.4772455585546691,
+      -0.695108523022693,
+      -0.33833189077868475
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "UD03HE5",
+   "model": "WH-UD03HE5",
+   "series": "HS5",
+   "state": "supported",
+   "heishamon": [],
+   "aliases": [
+    "UD03HE5"
+   ],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 18.0,
+      "max_hz": 81.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 18.0,
+      "max_hz": 81.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 18.0,
+      "max_hz": 81.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 18.0,
+      "max_hz": 81.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 18.0,
+      "max_hz": 59.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 18.0,
+      "max_hz": 59.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 18.0,
+      "max_hz": 59.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 18.0,
+      "max_hz": 59.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 18.0,
+      "max_hz": 59.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 18.0,
+      "max_hz": 59.0,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 81.0
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 59.0
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 59.0
+     }
+    ],
+    "max_monotonic": true
+   },
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {}
+   },
+   "standby": {
+    "p_sb_kw": 0.012
+   },
+   "pump": null,
+   "backup_heater_kw": null,
+   "deice": null,
+   "tank_max_c": null,
+   "refrigerant": {
+    "name": "R410A",
+    "tsat": {
+     "scale": 1.9723672774893306,
+     "coefficients": [
+      7.167049903075807,
+      65.3531884329472,
+      15.920095038758532,
+      2.9817709273684105,
+      0.12894861218664744,
+      -0.4772455585546691,
+      -0.695108523022693,
+      -0.33833189077868475
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "UD05HE5",
+   "model": "WH-UD05HE5",
+   "series": "HS5",
+   "state": "supported",
+   "heishamon": [
+    {
+     "bytes": "E2 CE 0D 71 81 72 CE 0C 92 81",
+     "label": "WH-SDC05H3E5 5 1ph HP",
+     "kw": 5
+    }
+   ],
+   "aliases": [],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 18.0,
+      "max_hz": 86.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 18.0,
+      "max_hz": 86.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 18.0,
+      "max_hz": 86.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 18.0,
+      "max_hz": 86.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 18.0,
+      "max_hz": 79.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 18.0,
+      "max_hz": 79.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 18.0,
+      "max_hz": 79.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 18.0,
+      "max_hz": 79.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 18.0,
+      "max_hz": 79.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 18.0,
+      "max_hz": 79.0,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 86.0
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 79.0
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 79.0
+     }
+    ],
+    "max_monotonic": true
+   },
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {}
+   },
+   "standby": {
+    "p_sb_kw": 0.012
+   },
+   "pump": null,
+   "backup_heater_kw": null,
+   "deice": null,
+   "tank_max_c": null,
+   "refrigerant": {
+    "name": "R410A",
+    "tsat": {
+     "scale": 1.9723672774893306,
+     "coefficients": [
+      7.167049903075807,
+      65.3531884329472,
+      15.920095038758532,
+      2.9817709273684105,
+      0.12894861218664744,
+      -0.4772455585546691,
+      -0.695108523022693,
+      -0.33833189077868475
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "UD09HE8",
+   "model": "WH-UD09HE8",
+   "series": "HS9",
+   "state": "supported",
+   "heishamon": [
+    {
+     "bytes": "E2 CF 0C 88 05 12 D0 0B 97 05",
+     "label": "WH-SDC09H3E8 9 3ph HP",
+     "kw": 9
+    },
+    {
+     "bytes": "E2 CF 0C 88 05 12 D0 0C 97 05",
+     "label": "WH-SDC09H3E8 9 3ph HP - new version",
+     "kw": 9
+    }
+   ],
+   "aliases": [],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 19.5,
+      "max_hz": 61.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 19.5,
+      "max_hz": 61.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 19.5,
+      "max_hz": 61.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 19.5,
+      "max_hz": 61.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 19.5,
+      "max_hz": 61.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 19.5,
+      "max_hz": 61.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 19.5,
+      "max_hz": 61.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 19.5,
+      "max_hz": 61.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 19.5,
+      "max_hz": 61.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 19.5,
+      "max_hz": 61.5,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 61.5
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 61.5
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 61.5
+     }
+    ],
+    "max_monotonic": true
+   },
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {}
+   },
+   "standby": {
+    "p_sb_kw": 0.012
+   },
+   "pump": null,
+   "backup_heater_kw": null,
+   "deice": null,
+   "tank_max_c": null,
+   "refrigerant": {
+    "name": "R410A",
+    "tsat": {
+     "scale": 1.9723672774893306,
+     "coefficients": [
+      7.167049903075807,
+      65.3531884329472,
+      15.920095038758532,
+      2.9817709273684105,
+      0.12894861218664744,
+      -0.4772455585546691,
+      -0.695108523022693,
+      -0.33833189077868475
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "MDC05J3E5",
+   "model": "WH-MDC05J3E5",
+   "series": "J",
+   "state": "steerable",
+   "heishamon": [
+    {
+     "bytes": "C2 D3 0B 33 65 B2 D3 0B 94 65",
+     "label": "WH-MDC05J3E5 5 1ph HP",
+     "kw": 5
+    },
+    {
+     "bytes": "C2 D3 0C 33 65 B2 D3 0B 94 65",
+     "label": "WH-MDC05J3E5 5 1ph HP (new version)",
+     "kw": 5
+    },
+    {
+     "bytes": "C2 D3 0D 33 65 B2 D3 0B 94 65",
+     "label": "WH-MDC05J3E5 5 1ph HP - J Series",
+     "kw": 5
+    }
+   ],
+   "aliases": [],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 19.5,
+      "max_hz": 68.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 19.5,
+      "max_hz": 68.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 19.5,
+      "max_hz": 58.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 19.5,
+      "max_hz": 58.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 19.5,
+      "max_hz": 46.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 19.5,
+      "max_hz": 46.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 19.5,
+      "max_hz": 33.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 19.5,
+      "max_hz": 33.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 19.5,
+      "max_hz": 33.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 19.5,
+      "max_hz": 33.5,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -11,
+      "max_hz": 68.5
+     },
+     {
+      "up_to_c": -4,
+      "max_hz": 58.5
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 46.5
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 33.5
+     }
+    ],
+    "max_monotonic": true
+   },
+   "current_limit_kw": 2.3742,
+   "aux_loads": {
+    "electronics_kw": 0.01,
+    "unit_heaters": {
+     "expansion_vessel": {
+      "power_kw": 0.03,
+      "on_below_c": 3,
+      "off_above_c": 4,
+      "runs": "always",
+      "enabled_by": "TOP109"
+     },
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
+     }
+    }
+   },
+   "standby": {
+    "p_sb_kw": 0.01
+   },
+   "pump": {
+    "duty_floor": 80
+   },
+   "backup_heater_kw": 3.0,
+   "deice": {
+    "pipe_line_c": [
+     [
+      -20,
+      -26
+     ],
+     [
+      5,
+      -6
+     ]
+    ],
+    "min_heating_min": 35,
+    "pipe_below_min": 3,
+    "auto_force_after_h": 3,
+    "auto_force_below_outdoor_c": 5,
+    "fallback": []
+   },
+   "tank_max_c": 52,
+   "refrigerant": {
+    "name": "R32",
+    "tsat": {
+     "scale": 1.9616967927458087,
+     "coefficients": [
+      6.624903425344152,
+      64.3976573046144,
+      15.379429364881396,
+      2.8953176446956768,
+      0.3452937263418221,
+      -0.2101432858571446,
+      -0.6623339766795233,
+      -0.3982269795121116
+     ]
+    }
+   },
+   "user_validated": true
+  },
+  {
+   "code": "MDC07J3E5",
+   "model": "WH-MDC07J3E5",
+   "series": "J",
+   "state": "steerable",
+   "heishamon": [
+    {
+     "bytes": "C2 D3 0B 34 65 B2 D3 0B 95 65",
+     "label": "WH-MDC07J3E5 7 1ph HP",
+     "kw": 7
+    },
+    {
+     "bytes": "C2 D3 0C 34 65 B2 D3 0B 95 65",
+     "label": "WH-MDC07J3E5 7 1ph HP (new version)",
+     "kw": 7
+    }
+   ],
+   "aliases": [],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 19.5,
+      "max_hz": 78.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 19.5,
+      "max_hz": 78.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 19.5,
+      "max_hz": 78.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 19.5,
+      "max_hz": 78.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 19.5,
+      "max_hz": 68.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 19.5,
+      "max_hz": 68.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 19.5,
+      "max_hz": 48.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 19.5,
+      "max_hz": 48.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 19.5,
+      "max_hz": 48.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 19.5,
+      "max_hz": 48.5,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 78.5
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 68.5
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 48.5
+     }
+    ],
+    "max_monotonic": true
+   },
+   "current_limit_kw": 3.2735,
+   "aux_loads": {
+    "electronics_kw": 0.01,
+    "unit_heaters": {
+     "expansion_vessel": {
+      "power_kw": 0.03,
+      "on_below_c": 3,
+      "off_above_c": 4,
+      "runs": "always",
+      "enabled_by": "TOP109"
+     },
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
+     }
+    }
+   },
+   "standby": {
+    "p_sb_kw": 0.01
+   },
+   "pump": {
+    "duty_floor": 80
+   },
+   "backup_heater_kw": 3.0,
+   "deice": {
+    "pipe_line_c": [
+     [
+      -20,
+      -26
+     ],
+     [
+      5,
+      -6
+     ]
+    ],
+    "min_heating_min": 35,
+    "pipe_below_min": 3,
+    "auto_force_after_h": 3,
+    "auto_force_below_outdoor_c": 5,
+    "fallback": []
+   },
+   "tank_max_c": 52,
+   "refrigerant": {
+    "name": "R32",
+    "tsat": {
+     "scale": 1.9616967927458087,
+     "coefficients": [
+      6.624903425344152,
+      64.3976573046144,
+      15.379429364881396,
+      2.8953176446956768,
+      0.3452937263418221,
+      -0.2101432858571446,
+      -0.6623339766795233,
+      -0.3982269795121116
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "MDC09J3E5",
+   "model": "WH-MDC09J3E5",
+   "series": "J",
+   "state": "steerable",
+   "heishamon": [
+    {
+     "bytes": "C2 D3 0B 35 65 B2 D3 0B 96 65",
+     "label": "WH-MDC09J3E5 9 1ph HP",
+     "kw": 9
+    },
+    {
+     "bytes": "C2 D3 0C 35 65 B2 D3 0B 96 65",
+     "label": "WH-MDC09J3E5 9 1ph HP (new version?)",
+     "kw": 9
+    },
+    {
+     "bytes": "C2 D3 0D 35 65 B2 D3 0B 96 65",
+     "label": "WH-MDC09J3E5-1 9 1ph HP",
+     "kw": 9
+    }
+   ],
+   "aliases": [],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 19.5,
+      "max_hz": 98.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 19.5,
+      "max_hz": 98.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 19.5,
+      "max_hz": 88.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 19.5,
+      "max_hz": 88.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 19.5,
+      "max_hz": 76.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 19.5,
+      "max_hz": 76.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 19.5,
+      "max_hz": 68.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 19.5,
+      "max_hz": 58.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 19.5,
+      "max_hz": 58.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 19.5,
+      "max_hz": 58.5,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -11,
+      "max_hz": 98.5
+     },
+     {
+      "up_to_c": -4,
+      "max_hz": 88.5
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 76.5
+     },
+     {
+      "up_to_c": 9,
+      "max_hz": 68.5
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 58.5
+     }
+    ],
+    "max_monotonic": true
+   },
+   "current_limit_kw": 3.3794,
+   "aux_loads": {
+    "electronics_kw": 0.01,
+    "unit_heaters": {
+     "expansion_vessel": {
+      "power_kw": 0.03,
+      "on_below_c": 3,
+      "off_above_c": 4,
+      "runs": "always",
+      "enabled_by": "TOP109"
+     },
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
+     }
+    }
+   },
+   "standby": {
+    "p_sb_kw": 0.01
+   },
+   "pump": {
+    "duty_floor": 80
+   },
+   "backup_heater_kw": 3.0,
+   "deice": {
+    "pipe_line_c": [
+     [
+      -20,
+      -26
+     ],
+     [
+      5,
+      -6
+     ]
+    ],
+    "min_heating_min": 35,
+    "pipe_below_min": 3,
+    "auto_force_after_h": 3,
+    "auto_force_below_outdoor_c": 5,
+    "fallback": []
+   },
+   "tank_max_c": 52,
+   "refrigerant": {
+    "name": "R32",
+    "tsat": {
+     "scale": 1.9616967927458087,
+     "coefficients": [
+      6.624903425344152,
+      64.3976573046144,
+      15.379429364881396,
+      2.8953176446956768,
+      0.3452937263418221,
+      -0.2101432858571446,
+      -0.6623339766795233,
+      -0.3982269795121116
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "UD07JE5",
+   "model": "WH-UD07JE5",
+   "series": "JS",
+   "state": "supported",
+   "heishamon": [
+    {
+     "bytes": "62 D2 0B 43 54 42 D2 0C 46 55",
+     "label": "WH-SDC0709J3E5 7 1 ph HP",
+     "kw": 7
+    },
+    {
+     "bytes": "42 D4 0B 83 71 42 D2 0C 46 55",
+     "label": "WH-ADC0309J3E5C 7 1ph HP - All-In-One Compact",
+     "kw": 7
+    }
+   ],
+   "aliases": [],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 19.0,
+      "max_hz": 86.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 19.0,
+      "max_hz": 86.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 19.0,
+      "max_hz": 63.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 19.0,
+      "max_hz": 63.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 19.0,
+      "max_hz": 63.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 19.0,
+      "max_hz": 63.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 19.0,
+      "max_hz": 63.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 19.0,
+      "max_hz": 63.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 19.0,
+      "max_hz": 63.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 19.0,
+      "max_hz": 63.5,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -11,
+      "max_hz": 86.0
+     },
+     {
+      "up_to_c": -4,
+      "max_hz": 63.5
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 63.5
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 63.5
+     }
+    ],
+    "max_monotonic": true
+   },
+   "current_limit_kw": 3.2736,
+   "aux_loads": {
+    "electronics_kw": 0.01,
+    "unit_heaters": {
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
+     }
+    }
+   },
+   "standby": {
+    "p_sb_kw": 0.01
+   },
+   "pump": null,
+   "backup_heater_kw": null,
+   "deice": null,
+   "tank_max_c": 52,
+   "refrigerant": {
+    "name": "R32",
+    "tsat": {
+     "scale": 1.9616967927458087,
+     "coefficients": [
+      6.624903425344152,
+      64.3976573046144,
+      15.379429364881396,
+      2.8953176446956768,
+      0.3452937263418221,
+      -0.2101432858571446,
+      -0.6623339766795233,
+      -0.3982269795121116
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "UD09JE5",
+   "model": "WH-UD09JE5",
+   "series": "JS",
+   "state": "steerable",
+   "heishamon": [
+    {
+     "bytes": "62 D2 0B 43 54 42 D2 0B 72 66",
+     "label": "WH-SDC0709J3E5 9 1ph HP",
+     "kw": 9
+    },
+    {
+     "bytes": "62 D2 0B 45 54 42 D2 0B 47 55",
+     "label": "WH-ADC0309J3E5 9 1ph HP - All-In-One",
+     "kw": 9
+    },
+    {
+     "bytes": "62 D2 0B 45 54 42 D2 0B 72 66",
+     "label": "WH-ADC0309J3E5 9 1ph HP - All-In-One J-series",
+     "kw": 9
+    },
+    {
+     "bytes": "42 D4 0B 83 71 42 D2 0B 72 66",
+     "label": "WH-ADC0309J3E5C 9 1ph HP - All-In-One Compact J-series",
+     "kw": 9
+    }
+   ],
+   "aliases": [],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 19.5,
+      "max_hz": 98.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 19.5,
+      "max_hz": 98.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 19.5,
+      "max_hz": 73.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 19.5,
+      "max_hz": 73.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 19.5,
+      "max_hz": 69.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 19.5,
+      "max_hz": 69.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 19.5,
+      "max_hz": 63.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 19.5,
+      "max_hz": 57.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 19.5,
+      "max_hz": 57.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 19.5,
+      "max_hz": 57.5,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -11,
+      "max_hz": 98.5
+     },
+     {
+      "up_to_c": -4,
+      "max_hz": 73.5
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 69.5
+     },
+     {
+      "up_to_c": 9,
+      "max_hz": 63.5
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 57.5
+     }
+    ],
+    "max_monotonic": true
+   },
+   "current_limit_kw": 3.2736,
+   "aux_loads": {
+    "electronics_kw": 0.01,
+    "unit_heaters": {
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
+     }
+    }
+   },
+   "standby": {
+    "p_sb_kw": 0.01
+   },
+   "pump": null,
+   "backup_heater_kw": null,
+   "deice": null,
+   "tank_max_c": 52,
+   "refrigerant": {
+    "name": "R32",
+    "tsat": {
+     "scale": 1.9616967927458087,
+     "coefficients": [
+      6.624903425344152,
+      64.3976573046144,
+      15.379429364881396,
+      2.8953176446956768,
+      0.3452937263418221,
+      -0.2101432858571446,
+      -0.6623339766795233,
+      -0.3982269795121116
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "UD03JE5",
+   "model": "WH-UD03JE5",
+   "series": "JS5",
+   "state": "supported",
+   "heishamon": [
+    {
+     "bytes": "42 D4 0B 83 71 32 D2 0C 44 55",
+     "label": "WH-ADC0309J3E5C 3.2 1ph HP - All-In-One Compact",
+     "kw": 3.2
+    }
+   ],
+   "aliases": [],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 15.0,
+      "max_hz": 70.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 15.0,
+      "max_hz": 70.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 15.0,
+      "max_hz": 70.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 15.0,
+      "max_hz": 70.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 15.0,
+      "max_hz": 56.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 15.0,
+      "max_hz": 56.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 15.0,
+      "max_hz": 37.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 15.0,
+      "max_hz": 37.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 15.0,
+      "max_hz": 37.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 15.0,
+      "max_hz": 37.5,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 70.0
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 56.0
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 37.5
+     }
+    ],
+    "max_monotonic": true
+   },
+   "current_limit_kw": 2.3742,
+   "aux_loads": {
+    "electronics_kw": 0.008,
+    "unit_heaters": {
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
+     }
+    }
+   },
+   "standby": {
+    "p_sb_kw": 0.008
+   },
+   "pump": null,
+   "backup_heater_kw": null,
+   "deice": null,
+   "tank_max_c": 52,
+   "refrigerant": {
+    "name": "R32",
+    "tsat": {
+     "scale": 1.9616967927458087,
+     "coefficients": [
+      6.624903425344152,
+      64.3976573046144,
+      15.379429364881396,
+      2.8953176446956768,
+      0.3452937263418221,
+      -0.2101432858571446,
+      -0.6623339766795233,
+      -0.3982269795121116
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "UD05JE5",
+   "model": "WH-UD05JE5",
+   "series": "JS5",
+   "state": "supported",
+   "heishamon": [
+    {
+     "bytes": "62 D2 0B 45 54 32 D2 0C 45 55",
+     "label": "WH-ADC0309J3E5 5 1ph HP - All-In-One",
+     "kw": 5
+    },
+    {
+     "bytes": "62 D2 0B 41 54 32 D2 0C 45 55",
+     "label": "WH-SDC0305J3E5 5 1ph HP",
+     "kw": 5
+    },
+    {
+     "bytes": "42 D4 0B 83 71 32 D2 0C 45 55",
+     "label": "WH-ADC0309J3E5C 5 1ph HP - All-In-One J-series",
+     "kw": 5
+    }
+   ],
+   "aliases": [],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 13.5,
+      "max_hz": 80.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 13.5,
+      "max_hz": 80.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 13.5,
+      "max_hz": 80.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 13.5,
+      "max_hz": 80.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 13.5,
+      "max_hz": 74.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 13.5,
+      "max_hz": 74.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 13.5,
+      "max_hz": 61.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 13.5,
+      "max_hz": 57.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 13.5,
+      "max_hz": 57.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 13.5,
+      "max_hz": 57.5,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 80.0
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 74.0
+     },
+     {
+      "up_to_c": 9,
+      "max_hz": 61.5
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 57.5
+     }
+    ],
+    "max_monotonic": true
+   },
+   "current_limit_kw": 2.3742,
+   "aux_loads": {
+    "electronics_kw": 0.008,
+    "unit_heaters": {
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
+     }
+    }
+   },
+   "standby": {
+    "p_sb_kw": 0.008
+   },
+   "pump": null,
+   "backup_heater_kw": null,
+   "deice": null,
+   "tank_max_c": 52,
+   "refrigerant": {
+    "name": "R32",
+    "tsat": {
+     "scale": 1.9616967927458087,
+     "coefficients": [
+      6.624903425344152,
+      64.3976573046144,
+      15.379429364881396,
+      2.8953176446956768,
+      0.3452937263418221,
+      -0.2101432858571446,
+      -0.6623339766795233,
+      -0.3982269795121116
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "UDZ05KE5",
+   "model": "WH-UDZ05KE5",
+   "series": "K",
+   "state": "steerable",
+   "heishamon": [
+    {
+     "bytes": "E2 D5 0B 08 95 02 D6 0E 66 95",
+     "label": "WH-SDC0309K3E5 5 1ph HP - split K-series",
+     "kw": 5
+    },
+    {
+     "bytes": "E2 D5 0D 36 99 02 D6 10 66 95",
+     "label": "WH-ADC0309K3E5AN 5 1ph HP - All-In-One K-series - AN",
+     "kw": 5
+    },
+    {
+     "bytes": "E2 D5 0D 99 94 02 D6 0F 66 95",
+     "label": "WH-ADC0309K3E5 5 1ph HP - All-In-One K-series",
+     "kw": 5
+    }
+   ],
+   "aliases": [],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 19.5,
+      "max_hz": 69.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 19.5,
+      "max_hz": 69.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 19.5,
+      "max_hz": 63.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 19.5,
+      "max_hz": 63.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 19.5,
+      "max_hz": 53.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 19.5,
+      "max_hz": 53.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 19.5,
+      "max_hz": 44.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 19.5,
+      "max_hz": 44.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 19.5,
+      "max_hz": 44.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 19.5,
+      "max_hz": 44.5,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -11,
+      "max_hz": 69.5
+     },
+     {
+      "up_to_c": -4,
+      "max_hz": 63.5
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 53.5
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 44.5
+     }
+    ],
+    "max_monotonic": true
+   },
+   "current_limit_kw": 2.8188,
+   "aux_loads": {
+    "electronics_kw": 0.01,
+    "unit_heaters": {
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
+     }
+    }
+   },
+   "standby": {
+    "p_sb_kw": 0.01
+   },
+   "pump": null,
+   "backup_heater_kw": null,
+   "deice": null,
+   "tank_max_c": 52,
+   "refrigerant": {
+    "name": "R32",
+    "tsat": {
+     "scale": 1.9616967927458087,
+     "coefficients": [
+      6.624903425344152,
+      64.3976573046144,
+      15.379429364881396,
+      2.8953176446956768,
+      0.3452937263418221,
+      -0.2101432858571446,
+      -0.6623339766795233,
+      -0.3982269795121116
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "UDZ07KE5",
+   "model": "WH-UDZ07KE5",
+   "series": "K",
+   "state": "steerable",
+   "heishamon": [
+    {
+     "bytes": "E2 D5 0D 36 99 02 D6 0F 67 95",
+     "label": "WH-ADC0309K3E5AN 7 1ph HP - All-In-One K-series - AN",
+     "kw": 7
+    },
+    {
+     "bytes": "E2 D5 0B 08 95 02 D6 0E 67 95",
+     "label": "WH-SDC0309K3E5 7 1ph HP - split K-series",
+     "kw": 7
+    },
+    {
+     "bytes": "E2 D5 0B 08 95 02 D6 0F 67 95",
+     "label": "WH-SDC0309K3E5 7 1ph HP - split K-series (sold in Poland)",
+     "kw": 7
+    },
+    {
+     "bytes": "E2 D5 0C 08 95 02 D6 10 67 95",
+     "label": "WH-SDC0309K3E5 7 1ph HP - split K-series 3kW elec heating",
+     "kw": 7
+    },
+    {
+     "bytes": "E2 D5 0D 99 94 02 D6 10 67 95",
+     "label": "WH-ADC0309K3E5 7 1ph HP - All-In-One K-series",
+     "kw": 7
+    },
+    {
+     "bytes": "E2 D5 0B 08 95 02 D6 10 67 95",
+     "label": "WH-SDC0309K3E5 7 1ph HP - split K-series",
+     "kw": 7
+    }
+   ],
+   "aliases": [],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 19.5,
+      "max_hz": 75.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 19.5,
+      "max_hz": 75.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 19.5,
+      "max_hz": 69.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 19.5,
+      "max_hz": 69.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 19.5,
+      "max_hz": 69.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 19.5,
+      "max_hz": 69.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 19.5,
+      "max_hz": 54.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 19.5,
+      "max_hz": 54.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 19.5,
+      "max_hz": 54.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 19.5,
+      "max_hz": 54.5,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -11,
+      "max_hz": 75.5
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 69.5
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 54.5
+     }
+    ],
+    "max_monotonic": true
+   },
+   "current_limit_kw": 3.3548,
+   "aux_loads": {
+    "electronics_kw": 0.01,
+    "unit_heaters": {
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
+     }
+    }
+   },
+   "standby": {
+    "p_sb_kw": 0.01
+   },
+   "pump": null,
+   "backup_heater_kw": null,
+   "deice": null,
+   "tank_max_c": 52,
+   "refrigerant": {
+    "name": "R32",
+    "tsat": {
+     "scale": 1.9616967927458087,
+     "coefficients": [
+      6.624903425344152,
+      64.3976573046144,
+      15.379429364881396,
+      2.8953176446956768,
+      0.3452937263418221,
+      -0.2101432858571446,
+      -0.6623339766795233,
+      -0.3982269795121116
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "UDZ09KE5",
+   "model": "WH-UDZ09KE5",
+   "series": "K",
+   "state": "steerable",
+   "heishamon": [
+    {
+     "bytes": "E2 D5 0D 99 94 02 D6 0D 68 95",
+     "label": "WH-ADC0309K3E5 9 1ph HP - K-series All-in-One R32",
+     "kw": 9
+    },
+    {
+     "bytes": "E2 D5 0F 99 94 02 D6 10 68 95",
+     "label": "WH-ADC0309K3E5 9 1ph HP - split K-series 9KW",
+     "kw": 9
+    },
+    {
+     "bytes": "E2 D5 0F 36 99 02 D6 10 68 95",
+     "label": "WH-ADC0309K3E5AN 9 1ph HP - All-In-One K-series - DHW 185l - AN",
+     "kw": 9
+    },
+    {
+     "bytes": "E2 D5 0D 99 94 02 D6 0F 68 95",
+     "label": "WH-ADC0309K3E5 9 1ph HP - All-In-One K-series",
+     "kw": 9
+    }
+   ],
+   "aliases": [],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 19.5,
+      "max_hz": 90.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 19.5,
+      "max_hz": 90.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 19.5,
+      "max_hz": 78.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 19.5,
+      "max_hz": 78.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 19.5,
+      "max_hz": 78.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 19.5,
+      "max_hz": 78.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 19.5,
+      "max_hz": 71.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 19.5,
+      "max_hz": 71.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 19.5,
+      "max_hz": 71.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 19.5,
+      "max_hz": 71.5,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -11,
+      "max_hz": 90.5
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 78.5
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 71.5
+     }
+    ],
+    "max_monotonic": true
+   },
+   "current_limit_kw": 3.3548,
+   "aux_loads": {
+    "electronics_kw": 0.01,
+    "unit_heaters": {
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
+     }
+    }
+   },
+   "standby": {
+    "p_sb_kw": 0.01
+   },
+   "pump": null,
+   "backup_heater_kw": null,
+   "deice": null,
+   "tank_max_c": 52,
+   "refrigerant": {
+    "name": "R32",
+    "tsat": {
+     "scale": 1.9616967927458087,
+     "coefficients": [
+      6.624903425344152,
+      64.3976573046144,
+      15.379429364881396,
+      2.8953176446956768,
+      0.3452937263418221,
+      -0.2101432858571446,
+      -0.6623339766795233,
+      -0.3982269795121116
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "UDZ03KE5",
+   "model": "WH-UDZ03KE5",
+   "series": "K3",
+   "state": "supported",
+   "heishamon": [],
+   "aliases": [
+    "UDZ03KE5"
+   ],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 15.5,
+      "max_hz": 58.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 15.5,
+      "max_hz": 58.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 15.5,
+      "max_hz": 58.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 15.5,
+      "max_hz": 58.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 15.5,
+      "max_hz": 53.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 15.5,
+      "max_hz": 53.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 15.5,
+      "max_hz": 37.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 15.5,
+      "max_hz": 37.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 15.5,
+      "max_hz": 37.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 15.5,
+      "max_hz": 37.0,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 58.5
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 53.0
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 37.0
+     }
+    ],
+    "max_monotonic": true
+   },
+   "current_limit_kw": 2.3742,
+   "aux_loads": {
+    "electronics_kw": 0.008,
+    "unit_heaters": {
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
+     }
+    }
+   },
+   "standby": {
+    "p_sb_kw": 0.008
+   },
+   "pump": null,
+   "backup_heater_kw": null,
+   "deice": null,
+   "tank_max_c": 52,
+   "refrigerant": {
+    "name": "R32",
+    "tsat": {
+     "scale": 1.9616967927458087,
+     "coefficients": [
+      6.624903425344152,
+      64.3976573046144,
+      15.379429364881396,
+      2.8953176446956768,
+      0.3452937263418221,
+      -0.2101432858571446,
+      -0.6623339766795233,
+      -0.3982269795121116
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "WDG05LE5",
+   "model": "WH-WDG05LE5",
+   "series": "L",
+   "state": "steerable",
+   "heishamon": [
+    {
+     "bytes": "E2 D5 0C 67 00 83 92 0C 27 98",
+     "label": "WH-ADC0509L3E5AN 5 1ph HP - split L-series 3kW elec heating - AN",
+     "kw": 5
+    },
+    {
+     "bytes": "E2 D5 0B 34 99 83 92 0C 27 98",
+     "label": "WH-SDC0509L3E5 5 1ph HP - split L-series 3kW elec heating",
+     "kw": 5
+    },
+    {
+     "bytes": "E2 D5 0B 34 99 83 92 0D 27 98",
+     "label": "WH-SDC0509L3E5 5 1ph HP - split L-series 3kW elec heating - revised model",
+     "kw": 5
+    }
+   ],
+   "aliases": [],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 35.0,
+      "max_hz": 64.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 35.0,
+      "max_hz": 64.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 35.0,
+      "max_hz": 52.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 25.0,
+      "max_hz": 52.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 16.5,
+      "max_hz": 49.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 16.5,
+      "max_hz": 49.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 16.5,
+      "max_hz": 35.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 16.5,
+      "max_hz": 35.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 16.5,
+      "max_hz": 35.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 16.5,
+      "max_hz": 35.0,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -11,
+      "max_hz": 64.0
+     },
+     {
+      "up_to_c": -4,
+      "max_hz": 52.0
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 49.0
+     },
+     {
+      "up_to_c": 9,
+      "max_hz": 35.0
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 35.0
+     }
+    ],
+    "max_monotonic": false
+   },
+   "current_limit_kw": 2.7046,
+   "aux_loads": {
+    "electronics_kw": 0.009,
+    "unit_heaters": {
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
+     }
+    }
+   },
+   "standby": {
+    "p_sb_kw": 0.009
+   },
+   "pump": {
+    "duty_floor": 80
+   },
+   "backup_heater_kw": null,
+   "deice": {
+    "pipe_line_c": [
+     [
+      -18,
+      -27.5
+     ],
+     [
+      5,
+      -6
+     ]
+    ],
+    "min_heating_min": 35,
+    "pipe_below_min": 3,
+    "auto_force_after_h": null,
+    "auto_force_below_outdoor_c": null,
+    "fallback": []
+   },
+   "tank_max_c": 65,
+   "refrigerant": {
+    "name": "R290",
+    "tsat": {
+     "scale": 2.418544650023958,
+     "coefficients": [
+      26.941936082482915,
+      96.26487532835853,
+      31.128979093404574,
+      7.890442199900967,
+      0.006618442701874727,
+      -3.840447413256861,
+      -4.6287869352427435,
+      -1.8699572858519282
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "WDG07LE5",
+   "model": "WH-WDG07LE5",
+   "series": "L",
+   "state": "steerable",
+   "heishamon": [
+    {
+     "bytes": "E2 D5 0C 29 99 83 92 0C 28 98",
+     "label": "WH-ADC0509L3E5 7 1ph HP - All-In-One L-series",
+     "kw": 7
+    },
+    {
+     "bytes": "E2 D5 0B 34 99 83 92 0C 28 98",
+     "label": "WH-SDC0509L3E5 7 1 ph HP - split L-series 3kW elec heating",
+     "kw": 7
+    },
+    {
+     "bytes": "E2 D5 0C 67 00 83 92 0C 28 98",
+     "label": "WH-ADC0509L3E5AN 7 1ph HP - All-In-One L-series - AN",
+     "kw": 7
+    },
+    {
+     "bytes": "E2 D5 0B 34 99 83 92 0D 28 98",
+     "label": "WH-SDC0509L3E5 7 1 ph HP - split L-series 3kW elec heating - revised model",
+     "kw": 7
+    }
+   ],
+   "aliases": [],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 40.0,
+      "max_hz": 77.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 40.0,
+      "max_hz": 77.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 25.0,
+      "max_hz": 63.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 25.0,
+      "max_hz": 63.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 19.5,
+      "max_hz": 68.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 19.5,
+      "max_hz": 68.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 19.5,
+      "max_hz": 49.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 19.5,
+      "max_hz": 45.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 19.5,
+      "max_hz": 45.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 19.5,
+      "max_hz": 45.0,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -11,
+      "max_hz": 77.0
+     },
+     {
+      "up_to_c": -4,
+      "max_hz": 63.0
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 68.0
+     },
+     {
+      "up_to_c": 9,
+      "max_hz": 49.0
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 45.0
+     }
+    ],
+    "max_monotonic": false
+   },
+   "current_limit_kw": 3.3347,
+   "aux_loads": {
+    "electronics_kw": 0.009,
+    "unit_heaters": {
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
+     }
+    }
+   },
+   "standby": {
+    "p_sb_kw": 0.009
+   },
+   "pump": {
+    "duty_floor": 80
+   },
+   "backup_heater_kw": null,
+   "deice": {
+    "pipe_line_c": [
+     [
+      -18,
+      -27.5
+     ],
+     [
+      5,
+      -6
+     ]
+    ],
+    "min_heating_min": 35,
+    "pipe_below_min": 3,
+    "auto_force_after_h": null,
+    "auto_force_below_outdoor_c": null,
+    "fallback": []
+   },
+   "tank_max_c": 65,
+   "refrigerant": {
+    "name": "R290",
+    "tsat": {
+     "scale": 2.418544650023958,
+     "coefficients": [
+      26.941936082482915,
+      96.26487532835853,
+      31.128979093404574,
+      7.890442199900967,
+      0.006618442701874727,
+      -3.840447413256861,
+      -4.6287869352427435,
+      -1.8699572858519282
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "WDG09LE5",
+   "model": "WH-WDG09LE5",
+   "series": "L",
+   "state": "steerable",
+   "heishamon": [
+    {
+     "bytes": "E2 D5 0B 34 99 83 92 0C 29 98",
+     "label": "WH-SDC0509L3E5 9 1 ph HP - split L-series 3kW elec heating",
+     "kw": 9
+    },
+    {
+     "bytes": "E2 D5 0C 29 99 83 92 0C 29 98",
+     "label": "WH-ADC0509L3E5 9 1ph HP - All-In-One L-series",
+     "kw": 9
+    },
+    {
+     "bytes": "E2 D5 0B 35 99 83 92 0D 29 98",
+     "label": "WH-SDC0509L6E5 9 1 ph HP - split L-series 6kW elec heating",
+     "kw": 9
+    },
+    {
+     "bytes": "E2 D5 0B 34 99 83 92 0D 29 98",
+     "label": "WH-SDC0509L3E5 9 1 ph HP - split L-series 3kW elec heating - revised model",
+     "kw": 9
+    },
+    {
+     "bytes": "E2 D5 0C 67 00 83 92 0D 29 98",
+     "label": "WH-ADC0509L3E5AN 9 1ph HP - All-In-One L-series",
+     "kw": 9
+    },
+    {
+     "bytes": "E2 D5 0C 29 99 83 92 0D 29 98",
+     "label": "WH-ADC0509L3E5 9 1ph HP - All-In-One L-series - revised model",
+     "kw": 9
+    }
+   ],
+   "aliases": [],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 40.0,
+      "max_hz": 94.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 40.0,
+      "max_hz": 94.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 25.0,
+      "max_hz": 82.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 25.0,
+      "max_hz": 82.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 19.5,
+      "max_hz": 72.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 19.5,
+      "max_hz": 72.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 19.5,
+      "max_hz": 65.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 19.5,
+      "max_hz": 62.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 19.5,
+      "max_hz": 62.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 19.5,
+      "max_hz": 62.0,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -11,
+      "max_hz": 94.0
+     },
+     {
+      "up_to_c": -4,
+      "max_hz": 82.0
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 72.0
+     },
+     {
+      "up_to_c": 9,
+      "max_hz": 65.0
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 62.0
+     }
+    ],
+    "max_monotonic": false
+   },
+   "current_limit_kw": 3.3347,
+   "aux_loads": {
+    "electronics_kw": 0.009,
+    "unit_heaters": {
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
+     }
+    }
+   },
+   "standby": {
+    "p_sb_kw": 0.009
+   },
+   "pump": {
+    "duty_floor": 80
+   },
+   "backup_heater_kw": null,
+   "deice": {
+    "pipe_line_c": [
+     [
+      -18,
+      -27.5
+     ],
+     [
+      5,
+      -6
+     ]
+    ],
+    "min_heating_min": 35,
+    "pipe_below_min": 3,
+    "auto_force_after_h": null,
+    "auto_force_below_outdoor_c": null,
+    "fallback": []
+   },
+   "tank_max_c": 65,
+   "refrigerant": {
+    "name": "R290",
+    "tsat": {
+     "scale": 2.418544650023958,
+     "coefficients": [
+      26.941936082482915,
+      96.26487532835853,
+      31.128979093404574,
+      7.890442199900967,
+      0.006618442701874727,
+      -3.840447413256861,
+      -4.6287869352427435,
+      -1.8699572858519282
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "MXC09J3E5",
+   "model": "WH-MXC09J3E5",
+   "series": "TC",
+   "state": "supported",
+   "heishamon": [
+    {
+     "bytes": "32 D4 0B 99 77 62 90 0B 01 78",
+     "label": "WH-MXC09J3E5 9 1ph T-CAP",
+     "kw": 9
+    }
+   ],
+   "aliases": [],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 35.0,
+      "max_hz": 69.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 35.0,
+      "max_hz": 69.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 35.0,
+      "max_hz": 60.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 35.0,
+      "max_hz": 60.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 35.0,
+      "max_hz": 49.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 35.0,
+      "max_hz": 49.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 19.0,
+      "max_hz": 36.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 19.0,
+      "max_hz": 36.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 19.0,
+      "max_hz": 36.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 19.0,
+      "max_hz": 36.0,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -11,
+      "max_hz": 69.0
+     },
+     {
+      "up_to_c": -4,
+      "max_hz": 60.0
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 49.0
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 36.0
+     }
+    ],
+    "max_monotonic": true
+   },
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.009,
+    "unit_heaters": {
+     "expansion_vessel": {
+      "power_kw": 0.03,
+      "on_below_c": 3,
+      "off_above_c": 4,
+      "runs": "always",
+      "enabled_by": "TOP109"
+     },
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
+     },
+     "crankcase": {
+      "power_kw": null,
+      "on_below_c": 4,
+      "off_above_c": 6,
+      "runs": "compressor_off"
+     }
+    }
+   },
+   "standby": {
+    "p_sb_kw": 0.009
+   },
+   "pump": null,
+   "backup_heater_kw": 3.0,
+   "deice": {
+    "pipe_line_c": [
+     [
+      -20,
+      -28
+     ],
+     [
+      5,
+      -6
+     ]
+    ],
+    "min_heating_min": 35,
+    "pipe_below_min": 3,
+    "auto_force_after_h": 3,
+    "auto_force_below_outdoor_c": 5,
+    "fallback": []
+   },
+   "tank_max_c": 52,
+   "refrigerant": {
+    "name": "R32",
+    "tsat": {
+     "scale": 1.9616967927458087,
+     "coefficients": [
+      6.624903425344152,
+      64.3976573046144,
+      15.379429364881396,
+      2.8953176446956768,
+      0.3452937263418221,
+      -0.2101432858571446,
+      -0.6623339766795233,
+      -0.3982269795121116
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "MXC09J3E8",
+   "model": "WH-MXC09J3E8",
+   "series": "TC",
+   "state": "supported",
+   "heishamon": [
+    {
+     "bytes": "32 D4 0B 87 84 73 90 0C 84 84",
+     "label": "WH-MXC09J3E8 9 3ph T-CAP",
+     "kw": 9
+    }
+   ],
+   "aliases": [],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 35.0,
+      "max_hz": 69.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 35.0,
+      "max_hz": 69.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 35.0,
+      "max_hz": 60.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 35.0,
+      "max_hz": 60.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 35.0,
+      "max_hz": 49.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 35.0,
+      "max_hz": 49.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 19.0,
+      "max_hz": 36.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 19.0,
+      "max_hz": 36.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 19.0,
+      "max_hz": 36.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 19.0,
+      "max_hz": 36.0,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -11,
+      "max_hz": 69.0
+     },
+     {
+      "up_to_c": -4,
+      "max_hz": 60.0
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 49.0
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 36.0
+     }
+    ],
+    "max_monotonic": true
+   },
+   "current_limit_kw": 6.3179,
+   "aux_loads": {
+    "electronics_kw": 0.009,
+    "unit_heaters": {
+     "expansion_vessel": {
+      "power_kw": 0.03,
+      "on_below_c": 3,
+      "off_above_c": 4,
+      "runs": "always",
+      "enabled_by": "TOP109"
+     },
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
+     },
+     "crankcase": {
+      "power_kw": null,
+      "on_below_c": 4,
+      "off_above_c": 6,
+      "runs": "compressor_off"
+     }
+    }
+   },
+   "standby": {
+    "p_sb_kw": 0.009
+   },
+   "pump": null,
+   "backup_heater_kw": 3.0,
+   "deice": {
+    "pipe_line_c": [
+     [
+      -20,
+      -28
+     ],
+     [
+      5,
+      -6
+     ]
+    ],
+    "min_heating_min": 35,
+    "pipe_below_min": 3,
+    "auto_force_after_h": 3,
+    "auto_force_below_outdoor_c": 5,
+    "fallback": []
+   },
+   "tank_max_c": 52,
+   "refrigerant": {
+    "name": "R32",
+    "tsat": {
+     "scale": 1.9616967927458087,
+     "coefficients": [
+      6.624903425344152,
+      64.3976573046144,
+      15.379429364881396,
+      2.8953176446956768,
+      0.3452937263418221,
+      -0.2101432858571446,
+      -0.6623339766795233,
+      -0.3982269795121116
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "MXC12J6E5",
+   "model": "WH-MXC12J6E5",
+   "series": "TC",
+   "state": "supported",
+   "heishamon": [
+    {
+     "bytes": "32 D4 0B 00 78 62 90 0B 02 78",
+     "label": "WH-MXC12J6E5 12 1ph T-CAP",
+     "kw": 12
+    }
+   ],
+   "aliases": [],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 35.0,
+      "max_hz": 82.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 35.0,
+      "max_hz": 82.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 35.0,
+      "max_hz": 82.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 35.0,
+      "max_hz": 82.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 35.0,
+      "max_hz": 68.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 35.0,
+      "max_hz": 68.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 19.0,
+      "max_hz": 46.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 19.0,
+      "max_hz": 46.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 19.0,
+      "max_hz": 46.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 19.0,
+      "max_hz": 46.0,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 82.0
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 68.0
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 46.0
+     }
+    ],
+    "max_monotonic": true
+   },
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.009,
+    "unit_heaters": {
+     "expansion_vessel": {
+      "power_kw": 0.03,
+      "on_below_c": 3,
+      "off_above_c": 4,
+      "runs": "always",
+      "enabled_by": "TOP109"
+     },
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
+     },
+     "crankcase": {
+      "power_kw": null,
+      "on_below_c": 4,
+      "off_above_c": 6,
+      "runs": "compressor_off"
+     }
+    }
+   },
+   "standby": {
+    "p_sb_kw": 0.009
+   },
+   "pump": null,
+   "backup_heater_kw": 6.0,
+   "deice": {
+    "pipe_line_c": [
+     [
+      -20,
+      -28
+     ],
+     [
+      5,
+      -6
+     ]
+    ],
+    "min_heating_min": 35,
+    "pipe_below_min": 3,
+    "auto_force_after_h": 3,
+    "auto_force_below_outdoor_c": 5,
+    "fallback": []
+   },
+   "tank_max_c": 52,
+   "refrigerant": {
+    "name": "R32",
+    "tsat": {
+     "scale": 1.9616967927458087,
+     "coefficients": [
+      6.624903425344152,
+      64.3976573046144,
+      15.379429364881396,
+      2.8953176446956768,
+      0.3452937263418221,
+      -0.2101432858571446,
+      -0.6623339766795233,
+      -0.3982269795121116
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "MXC12J9E8",
+   "model": "WH-MXC12J9E8",
+   "series": "TC",
+   "state": "supported",
+   "heishamon": [
+    {
+     "bytes": "32 D4 0B 88 84 73 90 0C 85 84",
+     "label": "WH-MXC12J9E8 12 3ph T-CAP",
+     "kw": 12
+    }
+   ],
+   "aliases": [],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 35.0,
+      "max_hz": 82.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 35.0,
+      "max_hz": 82.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 35.0,
+      "max_hz": 82.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 35.0,
+      "max_hz": 82.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 35.0,
+      "max_hz": 68.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 35.0,
+      "max_hz": 68.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 19.0,
+      "max_hz": 46.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 19.0,
+      "max_hz": 46.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 19.0,
+      "max_hz": 46.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 19.0,
+      "max_hz": 46.0,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 82.0
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 68.0
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 46.0
+     }
+    ],
+    "max_monotonic": true
+   },
+   "current_limit_kw": 7.258,
+   "aux_loads": {
+    "electronics_kw": 0.009,
+    "unit_heaters": {
+     "expansion_vessel": {
+      "power_kw": 0.03,
+      "on_below_c": 3,
+      "off_above_c": 4,
+      "runs": "always",
+      "enabled_by": "TOP109"
+     },
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
+     },
+     "crankcase": {
+      "power_kw": null,
+      "on_below_c": 4,
+      "off_above_c": 6,
+      "runs": "compressor_off"
+     }
+    }
+   },
+   "standby": {
+    "p_sb_kw": 0.009
+   },
+   "pump": null,
+   "backup_heater_kw": 9.0,
+   "deice": {
+    "pipe_line_c": [
+     [
+      -20,
+      -28
+     ],
+     [
+      5,
+      -6
+     ]
+    ],
+    "min_heating_min": 35,
+    "pipe_below_min": 3,
+    "auto_force_after_h": 3,
+    "auto_force_below_outdoor_c": 5,
+    "fallback": []
+   },
+   "tank_max_c": 52,
+   "refrigerant": {
+    "name": "R32",
+    "tsat": {
+     "scale": 1.9616967927458087,
+     "coefficients": [
+      6.624903425344152,
+      64.3976573046144,
+      15.379429364881396,
+      2.8953176446956768,
+      0.3452937263418221,
+      -0.2101432858571446,
+      -0.6623339766795233,
+      -0.3982269795121116
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "MXC16J9E8",
+   "model": "WH-MXC16J9E8",
+   "series": "TC16",
+   "state": "supported",
+   "heishamon": [
+    {
+     "bytes": "32 D4 0B 89 84 73 90 0C 86 84",
+     "label": "WH-MXC16J9E8 16 3ph T-CAP",
+     "kw": 16
+    }
+   ],
+   "aliases": [],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 35.0,
+      "max_hz": 70.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 35.0,
+      "max_hz": 70.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 35.0,
+      "max_hz": 70.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 35.0,
+      "max_hz": 70.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 35.0,
+      "max_hz": 58.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 35.0,
+      "max_hz": 58.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 19.0,
+      "max_hz": 39.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 19.0,
+      "max_hz": 39.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 19.0,
+      "max_hz": 39.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 19.0,
+      "max_hz": 39.5,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 70.5
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 58.5
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 39.5
+     }
+    ],
+    "max_monotonic": true
+   },
+   "current_limit_kw": 10.348,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {
+     "expansion_vessel": {
+      "power_kw": 0.03,
+      "on_below_c": 3,
+      "off_above_c": 4,
+      "runs": "always",
+      "enabled_by": "TOP109"
+     },
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
+     },
+     "crankcase": {
+      "power_kw": null,
+      "on_below_c": 5,
+      "off_above_c": 7,
+      "runs": "compressor_off"
+     }
+    }
+   },
+   "standby": {
+    "p_sb_kw": 0.012
+   },
+   "pump": null,
+   "backup_heater_kw": 9.0,
+   "deice": null,
+   "tank_max_c": 52,
+   "refrigerant": {
+    "name": "R32",
+    "tsat": {
+     "scale": 1.9616967927458087,
+     "coefficients": [
+      6.624903425344152,
+      64.3976573046144,
+      15.379429364881396,
+      2.8953176446956768,
+      0.3452937263418221,
+      -0.2101432858571446,
+      -0.6623339766795233,
+      -0.3982269795121116
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "MXC09H3E8",
+   "model": "WH-MXC09H3E8",
+   "series": "TCH",
+   "state": "supported",
+   "heishamon": [],
+   "aliases": [
+    "MXC09H3E8",
+    "MXC09H3E5"
+   ],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 35.0,
+      "max_hz": 61.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 35.0,
+      "max_hz": 61.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 35.0,
+      "max_hz": 61.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 35.0,
+      "max_hz": 61.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 35.0,
+      "max_hz": 51.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 35.0,
+      "max_hz": 51.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 19.5,
+      "max_hz": 34.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 19.5,
+      "max_hz": 34.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 19.5,
+      "max_hz": 34.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 19.5,
+      "max_hz": 34.5,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 61.5
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 51.0
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 34.5
+     }
+    ],
+    "max_monotonic": true
+   },
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {}
+   },
+   "standby": {
+    "p_sb_kw": 0.012
+   },
+   "pump": null,
+   "backup_heater_kw": 3.0,
+   "deice": {
+    "pipe_line_c": [
+     [
+      -20,
+      -26
+     ],
+     [
+      5,
+      -6
+     ]
+    ],
+    "min_heating_min": 35,
+    "pipe_below_min": 3,
+    "auto_force_after_h": null,
+    "auto_force_below_outdoor_c": null,
+    "fallback": []
+   },
+   "tank_max_c": null,
+   "refrigerant": {
+    "name": "R410A",
+    "tsat": {
+     "scale": 1.9723672774893306,
+     "coefficients": [
+      7.167049903075807,
+      65.3531884329472,
+      15.920095038758532,
+      2.9817709273684105,
+      0.12894861218664744,
+      -0.4772455585546691,
+      -0.695108523022693,
+      -0.33833189077868475
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "MXC12H9E8",
+   "model": "WH-MXC12H9E8",
+   "series": "TCH",
+   "state": "supported",
+   "heishamon": [
+    {
+     "bytes": "E2 CF 0B 44 34 12 D0 0C 34 35",
+     "label": "WH-MXC12H9E8 12 3ph T-CAP",
+     "kw": 12
+    }
+   ],
+   "aliases": [
+    "MXC12H9E8",
+    "MXC12H6E5"
+   ],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 35.0,
+      "max_hz": 82.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 35.0,
+      "max_hz": 82.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 35.0,
+      "max_hz": 82.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 35.0,
+      "max_hz": 82.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 35.0,
+      "max_hz": 68.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 35.0,
+      "max_hz": 68.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 19.5,
+      "max_hz": 46.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 19.5,
+      "max_hz": 46.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 19.5,
+      "max_hz": 46.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 19.5,
+      "max_hz": 46.0,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 82.0
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 68.0
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 46.0
+     }
+    ],
+    "max_monotonic": true
+   },
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {}
+   },
+   "standby": {
+    "p_sb_kw": 0.012
+   },
+   "pump": null,
+   "backup_heater_kw": 9.0,
+   "deice": {
+    "pipe_line_c": [
+     [
+      -20,
+      -26
+     ],
+     [
+      5,
+      -6
+     ]
+    ],
+    "min_heating_min": 35,
+    "pipe_below_min": 3,
+    "auto_force_after_h": null,
+    "auto_force_below_outdoor_c": null,
+    "fallback": []
+   },
+   "tank_max_c": null,
+   "refrigerant": {
+    "name": "R410A",
+    "tsat": {
+     "scale": 1.9723672774893306,
+     "coefficients": [
+      7.167049903075807,
+      65.3531884329472,
+      15.920095038758532,
+      2.9817709273684105,
+      0.12894861218664744,
+      -0.4772455585546691,
+      -0.695108523022693,
+      -0.33833189077868475
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "MXC16H9E8",
+   "model": "WH-MXC16H9E8",
+   "series": "TCH16",
+   "state": "supported",
+   "heishamon": [],
+   "aliases": [
+    "MXC16H9E8"
+   ],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 35.0,
+      "max_hz": 70.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 35.0,
+      "max_hz": 70.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 35.0,
+      "max_hz": 70.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 35.0,
+      "max_hz": 70.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 35.0,
+      "max_hz": 58.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 35.0,
+      "max_hz": 58.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 19.5,
+      "max_hz": 39.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 19.5,
+      "max_hz": 39.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 19.5,
+      "max_hz": 39.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 19.5,
+      "max_hz": 39.5,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 70.5
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 58.5
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 39.5
+     }
+    ],
+    "max_monotonic": true
+   },
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {}
+   },
+   "standby": {
+    "p_sb_kw": 0.012
+   },
+   "pump": null,
+   "backup_heater_kw": 9.0,
+   "deice": {
+    "pipe_line_c": [
+     [
+      -20,
+      -26
+     ],
+     [
+      5,
+      -6
+     ]
+    ],
+    "min_heating_min": 35,
+    "pipe_below_min": 3,
+    "auto_force_after_h": null,
+    "auto_force_below_outdoor_c": null,
+    "fallback": []
+   },
+   "tank_max_c": null,
+   "refrigerant": {
+    "name": "R410A",
+    "tsat": {
+     "scale": 1.9723672774893306,
+     "coefficients": [
+      7.167049903075807,
+      65.3531884329472,
+      15.920095038758532,
+      2.9817709273684105,
+      0.12894861218664744,
+      -0.4772455585546691,
+      -0.695108523022693,
+      -0.33833189077868475
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "UQ09HE8",
+   "model": "WH-UQ09HE8",
+   "series": "TCHS",
+   "state": "supported",
+   "heishamon": [
+    {
+     "bytes": "E2 CF 0B 82 05 12 D0 0C 91 05",
+     "label": "WH-SQC09H3E8 9 3ph T-CAP - Super Quiet",
+     "kw": 9
+    },
+    {
+     "bytes": "E2 CF 0B 82 05 12 D0 0D 91 05",
+     "label": "WH-SQC09H3E8 9 3ph T-CAP - Super Quiet revised model",
+     "kw": 9
+    },
+    {
+     "bytes": "E2 CF 0B 82 05 12 D0 0B 91 05",
+     "label": "WH-SQC09H3E8 9 3ph T-CAP - Super Quiet",
+     "kw": 9
+    },
+    {
+     "bytes": "E2 CF 0C 74 09 12 D0 0B 91 05",
+     "label": "WH-ADC0916H9E8 9 3ph T-CAP - All-In-One",
+     "kw": 9
+    }
+   ],
+   "aliases": [],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 35.0,
+      "max_hz": 61.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 35.0,
+      "max_hz": 61.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 35.0,
+      "max_hz": 61.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 35.0,
+      "max_hz": 61.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 35.0,
+      "max_hz": 51.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 35.0,
+      "max_hz": 51.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 19.5,
+      "max_hz": 34.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 19.5,
+      "max_hz": 34.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 19.5,
+      "max_hz": 34.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 19.5,
+      "max_hz": 34.5,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 61.5
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 51.0
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 34.5
+     }
+    ],
+    "max_monotonic": true
+   },
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {}
+   },
+   "standby": {
+    "p_sb_kw": 0.012
+   },
+   "pump": null,
+   "backup_heater_kw": null,
+   "deice": null,
+   "tank_max_c": 51,
+   "refrigerant": {
+    "name": "R410A",
+    "tsat": {
+     "scale": 1.9723672774893306,
+     "coefficients": [
+      7.167049903075807,
+      65.3531884329472,
+      15.920095038758532,
+      2.9817709273684105,
+      0.12894861218664744,
+      -0.4772455585546691,
+      -0.695108523022693,
+      -0.33833189077868475
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "UQ12HE8",
+   "model": "WH-UQ12HE8",
+   "series": "TCHS",
+   "state": "supported",
+   "heishamon": [
+    {
+     "bytes": "E2 CF 0B 83 05 12 D0 0D 92 05",
+     "label": "WH-SQC12H9E8 12 3ph T-CAP - Super Quiet",
+     "kw": 12
+    }
+   ],
+   "aliases": [],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 35.0,
+      "max_hz": 82.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 35.0,
+      "max_hz": 82.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 35.0,
+      "max_hz": 82.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 35.0,
+      "max_hz": 82.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 35.0,
+      "max_hz": 68.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 35.0,
+      "max_hz": 68.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 19.5,
+      "max_hz": 46.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 19.5,
+      "max_hz": 46.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 19.5,
+      "max_hz": 46.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 19.5,
+      "max_hz": 46.0,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 82.0
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 68.0
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 46.0
+     }
+    ],
+    "max_monotonic": true
+   },
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {}
+   },
+   "standby": {
+    "p_sb_kw": 0.012
+   },
+   "pump": null,
+   "backup_heater_kw": null,
+   "deice": null,
+   "tank_max_c": 51,
+   "refrigerant": {
+    "name": "R410A",
+    "tsat": {
+     "scale": 1.9723672774893306,
+     "coefficients": [
+      7.167049903075807,
+      65.3531884329472,
+      15.920095038758532,
+      2.9817709273684105,
+      0.12894861218664744,
+      -0.4772455585546691,
+      -0.695108523022693,
+      -0.33833189077868475
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "UX09HE5",
+   "model": "WH-UX09HE5",
+   "series": "TCHS",
+   "state": "supported",
+   "heishamon": [
+    {
+     "bytes": "E2 CF 0D 77 09 12 D0 0B 05 11",
+     "label": "WH-SXC09H3E5 9 1ph T-CAP",
+     "kw": 9
+    },
+    {
+     "bytes": "E2 CF 0D 77 09 12 D0 0C 05 11",
+     "label": "WH-SXC09H3E5 9 1ph T-CAP",
+     "kw": 9
+    },
+    {
+     "bytes": "E2 CF 0C 77 09 12 D0 0B 05 11",
+     "label": "WH-SXC09H3E5 9 1ph T-CAP",
+     "kw": 9
+    }
+   ],
+   "aliases": [],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 35.0,
+      "max_hz": 61.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 35.0,
+      "max_hz": 61.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 35.0,
+      "max_hz": 61.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 35.0,
+      "max_hz": 61.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 35.0,
+      "max_hz": 51.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 35.0,
+      "max_hz": 51.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 19.5,
+      "max_hz": 34.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 19.5,
+      "max_hz": 34.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 19.5,
+      "max_hz": 34.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 19.5,
+      "max_hz": 34.5,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 61.5
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 51.0
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 34.5
+     }
+    ],
+    "max_monotonic": true
+   },
+   "current_limit_kw": 5.2106,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {}
+   },
+   "standby": {
+    "p_sb_kw": 0.012
+   },
+   "pump": null,
+   "backup_heater_kw": null,
+   "deice": null,
+   "tank_max_c": 51,
+   "refrigerant": {
+    "name": "R410A",
+    "tsat": {
+     "scale": 1.9723672774893306,
+     "coefficients": [
+      7.167049903075807,
+      65.3531884329472,
+      15.920095038758532,
+      2.9817709273684105,
+      0.12894861218664744,
+      -0.4772455585546691,
+      -0.695108523022693,
+      -0.33833189077868475
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "UX09HE8",
+   "model": "WH-UX09HE8",
+   "series": "TCHS",
+   "state": "supported",
+   "heishamon": [
+    {
+     "bytes": "E2 CF 0D 85 05 12 D0 0C 94 05",
+     "label": "WH-SXC09H3E8 9 3ph T-CAP",
+     "kw": 9
+    },
+    {
+     "bytes": "E2 CF 0D 85 05 12 D0 0E 94 05",
+     "label": "WH-SXC09H3E8 9 3ph T-CAP - new version",
+     "kw": 9
+    },
+    {
+     "bytes": "E2 CF 0C 74 09 12 D0 0E 94 05",
+     "label": "WH-ADC0916H9E8 9 3ph T-CAP - All-In-One",
+     "kw": 9
+    }
+   ],
+   "aliases": [],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 35.0,
+      "max_hz": 61.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 35.0,
+      "max_hz": 61.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 35.0,
+      "max_hz": 61.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 35.0,
+      "max_hz": 61.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 35.0,
+      "max_hz": 51.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 35.0,
+      "max_hz": 51.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 19.5,
+      "max_hz": 34.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 19.5,
+      "max_hz": 34.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 19.5,
+      "max_hz": 34.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 19.5,
+      "max_hz": 34.5,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 61.5
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 51.0
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 34.5
+     }
+    ],
+    "max_monotonic": true
+   },
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {}
+   },
+   "standby": {
+    "p_sb_kw": 0.012
+   },
+   "pump": null,
+   "backup_heater_kw": null,
+   "deice": null,
+   "tank_max_c": 51,
+   "refrigerant": {
+    "name": "R410A",
+    "tsat": {
+     "scale": 1.9723672774893306,
+     "coefficients": [
+      7.167049903075807,
+      65.3531884329472,
+      15.920095038758532,
+      2.9817709273684105,
+      0.12894861218664744,
+      -0.4772455585546691,
+      -0.695108523022693,
+      -0.33833189077868475
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "UX12HE5",
+   "model": "WH-UX12HE5",
+   "series": "TCHS",
+   "state": "supported",
+   "heishamon": [
+    {
+     "bytes": "E2 CF 0C 78 09 12 D0 0B 06 11",
+     "label": "WH-SXC12H6E5 12 1ph T-CAP",
+     "kw": 12
+    }
+   ],
+   "aliases": [],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 35.0,
+      "max_hz": 82.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 35.0,
+      "max_hz": 82.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 35.0,
+      "max_hz": 82.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 35.0,
+      "max_hz": 82.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 35.0,
+      "max_hz": 68.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 35.0,
+      "max_hz": 68.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 19.5,
+      "max_hz": 46.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 19.5,
+      "max_hz": 46.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 19.5,
+      "max_hz": 46.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 19.5,
+      "max_hz": 46.0,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 82.0
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 68.0
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 46.0
+     }
+    ],
+    "max_monotonic": true
+   },
+   "current_limit_kw": 6.0754,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {}
+   },
+   "standby": {
+    "p_sb_kw": 0.012
+   },
+   "pump": null,
+   "backup_heater_kw": null,
+   "deice": null,
+   "tank_max_c": 51,
+   "refrigerant": {
+    "name": "R410A",
+    "tsat": {
+     "scale": 1.9723672774893306,
+     "coefficients": [
+      7.167049903075807,
+      65.3531884329472,
+      15.920095038758532,
+      2.9817709273684105,
+      0.12894861218664744,
+      -0.4772455585546691,
+      -0.695108523022693,
+      -0.33833189077868475
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "UX12HE8",
+   "model": "WH-UX12HE8",
+   "series": "TCHS",
+   "state": "supported",
+   "heishamon": [
+    {
+     "bytes": "E2 CF 0D 86 05 12 D0 0C 95 05",
+     "label": "WH-SXC12H9E8 12 3ph T-CAP",
+     "kw": 12
+    },
+    {
+     "bytes": "E2 CF 0C 74 09 12 D0 0D 95 05",
+     "label": "WH-ADC0916H9E8 12 3ph T-CAP - All-In-One",
+     "kw": 12
+    },
+    {
+     "bytes": "E2 CF 0C 74 09 12 D0 0E 95 05",
+     "label": "WH-ADC0912H9E8 12 3ph T-CAP - All-In-One",
+     "kw": 12
+    },
+    {
+     "bytes": "E2 CF 0C 74 09 12 D0 0C 95 05",
+     "label": "WH-ADC0916H9E8 12 3ph T-CAP - All-In-One",
+     "kw": 12
+    },
+    {
+     "bytes": "E2 CF 0D 86 05 12 D0 0E 95 05",
+     "label": "WH-SXC12H9E8 12 3ph T-CAP",
+     "kw": 12
+    }
+   ],
+   "aliases": [],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 35.0,
+      "max_hz": 82.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 35.0,
+      "max_hz": 82.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 35.0,
+      "max_hz": 82.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 35.0,
+      "max_hz": 82.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 35.0,
+      "max_hz": 68.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 35.0,
+      "max_hz": 68.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 19.5,
+      "max_hz": 46.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 19.5,
+      "max_hz": 46.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 19.5,
+      "max_hz": 46.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 19.5,
+      "max_hz": 46.0,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 82.0
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 68.0
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 46.0
+     }
+    ],
+    "max_monotonic": true
+   },
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {}
+   },
+   "standby": {
+    "p_sb_kw": 0.012
+   },
+   "pump": null,
+   "backup_heater_kw": null,
+   "deice": null,
+   "tank_max_c": 51,
+   "refrigerant": {
+    "name": "R410A",
+    "tsat": {
+     "scale": 1.9723672774893306,
+     "coefficients": [
+      7.167049903075807,
+      65.3531884329472,
+      15.920095038758532,
+      2.9817709273684105,
+      0.12894861218664744,
+      -0.4772455585546691,
+      -0.695108523022693,
+      -0.33833189077868475
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "UQ16HE8",
+   "model": "WH-UQ16HE8",
+   "series": "TCHS16",
+   "state": "supported",
+   "heishamon": [
+    {
+     "bytes": "E2 CF 0B 84 05 12 D0 0B 93 05",
+     "label": "WH-SQC16H9E8 16 3ph T-CAP - Bi-bloc H Serie",
+     "kw": 16
+    }
+   ],
+   "aliases": [],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 35.0,
+      "max_hz": 70.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 35.0,
+      "max_hz": 70.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 35.0,
+      "max_hz": 70.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 35.0,
+      "max_hz": 70.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 35.0,
+      "max_hz": 58.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 35.0,
+      "max_hz": 58.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 19.5,
+      "max_hz": 39.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 19.5,
+      "max_hz": 39.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 19.5,
+      "max_hz": 39.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 19.5,
+      "max_hz": 39.5,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 70.5
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 58.5
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 39.5
+     }
+    ],
+    "max_monotonic": true
+   },
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {}
+   },
+   "standby": {
+    "p_sb_kw": 0.012
+   },
+   "pump": null,
+   "backup_heater_kw": null,
+   "deice": null,
+   "tank_max_c": null,
+   "refrigerant": {
+    "name": "R410A",
+    "tsat": {
+     "scale": 1.9723672774893306,
+     "coefficients": [
+      7.167049903075807,
+      65.3531884329472,
+      15.920095038758532,
+      2.9817709273684105,
+      0.12894861218664744,
+      -0.4772455585546691,
+      -0.695108523022693,
+      -0.33833189077868475
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "UX16HE8",
+   "model": "WH-UX16HE8",
+   "series": "TCHS16",
+   "state": "supported",
+   "heishamon": [
+    {
+     "bytes": "E2 CF 0D 87 05 12 D0 0C 96 05",
+     "label": "WH-SXC16H9E8 16 3ph T-CAP",
+     "kw": 16
+    },
+    {
+     "bytes": "E2 CF 0C 74 09 12 D0 0C 96 05",
+     "label": "WH-ADC0916H9E8 16 3ph T-CAP - All-In-One",
+     "kw": 16
+    }
+   ],
+   "aliases": [],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 35.0,
+      "max_hz": 70.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 35.0,
+      "max_hz": 70.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 35.0,
+      "max_hz": 70.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 35.0,
+      "max_hz": 70.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 35.0,
+      "max_hz": 58.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 35.0,
+      "max_hz": 58.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 19.5,
+      "max_hz": 39.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 19.5,
+      "max_hz": 39.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 19.5,
+      "max_hz": 39.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 19.5,
+      "max_hz": 39.5,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 70.5
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 58.5
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 39.5
+     }
+    ],
+    "max_monotonic": true
+   },
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {}
+   },
+   "standby": {
+    "p_sb_kw": 0.012
+   },
+   "pump": null,
+   "backup_heater_kw": null,
+   "deice": null,
+   "tank_max_c": null,
+   "refrigerant": {
+    "name": "R410A",
+    "tsat": {
+     "scale": 1.9723672774893306,
+     "coefficients": [
+      7.167049903075807,
+      65.3531884329472,
+      15.920095038758532,
+      2.9817709273684105,
+      0.12894861218664744,
+      -0.4772455585546691,
+      -0.695108523022693,
+      -0.33833189077868475
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "UXZ09KE5",
+   "model": "WH-UXZ09KE5",
+   "series": "TCK",
+   "state": "supported",
+   "heishamon": [],
+   "aliases": [
+    "UXZ09KE5"
+   ],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 35.0,
+      "max_hz": 61.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 35.0,
+      "max_hz": 61.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 35.0,
+      "max_hz": 61.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 35.0,
+      "max_hz": 61.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 35.0,
+      "max_hz": 51.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 35.0,
+      "max_hz": 51.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 19.5,
+      "max_hz": 34.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 19.5,
+      "max_hz": 34.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 19.5,
+      "max_hz": 34.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 19.5,
+      "max_hz": 34.5,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 61.5
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 51.0
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 34.5
+     }
+    ],
+    "max_monotonic": true
+   },
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.009,
+    "unit_heaters": {
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
+     }
+    }
+   },
+   "standby": {
+    "p_sb_kw": 0.009
+   },
+   "pump": null,
+   "backup_heater_kw": null,
+   "deice": null,
+   "tank_max_c": null,
+   "refrigerant": {
+    "name": "R32",
+    "tsat": {
+     "scale": 1.9616967927458087,
+     "coefficients": [
+      6.624903425344152,
+      64.3976573046144,
+      15.379429364881396,
+      2.8953176446956768,
+      0.3452937263418221,
+      -0.2101432858571446,
+      -0.6623339766795233,
+      -0.3982269795121116
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "UXZ09KE8",
+   "model": "WH-UXZ09KE8",
+   "series": "TCK",
+   "state": "supported",
+   "heishamon": [
+    {
+     "bytes": "E2 D5 0D 13 95 43 D6 0D 71 95",
+     "label": "WH-SXC09K3E8 9 3ph T-CAP",
+     "kw": 9
+    }
+   ],
+   "aliases": [],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 35.0,
+      "max_hz": 61.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 35.0,
+      "max_hz": 61.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 35.0,
+      "max_hz": 61.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 35.0,
+      "max_hz": 61.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 35.0,
+      "max_hz": 51.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 35.0,
+      "max_hz": 51.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 19.5,
+      "max_hz": 34.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 19.5,
+      "max_hz": 34.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 19.5,
+      "max_hz": 34.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 19.5,
+      "max_hz": 34.5,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 61.5
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 51.0
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 34.5
+     }
+    ],
+    "max_monotonic": true
+   },
+   "current_limit_kw": 5.9654,
+   "aux_loads": {
+    "electronics_kw": 0.009,
+    "unit_heaters": {
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
+     }
+    }
+   },
+   "standby": {
+    "p_sb_kw": 0.009
+   },
+   "pump": null,
+   "backup_heater_kw": null,
+   "deice": null,
+   "tank_max_c": null,
+   "refrigerant": {
+    "name": "R32",
+    "tsat": {
+     "scale": 1.9616967927458087,
+     "coefficients": [
+      6.624903425344152,
+      64.3976573046144,
+      15.379429364881396,
+      2.8953176446956768,
+      0.3452937263418221,
+      -0.2101432858571446,
+      -0.6623339766795233,
+      -0.3982269795121116
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "UXZ12KE5",
+   "model": "WH-UXZ12KE5",
+   "series": "TCK",
+   "state": "supported",
+   "heishamon": [
+    {
+     "bytes": "E2 D5 0B 12 95 02 D6 0F 70 95",
+     "label": "WH-SXC12K6E5 12 1 ph T-CAP Bi-bloc K-series",
+     "kw": 12
+    }
+   ],
+   "aliases": [],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 35.0,
+      "max_hz": 82.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 35.0,
+      "max_hz": 82.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 35.0,
+      "max_hz": 82.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 35.0,
+      "max_hz": 82.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 35.0,
+      "max_hz": 68.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 35.0,
+      "max_hz": 68.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 19.5,
+      "max_hz": 46.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 19.5,
+      "max_hz": 46.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 19.5,
+      "max_hz": 46.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 19.5,
+      "max_hz": 46.0,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 82.0
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 68.0
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 46.0
+     }
+    ],
+    "max_monotonic": true
+   },
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.009,
+    "unit_heaters": {
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
+     }
+    }
+   },
+   "standby": {
+    "p_sb_kw": 0.009
+   },
+   "pump": null,
+   "backup_heater_kw": null,
+   "deice": null,
+   "tank_max_c": null,
+   "refrigerant": {
+    "name": "R32",
+    "tsat": {
+     "scale": 1.9616967927458087,
+     "coefficients": [
+      6.624903425344152,
+      64.3976573046144,
+      15.379429364881396,
+      2.8953176446956768,
+      0.3452937263418221,
+      -0.2101432858571446,
+      -0.6623339766795233,
+      -0.3982269795121116
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "UXZ12KE8",
+   "model": "WH-UXZ12KE8",
+   "series": "TCK",
+   "state": "supported",
+   "heishamon": [
+    {
+     "bytes": "E2 D5 0B 15 95 43 D6 0D 72 95",
+     "label": "WH-SXC12K9E8 12 3ph T-CAP - split K-series R32",
+     "kw": 12
+    },
+    {
+     "bytes": "E2 D5 0D 15 95 43 D6 0E 72 95",
+     "label": "WH-SXC12K9E8 12 3ph T-CAP - split K-series R32",
+     "kw": 12
+    }
+   ],
+   "aliases": [],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 35.0,
+      "max_hz": 82.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 35.0,
+      "max_hz": 82.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 35.0,
+      "max_hz": 82.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 35.0,
+      "max_hz": 82.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 35.0,
+      "max_hz": 68.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 35.0,
+      "max_hz": 68.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 19.5,
+      "max_hz": 46.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 19.5,
+      "max_hz": 46.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 19.5,
+      "max_hz": 46.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 19.5,
+      "max_hz": 46.0,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 82.0
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 68.0
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 46.0
+     }
+    ],
+    "max_monotonic": true
+   },
+   "current_limit_kw": 6.9559,
+   "aux_loads": {
+    "electronics_kw": 0.009,
+    "unit_heaters": {
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
+     }
+    }
+   },
+   "standby": {
+    "p_sb_kw": 0.009
+   },
+   "pump": null,
+   "backup_heater_kw": null,
+   "deice": null,
+   "tank_max_c": null,
+   "refrigerant": {
+    "name": "R32",
+    "tsat": {
+     "scale": 1.9616967927458087,
+     "coefficients": [
+      6.624903425344152,
+      64.3976573046144,
+      15.379429364881396,
+      2.8953176446956768,
+      0.3452937263418221,
+      -0.2101432858571446,
+      -0.6623339766795233,
+      -0.3982269795121116
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "UDZ09KE8",
+   "model": "WH-UDZ09KE8",
+   "series": "K12",
+   "state": "supported",
+   "heishamon": [
+    {
+     "bytes": "E2 D5 0D 00 09 43 D6 0E 07 09",
+     "label": "WH-SDC09K3E8 9 3ph HP",
+     "kw": 9
+    },
+    {
+     "bytes": "E2 D5 0C 00 09 43 D6 0D 07 09",
+     "label": "WH-SDC09K3E8 9 3ph HP",
+     "kw": 9
+    }
+   ],
+   "aliases": [],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 34.5,
+      "max_hz": 67,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 34.5,
+      "max_hz": 67,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 34.5,
+      "max_hz": 59.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 34.5,
+      "max_hz": 59.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 34.5,
+      "max_hz": 46.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 34.5,
+      "max_hz": 46.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 19.5,
+      "max_hz": 37,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 19.5,
+      "max_hz": 37,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 19.5,
+      "max_hz": 37,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 19.5,
+      "max_hz": 37,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -11,
+      "max_hz": 67
+     },
+     {
+      "up_to_c": -4,
+      "max_hz": 59.5
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 46.5
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 37
+     }
+    ],
+    "max_monotonic": true
+   },
+   "current_limit_kw": 5.9654,
+   "aux_loads": {
+    "electronics_kw": 0.009,
+    "unit_heaters": {
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
+     }
+    }
+   },
+   "standby": {
+    "p_sb_kw": 0.009
+   },
+   "pump": null,
+   "backup_heater_kw": null,
+   "deice": null,
+   "tank_max_c": null,
+   "refrigerant": {
+    "name": "R32",
+    "tsat": {
+     "scale": 1.9616967927458087,
+     "coefficients": [
+      6.624903425344152,
+      64.3976573046144,
+      15.379429364881396,
+      2.8953176446956768,
+      0.3452937263418221,
+      -0.2101432858571446,
+      -0.6623339766795233,
+      -0.3982269795121116
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "UDZ12KE8",
+   "model": "WH-UDZ12KE8",
+   "series": "K12",
+   "state": "supported",
+   "heishamon": [],
+   "aliases": [
+    "UDZ12KE8"
+   ],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 34.5,
+      "max_hz": 77,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 34.5,
+      "max_hz": 77,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 34.5,
+      "max_hz": 77,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 34.5,
+      "max_hz": 77,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 34.5,
+      "max_hz": 59,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 34.5,
+      "max_hz": 59,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 19.5,
+      "max_hz": 49.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 19.5,
+      "max_hz": 49.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 19.5,
+      "max_hz": 49.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 19.5,
+      "max_hz": 49.5,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 77
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 59
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 49.5
+     }
+    ],
+    "max_monotonic": true
+   },
+   "current_limit_kw": 6.9559,
+   "aux_loads": {
+    "electronics_kw": 0.009,
+    "unit_heaters": {
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
+     }
+    }
+   },
+   "standby": {
+    "p_sb_kw": 0.009
+   },
+   "pump": null,
+   "backup_heater_kw": null,
+   "deice": null,
+   "tank_max_c": null,
+   "refrigerant": {
+    "name": "R32",
+    "tsat": {
+     "scale": 1.9616967927458087,
+     "coefficients": [
+      6.624903425344152,
+      64.3976573046144,
+      15.379429364881396,
+      2.8953176446956768,
+      0.3452937263418221,
+      -0.2101432858571446,
+      -0.6623339766795233,
+      -0.3982269795121116
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "UDZ16KE8",
+   "model": "WH-UDZ16KE8",
+   "series": "K16",
+   "state": "supported",
+   "heishamon": [],
+   "aliases": [
+    "UDZ16KE8"
+   ],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 17,
+      "max_hz": 56,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 17,
+      "max_hz": 56,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 17,
+      "max_hz": 56,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 17,
+      "max_hz": 56,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 17,
+      "max_hz": 44,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 17,
+      "max_hz": 44,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 17,
+      "max_hz": 43,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 17,
+      "max_hz": 43,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 17,
+      "max_hz": 43,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 17,
+      "max_hz": 43,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -4,
+      "max_hz": 56
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 44
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 43
+     }
+    ],
+    "max_monotonic": true
+   },
+   "current_limit_kw": 10.4138,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
+     }
+    }
+   },
+   "standby": {
+    "p_sb_kw": 0.012
+   },
+   "pump": null,
+   "backup_heater_kw": null,
+   "deice": null,
+   "tank_max_c": null,
+   "refrigerant": {
+    "name": "R32",
+    "tsat": {
+     "scale": 1.9616967927458087,
+     "coefficients": [
+      6.624903425344152,
+      64.3976573046144,
+      15.379429364881396,
+      2.8953176446956768,
+      0.3452937263418221,
+      -0.2101432858571446,
+      -0.6623339766795233,
+      -0.3982269795121116
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "UXZ16KE8",
+   "model": "WH-UXZ16KE8",
+   "series": "TCK16",
+   "state": "supported",
+   "heishamon": [],
+   "aliases": [
+    "UXZ16KE8"
+   ],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 17,
+      "max_hz": 80,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 17,
+      "max_hz": 80,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 17,
+      "max_hz": 63.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 17,
+      "max_hz": 63.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 17,
+      "max_hz": 53.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 17,
+      "max_hz": 53.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 17,
+      "max_hz": 43,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 17,
+      "max_hz": 43,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 17,
+      "max_hz": 43,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 17,
+      "max_hz": 43,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -11,
+      "max_hz": 80
+     },
+     {
+      "up_to_c": -4,
+      "max_hz": 63.5
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 53.5
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 43
+     }
+    ],
+    "max_monotonic": true
+   },
+   "current_limit_kw": 10.4138,
+   "aux_loads": {
+    "electronics_kw": 0.012,
+    "unit_heaters": {
+     "base_pan": {
+      "power_kw": null,
+      "enabled_by": "TOP114",
+      "modes": {
+       "A": {
+        "on_below_c": 3,
+        "off_above_c": 6,
+        "runs": "defrost"
+       },
+       "B": {
+        "on_below_c": 5,
+        "off_above_c": 7,
+        "runs": "heating"
+       }
+      }
+     }
+    }
+   },
+   "standby": {
+    "p_sb_kw": 0.012
+   },
+   "pump": null,
+   "backup_heater_kw": null,
+   "deice": null,
+   "tank_max_c": null,
+   "refrigerant": {
+    "name": "R32",
+    "tsat": {
+     "scale": 1.9616967927458087,
+     "coefficients": [
+      6.624903425344152,
+      64.3976573046144,
+      15.379429364881396,
+      2.8953176446956768,
+      0.3452937263418221,
+      -0.2101432858571446,
+      -0.6623339766795233,
+      -0.3982269795121116
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "WXG09ME5",
+   "model": "WH-WXG09ME5",
+   "series": "M",
+   "state": "supported",
+   "heishamon": [],
+   "aliases": [
+    "WXG09ME5"
+   ],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 16.5,
+      "max_hz": 58.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 16.5,
+      "max_hz": 58.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 16.5,
+      "max_hz": 47,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 16.5,
+      "max_hz": 47,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 16.5,
+      "max_hz": 39,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 16.5,
+      "max_hz": 39,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 16.5,
+      "max_hz": 30,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 16.5,
+      "max_hz": 30,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 16.5,
+      "max_hz": 30,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 16.5,
+      "max_hz": 30,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -11,
+      "max_hz": 58.5
+     },
+     {
+      "up_to_c": -4,
+      "max_hz": 47
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 39
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 30
+     }
+    ],
+    "max_monotonic": false
+   },
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.011,
+    "unit_heaters": {}
+   },
+   "standby": {
+    "p_sb_kw": 0.011
+   },
+   "pump": null,
+   "backup_heater_kw": null,
+   "deice": null,
+   "tank_max_c": null,
+   "refrigerant": {
+    "name": "R290",
+    "tsat": {
+     "scale": 2.418544650023958,
+     "coefficients": [
+      26.941936082482915,
+      96.26487532835853,
+      31.128979093404574,
+      7.890442199900967,
+      0.006618442701874727,
+      -3.840447413256861,
+      -4.6287869352427435,
+      -1.8699572858519282
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "WXG09ME8",
+   "model": "WH-WXG09ME8",
+   "series": "M",
+   "state": "supported",
+   "heishamon": [
+    {
+     "bytes": "12 D7 0D 98 11 33 94 0C 83 10",
+     "label": "WH-ADC0316M9E8AN2 9 2ph T-CAP - M-series DHW 185l",
+     "kw": 9
+    },
+    {
+     "bytes": "12 D7 0C 98 14 35 94 0D 83 10",
+     "label": "WH-SDC0316M9E8 9 3ph T-CAP - M-series",
+     "kw": 9
+    },
+    {
+     "bytes": "12 D7 0B 47 19 37 94 0E 83 10",
+     "label": "WH-ADC0316M9E83 9 3ph T-CAP - M-series DHW 260l",
+     "kw": 9
+    },
+    {
+     "bytes": "12 D7 0B 98 14 35 94 0D 83 10",
+     "label": "WH-SDC0316M9E8 9 3ph T-CAP - M-series",
+     "kw": 9
+    },
+    {
+     "bytes": "12 D7 0C 98 14 33 94 0C 83 10",
+     "label": "WH-SDC0316M9E8 9 3ph T-CAP - M-series",
+     "kw": 9
+    },
+    {
+     "bytes": "12 D7 0D 98 14 39 94 0F 83 10",
+     "label": "WH-SDC0316M9E8 9 3ph T-CAP - M-series; alt 61",
+     "kw": 9
+    }
+   ],
+   "aliases": [],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 16.5,
+      "max_hz": 58.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 16.5,
+      "max_hz": 58.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 16.5,
+      "max_hz": 47,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 16.5,
+      "max_hz": 47,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 16.5,
+      "max_hz": 39,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 16.5,
+      "max_hz": 39,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 16.5,
+      "max_hz": 30,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 16.5,
+      "max_hz": 30,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 16.5,
+      "max_hz": 30,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 16.5,
+      "max_hz": 30,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -11,
+      "max_hz": 58.5
+     },
+     {
+      "up_to_c": -4,
+      "max_hz": 47
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 39
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 30
+     }
+    ],
+    "max_monotonic": false
+   },
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.011,
+    "unit_heaters": {}
+   },
+   "standby": {
+    "p_sb_kw": 0.011
+   },
+   "pump": null,
+   "backup_heater_kw": null,
+   "deice": null,
+   "tank_max_c": null,
+   "refrigerant": {
+    "name": "R290",
+    "tsat": {
+     "scale": 2.418544650023958,
+     "coefficients": [
+      26.941936082482915,
+      96.26487532835853,
+      31.128979093404574,
+      7.890442199900967,
+      0.006618442701874727,
+      -3.840447413256861,
+      -4.6287869352427435,
+      -1.8699572858519282
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "WXG12ME5",
+   "model": "WH-WXG12ME5",
+   "series": "M",
+   "state": "supported",
+   "heishamon": [],
+   "aliases": [
+    "WXG12ME5"
+   ],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 16.5,
+      "max_hz": 75,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 16.5,
+      "max_hz": 75,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 16.5,
+      "max_hz": 62,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 16.5,
+      "max_hz": 62,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 16.5,
+      "max_hz": 58,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 16.5,
+      "max_hz": 58,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 16.5,
+      "max_hz": 40,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 16.5,
+      "max_hz": 40,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 16.5,
+      "max_hz": 40,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 16.5,
+      "max_hz": 40,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -11,
+      "max_hz": 75
+     },
+     {
+      "up_to_c": -4,
+      "max_hz": 62
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 58
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 40
+     }
+    ],
+    "max_monotonic": false
+   },
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.011,
+    "unit_heaters": {}
+   },
+   "standby": {
+    "p_sb_kw": 0.011
+   },
+   "pump": null,
+   "backup_heater_kw": null,
+   "deice": null,
+   "tank_max_c": null,
+   "refrigerant": {
+    "name": "R290",
+    "tsat": {
+     "scale": 2.418544650023958,
+     "coefficients": [
+      26.941936082482915,
+      96.26487532835853,
+      31.128979093404574,
+      7.890442199900967,
+      0.006618442701874727,
+      -3.840447413256861,
+      -4.6287869352427435,
+      -1.8699572858519282
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "WXG12ME8",
+   "model": "WH-WXG12ME8",
+   "series": "M",
+   "state": "supported",
+   "heishamon": [
+    {
+     "bytes": "12 D7 0D 98 14 37 94 0E 84 10",
+     "label": "WH-SDC0316M9E8 12 3ph T-CAP - M-series",
+     "kw": 12
+    },
+    {
+     "bytes": "12 D7 0D 98 11 39 94 0F 84 10",
+     "label": "WH-ADC0316M9E8AN2 12 3ph T-CAP - M-series DHW 185l",
+     "kw": 12
+    },
+    {
+     "bytes": "12 D7 0D 85 11 37 94 0E 84 10",
+     "label": "WH-WXG12ME8 12 3ph T-CAP - M-series",
+     "kw": 12
+    },
+    {
+     "bytes": "12 D7 0C 98 14 35 94 0D 84 10",
+     "label": "WH-SDC0316M9E8 12 3ph T-CAP - M-series",
+     "kw": 12
+    }
+   ],
+   "aliases": [],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 16.5,
+      "max_hz": 75,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 16.5,
+      "max_hz": 75,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 16.5,
+      "max_hz": 62,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 16.5,
+      "max_hz": 62,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 16.5,
+      "max_hz": 58,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 16.5,
+      "max_hz": 58,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 16.5,
+      "max_hz": 40,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 16.5,
+      "max_hz": 40,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 16.5,
+      "max_hz": 40,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 16.5,
+      "max_hz": 40,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -11,
+      "max_hz": 75
+     },
+     {
+      "up_to_c": -4,
+      "max_hz": 62
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 58
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 40
+     }
+    ],
+    "max_monotonic": false
+   },
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.011,
+    "unit_heaters": {}
+   },
+   "standby": {
+    "p_sb_kw": 0.011
+   },
+   "pump": null,
+   "backup_heater_kw": null,
+   "deice": null,
+   "tank_max_c": null,
+   "refrigerant": {
+    "name": "R290",
+    "tsat": {
+     "scale": 2.418544650023958,
+     "coefficients": [
+      26.941936082482915,
+      96.26487532835853,
+      31.128979093404574,
+      7.890442199900967,
+      0.006618442701874727,
+      -3.840447413256861,
+      -4.6287869352427435,
+      -1.8699572858519282
+     ]
+    }
+   },
+   "user_validated": false
+  },
+  {
+   "code": "WXG16ME8",
+   "model": "WH-WXG16ME8",
+   "series": "M",
+   "state": "supported",
+   "heishamon": [
+    {
+     "bytes": "12 D7 0E 85 11 39 94 0F 85 10",
+     "label": "WH-WXG16ME8 16 3ph T-CAP - M-series",
+     "kw": 16
+    }
+   ],
+   "aliases": [],
+   "frequency": {
+    "grid": [
+     -20,
+     -15,
+     -10,
+     -7,
+     -2,
+     2,
+     7,
+     12,
+     15,
+     20
+    ],
+    "model_rows": [
+     {
+      "outdoor_c": -20,
+      "min_hz": 16.5,
+      "max_hz": 95,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -15,
+      "min_hz": 16.5,
+      "max_hz": 95,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 16.5,
+      "max_hz": 80,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -7,
+      "min_hz": 16.5,
+      "max_hz": 80,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 16.5,
+      "max_hz": 62.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 2,
+      "min_hz": 16.5,
+      "max_hz": 62.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 7,
+      "min_hz": 16.5,
+      "max_hz": 52.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 12,
+      "min_hz": 16.5,
+      "max_hz": 52.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 15,
+      "min_hz": 16.5,
+      "max_hz": 52.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 20,
+      "min_hz": 16.5,
+      "max_hz": 52.5,
+      "min_stable_hz": null
+     }
+    ],
+    "series_rows": null,
+    "max_steps": [
+     {
+      "up_to_c": -11,
+      "max_hz": 95
+     },
+     {
+      "up_to_c": -4,
+      "max_hz": 80
+     },
+     {
+      "up_to_c": 4,
+      "max_hz": 62.5
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 52.5
+     }
+    ],
+    "max_monotonic": false
+   },
+   "current_limit_kw": null,
+   "aux_loads": {
+    "electronics_kw": 0.011,
+    "unit_heaters": {}
+   },
+   "standby": {
+    "p_sb_kw": 0.011
+   },
+   "pump": null,
+   "backup_heater_kw": null,
+   "deice": null,
+   "tank_max_c": null,
+   "refrigerant": {
+    "name": "R290",
+    "tsat": {
+     "scale": 2.418544650023958,
+     "coefficients": [
+      26.941936082482915,
+      96.26487532835853,
+      31.128979093404574,
+      7.890442199900967,
+      0.006618442701874727,
+      -3.840447413256861,
+      -4.6287869352427435,
+      -1.8699572858519282
+     ]
+    }
+   },
+   "user_validated": false
+  }
+ ]
+}

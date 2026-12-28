@@ -1,9 +1,10 @@
-"""The Auxiliary loads at runtime (ADR-0010): what the heat pump draws besides the Map electricity, from the unit map's
-header (aux_loads) and the HeishaMon settings that enable them. Pure logic: the integration's parts read the states
-and call this.
+"""The Auxiliary loads at runtime (ADR-0010): what the heat pump draws besides the Map electricity, from the Model's
+catalogue entry (aux_loads) and the HeishaMon settings that enable them. Pure logic: the integration's parts read the
+states and call this.
 
-- Electronics: the header's electronics_kw whenever the unit is on.
-- Unit heaters (the header's unit_heaters): on below on_below_c (the hysteresis band up to off_above_c is not
+- Electronics: electronics_kw whenever the unit is on; while the compressor runs they are in the fitted model's
+  electricity.
+- Unit heaters (unit_heaters): on below on_below_c (the hysteresis band up to off_above_c is not
   followed: a plan step is either below it or not), when they run (always / compressor_off / heating / defrost) and
   when the HeishaMon setting enables them:
     expansion_vessel   TOP109 Anti_Freeze_Mode on (not read: taken as on, the factory setting, and said so)
@@ -59,7 +60,7 @@ class HeaterLoad:
 
 
 class AuxLoads:
-    """The header's Auxiliary loads with the HeishaMon settings now (anti_freeze: TOP109, pad: TOP114 raw states)."""
+    """The Model's Auxiliary loads with the HeishaMon settings now (anti_freeze: TOP109, pad: TOP114 raw states)."""
 
     def __init__(self, header_aux: dict | None, anti_freeze_state=None, pad_state=None) -> None:
         a = header_aux or {}

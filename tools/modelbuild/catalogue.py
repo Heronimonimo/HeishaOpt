@@ -1,0 +1,194 @@
+"""The integration's models/catalogue.json: per Model everything the integration needs of the hardware files at runtime
+(what the heat pump gives and uses comes from the fitted model, ADR-0013).
+
+A Model in the catalogue is Supported (HeishaOpt plans for it, shadow mode); one that is not, is Unsupported.
+Per entry:
+  code, model, series      the Model (outdoor / monobloc code) and its Series
+  state                    "steerable" (the minimum and maximum verified at every grid point: mode on allowed) or
+                           "supported" (shadow only) (ADR-0011 decision 13; limits.state)
+  heishamon                the HeishaMon entries that are this Model (TOP92 bytes, label, kW): several names can be
+                           one Model (hardware/heishamon_models.yaml: outdoor_code or same_as)
+  aliases                  other unit codes that are this Model (heishamon_models.yaml aliases)
+  frequency                grid (the unit's own outdoor reading), the Model's rows and steps as a Unit uses them
+                           (limits.resolve: verified or proposed; where each value comes from: the files, the
+                           limits page), Series rows
+  pump                     duty_floor: the lowest max pump duty that changes anything (the pump calibration starts there)
+  deice                    the service manual's defrost condition (the HeishaMon defrost guard's rules)
+  tank_max_c               the hottest tank the heat pump heats to by itself (service manual); null: not known
+  refrigerant              its name and saturation temperature polynomial (the water-sensor check's physics bound)
+  user_validated           it ran on a user's own unit (config/user_validated.yaml): mode on without the warning that
+                           nobody tried it yet
+
+tests/test_supported_models.py fails when an entry differs from the hardware files. Which Models are in it is the
+owner's decision.
+
+    python -m tools.modelbuild.catalogue --refresh [CODE ...]     rewrite these entries (none given: all) and
+                                                                     docs/supported-models.md (support_table)
+    python -m tools.modelbuild.catalogue --add CODE ...           support these Models too"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+
+from . import core
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
+OUT = os.path.join(REPO, "custom_components", "wp_optimizer", "models", "catalogue.json")
+VALIDATED = os.path.join(HERE, "config", "user_validated.yaml")
+LIMIT_KEYS = ("outdoor_c", "min_hz", "max_hz", "min_stable_hz")
+STEP_KEYS = ("up_to_c", "max_hz")
+FORMAT = 4
+MIN_MAX_POINTS = 3          # max_hz at this many grid points at least, without frequency_max_steps
+
+
+def has_frequency_limits(code: str) -> bool:
+    """The Model's maximum frequency is known (verified or proposed: limits.resolve): steps, or max_hz at
+    MIN_MAX_POINTS grid points or more (the rule for a Model in the catalogue; docs/supported-models.md shows it too)."""
+    from . import limits as LIM
+    return LIM.has_maximum(LIM.resolve(code), MIN_MAX_POINTS)
+
+
+def _rows(rows, keys) -> list[dict] | None:
+    if not rows:
+        return None
+    return [{k: r[k] for k in keys if k in r} for r in rows if isinstance(r, dict)]
+
+
+def _tsat_poly(fluid: str | None) -> dict | None:
+    """The refrigerant's saturation temperature (°C) as a polynomial in ln(p MPa) (hardware/refrigerants/<fluid>.yaml)."""
+    HC, cfg = core.load_module("hardware_config"), core.load_module("config")
+    path = os.path.join(HC.DIR, "refrigerants", f"{fluid}.yaml")
+    if not fluid or not os.path.exists(path):
+        return None
+    d = cfg.load(path)["saturation_temperature_by_log_pressure"]
+    return {"scale": float(d["scale"]), "coefficients": [float(x) for x in d["coefficients"]]}
+
+
+def _standby(m: dict) -> dict | None:
+    """The declared power without the compressor running (HP KEYMARK, EN 14825; table_points / hw/keymark_data.AUX_POWER), kW:
+    standby (p_sb)."""
+    for s in (m.get("table_points") or {}).get("sources") or []:
+        if s.get("kind") == "keymark" and s.get("p_sb_w") is not None:
+            return {"p_sb_kw": round(float(s["p_sb_w"]) / 1000.0, 4)}
+    sb = core.load_module("hardware_config").value(m.get("standby_power_w"))   # a stand-in (ADR-0010 amendment)
+    return {"p_sb_kw": round(float(sb) / 1000.0, 4)} if isinstance(sb, (int, float)) and sb > 0 else None
+
+
+def _pump(m: dict) -> dict | None:
+    """The Model's pump facts the integration uses (Model file pump.duty_floor); None when none is known."""
+    HC = core.load_module("hardware_config")
+    fl = HC.value((m.get("pump") or {}).get("duty_floor"))
+    return {"duty_floor": int(fl)} if fl is not None else None
+
+
+def _heater_kw(res: dict) -> float | None:
+    """The backup heater's largest stage, kW (Model file backup_heater.stages_kw); None when unknown."""
+    HC = core.load_module("hardware_config")
+    st = HC.value((res.get("backup_heater") or {}).get("stages_kw"))
+    return float(max(st)) if st else None
+
+
+def _sources() -> dict:
+    """The hardware files every entry is built from: Models, Series, HeishaMon names, the Models that ran on a user's unit."""
+    HC, cfg = core.load_module("hardware_config"), core.load_module("config")
+    hm = [h for h in cfg.load(os.path.join(HC.DIR, "heishamon_models.yaml")).get("models") or [] if isinstance(h, dict)]
+    return {"models": HC.load_models(), "series": HC.load_series(), "hm": hm, "validated": cfg.load(VALIDATED) or {}}
+
+
+def entry(code: str, src: dict | None = None) -> dict:
+    """A Model's catalogue entry: everything the hardware files give (limits, HeishaMon names, ...), checked as the catalogue needs it (a planned-for Model has its maximum frequency and a HeishaMon name)."""
+    from . import aux_loads as AUX, limits as LIM
+    src = src or _sources()
+    HC = core.load_module("hardware_config")
+    m = src["models"][code]
+    lim = LIM.resolve(code)
+    res = HC.resolve(m, src["series"][m["series"]])
+    cond = HC.deice_condition(res)
+    e = {
+        "code": code, "model": m.get("model"), "series": m.get("series"),
+        "state": LIM.state(lim),
+        "heishamon": [{"bytes": h.get("top92_bytes"), "label": h.get("top92_label"), "kw": h.get("kw")}
+                      for h in src["hm"] if h.get("outdoor_code") == code or h.get("same_as") == code],
+        "aliases": HC.aliases().get(code, []),
+        "frequency": {"grid": list(src["series"][m["series"]].get("frequency_grid_outdoor_c") or []),
+                      "model_rows": _rows(lim["rows"], LIMIT_KEYS),
+                      "series_rows": _rows(src["series"][m["series"]].get("frequency_limits"), LIMIT_KEYS),
+                      "max_steps": _rows(lim["max_steps"], STEP_KEYS),
+                      "max_monotonic": HC.max_monotonic(HC.value(res.get("refrigerant")))},
+        "current_limit_kw": AUX.current_limit(m),
+        "aux_loads": {"electronics_kw": AUX.standby_kw(code), "unit_heaters": AUX.heaters(code)},
+        "standby": _standby(m),
+        "pump": _pump(m),
+        "backup_heater_kw": _heater_kw(res),
+        "deice": cond if cond.get("pipe_line_c") else None,
+        "tank_max_c": HC.value(res.get("tank_max_c")),
+        "refrigerant": {"name": HC.value(res.get("refrigerant")),
+                        "tsat": _tsat_poly(HC.value(res.get("refrigerant")))},
+        "user_validated": code in src["validated"],
+    }
+    if not has_frequency_limits(code):
+        raise SystemExit(f"{code}: no frequency_max_steps and max_hz at fewer than {MIN_MAX_POINTS} grid points; "
+                         "a Model in the catalogue is planned for, so its maximum frequency must be known")
+    if not e["heishamon"] and not e["aliases"]:
+        raise SystemExit(f"{code}: no HeishaMon entry is this Model (heishamon_models.yaml)")
+    return json.loads(json.dumps(e, ensure_ascii=False))     # as written: tuples as lists, the file's own types
+
+
+def _read(path: str = OUT) -> dict:
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def _write(doc: dict, path: str) -> None:
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        json.dump(doc, f, indent=1, ensure_ascii=False)
+        f.write("\n")
+
+
+def _changed(old: dict, new: dict) -> list[str]:
+    return [k for k in new if new[k] != old.get(k)] + [k for k in old if k not in new]
+
+
+def stale(path: str = OUT) -> dict[str, list[str]]:
+    """Per Model in the catalogue, the fields that differ from the hardware files."""
+    src = _sources()
+    found = {e["code"]: _changed(e, entry(e["code"], src)) for e in _read(path)["models"]}
+    return {code: fields for code, fields in found.items() if fields}
+
+
+def refresh(codes=None, add=(), path: str = OUT) -> dict[str, list[str]]:
+    """Rewrite the entries of the Models in the catalogue (all, or `codes`) from the hardware files, and add the Models
+    `add`; returns the changed fields per Model."""
+    doc, src, changed = _read(path), _sources(), {}
+    have = {e["code"]: e for e in doc["models"]}
+    unknown = [c for c in codes or () if c not in have]
+    if unknown:
+        raise SystemExit(f"not in the catalogue: {', '.join(unknown)} (--add supports a Model)")
+    for code in [*(codes or have), *(c for c in add if c not in have)]:
+        new = entry(code, src)
+        if fields := _changed(have.get(code, {}), new):
+            changed[code], have[code] = fields, new
+    if changed:
+        _write({"format": FORMAT, "models": list(have.values())}, path)
+    return changed
+
+
+def main(argv=None) -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--refresh", nargs="*", metavar="CODE", help="rewrite these Models' entries (none given: all)")
+    ap.add_argument("--add", nargs="+", metavar="CODE", default=[], help="support these Models too")
+    a = ap.parse_args(argv)
+    if a.refresh is None and not a.add:
+        ap.error("--refresh or --add")
+    changed = refresh(a.refresh, a.add)
+    for c, d in changed.items():
+        print(f"{c}: {', '.join(d)}")
+    print(f"{os.path.relpath(OUT)}: {len(changed)} Model(s) changed" if changed else f"{os.path.relpath(OUT)}: up to date")
+    from . import support_table
+    support_table.main(["--write"])
+
+
+if __name__ == "__main__":
+    main()

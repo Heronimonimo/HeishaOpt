@@ -1,4 +1,4 @@
-"""Humidity through the forecast into the plan steps (the unit map takes it as an axis: test_mapfile)."""
+"""Humidity through the forecast into the plan steps (the fitted model takes it as an axis: test_fitted_unit)."""
 import importlib, math, os, random, sys, types
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import ha_stub; ha_stub.install()

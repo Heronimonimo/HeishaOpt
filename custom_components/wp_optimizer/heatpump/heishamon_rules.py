@@ -3,7 +3,7 @@
 The alternative-sensor boost (HeishaOpt switches HeishaMon's alternative outdoor sensor on, so the unit reads 4-7 K
 colder and allows a higher compressor frequency) makes the heat pump judge its defrosts at the lowered reading: they
 come late. The safety lives on HeishaMon itself, in its rules engine: the **defrost guard** evaluates the Model's deice
-condition from the service manual (the manifest's ``deice``, models/unit_map.py) on the real outdoor temperature behind
+condition from the service manual (``deice`` in models/catalogue.json) on the real outdoor temperature behind
 the lowered reading ((reading - offset) / (1 + slope)) and forces a defrost (@SetForceDefrost); a dead-man fallback puts
 the alternative sensor back and follows HeishaOpt's heating curve (its points are in the rules: in direct mode the heat
 pump's own curve values hold the water target, #52) when HeishaOpt falls silent (and, with a tank, sets the Normal tank
@@ -58,13 +58,13 @@ class RulesFetchError(Exception):
 # ------------------------------------------------------------------------------------------------------ the values
 def guard_values(model: str | None, cond: dict | None, offset: float, slope: float) -> tuple[dict | None, str | None]:
     """(values, None) for the generator, or (None, why the guard cannot be made): a Model with a known deice line
-    (the manifest's deice) and a usable slope."""
+    (the catalogue's deice) and a usable slope."""
     if not model:
         return None, "the heat pump's Model is not known (HeishaMon's model sensor, or Settings → Heat pump model)"
     line = (cond or {}).get("pipe_line_c")
     if not line:
         return None, (f"the service manual's defrost condition of {model} is not known (its Series has no deice line "
-                      "in the manifest), so no defrost guard can be made: the alternative-sensor boost is not "
+                      "in the catalogue), so no defrost guard can be made: the alternative-sensor boost is not "
                       "available for this Model")
     if abs(1.0 + float(slope)) < _R["slope_tol"]:
         return None, f"the alternative sensor's slope {slope:g} K/K cannot be inverted"

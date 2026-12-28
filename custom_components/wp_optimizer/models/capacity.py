@@ -2,7 +2,7 @@
 
 The heat pump limits its compressor frequency by its *own* outdoor reading (which an alternative outdoor sensor can
 lower, to unlock more power). Frequency steps (reading in whole °C, reading <= threshold -> limit) come from the
-Model's frequency limits (the manifest, fitting.freq_steps); the maximum output at a limit is the unit map's heat
+Model's frequency limits (the catalogue, fitting.freq_steps); the maximum output at a limit is the fitted model's heat
 there (plan/step_limits.py). During a defrost the compressor runs above the limit; right after it, the limit
 applies again.
 """

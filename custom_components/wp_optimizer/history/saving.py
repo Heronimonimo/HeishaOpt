@@ -15,7 +15,7 @@ wind, sun) and the day's all-in prices:
 - hot water (ADR-0012 stage 3), only with a ready Tank model and the tank temperature in the rows: the heat pump's own
   reheat, from the measured tank at midnight: a Tank run starts when the tank falls the reheat delta (TOP22) below the
   Normal tank target and heats it to the target, with the learned run's heat and electricity at that outdoor
-  temperature (else the unit map's COP), at that step's price; the house gets no heat during it. The tank falls by the
+  temperature (else the fitted model's COP), at that step's price; the house gets no heat then. The tank falls by the
   model's standing loss and its use profile, scaled so the day's use is the measured day's. Without a Tank model hot
   water is left out of both sides, as before.
 
@@ -266,8 +266,8 @@ class SavingTracker:
         if getattr(c.local_fit, "fit", None) is None:
             self.message = "waiting for the first House model fit"
             return
-        if c.unit_map.unit_model() is None:
-            self.message = "no unit map (Model not supported, or its map not loaded yet)"
+        if c.unit_live.unit_model() is None:
+            self.message = "no fitted model (Model not supported, or its map not loaded yet)"
             return
         tz, now = dt_util.get_default_time_zone(), dt_util.now()
         todo = days_to_compute(self.days, now.date())

@@ -314,7 +314,7 @@ class Calibration:
     def make_grid(base: int, lo: float, hi: float, wide: bool = False, floor: int | None = None) -> list[int]:
         """The duties around the user's: CAL_BELOW below to CAL_ABOVE above in CAL_STEP; wide (test mode): twice the
         step to well above (CAL_WIDE_ABOVE), for the high-flow end of the curve and the drop over the unit.
-        floor: the Model's duty floor (manifest pump.duty_floor; a lower duty runs as it): the grid starts there at
+        floor: the Model's duty floor (catalogue pump.duty_floor; a lower duty runs as it): the grid starts there at
         the lowest and keeps its length, so no point repeats the floor (J and L: 80, 15 Dec 2026)."""
         start, end = base - CAL_BELOW, base + (CAL_WIDE_ABOVE if wide else CAL_ABOVE)
         if floor is not None and start < floor:

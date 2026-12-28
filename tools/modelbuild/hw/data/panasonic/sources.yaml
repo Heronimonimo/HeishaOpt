@@ -1,5 +1,5 @@
 # Panasonic table sources per Model (ADR-0011): one entry per document; the points are <model>.csv here (src = id).
-#   id, document, reference_table (the integration's reference table), name, outdoor_c / water_c (the table's
+#   id, document, reference_table (the one the KEYMARK rated points are compared with), name, outdoor_c / water_c (the table's
 #   axes: a cell outside the operating range has no row), conditions, source.
 sources:
   - model: "MDC05H3E5"
@@ -290,6 +290,15 @@ sources:
     water_c: [35, 45, 55, 60]
     conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
     source: "Panasonic service manual PAPAMY2404043CE (WH-ADC0912K9E8 / ADC16K9E8 + WH-UDZ09/12/16KE8, 2024) p.284 §20.2 Heating Capacity Table"
+  - model: "UDZ12KE5"
+    id: "panasonic"
+    document: "catalogue"
+    reference_table: true
+    name: "WH-UDZ12KE5 (split K outdoor unit, 12 kW)"
+    outdoor_c: [-20, -15, -7, 2, 7]
+    water_c: [25, 35, 45, 55, 60]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic Aquarea range 2025/2026 catalogue, heating capacity tables p.125"
   - model: "UDZ12KE8"
     id: "panasonic"
     document: "service manual"
@@ -497,3 +506,30 @@ sources:
     water_c: [25, 35, 45, 55, 65, 75]
     conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
     source: "Panasonic Aquarea range 2025/2026 catalogue, heating capacity tables p.122"
+  - model: "WXG20ME8"
+    id: "panasonic"
+    document: "catalogue"
+    reference_table: true
+    name: "WH-WXG20ME8 (T-CAP M, hydraulic split, R290, 20 kW)"
+    outdoor_c: [-25, -20, -15, -7, 2, 7, 25]
+    water_c: [25, 35, 45, 55, 65, 75]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic Aquarea range 2025/2026 catalogue, heating capacity tables p.123"
+  - model: "WXG25ME8"
+    id: "panasonic"
+    document: "catalogue"
+    reference_table: true
+    name: "WH-WXG25ME8 (T-CAP M, hydraulic split, R290, 25 kW)"
+    outdoor_c: [-25, -20, -15, -7, 2, 7, 25]
+    water_c: [25, 35, 45, 55, 65, 75]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic Aquarea range 2025/2026 catalogue, heating capacity tables p.123"
+  - model: "WXG30ME8"
+    id: "panasonic"
+    document: "catalogue"
+    reference_table: true
+    name: "WH-WXG30ME8 (T-CAP M, hydraulic split, R290, 30 kW)"
+    outdoor_c: [-25, -20, -15, -7, 2, 7, 25]
+    water_c: [25, 35, 45, 55, 65, 75]
+    conditions: "full load (the maximum capacity at the condition), EN 14511, water ΔT 5 K"
+    source: "Panasonic Aquarea range 2025/2026 catalogue, heating capacity tables p.123"

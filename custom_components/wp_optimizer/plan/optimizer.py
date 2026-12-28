@@ -174,7 +174,7 @@ def baseline(p: Params, s: Settings, steps: list[Step], t0: float, m0: float | N
 def saving_per_k_day(p: Params, s: Settings, t_out: float, target: float, price: float, rh: float | None = None,
                      irr: float | None = None, wind: float | None = None, air: float | None = None) -> float:
     """What lowering the room 1 K for a day saves (€), at these conditions (air: the air at the outdoor unit, the
-    unit map's; None: t_out)."""
+    fitted model's; None: t_out)."""
     q = p.heat_loss * max(0.0, target - t_out)
     air = t_out if air is None else air
     q = max(q, qmin_at(p, air, None, rh, air))

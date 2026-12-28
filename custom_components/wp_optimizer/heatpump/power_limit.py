@@ -2,7 +2,7 @@
 from the house's total load. Pure logic. It is a frequency limit under the current conditions, applied where the
 heat pump's own frequency limit (from its outdoor reading) is (live._decide): the highest frequency whose expected
 electricity fits under the limit, aimed half the controller's dead band below it (live: aimed at the limit it
-settled 1-2 Hz above it, a whole band below 6-18 % under it). Expected: the plan's own model, the unit map's
+settled 1-2 Hz above it, a whole band below 6-18 % under it). Expected: the plan's own model, the fitted model's
 electricity at that frequency (at the water temperature that heat needs and the air at the unit), times a correction
 k = measured ÷ expected at the frequency it runs, learned while it runs steadily (time constant TRIM_TAU_S, within
 TRIM_RANGE). The plan and its steps are not touched: the limit is about now. Below the minimum load's electricity

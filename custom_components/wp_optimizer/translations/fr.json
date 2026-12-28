@@ -14,7 +14,7 @@
           "tariff": "Tarif d'électricité"
         },
         "data_description": {
-          "hp_model": "Le Modèle détermine la carte de l'unité que HeishaOpt télécharge. Pour un Modèle que HeishaOpt ne pilote pas (sans carte de l'unité : aucun plan ; ou shadow uniquement), un avertissement s'affiche à l'écran suivant, où vous pouvez revenir en arrière ou continuer quand même.",
+          "hp_model": "Le Modèle détermine la pompe à chaleur avec laquelle HeishaOpt calcule. Pour un Modèle que HeishaOpt ne pilote pas (sans modèle de la pompe à chaleur : aucun plan ; ou shadow uniquement), un avertissement s'affiche à l'écran suivant, où vous pouvez revenir en arrière ou continuer quand même.",
           "tariff": "Dynamique : un capteur de prix avec les prix du jour (et du lendemain). Fixe : un seul prix par kWh. Heures pleines/heures creuses : deux prix selon l'heure. Les tarifs fixe et heures pleines/heures creuses ne nécessitent pas de capteur de prix.",
           "hybrid": "Coché : une étape pour la deuxième source de chaleur suit, et le plan choisit à chaque quart d'heure entre elle et la pompe à chaleur. Un poêle ou une cheminée que vous allumez vous-même n'en est pas une : ajoutez-le sous Plus de paramètres → Autres sources de chaleur. Décoché : HeishaOpt planifie la pompe à chaleur seule.",
           "heat_meter": "Coché : une étape pour le débit et les températures de départ et de retour du compteur suit ; ils remplacent les mesures de HeishaMon comme valeurs mesurées. Décoché : les mesures de HeishaMon sont utilisées, corrigées par HeishaOpt."
@@ -56,7 +56,7 @@
           "inlet": "Température de retour (auto : HeishaMon)",
           "pump_flow": "Débit de la pompe en L/min (auto : HeishaMon)",
           "compressor_freq": "Fréquence du compresseur (facultatif ; pour la puissance minimale et le profil de démarrage)",
-          "model": "Capteur du modèle de pompe à chaleur de HeishaMon (facultatif, détermine le Modèle et sa carte de l'unité)",
+          "model": "Capteur du modèle de pompe à chaleur de HeishaMon (facultatif, détermine le Modèle et son modèle de pompe à chaleur)",
           "defrost": "État de dégivrage (auto : interrupteur « Defrost routine » de HeishaMon, activé pendant chaque dégivrage)",
           "three_way_valve": "Vanne 3 voies Room/Tank (auto : HeishaMon ; la chaleur pour l'eau chaude n'est pas comptée comme chaleur de la maison)",
           "heater_hours": "Heures de fonctionnement de la résistance d'appoint du chauffage (auto : HeishaMon ; ces heures sont exclues de l'ajustement du COP)",

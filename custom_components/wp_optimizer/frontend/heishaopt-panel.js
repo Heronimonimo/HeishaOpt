@@ -53,7 +53,7 @@
     'no outdoor temperature: set the home location in Home Assistant and the heat pump\'s outdoor sensor unavailable',
     'no weather forecast (current values held)', 'fixed tariff', 'tariff with two rates', 'price forecast unavailable', 'price forecast needs a price zone (Reconfigure)',
     'off: no Model, no plan', 'selected by hand', 'auto: no model sensor configured', 'this heat pump (model unknown)',
-    'no unit map loaded',
+    'no fitted model loaded',
     // a setting refused (ha/panel_settings.py)
     'the hot-water hours are too short: no full quarter hour (such as 12:00 to 12:15) fits in them; the same time in both means any hour',
     // HeishaOpt's rules on HeishaMon (heatpump/rules_delivery.py)
@@ -111,12 +111,12 @@
     [/^no price list found in the attributes of (.+)$/, 'no price list found in the attributes of @1'],
     [/^only (\d+) steps with a known price$/, 'only @1 steps with a known price'],
     [/^not supported: ([\s\S]*)$/, 'not supported: @1'],
-    [/^the unit map of (\S+) is not loaded yet \(([\s\S]*)\)$/, 'the unit map of @1 is not loaded yet (@2)'],
+    [/^the fitted model of (\S+) is not loaded yet \(([\s\S]*)\)$/, 'the fitted model of @1 is not loaded yet (@2)'],
     [/^no feasible action at step (\d+)$/, 'no feasible action at step @1'],
-    [/^auto: model '(.*)' is not supported \(no unit map for it\)$/, 'auto: model \'@1\' is not supported (no unit map for it)'],
+    [/^auto: model '(.*)' is not supported \(no fitted model for it\)$/, 'auto: model \'@1\' is not supported (no fitted model for it)'],
     [/^auto: (\S+) reports (.*)$/, 'auto: @1 reports @2'],
-    [/^(\S+) is not supported \(not in the manifest\)$/, '@1 is not supported (not in the manifest)'],
-    [/^no unit map for (.+)$/, 'no unit map for @1'],
+    [/^(\S+) is not supported \(not in the Model catalogue\)$/, '@1 is not supported (not in the Model catalogue)'],
+    [/^no fitted model for (.+)$/, 'no fitted model for @1'],
     [/^error: ([\s\S]*)$/, 'error: @1'],
     [/^fit: ([\s\S]*)$/, 'fit: @1'],
     // HeishaOpt's rules on HeishaMon (heatpump/rules_delivery.py)
@@ -350,7 +350,7 @@
   const PAL = { plan: '#0072B2', plan2: '#56B4E9', low: '#E69F00', cap: '#D55E00', plimit: '#CC79A7', wanted: '#009E73',
     hw: '#CC79A7', defrost: '#56B4E9', comfort: '#009E73', hard: '#E69F00', yellow: '#F0E442', other: ['#8c564b', '#bcbd22', '#7f7f7f'] };
   const VIRIDIS = ['#440154', '#3b528b', '#21918c', '#5ec962', '#fde725'];
-  // the Model's compressor range (the unit map's, sensor attribute hz_range) for the colour scales; J-like without it
+  // the Model's compressor range (the fitted model's, sensor attribute hz_range) for the colour scales; J-like without it
   function hzRange(p) { const r = p.attr('model').hz_range; return Array.isArray(r) && r.length === 2 ? r : [15, 70]; }
   function ramp(v, lo, hi, cols = VIRIDIS) {
     if (v == null) return '#888';
@@ -1505,7 +1505,7 @@
       const sup = this.supportBox();
       swap(this.$banner, sup, boxes);
     }
-    // A Model without a unit map (not in the manifest) is not supported: no plan, no steering; a Supported Model whose
+    // A Model without a fitted model (not in the catalogue) is not supported: no plan, no steering; a Supported Model whose
     // frequency limits are not verified runs in shadow mode (ADR-0011). The panel asks for the unit's frequency data
     // (a prefilled GitHub issue the user submits; heatpump/frequency_report.py).
     supportBox() {
@@ -1522,8 +1522,8 @@
           + T('Not in the list? Your Home Assistant history probably holds its frequency limits. **Share heat pump data** prepares a GitHub issue with only the lowest and highest hourly frequency per 1 °C of your unit\'s own outdoor reading and how many hours each value rests on: no location, names or time series. Add your Model in its Notes, as HeishaOpt could not read it. You review it and submit it yourself on GitHub; nothing is sent automatically.')
         : (s.state === 'supported'
         ? T('**HeishaOpt does not steer ') + model + T(' yet.** It plans for this Model and shows what it would send (shadow mode), but its minimum and maximum compressor frequency are not verified yet, so it does not write to the heat pump.\n\n')
-        : T('**HeishaOpt does not support ') + model + T(' yet.** It has no unit map for this Model, so it makes no plan and does not steer. A Model is supported once its unit map is built from public data (Heat Pump KEYMARK points, Panasonic tables) and its compressor frequency limits are known.\n\n')) +
-        T('Your Home Assistant history probably holds the frequency limits. **Share heat pump data** prepares a GitHub issue with only the lowest and highest hourly frequency per 1 °C of your unit\'s own outdoor reading, how many hours each value rests on, how far the unit map is off for your unit (if there is a map), your Model as HeishaMon reports it and the HeishaOpt version: no location, names or time series. You review it and submit it yourself on GitHub; nothing is sent automatically. Once enough reports agree, steering is enabled for your Model in an update.');   // through T: it stayed English in the Dutch and German panel (18 Dec 2026)
+        : T('**HeishaOpt does not support ') + model + T(' yet.** It has no fitted model for this Model, so it makes no plan and does not steer. A Model is supported once there is public data about it (Heat Pump KEYMARK points, Panasonic tables) and its compressor frequency limits are known.\n\n')) +
+        T('Your Home Assistant history probably holds the frequency limits. **Share heat pump data** prepares a GitHub issue with only the lowest and highest hourly frequency per 1 °C of your unit\'s own outdoor reading, how many hours each value rests on, how far the fitted model is off for your unit (if there is one), your Model as HeishaMon reports it and the HeishaOpt version: no location, names or time series. You review it and submit it yourself on GitHub; nothing is sent automatically. Once enough reports agree, steering is enabled for your Model in an update.');   // through T: it stayed English in the Dutch and German panel (18 Dec 2026)
       const status = freqStatus(s);
       const hide = (days) => { LS.set('supportHideUntil', Date.now() + days * 86400000); this.renderBanners(); };
       const btns = [];
@@ -2143,13 +2143,13 @@ function freqStatus(s) {
       if (ok) { freq.href = x.url; freq.removeAttribute('disabled'); freq.removeAttribute('aria-disabled'); }
       else { freq.removeAttribute('href'); freq.setAttribute('disabled', ''); freq.setAttribute('aria-disabled', 'true'); }
       const li = (on, name, why) => h('div', {}, (on ? '✓ ' : '– ') + name + (on || !why ? '' : ': ' + why));
-      swap(parts, li(x && x.model, T('How far the map is off for your unit'), T('not yet, it needs a day of heating and a Model with a map')),
+      swap(parts, li(x && x.model, T('How far the fitted model is off for your unit'), T('not yet, it needs a day of heating and a supported Model')),
         li(x && x.frequency, T('Lowest and highest compressor frequency'), x && x.frequency ? null : freqStatus(sup)));
       freqNote.textContent = (x && x.frequency && freqStatus(sup)) || '';
       freqCp.classList.toggle('hide', !(ok && x.text)); freqApp.classList.toggle('hide', !(ok && x.text)); } });
     pg.append(h('div', { class: 'grid2' },
       card('Your heat pump\'s data', () => md(T('The Model and how well HeishaOpt knows it') + (supportBadge(p) || T(': not known yet')) + T('. Share how it does at your home, in one report with two parts. The first helps your Model become *verified by users*; the second lets HeishaOpt steer it, or checks its limits. The button opens a GitHub issue filled in from your own history; you review and submit it yourself.')), parts, freqNote, freqApp, freq, freqCp, freqBox),
-      card('A Model that is not supported yet', 'The list of HeishaMon Models and what is known about each. A Model gets supported once its unit map can be built from public data and its frequency limits are known: share your heat pump data above and ask for it.',
+      card('A Model that is not supported yet', 'The list of HeishaMon Models and what is known about each. A Model gets supported once there is public data about it and its frequency limits are known: share your heat pump data above and ask for it.',
         link(DOCS + 'supported-models/', 'Supported Models'), link(REPO + '/issues/new?template=heat_pump_report.yml', 'Ask for my Model')),
       card('Report a problem', T('Something wrong or unclear? First look at *Troubleshooting*. Then open an issue (the *Bug report* form) with what you saw, the HeishaOpt version (') + (p.ws.version || '?') + T('), the state of sensor.wpo_health and, if you can, the diagnostics (Settings → Devices & services → HeishaOpt → ⋮ → Download diagnostics).'),
         link(REPO + '/issues/new/choose', 'Open an issue'), link(REPO + '/issues', 'Known issues'), link(DOCS + 'troubleshooting/', 'Troubleshooting')),
@@ -2323,18 +2323,18 @@ function freqStatus(s) {
     const cn = h2.circuit_now;
     s += T('\n\n**Water loop model:** ') + (h2.status || T('not loaded')) + (cn ? T(' · circuit ') + cn.lpm_per_krpm + T(' l/min per 1000 rpm (') + Math.round(cn.shift * 100) + T(' % vs the fit)') + (cn.changed ? T(' ⚠️ *the circuit changed (a valve, fancoil or bypass?)*') : '') : '') + (h2.inside_envelope === false ? T(' · outside the range it was fitted on') : '');
     const a = p.attr('unit_map');
-    s += T('\n\n**Unit map vs measured:** ') + (a.status || T('not loaded')) + supportBadge(p);
-    if (a.now) s += T('\n**Now:** the map expects **') + Math.round(a.now.power_kw * 1000) + ' W** at ' + a.now.hz + T(' Hz for **') + a.now.heat_kw + T(' kW** of heat, measured ') + Math.round(a.now.power_measured_kw * 1000) + ' W at ' + a.now.hz_measured + ' Hz' + (a.now.heat_map_kw != null ? '. ' + T('At the measured frequency the map gives **') + a.now.heat_map_kw + ' ' + T('kW** of heat') : '');
-    if (a.last_day) s += T('\n**Last day** (') + a.last_day.minutes + T(' min): electricity map ') + a.last_day.power_model_kwh + T(' vs measured ') + a.last_day.power_measured_kwh + T(' kWh · bias ') + a.last_day.bias_pct + ' %' + (a.last_day.heat_bias_pct != null ? ' · ' + T('heat at the measured frequency: bias') + ' ' + a.last_day.heat_bias_pct + ' %' : '');
+    s += T('\n\n**Fitted model vs measured:** ') + (a.status || T('not loaded')) + supportBadge(p);
+    if (a.now) s += T('\n**Now:** the model expects **') + Math.round(a.now.power_kw * 1000) + ' W** at ' + a.now.hz + T(' Hz for **') + a.now.heat_kw + T(' kW** of heat, measured ') + Math.round(a.now.power_measured_kw * 1000) + ' W at ' + a.now.hz_measured + ' Hz' + (a.now.heat_model_kw != null ? '. ' + T('At the measured frequency the model gives **') + a.now.heat_model_kw + ' ' + T('kW** of heat') : '');
+    if (a.last_day) s += T('\n**Last day** (') + a.last_day.minutes + T(' min): electricity by the model ') + a.last_day.power_model_kwh + T(' vs measured ') + a.last_day.power_measured_kwh + T(' kWh · bias ') + a.last_day.bias_pct + ' %' + (a.last_day.heat_bias_pct != null ? ' · ' + T('heat at the measured frequency: bias') + ' ' + a.last_day.heat_bias_pct + ' %' : '');
     return md(s);
   }
-  // the Model: supported when the manifest lists it (sensor.wpo_model); the validation labels gate nothing
+  // the Model: supported when the catalogue lists it (sensor.wpo_model)
   function supportBadge(p) {
     const su = p.attr('model').support || {};
     if (!su.model) return '';
-    if (!su.supported) return T(' · Model **') + su.model + T('**: **not supported** (no unit map)') + (su.help_url ? T(' · [supported Models](') + su.help_url + ')' : '');
-    const tags = [su.oem_validated ? T('validated on OEM data') : null, su.user_validated ? "validated on users' units" : null].filter(Boolean);
-    return T(' · Model **') + su.model + T('**: supported') + (tags.length ? ' (' + tags.join(', ') + ')' : '') + (su.map_version ? T(', map ') + su.map_version : '');
+    if (!su.supported) return T(' · Model **') + su.model + T('**: **not supported** (no fitted model)') + (su.help_url ? T(' · [supported Models](') + su.help_url + ')' : '');
+    const tags = [su.user_validated ? "validated on users' units" : null].filter(Boolean);
+    return T(' · Model **') + su.model + T('**: supported') + (tags.length ? ' (' + tags.join(', ') + ')' : '') + (su.model_version ? T(', fitted model ') + su.model_version : '');
   }
   function pv(p, k) { const l = (p.ws.learned || {})[k]; if (typeof l === 'number') return l; const a = p.sv(p.Ed('p_' + k, 'number')); return a != null ? a : p.sv(p.E('fit_' + k)); }
   // the key figures of the fits as tiles, each with its explanation behind the (i)
@@ -2368,7 +2368,7 @@ function freqStatus(s) {
         tip: () => md(T('The most the emitters (radiators, underfloor heating, fancoils) give the house at the highest flow temperature (*Max flow temperature*, ') + Math.round(hb().flow_max) + T(' °C) with the room at ') + hb().target + T(' °C, from the Water loop model\'s emitter law.')) },
       { label: 'After a start', icon: 'mdi:rocket-launch-outline', when: () => !!(f().start_profile || []).length, value: () => f().start_profile.slice(0, 2).map((x) => x.minute + '′ ' + Math.round(x.heat * 100) + ' %').join(' · '), eid: fe,
         tip: () => md(T('The share of full heat in the minutes after a compressor start: ') + f().start_profile.map((x) => x.minute + '′ ' + Math.round(x.heat * 100) + ' %').join(' · ') + '.') },
-      { label: 'Heat pump data', icon: 'mdi:heat-pump-outline', when: () => !!p.attr('unit_map').unit_map, value: () => { const u = p.attr('unit_map').unit_map; return u.source === 'unit map' ? (u.map_version || T('unit map')) : T('no unit map'); }, eid: () => p.E('unit_map'),
+      { label: 'Heat pump data', icon: 'mdi:heat-pump-outline', when: () => !!p.attr('unit_map').unit_map, value: () => { const u = p.attr('unit_map').unit_map; return u.source ? (u.model_version || T('fitted model')) : T('no fitted model'); }, eid: () => p.E('unit_map'),
         tip: () => unitMapText(p) },
       { label: 'Other heat sources', icon: 'mdi:fireplace', when: () => (p.attr('other_heat').sources || []).length > 0, value: () => (p.attr('other_heat').sources || []).map((x) => x.name).join(', '), eid: () => p.E('other_heat'),
         tip: () => otherHeatText(p) },
@@ -2382,12 +2382,12 @@ function freqStatus(s) {
         tip: () => md(T('The heat per °C of tank temperature, from ') + tk().runs + T(' Tank runs: about **') + Math.round(tk().capacity / 0.001163) + T(' litres** of water.') + runText()) },
     ];
   }
-  // the heat pump's numbers: the Model's unit map (models/unit_map.py)
+  // the heat pump's numbers: the fitted model (models/fitted_unit.py)
   function unitMapText(p) {
     const a = p.attr('unit_map'), u = a.unit_map;
     if (!u) return '';
-    const src = u.source === 'unit map' ? T('the unit map of ') + (a.model || T('this Model')) + (u.map_version ? ' (' + u.map_version + ')' : '')
-      : T('no unit map: ') + (u.map_file || T('not supported')) + T(' (no plan)');
+    const src = u.source ? T('the fitted model of ') + (a.model || T('this Model')) + (u.model_version ? ' (' + u.model_version + ')' : '')
+      : T('no fitted model: ') + (u.note || T('not supported')) + T(' (no plan)');
     return md(T('Heat per Hz, COP, lowest and highest output come from ') + src + '.');
   }
   function balanceText(p) {
@@ -3008,7 +3008,7 @@ function freqStatus(s) {
       arrow([O(0, 200), O(116, 200), O(116, 284), O(244, 284)], 'air', C.air, (f) => f.air_kw, { head: false, fine: true, pill: O(0, 140), name: 'Air',
         src: (f) => hpSrc(f, T('heat − electricity, from ') + corrNow, 'heat − electricity', 'planned heat − planned electricity') });
       arrow([O(244, 340), O(244, 284)], 'elec', C.elec, (f) => f.elec_kw, { head: false, fine: true, pill: O(258, 302), name: 'Electricity',
-        src: (f) => hpSrc(f, 'the electricity sensor', 'the electricity', 'the unit map\'s electricity for the planned heat') });
+        src: (f) => hpSrc(f, 'the electricity sensor', 'the electricity', 'the fitted model\'s electricity for the planned heat') });
       arrow([O(244, 284), O(368, 284), O(368, 190), O(436, 190)], 'heat', C.heat, (f) => f.heat_kw, { fine: true, pill: O(nar ? 366 : 384, 152), pillTop: true, name: 'Heat',
         src: (f) => hpSrc(f, T('corrected flow × corrected ΔT') + (meter ? T(' (the heat meter)') : ''), 'the heat power (corrected)', 'planned heat into the water') });
       // the backup heater: electricity straight into the flow after the heat exchanger, while it is on
@@ -3063,7 +3063,7 @@ function freqStatus(s) {
       const comp = sv('g', { class: 'ef-part' }, sv('circle', { cx: cx[0], cy: cx[1], r: 24 }), sv('path', { d: 'M' + (cx[0] - 20.8) + ' ' + (cx[1] - 12) + ' L' + (cx[0] + 23.2) + ' ' + (cx[1] - 6.2) + ' M' + (cx[0] - 20.8) + ' ' + (cx[1] + 12) + ' L' + (cx[0] + 23.2) + ' ' + (cx[1] + 6.2), class: 'ln' }));
       // its frequency right by it
       { const ht = sv('text', { x: cx[0], y: cx[1] - 32, class: 'ef-val', 'text-anchor': 'middle' }), hg = sv('g', { class: 'ef-b ef-k-hz' }, ht);
-        lay.labels.append(tipOn(hg, 'hz', (f) => ({ v: fmtUD(f.hz, 'Hz'), src: f.kind === 'plan' ? T('Planned (the unit map).') : f.kind === 'measured' ? T('The hourly mean (HeishaMon).') : T('Measured (HeishaMon).') })));
+        lay.labels.append(tipOn(hg, 'hz', (f) => ({ v: fmtUD(f.hz, 'Hz'), src: f.kind === 'plan' ? T('Planned (the fitted model).') : f.kind === 'measured' ? T('The hourly mean (HeishaMon).') : T('Measured (HeishaMon).') })));
         ups.push((f) => { ht.textContent = idle(f) ? L('off') : fmtUD(f.hz, 'Hz'); }); }
       // powerful mode above the compressor (live)
       if (p.st(p.S('powerful_mode'))) { const pt = sv('text', { x: cx[0], y: cx[1] - 50, class: 'ef-sub', 'text-anchor': 'middle' }), pg = sv('g', { class: 'ef-b ef-k-powerful' }, pt);
@@ -3071,7 +3071,7 @@ function freqStatus(s) {
         ups.push((f) => { pg.style.display = f.kind === 'now' && f.powerful > 0 ? '' : 'none'; pt.textContent = L('Powerful'); }); }
       const idle = (f) => num(f.hz) != null && f.hz <= 1 && !f.defrost;
       ups.push((f) => { const o = idle(f) ? '0.45' : ''; for (const e of [fan, coil, xvG, comp, cond]) e.style.opacity = o; });
-      P.append(tipOn(comp, 'hz', (f) => ({ v: fmtUD(f.hz, 'Hz'), src: f.kind === 'plan' ? T('The plan\'s frequency for the planned heat (the unit map).') : T('Measured (HeishaMon).') })));
+      P.append(tipOn(comp, 'hz', (f) => ({ v: fmtUD(f.hz, 'Hz'), src: f.kind === 'plan' ? T('The plan\'s frequency for the planned heat (the fitted model).') : T('Measured (HeishaMon).') })));
       const cond = sv('g', { class: 'ef-part' }, sv('rect', { x: O(356, 84)[0], y: O(356, 84)[1], width: 24, height: 212, rx: 5 }),
         ...[0, 1, 2, 3].map((i) => sv('line', { x1: O(361 + i * 5, 96)[0], y1: O(0, 96)[1], x2: O(361 + i * 5, 284)[0], y2: O(0, 284)[1], class: 'fin' })));
       P.append(tipOn(cond, 'heat', (f) => ({ v: EF_KW2(f.heat_kw), src: 'The condenser (plate heat exchanger): the hot refrigerant gives its heat to the heating water.' })));

@@ -4,8 +4,8 @@ in tools/modelbuild/hw/data/, never in the Model files. hardware_config.load_mod
 
 - `panasonic`: hw/data/panasonic/sources.yaml (per Model, one entry per document: id, document, reference_table,
   name, the table's axes, conditions, source) and hw/data/panasonic/<code>.csv (src, mode, outdoor_c, water_c,
-  heat_kw, elec_kw; full load as printed, W / 1000; cooling rows mode = cooling, not fitted). The integration's
-  reference table (reference_tables_data.TABLES) is the source marked `reference_table: true`.
+  heat_kw, elec_kw; full load as printed, W / 1000; cooling rows mode = cooling, not fitted). `reference_table: true`
+  marks the table the KEYMARK rated points are compared with. A heat pump without a Model file may have one too.
 - `keymark`: computed from the raw CSV export of the Model's subtype (hw/data/keymark, hw/keymark_data.py): the
   EN 14825 declared part-load points for all three climates and both applications, the EN 14511 rated points (kept
   once: where they equal the Panasonic table point they are noted in the source, ADR-0006 decision 5), and the declared
@@ -27,7 +27,6 @@ import re
 from . import core
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-MODELS_DIR = os.path.join(HERE, 'hw', 'hardware', 'models')
 PANASONIC = os.path.join(HERE, 'hw', 'data', 'panasonic')
 
 
@@ -50,11 +49,6 @@ def panasonic_entries(code: str, t: dict, sid: str, source: str, document: str, 
             pts.append({'src': sid, 'outdoor_c': o, 'water_c': w, 'heat_kw': round(c / 1000.0, 4),
                         'elec_kw': round(p / 1000.0, 4)})
     return src, pts
-
-
-def panasonic_tables(doc: dict) -> list[dict]:
-    """The Panasonic tables of one Model as grids (hardware_config.panasonic_tables)."""
-    return core.load_module('hardware_config').panasonic_tables(doc)
 
 
 def _q(s) -> str:
@@ -91,18 +85,14 @@ def write_panasonic(code: str, sources: list[dict], points: list[dict], director
             w.writerow([p['src'], p.get('mode', 'heating'), p['outdoor_c'], p['water_c'], p['heat_kw'], p['elec_kw']])
 
 
-def set_panasonic(code: str, t: dict, source: str, document: str, reference_table: bool = True) -> bool:
-    """Write one Panasonic table (source id 'panasonic') for a Model, its other Panasonic sources kept; False if there
-    is no Model file."""
-    if not os.path.exists(os.path.join(MODELS_DIR, f'{code}.yaml')):
-        return False
+def set_panasonic(code: str, t: dict, source: str, document: str, reference_table: bool = True) -> None:
+    """Write one Panasonic table (source id 'panasonic') for a heat pump, its other Panasonic sources kept."""
     tp = read(code)
     srcs = [s for s in tp.get('sources') or [] if s.get('kind') == 'panasonic' and s.get('id') != 'panasonic']
     ids = {s['id'] for s in srcs}
     pts = [p for p in tp.get('points') or [] if p.get('src') in ids]
     s, p = panasonic_entries(code, t, 'panasonic', source, document, reference_table)
     write_panasonic(code, [s] + srcs, p + pts)
-    return True
 
 
 # -------------------------------------------------------------------------------------------------------- report

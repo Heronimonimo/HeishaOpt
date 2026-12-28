@@ -1,7 +1,7 @@
 """The electricity sensor against the compressor: a sensor that reads (about) 0 W while the compressor runs.
 
 HeishaMon's own consumption (Heat_Power_Consumption, TOP15) is Panasonic's estimate in 200 W steps; at low load it
-reads 0 W while the unit takes 150-300 W (an S0 meter beside it, Tweakers 18 Dec 2026; issue #18: the map 40 % above
+reads 0 W while the unit takes 150-300 W (an S0 meter beside it, Tweakers 18 Dec 2026; issue #18: the model 40 % above
 the measured electricity). With that sensor the COP, the costs and the Model report are wrong. This counts, over the
 last WINDOW_S, the running minutes (compressor on, no defrost, not heating the tank: Heat_Power_Consumption leaves the
 hot water out, #91) and how many of them read below ZERO_KW; the panel

@@ -2,8 +2,8 @@
 tools/modelbuild/refrigerant_props.py from CoolProp; source, valid range and error in each file's header).
 
 Only what the integration needs at runtime is kept: the saturation temperature by ln(p / MPa), which the maps
-manifest carries to the water-sensor check (history/measured_history.py tsat_from). The model build computes every
-refrigerant state with CoolProp (tools/modelbuild/cycle_model/props.py); the other polynomial fits were removed on
+catalogue carries to the water-sensor check (history/measured_history.py tsat_from). The model build computes every
+refrigerant state with CoolProp (tools/modelbuild/fitted/refrigerants.py); the other polynomial fits were removed on
 13 Dec 2026. Pure Python.
 
 tsat(p) = Σ c_k (ln(p) / scale)^k, p in MPa absolute. use_fluid() picks the refrigerant for the calling thread

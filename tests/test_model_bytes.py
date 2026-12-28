@@ -3,9 +3,9 @@
 import importlib
 import test_coordinator_smoke  # noqa: F401  stand-in HA, the package as "wpo"
 MB = importlib.import_module("wpo.heatpump.model_bytes")
-MF = importlib.import_module("wpo.models.unit_map")
+CAT = importlib.import_module("wpo.models.catalogue")
 
-SIG = "E2 D5 0C 29 99 83 92 0D 29 98"          # not in HeishaMon's list; in HeishaOpt's manifest (WDG09LE5)
+SIG = "E2 D5 0C 29 99 83 92 0D 29 98"          # not in HeishaMon's list; in HeishaOpt's catalogue (WDG09LE5)
 UNK = "Unknown model for HeishaMon"
 
 # the bytes are used only while the sensor has no name
@@ -15,8 +15,8 @@ assert MB.effective_raw("WH-MDC05J3E5 5 1ph HP - J-series", SIG) == "WH-MDC05J3E
 assert MB.effective_raw(UNK, None) == UNK and MB.effective_raw("unavailable", None) is None
 assert MB.effective_raw(UNK, "garbage") == UNK
 # and then they identify the Model
-assert MF.identify(MB.effective_raw(UNK, SIG))["code"] == "WDG09LE5"
-assert MF.identify(UNK) is None
+assert CAT.identify(MB.effective_raw(UNK, SIG))["code"] == "WDG09LE5"
+assert CAT.identify(UNK) is None
 
 # a message: stored once, a change re-resolves the Model, junk ignored
 calls = []

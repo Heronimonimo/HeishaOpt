@@ -1,12 +1,12 @@
 name: Model report (HeishaOpt 2026.12.0b50 and older)
-description: Newer versions use the Heat pump report. Report how well HeishaOpt's unit map fits your heat pump (local accuracy numbers only)
+description: Newer versions use the Heat pump report. Report how well HeishaOpt's fitted model fits your heat pump (local accuracy numbers only)
 title: "Model report: <Model code>"
 labels: ["model-report"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thank you! One accepted report that agrees with the unit map gives a Model its "User validated" checkmark
+        Thank you! One accepted report that agrees with the fitted model gives a Model its "User validated" checkmark
         (docs/model-reports.md). HeishaOpt fills in
         the block below (button *Report model accuracy*); you can also write it yourself. It contains only local
         accuracy numbers, the Model, the HeishaOpt version and learned limits. Please do not add personal data

@@ -20,10 +20,72 @@ constants:
 keymark_certificates:
   value: ["011-1W0605"]
   source: "heatpumpkeymark.com, holder Panasonic Marketing Europe GmbH (9 Dec 2026)"
-own_fit: []
-reference_table:
-  value: "UDZ09KE5"
-  source: "service-manual capacity table in table_points below (PAPAMY2306062CE / PAPAMY2302047CE; the same as Panasonic Aquarea range 2025/2026 catalogue p.125)"
+# The frequency limits: verified by the owner on 27 Dec 2026 (the readings: the frequency log). The maximum is a step
+# function of the unit's own outdoor reading: a reading up to and including up_to_c takes max_hz.
+frequency_limits:
+  - outdoor_c: -20
+    min_hz: 19.5
+    min_stable_hz: null
+    verified: "2026-12-27"
+    source: "minimum: 19.5 Hz as the lowest hourly mean at +3 to +6 °C (https://github.com/Heronimonimo/HeishaOpt/issues/154, over 20 hours near it); an owner in photovoltaikforum.com thread 219191 names 19 Hz at +8 °C; taken as constant over the outdoor range (colder it was not reached)"
+  - outdoor_c: -15
+    min_hz: 19.5
+    min_stable_hz: null
+    verified: "2026-12-27"
+    source: "minimum: 19.5 Hz as the lowest hourly mean at +3 to +6 °C (https://github.com/Heronimonimo/HeishaOpt/issues/154, over 20 hours near it); an owner in photovoltaikforum.com thread 219191 names 19 Hz at +8 °C; taken as constant over the outdoor range (colder it was not reached)"
+  - outdoor_c: -10
+    min_hz: 19.5
+    min_stable_hz: null
+    verified: "2026-12-27"
+    source: "minimum: 19.5 Hz as the lowest hourly mean at +3 to +6 °C (https://github.com/Heronimonimo/HeishaOpt/issues/154, over 20 hours near it); an owner in photovoltaikforum.com thread 219191 names 19 Hz at +8 °C; taken as constant over the outdoor range (colder it was not reached)"
+  - outdoor_c: -7
+    min_hz: 19.5
+    min_stable_hz: null
+    verified: "2026-12-27"
+    source: "minimum: 19.5 Hz as the lowest hourly mean at +3 to +6 °C (https://github.com/Heronimonimo/HeishaOpt/issues/154, over 20 hours near it); an owner in photovoltaikforum.com thread 219191 names 19 Hz at +8 °C; taken as constant over the outdoor range (colder it was not reached)"
+  - outdoor_c: -2
+    min_hz: 19.5
+    min_stable_hz: null
+    verified: "2026-12-27"
+    source: "minimum: 19.5 Hz as the lowest hourly mean at +3 to +6 °C (https://github.com/Heronimonimo/HeishaOpt/issues/154, over 20 hours near it); an owner in photovoltaikforum.com thread 219191 names 19 Hz at +8 °C; taken as constant over the outdoor range (colder it was not reached)"
+  - outdoor_c: 2
+    min_hz: 19.5
+    min_stable_hz: null
+    verified: "2026-12-27"
+    source: "minimum: 19.5 Hz as the lowest hourly mean at +3 to +6 °C (https://github.com/Heronimonimo/HeishaOpt/issues/154, over 20 hours near it); an owner in photovoltaikforum.com thread 219191 names 19 Hz at +8 °C; taken as constant over the outdoor range (colder it was not reached)"
+  - outdoor_c: 7
+    min_hz: 19.5
+    min_stable_hz: null
+    verified: "2026-12-27"
+    source: "minimum: 19.5 Hz as the lowest hourly mean at +3 to +6 °C (https://github.com/Heronimonimo/HeishaOpt/issues/154, over 20 hours near it); an owner in photovoltaikforum.com thread 219191 names 19 Hz at +8 °C; taken as constant over the outdoor range (colder it was not reached)"
+  - outdoor_c: 12
+    min_hz: 19.5
+    min_stable_hz: null
+    verified: "2026-12-27"
+    source: "minimum: 19.5 Hz as the lowest hourly mean at +3 to +6 °C (https://github.com/Heronimonimo/HeishaOpt/issues/154, over 20 hours near it); an owner in photovoltaikforum.com thread 219191 names 19 Hz at +8 °C; taken as constant over the outdoor range (colder it was not reached)"
+  - outdoor_c: 15
+    min_hz: 19.5
+    min_stable_hz: null
+    verified: "2026-12-27"
+    source: "minimum: 19.5 Hz as the lowest hourly mean at +3 to +6 °C (https://github.com/Heronimonimo/HeishaOpt/issues/154, over 20 hours near it); an owner in photovoltaikforum.com thread 219191 names 19 Hz at +8 °C; taken as constant over the outdoor range (colder it was not reached)"
+  - outdoor_c: 20
+    min_hz: 19.5
+    min_stable_hz: null
+    verified: "2026-12-27"
+    source: "minimum: 19.5 Hz as the lowest hourly mean at +3 to +6 °C (https://github.com/Heronimonimo/HeishaOpt/issues/154, over 20 hours near it); an owner in photovoltaikforum.com thread 219191 names 19 Hz at +8 °C; taken as constant over the outdoor range (colder it was not reached)"
+frequency_max_steps:
+  - up_to_c: -11
+    max_hz: 90.5
+    verified: "2026-12-27"
+    source: "an estimate (owner, 27 Dec 2026), no reading this cold: by the fit of the heat pump model it reaches the published points at -15 °C and colder (Panasonic 90.4 Hz); the owner of https://github.com/Heronimonimo/HeishaOpt/issues/157 has seen 94 Hz in a hot-water run"
+  - up_to_c: 4
+    max_hz: 78.5
+    verified: "2026-12-27"
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/157: 78.7 Hz as the highest hourly mean at both -2 and 0 °C (3 hours near it); 74.5 Hz in the one hour at -5 °C"
+  - up_to_c: null
+    max_hz: 71.5
+    verified: "2026-12-27"
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/157: 71.4 Hz in one hour at +5 °C; the fitted model needs 68.9 Hz for the 9 kW at +7 °C"
 pump:
   max_flow_l_per_min:
     value: null

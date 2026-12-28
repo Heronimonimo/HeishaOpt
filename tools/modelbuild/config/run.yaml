@@ -1,1 +1,0 @@
-round: "MAPS8" # the round a push to dev changing this file runs: rounds/<round>.yaml (with that commit's code)

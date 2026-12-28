@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 575" role="img" aria-labelledby="heat-pump-model-t heat-pump-model-d">
+<title id="heat-pump-model-t">From certificates to the plan and the steering</title>
+<desc id="heat-pump-model-d">Public data (certified points, heat pump data, frequency limits, refrigerant properties) go into one fit. The fitted model and the Model catalogue ship with HeishaOpt. In Home Assistant the model turns wanted heat, outdoor air, return water and flow into electricity and compressor frequency, for the plan, the steering and the comparison with the measurements.</desc>
+<rect class="bg" width="760" height="575" rx="10"/>
+<text class="s" x="20" y="24">Public data (hardware files in the repository)</text>
+<rect class="box" x="20" y="34" width="168" height="72" rx="8"/>
+<text class="l" x="104.0" y="56.0" text-anchor="middle">Measured points</text>
+<text class="s" x="104.0" y="73.0" text-anchor="middle">KEYMARK certificates,</text>
+<text class="s" x="104.0" y="88.0" text-anchor="middle">EN 14511 tests</text>
+<g><path class="ln" d="M104,106 L104,142" stroke-width="1.6" fill="none"/>
+<path class="ah" d="M104,142 L99.2,132.4 L108.8,132.4 Z"/>
+</g>
+<rect class="box" x="204" y="34" width="168" height="72" rx="8"/>
+<text class="l" x="288.0" y="56.0" text-anchor="middle">Refrigerants</text>
+<text class="s" x="288.0" y="73.0" text-anchor="middle">equations of state</text>
+<text class="s" x="288.0" y="88.0" text-anchor="middle">(CoolProp)</text>
+<g><path class="ln" d="M288,106 L288,142" stroke-width="1.6" fill="none"/>
+<path class="ah" d="M288,142 L283.2,132.4 L292.8,132.4 Z"/>
+</g>
+<rect class="box" x="388" y="34" width="168" height="72" rx="8"/>
+<text class="l" x="472.0" y="56.0" text-anchor="middle">Heat pump data</text>
+<text class="s" x="472.0" y="73.0" text-anchor="middle">refrigerant, displacement,</text>
+<text class="s" x="472.0" y="88.0" text-anchor="middle">fan air, rated flow</text>
+<g><path class="ln" d="M472,106 L472,142" stroke-width="1.6" fill="none"/>
+<path class="ah" d="M472,142 L467.2,132.4 L476.8,132.4 Z"/>
+</g>
+<rect class="box" x="572" y="34" width="168" height="72" rx="8"/>
+<text class="l" x="656.0" y="56.0" text-anchor="middle">Frequency limits</text>
+<text class="s" x="656.0" y="73.0" text-anchor="middle">manuals and reports</text>
+<text class="s" x="656.0" y="88.0" text-anchor="middle">from users</text>
+<g><path class="ln" d="M612,106 L612,142" stroke-width="1.6" fill="none"/>
+<path class="ah" d="M612,142 L607.2,132.4 L616.8,132.4 Z"/>
+</g>
+<g><path class="ln" d="M692,106 L692,252" stroke-width="1.6" fill="none"/>
+<path class="ah" d="M692,252 L687.2,242.4 L696.8,242.4 Z"/>
+</g>
+<rect class="box" x="20" y="142" width="620" height="72" rx="8"/>
+<text class="l" x="330.0" y="164.0" text-anchor="middle">The fit</text>
+<text class="s" x="330.0" y="181.0" text-anchor="middle">one formula of the refrigerant cycle for every heat pump, 20 shared parameters</text>
+<text class="s" x="330.0" y="196.0" text-anchor="middle">known frequency limits are boundaries only · Panasonic’s own tables are kept apart as a check</text>
+<text class="s" x="20" y="238">Ships with HeishaOpt</text>
+<g><path class="ln" d="M200,214 L200,252" stroke-width="1.6" fill="none"/>
+<path class="ah" d="M200,252 L195.2,242.4 L204.8,242.4 Z"/>
+</g>
+<rect class="box" x="20" y="252" width="360" height="72" rx="8"/>
+<text class="l" x="200.0" y="274.0" text-anchor="middle">Fitted model</text>
+<text class="s" x="200.0" y="291.0" text-anchor="middle">the parameters, a few numbers per heat pump</text>
+<text class="s" x="200.0" y="306.0" text-anchor="middle">and the refrigerant tables: about 135 kB</text>
+<rect class="box" x="400" y="252" width="340" height="72" rx="8"/>
+<text class="l" x="570.0" y="274.0" text-anchor="middle">Model catalogue</text>
+<text class="s" x="570.0" y="291.0" text-anchor="middle">which heat pump it is, its frequency limits,</text>
+<text class="s" x="570.0" y="306.0" text-anchor="middle">whether HeishaOpt may steer it</text>
+<g><path class="ln" d="M200,324 L200,360" stroke-width="1.6" fill="none"/>
+<path class="ah" d="M200,360 L195.2,350.4 L204.8,350.4 Z"/>
+</g>
+<g><path class="ln" d="M560,324 L560,360" stroke-width="1.6" fill="none"/>
+<path class="ah" d="M560,360 L555.2,350.4 L564.8,350.4 Z"/>
+</g>
+<rect class="box" x="20" y="360" width="720" height="72" rx="8"/>
+<text class="l" x="380.0" y="382.0" text-anchor="middle">In Home Assistant, for every question</text>
+<text class="s" x="380.0" y="399.0" text-anchor="middle">in: wanted heat, outdoor temperature and humidity, return water, water flow</text>
+<text class="s" x="380.0" y="414.0" text-anchor="middle">out: electricity and compressor frequency, within the limits of your heat pump</text>
+<g><path class="ln" d="M134,432 L134,468" stroke-width="1.6" fill="none"/>
+<path class="ah" d="M134,468 L129.2,458.4 L138.8,458.4 Z"/>
+</g>
+<rect class="box" x="20" y="468" width="228" height="87" rx="8"/>
+<text class="l" x="134.0" y="490.0" text-anchor="middle">Plan</text>
+<text class="s" x="134.0" y="507.0" text-anchor="middle">the electricity of every</text>
+<text class="s" x="134.0" y="522.0" text-anchor="middle">possible heat, 48 h ahead:</text>
+<text class="s" x="134.0" y="537.0" text-anchor="middle">the cheapest schedule</text>
+<g><path class="ln" d="M380,432 L380,468" stroke-width="1.6" fill="none"/>
+<path class="ah" d="M380,468 L375.2,458.4 L384.8,458.4 Z"/>
+</g>
+<rect class="box" x="266" y="468" width="228" height="87" rx="8"/>
+<text class="l" x="380.0" y="490.0" text-anchor="middle">Steer</text>
+<text class="s" x="380.0" y="507.0" text-anchor="middle">the planned heat becomes</text>
+<text class="s" x="380.0" y="522.0" text-anchor="middle">a frequency, reached with</text>
+<text class="s" x="380.0" y="537.0" text-anchor="middle">the water target</text>
+<g><path class="ln" d="M626,432 L626,468" stroke-width="1.6" fill="none"/>
+<path class="ah" d="M626,468 L621.2,458.4 L630.8,458.4 Z"/>
+</g>
+<rect class="box" x="512" y="468" width="228" height="87" rx="8"/>
+<text class="l" x="626.0" y="490.0" text-anchor="middle">Compare</text>
+<text class="s" x="626.0" y="507.0" text-anchor="middle">expected against measured</text>
+<text class="s" x="626.0" y="522.0" text-anchor="middle">electricity; the heat balance</text>
+<text class="s" x="626.0" y="537.0" text-anchor="middle">and the saving</text>
+</svg>

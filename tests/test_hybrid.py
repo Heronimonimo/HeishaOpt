@@ -73,6 +73,7 @@ async def main():
     assert c.planner.boiler_now() is None
     c.settings.update(hybrid=True, hybrid_gas_price=0.10)          # gas nearly free: the boiler heats
     await c.planner.async_replan()
+    c.planner._prev_steps = []        # else, in the last minute of a quarter, the step of the plan without it still applies
     b = c.planner.boiler_now()
     assert c.planner.plan.ok and b is not None and "q_boiler" in c.planner.plan.steps[0], (
         c.planner.plan.message, b, sorted(c.planner.plan.steps[0]), c.settings.get("hybrid"), getattr(c.planner.opt_settings(), "hybrid", None),

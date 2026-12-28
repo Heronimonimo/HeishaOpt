@@ -6,20 +6,21 @@ from urllib.parse import parse_qs, urlparse
 PKG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG]; sys.modules.setdefault("wpo", pkg)
 FR = importlib.import_module("wpo.heatpump.frequency_report")
-MF = importlib.import_module("wpo.models.unit_map")
+CAT = importlib.import_module("wpo.models.catalogue")
 
-# ---- the gate (ADR-0011): a Model in the manifest is Supported (shadow); Steerable (mode on) only when its entry's
+# ---- the gate (ADR-0011): a Model in the catalogue is Supported (shadow); Steerable (mode on) only when its entry's
 #      state says so (its minimum and maximum frequency verified); any other Model is Unsupported
-gate = lambda code: FR.steering_support(code, MF.entry_for(code))["state"]
+gate = lambda code: FR.steering_support(code, CAT.entry_for(code))["state"]
 assert gate("MDC05J3E5") == FR.STEERABLE and gate("MDC09J3E5") == FR.STEERABLE   # the J monobloc: verified
 assert gate("WDG09LE5") == FR.STEERABLE                       # the L: verified too (16 Dec 2026)
-_sup = dict(MF.entry_for("WDG09LE5"), state="supported")      # a Supported entry (limits not verified): shadow
+_sup = dict(CAT.entry_for("WDG09LE5"), state="supported")      # a Supported entry (limits not verified): shadow
 assert FR.steering_support("WDG09LE5", _sup)["state"] == FR.SUPPORTED
 assert "not verified" in FR.steering_support("WDG09LE5", _sup)["reason"]
 assert gate("UD09HE8") == FR.SUPPORTED                      # shadow since map 2026.12.25-1
-assert gate("WXG12ME8") == FR.UNSUPPORTED                   # no unit map (yet)
+assert gate("WXG12ME8") == FR.SUPPORTED                     # shadow: an estimated maximum
+assert gate("NOSUCH") == FR.UNSUPPORTED
 assert FR.steering_support(None, None)["state"] == FR.UNSUPPORTED
-_old = {k: v for k, v in MF.entry_for("MDC05J3E5").items() if k != "state"}   # a manifest before ADR-0011: no state
+_old = {k: v for k, v in CAT.entry_for("MDC05J3E5").items() if k != "state"}   # a catalogue before ADR-0011: no state
 assert FR.steering_support("MDC05J3E5", _old)["state"] == FR.SUPPORTED          # the safe side: shadow, no crash
 
 # ---- the hourly aggregation
@@ -55,7 +56,7 @@ assert q["title"] == ["Heat pump report: UDZ05KE5"] and q["report"][0].startswit
 # a long history stays a short link (one line per 1 C)
 big = FR.hourly_limits([{"ts": i * H, "f": 30.0 + (i % 40), "fmin": 20.0, "hp_out": -20 + (i % 41)} for i in range(40000)], 15.0)
 assert len(FR.issue_url(FR.report("M", "v", big, None))) < 8000
-# ---- an unsupported Model (no manifest entry: model None) is named by what IS known: HeishaMon's model string (TOP92:
+# ---- an unsupported Model (no catalogue entry: model None) is named by what IS known: HeishaMon's model string (TOP92:
 # label or the 10 bytes), the unit codes in it and a Model chosen by hand; never "unknown"
 assert FR.unit_codes("WH-SXC09H3E5 9 1ph T-CAP") == ["WH-SXC09H3E5"]
 assert FR.unit_codes("WH-UD09JE5 / WH-SDC0709J3E5, KIT-WC09J3E5") == ["WH-UD09JE5", "WH-SDC0709J3E5", "KIT-WC09J3E5"]
@@ -71,7 +72,7 @@ rep = FR.report(None, "2026.12.1", res, None, "E2 CF 0D 77 09 12 D0 0B 05 11")
 y = FR.to_yaml(rep)
 assert 'top92: "E2 CF 0D 77 09 12 D0 0B 05 11"' in y and "unit_codes: []" in y and "model: null" in y, y
 assert parse_qs(urlparse(FR.issue_url(rep)).query)["title"] == ["Heat pump report: E2 CF 0D 77 09 12 D0 0B 05 11"]
-# a hand-chosen Model that is not in the manifest (any more) goes along; auto / none do not
+# a hand-chosen Model that is not in the catalogue (any more) goes along; auto / none do not
 assert 'hp_model_setting: "MDC05H3E5"' in FR.to_yaml(FR.report(None, "v", res, None, None, "MDC05H3E5"))
 assert parse_qs(urlparse(FR.issue_url(FR.report(None, "v", res, None, None, "none"))).query)["title"] == \
     ["Heat pump report: unknown Model"]

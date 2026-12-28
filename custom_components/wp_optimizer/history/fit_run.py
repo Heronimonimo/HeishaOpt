@@ -1,5 +1,5 @@
 """The Local fit (nightly) and applying it: the fitted parameters and the start-up ramp the optimiser uses; the Model
-(the manifest, models/unit_map.py) and its frequency limits. A part of WpoCoordinator (coordinator.py, part.py)."""
+(the catalogue, models/catalogue.py) and its frequency limits. A part of WpoCoordinator (coordinator.py, part.py)."""
 from __future__ import annotations
 
 import copy
@@ -30,7 +30,7 @@ from .measured_history import (tsat_from, HOUSE_HEAT_POWER_ENTITY, circuit_ratio
                                RecorderUnreadable, unreadable_note, DHW_ON_KW, fetch_rows_5min_tank)
 from ..models.tank_model import TankModel, fit_tank, run_mode_key
 from ..models.house_model import Params, local_air, local_hour, mass_rows
-from ..models import unit_map as MF
+from ..models import catalogue as CAT
 from ..heatpump.model_bytes import effective_raw
 from ..plan import tank_plan
 from ..models.rounding import rnd
@@ -180,7 +180,7 @@ class LocalFit(Part):
         if not hasattr(lv, "tank_steer_available"):
             return None
         ok, why = lv.tank_steer_available()
-        series = str((MF.entry_for(getattr(self, "model_code", None)) or {}).get("series") or "")
+        series = str((CAT.entry_for(getattr(self, "model_code", None)) or {}).get("series") or "")
         return {"switch": bool(self.settings.get("plan_hot_water")), "available": ok, "why": why or None,
                 "on": lv.tank_steering_on(), **lv.tank_steer.info(), "night_block": series.upper().startswith("L"),
                 "outside_run": self._outside_run(), "own_start": self._own_start(),
@@ -188,8 +188,8 @@ class LocalFit(Part):
                          "unavailable": lv.park_unavailable() or None}}
 
     def tank_own_max(self) -> float | None:
-        """The hottest tank the heat pump heats to by itself (°C, the manifest's tank_max_c); None: not known."""
-        return (MF.entry_for(getattr(self, "model_code", None)) or {}).get("tank_max_c")
+        """The hottest tank the heat pump heats to by itself (°C, the catalogue's tank_max_c); None: not known."""
+        return (CAT.entry_for(getattr(self, "model_code", None)) or {}).get("tank_max_c")
 
     def _limit_tank_targets(self) -> None:
         """The Normal and the Maximum tank target in use: no higher than the heat pump heats the tank to by itself. What
@@ -242,10 +242,10 @@ class LocalFit(Part):
         #    them (flow-corrected only) and their water part
         await job(correct_history_rows, rows5, self.coord.flow_zero, None)
         if src.get(SRC_HEX_OUT):
-            self.coord.watercal.tsat = tsat_from(((MF.entry_for(self.model_code) or {}).get("refrigerant")
+            self.coord.watercal.tsat = tsat_from(((CAT.entry_for(self.model_code) or {}).get("refrigerant")
                                                   or {}).get("tsat"))
-            rng = self.coord.unit_map.hz_range()
-            self.coord.watercal.set_model_range(self.coord.unit_map.run_hz(), rng[0] if rng else None)
+            rng = self.coord.unit_live.hz_range()
+            self.coord.watercal.set_model_range(self.coord.unit_live.run_hz(), rng[0] if rng else None)
             await job(self.coord.watercal.estimate, rows5)
         wc = self.coord.water_correction()
         # a heat meter's rows: its values, not corrected (history/heat_meter.py)
@@ -335,11 +335,11 @@ class LocalFit(Part):
         await job(self.coord.correct_history, rows5h, self.coord.flow_corr_since)
         if wx is not None:
             await job(wx.apply, rows5h, ROW_S)
-        lpm_run = [r["lpm"] for r in rows5h if (r.get("f") or 0) >= self.coord.unit_map.run_hz()
+        lpm_run = [r["lpm"] for r in rows5h if (r.get("f") or 0) >= self.coord.unit_live.run_hz()
                    and (r.get("lpm") or 0) >= CFG["house"]["water_pump_min_lpm"]
                    and not (r.get("dhw") or 0) > CFG["statistics"]["dhw_on_kw"]]
         if len(lpm_run) >= 12:
-            # the unit map's flow (heatpump/unit_live.py)
+            # the fitted model's flow (heatpump/unit_live.py)
             self.coord.usual_lpm = rnd(float(statistics.median(lpm_run)), "flow_lpm")
         n_days = len({int(r["ts"]) // 86400 for r in rows5h})
         wl_days = f"water loop on {n_days} days of 5-minute statistics"
@@ -383,8 +383,6 @@ class LocalFit(Part):
         # the house part's own range
         fit.house_envelope = (await self.hass.async_add_executor_job(house_envelope, rows,
                                                                      int(self.settings["fit_days"])))
-        # daily: the outdoor offset and the unit map (heatpump/unit_live.py)
-        self.hass.async_create_task(self.coord.unit_map.async_update_unit())
         return fit
 
     def _stats_issue(self, missing: list[str]) -> None:
@@ -471,7 +469,7 @@ class LocalFit(Part):
         """At a start or reload: the stored fit taken back instead of a new one, when it is younger than REUSE_S and was
         made on the same sources, settings, Model and version, and the building mass is known (#80: every reload, so
         every changed setting, cost a full fit: minutes on small hardware). What a fit also does at a start is done
-        here: the Model looked up and the unit map checked; the Water loop model, the tank model, the water and flow
+        here: the Model looked up and the fitted model checked; the Water loop model, the tank model, the water and flow
         corrections and the passive pump fit are in the coordinator's own store."""
         try:
             d = await self.coord._fit_store.async_load() or {}
@@ -492,7 +490,6 @@ class LocalFit(Part):
         self.fit, self.fit_at = fit, dt_util.utc_from_timestamp(float(d["fit_at"]))
         self.fit_missing = []
         self._fit_tried = float(d["fit_at"])           # the fallback (a missed night) counts from it
-        self.hass.async_create_task(self.coord.unit_map.async_update_unit())
         _LOGGER.info("The fit of %.1f h ago is still valid: no new fit at this start", age / 3600)
         self.coord._notify()
         return True
@@ -560,34 +557,34 @@ class LocalFit(Part):
                 return p
         p.loop_dt = self.coord._loop_dt or None
         try:
-            p.unit = self.coord.unit_map.unit_model()                 # the heat pump's numbers (models/unit_view.py)
+            p.unit = self.coord.unit_live.unit_model()                 # the heat pump's numbers (models/unit_view.py)
         except Exception as err:  # noqa: BLE001 - before the Model and its map are known
             _LOGGER.debug("Unit model not available yet: %s", err)
         return p
 
     def resolve_model(self) -> None:
-        """The Model: selected by hand, or 'auto' from the HeishaMon model sensor (the manifest, unit_map.identify)."""
+        """The Model: selected by hand, or 'auto' from the HeishaMon model sensor (catalogue.identify)."""
         before = getattr(self, "model_code", None)
         self._resolve_model()
-        if self.model_code != before and self.model_code and hasattr(self.coord.unit_map, "async_update_unit"):
+        if self.model_code != before and self.model_code and hasattr(self.coord.unit_live, "async_load_unit"):
             # The model became known (or changed) after the start, e.g. HeishaMon's model sensor loaded later than
-            # HeishaOpt: load its unit map now instead of after the daily update.
-            self.hass.async_create_task(self.coord.unit_map.async_update_unit(force=True))
+            # HeishaOpt. A load that failed is tried again by the next plan (plan/replan.py).
+            self.hass.async_create_task(self.coord.unit_live.async_load_unit())
 
     def _resolve_model(self) -> None:
         choice = self.settings["hp_model"]
         if choice == "none":
             self.model_code, self.model_reason = None, "off: no Model, no plan"
         elif choice != "auto":
-            ok = MF.entry_for(choice) is not None
+            ok = CAT.entry_for(choice) is not None
             self.model_code = choice if ok else None
-            self.model_reason = "selected by hand" if ok else f"{choice} is not supported (not in the manifest)"
+            self.model_reason = "selected by hand" if ok else f"{choice} is not supported (not in the Model catalogue)"
         else:
             eid = self.coord.sources.get(SRC_MODEL)
             st = self.hass.states.get(eid) if eid else None
             sig = getattr(getattr(self.coord, "model_bytes", None), "signature", None)
             raw = effective_raw(st.state if st else None, sig)
-            e = MF.identify(raw)
+            e = CAT.identify(raw)
             self.model_code = e["code"] if e else None
             if e and raw == sig:
                 self.model_reason = f"auto: HeishaMon's model bytes {raw} (MQTT; {eid} does not know this Model)"
@@ -596,7 +593,7 @@ class LocalFit(Part):
             elif not eid:
                 self.model_reason = "auto: no model sensor configured"
             else:
-                self.model_reason = f"auto: model '{raw}' is not supported (no unit map for it)"
+                self.model_reason = f"auto: model '{raw}' is not supported (no fitted model for it)"
         self._limit_tank_targets()
 
     def build_ramp(self, step: int) -> list[tuple[float, float]]:
@@ -643,23 +640,23 @@ class LocalFit(Part):
 
     def _limits_files(self) -> tuple[list, list | None, list | None, list | None] | None:
         """(grid, the Model's rows, the Series' rows, the Model's frequency_max_steps) of this heat pump's Model from
-        the manifest, or None."""
-        fr = (MF.entry_for(getattr(self, "model_code", None)) or {}).get("frequency") or {}
+        the catalogue, or None."""
+        fr = (CAT.entry_for(getattr(self, "model_code", None)) or {}).get("frequency") or {}
         if not fr.get("grid"):
             return None
         return list(fr["grid"]), fr.get("model_rows"), fr.get("series_rows"), fr.get("max_steps")
 
     def _max_monotonic(self) -> bool:
         """Whether this Model's maximum frequency never decreases as it gets colder (R410A / R32; an R290 unit may dip;
-        the manifest's frequency.max_monotonic, missing: yes)."""
-        fr = (MF.entry_for(getattr(self, "model_code", None)) or {}).get("frequency") or {}
+        the catalogue's frequency.max_monotonic, missing: yes)."""
+        fr = (CAT.entry_for(getattr(self, "model_code", None)) or {}).get("frequency") or {}
         return fr.get("max_monotonic", True) is not False
 
     def frequency_limits(self) -> dict | None:
         """The limits in use per grid point, each value with its origin, and the status (which points are interpolated
-        or unknown): the Model's and Series' rows from the manifest alone (ADR-0011: nothing is learned on site; the
-        unit's own history goes into the frequency report). Kept per Model and manifest entry."""
-        entry = MF.entry_for(getattr(self, "model_code", None))
+        or unknown): the Model's and Series' rows from the catalogue alone (ADR-0011: nothing is learned on site; the
+        unit's own history goes into the frequency report). Kept per Model and catalogue entry."""
+        entry = CAT.entry_for(getattr(self, "model_code", None))
         key = (getattr(self, "model_code", None), id(entry))
         lim = getattr(self, "freq_limits", None)
         if lim is not None and lim.get("key") == key:
@@ -676,7 +673,7 @@ class LocalFit(Part):
     def _balance_key(self, p: Params) -> tuple:
         """What the heat balance depends on, by value (#80: the unit view is a new copy with every params(), so its
         id never matched and the balance was computed with every sensor update): the fit, the comfort target, the
-        unit map with its limits, steps and usual flow, the alternative sensor and the climate (refetched yearly)."""
+        fitted model with its limits, steps and usual flow, the alternative sensor and the climate (new yearly)."""
         u = p.unit
         unit = None if u is None else (repr(u.key()), repr(getattr(u, "limits", None)), repr(getattr(u, "steps", None)),
                                        round(float(getattr(u, "lpm", 0.0) or 0.0), 1))
@@ -685,7 +682,7 @@ class LocalFit(Part):
 
     def heat_balance(self) -> dict | None:
         """The heat balance for the Fit status sensor, whose attributes are built with every update: the last one
-        computed, again after BALANCE_CACHE_S or sooner after a fit, a new comfort target, unit map or climate. The
+        computed, again after BALANCE_CACHE_S or sooner after a fit, a new comfort target, fitted model or climate. The
         calculation takes seconds on small hardware (#80: 8 s on a Home Assistant Green), so in Home Assistant it runs
         in the executor and the sensor shows the previous balance until it is done; without a running event loop
         (tests) it is computed at once."""
@@ -727,8 +724,8 @@ class LocalFit(Part):
 
     def _balance_inputs(self, p: Params) -> Inputs | None:
         """Everything the balance reads from Home Assistant and the coordinator, gathered in the event loop, so
-        balance can run in the executor; None: no unit map or plan settings (no balance)."""
-        if p.unit is None:                             # no unit map: not supported (no plan, no balance)
+        balance can run in the executor; None: no fitted model or plan settings (no balance)."""
+        if p.unit is None:                             # no fitted model: not supported (no plan, no balance)
             return None
         try:
             s = self.coord.planner.opt_settings()
@@ -743,10 +740,10 @@ class LocalFit(Part):
 
 
     def _set_readings(self, steps: list) -> None:
-        """Per step the air at the outdoor unit (Step.t_air_unit: every unit-map lookup of the step is read there, owner
+        """Per step the air at the outdoor unit (Step.t_air_unit: the fitted model of the step is read there, owner
         14 Dec 2026; the house's weather stays the forecast t_out) and the heat pump's own outdoor reading the plan
         expects (Step.t_reading, Step.t_reading_alt): the frequency limits go by it, as the heat pump's do (owner, 14
-        Dec 2026: the limits only bound the map's grid; per plan period the forecast reading sets them). The same
+        Dec 2026: the limits only bound the model's grid; per plan period the forecast reading sets them). The same
         definition as the live steering's for the steps ahead (live._alt_decide): sensor off the forecast + the local
         shift (model.local_air: offset, sun, wind, learned from the heat pump's own reading against the station, so its
         sensor's offset is in it); sensor on (the switch a source, i.e. *Use the alternative outdoor sensor* on) T +
@@ -754,7 +751,7 @@ class LocalFit(Part):
         reading is the forecast itself."""
         p = self.params()
         has_alt = self._alt_boost()
-        aux = self.coord.unit_map.aux_loads() if hasattr(self.coord.unit_map, "aux_loads") else None
+        aux = self.coord.unit_live.aux_loads() if hasattr(self.coord.unit_live, "aux_loads") else None
         for st in steps:
             st.t_air_unit = st.t_reading = st.t_out + local_air(p, st.irr, st.wind)
             st.t_reading_alt = self.coord.live.alt_expect(st.t_out) if has_alt else None

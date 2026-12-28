@@ -9,6 +9,7 @@ get Home Assistant itself killed. There is no new plan then, and the next one tr
 to be the first to go when memory runs out."""
 from __future__ import annotations
 
+import copy
 import json
 import logging
 import os
@@ -17,14 +18,10 @@ import subprocess
 import sys
 from dataclasses import replace
 
-import numpy as np
-
 from ..config import CFG
 from ..models import physics
-from ..models.map_file import MapUnit
-from ..models.unit_view import RH_DEFAULT
+from ..models.fitted_unit import FittedUnit
 from .optimizer import Plan, optimise
-from .step_physics import conditions
 
 _LOGGER = logging.getLogger(__name__.rsplit(".", 2)[0] + ".coordinator")
 THREAD_ENV = "HEISHAOPT_PLAN_IN_THREAD"      # set (the tests): always in the thread
@@ -94,7 +91,7 @@ class PlanProcess:
         root = __name__.rsplit(".", 2)[0]
         boot = {"path": [x for x in sys.path if x], "root": root,
                 "dir": os.path.dirname(os.path.dirname(os.path.abspath(__file__)))}
-        data = pickle.dumps({"liquid": physics.liquid_k(), "args": (_portable(p, s, args[0]), s, *args)},
+        data = pickle.dumps({"liquid": physics.liquid_k(), "args": (_portable(p, s), s, *args)},
                             pickle.HIGHEST_PROTOCOL)
         env = {k: v for k, v in os.environ.items() if not k.upper().endswith(_SECRETS)}
         env["OPENBLAS_NUM_THREADS"] = "1"
@@ -118,13 +115,11 @@ class PlanProcess:
         return pickle.loads(out)
 
 
-def _portable(p, s, steps):
-    """The parameters for the child: of the unit map only the part the plan's steps read (MapUnit.cut_to: a few hundred
-    kB instead of 8 to 15 MB), with the pump's electricity (kW) as numbers: the real one asks the coordinator. A flow
-    not in them is a KeyError (then the plan is calculated in the thread)."""
-    if not steps or not isinstance(p.unit, MapUnit):
+def _portable(p, s):
+    """The parameters for the child: the heat pump's with the pump's electricity (kW) as numbers: the real one asks the
+    coordinator. A flow not in them is a KeyError (then the plan is calculated in the thread)."""
+    if not isinstance(p.unit, FittedUnit):
         return p
-    flows, (air, rh) = [float(f) for f in (p.unit.lpm, *(f for f, _ in s.pump_flows))], conditions(steps)
-    unit = p.unit.cut_to(air, np.append(rh, RH_DEFAULT), flows)
+    flows, unit = [float(f) for f in (p.unit.lpm, *(f for f, _ in s.pump_flows))], copy.copy(p.unit)
     unit.pump_kw = {f: p.unit.pump_kw(f) for f in flows}.__getitem__
     return replace(p, unit=unit)

@@ -72,9 +72,6 @@ constants:
   coil_airflow_520rpm_m3_per_s:
     value: 1.2228
     source: "Panasonic service manual PAPAMY2404043CE (WH-ADC0912K9E8 / ADC16K9E8 + WH-UDZ09/12/16KE8, 2024) p.12: 64.9 m3/min heating at 440 / 480 rpm; scaled to 520 rpm"
-  fan_power_700rpm_kw:
-    value: 0.206
-    source: "an estimate: two 60 W DC fan motors (top / bottom), each as the J monobloc fan (0.103 kW at 700 rpm), as the T-CAP J 16"
 refrigerant_charge_kg:
   value: 1.6
   source: "Panasonic service manual PAPAMY2404043CE (WH-ADC0912K9E8 / ADC16K9E8 + WH-UDZ09/12/16KE8, 2024) p.12: R32 precharged 1.60 kg"

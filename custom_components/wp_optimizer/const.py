@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .config import CFG
-from .models.unit_map import codes as _map_codes
+from .models.catalogue import codes as _model_codes
 from .models.house_model import Params
 from .models.rounding import rnd
 
@@ -234,7 +234,7 @@ REMOVED_ENTITIES = (*STEP7_SETTINGS, *STEP8_MOVED, ("number", "p_cop_k"), ("numb
                     ("sensor", "unit_heat_factor"), ("sensor", "unit_defrost_factor"),
                     ("sensor", "unit_outdoor_offset"))   # display only; the own 5-minute history it came from is gone
 # removed entities with a successor: a repair issue points to it (key → the successors' entity ids)
-REPLACED_ENTITIES = {"refrigerant_model": "sensor.wpo_unit_map (Unit map: power now)",
+REPLACED_ENTITIES = {"refrigerant_model": "sensor.wpo_unit_map (Fitted model: power now)",
                      **{k: "the service wp_optimizer.test_run (target, hz, minutes)"
                         for k in ("test_mode", "test_target", "test_max_min", "test_freq")},
                      **{k: "Settings → Devices & services → HeishaOpt → Reconfigure (the value is kept)"
@@ -273,8 +273,8 @@ def comfort_from_old(old: dict) -> dict:
 # former settings, fixed since step 7 (no entity): in coordinator.settings like the others, so the code reads them alike
 INTERNAL_SETTINGS = dict(CFG["internal_settings"])
 TIMES = {k: (e["name"], e["default"]) for k, e in CFG["settings_times"].items()}   # key: (name, default "HH:MM")
-SELECTS = {  # key: (name, options, default, icon); append_models: the supported Models (the manifest) after the options
-    k: (e["name"], [*e["options"], *(_map_codes() if e.get("append_models") else [])], e["default"], e["icon"])
+SELECTS = {  # key: (name, options, default, icon); append_models: the supported Models after the options
+    k: (e["name"], [*e["options"], *(_model_codes() if e.get("append_models") else [])], e["default"], e["icon"])
     for k, e in CFG["settings_selects"].items()
 }
 # key: (name, default, icon)

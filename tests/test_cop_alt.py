@@ -9,7 +9,7 @@ import ha_stub
 ha_stub.install()
 PKG = os.path.join(HERE, "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools", "modelbuild", "hw")]; sys.modules["wpo"] = pkg
-from unit_fixture import DefaultUnit  # noqa: E402  (the stand-in heat pump; the integration has only unit maps)
+from unit_fixture import DefaultUnit  # noqa: E402  (the stand-in heat pump; the integration has only fitted models)
 M = importlib.import_module("wpo.models.house_model")
 F = importlib.import_module("wpo.models.fit")
 O = importlib.import_module("wpo.plan.optimizer")
@@ -51,7 +51,7 @@ s = O.Settings(flow_max=45)
 f, c, pel = SP.heat_at(p, s, 2.5, 21.0, 3.0)
 assert abs(c - p.unit.cop(2.5, 3.0, f)) < 1e-9 and abs(pel - 2.5 / c) < 1e-9
 
-# ---- step 7: no local COP / heat-per-Hz / Q_min fits (the Unit map instead)
+# ---- step 7: no local COP / heat-per-Hz / Q_min fits (the Fitted model instead)
 assert not hasattr(F, "fit_cop_table") and not hasattr(F, "_fit_cop") and not hasattr(F, "_qmin_consistent")
 
 # ---- alternative sensor: at the start judged from reading − real (on ≈ −4.5, off ≈ +1) with hysteresis, then kept

@@ -8,7 +8,14 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Added
 
+- **HeishaOpt can steer four more heat pumps:** the 9 kW J split (WH-UD09JE5), the 7 kW H split (WH-UD07HE5) and the 7 and 9 kW K split (WH-UDZ07KE5, WH-UDZ09KE5). Their frequency limits are now verified from owners' reports (#104; #123, #159; #20, #22, #106, #137, #155; #154, #157). Until someone has tried it, HeishaOpt asks for a confirmation before it starts steering.
+- **HeishaOpt can plan for nine more heat pumps**, in `shadow` only: the M series (WH-WXG09/12ME5, WH-WXG09/12/16ME8), the three-phase K split (WH-UDZ09/12/16KE8) and the 16 kW T-CAP K split (WH-UXZ16KE8). Nobody has published their highest compressor frequency, so HeishaOpt uses an estimate. If you have one of these, please send a *Heat pump report*: with the real limits, HeishaOpt can steer it too.
 - **Six more heat pump types are recognised by themselves**, now that HeishaMon has them in its list: a revised version of the 5 kW L split (WH-WDG05LE5), and other versions of the 12 kW K T-CAP (WH-UXZ12KE8), the 12 kW H split on one phase (WH-UD12HE5), the 9 kW H split on three phases (WH-UD09HE8) and the 9 kW H T-CAP Super Quiet (WH-UQ09HE8, two types).
+
+### Changed
+
+- **HeishaOpt no longer downloads a map of your heat pump:** one [model of the heat pump](https://heronimonimo.github.io/HeishaOpt/heat-pump-model/) ships with it, for all supported types at once. It is a formula of the refrigerant cycle, fitted on certified points (KEYMARK and EN 14511 tests). Plans, steering and what HeishaOpt learns use it, so planned electricity and frequency can differ a few percent from before. The old map in `.storage/wp_optimizer_maps` is removed.
+- **The documentation shows the frequency limits of every type in one place**, with every reading behind them: [Frequency limits per Model](https://heronimonimo.github.io/HeishaOpt/frequency-limits/). It replaces the page per type.
 
 ## [2026.12.0b57] - 2026-12-27
 

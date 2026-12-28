@@ -18,8 +18,8 @@ assert best <= d <= dw, hb["points"][20]                 # the band: calm and su
 lo, hi = hb["short_below_range"]
 assert lo is None or hi is None or lo <= hi, hb["short_below_range"]
 assert all(a[1] >= b[1] for a, b in zip(hb["points"], hb["points"][1:])), "demand falls as it gets warmer"
-# the maximum from the unit map (here the stand-in unit) or the settings
-assert hb["capacity"] in ("unit map", "settings")
+# the maximum from the fitted model (here the stand-in unit) or the settings
+assert hb["capacity"] in ("fitted model", "settings")
 sb = hb["short_below_hp"]
 if sb is not None:                                      # below it the demand is more than the heat pump's maximum
     below = [x for x in hb["points"] if x[0] <= sb - 1]

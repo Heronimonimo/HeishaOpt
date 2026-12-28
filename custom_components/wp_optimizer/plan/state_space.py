@@ -10,7 +10,7 @@ import numpy as np
 from ..config import CFG
 from ..models.house_model import Params, water_mass, water_step
 from .plan_types import Settings, Step, TankIn
-from .step_physics import boiler_levels, qmax_step, qmin_step, rise_function
+from .step_physics import boiler_levels, cop_tables, qmax_step, qmin_step, rise_function
 from .timers import Timers, TimerState
 
 _P = CFG["plan"]
@@ -91,6 +91,7 @@ class StateSpace:
     def prepare(self, steps: list[Step], cop_memo: dict | None) -> None:
         """The tables for a plan's many look-ups (not made for a plan that turns out too large)."""
         self.wt_dt, self.cop_memo = steps[0].dt_h, {} if cop_memo is None else cop_memo
+        cop_tables(self.p, self.s, steps, self.cop_memo)
         self.wtab = water_table(self.p, self.s, steps, self.blev) if self.water else None
 
     def step_mb(self) -> float:

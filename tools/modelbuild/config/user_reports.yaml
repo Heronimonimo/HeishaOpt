@@ -4,7 +4,7 @@
 # label "accepted").
 reports:
   - model: "MDC05J3E5"
-    source: "developer unit, HeishaOpt step 7 unit map, 7.6 days, Dec 2026"
+    source: "developer unit, HeishaOpt step 7 fitted model, 7.6 days, Dec 2026"
     date: "2026-12-09"
     accepted: true
     heating_days: 7.6

@@ -14,7 +14,7 @@
           "tariff": "Taryfa prądu"
         },
         "data_description": {
-          "hp_model": "Od modelu zależy, którą mapę jednostki pobierze HeishaOpt. Jeśli HeishaOpt nie steruje danym modelem (brak mapy jednostki: brak planu; albo tylko tryb shadow), na następnym ekranie pojawi się ostrzeżenie: można tam wrócić lub mimo to kontynuować.",
+          "hp_model": "Od modelu zależy, dla jakiej pompy ciepła liczy HeishaOpt. Jeśli HeishaOpt nie steruje danym modelem (brak modelu pompy ciepła: brak planu; albo tylko tryb shadow), na następnym ekranie pojawi się ostrzeżenie: można tam wrócić lub mimo to kontynuować.",
           "tariff": "Dynamiczna: czujnik ceny z cenami na dziś (i jutro). Stała: jedna cena za kWh. Dwustrefowa: cena w szczycie i poza szczytem według godzin. Taryfa stała i dwustrefowa nie wymagają czujnika ceny.",
           "hybrid": "Zaznaczone: pojawi się krok dla drugiego źródła ciepła, a plan w każdym kwadransie wybiera między nim a pompą ciepła. Piec lub kominek rozpalany ręcznie się tu nie zalicza: dodaj go w Więcej ustawień → Inne źródła ciepła. Niezaznaczone: HeishaOpt planuje tylko pracę pompy ciepła.",
           "heat_meter": "Zaznaczone: pojawi się krok dla przepływu oraz temperatury zasilania i powrotu z ciepłomierza; zastąpią one odczyty HeishaMon jako wartości zmierzone. Niezaznaczone: używane są odczyty HeishaMon, skorygowane przez HeishaOpt."
@@ -56,7 +56,7 @@
           "inlet": "Temperatura powrotu (automatycznie: HeishaMon)",
           "pump_flow": "Przepływ pompy obiegowej w L/min (automatycznie: HeishaMon)",
           "compressor_freq": "Częstotliwość sprężarki (opcjonalnie; dla mocy minimalnej i profilu rozruchu)",
-          "model": "Czujnik modelu pompy ciepła z HeishaMon (opcjonalnie, wybiera model i jego mapę jednostki)",
+          "model": "Czujnik modelu pompy ciepła z HeishaMon (opcjonalnie, wybiera model i jego model pompy ciepła)",
           "defrost": "Stan odszraniania (automatycznie: przełącznik HeishaMon 'Defrost routine', włączony podczas każdego odszraniania)",
           "three_way_valve": "Zawór trójdrogowy pomieszczenie/zasobnik (automatycznie: HeishaMon; ciepło na ciepłą wodę nie jest liczone jako ciepło dla domu)",
           "heater_hours": "Godziny pracy grzałki ogrzewania (automatycznie: HeishaMon; godziny z grzałką są pomijane w dopasowaniu COP)",

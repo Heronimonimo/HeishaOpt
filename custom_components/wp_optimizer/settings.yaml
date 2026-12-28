@@ -482,7 +482,7 @@ settings_numbers:
     unit: null
     icon: "mdi:radiator"
 
-# options are strings; append_models: true appends the supported Models (maps/manifest.json, unit_map.codes)
+# options are strings; append_models: true appends the supported Models (models/catalogue.json, catalogue.codes)
 settings_selects:
   mode:
     name: "Mode (shadow: advice and what it would send; on: steers the heat pump)"

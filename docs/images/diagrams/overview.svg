@@ -1,13 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" role="img" aria-labelledby="overview-t overview-d">
 <title id="overview-t">How HeishaOpt fits in</title>
-<desc id="overview-d">The heat pump talks to the HeishaMon board over a cable; HeishaMon sends its readings over Wi-Fi to an MQTT broker and the HeishaMon integration in Home Assistant. HeishaOpt reads those entities, the room temperature, the electricity price, the Open-Meteo forecast and the unit map of your Model, and sends the water target back through the HeishaMon integration. It shows everything in its own panel.</desc>
+<desc id="overview-d">The heat pump talks to the HeishaMon board over a cable; HeishaMon sends its readings over Wi-Fi to an MQTT broker and the HeishaMon integration in Home Assistant. HeishaOpt reads those entities, the room temperature, the electricity price, the Open-Meteo forecast and the fitted model of your Model, and sends the water target back through the HeishaMon integration. It shows everything in its own panel.</desc>
 <rect class="bg" width="760" height="400" rx="10"/>
 <text class="l" x="20.0" y="32.0" text-anchor="start">Internet</text>
 <rect class="box" x="330" y="18" width="170" height="54" rx="8"/>
 <text class="l" x="415.0" y="41.0" text-anchor="middle">Open-Meteo</text>
 <text class="s" x="415.0" y="58.0" text-anchor="middle">weather forecast</text>
 <rect class="box" x="530" y="18" width="210" height="54" rx="8"/>
-<text class="l" x="635.0" y="41.0" text-anchor="middle">Unit map of your Model</text>
+<text class="l" x="635.0" y="41.0" text-anchor="middle">Fitted model of your Model</text>
 <text class="s" x="635.0" y="58.0" text-anchor="middle">downloaded once</text>
 <rect class="area" x="195" y="96" width="552" height="292" rx="12"/>
 <text class="l" x="210.0" y="116.0" text-anchor="start">Home Assistant</text>

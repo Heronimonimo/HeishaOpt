@@ -73,7 +73,7 @@ for t in (-2.0, 3.0, 8.0):
     assert abs(m.run_heat(t) / m.run_elec(t) - run_cop(t)) < 0.15 and abs(m.run_hz(t) - RUN_HZ) < 0.5, (t, m.run_elec(t), m.run_hz(t))
     assert abs(m.run_elec(t) - run_kw(t) / run_cop(t)) < 0.1 and m.learned_at(t)
 assert m.run_heat(None) == m.run_all["heat_kw"] > 0 and m.run_all["runs"] >= 12 and m.learned_at(None)
-assert not m.learned_at(40.0)                           # no runs measured near 40 °C outdoors: the unit map there
+assert not m.learned_at(40.0)                           # no runs measured near 40 °C outdoors: the fitted model there
 # without the electricity and frequency sources: the heat only, no COP or frequency
 mh = TM.fit_tank([{k: v for k, v in r.items() if k not in ("dhw_pel", "f")} for r in rows], hour_of, dhw_on_kw=0.3)
 assert mh.ok and mh.run_heat(3.0) and mh.run_elec(3.0) is None and mh.run_hz(3.0) is None

@@ -8,7 +8,7 @@ body:
       value: |
         Thank you! This is one report with two parts, each in its own block; one of them may be missing:
 
-        - **How far the map is off** (`heishaopt_model_report`): the unit map's electricity and heat against what your heat
+        - **How far the model is off** (`heishaopt_model_report`): the fitted model's electricity and heat against what your heat
           pump did in the last day. An accepted report that agrees with the map makes your Model *User validated*.
         - **Frequency limits** (`heishaopt_frequency_report`): the compressor's lowest and highest frequency at each outdoor
           temperature. HeishaOpt steers a Model only when these are verified (until then it runs in shadow mode).

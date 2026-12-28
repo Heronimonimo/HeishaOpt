@@ -68,9 +68,9 @@ letter is een berekening (het huismodel, het watercircuitmodel).
 |---|---|---|
 | Series | Serie | Een generatie warmtepompen, zoals J, K, L of H. |
 | Model | Model | Eén buitendeelcode met zijn vermogen, zoals de J 7 kW. |
-| Supported Model | Ondersteund Model | HeishaOpt heeft een unitkaart voor dit Model en kan plannen (in modus *shadow*). |
+| Supported Model | Ondersteund Model | HeishaOpt kent dit Model en kan ervoor plannen (in modus *shadow*). |
 | Steerable Model | Stuurbaar Model (alleen in de documentatie) | Ook de frequentiegrenzen zijn bekend, dus HeishaOpt mag het Model sturen (modus *on*). |
-| Unit map | Unitkaart | Vermogen en verbruik van het Model per buitentemperatuur, watertemperatuur en frequentie. |
+| Fitted model | Warmtepompmodel | Vermogen en verbruik van het Model per buitentemperatuur, watertemperatuur en frequentie. |
 | Frequency limits | Frequentiegrenzen | De laagste en hoogste compressorfrequentie die het Model gebruikt, per buitentemperatuur. |
 | Frequency report | Frequentierapport (alleen in de documentatie) | Een rapport dat je vanuit het paneel deelt (*Bijdragen*), zodat de grenzen van jouw Model bekend worden. |
 

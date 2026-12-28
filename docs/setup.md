@@ -93,7 +93,7 @@ and with a dynamic tariff the price sensor.
   still recognised by the three-way valve, so they stay out of the model either way.
 - **Heating liquid (optional, found automatically):** HeishaMon's *Liquid type* (TOP107): Water or Glycol. Glycol
   carries less heat per litre per degree than water, so with glycol HeishaOpt corrects the heat it calculates from the
-  flow and the temperature difference: the House model, the COP, the unit map's correction and the planned flow
+  flow and the temperature difference: the House model, the COP, the fitted model's correction and the planned flow
   temperatures. With glycol, set its share under Settings → Advanced: *Glycol share* (propylene glycol, % by volume,
   30 % by default: about 5 % less heat per litre). Glycol in the system, but HeishaMon says water? Then change it in the
   heat pump's own settings. The house heat HeishaOpt

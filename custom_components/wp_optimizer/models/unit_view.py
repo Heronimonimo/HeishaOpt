@@ -1,10 +1,10 @@
 """The heat pump as the plan and the steering see it: heat per Hz, the electricity (COP), the minimum and the maximum
-output. The one source is the Model's unit map (map_file.MapUnit, ADR-0009); this module holds the interface they share
+output. The one source is the fitted model (fitted_unit.FittedUnit, ADR-0013); this module holds the interface they share
 and its constants.
 
 The minimum output is the heat at the Model's minimum stable frequency (frequency limits, else its minimum frequency,
-else the lowest frequency of the map); the maximum the heat at the frequency limit for the reading (the heat pump's own
-outdoor reading: with the alternative sensor its colder value) or, without limits, the highest frequency of the map.
+else the lowest frequency it covers); the maximum the heat at the frequency limit for the reading (the heat pump's own
+outdoor reading: with the alternative sensor its colder value) or, without limits, the highest frequency it covers.
 Every lookup takes the outlet (flow) temperature; without one REF_FLOW. No Home Assistant."""
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ from .physics import CW as CW, cw as cw  # kW per (l/min · K) (physics.yaml): C
 from .capacity import plan_reading
 from .frequency_limits import step_at
 
-_U = CFG["unit_map"]
+_U = CFG["unit"]
 RH_DEFAULT = float(_U["rh_default"])       # % RH for a lookup without the outdoor humidity
 REF_FLOW = float(_U["ref_flow_c"])         # °C outlet when a caller has none
 DEFAULT_LPM = float(_U["default_lpm"])     # l/min when the pump's usual flow is unknown
@@ -52,14 +52,14 @@ class _Unit:
     and give the same back (an electricity that is not known is None, in an array NaN).
     ``limits``: the Model's frequency limits (frequency_limits.resolve rows) or None;
     ``steps``: the compressor's maximum-frequency steps [(up_to_c or None, max_hz)] (fitting.freq_steps) or None.
-    The loaded map is shared and never changed: bound() gives a view with this heat pump's limits, steps and flow."""
+    The loaded numbers are shared and never changed: bound() gives a view with this heat pump's limits, steps and flow."""
     source = ""
     limits: list[dict] | None = None
     steps: list | None = None
 
     def bound(self, limits: list[dict] | None = None, steps: list | None = None, lpm: float | None = None):
         """A view of these numbers with the frequency limits, the maximum-frequency steps and the usual flow in use
-        (a shallow copy: the map's values are shared, the original stays as loaded)."""
+        (a shallow copy: the tables are shared, the original stays as loaded)."""
         u = copy.copy(self)
         u.limits, u.steps = limits, steps
         if lpm is not None:

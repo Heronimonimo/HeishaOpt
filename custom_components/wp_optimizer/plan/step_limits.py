@@ -1,6 +1,6 @@
 """The least and the most heat a plan may give in each step. The plan looks them up once, at its start: that reads the
-unit map many times, so it is done in the plan's own process and not in Home Assistant (plan_process.py), for all steps
-at once."""
+fitted model many times, so it is done in the plan's own process and not in Home Assistant (plan_process.py), for all
+steps at once."""
 from __future__ import annotations
 
 from dataclasses import replace

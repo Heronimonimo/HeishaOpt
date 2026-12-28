@@ -20,10 +20,6 @@ constants:
 keymark_certificates:
   value: ["011-1W1108"]
   source: "heatpumpkeymark.com, holder Panasonic Marketing Europe GmbH (16 Dec 2026)"
-own_fit: []
-reference_table:
-  value: "UDZ12KE8"
-  source: "service-manual capacity table in table_points below (Panasonic service manual PAPAMY2404043CE (WH-ADC0912K9E8 / ADC16K9E8 + WH-UDZ09/12/16KE8, 2024) p.284)"
 pump:
   max_flow_l_per_min:
     value: null

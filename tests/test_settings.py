@@ -12,7 +12,7 @@ import ha_stub
 ha_stub.install()
 PKG = os.path.join(os.path.dirname(__file__), "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools", "modelbuild", "hw")]; sys.modules["wpo"] = pkg
-WHERE = {'activity': 'ha.activity', 'alt_offset': 'models.alt_offset', 'capacity': 'models.capacity', 'check_control': 'heatpump.check_control', 'climate': 'history.climate', 'controller': 'heatpump.controller', 'defrost': 'models.defrost', 'defrost_guard': 'heatpump.defrost_guard', 'discovery': 'ha.discovery', 'entity': 'ha.entity', 'errors': 'heatpump.errors', 'fit': 'models.fit', 'fit_run': 'history.fit_run', 'forecast': 'plan.forecast', 'frequency_control': 'heatpump.frequency_control', 'frequency_limits': 'models.frequency_limits', 'frequency_report': 'heatpump.frequency_report', 'heat_curve': 'models.heat_curve', 'heater_control': 'heatpump.heater_control', 'heishamon_link': 'heatpump.heishamon_link', 'heishamon_rules': 'heatpump.heishamon_rules', 'heishamon_web': 'heatpump.heishamon_web', 'house_model': 'models.house_model', 'inputs': 'plan.inputs', 'linalg': 'models.linalg', 'live': 'heatpump.live', 'measured_history': 'history.measured_history', 'model_report': 'ha.model_report', 'model_support': 'models.model_support', 'observer': 'models.observer', 'open_meteo': 'plan.open_meteo', 'optimizer': 'plan.optimizer', 'plan_types': 'plan.plan_types', 'state_space': 'plan.state_space', 'step_physics': 'plan.step_physics', 'other_heat': 'models.other_heat', 'other_heat_live': 'history.other_heat_live', 'panel': 'ha.panel', 'physics': 'models.physics', 'power_limit': 'heatpump.power_limit', 'power_limit_schedule': 'heatpump.power_limit_schedule', 'power_units': 'models.power_units', 'price_forecast': 'plan.price_forecast', 'pump_live': 'heatpump.pump_live', 'pump_model': 'models.pump_model', 'replan': 'plan.replan', 'rules_delivery': 'heatpump.rules_delivery', 'saving': 'history.saving', 'settings_migrate': 'ha.settings_migrate', 'states': 'ha.states', 'steering': 'heatpump.steering', 'tariff': 'plan.tariff', 'test_mode': 'heatpump.test_mode', 'unit_live': 'heatpump.unit_live', 'unit_map': 'models.unit_map', 'unit_view': 'models.unit_view', 'water_target': 'heatpump.water_target', 'weather_history': 'history.weather_history'}   # module name -> its place in the package
+WHERE = {'activity': 'ha.activity', 'alt_offset': 'models.alt_offset', 'capacity': 'models.capacity', 'check_control': 'heatpump.check_control', 'climate': 'history.climate', 'controller': 'heatpump.controller', 'defrost': 'models.defrost', 'defrost_guard': 'heatpump.defrost_guard', 'discovery': 'ha.discovery', 'entity': 'ha.entity', 'errors': 'heatpump.errors', 'fit': 'models.fit', 'fit_run': 'history.fit_run', 'forecast': 'plan.forecast', 'frequency_control': 'heatpump.frequency_control', 'frequency_limits': 'models.frequency_limits', 'frequency_report': 'heatpump.frequency_report', 'heat_curve': 'models.heat_curve', 'heater_control': 'heatpump.heater_control', 'heishamon_link': 'heatpump.heishamon_link', 'heishamon_rules': 'heatpump.heishamon_rules', 'heishamon_web': 'heatpump.heishamon_web', 'house_model': 'models.house_model', 'inputs': 'plan.inputs', 'linalg': 'models.linalg', 'live': 'heatpump.live', 'measured_history': 'history.measured_history', 'model_report': 'ha.model_report', 'model_support': 'models.model_support', 'observer': 'models.observer', 'open_meteo': 'plan.open_meteo', 'optimizer': 'plan.optimizer', 'plan_types': 'plan.plan_types', 'state_space': 'plan.state_space', 'step_physics': 'plan.step_physics', 'other_heat': 'models.other_heat', 'other_heat_live': 'history.other_heat_live', 'panel': 'ha.panel', 'physics': 'models.physics', 'power_limit': 'heatpump.power_limit', 'power_limit_schedule': 'heatpump.power_limit_schedule', 'power_units': 'models.power_units', 'price_forecast': 'plan.price_forecast', 'pump_live': 'heatpump.pump_live', 'pump_model': 'models.pump_model', 'replan': 'plan.replan', 'rules_delivery': 'heatpump.rules_delivery', 'saving': 'history.saving', 'settings_migrate': 'ha.settings_migrate', 'states': 'ha.states', 'steering': 'heatpump.steering', 'tariff': 'plan.tariff', 'test_mode': 'heatpump.test_mode', 'unit_live': 'heatpump.unit_live', 'unit_map': 'models.catalogue', 'unit_view': 'models.unit_view', 'water_target': 'heatpump.water_target', 'weather_history': 'history.weather_history'}   # module name -> its place in the package
 M = lambda n: importlib.import_module("wpo." + WHERE.get(n, n))
 
 SNAPSHOT = {'fit_run.FIT_FETCH_DAYS': 400,
@@ -843,11 +843,6 @@ c = names["const"]
 SNAPSHOT["plan_types.Settings()"].pop("cop_from_table", None)
 SNAPSHOT["const.SELECTS"].pop("cop_source", None)
 SNAPSHOT["const.EXPERT"] = [k for k in SNAPSHOT["const.EXPERT"] if k != "cop_source"]
-# 0.26: tables for the H, J, K and L generations and T-CAP (the model list follows the tables)
-import importlib as _il
-SNAPSHOT["const.SELECTS"]["hp_model"] = (SNAPSHOT["const.SELECTS"]["hp_model"][0],
-                                         ["auto", "none"] + list(_il.import_module("wpo.reference_tables_data").TABLES),
-                                         *SNAPSHOT["const.SELECTS"]["hp_model"][2:])
 # 0.26: the calm averaging is gone (continuous heat)
 for _k in ("optimizer.CALM_STEPS", "optimizer.CALM_PRICE", "optimizer.CALM_EUR"):
     SNAPSHOT.pop(_k, None)
@@ -864,14 +859,14 @@ for _k in ("frequency_control.HzCorrection()", "frequency_control._T['hz_corr_mi
            "live.STEADY_MIN", "live.STEADY_HZ_TOL", "frequency_control.HZ_CORR_RANGE", "frequency_control.HZ_CORR_RANGE "):
     assert SNAPSHOT.pop(_k, None) is not None or LIFTED.pop(_k, None) is not None, _k
 # maps only (ADR-0009): the capacity learning, the reference tables and the table COP, the frost zone, the fitted model
-# and its unit-map grid, the default unit and the support levels are gone; the Model list comes from the manifest
+# and its fitted-model grid, the default unit and the support levels are gone; the Model list comes from the catalogue
 _GONE = ["capacity.LEARN_MAX_READING", "house_model.RH_RATED", "measured_history.KEEP_DAYS", "measured_history.COVER_S"]
 for _k in _GONE:
     assert SNAPSHOT.pop(_k, None) is not None or LIFTED.pop(_k, None) is not None, _k
 for _k in ("table", "capacity_learned"):
     SNAPSHOT["plan_types.Settings()"].pop(_k)
 SNAPSHOT["plan_types.Settings()"]["pump_flows"] = ()   # pump flow in the plan (from the pump curve)
-SNAPSHOT["const.SELECTS"]["hp_model"] = ("Heat pump model", ["auto", "none"] + c._map_codes(),
+SNAPSHOT["const.SELECTS"]["hp_model"] = ("Heat pump model", ["auto", "none"] + c._model_codes(),
                                          *SNAPSHOT["const.SELECTS"]["hp_model"][2:])
 # architecture #1 (12 Dec 2026): the steering's own state and bookkeeping moved to heatpump/steering.py
 for _old in ("coordinator.FREQ_AVG_S", "live.OUTLET_WINDOW_S", "live.OUTLET_KNOWN_S", "live.OUTLET_KNOWN_N",
@@ -1289,7 +1284,7 @@ LIFTED["water_target.UP_BAND_MAX"] = 2.5
 LIFTED["frequency_control.HZ_BAND"] = 2.5
 LIFTED["(check_control.UP_BAND, check_control.DOWN_BAND)"] = (2.5, 2.5)
 LIFTED["(frequency_control.HOLD_DOWN, frequency_control.HOLD_UP)"] = (1.15, 0.9)
-# maps only: the capacity learning and fit, the frost zone (the unit map holds the frost)
+# maps only: the capacity learning and fit, the frost zone (the fitted model holds the frost)
 for _e in ("capacity.DHW_MAX_KW", "house_model.FROST_ZONE", "fit_run.CAP_FETCH_DAYS", "capacity.LEARN_TOL_HZ", "capacity.LEARN_MIN_BANDS",
            "capacity.FIT_MIN_HEAT_KW", "capacity.FIT_ABOVE_HZ", "capacity.SLOPE_MIN_TEMPS", "capacity.SLOPE_RANGE",
            "(sig(capacity.learn_steps, 'min_hours'), sig(capacity.learn_steps, 'floor_hz'), sig(capacity.learn_steps, 'keep_hz'))",

@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thank you! HeishaOpt plans for every Model with a unit map, but it steers one only when the Model's lowest and
+        Thank you! HeishaOpt plans for every supported Model, but it steers one only when the Model's lowest and
         highest compressor frequency per outdoor temperature are verified (ADR-0011: *Steerable*; until then it runs in
         shadow mode). Your Home Assistant history holds those limits for your unit.
 

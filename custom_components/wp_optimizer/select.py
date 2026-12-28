@@ -24,7 +24,7 @@ class WpoSelect(WpoEntity, SelectEntity, RestoreEntity):
         self._attr_icon = icon
 
     def _steers(self) -> bool:
-        """Mode on is offered only for a Steerable Model: in the maps manifest with verified minimum and maximum
+        """Mode on is offered only for a Steerable Model: in the Model catalogue with verified minimum and maximum
         frequency (frequency_report.steering_support, ADR-0011); a Supported Model runs in shadow mode."""
         try:
             return self.coordinator.frequency_report.steering_support()["state"] == "steerable"

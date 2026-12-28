@@ -19,8 +19,9 @@ energy use show when people are home, so look at the file first if that matters 
 *Sensor health* says `no plan`; `sensor.wpo_plan_status` says why:
 
 - **"start-up: fitting the models (1-3 min), then the first plan"**: wait a few minutes after a start.
-- **"not supported: …"**: HeishaOpt has no unit map for your Model (below).
-- **"the unit map of … is not loaded yet (…)"**: the map download failed (below).
+- **"not supported: …"**: HeishaOpt does not know your Model yet (below).
+- **"the fitted model of … is not loaded yet (…)"**: only for a moment after a start; if it stays, the text in brackets
+  says why (please open an issue).
 - **"room temperature unavailable (…)"**: the room sensor has no value; fix the sensor or pick another under
   Reconfigure.
 - **"no price list found in the attributes of …"** or **"no price sensor (dynamic tariff)…"**: the price sensor has no
@@ -41,10 +42,10 @@ pump you have* or *HeishaOpt does not support … yet*.
   that matches no Model. Check that HeishaMon is connected to the heat pump and the sensor has a value (Developer tools →
   States). HeishaOpt picks the Model up as soon as it is reported. Your Model may well be supported: if it is in the
   [Supported Models](supported-models.md), choose it by hand under Reconfigure → *Model* and you get a plan at once.
-- **Not supported:** there is no unit map for this Model yet, so there is no plan and no steering
+- **Not supported:** this Model is not in the catalogue yet, so there is no plan and no steering
   ([Supported Models](supported-models.md)). The panel's *Share heat pump data* (once your history holds enough running
   hours) is how a Model gets supported ([how to help](model-reports.md)).
-- **Supported, shadow only:** a Model with a unit map but without verified frequency limits plans in `shadow`; `on` is
+- **Supported, shadow only:** a Model without verified frequency limits plans in `shadow`; `on` is
   not offered (next).
 
 ### Mode `on` is missing from the list
@@ -53,13 +54,6 @@ pump you have* or *HeishaOpt does not support … yet*.
 while the Model is not known yet (right after a start, until the Model sensor has a value) and for a Model that is
 Supported but not Steerable. A Mode `on` chosen earlier then shows as `shadow`, and the repair issue *HeishaOpt runs in
 shadow mode: frequency limits not verified* says why and how a frequency report helps.
-
-### Unit map download failed
-
-`sensor.wpo_plan_status` says *the unit map of … is not loaded yet (unit map … not loaded: …)* and the log has *Unit map
-not loaded (no plan until it is)*. The map is downloaded once from `raw.githubusercontent.com` and checked (size and
-SHA-256) before use; HeishaOpt tries again with every plan (every 15 minutes). Check that Home Assistant can reach
-GitHub (DNS, a firewall, a proxy). A cached map is in `.storage/wp_optimizer_maps`.
 
 ### HeishaMon entities not found
 

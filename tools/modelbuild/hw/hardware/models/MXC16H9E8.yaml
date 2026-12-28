@@ -16,10 +16,6 @@ backup_heater:
   stages_kw:
     value: [9]
     source: "Panasonic model code: the digit before E5/E8 is the backup heater kW (H9)"
-own_fit: []
-reference_table:
-  value: "MXC16H9E8"
-  source: "service-manual capacity table in table_points below (the integration's fallback)"
 pump:
   max_flow_l_per_min:
     value: null
@@ -32,10 +28,9 @@ pump:
     value: 84.0
     source: "Service manual PAPAMY1803051CE (as quoted in models/MXC12H9E8.yaml): MXC16H9E8 84 kPa @45.9 l/min"
 # The Electronics (ADR-0010 amendment, 17 Dec 2026): no HP KEYMARK certificate lists this Model, so its standby power
-# is a stand-in from its generation's certificates, marked low confidence.
+# is a stand-in from its generation's certificates.
 standby_power_w:
   value: 12
-  confidence: "low"
   source: "stand-in (ADR-0010 amendment, as the H monobloc): every H-generation Panasonic unit with an HP KEYMARK certificate declares P_SB 12 W (subtypes 4129 and 4133 and the 12/16 kW and T-CAP splits; hplib's KEYMARK database, FZJ-IEK3-VSA/hplib)"
 max_current_a:
   value: 15.5

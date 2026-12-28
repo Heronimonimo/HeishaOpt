@@ -1,15 +1,15 @@
 """0.28: Steer the backup heater (HeishaMon SET45 blocked / free): free only when the heat pump cannot keep up, within
-the power limit; the heater's power from the Model (manifest); the controller's command; the coordinator's wiring."""
+the power limit; the heater's power from the Model (catalogue); the controller's command; the coordinator's wiring."""
 import asyncio, importlib, os, sys, time as _t
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as T          # stand-in HA, the package as "wpo"
 HC = importlib.import_module("wpo.heatpump.heater_control")
 C = importlib.import_module("wpo.heatpump.controller")
 
-# the heater's power: the installer menu (TOP147), the Model's (manifest backup_heater_kw, Model file)
-MF = importlib.import_module("wpo.models.unit_map")
-assert all(e.get("backup_heater_kw") == 3.0 for e in MF.models() if e["series"] == "J")   # the J monoblocs: 3 kW
-assert all(e.get("backup_heater_kw") is None for e in MF.models() if e["series"] == "L")  # L: 3 or 6 kW by indoor unit (TOP147, else the default)
+# the heater's power: the installer menu (TOP147), the Model's (catalogue backup_heater_kw, Model file)
+CAT = importlib.import_module("wpo.models.catalogue")
+assert all(e.get("backup_heater_kw") == 3.0 for e in CAT.models() if e["series"] == "J")   # the J monoblocs: 3 kW
+assert all(e.get("backup_heater_kw") is None for e in CAT.models() if e["series"] == "L")  # L: 3 or 6 kW by indoor unit (TOP147, else the default)
 
 step = {"q_set": 6.1, "q_max": 6.2, "tmin": 21.0}
 D = HC.HeaterDecider()

@@ -13,9 +13,6 @@ backup_heater:
   stages_kw:
     value: [3, 6, 9]
     source: "Panasonic model code: the digit before E5/E8 is the backup heater kW (J9); 3 kW steps assumed"
-reference_table:
-  value: "MXC12J9E8"
-  source: "service-manual capacity table in table_points below (the integration's fallback)"
 refrigerant_charge_kg:
   value: null
   note: "not in the extracted service-manual notes yet"
@@ -30,7 +27,6 @@ pump:
   internal_pressure_drop_kpa:
     value: 55.0
     source: "Panasonic service manual PAPAMY2110029CE (WH-MXC09J3E8 / MXC12J9E8) §Specifications p.16: Internal Pressure Differential 55 kPa (at the rated flow)"
-own_fit: []
 max_input_kw:
   value: 7.93
   source: "Panasonic service manual PAPAMY2110029CE (WH-MXC09J3E8 / MXC12J9E8) §3.2 Specifications, WH-MXC12J9E8: Power Supply 1 Max. Input Power 7.93 kW (3-phase, per phase 11.8 A)"

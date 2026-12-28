@@ -250,7 +250,7 @@ async def gate():
     assert c.defrost_guard.guard["status"] == "unknown" and "address" in msg and not c.defrost_guard._rules_get.urls, msg
     hass, c = coord(page_of(""), model="WXG09ME5")
     msg = await c.defrost_guard.async_use_alt_gate()
-    assert c.defrost_guard.guard["status"] == "unavailable" and "not known" in msg and not c.defrost_guard._rules_get.urls, msg   # not in the manifest
+    assert c.defrost_guard.guard["status"] == "unavailable" and "not known" in msg and not c.defrost_guard._rules_get.urls, msg   # not in the catalogue
     assert issues()[-1][2]["translation_placeholders"]["rules"] == ""
     print("gate: refused on missing / outdated / unreachable / no address / no deice line; allowed with the guard")
 

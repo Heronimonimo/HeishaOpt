@@ -1,6 +1,6 @@
 """The Heat pump report (docs/model-reports.md): one prefilled GitHub issue
-(.github/ISSUE_TEMPLATE/heat_pump_report.yml) with two parts, each there once the install has it: how far the unit map
-is off here (this module: the Model, the version and the accuracy numbers of the last day) and the compressor's
+(.github/ISSUE_TEMPLATE/heat_pump_report.yml) with two parts, each there once the install has it: how far the fitted
+model is off here (this module: the Model, the version and the accuracy numbers of the last day) and the compressor's
 frequency limits from the history (heatpump/frequency_report.py). No location, no entity names, no raw data. Opt-in:
 HeishaOpt only builds the link; the user opens it, reviews the text and submits the issue on GitHub. Until 2026.12.0b50
 these were two buttons and two issues, and the second was often never sent. Pure Python except where noted."""
@@ -31,12 +31,12 @@ def _yv(v) -> str:
     return '"' + str(v).replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-def report(model: str | None, version: str | None, map_version: str | None, elec: dict | None,
+def report(model: str | None, version: str | None, model_version: str | None, elec: dict | None,
            connection: str | None = None) -> dict:
     """The report's fields (format docs/model-reports.md). Frequency limits are not in it: they go through the
     frequency report (heatpump/frequency_report.py), from the unit's own history."""
     return {"heishaopt_model_report": FORMAT, "model": model or "unknown", "heishaopt_version": version or "unknown",
-            "map_version": map_version, "connection": connection,
+            "model_version": model_version, "connection": connection,
             "electricity_mae_pct": _num((elec or {}).get("abs_err_pct"), "percent"),
             "electricity_bias_pct": _num((elec or {}).get("bias_pct"), "percent"),
             "heat_mae_pct": _num((elec or {}).get("heat_abs_err_pct"), "percent"),
@@ -79,9 +79,10 @@ def model_report(c) -> dict:
     Assistant)."""
     import time as _time
     from ..heatpump.unit_live import _integration_version
-    from ..models.unit_map import entry_for
-    map_version = ((entry_for(getattr(c.local_fit, "model_code", None)) or {}).get("map") or {}).get("version")
-    rep = report(getattr(c.local_fit, "model_code", None), _integration_version(), map_version,
-                 c.unit_map._track_stats(_time.time() - 86400) if hasattr(c.unit_map, "_track_stats") else None,
+    from ..models.fitted_unit import VERSION
+    from ..models.catalogue import entry_for
+    model_version = VERSION if entry_for(getattr(c.local_fit, "model_code", None)) else None
+    rep = report(getattr(c.local_fit, "model_code", None), _integration_version(), model_version,
+                 c.unit_live._track_stats(_time.time() - 86400) if hasattr(c.unit_live, "_track_stats") else None,
                  c.connection())
     return {"report": rep, "yaml": to_yaml(rep), "url": issue_url(rep)}

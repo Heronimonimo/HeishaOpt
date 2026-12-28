@@ -65,17 +65,17 @@ def flow(hass, cls=CF.WpoConfigFlow, context=None):
     return f
 
 
-# ---- the Model and whether it is supported (the manifest: maps/manifest.json)
+# ---- the Model and whether it is supported (the catalogue: models/catalogue.json)
 info = MS.describe("WH-MDC05J3E5 5 1ph HP")
-assert info["model"] == "MDC05J3E5" and info["supported"] and info["map_version"], info
+assert info["model"] == "MDC05J3E5" and info["supported"] and info["model_version"], info
 txt = MS.summary(info)
 assert "MDC05J3E5" in txt and "**supported**" in txt and "Supported Models" in txt, txt
 assert "no model reported" in MS.summary(MS.describe(None)).lower()
 assert MS.describe("WH-MDC05J3E5 5 1ph HP", "none")["model"] is None
 assert "**supported**" in MS.summary(MS.describe("WH-SDC0509L3E5 9 1 ph HP"))                  # L (maps 2026.12.13-3)
-assert "not supported" in MS.summary(MS.describe("WH-SDC0316M9E8 12 3ph T-CAP - M-series")), MS.summary(MS.describe("WH-SDC0316M9E8 12 3ph T-CAP - M-series"))
+assert "shadow mode only" in MS.summary(MS.describe("WH-SDC0316M9E8 12 3ph T-CAP - M-series"))
 u = MS.support_of("XYZ")
-assert not u["supported"] and not u["oem_validated"] and u["help_url"] == "https://heronimonimo.github.io/HeishaOpt/supported-models/", u
+assert not u["supported"] and not u["user_validated"] and u["help_url"] == "https://heronimonimo.github.io/HeishaOpt/supported-models/", u
 
 # ---- fresh install: main → prices → entry
 hass = make_hass()
@@ -321,11 +321,11 @@ PN.async_create = lambda hass, message, title=None, notification_id=None: PN.CRE
 sys.modules["homeassistant.components.persistent_notification"] = PN
 sys.modules["homeassistant.components"].persistent_notification = PN
 assert MS.level(MS.describe("WH-MDC05J3E5 5 1ph HP")) == "steerable" and MS.level(MS.describe(None)) == "unknown"
-assert MS.level(MS.describe("WH-SDC0316M9E8 12 3ph T-CAP - M-series")) == "unsupported" and MS.level(MS.describe(None, "none")) == "unsupported"
+assert MS.level(MS.describe("WH-SDC99X9E8 12 3ph HP")) == "unsupported" and MS.level(MS.describe(None, "none")) == "unsupported"
 assert "not yet confirmed on a user's own unit" in MS.summary(MS.describe("WH-SDC0509L3E5 9 1 ph HP"))   # L: Steerable, untried
 assert "not yet confirmed" not in MS.summary(MS.describe("WH-MDC05J3E5 5 1ph HP"))
 # an unsupported Model: the warning, then back to the first screen or on to the tariff
-f = flow(make_hass(model="WH-SDC0316M9E8 12 3ph T-CAP - M-series")); run(f.async_step_user())
+f = flow(make_hass(model="WH-SDC99X9E8 12 3ph HP")); run(f.async_step_user())
 r = run(f.async_step_main({"room": "sensor.living_room_temperature", "hp_model": "auto", "tariff": "fixed"}))
 assert r["type"] == "menu" and r["step_id"] == "model_check" and r["menu_options"] == ["model_continue", "main"], r
 w = r["description_placeholders"]["warning"]

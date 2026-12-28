@@ -25,7 +25,7 @@
 <text class="s" x="292.5" y="295.0" text-anchor="middle">and radiators</text>
 <rect class="box" x="20" y="245" width="145" height="60" rx="8"/>
 <text class="l" x="92.5" y="271.0" text-anchor="middle">Heat pump</text>
-<text class="s" x="92.5" y="288.0" text-anchor="middle">from the unit map</text>
+<text class="s" x="92.5" y="288.0" text-anchor="middle">from the fitted model</text>
 <g class="c-heat"><path class="st" d="M165.0,275.0 L225.0,275.0" stroke-width="5" fill="none"/>
 <path class="fi" d="M225.0,275.0 L212.0,281.5 L212.0,268.5 Z"/>
 </g>

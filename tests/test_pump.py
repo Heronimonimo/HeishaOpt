@@ -20,7 +20,7 @@ assert c is not None and c.floor_duty == 80 and abs(c.floor_rpm - 1400) < 1, c
 assert abs(c.flow(96) - 18.0) < 0.3 and abs(c.flow(80) - 11.3) < 0.3 and abs(c.flow(70) - c.flow(80)) < 1e-9
 assert c.p0 is not None and abs(c.watts(96) - 29.0) < 1.5 and abs(c.watts(120) - 58.7) < 3.0 and c.rms_w < 1.5, c.summary()   # the speed bends a little below the line at the top
 assert P.PumpCurve.from_dict(c.to_dict()).to_dict() == c.to_dict()
-# without watts (no meter): no power curve (the plan then takes the unit map's own pump power)
+# without watts (no meter): no power curve (the plan then takes the fitted model's own pump power)
 c2 = P.PumpCurve.fit([(d, r, f, None) for d, r, f, _ in PTS])
 assert c2.p0 is None
 # a meter in 200 W steps (HeishaMon's own consumption): no usable power curve
@@ -175,7 +175,7 @@ async def main():
     v = calls()[-1][2]["value"]
     assert v == min(d for d in c.duties() if c.flow(d) >= 14.95), (v, co.pump.pump_want)
     co._loop_dt = None                                          # steered, heating steps: the ΔT table's pump choice
-    co.local_fit.params()                                                 # gets the unit map (11 Dec: NoUnit on every update)
+    co.local_fit.params()                                                 # gets the fitted model (11 Dec: NoUnit on every update)
     st.set("number.pump_duty", float(v)); st.set("sensor.freq", 30)
     n = len(calls())
     # hot water: back to the user's duty

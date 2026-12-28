@@ -2,14 +2,14 @@
 
 The HeishaMon integration (kamaradclimber/heishamon-homeassistant) turns the 10 model bytes into a name from HeishaMon's
 own model list; for bytes not in that list its model sensor reads "Unknown model for HeishaMon" and the bytes are lost.
-HeishaOpt's manifest can know such a Model before HeishaMon does (a user's report, heishamon_models.yaml), so HeishaOpt
+HeishaOpt's catalogue can know such a Model before HeishaMon does (a user's report, heishamon_models.yaml), so HeishaOpt
 listens to the same topic, ``<discovery prefix>main/Heat_Pump_Model``, and uses the bytes while the sensor says unknown
 (Tweakers 18 Dec 2026: an L All-in-One 9 kW not in HeishaMon's list). The sensor's name wins whenever it has one."""
 from __future__ import annotations
 
 import logging
 
-from ..models import unit_map as MF
+from ..models import catalogue as CAT
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -20,7 +20,7 @@ UNKNOWN = "unknown model"
 
 def is_signature(s) -> bool:
     """True for the 10 model bytes (hex pairs)."""
-    return s is not None and bool(MF._SIG.match(str(s)))
+    return s is not None and bool(CAT._SIG.match(str(s)))
 
 
 def effective_raw(state, signature: str | None) -> str | None:

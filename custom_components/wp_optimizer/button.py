@@ -72,8 +72,8 @@ async def _report(c) -> None:
     from .ha.model_report import heat_pump_report
     r = heat_pump_report(c)
     if not r["url"]:
-        raise HomeAssistantError("Nothing to share yet: HeishaOpt needs a day of heating to compare with the unit map, "
-                                 "or enough "
+        raise HomeAssistantError("Nothing to share yet: HeishaOpt needs a day of heating to compare with the "
+                                 "fitted model, or enough "
                                  "running hours in the history")
     persistent_notification.async_create(
         c.hass, "Thank you! [Open the prefilled Heat pump report on GitHub](" + r["url"]

@@ -15,9 +15,9 @@ glycol:
   propylene_pct_ratio: [[0, 1.0], [10, 0.99], [20, 0.97], [30, 0.95], [40, 0.92], [50, 0.89], [60, 0.86]]
 
 air:
+  gas_constant_j_per_kg_k: 287.05  # dry air: density = p / (287.05 · T)
   pressure_pa: 101325.0            # standard atmosphere (the outdoor air pressure; gauge → absolute)
   cp_dry_j_per_kg_k: 1006.0        # dry air
-  cp_vapour_j_per_kg_k: 1860.0     # water vapour
   molar_mass_ratio: 0.622          # water vapour / dry air (humidity ratio = 0.622 · pv / (p − pv))
   psychrometer_coefficient_per_k: 0.00066   # psychrometric equation pv = psat(Tw) − A · p · (T − Tw)
 

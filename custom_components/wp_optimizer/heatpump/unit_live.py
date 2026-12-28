@@ -1,16 +1,19 @@
-"""Coordinator part (coord.unit_map): the unit map of this Model (ADR-0009: downloaded per Model, models/unit_map.py)
-and the live comparison of the map's electricity with the measured one (always on).
+"""Coordinator part (coord.unit_live): the heat pump's numbers of this Model (ADR-0013: the fitted model that ships with
+HeishaOpt, models/fitted_unit.py) and the live comparison of its electricity with the measured one (always on).
 
-The heat pump's numbers come only from the unit map; a Model without one is not supported (no plan). The map is
+The numbers come only from the fitted model; a Model that is not in the catalogue is not supported (no plan). They are
 never fitted or scaled locally (no unit level factor)."""
 from __future__ import annotations
 
+import asyncio
 import logging
+import shutil
 import statistics as S
 import time as _time
 
-from ..models import unit_map as MF
+from ..models import catalogue as CAT
 from ..models.aux_loads import AuxLoads
+from ..models.fitted_unit import VERSION, FittedUnit, hz_range
 from ..config import CFG
 from ..models import unit_view as UM
 from ..const import SRC_ANTI_FREEZE, SRC_FREQ, SRC_OUTDOOR, SRC_OUTLET, SRC_PAD_HEATER
@@ -20,15 +23,13 @@ from ..part import Part
 
 _LOGGER = logging.getLogger(__name__)
 
-UPDATE_S = CFG["unit_map"]["update_s"]   # the unit map is checked once a day
-RETRY_S = CFG["unit_map"]["retry_s"]   # without an update yet: try again at most this often
-EVAL_S = CFG["unit_map"]["eval_s"]   # the live comparison: one model evaluation per minute (in the executor)
-TRACK_S = CFG["unit_map"]["track_s"]   # the live comparison keeps a day
-MIN_HEAT_KW = CFG["unit_map"]["compare_min_heat_kw"]
+EVAL_S = CFG["unit"]["eval_s"]   # the live comparison: one model evaluation per minute (in the executor)
+TRACK_S = CFG["unit"]["track_s"]   # the live comparison keeps a day
+MIN_HEAT_KW = CFG["unit"]["compare_min_heat_kw"]
 MIN_LPM = CFG["house"]["water_pump_min_lpm"]
-RUN_SHARE = CFG["unit_map"]["run_share"]
+RUN_SHARE = CFG["unit"]["run_share"]
 # s: the live comparison waits this long after the valve switched (house ↔ tank)
-SWITCH_SETTLE_S = CFG["unit_map"]["switch_settle_s"]
+SWITCH_SETTLE_S = CFG["unit"]["switch_settle_s"]
 
 
 def _rh_now(coord, now: float) -> float | None:
@@ -40,16 +41,16 @@ def _rh_now(coord, now: float) -> float | None:
 # ============================================================================================ pure calculations
 def power_for_heat(u, q: float, flow_t: float, lpm: float, air: float, rh: float | None) -> tuple[float, float] | None:
     """(kW electricity incl. the pump and the electronics, Hz) for the measured heat q (kW) at outlet flow_t, flow lpm
-    and outdoor air from the unit map (map_file.MapUnit), the plan's way round; None when the map has no such point."""
+    and outdoor air from the unit view, the plan's way round; None when it has no such point."""
     hz, e = u.by_heat(q, air, flow_t, rh, lpm=lpm)
     return (e, hz) if e else None
 
 
-def map_at_measured(u, q: float, flow_t: float, lpm: float, air: float, rh: float | None, hz: float
+def model_at_measured(u, q: float, flow_t: float, lpm: float, air: float, rh: float | None, hz: float
                     ) -> tuple[float, float, float | None] | None:
-    """power_for_heat and the map's heat (kW) at the measured frequency hz: (kW electricity, Hz, kW heat or None).
+    """power_for_heat and the model's heat (kW) at the measured frequency hz: (kW electricity, Hz, kW heat or None).
     The two sides of one comparison: the electricity for the measured heat, and the heat for the measured Hz (#67: a
-    unit at its floor that gives less heat than the map shows it here, not as an electricity error)."""
+    unit at its floor that gives less heat than the model shows it here, not as an electricity error)."""
     m = power_for_heat(u, q, flow_t, lpm, air, rh)
     if not m:
         return None
@@ -79,19 +80,17 @@ def _integration_version() -> str:
 
 
 # ============================================================================================ the coordinator part
-class UnitMapLive(Part):
+class UnitLive(Part):
     def _unit_init(self) -> None:
         self.coord.usual_lpm: float | None = None    # the pump's usual flow while running (the Water loop fit's rows)
-        self._unit_busy = False
-        self._unit_at = 0.0
-        self._unit_note = "not computed yet"
         self._track: list[tuple] = []          # (ts, model kW, measured kW, model Hz, measured Hz)
         self._track_busy = False
         self._track_at = 0.0
         self._track_last: dict | None = None
         self._track_tank, self._track_switch_at = False, 0.0
-        self.unit_mapfile = None               # the downloaded unit map of this Model (map_file.MapUnit), not stored
-        self._mapfile_note = "no unit map loaded"
+        self.unit: FittedUnit | None = None    # this Model from the fitted model, not stored
+        self.unit_note = "no fitted model loaded"
+        self._load_lock = asyncio.Lock()
 
     def unit_stored(self) -> dict:
         return {"lpm": self.coord.usual_lpm}
@@ -102,57 +101,24 @@ class UnitMapLive(Part):
         if isinstance(data.get("lpm"), (int, float)):  # (an old "offset" or "grid" is ignored)
             self.coord.usual_lpm = float(data["lpm"])
 
-    async def async_update_unit(self, force: bool = False) -> None:
-        """The Model and its unit map (daily, or at once when the Model becomes known). Never breaks the integration."""
-        if self._unit_busy:
-            return
-        now = _time.time()
-        if not force and now - self._unit_at < UPDATE_S:
-            return
-        # (not resolve_model: that schedules this update on a change)
-        self.coord.local_fit._resolve_model()
-        self._unit_busy = True
-        try:
-            code = getattr(self.coord.local_fit, "model_code", None)
-            self._unit_note = f"Model {code}" if code else "Model unknown or not supported"
-            self._unit_at = now if code else 0.0           # model unknown: retry soon
-            self.hass.async_create_task(self.async_load_unit_mapfile())
-        except Exception as err:  # noqa: BLE001 - never break the integration
-            _LOGGER.warning("Unit update failed: %s", err)
-            self._unit_note = f"failed: {err}"
-        finally:
-            self._unit_busy = False
-
-    # ---------------------------------------------------------------------------------------------- the unit map
-    def manifest_entry(self) -> dict | None:
-        """This Model's manifest entry (maps/manifest.json); None for an unsupported Model."""
-        return MF.entry_for(getattr(self.coord.local_fit, "model_code", None))
+    # ---------------------------------------------------------------------------------------------- the numbers
+    def catalogue_entry(self) -> dict | None:
+        """This Model's catalogue entry (models/catalogue.json); None for an unsupported Model."""
+        return CAT.entry_for(getattr(self.coord.local_fit, "model_code", None))
 
     def aux_loads(self) -> AuxLoads:
-        """The Auxiliary loads (ADR-0010): the loaded map header's aux_loads with HeishaMon's TOP109 / TOP114 now;
-        empty (nothing counted) without a map."""
-        mu = self.unit_mapfile
-        head = (mu.head if mu is not None and mu.head.get("code") == getattr(self.coord.local_fit, "model_code", None)
-                else {})
+        """The Auxiliary loads (ADR-0010): the Model's (its catalogue entry) with HeishaMon's TOP109 / TOP114
+        now; empty (nothing counted) for an unsupported Model."""
 
         def raw(key):
             eid = self.coord.sources.get(key)
             st = self.hass.states.get(eid) if eid else None
             return None if st is None or st.state in ("unknown", "unavailable", "") else st.state
-        return AuxLoads(head.get("aux_loads"), raw(SRC_ANTI_FREEZE), raw(SRC_PAD_HEATER))
+        return AuxLoads((self.catalogue_entry() or {}).get("aux_loads"), raw(SRC_ANTI_FREEZE), raw(SRC_PAD_HEATER))
 
     def hz_range(self) -> tuple[float, float] | None:
-        """(lowest, highest) compressor frequency of this Model: the unit map's, else the manifest's limits; None
-        without either."""
-        mu = self.unit_model()
-        if mu is not None:
-            return float(mu.bottom_hz()), float(mu.top_hz())
-        fr = (self.manifest_entry() or {}).get("frequency") or {}
-        rows = (fr.get("model_rows") or []) + (fr.get("series_rows") or [])
-        lo = [r["min_hz"] for r in rows if isinstance(r.get("min_hz"), (int, float))]
-        hi = ([r["max_hz"] for r in rows if isinstance(r.get("max_hz"), (int, float))]
-              + [s["max_hz"] for s in fr.get("max_steps") or [] if isinstance(s.get("max_hz"), (int, float))])
-        return (float(min(lo)), float(max(hi))) if lo and hi else None
+        """(lowest, highest) compressor frequency of this Model: the catalogue's limits; None without."""
+        return hz_range(self.catalogue_entry())
 
     def run_hz(self) -> float:
         """The frequency from which the compressor counts as running: RUN_SHARE of the Model's lowest (J: 15.6 Hz)."""
@@ -172,80 +138,54 @@ class UnitMapLive(Part):
             return None, None
 
     def unit_model(self):
-        """The heat pump's numbers in use (Params.unit): a view of this Model's unit map with the frequency limits,
-        steps and usual flow in force now (the loaded map itself is never changed: a plan in the executor keeps the
-        view it was given), else None (not supported, or the map not loaded yet: no plan)."""
-        mu = self.unit_mapfile
-        if mu is None or mu.head.get("code") != getattr(self.coord.local_fit, "model_code", None):
+        """The heat pump's numbers in use (Params.unit): a view of this Model with the frequency limits, steps
+        and usual flow in force now (the loaded one itself is never changed: a plan in the executor keeps the view it
+        was given), else None (not supported, or not loaded yet: no plan)."""
+        mu = self.unit
+        if mu is None or mu.code != getattr(self.coord.local_fit, "model_code", None):
             return None
         rows, steps = self._limits_and_steps()
         return mu.bound(rows, steps, self._usual_lpm())
 
-    # ---------------------------------------------------------------------------------------------- the unit map file
-    def _mapfile_path(self, entry: dict) -> str:
-        return self.hass.config.path(".storage", "wp_optimizer_maps", entry["map"]["file"])
-
-    async def async_load_unit_mapfile(self) -> bool:
-        """The unit map of this Model (maps/manifest.json): from the local cache, else downloaded once, accepted only
-        with the manifest's size and SHA-256. True when a map is in use. Never breaks the integration: without a map
-        there is no plan. One load at a time (start-up, the daily update and a plan can each ask)."""
-        import asyncio
-        lock = getattr(self, "_mapfile_lock", None)
-        if lock is None:
-            lock = self._mapfile_lock = asyncio.Lock()
-        async with lock:
-            ok, new = await self._load_unit_mapfile()
+    async def async_load_unit(self) -> bool:
+        """This Model from the fitted model that ships with HeishaOpt. True when it is in use. Never breaks the
+        integration: without it there is no plan. One load at a time (start-up, a changed Model and a plan can each
+        ask)."""
+        async with self._load_lock:
+            new = await self._load_unit()
         if new and getattr(self.coord.planner, "plan", None) is None and hasattr(self.coord.planner, "async_replan"):
-            self.hass.async_create_task(self.coord.planner.async_replan())   # the plan waited for the map
-        return ok
+            self.hass.async_create_task(self.coord.planner.async_replan())   # the plan waited for it
+        return self.unit is not None
 
-    async def _load_unit_mapfile(self) -> tuple[bool, bool]:
-        """(a map in use, newly loaded)."""
-        key_t = getattr(self.coord.local_fit, "model_code", None)
-        entry = MF.entry_for(key_t)
+    async def _load_unit(self) -> bool:
+        """Newly loaded."""
+        code, entry = getattr(self.coord.local_fit, "model_code", None), self.catalogue_entry()
         if entry is None:
-            self.unit_mapfile, self._mapfile_note = None, f"no unit map for {key_t or 'this heat pump (model unknown)'}"
-            return False, False
-        mu, ver = self.unit_mapfile, entry["map"]["version"]
-        if mu is not None and mu.head.get("code") == entry["code"] and mu.head.get("map_version") == ver:
-            return True, False
-        import os
-        path = self._mapfile_path(entry)
+            self.unit, self.unit_note = None, f"no fitted model for {code or 'this heat pump (model unknown)'}"
+            return False
+        if self.unit is not None and self.unit.code == code:
+            return False
         try:
-            data = await self.hass.async_add_executor_job(_read_bytes, path)
-            if data is None or MF.verify(data, entry):
-                data = await self._download_mapfile(entry)
-                await self.hass.async_add_executor_job(_write_bytes, path, data)
-            self.unit_mapfile = await self.hass.async_add_executor_job(
-                lambda: MF.load(data, entry, lpm=self._usual_lpm(), pump_kw=self.coord.pump.pump_kw_at))
-            self._mapfile_note = f"{entry['code']} map {ver} ({os.path.basename(path)})"
-            _LOGGER.info("Unit map in use: %s", self._mapfile_note)
-            return True, True
+            self.unit = await self.hass.async_add_executor_job(
+                lambda: FittedUnit(entry, self._usual_lpm(), self.coord.pump.pump_kw_at))
+            self.unit_note = f"{code} fitted model {VERSION}"
+            _LOGGER.info("Heat pump model in use: %s", self.unit_note)
+            await self.hass.async_add_executor_job(self._remove_old_maps)
+            return True
         except Exception as err:  # noqa: BLE001 - never break the integration
-            self.unit_mapfile = None
-            self._mapfile_note = f"unit map {ver} not loaded: {err}"
-            _LOGGER.warning("Unit map not loaded (no plan until it is): %s", err)
-            return False, False
+            self.unit, self.unit_note = None, f"fitted model {VERSION} not loaded: {err}"
+            _LOGGER.warning("Heat pump model not loaded (no plan until it is): %s", err)
+            return False
 
-    async def _download_mapfile(self, entry: dict) -> bytes:
-        from homeassistant.helpers.aiohttp_client import async_get_clientsession
-        session = async_get_clientsession(self.hass)
-        url = entry["map"]["url"]
-        async with session.get(url, timeout=CFG["unit_map"]["download_timeout_s"]) as resp:
-            resp.raise_for_status()
-            data = await resp.read()
-        why = MF.verify(data, entry)
-        if why:
-            raise ValueError(f"download {url}: {why}")
-        return data
+    def _remove_old_maps(self) -> None:
+        """The unit maps HeishaOpt downloaded up to 2026.12.0b57 (5 MB each)."""
+        shutil.rmtree(self.hass.config.path(".storage", "wp_optimizer_maps"), ignore_errors=True)
 
     # ---------------------------------------------------------------------------------------------- live comparison
-    def unit_map_track(self, now: float, running: bool, elec_kw: float | None, heat_kw: float | None) -> None:
-        """Daily: the outdoor offset and the unit map. Once a minute while heating steadily (house or tank, not
+    def unit_track(self, now: float, running: bool, elec_kw: float | None, heat_kw: float | None) -> None:
+        """Once a minute while heating steadily (house or tank, not
         in the first minutes after the valve switched): the model's electricity and frequency for the measured Heat
         power (all water), outlet, flow and outdoor air, against the measured ones."""
-        if now - self._unit_at > (UPDATE_S if self._unit_at else RETRY_S) and not self._unit_busy:
-            self.hass.async_create_task(self.async_update_unit(force=True))
         self._track = [t for t in self._track if now - t[0] < TRACK_S]
         if self._track_busy or now - self._track_at < EVAL_S:
             return
@@ -276,19 +216,19 @@ class UnitMapLive(Part):
     async def _fitted_eval(self, now: float, args: tuple, elec_kw: float, hz: float) -> None:
         from homeassistant.util import dt as dt_util
         try:
-            m = await self.hass.async_add_executor_job(map_at_measured, *args, hz)
+            m = await self.hass.async_add_executor_job(model_at_measured, *args, hz)
             if m:
                 self._track_last = {"at": dt_util.utc_from_timestamp(now).isoformat(),
                                     "power_kw": rnd(m[0], "power_kw"),
                                     "power_measured_kw": rnd(elec_kw, "power_kw"), "hz": rnd(m[1], "power_kw"),
                                     "hz_measured": rnd(hz, "frequency_hz"), "heat_kw": rnd(args[1], "power_kw"),
-                                    "heat_map_kw": rnd(m[2], "power_kw") if m[2] is not None else None,
+                                    "heat_model_kw": rnd(m[2], "power_kw") if m[2] is not None else None,
                                     "flow": rnd(args[2], "temperature"),
                                     "lpm": rnd(args[3], "flow_lpm"), "outdoor": rnd(args[4], "temperature"),
                                     "hot_water": bool(getattr(self.coord.live, "dhw_now", False))}
                 self._track.append((now, m[0], elec_kw, m[1], hz, m[2], args[1]))
         except Exception as err:  # noqa: BLE001 - shadow comparison: never break the integration
-            _LOGGER.debug("Unit map evaluation failed: %s", err)
+            _LOGGER.debug("Fitted model evaluation failed: %s", err)
         finally:
             self._track_busy = False
 
@@ -316,33 +256,15 @@ class UnitMapLive(Part):
         air = _float(self.hass, self.coord.sources.get(SRC_OUTDOOR))
         return {**self.aux_loads().info(air), "pump": self.coord.pump.pump_basis()}
 
-    def unit_map_info(self) -> dict:
+    def unit_info(self) -> dict:
         from homeassistant.util import dt as dt_util
         now = _time.time()
         last = self._track_last
         mu = self.unit_model()
-        e = MF.entry_for(getattr(self.coord.local_fit, "model_code", None)) or {}
-        return {"status": self._unit_note, "model": getattr(self.coord.local_fit, "model_code", None),
-                "series": e.get("series"),
-                "oem_validated": e.get("oem_validated"), "user_validated": e.get("user_validated"),
-                "unit_map": {**(mu.info() if mu else {"source": None}), "map_file": self._mapfile_note},
+        code, e = getattr(self.coord.local_fit, "model_code", None), self.catalogue_entry() or {}
+        return {"status": f"Model {code}" if code else "Model unknown or not supported", "model": code,
+                "series": e.get("series"), "user_validated": e.get("user_validated"),
+                "unit_map": {**(mu.info() if mu else {"source": None}), "note": self.unit_note},
                 "auxiliary_loads": self._aux_info(),
                 "now": last if last and now - dt_util.parse_datetime(last["at"]).timestamp() < 3 * EVAL_S else None,
                 "last_hour": self._track_stats(now - 3600), "last_day": self._track_stats(now - 86400)}
-
-
-def _read_bytes(path: str) -> bytes | None:
-    try:
-        with open(path, "rb") as f:
-            return f.read()
-    except OSError:
-        return None
-
-
-def _write_bytes(path: str, data: bytes) -> None:
-    import os
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    tmp = path + ".part"
-    with open(tmp, "wb") as f:
-        f.write(data)
-    os.replace(tmp, path)

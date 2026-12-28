@@ -37,9 +37,6 @@ constants:
   compressor_displacement_m3:
     value: 4.2e-05
     source: "Panasonic service manual PAPAMY1803051CE (T-CAP Mono bloc WH-MXC09H3E8 / WH-MXC12H9E8 / WH-MXC16H9E8, 2018) p.222: 5JD420XBA22; 42.0 cm3 read from the Panasonic part code (the T-CAP J's 9JD420XBA22 is 42 cm3); not confirmed by a datasheet"
-  fan_power_700rpm_kw:
-    value: 0.206
-    source: "Panasonic service manual PAPAMY1803051CE (T-CAP Mono bloc WH-MXC09H3E8 / WH-MXC12H9E8 / WH-MXC16H9E8, 2018) p.7: 2 fans (60 W each, top / bottom), scaled as the J fan (as the T-CAP J)"
   coil_airflow_520rpm_m3_per_s:
     value: 1.3050980392156863
     source: "Panasonic service manual PAPAMY1803051CE (T-CAP Mono bloc WH-MXC09H3E8 / WH-MXC12H9E8 / WH-MXC16H9E8, 2018) p.6/7: 76.8 m3/min at 490/530 rpm heating (09); scaled to 520 rpm (the 12 has its own)"

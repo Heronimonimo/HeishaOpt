@@ -118,8 +118,6 @@ assert any("above the colder step's" in e for e in broken(colder_lower))
 # with frequency_max_steps the maximum lives only there (owner, 21 Dec 2026): a row's max_hz next to them is refused
 assert any("max_hz next to frequency_max_steps" in e for e in broken(lambda d: rewrite(
     os.path.join(d, "models", "MDC05J3E5.yaml"), lambda doc: doc["frequency_limits"][0].update(max_hz=68.5))))
-assert any("max_hz_confidence next to frequency_max_steps" in e for e in broken(lambda d: rewrite(
-    os.path.join(d, "models", "MDC09J3E5.yaml"), lambda doc: doc["frequency_limits"][3].update(max_hz_confidence="low"))))
 assert HC.max_monotonic("R32") and HC.max_monotonic("R410A") and HC.max_monotonic(None) and not HC.max_monotonic("R290")
 
 
@@ -135,7 +133,8 @@ assert any("verified: <YYYY-MM-DD> missing" in e and "frequency_limits[0]" in e 
 assert any("verified: <YYYY-MM-DD> missing" in e and "frequency_max_steps[1]" in e for e in broken(lambda d: rewrite(
     os.path.join(d, "models", "MDC07J3E5.yaml"), lambda doc: doc["frequency_max_steps"][1].update(verified="soon"))))
 assert all(not m.get("frequency_limits") for c, m in HC.load_model_files().items()
-           if c not in ("MDC05J3E5", "MDC07J3E5", "MDC09J3E5", "WDG05LE5", "WDG07LE5", "WDG09LE5", "MDC05H3E5", "UDZ05KE5")), "only the J monobloc, the L (16 Dec 2026), the 5H and the K 5 in part (18 Dec 2026) are verified"
+           if c not in ("MDC05J3E5", "MDC07J3E5", "MDC09J3E5", "WDG05LE5", "WDG07LE5", "WDG09LE5", "MDC05H3E5", "UDZ05KE5",
+                        "UD07HE5", "UD09JE5", "UDZ07KE5", "UDZ09KE5")), "a Model file with limits that this list does not know"
 assert any("needs a source" in e for e in broken(lambda d: rewrite(os.path.join(d, "models", "MDC07J3E5.yaml"),
                                                                    lambda doc: doc["capacity_kw"].pop("source"))))
 assert any("needs a note" in e for e in broken(lambda d: rewrite(os.path.join(d, "models", "WDG05LE5.yaml"),

@@ -44,12 +44,12 @@ def setup(forecast, settled=True):
     # forecast None: none, so the heat pump's outdoor reading held flat
     if forecast is not None:
         coord.forecast._om = om_forecast()
-    stub = DefaultUnit()                               # the stand-in heat pump (the integration has only unit maps)
-    coord.unit_map.unit_model = lambda: stub
+    stub = DefaultUnit()                               # the stand-in heat pump (the integration has only fitted models)
+    coord.unit_live.unit_model = lambda: stub
 
-    async def _no_download():                          # no network in the tests: the stand-in is the map
+    async def _stays():                                # the stand-in is the heat pump
         return True
-    coord.unit_map.async_load_unit_mapfile = _no_download
+    coord.unit_live.async_load_unit = _stays
     # the stand-in unit has no Model sensor: taken as a Steerable Model, its frequency limits verified (else mode on
     # runs as shadow, heatpump/frequency_report.py; tested there, in test_frequency_report and test_mode_select)
     coord.frequency_report._support_cache = (None, {"state": "steerable", "points": 10, "reason": None})

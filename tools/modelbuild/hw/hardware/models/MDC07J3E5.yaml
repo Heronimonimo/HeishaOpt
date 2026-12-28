@@ -19,89 +19,67 @@ frequency_limits:
     min_stable_hz: null
     verified: "2026-12-16"
     source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes"
-    min_hz_confidence: "high"
   - outdoor_c: -15
     min_hz: 19.5
     min_stable_hz: null
     verified: "2026-12-16"
     source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes"
-    min_hz_confidence: "high"
   - outdoor_c: -10
     min_hz: 19.5
     min_stable_hz: null
     verified: "2026-12-16"
     source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes"
-    min_hz_confidence: "high"
   - outdoor_c: -7
     min_hz: 19.5
     min_stable_hz: null
     verified: "2026-12-16"
     source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes"
-    min_hz_confidence: "high"
   - outdoor_c: -2
     min_hz: 19.5
     min_stable_hz: null
     verified: "2026-12-16"
     source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes"
-    min_hz_confidence: "high"
   - outdoor_c: 2
     min_hz: 19.5
     min_stable_hz: null
     verified: "2026-12-16"
     source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes"
-    min_hz_confidence: "high"
   - outdoor_c: 7
     min_hz: 19.5
     min_stable_hz: null
     verified: "2026-12-16"
     source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes"
-    min_hz_confidence: "high"
   - outdoor_c: 12
     min_hz: 19.5
     min_stable_hz: null
     verified: "2026-12-16"
     source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes"
-    min_hz_confidence: "high"
   - outdoor_c: 15
     min_hz: 19.5
     min_stable_hz: null
     verified: "2026-12-16"
     source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes"
-    min_hz_confidence: "high"
   - outdoor_c: 20
     min_hz: 19.5
     min_stable_hz: null
     verified: "2026-12-16"
     source: "minimum: owner reports (HeishaMon / Service Cloud readings; photovoltaikforum.com thread 164577, akkudoktor.net 35202, github.com/heishamon/HeishaMon issues 465, 1152, 1157), 5+ independent: 19-20 Hz on all three J monobloc sizes"
-    min_hz_confidence: "high"
 frequency_max_steps:
   # The maximum as a step function of the unit's own outdoor reading (a reading up to and including up_to_c takes
   # max_hz, flat between the steps); the grid rows above follow from it. One step from -4 to +4 C (the -2 C entry, the same value, merged
   # into it 18 Dec 2026: Panasonic's step points -11, -4, +4, +9 C). Above -2 C an owner's estimate (share it: Export hardware data).
   - up_to_c: -4
     max_hz: 78.5
-    confidence: "low"
     verified: "2026-12-16"
     source: "single unconfirmed report (haustechnikdialog.de 271553, search snippet only): 78 Hz at -4 C and colder, 68 Hz at -3 C; read as the J family's 10 Hz pattern of maximum steps (5J 68.5/58.5, 7J 78.5/68.5, 9J 88.5/78.5); fits of the Panasonic full-load table under the nominal cap (rounds SVA2-SVA4) gave 76 Hz (7J) and 86-93 Hz (9J) in the cold; the steps are taken as x8.5 Hz: HeishaMon reports whole Hz and the reading alternates between x8 and x9 at the limit (one 5J unit: hourly mean 58.6 Hz held at the top step)"
   - up_to_c: 4
     max_hz: 68.5
-    confidence: "low"
     verified: "2026-12-16"
     source: "readings up to -2 C: single unconfirmed report (haustechnikdialog.de 271553, search snippet only): 78 Hz at -4 C and colder, 68 Hz at -3 C; read as the J family's 10 Hz pattern of maximum steps (5J 68.5/58.5, 7J 78.5/68.5, 9J 88.5/78.5); fits of the Panasonic full-load table under the nominal cap (rounds SVA2-SVA4) gave 76 Hz (7J) and 86-93 Hz (9J) in the cold; the steps are taken as x8.5 Hz: HeishaMon reports whole Hz and the reading alternates between x8 and x9 at the limit (one 5J unit: hourly mean 58.6 Hz held at the top step); above -2 C: (owner, 15 Dec 2026): the step reported up to -2 C carried to a reading of 4 C, where the 5J drops to 33.5 Hz (J family 10 Hz pattern); consistent with the Panasonic table under the KEYMARK fit aux1_j_b: at +2 C full output needs 55-59 Hz, at +7 C the nominal heat about 53 Hz"
   - up_to_c: null
     max_hz: 48.5
-    confidence: "low"
     verified: "2026-12-16"
     source: "owner reports: haustechnikdialog.de 271553 (koniu12, 19 Nov 2023, HeishaMon chart): a WH-MDC07J3E5 runs at most 49 Hz down to a reading of 5 C and jumps to 69 Hz at 4 C, with the house short of heat (the cap, not the demand); confirmed by the owner (15 Dec 2026) as the J family's step above 4 C (5J 33.5, 7J 48.5, 9J 58.5)"
-current_limit_heating_a:
-  # Total Running Current Control: above x_a the compressor frequency is lowered, at y_a it stops (3 times within
-  # 20 minutes: F16). This is what lowers the maximum frequency at high water temperature in the cold.
-  x_a: 15.0
-  y_a: 17.0
-  source: "Panasonic service manual PAPAMY1904027CE (Aquarea J monobloc WH-MDC05/07/09J3E5), §16.1.3 Total Running Current Control, heating"
-reference_table:
-  value: "MDC07J3E5"
-  source: "service-manual capacity table in table_points below (the integration's fallback)"
 refrigerant_charge_kg:
   value: null
   note: "not in the extracted service-manual notes yet"
@@ -120,7 +98,6 @@ pump:
   internal_pressure_drop_kpa:
     value: 22.0
     source: "Panasonic service manual PAPAMY2003034CE (WH-MDC05/07/09J3E5) §Specifications p.15: Internal Pressure Differential 22.0 kPa (at the rated flow)"
-own_fit: []
 max_input_kw:
   value: 3.71
   source: "Panasonic service manual PAPAMY2003034CE: maximum electrical input 17 A / 3.71 kW"
@@ -130,63 +107,9 @@ max_current_a:
 current_limit_a:
   value: 15.0
   source: "Panasonic service manual PAPAMY1904027CE §15.1.3 / §16.1.3 Total Running Current Control, heating: above this the frequency is lowered"
-fan_cooling_rpm:
-  value: 670.0
-  source: "Panasonic service manual PAPAMY2003034CE: outdoor fan speed in cooling (fan_rated_rpm: heating)"
 en14511_a2w35_heat_kw:
   value: 7.0
   source: "Panasonic service manual PAPAMY2003034CE §3 Specifications, Performance Test Condition EN 14511 / EN14825: A2/W35 heat (defrosts included)"
 en14511_a2w35_cop:
   value: 3.4
   source: "Panasonic service manual PAPAMY2003034CE §3 Specifications, Performance Test Condition EN 14511 / EN14825: A2/W35 COP"
-cooling_table:
-  source: "Panasonic service manual PAPAMY2003034CE §21.3 Cooling Capacity Table: outdoor °C, water out °C, capacity W, input W"
-  points:
-    - outdoor_c: 16
-      water_c: 7
-      heat_w: 5380
-      elec_w: 830
-    - outdoor_c: 25
-      water_c: 7
-      heat_w: 6960
-      elec_w: 1820
-    - outdoor_c: 35
-      water_c: 7
-      heat_w: 7000
-      elec_w: 2290
-    - outdoor_c: 43
-      water_c: 7
-      heat_w: 5600
-      elec_w: 2550
-    - outdoor_c: 16
-      water_c: 14
-      heat_w: 6690
-      elec_w: 850
-    - outdoor_c: 25
-      water_c: 14
-      heat_w: 9060
-      elec_w: 1980
-    - outdoor_c: 35
-      water_c: 14
-      heat_w: 8370
-      elec_w: 2470
-    - outdoor_c: 43
-      water_c: 14
-      heat_w: 6870
-      elec_w: 2580
-    - outdoor_c: 16
-      water_c: 18
-      heat_w: 7650
-      elec_w: 760
-    - outdoor_c: 25
-      water_c: 18
-      heat_w: 7580
-      elec_w: 1230
-    - outdoor_c: 35
-      water_c: 18
-      heat_w: 7000
-      elec_w: 1480
-    - outdoor_c: 43
-      water_c: 18
-      heat_w: 6100
-      elec_w: 1880
