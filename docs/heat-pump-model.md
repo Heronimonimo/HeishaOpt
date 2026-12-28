@@ -4,7 +4,9 @@ HeishaOpt needs to know what your heat pump gives and uses at every temperature,
 yet. That comes from the **fitted model**: one formula of the refrigerant cycle for all supported heat pumps, fitted on
 public data. It ships with HeishaOpt, so nothing is downloaded and nothing about the heat pump is fitted at home.
 
+<figure class="hd">
 --8<-- "images/diagrams/heat-pump-model.svg"
+</figure>
 
 ## What goes in
 
