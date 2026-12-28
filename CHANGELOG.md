@@ -6,6 +6,14 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Changed
+
+- **We now recommend *Stop the water pump between runs (DHW only)*** if you have a hot-water tank (Settings → Advanced → *Hot-water tank*). It saves the electricity of a water pump that otherwise runs on in every stop. It stays off until you switch it on, and it needs HeishaOpt's rules on HeishaMon. Leave it off with frost valves, or outside pipes without glycol: standing water there can get too cold (#143).
+
+### Fixed
+
+- **The plan no longer counts too much electricity for the hours the compressor is off** (#164). When the water pump runs on, many heat pumps slow it down, but HeishaOpt counted its full flow. In one house that was 190 W instead of 32 W, which made stops look dearer than they are. HeishaOpt now learns this flow from your own history, with the daily fit.
+
 ## [2026.12.0b58] - 2026-12-28
 
 HeishaOpt now has its own model of the heat pump built in, so it no longer downloads a map. It can steer four more heat pumps, and plan for nine more. After the update, please check that HeishaOpt still makes a plan, and tell us if something looks odd.

@@ -81,13 +81,15 @@ class UnitLive(Part):
         self._load_lock = asyncio.Lock()
 
     def stored(self) -> dict:
-        return {"lpm": self.coord.usual_lpm}
+        return {"lpm": self.coord.usual_lpm, "off_lpm": self.coord.off_lpm}
 
     def load(self, data: dict | None) -> None:
         if not isinstance(data, dict):
             return
         if isinstance(data.get("lpm"), (int, float)):  # (an old "offset" or "grid" is ignored)
             self.coord.usual_lpm = float(data["lpm"])
+        if isinstance(data.get("off_lpm"), (int, float)):
+            self.coord.off_lpm = float(data["off_lpm"])
 
     # ---------------------------------------------------------------------------------------------- the numbers
     def catalogue_entry(self) -> dict | None:

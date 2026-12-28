@@ -151,6 +151,7 @@ class WpoCoordinator:
         self.mass_seeded = False                     # t_mass from the statistics or the store, not just the reading
         self._sources: dict | None = None
         self.usual_lpm: float | None = None    # the pump's usual flow while running (the Water loop fit's rows)
+        self.off_lpm: float | None = None      # ... and with the compressor off, where the pump runs on
         self.hp_off_by_us = False              # the heat pump was switched off by the stop in off steps (pump_live)
         self.panaproxy: dict | None = None      # a PanaProxy instead of HeishaMon: its entities by HeishaMon name
         self.heat_counters = HeatCounters()            # heat delivered, removed by cooling, removed by defrost (kWh)

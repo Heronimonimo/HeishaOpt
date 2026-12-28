@@ -52,6 +52,7 @@ REUSE_SETTINGS = ("fit_days", "correct_water_temps", "glycol_pct", "hp_model")
 FIT_FETCH_DAYS = CFG["statistics"]["history_days"]
 # a building-mass temperature older than this is taken again from the statistics
 MASS_INIT_H = CFG["house"]["mass_init_h"]
+FLOW_MIN_ROWS = CFG["house"]["flow_min_rows"]   # 5-minute rows before a usual pump flow counts
 RAMP_TRIM = (_LIVE["ramp_trim_heat"], _LIVE["ramp_trim_elec"])  # trailing ramp steps this close to steady are dropped
 # d of the recorder's 5-minute statistics for the Water loop model and the off-drop fit
 WATER_LOOP_DAYS = _FIT["water_loop_days"]
@@ -77,6 +78,16 @@ def _plain(v):
         return float(v) if math.isfinite(v) else None
     except TypeError:
         return str(v)
+
+
+def usual_flows(rows: list[dict], run_hz: float) -> tuple[float | None, float | None]:
+    """The water pump's usual flow (l/min, the median of 5-minute rows without hot water) while the compressor runs,
+    and with it off all slot while the pump runs on; None with fewer than FLOW_MIN_ROWS rows."""
+    pumping = [r for r in rows if (r.get("lpm") or 0) >= CFG["house"]["water_pump_min_lpm"]
+               and not (r.get("dhw") or 0) > CFG["statistics"]["dhw_on_kw"]]
+    run = [r["lpm"] for r in pumping if (r.get("f") or 0) >= run_hz]
+    off = [r["lpm"] for r in pumping if r.get("fmax") is not None and r["fmax"] < 1]
+    return tuple(rnd(float(statistics.median(x)), "flow_lpm") if len(x) >= FLOW_MIN_ROWS else None for x in (run, off))
 
 
 class LocalFit(Part):
@@ -357,12 +368,9 @@ class LocalFit(Part):
         await job(self.coord.correct_history, rows5h, self.coord.flow_corr_since)
         if wx is not None:
             await job(wx.apply, rows5h, ROW_S)
-        lpm_run = [r["lpm"] for r in rows5h if (r.get("f") or 0) >= self.coord.unit_live.run_hz()
-                   and (r.get("lpm") or 0) >= CFG["house"]["water_pump_min_lpm"]
-                   and not (r.get("dhw") or 0) > CFG["statistics"]["dhw_on_kw"]]
-        if len(lpm_run) >= 12:
-            # the fitted model's flow (heatpump/unit_live.py)
-            self.coord.usual_lpm = rnd(float(statistics.median(lpm_run)), "flow_lpm")
+        run, off = usual_flows(rows5h, self.coord.unit_live.run_hz())
+        self.coord.usual_lpm = self.coord.usual_lpm if run is None else run   # the fitted model's flow (unit_live.py)
+        self.coord.off_lpm = self.coord.off_lpm if off is None else off       # the off steps' (Pump.off_step_kw)
         n_days = len({int(r["ts"]) // 86400 for r in rows5h})
         wl_days = f"water loop on {n_days} days of 5-minute statistics"
         # first the Water loop model (fit_water_loop: the water's capacity, the emitter law's U and n together),

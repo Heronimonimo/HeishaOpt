@@ -17,6 +17,7 @@ class C(PM.Pump):
     def __init__(self, curve, steer, base=96, supported=True):
         self.hass = self.entry = None
         self.settings = {}
+        self.off_lpm = None                        # not learned yet: the usual flow
         super().__init__(flat(self))
         self.pump_curve, self.pump_base = curve, base
         self.settings = {"control_pump": steer, "pump_min_flow": 12.0}
@@ -40,6 +41,19 @@ n.pump_passive = AX.PassivePump(5.0, 16.0 / 25.0 ** 3, 40, 1.0, (10.0, 25.0))
 assert abs(n.pump_kw_at(25.0) - 0.021) < 1e-9 and n.pump_basis()["basis"] == "history"
 assert abs(n.off_step_kw(False) - (0.010 + n.pump_passive.watts_at(18.0) / 1000)) < 1e-9
 assert AX.PassivePump.from_dict(n.pump_passive.to_dict()) == n.pump_passive
+# the heat pump slows its pump down with the compressor off (#164): the off steps at that flow, learned from the rows
+FR = importlib.import_module("wpo.history.fit_run")
+rows = ([{"lpm": 20.0, "f": 30.0, "fmax": 31.0}] * 40 + [{"lpm": 10.0, "f": 0.0, "fmax": 0.0}] * 30
+        + [{"lpm": 0.0, "f": 0.0, "fmax": 0.0}] * 50                       # the pump stopped
+        + [{"lpm": 19.0, "f": 5.0, "fmax": 30.0}] * 50                     # the compressor stopped within the slot
+        + [{"lpm": 25.0, "f": 0.0, "fmax": 0.0, "dhw": 2.0}] * 50 + [{"lpm": 21.0}] * 50)
+assert FR.usual_flows(rows, 15.0) == (20.0, 10.0) and FR.usual_flows(rows[:45], 15.0) == (20.0, None)
+n.off_lpm = 10.0
+assert abs(n.off_step_kw(False) - (0.010 + n.pump_passive.watts_at(10.0) / 1000)) < 1e-9
+assert abs(n.off_step_kw(True) - 0.010) < 1e-9
+o = C(cur, False); o.off_lpm = 13.0                                        # calibrated: the curve at that flow
+assert abs(o.off_step_kw(False) - cur.watts_at_flow(13.0) / 1000.0) < 1e-9
+assert o.off_step_kw(False) < o.standby_kw() + o.pump_kw_at(13.0) - 0.005          # less than at the user's duty
 # calibrated, not steered: the user's duty whatever the flow asked
 u = C(cur, False)
 w96 = cur.watts(96) / 1000.0 - 0.010
