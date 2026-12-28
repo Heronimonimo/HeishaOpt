@@ -158,6 +158,7 @@ house:
   fit_emitter_heat: true         # the house fit: while heating the room gets the radiators' output from the measured flow
   water_min_hours: 24            # h of heating in the 5-minute data needed to fit the water's heat capacity
   water_pump_min_lpm: 5          # l/min: from this pump flow the outlet reading is the house's water and a heat can be compared
+  flow_min_rows: 12              # 5-minute rows (an hour) before a usual pump flow counts: compressor running, and off
   water_track_h: 2.0             # h: live, the plan's water follows the heat delivered (water_step) and moves to the measured
                                  # water with this time constant. After a start the water at the unit is hot long before a
                                  # floor is (#101: +6.3 K in 15 min at 0.6 kWh/K, 3.8 kWh, for 1.1 kWh delivered): the

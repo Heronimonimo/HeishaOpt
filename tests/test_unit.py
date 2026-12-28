@@ -66,10 +66,11 @@ async def _run():
     c.unit_live.unit_track(now + 20, True, 0.8, 3.0)                              # within a minute: not evaluated again
     assert not c.unit_live._track_busy
     # the store round trip: the usual pump flow (an old store's outdoor offset or grid is ignored)
-    c.usual_lpm = 14.2
+    c.usual_lpm, c.off_lpm = 14.2, 9.8
     d = c._stored()["unit"]
     c2 = T.setup(T.fc)[1]; c2.unit_live.load(d)
-    assert c2.usual_lpm == 14.2 and c2.unit_live._usual_lpm() == 14.2 and set(d) == {"lpm"}, d
+    assert c2.usual_lpm == 14.2 and c2.unit_live._usual_lpm() == 14.2 and set(d) == {"lpm", "off_lpm"}, d
+    assert c2.off_lpm == 9.8
     c2.unit_live.load({"offset": {"value": -3.0}, "grid": {"x": 1}})
     assert c2.usual_lpm == 14.2 and not hasattr(c2, "unit_offset")
     print("live comparison and store in the coordinator ok")

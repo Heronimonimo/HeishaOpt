@@ -163,7 +163,18 @@ What it writes (only on a change, in whole degrees):
 
 Without a hot-water tank HeishaOpt switches the heat pump off in planned off steps, and its water pump with it. With a
 tank it cannot: the tank would not be heated any more, so the water pump runs on. For that there is *Stop the water pump
-between runs (DHW only)* (Settings → Advanced → *Hot-water tank*, off by default, mode `on`):
+between runs (DHW only)* (Settings → Advanced → *Hot-water tank*, off by default, mode `on`).
+
+**We recommend switching it on**, because it saves the electricity of a pump that otherwise runs on in every stop: often
+20–40 W, and well over 100 W when your pump keeps its full speed. That is about 0.5 to 3 kWh for every 24 hours of
+standing still.
+
+!!! danger "Not with frost valves, or outside pipes without glycol"
+    With the pump stopped, the water in the outside pipes stands still and cools down. Frost valves can then open and let
+    the water run out, before the heat pump's own frost protection steps in
+    ([#143](https://github.com/Heronimonimo/HeishaOpt/issues/143)). Leave the setting off when it can freeze.
+
+How it works:
 
 - In every planned stop HeishaOpt sets the operating mode (SET9) to *DHW only*. How short those stops get is your
   *Min off time* (Settings → Advanced → *Controller*, 15 minutes by default): each stop is two mode changes, so a longer

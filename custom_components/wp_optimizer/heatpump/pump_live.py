@@ -384,13 +384,19 @@ class Pump(Part):
     def off_step_kw(self, stopped: bool) -> float:
         """An off step's electricity without the Unit heaters (per step: Step.aux_off_kw): the heat pump switched off
         (the Electronics), or on with the compressor stopped and the pump running (the Electronics + the pump at the
-        off step's duty: the lowest above the minimum flow when steered, else the user's)."""
+        off step's duty: the lowest above the minimum flow when steered, else at the flow the heat pump itself keeps
+        with the compressor off, often much lower than while heating; not learned yet: the usual flow)."""
         if stopped:
             return self.standby_kw()
         c = self.pump_curve_now()
         if self.pump_steered() and c is not None and c.p0 is not None:
             return self.standby_kw() + max(0.0, (c.watts(self._lowest_duty(c)) or 0.0) / 1000.0 - self._cal_aux_kw(c))
-        return self.standby_kw() + self.pump_kw_at(self.coord.unit_live._usual_lpm())
+        lpm = self.coord.off_lpm
+        if lpm is None:
+            return self.standby_kw() + self.pump_kw_at(self.coord.unit_live._usual_lpm())
+        if c is not None and c.p0 is not None:
+            return self.standby_kw() + max(0.0, (c.watts_at_flow(lpm) or 0.0) / 1000.0 - self._cal_aux_kw(c))
+        return self.standby_kw() + self.pump_kw_at(lpm)
 
     def _duty_range(self) -> tuple[float, float]:
         st = self.hass.states.get(self.coord.sources.get(SRC_PUMP_DUTY) or "")
