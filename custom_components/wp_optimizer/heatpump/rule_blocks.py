@@ -19,7 +19,8 @@ STEP_GAP_S = int(_R["step_gap_s"])
 MODE_BELOW_C = float(_R["mode_below_c"])   # °C: the operating mode back from DHW only below this
 MODE_EVERY_S = int(_R["mode_every_s"])
 FROST_START_C, FROST_STOP_C = float(_R["frost_start_c"]), float(_R["frost_stop_c"])
-FROST_MIN_MIN, FROST_MAX_MIN, FROST_WAIT_MIN = (int(_R[f"frost_{k}_min"]) for k in ("min", "max", "wait"))
+FROST_MIN_MIN, FROST_MAX_MIN = int(_R["frost_min_min"]), int(_R["frost_max_min"])   # min: a round
+FROST_WAIT_MIN = int(_R["frost_wait_min"])       # min without a next round after one that did not help
 FROST_NO_FLOW = float(_R["frost_no_flow_lpm"])
 TICK_S = _R["tick_s"]                      # the rules count minutes: one tick a minute
 
