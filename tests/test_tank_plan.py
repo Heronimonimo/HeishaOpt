@@ -211,7 +211,8 @@ print("numpy backward pass = pure-Python reference on the tank path ok")
 # fingerprints of the rounded rows (q_set, q, t_room, p_el, cost per step) and the totals, from the planner before the
 # tank (commit b8c7a5a); "drop" renewed on 23 Dec 2026, when the backward pass went from a search to heat levels, "mild"
 # on 24 Dec 2026, when the COP was cut off at 12 instead of 8; both that day again for the closer water nodes
-GOLD = {"mild": "2c4a163105f1", "drop": "15324001f3d6"}
+# and on 28 Dec 2026 for those below 3 K (0.5777 -> 0.5786 and 1.3191 -> 1.3227 EUR, as many starts)
+GOLD = {"mild": "12ef72938600", "drop": "5c077860e78d"}
 
 
 def fingerprint(pl):
