@@ -48,6 +48,8 @@ class Params:
     water_mass: float = _D["water_mass"]          # kWh/K: the heating water (and radiator steel); 0: no water node
     # K per kW: the water above its store (a floor's screed) per kW of heat (water_rise)
     water_resistance: float = _D["water_resistance"]
+    # not a setting: K the water is warmer while heating than the model says, lately (water_correction.py; 0 in the fits)
+    water_shift: float = 0.0
     # kW: the internal heat gains' daily profile (internal_heat_gain_profile): 24 h cos ...
     internal_heat_gain_c1: float = _D["internal_heat_gain_c1"]
     internal_heat_gain_s1: float = _D["internal_heat_gain_s1"]                # ... 24 h sin
@@ -132,18 +134,24 @@ def outlet_rise(p: Params, q: float) -> float:
     return 0.5 * (d0 + (d1 - d0) * (q - q0) / (q1 - q0))
 
 
+def into_store(p: Params, q: float) -> float:
+    """K the water's mean is above the store that warms the room while q kW goes into it: what the heat needs
+    (water_resistance) and the live correction (water_shift); 0 without heat."""
+    return p.water_resistance * q + p.water_shift if q > 0 else 0.0
+
+
 def water_rise(p: Params, q: float) -> float:
     """K the outlet reads above the store that warms the room while q kW goes into the water: half the heat pump's ΔT
-    (outlet_rise) and what the heat needs to get from the water into the store (water_resistance): about 0 with
+    (outlet_rise) and what the heat needs to get from the water into the store (into_store): about 0 with
     radiators, where the water is the store, about 1 K per kW for a screed."""
-    return outlet_rise(p, q) + p.water_resistance * max(0.0, q)
+    return outlet_rise(p, q) + into_store(p, q)
 
 
 def water_reading(p: Params, outlet: float, inlet: float | None, q: float | None = None) -> float:
     """The temperature of the store that warms the room (the water node) from the readings: with Params.loop_dt the mean
     of outlet and inlet (the outlet less half the ΔT at heat q without an inlet reading), else the outlet; less what
-    heat q needs from the water into the store (water_resistance)."""
-    into = p.water_resistance * max(0.0, q or 0.0)
+    heat q needs from the water into the store (into_store)."""
+    into = into_store(p, q or 0.0)
     if not p.loop_dt:
         return outlet - into
     if inlet is not None and math.isfinite(inlet):

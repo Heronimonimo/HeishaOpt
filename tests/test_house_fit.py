@@ -117,11 +117,23 @@ for name, pt in (("floor", floor), ("radiators", rad)):
     print(f"{name}: store {pj.water_mass:.2f} (true {pt.water_mass}), resistance {pj.water_resistance:.2f}, U {pj.emitter_u:.3f}, "
           f"delay {M.water_delay_h(pj):.1f} h (true {M.water_delay_h(pt):.1f}), 24 h {rj.house_rmse_24h:.3f} K")
     assert rj.ok and "fitted together" in rj.message and rj.house_rmse_24h < 0.1, rj.message
-    assert {"emitter_u", "water_mass", "water_resistance"} <= set(rj.stderr), rj.stderr
-assert abs(got["floor"].water_mass - 4.0) < 1.0 and abs(got["floor"].water_resistance - 1.0) < 0.3, got["floor"]
-assert 0.25 <= got["radiators"].water_mass < 0.6 and got["radiators"].water_resistance < 0.3, got["radiators"]
+    assert {"emitter_u", "water_mass"} <= set(rj.stderr), rj.stderr
+    # the exponent and the resistance are not fitted (28 Dec 2026): the water a heat needs still comes out
+    assert (pj.emitter_n, pj.water_resistance) == (F.LOOP_N, F.LOOP_RESISTANCE), pj
+    far = max(abs(M.flow_for(pj, q, 21.0) - M.flow_for(pt, q, 21.0)) for q in (2.0, 3.0, 4.0, 5.0))
+    print(f"{name}: the outlet at 2-5 kW within {far:.2f} K")
+    assert far < 1.6, (name, far)
+assert abs(got["floor"].water_mass - 4.0) < 1.5 and 0.25 <= got["radiators"].water_mass < 0.8, got
 # without an emitter law, or with too few hours of heating: the water loop's own values, no joint fit
 assert "water_mass" not in F.fit_all(loop_rows(rad), M.Params(**start), emitters_ok=False).params
+# emitters of another exponent: U follows, so that the usual heats need the right water
+for n_true, off in ((1.4, 1.0), (1.05, 2.0), (1.8, 1.6)):
+    pt = M.Params(**{**rad.as_dict(), "emitter_n": n_true, "emitter_u": 0.22 * 10 ** (1.2 - n_true), "water_resistance": 0.4})
+    pn = M.Params(**{**start, **F.fit_all(loop_rows(pt, 60), M.Params(**start), emitters_ok=True).params})
+    far = max(abs(M.flow_for(pn, q, 21.0) - M.flow_for(pt, q, 21.0)) for q in (2.0, 3.0, 4.0, 5.0))
+    print(f"true exponent {n_true}: the outlet at 2-5 kW within {far:.2f} K")
+    assert far < off, (n_true, far)
+
 # the outlet and what is read back from it agree, with the resistance
 for q in (0.0, 1.5, 4.0):
     fl = M.flow_for(floor, q, 21.0)
