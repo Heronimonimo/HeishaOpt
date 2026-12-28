@@ -84,6 +84,6 @@ print("sun delay tests ok")
 
 # ---------------------------------------------------------------- COP over the outdoor temperature (the stand-in unit)
 pc = P(unit=DefaultUnit(cop_k=0.36, cop_defrost=-0.95, cop_m=1.7))
-cops = [model.cop(pc, 35.0, t) for t in range(-10, 12, 2)]
+cops = [pc.unit.cop(5.0, t, 35.0) for t in range(-10, 12, 2)]
 assert all(a <= b + 1e-9 for a, b in zip(cops, cops[1:])), cops          # never rises as it gets colder
 print("frost zone tests ok")

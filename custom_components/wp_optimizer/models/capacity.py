@@ -2,12 +2,11 @@
 
 The heat pump limits its compressor frequency by its *own* outdoor reading (which an alternative outdoor sensor can
 lower, to unlock more power). Frequency steps (reading in whole °C, reading <= threshold -> limit) come from the
-Model's frequency limits (the catalogue, fitting.freq_steps); the maximum output at a limit is the fitted model's heat
+Model's frequency limits (the catalogue, LocalFit.freq_steps); the maximum output at a limit is the fitted model's heat
 there (plan/step_limits.py). During a defrost the compressor runs above the limit; right after it, the limit
 applies again.
 """
 from __future__ import annotations
-
 
 from ..config import CFG
 from .linalg import _ok
@@ -29,9 +28,6 @@ def alt_reading(t_real: float | None, a: float, b: float) -> float | None:
     """The heat pump's outdoor reading with the alternative sensor on at a real outdoor temperature T: T + a + b·T
     (settings *Alternative sensor: offset at 0 °C* a and *slope* b; the developer's unit: −6.0 K, −0.16 K/K)."""
     return None if t_real is None else t_real + a + b * t_real
-
-
-
 
 
 class AltState:
@@ -114,6 +110,8 @@ def plan_reading(reading: float | None) -> int | None:
 def plan_limit(steps: list | None, reading: float | None) -> float | None:
     """The frequency limit the plan counts on at an expected reading (plan_reading's rule)."""
     return freq_limit(steps, plan_reading(reading))
+
+
 ALT_HZ_MARGIN = _C["alt_hz_margin"]
 ALT_LEAD_S = _C["alt_lead_s"]
 ALT_HOLD_S = _C["alt_hold_s"]

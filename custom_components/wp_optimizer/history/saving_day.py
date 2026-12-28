@@ -161,15 +161,15 @@ class Reheat:
         return share
 
     def _power(self, heat: float, air: float, rh) -> float | None:
-        """kW of electricity of a run: the learned run's at this outdoor temperature, else the run's heat over the unit
-        map's COP at the tank's water temperature."""
+        """kW of electricity of a run: the learned run's at this outdoor temperature, else the run's heat over the
+        fitted model's COP at the tank's water temperature."""
         model, mode = self.tank.model, self.tank.mode
         power = model.run_elec(air, mode) if model.learned_at(air, mode) else None
         if power is not None and power > 0:
             return power
         try:
             return heat / self.day.p.unit.cop(heat, air, self.temperature + WATER_K, rh)
-        except Exception:  # noqa: BLE001 - no map value: the learned median (or no run)
+        except Exception:  # noqa: BLE001 - no fitted model: the learned median (or no run)
             return model.run_elec(None, mode)
 
     def credit(self) -> tuple[float, float]:
@@ -228,7 +228,7 @@ def _modelled_power(day: Day, r: list, heat: float) -> float | None:
     if heat <= ON_KW:
         return day.s.off_kw
     outdoor, irr, wind = r[I["out"]], r[I["irr"]], r[I["wind"]]
-    at = heat_at(day.p, day.s, heat, r[I["room"]], day.air(outdoor, irr, wind), r[I["rh"]], irr, wind)
+    at = heat_at(day.p, day.s, heat, r[I["room"]], day.air(outdoor, irr, wind), r[I["rh"]])
     return None if at is None else at[2]
 
 
@@ -263,17 +263,17 @@ def _curve_heat(day: Day, room: float, outdoor: float, air: float, rh, ref: floa
     return min(heat, qmax_at(p, day.s, air, rh, air))
 
 
-def _heat_pump(day: Day, heat: float, room: float, air: float, rh, irr: float, wind: float) -> tuple[float, float]:
+def _heat_pump(day: Day, heat: float, room: float, air: float, rh) -> tuple[float, float]:
     """(heat, electricity) in kW, on average over the step, for the heat the curve asks for."""
     p, s = day.p, day.s
     if heat <= 0:
         return heat, s.off_kw
     lowest = qmin_at(p, air, None, rh, air)
     run = max(heat, lowest)
-    at = heat_at(p, s, run, room, air, rh, irr, wind)
+    at = heat_at(p, s, run, room, air, rh)
     while at is None and run > lowest:                 # the emitters or the capacity limit it: back off
         run = max(lowest, run - BASELINE_BACKOFF)
-        at = heat_at(p, s, run, room, air, rh, irr, wind)
+        at = heat_at(p, s, run, room, air, rh)
     if at is None:                                     # not even the minimum: the heat pump cannot (counts as off)
         return 0.0, s.off_kw
     heat = min(heat, run)
@@ -304,7 +304,7 @@ def _simulate(day: Day, reheat: Reheat | None) -> Baseline:
         slow_sun = smooth_irr(slow_sun, irr, dt)
         air = day.air(outdoor, irr, wind)
         q = _curve_heat(day, room, outdoor, air, rh, ref) if room < high else 0.0
-        q, power = _heat_pump(day, q, room, air, rh, irr, wind)
+        q, power = _heat_pump(day, q, room, air, rh)
         if reheat is not None:
             house = 1 - reheat.step(ts, dt, air, rh, price)
             q, power = q * house, power * house

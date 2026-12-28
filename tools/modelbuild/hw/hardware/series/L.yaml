@@ -53,7 +53,7 @@ pump:
   motor_input_w:
     value: 145
     source: "PAPAMY2307068CE §3 Specifications (indoor unit): pump, brushless DC, 7 speeds, input power 145 W (part ACXB53-00850); the pump is in the indoor unit (WH-SDC / WH-ADC), not the WDG outdoor unit"
-# Unit heaters (ADR-0010): Auxiliary loads outside the unit map; a null power is never counted as zero.
+# Unit heaters (ADR-0010): Auxiliary loads outside the fitted model; a null power is never counted as zero.
 # No expansion vessel heater: the vessel is in the indoor unit and the manual's anti-freeze text (§14.17 p.157) is the
 # monobloc's (owner, 14 Dec 2026, ADR-0010). No crankcase heater in the manual.
 unit_heaters:

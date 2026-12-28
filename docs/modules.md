@@ -26,7 +26,7 @@ What Home Assistant loads by fixed name (setup, config flow, repairs, the entity
 Pure Python, no Home Assistant: the physics, the house and unit models and the fitting maths.
 
 - `models/alt_offset.py`: The alternative outdoor sensor's reading, learned.
-- `models/aux_loads.py`: The Auxiliary loads at runtime (ADR-0010): what the heat pump draws besides the Map electricity, from the Model's catalogue entry (aux_loads) and the HeishaMon settings that enable them.
+- `models/aux_loads.py`: The Auxiliary loads at runtime (ADR-0010): what the heat pump draws besides the fitted model's electricity, from the Model's catalogue entry (aux_loads) and the HeishaMon settings that enable them.
 - `models/capacity.py`: The compressor's frequency limit by the heat pump's own outdoor reading and the alternative outdoor sensor.
 - `models/catalogue.py`: The Model catalogue: the supported Models, and identifying a Model.
 - `models/defrost.py`: Defrost helpers: heat power, the ΔT sensor offset, the defrost state and defrost hours.

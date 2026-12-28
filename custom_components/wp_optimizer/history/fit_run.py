@@ -109,13 +109,13 @@ class LocalFit(Part):
         self._fit_tried = _time.time()
         try:
             src, house_rows, rows, rows5, wc = await self._fit_history()
-            used, ratio, house_q, wx, dh, dts = await self._fit_hourly(src, house_rows, rows, rows5, wc)
+            used, ratio, house_q, wx, dts = await self._fit_hourly(src, house_rows, rows, rows5, wc)
             self.resolve_model()                       # right after a restart no plan has looked it up yet
             # the water's mean from outlet and inlet (Params.loop_dt)
             self.coord._loop_dt = self.coord.pump.loop_dt_table() or []
             p_in = self.params()
             wl, rows5h, n_note, wl_days = await self._fit_water_loop(src, p_in, ratio if house_q else 1.0, wx)
-            fit = await self._fit_house(rows, rows5, dh, dts, p_in, wl, n_note, wl_days, used)
+            fit = await self._fit_house(rows, rows5, dts, p_in, wl, n_note, wl_days, used)
             if fit.ok:
                 await self._fit_off_drop(fit, rows5h, p_in)
         except RecorderUnreadable as err:              # a damaged Recorder database (issue #8): say so, keep the model
@@ -133,20 +133,16 @@ class LocalFit(Part):
             fit.message += "; " + note
         await self._fit_finish(fit, apply)
 
-    def tank_sourced(self) -> bool:
-        """A tank: HeishaMon's DHW installed (TOP100) says Installed and the tank temperature is a source."""
-        return bool(self.coord.sources.get(SRC_TANK_TEMP)) and self.coord.pump.tank_installed()
-
     def tank_present(self) -> bool:
         """A hot-water tank on the heat pump (ADR-0012): only when HeishaMon's DHW installed (TOP100) says Installed
         (owner, 21 Dec 2026, #39), with the tank temperature as a source. Without it everything about the tank stays
         out of the plan and the panel."""
-        return self.tank_sourced()
+        return bool(self.coord.sources.get(SRC_TANK_TEMP)) and self.coord.pump.tank_installed()
 
     async def _fit_tank(self) -> str:
         """The tank model (models/tank_model.py) from the 5-minute statistics, only when a tank may be there. A fit with
         too little data keeps the last usable model (a week away, a purged recorder). The fit's note ('' without)."""
-        if not self.tank_sourced():
+        if not self.tank_present():
             return ""
         rows = await fetch_rows_5min_tank(self.hass, self.coord.sources, TANK_FIT_DAYS)
         m = (await self.hass.async_add_executor_job(lambda: fit_tank(rows, local_hour, dhw_on_kw=DHW_ON_KW,
@@ -277,10 +273,9 @@ class LocalFit(Part):
         oh_note = await self.coord.other_heat.rows(rows)
         if oh_note:
             used += "; " + oh_note
-        # hours with a defrost (from the long-term statistics): left out of the COP fit and the start-up profile
-        dh = await job(defrost_hours, rows)
-        dts = [h * 3600.0 for h in sorted(dh)]
-        return used, ratio, house_q, wx, dh, dts
+        # hours with a defrost (from the long-term statistics): left out of the start-up profile
+        dts = [h * 3600.0 for h in sorted(await job(defrost_hours, rows))]
+        return used, ratio, house_q, wx, dts
 
     def _hourly_heat(self, src: dict, house_rows: list, rows: list, rows5: list, wc, wx) -> tuple[str, float, dict]:
         """_fit_hourly's work on the rows themselves (in place), in the executor: the corrections, the heat's scale, the
@@ -356,9 +351,9 @@ class LocalFit(Part):
                            "n_note": n_note, "fitted_at": _time.time()}
         return wl, rows5h, n_note, wl_days
 
-    async def _fit_house(self, rows, rows5, dh, dts, p_in: Params, wl: dict, n_note: str, wl_days: str, used: str):
+    async def _fit_house(self, rows, rows5, dts, p_in: Params, wl: dict, n_note: str, wl_days: str, used: str):
         """The House model (fit_all) on the hourly rows, with the Water loop model's result and the fit message."""
-        fit = await self.hass.async_add_executor_job(fit_all, rows, p_in, rows5, dh, dts,
+        fit = await self.hass.async_add_executor_job(fit_all, rows, p_in, rows5, dts,
                                                      int(self.settings["fit_days"]), wl.get("emitter_u") is not None,
                                                      self.coord.other_heat.fit_sources())
         fit.water_loop = wl
@@ -558,7 +553,7 @@ class LocalFit(Part):
         p.loop_dt = self.coord._loop_dt or None
         try:
             p.unit = self.coord.unit_live.unit_model()                 # the heat pump's numbers (models/unit_view.py)
-        except Exception as err:  # noqa: BLE001 - before the Model and its map are known
+        except Exception as err:  # noqa: BLE001 - before the Model is known
             _LOGGER.debug("Unit model not available yet: %s", err)
         return p
 

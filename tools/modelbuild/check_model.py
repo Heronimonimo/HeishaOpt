@@ -41,7 +41,7 @@ def series_codes(series: str) -> list[str]:
     return sorted(c for c, m in _hc().load_models().items() if m.get('series') == series)
 
 
-def _heishamon_names(code: str, m: dict) -> list[str]:
+def _heishamon_names(code: str) -> list[str]:
     HC, cfg = _hc(), core.load_module('config')
     hm = [h for h in cfg.load(os.path.join(HC.DIR, 'heishamon_models.yaml')).get('models') or [] if isinstance(h, dict)]
     names = [h.get('top92_label') or h.get('outdoor_code') for h in hm
@@ -86,7 +86,7 @@ def check(code: str) -> list[tuple[str, bool, str]]:
     known = LIM.has_maximum(res)
     out.append(('max frequency', known, 'known' if known else
                 'add frequency_max_steps, or max_hz at 3 or more points of the Series grid (a Proposal)'))
-    names = _heishamon_names(code, m)
+    names = _heishamon_names(code)
     out.append(('HeishaMon name', bool(names), ', '.join(names[:3]) if names else
                 'add an entry with outdoor_code / same_as to hw/hardware/heishamon_models.yaml'))
     sb = any(x.get('kind') == 'keymark' and x.get('p_sb_w') is not None

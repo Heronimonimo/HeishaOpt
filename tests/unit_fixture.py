@@ -38,7 +38,7 @@ class DefaultUnit(_Unit):
         heat = np.where(np.asarray(hz) > 0, np.maximum(0.0, self.v["hz_c"] + hz * self._kw(air)), 0.0)
         return heat if heat.ndim else float(heat)
 
-    def by_heat(self, q, air, flow=None, rh=None, irr=None, wind=None, lpm=None):
+    def by_heat(self, q, air, flow=None, rh=None, lpm=None):
         v = self.v
         f = REF_FLOW if flow is None else flow
         c = v["cop_k"] * _carnot(f, air) + v["cop_defrost"] * _frost(air) + v["cop_m"]

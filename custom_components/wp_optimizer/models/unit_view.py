@@ -26,9 +26,9 @@ COP_RANGE = tuple(CFG["heat_pump"]["model_cop_range"])
 
 
 def cop_of(q, power):
-    """The COP of heat q (kW) for this electricity (kW; None or NaN, not known: the lowest), within COP_RANGE; for
-    numbers or arrays."""
-    cop = np.maximum(q, 0.05) / (math.nan if power is None else power)
+    """The COP of heat q (kW) for this electricity (kW; NaN, not known: the lowest), within COP_RANGE; for numbers or
+    arrays."""
+    cop = np.maximum(q, 0.05) / power
     cop = np.minimum(COP_RANGE[1], np.fmax(COP_RANGE[0], cop))      # fmax: NaN gives the lowest
     return cop if np.ndim(cop) else float(cop)
 
@@ -49,7 +49,7 @@ def _limit_at(rows: list[dict] | None, reading: float | None, key: str) -> float
 class _Unit:
     """The interface every source gives: heat(hz) at an air and outlet, hz and electricity for a heat, the COP, the
     minimum and maximum output. heat, by_heat, hz_for, cop and qmin take numbers, or arrays that broadcast together,
-    and give the same back (an electricity that is not known is None, in an array NaN).
+    and give the same back.
     ``limits``: the Model's frequency limits (frequency_limits.resolve rows) or None;
     ``steps``: the compressor's maximum-frequency steps [(up_to_c or None, max_hz)] (fitting.freq_steps) or None.
     The loaded numbers are shared and never changed: bound() gives a view with this heat pump's limits, steps and flow."""
@@ -95,20 +95,21 @@ class _Unit:
                 return float(v)
         return _limit_at(self.limits, r, "max_hz")
 
-    def heat(self, hz: float, air: float, flow: float | None = None, rh: float | None = None) -> float:
+    def heat(self, hz: float, air: float, flow: float | None = None, rh: float | None = None,
+             lpm: float | None = None) -> float:
         raise NotImplementedError
 
-    def by_heat(self, q: float, air: float, flow: float | None = None, rh=None, irr=None, wind=None
-                ) -> tuple[float, float | None]:
-        """(Hz, electricity kW or None) for heat q."""
+    def by_heat(self, q: float, air: float, flow: float | None = None, rh: float | None = None,
+                lpm: float | None = None) -> tuple[float, float]:
+        """(Hz, electricity kW) for heat q."""
         raise NotImplementedError
 
     def hz_for(self, q: float, air: float, flow: float | None = None, rh: float | None = None) -> float:
         hz = np.where(np.asarray(q) > 0, np.maximum(0.0, self.by_heat(q, air, flow, rh)[0]), 0.0)
         return hz if hz.ndim else float(hz)
 
-    def cop(self, q: float, air: float, flow: float | None = None, rh=None, irr=None, wind=None) -> float:
-        return cop_of(q, self.by_heat(np.maximum(q, 0.05), air, flow, rh, irr, wind)[1])
+    def cop(self, q: float, air: float, flow: float | None = None, rh: float | None = None) -> float:
+        return cop_of(q, self.by_heat(np.maximum(q, 0.05), air, flow, rh)[1])
 
     def qmin(self, air: float, flow: float | None = None, reading: float | None = None, rh: float | None = None
              ) -> float:

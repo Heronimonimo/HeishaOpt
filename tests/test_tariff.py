@@ -166,7 +166,7 @@ def day_rows(q_of, out=3.0, room=20.6):
     for k in range(1, 289):
         ts = D0 + k * 300
         q = q_of(ts)
-        e = s.off_kw if q <= 0 else SP.heat_at(p, s, q, room, out, 85.0, 0.0, 0.0)[2]
+        e = s.off_kw if q <= 0 else SP.heat_at(p, s, q, room, out, 85.0)[2]
         rows.append(row(ts, room, out, q, e))
     return rows
 

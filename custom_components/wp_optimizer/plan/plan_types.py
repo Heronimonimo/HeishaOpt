@@ -27,9 +27,9 @@ class Settings:
     minload_margin: float = float(setting_default("minload_margin"))
     # kW in an off step: the water pump running, or the unit idle when it is switched off
     off_kw: float = OFF_KW
-    # the pump flows the pump steering can set while heating, with the pump's electricity at each: ((l/min, kW), ...)
-    # from the calibrated pump curve (Pump: steer pump duty on); the plan takes per step the one with the least heat
-    # pump + pump electricity (the fitted model has the flow as an axis). Empty: the pump's usual flow (the model's lpm)
+    # the pump flows (l/min) the pump steering can set while heating, from the calibrated pump curve (Pump: steer pump
+    # duty on); the plan takes per step the one with the least heat pump + pump electricity. Empty: the pump's usual
+    # flow (the model's lpm)
     pump_flows: tuple = ()
     # hybrid: a second heat source (off: the heat pump alone, as before). The "boiler" fields hold for every kind:
     # a gas boiler or an electric element in the water circuit, a pellet stove or an airco in the room
@@ -67,10 +67,9 @@ class Step:
     hmin: float | None = None        # hard limits (None: the soft edge itself, no soft zone)
     hmax: float | None = None
     irr_slow: float | None = None    # 3 h smoothed irradiance (None: steady state, = irr)
-    qmin: float | None = None        # the minimum load's heat (None: looked up; optimise() does it once per step)
+    qmin: float | None = None        # the minimum load's heat (None: looked up; once per plan: plan/step_limits.py)
     qmax: float | None = None        # learned max output allowed in this step (with the alternative sensor if any)
     qmax_off: float | None = None    # learned max output without the alternative sensor
-    qmin: float | None = None        # the minimum load, looked up once per plan (plan/step_limits.py)
     q_limit: float | None = None     # the max output *Power limit for the plan* allows (None: no limit or it fits)
     qmax_cond: float | None = None   # the max output under the conditions alone, before the plan limit capped qmax
     # kW: the step's power limit (*Power limit for the plan* and the schedules on in it)

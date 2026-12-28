@@ -132,7 +132,7 @@ def _replaced_issue(hass: HomeAssistant, gone: list[str]) -> None:
                           translation_placeholders={"replaced": "\n".join(lines)})
 
 
-def removed_in_use(gone: list[str], users: dict[str, list[str]]) -> list[str]:
+def removed_in_use(users: dict[str, list[str]]) -> list[str]:
     """Lines for the repair issue: per removed entity id, the automations and scripts that still use it, and its
     successor where there is one. users: entity id → the automation / script entity ids that reference it."""
     lines = []
@@ -170,7 +170,7 @@ def _removed_in_use_issue(hass: HomeAssistant, gone: list[str]) -> None:
                 users[eid] = [*automations_with_entity(hass, eid), *scripts_with_entity(hass, eid)]
             except Exception:  # noqa: BLE001 - a scan never breaks the integration
                 users[eid] = []
-        lines = removed_in_use(gone, users)
+        lines = removed_in_use(users)
         if not lines:
             ir.async_delete_issue(hass, DOMAIN, "removed_entities_in_use")
             return

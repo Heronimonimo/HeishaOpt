@@ -137,7 +137,7 @@ def _row(sp: StateSpace, choice: Chosen, hz: float, hz_limit: float, pump: float
         "irr": round(st.irr), "wind": rnd(st.wind, "wind"), "rh": None if st.rh is None else round(st.rh),
         "hz": round(hz),
         "t_mass": rnd(mass, "temperature"),
-        "alt_sensor": alt_needed(s, st, heat),
+        "alt_sensor": alt_needed(st, heat),
         "pump_lpm_plan": rnd(pump, "flow_lpm") if on else None,
         "q_max": rnd(qmax_step(p, s, st), "power_kw"),
         "q_max_off": rnd(st.qmax_off, "power_kw"),

@@ -120,6 +120,6 @@ def _portable(p, s):
     coordinator. A flow not in them is a KeyError (then the plan is calculated in the thread)."""
     if not isinstance(p.unit, FittedUnit):
         return p
-    flows, unit = [float(f) for f in (p.unit.lpm, *(f for f, _ in s.pump_flows))], copy.copy(p.unit)
+    flows, unit = [float(f) for f in (p.unit.lpm, *s.pump_flows)], copy.copy(p.unit)
     unit.pump_kw = {f: p.unit.pump_kw(f) for f in flows}.__getitem__
     return replace(p, unit=unit)

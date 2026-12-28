@@ -99,9 +99,9 @@ class FlowZero:
             if ts - self._stop_ts >= SETTLE_S:
                 self._samples.append(flow)
             return
-        self._close(ts)
+        self._close()
 
-    def _close(self, ts: float) -> None:
+    def _close(self) -> None:
         if len(self._samples) >= 3:
             v = sorted(self._samples)
             self.add_event(self._stop_ts + SETTLE_S, v[len(v) // 2])

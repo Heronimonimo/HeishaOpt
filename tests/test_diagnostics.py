@@ -50,7 +50,7 @@ print("dT offset store ok")
 # the hot-water tank (ADR-0012): inert without its sources (no tank in diagnostics, the panel or the store); with the
 # tank temperature and DHW installed on: the model (stored and restored) and the tank now
 TMOD = importlib.import_module("wpo.models.tank_model")
-assert d["tank"] is None and st["tank"] is None and co.local_fit.tank_info() is None and not co.local_fit.tank_sourced()
+assert d["tank"] is None and st["tank"] is None and co.local_fit.tank_info() is None and not co.local_fit.tank_present()
 assert co.live.tank_temp is None and co.live.tank_target is None
 h3 = T.make_hass()
 for eid, v in (("sensor.hp_dhw_temp", 46.0), ("number.hp_dhw_target", 48.0), ("binary_sensor.hp_dhw_installed", "on")):
@@ -68,7 +68,7 @@ c4._store.data = c3._stored()
 asyncio.run(c4.async_load())
 assert c4.local_fit.tank.ok and c4.local_fit.tank.capacity == 0.25, c4.local_fit.tank
 h3.states.set("binary_sensor.hp_dhw_installed", "off")          # HeishaMon says no tank: nothing about it
-assert c4.local_fit.tank_info() is None and not c4.local_fit.tank_sourced()
+assert c4.local_fit.tank_info() is None and not c4.local_fit.tank_present()
 print("tank store and inertness ok")
 
 # the fit's usable hours, error and standard errors (#117); nothing a JSON file cannot hold

@@ -73,7 +73,7 @@ except ValueError as err:
 # ---- the plan's COP tables in one lookup: as one by one
 steps = [O.Step(ts=1_800_000_000.0 + k * 900, dt_h=0.25, price=0.3, t_out=k - 5.0, rh=(None, 80.0)[k % 2], hz_lim=60.0,
                 wind=0.0, irr=0.0, tmin=20, target=21, tmax=22, hmin=19, hmax=23) for k in range(12)]
-for flows in ((), ((9.0, 0.02), (15.0, 0.05))):
+for flows in ((), (9.0, 15.0)):
     p = M.Params(heat_loss=0.2, thermal_mass=20.0, emitter_u=0.2, emitter_n=1.2, unit=u)
     s, memo = O.Settings(flow_max=45, pump_flows=flows), {}
     SP.cop_tables(p, s, steps, memo)

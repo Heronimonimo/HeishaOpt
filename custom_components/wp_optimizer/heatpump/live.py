@@ -25,12 +25,12 @@ from ..const import (SRC_ALT, SRC_DEFROST, SRC_ELEC, SRC_FREQ, SRC_HEAT, SRC_INL
 from .controller import ControlSettings, Controller, Now, Want, zone1_mode, zone1_sensor
 from .tank_control import CALM_WAIT_S as TANK_CALM_WAIT_S, START_WAIT_S as TANK_START_WAIT_S, TankNow, mode_has_dhw
 from ..models.defrost import OFFSET_MIN_H, heat_power_kw
-from .frequency_control import EARLY_MAX_S, MOVE_KINDS, early_lead_s, hz_for
+from .frequency_control import EARLY_MAX_S, MOVE_KINDS, early_lead_s
 from .heater_control import (BOOST_K as HEATER_BOOST_K, DEFAULT_KW as HEATER_DEFAULT_KW, OUTDOOR_FREE_C,
                              OUTDOOR_FREE_TOL_K)
 from ..history.measured_history import source_kind
-from ..models.house_model import (NoUnit, drop_step, emit, heat_at, local_air, unit_air, water_reading, water_step,
-                                  water_track)
+from ..models.house_model import (NoUnit, drop_step, emit, heat_at, hz_at, local_air, unit_air, water_reading,
+                                  water_step, water_track)
 from ..models.power_units import EnergyRate
 from .water_target import DIRECT_MIN_C, Decision, Live, TargetSettings, as_sent, decide
 from ..ha.states import RUNNING_HZ, _float, _is_unknown, _running
@@ -57,7 +57,6 @@ COP_MIN_SAMPLES = _LIVE["cop_min_samples"]  # ... from this many readings ...
 COP_MIN_SPAN_S = _LIVE["cop_min_span_s"]    # ... covering this long ...
 COP_MIN_ELEC_KW = _LIVE["cop_min_elec_kw"]  # ... with a mean electricity above this
 COP_MAX = _LIVE["cop_max"]
-   # kPa/Hz: the high pressure at another frequency
 DROP_OFF_KW = CFG["fit"]["heating_kw"]
 DROP_OFF_MIN = CFG["house"]["off_drop_live_min"]  # ... once it lasted this long (minutes: a defrost does not count)
 
@@ -325,7 +324,7 @@ class LiveControl(Part):
         # are learned while the heat pump runs steadily (after its own start ramp, no defrost or hot water)
         steady_now = running and since is not None and since >= CLOCK_SETTLE_MIN and not unsafe and not self.dhw_now
         # the model's correction: measured ÷ expected at the frequency now
-        elec_of_hz = self._elec_of_hz(step, hz1 if running else None)
+        elec_of_hz = self._elec_of_hz(step)
         exp_now = elec_of_hz(hz1) if running and hz1 is not None and hz1 > RUNNING_HZ else None
         self.coord.plimit.sample(now, self.elec_now, exp_now, steady_now)
         # the minimum load's electricity, learned at the minimum frequency
@@ -340,7 +339,7 @@ class LiveControl(Part):
         p = self.coord.local_fit.params()
         t_step = unit_air(step or {})                  # the plan's frequency: the model at the air at the unit
         q_step = (step or {}).get("q_set") or 0.0
-        hz_want = (hz_for(q_step, t_step, p, (step or {}).get("flow"), (step or {}).get("rh"))
+        hz_want = (hz_at(p, q_step, t_step, (step or {}).get("flow"), (step or {}).get("rh"))
                    if q_step > 0 and t_step is not None else None)
         early = None
         if ts.control == "frequency" and running and q_step > 0 and hz1 is not None:
@@ -356,12 +355,12 @@ class LiveControl(Part):
                                                         and nxt["q_set"] <= self.coord.planner._qmin_now(nxt)
                                                         + ts.minload_margin)
                 hz_next = (mf if (low_next and mf is not None)
-                           else hz_for(nxt["q_set"], a_next, p, nxt.get("flow"), nxt.get("rh")))
+                           else hz_at(p, nxt["q_set"], a_next, nxt.get("flow"), nxt.get("rh")))
                 left = self.coord.planner._step_end(step) - now
                 lead = early_lead_s(hz1, hz_next, ts.hz_band)
                 if 0 < left <= lead:            # the ramp centred on the step boundary
                     early, step, q_step, t_step = nxt, nxt, nxt["q_set"], a_next
-                    hz_want = hz_for(q_step, t_step, p, step.get("flow"), step.get("rh"))
+                    hz_want = hz_at(p, q_step, t_step, step.get("flow"), step.get("rh"))
         return early, step, hz_want
 
     def _power_cap(self, step: dict | None, test: bool, running: bool, hz1: float | None, mf_now: float | None,
@@ -379,7 +378,7 @@ class LiveControl(Part):
             self.hz_power = self.coord.plimit.hz_limit(limit_w, lo, cap_now if cap_now is not None
                                                        else (self.coord.unit_live.hz_range()
                                                              or (0.0, CFG["power_limit"]["hz_cap_fallback"]))[1],
-                                                 self._elec_of_hz(step, hz1 if running else None))
+                                                 self._elec_of_hz(step))
             if self.hz_power is not None:
                 # aimed half the controller's dead band below it (live 5 Dec: aimed at the limit itself it settled 1-2
                 # Hz above it, 3-14 % over; a whole band below, 6-18 % under it; the model was within ~5 % throughout)
@@ -413,10 +412,10 @@ class LiveControl(Part):
                "freq_wanted": None if hz_want is None else rnd(hz_want, "frequency_hz"), "freq_cap": hz_cap,
                "planned_heat_kw": (step or {}).get("q_set"), "planned_flow": (step or {}).get("flow"),
                "min_heat_kw_now": rnd(qmn, "power_kw"), "defrost": live.defrost,
-               "power_limit": self._power_limit_info(step), "backup_heater": self._heater_info(),
+               "power_limit": self._power_limit_info(), "backup_heater": self._heater_info(),
                "heater_now": {"kw": rnd(self.heater_now[0], "power_kw"), "how": self.heater_now[1]}}
 
-    def _elec_of_hz(self, step: dict | None, hz_now: float | None = None):
+    def _elec_of_hz(self, step: dict | None):
         """Expected electricity (kW) at a compressor frequency now: the heat there (the heat per Hz)
         through the plan's model (replan.pel_model, ~8 %). The local power model fit (electricity per Hz and high
         pressure) was removed in step 7 with the other local heat-pump fits."""
@@ -433,7 +432,7 @@ class LiveControl(Part):
 
     def heater_kw(self) -> float:
         """The backup heater's power: the capacity set in the installer menu (TOP147), else the Model's
-        (models/catalogue.json backup_heater_kw, from its Model file), else heaterctl.DEFAULT_KW."""
+        (models/catalogue.json backup_heater_kw, from its Model file), else heater_control.DEFAULT_KW."""
         cap = _float(self.hass, self.coord.sources.get(SRC_HEATER_CAP))
         if cap is not None and cap > 0:
             return cap
@@ -467,7 +466,7 @@ class LiveControl(Part):
         return bool(st) and str(st.state).lower() in ("on", "true", "1")
 
     def _heater_update(self, now: float, running: bool, unsafe: bool, step: dict | None, test: bool) -> None:
-        """The backup heater's wish (heaterctl.HeaterDecider), with Steer the backup heater on and a source for it."""
+        """The backup heater's wish (heater_control.HeaterDecider), with *Steer the backup heater* on and a source."""
         self._heater_outdoor_update()
         if not self.settings.get("control_heater") or not self.coord.sources.get(SRC_HEATER_SET) or test:
             self.coord.heater.want, self.coord.heater.reason = None, "not steered"
@@ -553,7 +552,7 @@ class LiveControl(Part):
         rh = getattr(self.coord.forecast, "rh_now", lambda t: None)(_time.time())
         return rnd(heat_at(p, hz, t_out, None, rh), "power_kw")
 
-    def _power_limit_info(self, step: dict | None) -> dict | None:
+    def _power_limit_info(self) -> dict | None:
         """Load balancing now (heatpump/power_limit.py): the limit, the electricity measured, the heat cap, the model's
         correction."""
         lim = self.coord.planner.power_limit_w()
@@ -972,7 +971,7 @@ class LiveControl(Part):
         mf = self.coord.planner._min_freq()
         if st.get("mode") == "low" and mf is not None:
             return mf
-        return hz_for(q, t_out, p, st.get("flow"), st.get("rh"))
+        return hz_at(p, q, t_out, st.get("flow"), st.get("rh"))
 
     def _alt_decide(self, now: float, step: dict | None, hz_now: float | None) -> None:
         """alt_want: the alternative sensor on when the wanted frequency, now or in the plan's next hour, is above

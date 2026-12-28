@@ -42,8 +42,7 @@ class FitResult:
 
 
 def fit_all(rows: list[dict], defaults: Params, rows5: list[dict] | None = None,
-            defrost_hours: set | None = None, defrost_ts: list[float] | None = None,
-            heat_days: int | None = None, emitters_ok: bool = False,
+            defrost_ts: list[float] | None = None, heat_days: int | None = None, emitters_ok: bool = False,
             others: list[dict] | None = None) -> FitResult:
     """rows: hourly dicts sorted by ts with keys
     ts, room, out, wind, irr, q (kW heat), pel (kW el), dhw (kW), flow (°C outlet),
@@ -735,37 +734,20 @@ def fit_local_air(rows: list[dict]) -> dict:
 _QM = _FIT["qmin"]
 QMIN_TOL_HZ = _QM["tol_hz"]                # Hz: the hour never went above the lowest frequency + this
 QMIN_LOW_PCT = _QM["low_pct"]              # the lowest frequency: this percentile of the hourly minimum
-QMIN_MIN_HOURS = _QM["min_hours"]          # steady hours needed
-QMIN_LINE_HOURS = _QM["line_min_hours"]    # a line in the outdoor temperature from this many hours ...
-QMIN_LINE_SPREAD = _QM["line_min_spread_k"]  # ... spanning at least this many K (else a constant)
 
 
 def fit_qmin(rows: list[dict], tol_hz: float = QMIN_TOL_HZ) -> dict | None:
-    """Heat output at the lowest compressor frequency, from hours where the compressor ran the
-    whole hour (hourly min > 0) and never went above the lowest frequency + tol_hz."""
+    """The lowest steady compressor frequency and the heat there, from hours where the compressor ran the whole hour
+    (hourly min > 0) and never went above the lowest frequency + tol_hz: {min_freq, hours, points}."""
     run = [r for r in rows if _ok(r.get("fmin"), r.get("fmax"), r["q"], r["out"], r["flow"])
            and r["fmin"] > 0 and not (_ok(r.get("dhw")) and r["dhw"] > DHW_MAX_KW) and not r.get("heater")]
     if not run:
         return None
     f_lo = _pct([r["fmin"] for r in run], QMIN_LOW_PCT)
     sel = [r for r in run if r["fmax"] <= f_lo + tol_hz]
-    out = {"min_freq": rnd(f_lo, "frequency_hz"), "hours": len(sel),
-           "points": [[rnd(r["out"], "temperature"), rnd(r["flow"], "temperature"), rnd(r["q"], "power_kw")]
-                      for r in sel][-300:]}
-    if len(sel) < QMIN_MIN_HOURS:
-        return out
-    # No flow-temperature term: in these hours the flow temperature follows from the heat
-    # delivered (emitters), so a fitted flow coefficient has the cause and effect reversed.
-    X = [[1.0, r["out"]] for r in sel]
-    y = [r["q"] for r in sel]
-    spread_out = max(r["out"] for r in sel) - min(r["out"] for r in sel)
-    sol = _solve_normal(X, y) if len(sel) >= QMIN_LINE_HOURS and spread_out >= QMIN_LINE_SPREAD else None
-    if sol:
-        (a, b), se, _, _ = sol
-        out.update(qmin=a, qmin_out=b, stderr={"qmin": se[0], "qmin_out": se[1]})
-    else:                                            # too little spread: a constant
-        out.update(qmin=_pct(y, 0.5), qmin_out=0.0)
-    return out
+    return {"min_freq": rnd(f_lo, "frequency_hz"), "hours": len(sel),
+            "points": [[rnd(r["out"], "temperature"), rnd(r["flow"], "temperature"), rnd(r["q"], "power_kw")]
+                       for r in sel][-300:]}
 
 
 _SP = _FIT["start_profile"]

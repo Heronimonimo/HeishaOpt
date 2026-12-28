@@ -65,7 +65,7 @@ def qmax_step(p: Params, s: Settings, st: Step) -> float:
     return st.qmax if st.qmax is not None else qmax_at(p, s, unit_air(st), st.rh, st.t_reading)
 
 
-def alt_needed(s: Settings, st: Step, q: float) -> bool | None:
+def alt_needed(st: Step, q: float) -> bool | None:
     """Whether this planned output needs the alternative outdoor sensor (more than the learned output without it;
     None: no learned capacity). For the plan and its display; the steering judges the wanted frequency against
     the frequency limit live (capacity.alt_need)."""
@@ -77,7 +77,7 @@ def alt_needed(s: Settings, st: Step, q: float) -> bool | None:
 def qmax_at(p: Params, s: Settings, t_out: float, rh: float | None = None, reading: float | None = None) -> float:
     """Highest heat output: the fitted model's heat at the air t_out (a step's: the air at the unit) at the frequency
     limit for the heat pump's own outdoor reading (None: t_out), at the warmest water allowed."""
-    return max(qmin_at(p, t_out, None, rh, reading), _unit(p, s).qmax(t_out, s.flow_max, reading, rh))
+    return max(qmin_at(p, t_out, None, rh, reading), unit_of(p).qmax(t_out, s.flow_max, reading, rh))
 
 
 def warmest_room(st: Step) -> float:
@@ -150,24 +150,18 @@ def is_low(p: Params, s: Settings, st: Step, q: float) -> bool:
     return q > 0 and len(a) > 1 and q <= a[1] + s.minload_margin + 1e-9
 
 
-def _unit(p: Params, s: Settings):
-    """The heat pump's numbers: Params.unit (the coordinator sets it: the Model's fitted model)."""
-    return unit_of(p)
-
-
-def pump_choice(p: Params, s: Settings, q, flow, t_out: float, rh: float | None = None, irr: float | None = None,
-                wind: float | None = None) -> tuple | None:
+def pump_choice(p: Params, s: Settings, q, flow, t_out: float, rh: float | None = None) -> tuple | None:
     """(l/min, electricity kW incl. the pump) for heat q at this outlet (numbers, or arrays that broadcast together):
     the pump flow of s.pump_flows with the least heat pump + pump electricity. The radiators need the water's mean
     (flow − outlet_rise); at a higher pump flow the outlet sits closer to it (half the smaller ΔT), so the compressor
     works a little less hard, and the pump uses more. The fitted model gives both (the calibrated pump curve through
     unit.pump_kw). None without pump flows, or a number's electricity."""
-    u = _unit(p, s)
+    u = unit_of(p)
     if not s.pump_flows or not hasattr(u, "pump_kw"):
         return None
-    lpm = np.array([row[0] for row in s.pump_flows]).reshape(-1, *[1] * np.broadcast(q, flow).ndim)
+    lpm = np.array(s.pump_flows).reshape(-1, *[1] * np.broadcast(q, flow).ndim)
     mean = flow - np.reshape([water_rise(p, heat) for heat in np.ravel(q)], np.shape(q))
-    power = u.by_heat(q, t_out, mean + q / (cw() * np.maximum(0.5, lpm)) / 2.0, rh, irr, wind, lpm)[1]
+    power = u.by_heat(q, t_out, mean + q / (cw() * np.maximum(0.5, lpm)) / 2.0, rh, lpm)[1]
     best = lpm.ravel()[np.nan_to_num(power, nan=np.inf).argmin(axis=0)]
     power = np.fmin.reduce(power, axis=0)
     if power.ndim:
@@ -175,17 +169,16 @@ def pump_choice(p: Params, s: Settings, q, flow, t_out: float, rh: float | None 
     return (float(best), float(power)) if power > 0 else None
 
 
-def cop_at(p: Params, s: Settings, q, flow, t_out: float, rh: float | None = None, irr: float | None = None,
-           wind: float | None = None):
+def cop_at(p: Params, s: Settings, q, flow, t_out: float, rh: float | None = None):
     """COP for heat q at this flow temperature (numbers, or arrays that broadcast together) from the heat pump's
     numbers in use (Params.unit: the fitted model), at the plan's pump flow (pump_choice) when the pump is steered. The
     plan and the saving per K both use this."""
-    pc = pump_choice(p, s, q, flow, t_out, rh, irr, wind)
-    return _unit(p, s).cop(q, t_out, flow, rh, irr, wind) if pc is None else cop_of(q, pc[1])
+    pc = pump_choice(p, s, q, flow, t_out, rh)
+    return unit_of(p).cop(q, t_out, flow, rh) if pc is None else cop_of(q, pc[1])
 
 
-def heat_at(p: Params, s: Settings, q: float, t: float, t_out: float, rh: float | None = None,
-          irr: float | None = None, wind: float | None = None, q_total: float | None = None):
+def heat_at(p: Params, s: Settings, q: float, t: float, t_out: float, rh: float | None = None, *,
+            q_total: float | None = None):
     """(flow, cop, p_el) for heat q at room t, or None if the emitters cannot deliver it.
     Off: s.off_kw (the water pump running, or the unit idle when the heat pump is switched off).
     q_total: the emitters' heat when a boiler adds to it in parallel (the water temperature they need)."""
@@ -195,7 +188,7 @@ def heat_at(p: Params, s: Settings, q: float, t: float, t_out: float, rh: float 
     if f > s.flow_max + 1e-9:
         return None
     f = max(f, s.flow_min)
-    c = cop_at(p, s, q, f, t_out, rh, irr, wind)
+    c = cop_at(p, s, q, f, t_out, rh)
     return f, c, q / c
 
 
@@ -229,7 +222,7 @@ def cop_tables(p: Params, s: Settings, steps: list[Step], memo: dict) -> None:
 def _cop_key(p: Params, s: Settings, st: Step) -> tuple:
     """What a step's COP table depends on (p and s are fixed for one plan)."""
     high = max(0.0, qmax_step(p, s, st))
-    return min(qmin_step(p, st), high), high, unit_air(st), st.rh, st.irr, st.wind
+    return min(qmin_step(p, st), high), high, unit_air(st), st.rh
 
 
 def _cop_heats(low: float, high: float) -> list[float]:
@@ -265,8 +258,7 @@ class StepPhysics:
         # (cop_tables: for all steps together)
         cop = None if cop_memo is None else cop_memo.get(key)
         if cop is None:
-            cop = cop_at(p, s, np.array(self.qs)[:, None], np.array(self.fs), unit_air(st), st.rh, st.irr,
-                         st.wind).tolist()
+            cop = cop_at(p, s, np.array(self.qs)[:, None], np.array(self.fs), unit_air(st), st.rh).tolist()
             if cop_memo is not None:
                 cop_memo[key] = cop
         self.cop = cop

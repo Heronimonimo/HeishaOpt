@@ -97,8 +97,8 @@ but cannot heat ahead of a cold spell or move heat to a mild afternoon.
 
 The fits run on the history in Home Assistant's recorder: hourly statistics for the House model (the last *Fit window*
 heating days), the last 7 days of 5-minute statistics for the Water loop model and the short-term effects (the drop
-after the heat stops, the start-up profile). The heat pump itself is not fitted: its numbers come from the Model's unit
-map. `sensor.wpo_fit_status` says what was fitted and what was not; its
+after the heat stops, the start-up profile). The heat pump itself is not fitted: its numbers come from the fitted
+heat pump model. `sensor.wpo_fit_status` says what was fitted and what was not; its
 attributes hold the details.
 
 ### *Recorder database partly unreadable* or *the Recorder database cannot be read*

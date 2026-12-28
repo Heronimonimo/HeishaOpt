@@ -2131,7 +2131,7 @@ function freqStatus(s) {
       h('div', { class: 'chips kofi', style: 'margin-top:8px;align-items:center;gap:8px' },
         h('a', { class: 'chipbtn', href: 'https://ko-fi.com/heronimonimo', target: '_blank', rel: 'noopener', style: 'background:#FF5E5B;border-color:#FF5E5B;color:#fff', title: 'Opens HeishaOpt’s Ko-fi page' }, '☕ Buy me a coffee'),
         h('span', { class: 'note' }, 'HeishaOpt is free and stays free. If it saves you money, a coffee is welcome; never expected.'))));
-    // one report (ha/model_report.heat_pump_report): how far the map is off and the frequency limits, whichever the install has.
+    // one report (ha/model_report.heat_pump_report): how far the fitted model is off and the frequency limits, whichever the install has.
     // Without either the button opens nothing (it used to open the empty form, which looked like a prefill that failed)
     const freq = h('a', { class: 'chipbtn', target: '_blank', rel: 'noopener', title: 'Opens a prefilled GitHub issue; you review and submit it yourself' }, 'Share heat pump data');
     const freqNote = h('div', { class: 'note', style: 'margin-top:6px' });

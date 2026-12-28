@@ -97,8 +97,9 @@ def _where(mask, *points):
 
 class FittedUnit(_Unit):
     """One Model. entry: its catalogue entry; lpm: the flow for lookups without one (the pump's usual flow); pump_kw: the
-    pump's electricity at a flow; model: other numbers than the shipped ones (the fit). heat() and by_heat() take numbers, or arrays that broadcast together. Reads a file:
-    make it in the executor. ValueError when the fitted model does not have this Model."""
+    pump's electricity at a flow; model: other numbers than the shipped ones (the fit). heat() and by_heat() take
+    numbers, or arrays that broadcast together. Its tables take a moment to make: do that in the executor. ValueError
+    when the fitted model does not have this Model."""
     source = SOURCE
 
     def __init__(self, entry: dict, lpm: float = DEFAULT_LPM, pump_kw=None,
@@ -261,7 +262,7 @@ class FittedUnit(_Unit):
         q = np.where(np.asarray(hz) > 0, q, 0.0)
         return q if q.ndim else float(q)
 
-    def by_heat(self, q, air, flow=None, rh=None, irr=None, wind=None, lpm=None):
+    def by_heat(self, q, air, flow=None, rh=None, lpm=None):
         """(Hz, electricity kW incl. the pump and the electronics) for heat q at the outlet flow. Less heat than the
         lowest frequency gives: that frequency and its electricity, not less (#67). More than the current limit allows:
         the frequency where the limit is reached and its electricity."""

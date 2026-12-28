@@ -160,10 +160,10 @@ def baseline(p: Params, s: Settings, steps: list[Step], t0: float, m0: float | N
         qmn = qmin_step(p, st)
         if 0 < q < qmn:
             q = qmn if t < st.target else 0.0
-        r = heat_at(p, s, q, t, unit_air(st), st.rh, st.irr, st.wind)
+        r = heat_at(p, s, q, t, unit_air(st), st.rh)
         while r is None and q > 0:                     # emitters limit: back off
             q = max(0.0, q - BASELINE_BACKOFF)
-            r = heat_at(p, s, q, t, unit_air(st), st.rh, st.irr, st.wind)
+            r = heat_at(p, s, q, t, unit_air(st), st.rh)
         cost += st.price * r[2] * st.dt_h
         t = room_step(p, t, q + st.q_other, st.t_out, st.wind, st.irr, st.dt_h, st.irr_slow, tm,
                       local_hour(st.ts + st.dt_h * 1800))
@@ -172,12 +172,12 @@ def baseline(p: Params, s: Settings, steps: list[Step], t0: float, m0: float | N
 
 
 def saving_per_k_day(p: Params, s: Settings, t_out: float, target: float, price: float, rh: float | None = None,
-                     irr: float | None = None, wind: float | None = None, air: float | None = None) -> float:
+                     air: float | None = None) -> float:
     """What lowering the room 1 K for a day saves (€), at these conditions (air: the air at the outdoor unit, the
     fitted model's; None: t_out)."""
     q = p.heat_loss * max(0.0, target - t_out)
     air = t_out if air is None else air
     q = max(q, qmin_at(p, air, None, rh, air))
     f = max(s.flow_min, min(s.flow_max, flow_for(p, q, target)))
-    c = cop_at(p, s, q, f, air, rh, irr, wind)
+    c = cop_at(p, s, q, f, air, rh)
     return p.heat_loss * 24.0 / c * price

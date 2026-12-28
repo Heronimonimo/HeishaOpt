@@ -267,7 +267,7 @@ class SavingTracker:
             self.message = "waiting for the first House model fit"
             return
         if c.unit_live.unit_model() is None:
-            self.message = "no fitted model (Model not supported, or its map not loaded yet)"
+            self.message = "no fitted model (Model not supported, or its model not loaded yet)"
             return
         tz, now = dt_util.get_default_time_zone(), dt_util.now()
         todo = days_to_compute(self.days, now.date())

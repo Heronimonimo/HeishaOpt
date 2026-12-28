@@ -66,16 +66,6 @@ def _tsat_poly(fluid: str | None) -> dict | None:
     return {"scale": float(d["scale"]), "coefficients": [float(x) for x in d["coefficients"]]}
 
 
-def _standby(m: dict) -> dict | None:
-    """The declared power without the compressor running (HP KEYMARK, EN 14825; table_points / hw/keymark_data.AUX_POWER), kW:
-    standby (p_sb)."""
-    for s in (m.get("table_points") or {}).get("sources") or []:
-        if s.get("kind") == "keymark" and s.get("p_sb_w") is not None:
-            return {"p_sb_kw": round(float(s["p_sb_w"]) / 1000.0, 4)}
-    sb = core.load_module("hardware_config").value(m.get("standby_power_w"))   # a stand-in (ADR-0010 amendment)
-    return {"p_sb_kw": round(float(sb) / 1000.0, 4)} if isinstance(sb, (int, float)) and sb > 0 else None
-
-
 def _pump(m: dict) -> dict | None:
     """The Model's pump facts the integration uses (Model file pump.duty_floor); None when none is known."""
     HC = core.load_module("hardware_config")
@@ -119,7 +109,6 @@ def entry(code: str, src: dict | None = None) -> dict:
                       "max_monotonic": HC.max_monotonic(HC.value(res.get("refrigerant")))},
         "current_limit_kw": AUX.current_limit(m),
         "aux_loads": {"electronics_kw": AUX.standby_kw(code), "unit_heaters": AUX.heaters(code)},
-        "standby": _standby(m),
         "pump": _pump(m),
         "backup_heater_kw": _heater_kw(res),
         "deice": cond if cond.get("pipe_line_c") else None,

@@ -26,9 +26,9 @@ for h in range(24 * 40):
     rows.append(dict(ts=h * 3600, room=20.5, out=out, wind=10, irr=0, q=q, pel=q / 4, dhw=0, flow=flow,
                      fmin=fmin, fmax=fmax))
 qm = F.fit_qmin(rows)
-print(f"min freq {qm['min_freq']} Hz, hours {qm['hours']}, qmin {qm['qmin']:.3f} (1.6), "
-      f"per K out {qm['qmin_out']:.3f} (0.05)")
-assert abs(qm["qmin"] - 1.6) < 0.05 and abs(qm["qmin_out"] - 0.05) < 0.01 and "qmin_flow" not in qm
+print(f"min freq {qm['min_freq']} Hz, hours {qm['hours']}")
+assert set(qm) == {"min_freq", "hours", "points"} and len(qm["points"]) == min(300, qm["hours"])
+assert all(abs(q - (1.6 + 0.05 * out)) < 0.3 for out, _flow, q in qm["points"]), qm["points"][:3]
 
 # ---- 5-minute rows with starts: heat ramps 0.3, 0.6, 0.85, 1.0 ...; electricity 0.8, 1.0 ...
 true_h = [0.3, 0.6, 0.85, 0.95, 1, 1, 1, 1, 1]

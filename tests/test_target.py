@@ -178,11 +178,11 @@ assert abs(a.mean(300) - 20.5) < 0.1, a.mean(300)
 a = FC.HzAvg(30); a.add(0, 30.0); assert a.mean(500) == 30.0; a.add(500, 40.0); assert abs(a.mean(515) - 35.0) < 1e-9
 M = importlib.import_module("wpo.models.house_model")
 pl = M.Params(unit=DefaultUnit(hz_kw0=0.1097, hz_kw1=0.0048))                  # a line through zero
-assert abs(FC.hz_for(4.2, 6.0, pl) - 30.32) < 0.05
+assert abs(M.hz_at(pl, 4.2, 6.0) - 30.32) < 0.05
 po = M.Params(unit=DefaultUnit(hz_kw0=0.0932, hz_kw1=0.0037, hz_c=0.4786))     # with the offset (fitted this season)
 assert abs(M.heat_at(po, 19.0, 6.8) - 2.728) < 0.005                         # minimum load ≈ 2.7-2.9 kW measured
 for hz in (19.0, 30.0, 45.0):
-    assert abs(FC.hz_for(M.heat_at(po, hz, 6.8), 6.8, po) - hz) < 1e-9   # the inverse
+    assert abs(M.hz_at(po, M.heat_at(po, hz, 6.8), 6.8) - hz) < 1e-9   # the inverse
 assert M.heat_at(po, 40, 6.8) / 40 < M.heat_at(po, 20, 6.8) / 20                 # less heat per Hz at speed
 print("frequency control tests ok")
 

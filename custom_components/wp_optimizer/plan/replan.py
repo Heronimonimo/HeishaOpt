@@ -141,8 +141,7 @@ class Planner(Part):
         self._take(plan)
         coord.plan_message = self._made_note(plan, steps, start, own_room, bool(forecast))
         first, price = steps[0], sum(st.price for st in steps) / len(steps)
-        self.saving_k_day = saving_per_k_day(p, s, first.t_out, first.target, price, first.rh, first.irr, first.wind,
-                                             unit_air(first))
+        self.saving_k_day = saving_per_k_day(p, s, first.t_out, first.target, price, first.rh, unit_air(first))
 
     def _wait_for_room(self) -> None:
         """After a restart the room average can read low for a while: the first plan waits."""
@@ -513,10 +512,10 @@ class Planner(Part):
         room, t_out = st.get("t_room"), unit_air(st)             # the fitted model at the air at the unit
         if room is None or t_out is None:
             return lambda q: None
-        rh, irr, wind = st.get("rh"), st.get("irr"), st.get("wind")
+        rh = st.get("rh")
 
         def pel(q: float):
-            r = heat_at(p, s, q, room, t_out, rh, irr, wind)
+            r = heat_at(p, s, q, room, t_out, rh)
             return None if r is None else r[2]
         return pel
 

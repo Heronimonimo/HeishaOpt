@@ -21,7 +21,6 @@ import math
 from typing import TYPE_CHECKING
 
 from ..config import CFG
-from ..models.house_model import Params, hz_at
 from ..models.rounding import rnd
 
 if TYPE_CHECKING:
@@ -175,12 +174,6 @@ class MoveLog:
                 c["want"] = rnd(hz, "frequency_hz") if hz is not None else 0.0
             self._finish()
             self.after, self.cur = c, None
-
-
-def hz_for(q: float, t_out: float, p: Params, flow: float | None = None, rh: float | None = None) -> float:
-    """Compressor frequency for q kW heat at this outlet and outdoor humidity (the heat pump's numbers in use,
-    unitmap)."""
-    return hz_at(p, q, t_out, flow, rh)
 
 
 CHANGE_HZ_MIN = _T["change_hz_min"]   # aimed at the checks: up to ~7 Hz per check (one a minute), less at the end

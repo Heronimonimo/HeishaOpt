@@ -41,7 +41,7 @@ print(f"plan: max {max(qs):.2f} kW (without sensor {steps[0].qmax_off:.2f}, with
       f"alternative sensor on in {sum(1 for x in plan.steps if x['alt_sensor'])} of {len(plan.steps)} steps")
 # no per-step maximum: no advice, the unit's own maximum
 st0 = opt.Step(ts=0, dt_h=0.25, price=0.3, t_out=6.0, wind=10, irr=0, tmin=20, target=20.5, tmax=21.5)
-assert SP.alt_needed(opt.Settings(), st0, 3.0) is None
+assert SP.alt_needed(st0, 3.0) is None
 assert abs(SP.qmax_step(p, opt.Settings(), st0) - SP.qmax_at(p, opt.Settings(), 6.0)) < 1e-9
 # the graphs' maximum frequency: the unit's limit at the reading it will see (the alternative sensor's lower reading:
 # the higher step), and the limit without the sensor beside it

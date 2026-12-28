@@ -301,7 +301,7 @@ class Controller:
                 if not echo_pending and (last is None or now - last[0] >= cs.hp_min_dwell_s):
                     out.append(("hp", want.hp_on))
                     self._note(now, "hp", "switch on" if want.hp_on else "switch off (planned off)", want.hp_on, dry)
-        # ---- backup heater free / blocked (its timing: heaterctl.HeaterDecider)
+        # ---- backup heater free / blocked (its timing: heater_control.HeaterDecider)
         if "heater" in cs.items and want.heater_free is not None and cur.heater_free is not None:
             if not self.is_paused(now, "heater") and want.heater_free != cur.heater_free:
                 last = self.sent.get("heater")

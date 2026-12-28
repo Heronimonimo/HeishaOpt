@@ -46,7 +46,7 @@ def parse_links(raw) -> list[dict]:
     return [{"entity_id": k, "kw": v} for k, v in out.items()]
 
 
-def _sec(v, end: bool = False) -> float | None:
+def _sec(v) -> float | None:
     """Seconds into the day of a block edge: a time, or "HH:MM[:SS]"; time.max / "24:00" is the day's end."""
     if isinstance(v, dtime):
         if v == dtime.max:
@@ -75,7 +75,7 @@ def parse_week(conf) -> dict[int, list[tuple[float, float]]] | None:
         for b in conf.get(d) or ():
             if not isinstance(b, dict):
                 continue
-            a, z = _sec(b.get("from")), _sec(b.get("to"), True)
+            a, z = _sec(b.get("from")), _sec(b.get("to"))
             if a is None or z is None:
                 continue
             if z <= a and z == 0.0:            # "to 00:00" written for the end of the day

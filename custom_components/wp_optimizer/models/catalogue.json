@@ -137,9 +137,6 @@
      }
     }
    },
-   "standby": {
-    "p_sb_kw": 0.012
-   },
    "pump": null,
    "backup_heater_kw": 3.0,
    "deice": {
@@ -313,9 +310,6 @@
       }
      }
     }
-   },
-   "standby": {
-    "p_sb_kw": 0.012
    },
    "pump": null,
    "backup_heater_kw": 3.0,
@@ -495,9 +489,6 @@
      }
     }
    },
-   "standby": {
-    "p_sb_kw": 0.012
-   },
    "pump": null,
    "backup_heater_kw": 3.0,
    "deice": {
@@ -654,9 +645,6 @@
     "electronics_kw": 0.012,
     "unit_heaters": {}
    },
-   "standby": {
-    "p_sb_kw": 0.012
-   },
    "pump": null,
    "backup_heater_kw": null,
    "deice": null,
@@ -793,9 +781,6 @@
    "aux_loads": {
     "electronics_kw": 0.012,
     "unit_heaters": {}
-   },
-   "standby": {
-    "p_sb_kw": 0.012
    },
    "pump": null,
    "backup_heater_kw": null,
@@ -944,9 +929,6 @@
     "electronics_kw": 0.012,
     "unit_heaters": {}
    },
-   "standby": {
-    "p_sb_kw": 0.012
-   },
    "pump": null,
    "backup_heater_kw": null,
    "deice": null,
@@ -1079,9 +1061,6 @@
     "electronics_kw": 0.012,
     "unit_heaters": {}
    },
-   "standby": {
-    "p_sb_kw": 0.012
-   },
    "pump": null,
    "backup_heater_kw": null,
    "deice": null,
@@ -1209,9 +1188,6 @@
    "aux_loads": {
     "electronics_kw": 0.012,
     "unit_heaters": {}
-   },
-   "standby": {
-    "p_sb_kw": 0.012
    },
    "pump": null,
    "backup_heater_kw": null,
@@ -1341,9 +1317,6 @@
     "electronics_kw": 0.012,
     "unit_heaters": {}
    },
-   "standby": {
-    "p_sb_kw": 0.012
-   },
    "pump": null,
    "backup_heater_kw": null,
    "deice": null,
@@ -1471,9 +1444,6 @@
    "aux_loads": {
     "electronics_kw": 0.012,
     "unit_heaters": {}
-   },
-   "standby": {
-    "p_sb_kw": 0.012
    },
    "pump": null,
    "backup_heater_kw": null,
@@ -1606,9 +1576,6 @@
    "aux_loads": {
     "electronics_kw": 0.012,
     "unit_heaters": {}
-   },
-   "standby": {
-    "p_sb_kw": 0.012
    },
    "pump": null,
    "backup_heater_kw": null,
@@ -1746,9 +1713,6 @@
    "aux_loads": {
     "electronics_kw": 0.012,
     "unit_heaters": {}
-   },
-   "standby": {
-    "p_sb_kw": 0.012
    },
    "pump": null,
    "backup_heater_kw": null,
@@ -1919,9 +1883,6 @@
       }
      }
     }
-   },
-   "standby": {
-    "p_sb_kw": 0.01
    },
    "pump": {
     "duty_floor": 80
@@ -2101,9 +2062,6 @@
       }
      }
     }
-   },
-   "standby": {
-    "p_sb_kw": 0.01
    },
    "pump": {
     "duty_floor": 80
@@ -2297,9 +2255,6 @@
      }
     }
    },
-   "standby": {
-    "p_sb_kw": 0.01
-   },
    "pump": {
     "duty_floor": 80
    },
@@ -2476,9 +2431,6 @@
      }
     }
    },
-   "standby": {
-    "p_sb_kw": 0.01
-   },
    "pump": null,
    "backup_heater_kw": null,
    "deice": null,
@@ -2651,9 +2603,6 @@
      }
     }
    },
-   "standby": {
-    "p_sb_kw": 0.01
-   },
    "pump": null,
    "backup_heater_kw": null,
    "deice": null,
@@ -2802,9 +2751,6 @@
       }
      }
     }
-   },
-   "standby": {
-    "p_sb_kw": 0.008
    },
    "pump": null,
    "backup_heater_kw": null,
@@ -2969,9 +2915,6 @@
      }
     }
    },
-   "standby": {
-    "p_sb_kw": 0.008
-   },
    "pump": null,
    "backup_heater_kw": null,
    "deice": null,
@@ -3134,9 +3077,6 @@
       }
      }
     }
-   },
-   "standby": {
-    "p_sb_kw": 0.01
    },
    "pump": null,
    "backup_heater_kw": null,
@@ -3312,9 +3252,6 @@
      }
     }
    },
-   "standby": {
-    "p_sb_kw": 0.01
-   },
    "pump": null,
    "backup_heater_kw": null,
    "deice": null,
@@ -3479,9 +3416,6 @@
      }
     }
    },
-   "standby": {
-    "p_sb_kw": 0.01
-   },
    "pump": null,
    "backup_heater_kw": null,
    "deice": null,
@@ -3626,9 +3560,6 @@
       }
      }
     }
-   },
-   "standby": {
-    "p_sb_kw": 0.008
    },
    "pump": null,
    "backup_heater_kw": null,
@@ -3796,9 +3727,6 @@
       }
      }
     }
-   },
-   "standby": {
-    "p_sb_kw": 0.009
    },
    "pump": {
     "duty_floor": 80
@@ -3989,9 +3917,6 @@
       }
      }
     }
-   },
-   "standby": {
-    "p_sb_kw": 0.009
    },
    "pump": {
     "duty_floor": 80
@@ -4193,9 +4118,6 @@
      }
     }
    },
-   "standby": {
-    "p_sb_kw": 0.009
-   },
    "pump": {
     "duty_floor": 80
    },
@@ -4380,9 +4302,6 @@
      }
     }
    },
-   "standby": {
-    "p_sb_kw": 0.009
-   },
    "pump": null,
    "backup_heater_kw": 3.0,
    "deice": {
@@ -4565,9 +4484,6 @@
      }
     }
    },
-   "standby": {
-    "p_sb_kw": 0.009
-   },
    "pump": null,
    "backup_heater_kw": 3.0,
    "deice": {
@@ -4745,9 +4661,6 @@
       "runs": "compressor_off"
      }
     }
-   },
-   "standby": {
-    "p_sb_kw": 0.009
    },
    "pump": null,
    "backup_heater_kw": 6.0,
@@ -4927,9 +4840,6 @@
      }
     }
    },
-   "standby": {
-    "p_sb_kw": 0.009
-   },
    "pump": null,
    "backup_heater_kw": 9.0,
    "deice": {
@@ -5108,9 +5018,6 @@
      }
     }
    },
-   "standby": {
-    "p_sb_kw": 0.012
-   },
    "pump": null,
    "backup_heater_kw": 9.0,
    "deice": null,
@@ -5239,9 +5146,6 @@
    "aux_loads": {
     "electronics_kw": 0.012,
     "unit_heaters": {}
-   },
-   "standby": {
-    "p_sb_kw": 0.012
    },
    "pump": null,
    "backup_heater_kw": 3.0,
@@ -5394,9 +5298,6 @@
     "electronics_kw": 0.012,
     "unit_heaters": {}
    },
-   "standby": {
-    "p_sb_kw": 0.012
-   },
    "pump": null,
    "backup_heater_kw": 9.0,
    "deice": {
@@ -5540,9 +5441,6 @@
    "aux_loads": {
     "electronics_kw": 0.012,
     "unit_heaters": {}
-   },
-   "standby": {
-    "p_sb_kw": 0.012
    },
    "pump": null,
    "backup_heater_kw": 9.0,
@@ -5707,9 +5605,6 @@
     "electronics_kw": 0.012,
     "unit_heaters": {}
    },
-   "standby": {
-    "p_sb_kw": 0.012
-   },
    "pump": null,
    "backup_heater_kw": null,
    "deice": null,
@@ -5841,9 +5736,6 @@
    "aux_loads": {
     "electronics_kw": 0.012,
     "unit_heaters": {}
-   },
-   "standby": {
-    "p_sb_kw": 0.012
    },
    "pump": null,
    "backup_heater_kw": null,
@@ -5987,9 +5879,6 @@
     "electronics_kw": 0.012,
     "unit_heaters": {}
    },
-   "standby": {
-    "p_sb_kw": 0.012
-   },
    "pump": null,
    "backup_heater_kw": null,
    "deice": null,
@@ -6132,9 +6021,6 @@
     "electronics_kw": 0.012,
     "unit_heaters": {}
    },
-   "standby": {
-    "p_sb_kw": 0.012
-   },
    "pump": null,
    "backup_heater_kw": null,
    "deice": null,
@@ -6266,9 +6152,6 @@
    "aux_loads": {
     "electronics_kw": 0.012,
     "unit_heaters": {}
-   },
-   "standby": {
-    "p_sb_kw": 0.012
    },
    "pump": null,
    "backup_heater_kw": null,
@@ -6422,9 +6305,6 @@
     "electronics_kw": 0.012,
     "unit_heaters": {}
    },
-   "standby": {
-    "p_sb_kw": 0.012
-   },
    "pump": null,
    "backup_heater_kw": null,
    "deice": null,
@@ -6556,9 +6436,6 @@
    "aux_loads": {
     "electronics_kw": 0.012,
     "unit_heaters": {}
-   },
-   "standby": {
-    "p_sb_kw": 0.012
    },
    "pump": null,
    "backup_heater_kw": null,
@@ -6696,9 +6573,6 @@
    "aux_loads": {
     "electronics_kw": 0.012,
     "unit_heaters": {}
-   },
-   "standby": {
-    "p_sb_kw": 0.012
    },
    "pump": null,
    "backup_heater_kw": null,
@@ -6844,9 +6718,6 @@
       }
      }
     }
-   },
-   "standby": {
-    "p_sb_kw": 0.009
    },
    "pump": null,
    "backup_heater_kw": null,
@@ -6997,9 +6868,6 @@
      }
     }
    },
-   "standby": {
-    "p_sb_kw": 0.009
-   },
    "pump": null,
    "backup_heater_kw": null,
    "deice": null,
@@ -7148,9 +7016,6 @@
       }
      }
     }
-   },
-   "standby": {
-    "p_sb_kw": 0.009
    },
    "pump": null,
    "backup_heater_kw": null,
@@ -7305,9 +7170,6 @@
       }
      }
     }
-   },
-   "standby": {
-    "p_sb_kw": 0.009
    },
    "pump": null,
    "backup_heater_kw": null,
@@ -7467,9 +7329,6 @@
      }
     }
    },
-   "standby": {
-    "p_sb_kw": 0.009
-   },
    "pump": null,
    "backup_heater_kw": null,
    "deice": null,
@@ -7615,9 +7474,6 @@
      }
     }
    },
-   "standby": {
-    "p_sb_kw": 0.009
-   },
    "pump": null,
    "backup_heater_kw": null,
    "deice": null,
@@ -7762,9 +7618,6 @@
       }
      }
     }
-   },
-   "standby": {
-    "p_sb_kw": 0.012
    },
    "pump": null,
    "backup_heater_kw": null,
@@ -7915,9 +7768,6 @@
      }
     }
    },
-   "standby": {
-    "p_sb_kw": 0.012
-   },
    "pump": null,
    "backup_heater_kw": null,
    "deice": null,
@@ -8049,9 +7899,6 @@
    "aux_loads": {
     "electronics_kw": 0.011,
     "unit_heaters": {}
-   },
-   "standby": {
-    "p_sb_kw": 0.011
    },
    "pump": null,
    "backup_heater_kw": null,
@@ -8214,9 +8061,6 @@
     "electronics_kw": 0.011,
     "unit_heaters": {}
    },
-   "standby": {
-    "p_sb_kw": 0.011
-   },
    "pump": null,
    "backup_heater_kw": null,
    "deice": null,
@@ -8348,9 +8192,6 @@
    "aux_loads": {
     "electronics_kw": 0.011,
     "unit_heaters": {}
-   },
-   "standby": {
-    "p_sb_kw": 0.011
    },
    "pump": null,
    "backup_heater_kw": null,
@@ -8503,9 +8344,6 @@
     "electronics_kw": 0.011,
     "unit_heaters": {}
    },
-   "standby": {
-    "p_sb_kw": 0.011
-   },
    "pump": null,
    "backup_heater_kw": null,
    "deice": null,
@@ -8641,9 +8479,6 @@
    "aux_loads": {
     "electronics_kw": 0.011,
     "unit_heaters": {}
-   },
-   "standby": {
-    "p_sb_kw": 0.011
    },
    "pump": null,
    "backup_heater_kw": null,

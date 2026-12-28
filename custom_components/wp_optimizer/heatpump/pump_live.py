@@ -112,7 +112,7 @@ class Pump(Part):
     def _pump_init(self) -> None:
         self.pump_curve: PumpCurve | None = None
         self.pump_passive: PassivePump | None = None   # the pump's electricity from the history (ADR-0010)
-        self.pump_live = LiveTrim()                    # the curve corrected while running (pumpctl.LiveTrim)
+        self.pump_live = LiveTrim()                    # the curve corrected while running (pump_model.LiveTrim)
         self.pump_cal: Calibration | None = None
         self.pump_cal_asked = False
         self._cal_asked_at: float | None = None
@@ -322,13 +322,9 @@ class Pump(Part):
         return int(fl) if fl is not None else None
 
     def standby_kw(self) -> float:
-        """The heat pump switched off (the Electronics): the fitted model header's, else the catalogue's KEYMARK P_SB,
-        else the setting."""
+        """The heat pump switched off: the Model's Electronics; OFF_KW_STOPPED for an unsupported Model."""
         el = self.coord.unit_live.aux_loads().electronics_kw
-        if el > 0:
-            return el
-        sb = (self.coord.unit_live.catalogue_entry() or {}).get("standby") or {}
-        return float(sb["p_sb_kw"]) if sb.get("p_sb_kw") is not None else float(OFF_KW_STOPPED)
+        return el if el > 0 else float(OFF_KW_STOPPED)
 
     def _cal_aux_w(self, airs: list | None) -> float:
         """W the unit drew besides the pump during a calibration (compressor off): the Electronics and the Unit
@@ -471,7 +467,7 @@ class Pump(Part):
 
     def pump_curve_now(self, now: float | None = None) -> PumpCurve | None:
         """The calibrated curve as the pump runs now: corrected by its speed per duty and flow per speed measured
-        while the compressor runs (pumpctl.LiveTrim); None without a calibration."""
+        while the compressor runs (pump_model.LiveTrim); None without a calibration."""
         if self.pump_curve is None:
             return None
         return self.pump_live.apply(self.pump_curve, _time.time() if now is None else now)
@@ -580,8 +576,8 @@ class Pump(Part):
         usual = self.coord.unit_live._usual_lpm()
         out = []
         for q in LOOP_DT_Q:
-            pc = (pump_choice(p0, self.coord.planner.opt_settings(), q, st0["flow"], unit_air(st0), st0.get("rh"),
-                              st0.get("irr"), st0.get("wind")) if steer and st0 and p0.unit is not None else None)
+            pc = (pump_choice(p0, self.coord.planner.opt_settings(), q, st0["flow"], unit_air(st0), st0.get("rh"))
+                  if steer and st0 and p0.unit is not None else None)
             if pc is not None:
                 lpm = pc[0]
             elif c is not None and self.pump_base is not None:
@@ -592,27 +588,16 @@ class Pump(Part):
         return out
 
     def pump_flows(self) -> tuple:
-        """The pump flows the steering can set while heating, with the pump's electricity at each (plan_types.Settings
-        .pump_flows): the calibrated curve's duties from the minimum flow up to the maximum flow (_heating_duties),
-        about PUMP_PLAN_FLOWS of them evenly spread; the pump's kW from the curve's power, else None (the fitted
-        model's own pump). Empty when the pump is not steered or has no curve."""
+        """The pump flows (l/min) the steering can set while heating (plan_types.Settings.pump_flows): the calibrated
+        curve's duties from the minimum flow up to the maximum flow (_heating_duties), about PUMP_PLAN_FLOWS of them
+        evenly spread. Empty when the pump is not steered or has no curve."""
         c = self.pump_curve_now()
         if c is None or not self.pump_steered():
             return ()
         ok = self._heating_duties(c)
         k = max(1, math.ceil(len(ok) / PUMP_PLAN_FLOWS))
         pick = ok[::k] + ([ok[-1]] if (len(ok) - 1) % k else [])
-        out = []
-        for d in pick:
-            w = c.watts(d)
-            if w is not None:
-                kw = max(0.0, w / 1000.0 - self._cal_aux_kw(c))
-            elif self.pump_passive is not None:            # no power curve: the history fit (pump alone)
-                kw = self.pump_passive.watts_at(c.flow(d)) / 1000.0
-            else:
-                kw = None
-            out.append((rnd(c.flow(d), "flow_lpm"), kw))
-        return tuple(out)
+        return tuple(rnd(c.flow(d), "flow_lpm") for d in pick)
 
     def _heating_duties(self, c: PumpCurve) -> list[int]:
         """The duties the pump steering may set while heating: from the minimum flow up (Pump: minimum flow while

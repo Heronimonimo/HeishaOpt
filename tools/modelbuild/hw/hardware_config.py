@@ -596,7 +596,7 @@ def top92_labels(code: str, directory: str = DIR) -> list[str]:
     return out
 
 
-def alias_owner(models: dict | None = None, directory: str = DIR) -> dict[str, str]:
+def alias_owner(directory: str = DIR) -> dict[str, str]:
     """{code as HeishaMon may report it: Model code} from heishamon_models.yaml aliases."""
     out: dict[str, str] = {}
     for code, cs in aliases(directory).items():
