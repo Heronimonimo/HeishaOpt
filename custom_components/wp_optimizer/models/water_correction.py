@@ -4,8 +4,8 @@ last day of heating.
 A room more or less open, a pump at another speed or a valve that closes changes what the water needs for the same
 heat, for days, while the fit looks at months. The hours of the last days are kept and run through the model of now
 (house_model.water_step), so a new fit starts with a correction of its own. Tested on the diagnostics files of ten
-houses with the exponent fitted along, on weeks left out of the fit: the water while heating 4-43 % nearer in nine, 4 %
-farther (0.02 K) in one. Pure (no Home Assistant)."""
+houses, on weeks left out of the fit: with the fixed exponent and resistance (fit._Loop) the water while heating 4-40 %
+nearer in all ten. Pure (no Home Assistant)."""
 from __future__ import annotations
 
 import math
