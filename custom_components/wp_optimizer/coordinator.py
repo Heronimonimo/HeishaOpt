@@ -764,6 +764,10 @@ class WpoCoordinator:
         except Exception as err:  # noqa: BLE001 - a broken store only means waiting for the first plan as before
             _LOGGER.warning("The stored plan could not be restored: %s", err)
 
+    def save_soon(self) -> None:
+        """A part's state changed that must survive a restart: written to the store within a second."""
+        self._store.async_delay_save(self._stored, 1.0)
+
     async def _tick(self, _now=None) -> None:
         self._record_history()
         self.planner.update_mass(_float(self.hass, self.sources.get(SRC_ROOM)))

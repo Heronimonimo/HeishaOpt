@@ -259,9 +259,7 @@ class FrequencyReport(Part):
         if self.untested_ack is None:
             self.untested_ack = set()
         self.untested_ack.add(code)
-        store = getattr(self.coord, "_store", None)
-        if store is not None:
-            store.async_delay_save(self.coord._stored, 1.0)
+        self.coord.save_soon()
 
     def _untested_issue(self, want: bool) -> None:
         code = getattr(self.coord.local_fit, "model_code", None)

@@ -103,7 +103,6 @@ class Want:
 class Now:
     target: float | None = None    # the heat pump's current request value
     alt: bool | None = None
-    defrosting: bool = False
     pump: float | None = None
     outlet: float | None = None    # for the heartbeat's direction
     running: bool | None = None

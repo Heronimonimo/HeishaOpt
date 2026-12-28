@@ -731,7 +731,6 @@ LIFTED = {'fit.HEATING_KW': 0.3,
  'coordinator.FREQ_AVG_S': 30.0,
  'live.STEADY_MIN': 10,
  'live.STEADY_HZ_TOL': 1.5,
- 'live.MOVE_MIN_S': 15,
  'fit_run.RAMP_TRIM': (0.03, 0.05),
  'live.COP_WINDOW_S': 900,
  '(live.COP_MIN_SAMPLES, live.COP_MIN_SPAN_S, live.COP_MIN_ELEC_KW)': (5, 300, 0.15),
@@ -868,7 +867,7 @@ SNAPSHOT["const.SELECTS"]["hp_model"] = ("Heat pump model", ["auto", "none"] + c
                                          *SNAPSHOT["const.SELECTS"]["hp_model"][2:])
 # architecture #1 (12 Dec 2026): the steering's own state and bookkeeping moved to heatpump/steering.py
 for _old in ("coordinator.FREQ_AVG_S", "live.OUTLET_WINDOW_S", "live.OUTLET_KNOWN_S", "live.OUTLET_KNOWN_N",
-             "live.REFINE_S", "live.MOVE_MIN_S"):
+             "live.REFINE_S"):
     for _d in (SNAPSHOT, LIFTED):
         if _old in _d:
             _d["steering." + _old.split(".")[1]] = _d.pop(_old)

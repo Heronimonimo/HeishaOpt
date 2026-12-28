@@ -111,7 +111,7 @@ class OtherHeat:
             local = src["own_room"] and bool(on)
             if local:
                 own.append(src["name"])
-            self.now[sid] = {"on": on, "heat_kw": None if q is None else rnd(q, "power_kw"), "how": how,
+            self.now[sid] = {"on": on, "heat_kw": rnd(q, "power_kw"), "how": how,
                                 "last_q": last_q, "off_since": off_since, "elec_kw": elec, "own_room": local,
                              "warm": bool(warm)}
             self.log.sample(now, sid, on, heat_from_power(src["kind"], elec, t_out) if src["mode"] == "measured"
@@ -120,7 +120,7 @@ class OtherHeat:
             if total is not None:
                 total = None if q is None and not local else total + (q or 0.0)
         self.own_room = own
-        self.kw = (None if shown is None else rnd(shown, "power_kw")) if srcs else None
+        self.kw = rnd(shown, "power_kw") if srcs else None
         return None if own else total
 
     def apply(self, steps: list, now: float | None = None) -> None:
@@ -164,7 +164,7 @@ class OtherHeat:
         out = {}
         for i, s in enumerate(o.sources()):
             share = [((r.get("other") or {}).get(s["id"]) or (None,))[0] for r in rr]
-            out[f"source_{i + 1}"] = [None if v is None else rnd(v, "ratio") for v in share]
+            out[f"source_{i + 1}"] = [rnd(v, "ratio") for v in share]
             t = o.temps.get(s["id"])
             if t:
                 out[f"source_{i + 1}_c"] = [None if (v := t.get(int(r["ts"]))) is None else rnd(v, "temperature")

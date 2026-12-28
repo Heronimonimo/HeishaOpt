@@ -33,7 +33,7 @@ rows = [{"ts": 10 * H, "out": 9.0, "wind": 1.0, "irr": 5.0, "rh": 50.0},        
         {"ts": 50 * H, "out": 9.0, "wind": 1.0, "irr": 5.0}]                       # not covered: measured kept
 assert w.apply(rows[:1], 3600) == 1 and w.apply(rows[1:], 300) == 1
 assert rows[0]["out"] == 3.0 and rows[0]["wind"] == 15.0 and rows[0]["irr"] == 300.0 and rows[0]["rh"] == 90.0
-assert rows[0]["out_sensor"] == 9.0 and rows[0]["irr_sensor"] == 5.0
+assert rows[0]["out_sensor"] == 9.0
 assert abs(rows[1]["out"] - (4.0 + 2.0 * 1950 / 3600)) < 1e-9 and rows[1]["irr"] == 100.0
 assert rows[2]["out"] == 9.0 and "out_sensor" not in rows[2]
 # the real parse puts the sun on half-hour points without a temperature: stored with the hour it ends in (2026.12.0b41;

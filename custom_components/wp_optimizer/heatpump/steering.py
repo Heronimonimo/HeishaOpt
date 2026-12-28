@@ -8,7 +8,6 @@ from .check_control import CheckClock
 from ..config import CFG
 from .frequency_control import ONSET_VAR, FreqEstimator, HzAvg, MoveLog, Pulse
 from .water_target import DEEP_KINDS, HOLD_KINDS, MIN_AIM_HZ, Decision, Live, TargetSettings, ramp_ended
-from ..models.rounding import rnd
 
 _LIVE = CFG["live"]
 RUNNING_HZ = _LIVE["running_hz"]            # the compressor runs above this frequency (ha/states.py uses this one)
@@ -18,7 +17,6 @@ OUTLET_KNOWN_S = _LIVE["outlet_known_s"]    # ... once they cover at least this 
 OUTLET_KNOWN_N = _LIVE["outlet_known_n"]    # ... with at least this many readings
 REFINE_S = _LIVE["refine_s"]                # a refinement of the target while holding is sent at most this often
 START_GAP_S = _LIVE["start_gap_s"]          # ... and a start target (outlet + boost) at most this often
-MOVE_MIN_S = _LIVE["move_min_s"]            # a move this long or longer gets its observed rate
 
 
 class Steering:
@@ -104,9 +102,6 @@ class Steering:
             minimum = "minimum" in d.reason
             self.moves.update(now, d.kind, d.level, hz1,
                               (live.min_freq + MIN_AIM_HZ) if minimum and live.min_freq is not None else live.hz_want)
-            f, self.moves.finished = self.moves.finished, None
-            if f and (f.get("secs") or 0) >= MOVE_MIN_S and f.get("hz_end") is not None:
-                f["observed_rate"] = rnd((f["hz_end"] - f["hz_start"]) / f["secs"] * 60.0, "frequency_hz")
         if value is not None:
             self.target_now = value
         self.target_reason = reason

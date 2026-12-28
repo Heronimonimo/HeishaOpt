@@ -192,7 +192,7 @@ class HeishaMonLink(Part):
         self.writes.add(now, item)
         if item == "alt":
             self.coord.alt_on_by_us = bool(value)
-            self.coord._store.async_delay_save(self.coord._stored, 1.0)
+            self.coord.save_soon()
 
     @callback
     def tick(self, now: float) -> None:
@@ -308,7 +308,7 @@ class HeishaMonLink(Part):
             return False
         st = self.hass.states.get(eid)
         self.coord.alt_on_by_us = False
-        self.coord._store.async_delay_save(self.coord._stored, 1.0)
+        self.coord.save_soon()
         if st is None or str(st.state) != "on":
             return False
         _LOGGER.warning("Alternative outdoor sensor switched off (%s): HeishaOpt switched it on, and without HeishaOpt "

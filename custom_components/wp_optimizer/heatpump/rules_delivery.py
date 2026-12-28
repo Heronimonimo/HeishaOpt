@@ -63,24 +63,29 @@ def own_names(want: HR.Rules) -> set[str]:
     return {n for n, _b in blocks}
 
 
+def _conflicts(blocks: list, own: set[str], tank: bool, mode: bool) -> list[dict]:
+    """The blocks of the user's own (not in own) that write commands HeishaOpt steers: [{block, writes}]. tank: the
+    tank's commands too (*Plan hot water* on); mode: the operating mode too."""
+    steered = {**STEERED, **(STEERED_TANK if tank else {}), **(STEERED_MODE if mode else {})}
+    out = []
+    for n, body in blocks:
+        cmds = sorted({steered[t] for t in body.split(" ") if t in steered})
+        if cmds and n not in own and not HR.MARKER.match(n):
+            out.append({"block": n, "writes": cmds})
+    return out
+
+
 def analyse(text: str | None, want: HR.Rules, tank: bool = False, mode: bool = False) -> dict:
     """What HeishaMon's rules hold: kind empty / own (only HeishaOpt's blocks, any version) / other (rules of the
     user's own too); the foreign blocks; the blocks of the user's own that write steered commands (tank: the tank's
     too, Plan hot water on); the guard check."""
-    steered = {**STEERED, **(STEERED_TANK if tank else {}), **(STEERED_MODE if mode else {})}
     blocks, problem = HR._blocks(HR.tokens(text or ""))
     markers = [n for n, _b in blocks if HR.MARKER.match(n)]
     # without a version block nothing there is HeishaOpt's; rules from before may hold the guard, now only with the
     # boost
     own = own_names(want) | set(HR.GUARD_ONLY) if markers else set()
     foreign = [n for n, _b in blocks if n not in own and not HR.MARKER.match(n)]
-    conflicts = []
-    for n, body in blocks:
-        if n in own or HR.MARKER.match(n):
-            continue
-        cmds = sorted({steered[t] for t in body.split(" ") if t in steered})
-        if cmds:
-            conflicts.append({"block": n, "writes": cmds})
+    conflicts = _conflicts(blocks, own, tank, mode)
     if not (text or "").strip():
         kind = "empty"
     elif markers and not foreign and not problem:
@@ -274,13 +279,10 @@ class RulesCheck:
                 return st
             tank = bool(self.settings.get("plan_hot_water"))
             mode = bool(self.settings.get("control_dhw_only"))
-            steered = {**STEERED, **(STEERED_TANK if tank else {}), **(STEERED_MODE if mode else {})}
             if want is None:                              # no guard for this Model: only the conflict check
                 blocks, _p = HR._blocks(HR.tokens(text or ""))
-                a = {"kind": "other" if blocks else "empty", "conflicts": [
-                    {"block": n, "writes": sorted({steered[t] for t in b.split(" ") if t in steered})}
-                    for n, b in blocks if any(t in steered for t in b.split(" "))], "markers": [],
-                    "status": "unavailable", "reason": no_rules}
+                a = {"kind": "other" if blocks else "empty", "conflicts": _conflicts(blocks, set(), tank, mode),
+                     "markers": [], "status": "unavailable", "reason": no_rules}
             else:
                 a = analyse(text, want, tank, mode)
                 self._no_net_issue(bool(a["markers"]))

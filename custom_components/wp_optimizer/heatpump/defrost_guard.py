@@ -252,7 +252,7 @@ class DefrostGuard(Part):
         if st is not None and str(st.state) == "on" and dom in ("switch", "input_boolean"):
             self.coord.alt_on_by_us = False
             self.coord.heishamon.writes.add(_time.time(), "alt")
-            self.coord._store.async_delay_save(self.coord._stored, 1.0)
+            self.coord.save_soon()
             _LOGGER.warning("Alternative outdoor sensor switched back to normal (%s)", eid)
             await self.hass.services.async_call(dom, "turn_off", {"entity_id": eid}, blocking=True)
         self.coord._notify()

@@ -192,7 +192,7 @@ class LiveControl(Part):
         wc = self.water_corrected
         # incl. the tank; < 0: cooling or a defrost
         self.coord.heat_counters.sample(now, total, running, dfr, self.dhw_now)
-        self._track_water(now, water_heat, pump, wc["flow"], wc["inlet"], dfr or unsafe,
+        self._track_water(now, water_heat, pump, wc["flow"], wc["inlet"], unsafe,
                           _float(hass, src.get(SRC_ROOM)))
         # the Other heat sources' heat into the room (history/other_heat_live.py): with the heat pump's into the bias
         # observer and the room filter, so the bias does not learn it (the plan has it in its steps); unknown while on:
@@ -395,12 +395,12 @@ class LiveControl(Part):
         hz_want, hz_cap, by_freq, test, test_hz, qmn = x.hz_want, x.hz_cap, x.by_freq, x.test, x.test_hz, x.qmn
         return {"outlet": live.outlet, "compressor_freq": freq, "running": running,
                "guard": (step or {}).get("guard"),
-               "minutes_since_start": None if since is None else rnd(since, "duration"),
+               "minutes_since_start": rnd(since, "duration"),
                "min_freq": live.min_freq, "control_by": ts.control,
-               "freq_estimate": None if hz1 is None else rnd(hz1, "frequency_hz"),
+               "freq_estimate": rnd(hz1, "frequency_hz"),
                "freq_estimate_sd": rnd(self.coord.steer.fest.p ** 0.5, "frequency_hz") if running
                 and self.coord.steer.fest.x is not None else None,
-               "freq_30s": None if hz30 is None else rnd(hz30, "frequency_hz"),
+               "freq_30s": rnd(hz30, "frequency_hz"),
                "check_clock": self.coord.steer.clock.info(now, self._hhmmss) if by_freq else None,
                "decision": d.kind,
                "test": {"on": test, "target": self.settings.get("test_target"), "freq": test_hz or None,
@@ -409,7 +409,7 @@ class LiveControl(Part):
                         "max_minutes": self.settings.get("test_max_min") if test else None,
                         "last_stop": self.coord.test_mode._test_msg},
                "recent_moves": [self._move_row(m) for m in self.coord.steer.moves.done[-10:]],
-               "freq_wanted": None if hz_want is None else rnd(hz_want, "frequency_hz"), "freq_cap": hz_cap,
+               "freq_wanted": rnd(hz_want, "frequency_hz"), "freq_cap": hz_cap,
                "planned_heat_kw": (step or {}).get("q_set"), "planned_flow": (step or {}).get("flow"),
                "min_heat_kw_now": rnd(qmn, "power_kw"), "defrost": live.defrost,
                "power_limit": self._power_limit_info(), "backup_heater": self._heater_info(),
@@ -505,12 +505,12 @@ class LiveControl(Part):
                 return
             if self.heater_outdoor_user is None:
                 self.heater_outdoor_user = cur
-                self.coord._store.async_delay_save(self.coord._stored, 1.0)
+                self.coord.save_soon()
             self.heater_outdoor_want = free
         elif self.heater_outdoor_user is not None:
             if abs(cur - self.heater_outdoor_user) <= 0.01:
                 self.heater_outdoor_user, self.heater_outdoor_want = None, None   # put back
-                self.coord._store.async_delay_save(self.coord._stored, 1.0)
+                self.coord.save_soon()
             else:
                 self.heater_outdoor_want = self.heater_outdoor_user
         else:
@@ -561,7 +561,7 @@ class LiveControl(Part):
         hz = getattr(self, "hz_power", None)
         return {"limit_w": lim, "elec_w": None if self.elec_now is None else round(self.elec_now * 1000),
                 "capped": hz is not None or bool(self.coord.plimit.off),
-                "hz_limit": None if hz is None else rnd(hz, "frequency_hz"),
+                "hz_limit": rnd(hz, "frequency_hz"),
                 "off": self.coord.plimit.off, "model_correction": rnd(self.coord.plimit.k, "ratio"),
                 "min_load_w": None if self.coord.plimit.pmin_kw is None else round(self.coord.plimit.pmin_kw * 1000),
                 "power_per_hz": "plan model", "schedules_on": [e for e, _ in self.coord.planner.schedules_on_now()]}
@@ -666,7 +666,6 @@ class LiveControl(Part):
         pw = self.coord.pump.pump_want or (None, False, None)
         cur = Now(target=self._target_followed(),
                   alt=None if self.coord.alt.state is None else self.coord.alt.state == "on",
-                  defrosting=self._defrost_state() is not False,        # unknown: never force one
                   pump=self.coord.pump.duty_seen(now),          # a stale HeishaMon duty is not someone else's change
                   hp_on=None if hst is None or str(hst.state) not in ("on", "off") else hst.state == "on",
                   heater_free=self._heater_free_now(), heater_outdoor=_float(hass, src.get(SRC_HEATER_OUTDOOR)),
@@ -712,7 +711,7 @@ class LiveControl(Part):
                 call = ("switch", "turn_on" if value else "turn_off", {"entity_id": src[SRC_HP_SWITCH]})
                 if value is False:
                     self.coord.hp_off_by_us = True
-                self.coord._store.async_delay_save(self.coord._stored, 1.0)
+                self.coord.save_soon()
             else:
                 continue
             _LOGGER.info("Steering the heat pump: %s %s.%s %s", item, call[0], call[1], call[2])
@@ -822,7 +821,7 @@ class LiveControl(Part):
             self.coord.heishamon.count_command(now, "mode", mode)
             self.hass.async_create_task(self._save_then_call(call))
         elif self.park.to_dict() != before:
-            self.coord._store.async_delay_save(self.coord._stored, 1.0)
+            self.coord.save_soon()
 
     def _mode_call(self, mode: int | None) -> tuple | None:
         """The service call that sets the operating mode, None without one."""
