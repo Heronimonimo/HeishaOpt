@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2026.12.0b58] - 2026-12-28
+
+HeishaOpt now has its own model of the heat pump built in, so it no longer downloads a map. It can steer four more heat pumps, and plan for nine more. After the update, please check that HeishaOpt still makes a plan, and tell us if something looks odd.
+
 ### Added
 
 - **HeishaOpt can steer four more heat pumps:** the 9 kW J split (WH-UD09JE5), the 7 kW H split (WH-UD07HE5) and the 7 and 9 kW K split (WH-UDZ07KE5, WH-UDZ09KE5). Their frequency limits are now verified from owners' reports (#104; #123, #159; #20, #22, #106, #137, #155; #154, #157). Until someone has tried it, HeishaOpt asks for a confirmation before it starts steering.
@@ -16,6 +20,12 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 - **HeishaOpt no longer downloads a map of your heat pump:** one [model of the heat pump](https://heronimonimo.github.io/HeishaOpt/heat-pump-model/) ships with it, for all supported types at once. It is a formula of the refrigerant cycle, fitted on certified points (KEYMARK and EN 14511 tests). Plans, steering and what HeishaOpt learns use it, so planned electricity and frequency can differ a few percent from before. The old map in `.storage/wp_optimizer_maps` is removed.
 - **The documentation shows the frequency limits of every type in one place**, with every reading behind them: [Frequency limits per Model](https://heronimonimo.github.io/HeishaOpt/frequency-limits/). It replaces the page per type.
+- **A few attributes of the sensors have a new name or are gone**, which matters only if you use them in your own templates. `sensor.wpo_unit_map`: `map_version` is now `model_version`, `map_file` is `note` and `heat_map_kw` is `heat_model_kw`. `frequency_limits_interpolated_c` and `frequency_limits_note` are gone; they were always empty.
+- **A large clean-up of the code**, with the same plans and the same steering as before.
+
+### Fixed
+
+- **The house fit no longer stops with an error** when its result is rejected while HeishaOpt is still learning how much heat an airco with its own power meter gives.
 
 ## [2026.12.0b57] - 2026-12-27
 
