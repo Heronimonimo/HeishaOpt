@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2026.12.0b59] - 2026-12-28
+
+A small beta: an optional guard for frost valves, and a better estimate of the electricity in stops. The guard has not run on a real heat pump yet. If you switch it on, please check the first cold nights whether the pump rounds come, and tell us in #143.
+
 ### Added
 
 - **Frost valve guard** (#143), optional, for frost valves on pipes outside: when the water in the heat pump stands still and cools down to 10 °C, HeishaMon runs the water pump for 2 to 5 minutes, with the compressor off. Warm water from the house then keeps the valves closed. It is part of HeishaOpt's rules on HeishaMon, so it also works when Home Assistant is down. Switch it on under Settings → Advanced → *HeishaMon* and install the rules again. It does not replace frost valves or glycol: it can't help in a power cut.

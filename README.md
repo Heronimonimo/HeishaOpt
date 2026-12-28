@@ -11,7 +11,7 @@
 
 HeishaOpt is free and stays free. If it saves you money, you can buy me a coffee; there is no obligation.
 
-> **Beta out now: [2026.12.0b58](https://github.com/Heronimonimo/HeishaOpt/releases/tag/v2026.12.0b58)**: a built-in model of the heat pump instead of a downloaded map, four more heat pumps steered, nine more in shadow mode
+> **Beta out now: [2026.12.0b59](https://github.com/Heronimonimo/HeishaOpt/releases/tag/v2026.12.0b59)**: an optional guard for frost valves, and a better estimate of the electricity in stops
 
 **Works with** (by Model, the outdoor or monobloc unit; [all Models](https://heronimonimo.github.io/HeishaOpt/supported-models/)):
 - **Steers:** Aquarea J monobloc WH-MDC05/07/09J3E5, J split 9 kW WH-UD09JE5, H monobloc WH-MDC05H3E5, H split 7 kW WH-UD07HE5, K split 5, 7 and 9 kW WH-UDZ05/07/09KE5, L Series WH-WDG05/07/09LE5.
