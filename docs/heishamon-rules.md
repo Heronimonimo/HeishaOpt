@@ -9,7 +9,9 @@ HeishaOpt's rules run on HeishaMon itself (its rules engine), so that the safety
   the last water target for as long as HeishaOpt is gone. Install the rules right after you switch to `on` ([First
   days](first-days.md#ready-for-on)); in `shadow` no water targets come, so the fallback would take over;
 - the **defrost guard**, only in the rules when you use the expert alternative-sensor boost and its sensor reads with an offset (one that doesn't is a normal outdoor sensor, and the fallback leaves it on): it forces a defrost at the real outdoor
-  temperature behind the lowered reading.
+  temperature behind the lowered reading;
+- the **frost valve guard**, only in the rules when you switch it on (Settings → Advanced → *HeishaMon*): short pump rounds
+  when the water in the unit gets cold and stands still ([how it works](using-it.md#frost-valve-guard)).
 
 <figure class="hd">
 --8<-- "images/diagrams/safety-net.svg"
@@ -59,9 +61,11 @@ on timer=92 .. timer=95 then ... end       // the fallback: alternative sensor b
 on curveTarget then ... end                // HeishaOpt's heating curve for your house, as numbers
 on timer=96 then ... end                   // with a hot-water tank: the Normal tank target back (@SetDHWTemp)
 on timer=97 then ... end                   // with *DHW only* between runs: your operating mode back (@SetOperationMode)
+on timer=98 then ... end                   // with the frost valve guard: every minute, start or end a pump round (@SetPump)
+on frostStart, frostRound, ... then ... end
 ```
 
-HeishaOpt uses timers **91–95**, **96** with a hot-water tank and **97** with *Stop the water pump between runs (DHW only)* (91–99 are reserved for it). The tank step sets the
+HeishaOpt uses timers **91–95**, **96** with a hot-water tank **97** with *Stop the water pump between runs (DHW only)* and **98** with the frost valve guard (91–99 are reserved for it). The tank step sets the
 *Normal tank target* back when HeishaOpt falls silent, since *Plan hot water* keeps the Tank target at the *Tank floor*
 between runs; it does not change the guard's version or hash. With *Plan hot water* on, rules of your own that write
 `SetDHWTemp` or `SetForceDHW` are a conflict too. Rules of your own can stay next to them, as long as they
@@ -104,4 +108,6 @@ no new water target comes from HeishaOpt). Never automatic. HeishaOpt:
   - *HeishaMon rules write what HeishaOpt steers*: blocks of your own that write the water target
     (`@SetZ1HeatRequestTemperature`), heat pump on/off (`@SetHeatpump`), pump duty (`@SetMaxPumpDuty`), the
     alternative sensor (`@SetAltExternalSensor`), the backup heater (`@SetRoomHeaterState`, `@SetHeaterOnOutdoorTemp`),
-    a forced defrost (`@SetForceDefrost`) or the heating curve (`@SetCurves`).
+    a forced defrost (`@SetForceDefrost`), the heating curve (`@SetCurves`) or, with the frost valve guard, the water
+    pump (`@SetPump`);
+  - *The frost valve guard does not work yet*: it is switched on, but the installed rules don't hold it as it is now.

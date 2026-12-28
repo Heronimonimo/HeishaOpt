@@ -110,7 +110,8 @@ class DefrostGuard(Part):
                             float(self.settings["flow_max"]) - self.coord.heishamon.buffer_offset(), known,
                             self.coord.hot_water.park.normal if self.settings.get("control_dhw_only")
                             and self.coord.local_fit.tank_present() else None, guard=guard,
-                            alt_back=self.coord.live.alt_boost())
+                            alt_back=self.coord.live.alt_boost(),
+                            frost=bool(self.settings.get("frost_valve_guard")))
         if guard:
             self._guard_rules = rules
         return rules, None

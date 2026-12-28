@@ -11,13 +11,17 @@ from ..config import CFG
 
 _R = CFG["heishamon_rules"]
 T0 = int(_R["timer_first"])                # the first timer: the minute tick
-TICK, SENSOR_BACK, HEAT_PUMP_ON, PUMP_DUTY, WATER, TANK, MODE = range(T0, T0 + 7)
+TICK, SENSOR_BACK, HEAT_PUMP_ON, PUMP_DUTY, WATER, TANK, MODE, FROST = range(T0, T0 + 8)
 LOCK_MIN = int(_R["lock_min"])             # min without a next forced defrost
 DEADMAN_MIN = int(_R["deadman_min"])       # min without a new water target → the fallback
 CURVE_EVERY_MIN = int(_R["curve_every_min"])
 STEP_GAP_S = int(_R["step_gap_s"])
 MODE_BELOW_C = float(_R["mode_below_c"])   # °C: the operating mode back from DHW only below this
 MODE_EVERY_S = int(_R["mode_every_s"])
+FROST_START_C, FROST_STOP_C = float(_R["frost_start_c"]), float(_R["frost_stop_c"])
+FROST_MIN_MIN, FROST_MAX_MIN = int(_R["frost_min_min"]), int(_R["frost_max_min"])   # min: a round
+FROST_WAIT_MIN = int(_R["frost_wait_min"])       # min without a next round after one that did not help
+FROST_NO_FLOW = float(_R["frost_no_flow_lpm"])
 TICK_S = _R["tick_s"]                      # the rules count minutes: one tick a minute
 
 
@@ -66,10 +70,11 @@ def boot_line_sensor(offset: float, slope: float) -> list[str]:
 
 BOOT_COUNTERS = ["#runMin = 0;", "#dfLock = 0;", "#pipeMin = 0;"]     # the defrost guard's
 BOOT_TIMER = f"setTimer({TICK}, {TICK_S});"
+BOOT_FROST = ["#frostRun = 99;", "#frostWait = 0;", f"setTimer({FROST}, {TICK_S});"]     # the frost valve guard's
 BOOT_LIMIT = f"#quietLimit = {DEADMAN_MIN};"
 
 
-def boot(sensor: list[str], user_duty: int | None, guard: bool) -> str:
+def boot(sensor: list[str], user_duty: int | None, guard: bool, frost: bool = False) -> str:
     return _block("""
         on System#Boot then
            <sensor>
@@ -80,8 +85,10 @@ def boot(sensor: list[str], user_duty: int | None, guard: bool) -> str:
            #ruleTarget = -100;
            <counters>
            <timer>
+           <frost>
         end""", sensor="\n".join(sensor), duty="" if user_duty is None else f"#userDuty = {int(user_duty)};",
-                  limit=BOOT_LIMIT, counters="\n".join(BOOT_COUNTERS) if guard else "", timer=BOOT_TIMER)
+                  limit=BOOT_LIMIT, counters="\n".join(BOOT_COUNTERS) if guard else "", timer=BOOT_TIMER,
+                  frost="\n".join(BOOT_FROST) if frost else "")
 
 
 def real_outdoor() -> str:
@@ -205,6 +212,113 @@ def _after_long_run(v: dict) -> str:
               <force>
            end
         end""", force=force)
+
+
+# ------------------------------------------------------------------------------------------------ the frost valve guard
+def frost_tick() -> str:
+    """Every minute, on its own timer, whether HeishaOpt is there or not. #frostRun: 0 no round, 1 and up the minutes
+    of a round + 1, -1 a round just ended, 99 HeishaMon just started."""
+    return _block(f"""
+        on timer={FROST} then
+           setTimer({FROST}, {TICK_S});
+           if #frostWait > 0 then
+              #frostWait = #frostWait - 1;
+           end
+           if #frostRun == 0 then
+              frostStart();
+           elseif #frostRun == 99 then
+              frostBoot();
+           elseif #frostRun < 0 then
+              frostStopped();
+           else
+              frostRound();
+           end
+        end""")
+
+
+def frost_start() -> str:
+    """A pump round when the water in the unit is cold and stands still: compressor off, no flow, the three-way valve on
+    the house (a round never cools the tank)."""
+    return _block(f"""
+        on frostStart then
+           if #frostWait == 0 then
+              if isset(@Main_Hex_Outlet_Temp) == 1 then
+                 if isset(@Pump_Flow) == 1 then
+                    if @Main_Hex_Outlet_Temp <= {number(FROST_START_C)} then
+                       if @Pump_Flow < {number(FROST_NO_FLOW)} then
+                          if @Compressor_Freq == 0 then
+                             if @ThreeWay_Valve_State == 0 then
+                                #frostRun = 1;
+                                @SetPump = 1;
+                             end
+                          end
+                       end
+                    end
+                 end
+              end
+           end
+        end""")
+
+
+def frost_round() -> str:
+    """The end of a round: the water warm again after the shortest time, or the longest time; then a pause when it did
+    not get warm (a lost command, a cold house)."""
+    return _block(f"""
+        on frostRound then
+           #frostRun = #frostRun + 1;
+           $stop = 0;
+           if #frostRun > {FROST_MIN_MIN} then
+              if @Main_Hex_Outlet_Temp >= {number(FROST_STOP_C)} then
+                 $stop = 1;
+              end
+           end
+           if #frostRun > {FROST_MAX_MIN} then
+              $stop = 1;
+           end
+           if $stop == 1 then
+              if @Main_Hex_Outlet_Temp < {number(FROST_STOP_C)} then
+                 #frostWait = {FROST_WAIT_MIN};
+              end
+              #frostRun = -1;
+              @SetPump = 0;
+           end
+        end""")
+
+
+def frost_stopped() -> str:
+    """A minute after a round: the pump still runs with the compressor off, so the command may be lost: once more."""
+    return _block(f"""
+        on frostStopped then
+           #frostRun = 0;
+           if @Pump_Flow >= {number(FROST_NO_FLOW)} then
+              if @Compressor_Freq == 0 then
+                 @SetPump = 0;
+              end
+           end
+        end""")
+
+
+def frost_boot() -> str:
+    """HeishaMon started, maybe in the middle of a round: the pump runs with the compressor off while the heat pump is
+    off or on DHW only with the valve on the house, so it is ended like a round."""
+    return _block(f"""
+        on frostBoot then
+           if isset(@Pump_Flow) == 1 then
+              #frostRun = 0;
+              if @Pump_Flow >= {number(FROST_NO_FLOW)} then
+                 if @Compressor_Freq == 0 then
+                    if @ThreeWay_Valve_State == 0 then
+                       if @Heatpump_State == 0 then
+                          #frostRun = 1;
+                       end
+                       if @Operating_Mode_State == 3 then
+                          #frostRun = 1;
+                       end
+                    end
+                 end
+              end
+           end
+        end""")
 
 
 # ------------------------------------------------------------------------------------------------- the fallback's steps

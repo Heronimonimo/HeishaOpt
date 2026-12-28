@@ -259,6 +259,10 @@
       "title": "Les règles de HeishaOpt sur HeishaMon ne rétablissent pas le mode de fonctionnement",
       "description": "Arrêter la pompe à eau entre les chauffes (DHW only) est activé, mais HeishaOpt ne l'utilise pas : {reason}. Si HeishaOpt s'arrête alors que la pompe à chaleur est sur DHW only, cette étape des règles remet le chauffage en marche.\n\nInstallez les règles dans le panneau HeishaOpt : Paramètres → Avancé → HeishaMon. Ou désactivez le réglage (Paramètres → Avancé → Ballon d'eau chaude)."
     },
+    "heishamon_rules_frost": {
+      "title": "La protection des vannes antigel ne fonctionne pas encore",
+      "description": "Protection des vannes antigel est activé, mais HeishaMon n'a pas les bonnes règles : {reason}. D'ici là, vos vannes antigel ne sont pas protégées quand la pompe à eau est arrêtée.\n\nInstallez les règles dans le panneau HeishaOpt : Paramètres → Avancé → HeishaMon. Ou désactivez-y le réglage."
+    },
     "heishamon_rules_conflict": {
       "title": "Des règles HeishaMon écrivent ce que HeishaOpt pilote",
       "description": "Ces blocs des règles de HeishaMon (pas ceux de HeishaOpt) écrivent des commandes que HeishaOpt pilote ; ils se contrarient donc :\n\n{blocks}\n\nSupprimez ces commandes des règles, ou laissez HeishaOpt en mode shadow. HeishaOpt lit seulement les règles de HeishaMon (chaque jour) et ne les modifie jamais de lui-même."

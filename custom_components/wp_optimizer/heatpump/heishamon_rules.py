@@ -37,7 +37,7 @@ from urllib.parse import urlsplit, urlunsplit
 
 from ..config import CFG, setting_default
 from . import rule_blocks as RB
-from .rule_blocks import HEAT_PUMP_ON, MODE, PUMP_DUTY, SENSOR_BACK, TANK, TICK, WATER, number
+from .rule_blocks import FROST, HEAT_PUMP_ON, MODE, PUMP_DUTY, SENSOR_BACK, TANK, TICK, WATER, number
 
 _R = CFG["heishamon_rules"]
 VERSION = int(_R["version"])               # the defrost guard's template version (raise on every change of the guard)
@@ -47,6 +47,9 @@ MARKER = re.compile(r"heishaopt_r(\d+)_([0-9a-f]{8})\Z")
 # the blocks the defrost guard needs (with the guard's lines in System#Boot): their text makes the hash
 GUARD_BLOCKS = ("calcreal", "@defrosting_state", f"timer={TICK}", "deice")
 GUARD_ONLY = ("deice", "@defrosting_state")    # ... of which only the guard needs these
+FROST_BLOCKS = (f"timer={FROST}", "froststart", "frostround", "froststopped", "frostboot")   # the frost valve guard
+# the blocks that are only there with their setting: HeishaOpt's own in installed rules too
+OPTIONAL_BLOCKS = (*GUARD_ONLY, f"timer={PUMP_DUTY}", f"timer={TANK}", f"timer={MODE}", *FROST_BLOCKS)
 KEYWORDS = {"on", "then", "end", "if", "else", "elseif", "null"}
 FUNCTIONS = {"settimer", "isset", "min", "max", "round", "floor", "ceil", "coalesce", "print", "concat", "gpio"}
 
@@ -104,7 +107,8 @@ class Rules:
 
 def generate(v: dict, user_duty: int | None = None, tank_normal: float | None = None,
              curve: list | None = None, w_max: float | None = None, curve_known: bool = True,
-             mode_normal: int | None = None, guard: bool = True, alt_back: bool = True) -> Rules:
+             mode_normal: int | None = None, guard: bool = True, alt_back: bool = True,
+             frost: bool = False) -> Rules:
     """The rules for these guard values (guard_values; guard False: the fallback alone, for fallback_values) and the
     user's pump duty (the dead-man fallback puts it back; None: that step is left out); tank_normal: the Normal tank
     target the fallback sets back (ADR-0012 stage 4, a tank with its Tank target source; None: no tank step, the rules
@@ -112,12 +116,12 @@ def generate(v: dict, user_duty: int | None = None, tank_normal: float | None = 
     *Fallback water target*), never above w_max (*Max flow temperature*); curve_known False: a guess, not held against
     installed rules (curve_fallback). alt_back: the fallback switches the alternative sensor off (not a normal outdoor
     sensor: that one stays on). mode_normal: the operating mode (4 or 6) the fallback puts back from DHW only
-    (dhw_only.py; None: no such step)."""
+    (dhw_only.py; None: no such step). frost: with the frost valve guard (#143)."""
     points = [(float(x), float(y)) for x, y in curve] if curve else [(0.0, float(setting_default("fallback_target")))]
     top = float(setting_default("flow_max") if w_max is None else w_max)
     sensor = RB.boot_line_sensor(v["offset"], v["slope"])
     tank = None if tank_normal is None else float(round(float(tank_normal)))
-    blocks = [RB.boot(sensor, user_duty, guard), RB.real_outdoor(), RB.new_target()]
+    blocks = [RB.boot(sensor, user_duty, guard, frost), RB.real_outdoor(), RB.new_target()]
     blocks += [RB.defrosting(), RB.tick(True), RB.deice(v)] if guard else [RB.tick(False)]
     blocks += [RB.sensor_back(alt_back), RB.heat_pump_on(user_duty)]
     blocks += [] if user_duty is None else [RB.pump_duty()]
@@ -125,6 +129,8 @@ def generate(v: dict, user_duty: int | None = None, tank_normal: float | None = 
     blocks += [] if tank is None else [RB.tank_target(tank)]
     blocks += [] if mode_normal is None else [RB.mode_back(mode_normal)]
     blocks += [RB.curve_target(points, top)]
+    if frost:
+        blocks += [RB.frost_tick(), RB.frost_start(), RB.frost_round(), RB.frost_stopped(), RB.frost_boot()]
 
     parsed = dict(_parse_one(block) for block in blocks)
     guard_parts = {name: body for name, body in parsed.items() if name in GUARD_BLOCKS}
@@ -143,6 +149,8 @@ def generate(v: dict, user_duty: int | None = None, tank_normal: float | None = 
         values["tank_normal"] = tank
     if mode_normal is not None:
         values["mode_normal"] = int(mode_normal)
+    if frost:
+        values["frost"] = True
     return Rules(text=text, marker=marker, digest=digest, version=VERSION, guard=guard_parts, boot_guard=boot_guard,
                  values=values, has_guard=guard, ticks=tuple(_parse_one(RB.tick(on))[1] for on in (True, False)),
                  firsts=tuple(_parse_one(RB.sensor_back(back))[1] for back in (True, False)))
@@ -165,6 +173,20 @@ def tank_fallback(text: str | None, want: Rules) -> str | None:
     return None
 
 
+def frost_guard(text: str | None, want: Rules) -> str | None:
+    """With the frost valve guard in the wanted rules: None when HeishaMon's rules hold it as generated now, else why
+    not."""
+    if not want.values.get("frost"):
+        return None
+    have, wb = ({n: b for n, b in _blocks(tokens(tx or ""))[0]} for tx in (text, want.text))
+    if FROST_BLOCKS[0] not in have:
+        return "the frost valve guard is not in them"
+    started = all(normalize(s) in have.get("system#boot", "") for s in RB.BOOT_FROST)
+    if started and all(have.get(n) == wb[n] for n in FROST_BLOCKS):
+        return None
+    return "the frost valve guard is not the current one"
+
+
 def mode_fallback(text: str | None, want: Rules) -> str | None:
     """None when HeishaMon's rules hold the step that puts the operating mode back from DHW only as generated now (with
     the step that starts it and the water target's), else why not. Without it dhw_only.py never changes the mode."""
@@ -178,8 +200,9 @@ def mode_fallback(text: str | None, want: Rules) -> str | None:
              "@z1_heat_request_temp"]
     if f"timer={PUMP_DUTY}" in wb:
         chain.append(f"timer={PUMP_DUTY}")
-    # the guard's counters and minute lines may be there or not: the fallback is the same
-    strip = lambda b: " ".join(re.sub(r"#(userDuty|altA|altB|runMin|dfLock|pipeMin) = [^;]*;", "", b or "").split())
+    # the guards' counters and minute lines may be there or not: the fallback is the same
+    drop = rf"#(userDuty|altA|altB|runMin|dfLock|pipeMin|frostRun|frostWait) = [^;]*;|settimer \( {FROST} , [^;]*;"
+    strip = lambda b: " ".join(re.sub(drop, "", b or "").split())
     bad = [n for n in chain if strip(have.get(n)) != strip(wb.get(n))
            and not (n == f"timer={TICK}" and have.get(n) in want.ticks)
            and not (n == f"timer={SENSOR_BACK}" and have.get(n) in want.firsts)]

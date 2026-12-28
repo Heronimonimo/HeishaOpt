@@ -259,6 +259,10 @@
       "title": "Reguły HeishaOpt w HeishaMon nie przywracają trybu pracy",
       "description": "Zatrzymuj pompę wody między grzaniami (DHW only) jest włączone, ale HeishaOpt tego nie używa: {reason}. Jeśli HeishaOpt przestanie działać, gdy pompa ciepła jest w trybie DHW only, ten krok reguł włączy ogrzewanie z powrotem.\n\nZainstaluj reguły w panelu HeishaOpt: Ustawienia → Zaawansowane → HeishaMon. Albo wyłącz to ustawienie (Ustawienia → Zaawansowane → Zasobnik CWU)."
     },
+    "heishamon_rules_frost": {
+      "title": "Ochrona zaworów przeciwzamrożeniowych jeszcze nie działa",
+      "description": "Ochrona zaworów przeciwzamrożeniowych jest włączona, ale HeishaMon nie ma do niej właściwych reguł: {reason}. Do tego czasu zawory nie są chronione, gdy pompa wody stoi.\n\nZainstaluj reguły w panelu HeishaOpt: Ustawienia → Zaawansowane → HeishaMon. Albo wyłącz tam to ustawienie."
+    },
     "heishamon_rules_conflict": {
       "title": "Reguły HeishaMon zapisują to, czym steruje HeishaOpt",
       "description": "Te bloki w regułach HeishaMon (niepochodzące z HeishaOpt) zapisują polecenia, którymi steruje HeishaOpt, więc działają przeciwko sobie:\n\n{blocks}\n\nUsuń te polecenia z reguł lub pozostaw HeishaOpt w trybie shadow. HeishaOpt tylko odczytuje reguły HeishaMon (codziennie) i nigdy sam ich nie zmienia."

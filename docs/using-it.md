@@ -169,10 +169,11 @@ between runs (DHW only)* (Settings → Advanced → *Hot-water tank*, off by def
 20–40 W, and well over 100 W when your pump keeps its full speed. That is about 0.5 to 3 kWh for every 24 hours of
 standing still.
 
-!!! danger "Not with frost valves, or outside pipes without glycol"
+!!! warning "Frost valves and long pipes outside: also switch on the frost valve guard"
     With the pump stopped, the water in the outside pipes stands still and cools down. Frost valves can then open and let
     the water run out, before the heat pump's own frost protection steps in
-    ([#143](https://github.com/Heronimonimo/HeishaOpt/issues/143)). Leave the setting off when it can freeze.
+    ([#143](https://github.com/Heronimonimo/HeishaOpt/issues/143)). The [frost valve guard](#frost-valve-guard) prevents
+    that. With short pipes this is usually fine without it.
 
 How it works:
 
@@ -185,14 +186,42 @@ How it works:
   when HeishaOpt unloads; and after 15 minutes without a plan.
 - **It needs HeishaOpt's rules on HeishaMon**, with the step that puts the mode back when Home Assistant stops (after 3
   hours without a new water target, and only below 15 °C outdoors). Switch the setting on first, then install the rules
-  (Settings → Advanced → *HeishaMon*); until they are there a repair issue says so and nothing changes. HeishaOpt has rules for the H, J and L monoblocs
-  and most T-CAP J and H monoblocs, not yet for the split J, the K and M, and the T-CAP splits (no defrost values known). When HeishaMon
+  (Settings → Advanced → *HeishaMon*); until they are there a repair issue says so and nothing changes. When HeishaMon
   itself fails, nobody puts the mode back: the tank stays warm, but the house is not heated.
 - The hot-water card on *Now & plan* says what it does now, or why it can't.
 
 !!! warning "New: please watch it"
     Not tested on a heat pump yet. Look the first days whether the heating comes back after each stop, and whether the
     heat pump heats the tank at every change of mode. Please report what you see, with your Model, in an issue on GitHub.
+
+### Frost valve guard
+
+Frost valves (antifreeze valves) open when the water in the pipe gets close to freezing, so the pipe can't burst. When
+the water pump stands still in a stop, they can open while your house is still warm. The *Frost valve guard* (Settings →
+Advanced → *HeishaMon*, off by default) prevents that: it lets warm water from the house flow through the outside pipes
+now and then, with the compressor off.
+
+- **A round starts** when the compressor is off, there is no flow, the three-way valve is on the house and the water in
+  the unit (TOP49) is at 10 °C or colder. That is well above freezing on purpose: the pipe near the valves can be some
+  degrees colder than TOP49 shows.
+- **It ends** after at least 2 minutes, once TOP49 is back at 15 °C, or after 5 minutes at most.
+- **When a round doesn't help** (TOP49 stays below 15 °C), the next one comes 30 minutes later at the earliest.
+- **It runs on HeishaMon itself**, as part of [HeishaOpt's rules](heishamon-rules.md), so it keeps working when Home
+  Assistant or your network is down. Install the rules again after switching it on or off; until they are there, a
+  repair issue says so.
+- It also works without a hot-water tank, when HeishaOpt switches the whole heat pump off in a stop.
+- It uses HeishaMon's `SetPump`, which puts the pump in its service mode. The heat pump's control panel can show the
+  service menu for a while; that does no harm.
+
+Do you already have an automation or rule of your own that starts the pump for this? Switch it off, so the two don't
+get in each other's way.
+
+!!! warning "It does not replace the frost valves"
+    In a power cut, or when HeishaMon or the pump fails, nothing runs. Keep your frost valves or glycol. The guard is new:
+    look the first cold days whether the rounds come (the flow and TOP49 in Home Assistant), and please report what you
+    see in [#143](https://github.com/Heronimonimo/HeishaOpt/issues/143).
+
+### Runs the heat pump starts by itself
 
 Runs the heat pump starts by itself are never blocked, and the house steering steps aside during a run (the pump keeps
 your duty). On an **L all-in-one**, its *Smart DHW* setting (customer menu; HeishaOpt cannot read it) blocks tank

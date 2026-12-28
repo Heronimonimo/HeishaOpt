@@ -184,7 +184,7 @@ NEVER_ENTITIES = frozenset(("price_zone", "tariff", "tariff_price", "tariff_offp
                             "tariff_offpeak_end",
                             "tariff_offpeak2_start", "tariff_offpeak2_end", "tariff_offpeak_weekend",
                             "tariff_offpeak_holidays", "dhw_from", "dhw_until",
-                            "control_dhw_only"))
+                            "control_dhw_only", "frost_valve_guard"))
 
 
 def entry_setting_defaults() -> dict:
