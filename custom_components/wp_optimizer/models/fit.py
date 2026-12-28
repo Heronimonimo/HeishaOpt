@@ -52,7 +52,7 @@ def fit_all(rows: list[dict], defaults: Params, rows5: list[dict] | None = None,
     others: the Other heat sources (otherheat.parse_sources); each row's "other" holds {id: (on share, heat kW)}."""
     res = FitResult()
     msgs = []
-    p = Params(**defaults.as_dict())
+    p = Params(**{**defaults.as_dict(), "water_shift": 0.0})    # the live correction is on top of the fit
     tm = dict(zip((r["ts"] for r in rows), mass_rows(rows)))   # building-mass temperature, warmed up before the window
     rows = last_heating_days(rows, heat_days)          # one window for the house and the heat pump
 

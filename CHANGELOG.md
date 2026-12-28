@@ -13,6 +13,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 ### Changed
 
 - **The water temperature a plan expects is nearer to the real one.** The emitters' exponent (how strongly their heat grows with the water temperature) is now fitted on the whole fit window instead of one week, within 1.0-1.5. On the diagnostics files of ten houses this alone brought the water nearer in nine.
+- **Water correction:** HeishaOpt now also learns from about the last day of heating how much warmer or cooler the water was than its model says, for example because a room was opened, and plans with that (at most 2 K). Together the two make the error of the water temperature 4-43 % smaller in nine of the ten houses, and 0.02 K larger in one.
 
 ## [2026.12.0b59] - 2026-12-28
 

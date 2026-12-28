@@ -573,6 +573,17 @@ observer:
   filter_step_h: 0.25            # h: the room filter's gain is given per 15 minutes
   filter_max_gap_h: 2.0          # h: a longer gap (or none yet): start again from the reading
 
+# ---------------------------------------------------------------- the water's live correction (models/water_correction.py)
+# tested on ten houses with 20-60 days; 6-72 h and 2-12 h about equal
+water_correction:
+  tau_h: 24.0                    # h of heating: an hour this long ago counts e^-1
+  zero_h: 6.0                    # h without an error it is averaged with: few hours correct only in part
+  max_k: 2.0                     # K: at most this much (2 K cost nothing against no limit)
+  large_error_k: 6.0             # K: a larger error of an hour counts as this
+  keep_h: 240                    # h of readings kept
+  min_share: 0.9                 # of an hour with readings, else it does not count
+  max_sample_h: 0.25             # h: a longer time between two readings is a gap
+
 # ---------------------------------------------------------------- net heat and defrost hours (models/defrost.py)
 defrost:
   offset_tau_h: 6.0              # h of idle circulation: time constant of the ΔT sensor offset
