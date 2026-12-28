@@ -1262,6 +1262,8 @@ SNAPSHOT["controller.ControlSettings()"]["own_recent_s"] = 900.0
 # 20 Dec 2026 (#48): a setting the heat pump does not take is tried give_up_n times, then once per give_up_s
 SNAPSHOT["controller.ControlSettings()"]["give_up_n"] = 3
 SNAPSHOT["controller.ControlSettings()"]["give_up_s"] = 86400.0
+# 28 Dec 2026 (#95): a PanaProxy runs no rules, so nothing there takes over
+SNAPSHOT["controller.ControlSettings()"]["rules"] = True
 # 2026.12.0b50: the water and the house fitted together: the store may hold a floor, and the water's resistance to it
 SNAPSHOT["house_model.Params()"]["water_resistance"] = 0.0
 next(n for n in _nums if n["key"] == "p_water_mass")["max"] = 50

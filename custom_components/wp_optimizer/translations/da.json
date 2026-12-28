@@ -267,6 +267,25 @@
       "title": "HeishaMons regler skriver til det, HeishaOpt styrer",
       "description": "Disse blokke i HeishaMons regler (ikke HeishaOpts) skriver kommandoer, som HeishaOpt styrer, så de modarbejder hinanden:\n\n{blocks}\n\nFjern kommandoerne fra reglerne, eller lad HeishaOpt blive i tilstanden shadow. HeishaOpt læser kun HeishaMons regler (dagligt) og ændrer dem aldrig af sig selv."
     },
+    "panaproxy_no_safety_net": {
+      "title": "HeishaOpt venter på din bekræftelse for at styre via PanaProxy",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "HeishaOpt venter på din bekræftelse for at styre via PanaProxy",
+            "description": "Du har sat tilstanden til **on** med en PanaProxy som forbindelse til varmepumpen. HeishaOpt begynder først at styre, når du har bekræftet dette.\n\n**Hvis Home Assistant, HeishaOpt eller dit netværk stopper, er der intet, der tager over.** Varmepumpen beholder sin sidste vandtemperatur, uanset vejret, og hvis den var slukket, forbliver den slukket. Dit hus kan blive koldt, for eksempel mens du er væk. PanaProxy har ikke regler som HeishaMon, der kan gribe ind.\n\nStyring via PanaProxy er også ny og eksperimentel: Hold godt øje med den de første dage.\n\n**Du bruger det sådan på eget ansvar. Skaberne af HeishaOpt hæfter ikke for skader eller udgifter.**\n\nIndsend for at bekræfte, at du har læst dette og accepterer risikoen. HeishaOpt begynder derefter at styre."
+          }
+        }
+      }
+    },
+    "panaproxy_no_frost_guard": {
+      "title": "Frostventilvagten virker ikke med en PanaProxy",
+      "description": "Frostventilvagten er slået til, men den har brug for HeishaOpts regler på HeishaMon, og en PanaProxy kan ikke køre regler. HeishaOpt **beskytter ikke dine frostventiler**, mens vandpumpen står stille.\n\nSlå indstillingen fra i HeishaOpt-panelet: Indstillinger → Avanceret → HeishaMon."
+    },
+    "panaproxy_restart": {
+      "title": "Genstart din PanaProxy: Den accepterer endnu ikke en vandtemperatur",
+      "description": "Tilstanden er **on**, og zone 1 er i direkte tilstand, men PanaProxy tillader stadig kun de små værdier fra varmekurvetilstanden (−5 til 5) eller en rumtemperatur. Den overtager først den direkte tilstands område efter en genstart. Indtil da sender HeishaOpt ingen vandtemperatur.\n\nGenstart PanaProxy, for eksempel ved kort at tage strømmen fra den. HeishaOpt begynder derefter selv at styre, og denne meddelelse forsvinder."
+    },
     "no_safety_net": {
       "title": "HeishaOpt kører uden sikkerhedsnet",
       "fix_flow": {

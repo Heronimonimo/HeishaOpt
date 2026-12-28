@@ -20,7 +20,7 @@ HeishaOpt is free and stays free. If it saves you money, you can buy me a coffee
 
 **Connects through:**
 - **HeishaMon**, with its Home Assistant integration: fully supported.
-- **PanaProxy** (ESPHome): experimental, in `shadow` only; HeishaOpt plans and shows what it would do, but sends nothing to the heat pump. [More about PanaProxy](https://github.com/Heronimonimo/HeishaOpt/blob/main/docs/panaproxy.md).
+- **PanaProxy** (ESPHome): experimental; HeishaOpt can plan and steer, but without a safety net when Home Assistant stops. [More about PanaProxy](https://github.com/Heronimonimo/HeishaOpt/blob/main/docs/panaproxy.md).
 
 <p>
   <a href="https://heronimonimo.github.io/HeishaOpt/demo/"><b>Live demo</b></a> ·

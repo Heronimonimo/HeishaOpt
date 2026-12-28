@@ -208,7 +208,7 @@ class WpoCoordinator:
         opts = dict(self.entry.options)
         self._sources, self.source_notes = resolve(self.hass, opts,
                                                    TANK_BY_TEMP in (getattr(self, "source_notes", None) or {}))
-        # a PanaProxy instead of HeishaMon (shadow only): the entities the link looks up by name
+        # a PanaProxy instead of HeishaMon: the entities the link looks up by name
         self.panaproxy = (panaproxy.extra(entities_from_hass(self.hass),
                                           device_entries(self.hass, opts.get(OPT_DEVICE)))
                           if self.source_notes.get("connection") == panaproxy.LINK else None)
@@ -473,6 +473,7 @@ class WpoCoordinator:
                 "learned": {k: self.settings[k] for k in LEARNED_KEYS if k in self.settings},
                 "errors": self.errors.to_dict(), "alt_offset": self.alt_offset.to_dict(),
                 "untested_ack": sorted(self.frequency_report.untested_ack or ()), "no_net_ack": self.rules.no_net_ack,
+                "pana_ack": self.frequency_report.pana_ack,
                 "first_start": self.first_start,
                 "meter_offset": self.meter_offset.to_list(),
                 "meter_since": [self.meter_since, heat_meter.sensors(self.entry.options)] if self.meter_on else None}
@@ -554,6 +555,7 @@ class WpoCoordinator:
         self.learned_load(data.get("learned"))
         self.frequency_report.untested_ack = {c for c in data.get("untested_ack") or [] if isinstance(c, str)}
         self.rules.no_net_ack = data.get("no_net_ack") is True
+        self.frequency_report.pana_ack = data.get("pana_ack") is True
         # the first days (ha/panel.py first_days_notice): a store without the mark is an install from before it, which
         # is past its first days; a new install starts the clock now
         v = data.get("first_start")

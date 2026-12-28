@@ -267,6 +267,25 @@
       "title": "HeishaMon rules write what HeishaOpt steers",
       "description": "These blocks in HeishaMon's rules (not HeishaOpt's) write commands HeishaOpt steers, so they work against each other:\n\n{blocks}\n\nRemove those commands from the rules, or keep HeishaOpt in mode shadow. HeishaOpt only reads HeishaMon's rules (daily) and never changes them on its own."
     },
+    "panaproxy_no_safety_net": {
+      "title": "HeishaOpt waits for your confirmation to steer through PanaProxy",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "HeishaOpt waits for your confirmation to steer through PanaProxy",
+            "description": "You set the mode to **on**, with a PanaProxy as the link to the heat pump. HeishaOpt starts steering only after you confirm this.\n\n**If Home Assistant, HeishaOpt or your network stops, nothing takes over.** The heat pump keeps its last water target, whatever the weather does, and if it was off, it stays off. Your house can get cold, for example while you're away. PanaProxy has no rules like HeishaMon's that could catch this.\n\nSteering through PanaProxy is also new and experimental: watch it closely the first days.\n\n**You run it this way at your own risk. The makers of HeishaOpt accept no liability for any damage or costs.**\n\nSubmit to confirm you have read this and accept the risk. HeishaOpt then starts steering."
+          }
+        }
+      }
+    },
+    "panaproxy_no_frost_guard": {
+      "title": "The frost valve guard does not work with a PanaProxy",
+      "description": "Frost valve guard is on, but it needs HeishaOpt's rules on HeishaMon, and a PanaProxy can't run rules. Your frost valves are **not protected** by HeishaOpt while the water pump stands still.\n\nSwitch the setting off on the HeishaOpt panel: Settings → Advanced → HeishaMon."
+    },
+    "panaproxy_restart": {
+      "title": "Restart your PanaProxy: it does not accept a water temperature yet",
+      "description": "Mode is set to **on** and zone 1 is in direct mode, but the PanaProxy still allows only the small values of the heating-curve mode (−5 to 5) or a room temperature. It takes on the direct mode's range only after a restart. Until then HeishaOpt sends no water temperature.\n\nRestart the PanaProxy, for example by taking its power off for a moment. HeishaOpt then starts steering by itself, and this notice goes away."
+    },
     "no_safety_net": {
       "title": "HeishaOpt runs without a safety net",
       "fix_flow": {

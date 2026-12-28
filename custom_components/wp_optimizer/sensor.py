@@ -310,10 +310,14 @@ def _control_state(c):
         return "shadow (Model not supported)"
     if st != "steerable":
         return "shadow (limits not verified)"
+    if c.frequency_report.risk_open():
+        return "shadow (confirm the notice under Repairs)"
     if getattr(c.live, "zone1", None) == "curve" and c.settings.get("control_target"):
         return "waiting (zone 1 not in direct mode)"
     if getattr(c.live, "zone1", None) == "room" and c.settings.get("control_target"):
         return "waiting (zone 1 on a room thermostat)"
+    if getattr(c.live, "zone1", None) == "range" and c.settings.get("control_target"):
+        return "waiting (restart the PanaProxy)"
     return "paused" if any(c.live.controller.is_paused(_time.time(), i)
                            for i in ("target", "alt", "defrost", "pump")) else "on"
 

@@ -433,6 +433,9 @@ assert "{docs}" in cs["hybrid"]["description"]
 u = S["issues"]["untested_model_on"]
 assert "{model}" in u["title"] and "{model}" in u["fix_flow"]["step"]["confirm"]["description"] and "description" not in u
 n = S["issues"]["no_safety_net"]
+pp = S["issues"]["panaproxy_no_safety_net"]
+assert "panaproxy_no_frost_guard" in S["issues"]
+assert "at your own risk" in pp["fix_flow"]["step"]["confirm"]["description"]
 assert "own risk" in n["fix_flow"]["step"]["confirm"]["description"] and "description" not in n
 # every number setting's form field builds as Home Assistant takes it (#14: energy_tax's step 0.0001 failed the
 # Price parts step with a bare 400; flow_stub's NumberSelectorConfig checks HA's rule, step >= 0.001 or "any")

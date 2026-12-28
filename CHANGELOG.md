@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Added
+
+- **Steering through a PanaProxy** (#95), experimental and not yet tried on a real heat pump. Until now HeishaOpt only planned with a PanaProxy. In mode `on` it now also sets the water target, the heat pump on and off, the pump duty, the hot-water tank and the heating curve, for the same Models as with HeishaMon. There is no safety net when Home Assistant stops, so it starts steering only after you confirm that risk under Settings → System → Repairs. If mode `on` was chosen earlier, it stays in shadow until you do. [How it works](https://heronimonimo.github.io/HeishaOpt/panaproxy/).
+
 ## [2026.12.0b59] - 2026-12-28
 
 A small beta: an optional guard for frost valves, and a better estimate of the electricity in stops. The guard has not run on a real heat pump yet. If you switch it on, please check the first cold nights whether the pump rounds come, and tell us in #143.
