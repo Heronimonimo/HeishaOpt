@@ -9,6 +9,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 ### Changed
 
 - **Frequency data:** another owner's report of a 9 kW K (WH-UDZ09KE5, #174) is in the frequency log. It fits the limits in use, so they stay the same.
+- **HeishaOpt recognises another indoor and outdoor unit pair of the 9 kW K split by itself** (WH-UDZ09KE5, #174). It isn't in HeishaMon's list yet.
 
 ## [2026.12.0b61] - 2026-12-29
 
