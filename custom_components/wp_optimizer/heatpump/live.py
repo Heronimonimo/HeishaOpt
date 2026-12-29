@@ -649,6 +649,7 @@ class LiveControl(Part):
                   hp_on=None if hst is None or str(hst.state) not in ("on", "off") else hst.state == "on",
                   heater_free=self.coord.heater.free_now(), heater_outdoor=_float(hass, src.get(SRC_HEATER_OUTDOOR)),
                   outlet=_float(hass, src.get(SRC_OUTLET)), running=self._was_running,
+                  hot_water=self.dhw_now,
                   tank_target=self.coord.hot_water.target, force_dhw=self.coord.hot_water.force_on())
         want = Want(target=self.coord.steer.target_now if step is not None and self.coord.steer.target_now is not None
                     else None,

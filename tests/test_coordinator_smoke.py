@@ -227,6 +227,17 @@ async def _guard():
     hass.states.set("sensor.freq", 0)
     c.live._measure(); assert not c.live._was_running and c.live.heating.stop is not None   # a real stop still counts
     print("min on / min off guard ok")
+    # the controller is told when the compressor heats the tank: the heartbeat goes on in a hot-water run (#126)
+    c.settings["mode"] = "shadow"
+    c.live._control(now, c.planner.current_step())           # settles the controller for this mode
+    seen, decide = [], c.live.controller.decide
+    c.live.controller.decide = lambda t, want, cur, *a, **k: (seen.append(cur), decide(t, want, cur, *a, **k))[1]
+    c.live._was_running = True
+    for tank in (True, False):
+        c.live.dhw_now = tank
+        c.live._control(now, c.planner.current_step())
+    assert [(s.hot_water, s.steps) for s in seen] == [(True, False), (False, True)], seen
+    print("hot water told to the controller ok")
 
 if __name__ == "__main__":
     asyncio.run(_guard())
