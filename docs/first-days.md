@@ -58,7 +58,7 @@ Switch the Mode to `on` when all of these hold:
   through the system.
 - [ ] **A few days of sensible shadow plans**, and at least one applied fit.
 - [ ] **No other controller** writes the water target, the heat pump's on/off, the pump duty or the heating curve (an
-  automation, Node-RED, HeishaMon rules of your own); if one does, HeishaOpt pauses that item for 2 hours, and the
+  automation, Node-RED, HeishaMon rules of your own); if one does, HeishaOpt pauses that item for 1 hour by default, and the
   repair issue *HeishaMon rules write what HeishaOpt steers* names rules that do.
 - [ ] **HeishaMon's Installer settings topics are on** (no repair issue about them), so commands are not resent.
 - [ ] **You know your own heating curve**: note the four zone 1 curve values (the HeishaMon integration's

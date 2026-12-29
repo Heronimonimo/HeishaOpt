@@ -105,7 +105,7 @@ pump curve was measured with the compressor off; the pipes and water are the sam
    - hot water, defrost, test mode or no plan: your own duty.
 
    Switched off, it sets your own duty back once. If you change the max pump duty by hand, that becomes your duty,
-   and steering of the pump pauses for 2 hours, like the other steered items.
+   and steering of the pump pauses for 1 hour by default, like the other steered items.
 
 4. **Shadow mode** shows what would be sent in the steering log without sending anything. The calibration only
    runs in mode `on`, because it does send commands (each duty is in the write log).
@@ -162,7 +162,7 @@ flow did:
   calibration or the switch turned off. A missing plan (after a restart the first plan takes a few minutes) switches
   it on only after 15 minutes without one; an unknown defrost state does not (a stopped heat pump cannot defrost).
 - It only switches on what it switched off itself. If you switch the heat pump on or off by hand, that is respected
-  and this item pauses for 2 hours.
+  and this item pauses for 1 hour by default.
 - It never stops a heat pump with a hot-water tank (HeishaMon TOP100), because switched off it would not heat the
   tank.
 
