@@ -2490,9 +2490,14 @@ function freqStatus(s) {
     return [...by.entries()].sort((a, b) => a[0] - b[0]);
   }
   const kwOf = (c) => c == null ? null : isEnergy(c.unit) ? (c.change == null ? null : c.change * energyToKwh(c.unit)) : (c.mean == null ? null : c.mean * convFactor(c.unit, 'kW'));
-  function neededFlow(t, hl, gain, room, u, n, lpm, res) {
+  // the emitter law and the water above the store as the plan uses them (the learned values in use, not the Water loop
+  // model's own fit: the start of the fit together with the house, with another n)
+  const emitterLaw = (p) => ({ u: pv(p, 'emitter_u'), n: pv(p, 'emitter_n'), res: pv(p, 'water_resistance') || 0 });
+  // the water's mean over the room (K) at which the house gets q kW steadily
+  const waterOver = (q, { u, n, res }) => Math.pow(q / Math.max(1e-6, u), 1 / Math.max(0.5, n)) + res * q;
+  function neededFlow(t, hl, gain, room, law, lpm) {
     const q = hl * (room - t) - gain; if (q <= 0) return room;
-    return room + Math.pow(q / Math.max(1e-6, u), 1 / Math.max(0.5, n)) + res * q + (lpm > 0 ? q / (4.186 / 60 * lpm) / 2 : 0);
+    return room + waterOver(q, law) + (lpm > 0 ? q / (4.186 / 60 * lpm) / 2 : 0);
   }
   // the outdoor axis of the x-y graphs: the air at the outdoor unit (corrected)
   const outAxis = () => 'Outdoor air at the unit (°C)';
@@ -2509,13 +2514,13 @@ function freqStatus(s) {
         wc = Math.max(c.target_low, c.target_high), ww = Math.min(c.target_low, c.target_high);
         return t <= tc || tw <= tc ? wc : t >= tw ? ww : wc + (ww - wc) * (t - tc) / (tw - tc); };
       const hc = (p.attr('heat_curve') || {}).curve, info = p.attr('heat_curve') || {};
-      const hl = pv(p, 'heat_loss'), gain = pv(p, 'internal_heat_gain') || 0, wl = p.attr('water_loop_model'), u = num(wl.emitter_u) || pv(p, 'emitter_u'), n = num(wl.emitter_n) || pv(p, 'emitter_n') || 1.2;
+      const hl = pv(p, 'heat_loss'), gain = pv(p, 'internal_heat_gain') || 0, law = emitterLaw(p);
       const room = p.sv(p.Ed('target_temp', 'number')) || 21, lpm = num(info.flow_lpm) || 12;
       const grid = []; for (let t = -15; t <= 20; t += 1) grid.push(t);
       const sets = [], series = [];
       if (hp.outside_low != null && hp.target_low != null && hp.outside_high != null && hp.target_high != null) { sets.push(grid.map((t) => [t, curveVal(hp, t)])); series.push({ label: 'Heat pump curve now', unit: '°C', color: '#6250d6', width: 2 }); }
       if (hc) { sets.push(grid.map((t) => [t, curveVal(hc, t)])); series.push({ label: 'HeishaOpt curve (House model, for the raw reading)', unit: '°C', color: PAL.plan, width: 2.5 }); }
-      if (hl && u) { sets.push(grid.map((t) => [t, neededFlow(t, hl, gain, room, u, n, lpm, pv(p, 'water_resistance') || 0)]).filter((q) => q[1] <= 60)); series.push({ label: 'Needed (steady state)', unit: '°C', color: PAL.wanted, dash: [5, 4], width: 2 }); }
+      if (hl && law.u && law.n) { sets.push(grid.map((t) => [t, neededFlow(t, hl, gain, room, law, lpm)]).filter((q) => q[1] <= 60)); series.push({ label: 'Needed (steady state)', unit: '°C', color: PAL.wanted, dash: [5, 4], width: 2 }); }
       const rows = await hourly(p, ['E:outdoor_air', ['E:corrected_flow_temperature', 'S:outlet'], 'S:compressor_freq', 'E:house_heat_power', 'E:hot_water_heat_power'], 30);
       const meas = rows.filter(([, c]) => c[0] && c[1] && c[0].mean != null && c[1].mean != null && (c[3] ? (c[3].mean || 0) > 0.3 : c[2] && c[2].mean > 5) && !(c[4] && c[4].mean > 0.05))
         .map(([, c]) => [c[0].mean, c[1].mean, ramp(c[2] ? c[2].mean : null, ...hzRange(p))]);
@@ -2525,17 +2530,18 @@ function freqStatus(s) {
       return { x: m.x, xLabel: 'Outdoor', xAxis: outAxis(p), xFmt: (v) => fx(v, 1) + ' °C', series, units: ['°C'], scales: { '°C': { range: (uu, a, b) => curveRange(a, b) } } };
     } };
   const WATER_LOOP = { title: 'Water loop model: emitter output vs water − room (kW)', h: 240, empty: 'No Water loop model fit yet.',
-    note: 'Line: the emitter law Q = U·ΔT^n of the Water loop model, ΔT = the water\'s mean temperature − the room. Points: measured hourly House heat power (corrected flow × corrected ΔT) while heating steadily (last 30 days, corrected water temperatures), coloured by the air at the outdoor unit (corrected; dark: cold, yellow: mild).',
+    note: 'Line: how much warmer than the room the water must be for a steady heat Q, as the plan uses it: ΔT = (Q / U)^(1/n) + resistance × Q, ΔT = the water\'s mean temperature − the room. Points: measured hourly House heat power (corrected flow × corrected ΔT) while heating steadily (last 30 days, corrected water temperatures), coloured by the air at the outdoor unit (corrected; dark: cold, yellow: mild).',
     data: async (p) => {
-      const wl = p.attr('water_loop_model'), u = num(wl.emitter_u), n = num(wl.emitter_n);
+      const law = emitterLaw(p);
       const sets = [], series = [];
       const rows = await hourly(p, ['E:corrected_flow_temperature', 'E:corrected_return_temperature', 'S:room', 'E:house_heat_power', 'E:hot_water_heat_power', 'E:outdoor_air'], 30);
       const meas = rows.filter(([, c]) => c[0] && c[1] && c[2] && c[3] && c[0].mean != null && c[1].mean != null && c[2].mean != null && c[3].mean > 0.3 && !(c[4] && c[4].mean > 0.05))
         .map(([, c]) => [(c[0].mean + c[1].mean) / 2 - c[2].mean, kwOf(c[3]), ramp(c[5] ? c[5].mean : null, -5, 15)]).filter((q) => q[0] > 0 && q[0] < 40);
       // the line to a fifth past the highest reading, at least 10 K: a floor's 3 K drowned in a fixed 30 K (23 Dec 2026)
       const end = meas.length ? Math.max(10, Math.ceil(1.2 * Math.max(...meas.map((q) => q[0])))) : 30;
-      const grid = []; for (let d = 0; d <= end; d += 0.5) grid.push(d);
-      if (u && n) { sets.push(grid.map((d) => [d, u * Math.pow(d, n)])); series.push({ label: T('Water loop model U·ΔT^n (U ') + u + ', n ' + n + ')', unit: 'kW', color: PAL.plan, width: 2.5 }); }
+      if (p.attr('water_loop_model').fitted_at && law.u && law.n) {
+        const line = [[0, 0]]; for (let q = 0.1; q <= 40 && waterOver(q, law) <= end; q += 0.1) line.push([waterOver(q, law), q]);
+        sets.push(line); series.push({ label: T('Water loop model in use (U ') + fx(law.u, 3) + ', n ' + fx(law.n, 2) + ')', unit: 'kW', color: PAL.plan, width: 2.5 }); }
       if (meas.length) { sets.push(meas); series.push({ label: 'Measured (hourly)', unit: 'kW', color: p.theme.meas, points: true, size: 2.5 }); }
       if (!series.length) return null;
       const m = xyMerge(sets); series.forEach((s, i) => { s.values = m.ys[i]; if (s.points) s.colors = m.cs[i]; s.spanGaps = !s.points; });
