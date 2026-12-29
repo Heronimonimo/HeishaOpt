@@ -152,3 +152,10 @@ assert c.local_fit.emitter_n_choice(met[:50] + [{}] * 50)[1] is False    # half 
 assert c.local_fit.emitter_n_choice([])[1] is False and c.local_fit.emitter_n_choice()[1] is False
 c.meter_on = False
 print("emitter exponent choice ok")
+
+# the fit message gives the emitter law once, as the plan uses it: fitted together with the house, that part has it
+M_ = importlib.import_module("wpo.history.fit_run").emitter_message
+law = {"emitter_u": 0.145, "emitter_n": 1.2, "n_from": "1.2 until fitted; fitted n 1.6 not used: at the range's edge"}
+assert M_(law, True, "; else the start value") == ""
+assert M_(law, False, "").startswith("; emitters U 0.145 at n 1.2 (")
+assert "not used (too little heating (3 h))" in M_({"emitter_u": None, "why": "too little heating (3 h)"}, False, "")

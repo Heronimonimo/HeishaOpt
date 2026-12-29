@@ -90,6 +90,16 @@ def usual_flows(rows: list[dict], run_hz: float) -> tuple[float | None, float | 
     return tuple(rnd(float(statistics.median(x)), "flow_lpm") if len(x) >= FLOW_MIN_ROWS else None for x in (run, off))
 
 
+def emitter_message(wl: dict, joint: bool, n_note: str) -> str:
+    """The fit message's part on the emitter law in use. Fitted together with the house (joint), that part of the
+    message already gives it: the Water loop model's own U and n are then only the start of that fit."""
+    if wl.get("emitter_u") is None:
+        return f"; emitter law not used ({wl.get('why')}): the House model on the measured heat"
+    if joint:
+        return ""
+    return f"; emitters U {wl['emitter_u']:g} at n {wl['emitter_n']:g} ({wl.get('n_from')}{n_note})"
+
+
 class LocalFit(Part):
     def __init__(self, coord) -> None:
         super().__init__(coord)
@@ -406,11 +416,9 @@ class LocalFit(Part):
         if wl.get("emitter_u") is not None:
             fit.params.update(emitter_u=fit.params["emitter_u"] if joint else wl["emitter_u"],
                               emitter_n=fit.params["emitter_n"] if joint else wl["emitter_n"])
-            fit.message += (f"; the water alone: emitters U {wl['emitter_u']:g} at n {wl['emitter_n']:g} "
-                            f"({wl.get('n_from')}{n_note})")
         else:
             fit.params.pop("emitter_u", None)
-            fit.message += f"; emitter law not used ({wl.get('why')}): the House model on the measured heat"
+        fit.message += emitter_message(wl, joint, n_note)
         fit.message += f"; heat measured with {used}"
         # the house part's own range
         fit.house_envelope = (await self.hass.async_add_executor_job(house_envelope, rows,

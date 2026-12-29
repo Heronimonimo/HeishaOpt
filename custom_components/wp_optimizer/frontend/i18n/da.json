@@ -1342,7 +1342,7 @@
  "no price for @1": "ingen pris for @1",
  "model and meter disagree (measured ÷ modelled electricity @1)": "model og måler stemmer ikke overens (målt ÷ beregnet strøm @1)",
  "computation failed: @1": "beregning mislykkedes: @1",
- "water and house fitted together: store @1 kWh/K, resistance @2 K/kW, delay @3 h": "vand og hus tilpasset sammen: lager @1 kWh/K, modstand @2 K/kW, forsinkelse @3 t",
+ "water and house fitted together: store @1 kWh/K, resistance @2 K/kW, emitters U @3 at n @4, delay @5 h": "vand og hus tilpasset sammen: lager @1 kWh/K, modstand @2 K/kW, varmeflader U @3 ved n @4, forsinkelse @5 t",
  "start profile: @1 clean starts in the 5-minute data (need @2)": "startprofil: @1 rene starter i 5-minutters data (kræver @2)",
  "water loop on @1 days of 5-minute statistics": "vandkreds på @1 dages 5-minutters statistik",
  "heating water @1 kWh/K from @2 h of heating (water error @3 → @4 K)": "varmevand @1 kWh/K fra @2 timers opvarmning (vandfejl @3 → @4 K)",

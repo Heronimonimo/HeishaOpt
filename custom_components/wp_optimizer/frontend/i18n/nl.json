@@ -1342,7 +1342,7 @@
  "no price for @1": "geen prijs voor @1",
  "model and meter disagree (measured ÷ modelled electricity @1)": "model en meter kloppen niet met elkaar (gemeten ÷ berekende elektriciteit @1)",
  "computation failed: @1": "berekening mislukt: @1",
- "water and house fitted together: store @1 kWh/K, resistance @2 K/kW, delay @3 h": "water en huis samen gefit: opslag @1 kWh/K, weerstand @2 K/kW, vertraging @3 uur",
+ "water and house fitted together: store @1 kWh/K, resistance @2 K/kW, emitters U @3 at n @4, delay @5 h": "water en huis samen gefit: opslag @1 kWh/K, weerstand @2 K/kW, afgifte U @3 bij n @4, vertraging @5 uur",
  "start profile: @1 clean starts in the 5-minute data (need @2)": "startprofiel: @1 bruikbare starts in de 5-minutengegevens (nodig: @2)",
  "water loop on @1 days of 5-minute statistics": "watercircuit op @1 dagen 5-minutenstatistieken",
  "heating water @1 kWh/K from @2 h of heating (water error @3 → @4 K)": "verwarmingswater @1 kWh/K uit @2 uur verwarmen (fout in het water @3 → @4 K)",

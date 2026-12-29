@@ -113,7 +113,7 @@ The hot-water settings (ADR-0012) are the three *Hot-water tank* rows under Adva
 | `p_air_offset` | Air at the outdoor unit: offset to the station | K |
 | `p_air_sun` | Air at the outdoor unit: change per 100 W/m² sun | K |
 | `p_air_wind` | Air at the outdoor unit: change per 10 km/h wind | K |
-| `p_emitter_n` | Water loop model: emitter exponent (in use: the Water loop model's fit when certain, else 1.2 or the set emitter type's) |  |
+| `p_emitter_n` | Water loop model: emitter exponent (1.5 in every house once the water and the house are fitted together) |  |
 | `p_emitter_u` | Water loop model: emitter coefficient | kW/K^n |
 | `p_heat_loss_wind` | Model extra heat loss per km/h wind | kW/K/(km/h) |
 | `p_heat_loss` | Model heat loss | kW/K |

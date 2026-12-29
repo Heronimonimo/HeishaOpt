@@ -1342,7 +1342,7 @@
  "no price for @1": "brak ceny dla @1",
  "model and meter disagree (measured ÷ modelled electricity @1)": "model i licznik się nie zgadzają (prąd zmierzony ÷ obliczony @1)",
  "computation failed: @1": "obliczenie nie powiodło się: @1",
- "water and house fitted together: store @1 kWh/K, resistance @2 K/kW, delay @3 h": "woda i dom dopasowane razem: magazyn @1 kWh/K, opór @2 K/kW, opóźnienie @3 h",
+ "water and house fitted together: store @1 kWh/K, resistance @2 K/kW, emitters U @3 at n @4, delay @5 h": "woda i dom dopasowane razem: magazyn @1 kWh/K, opór @2 K/kW, emitery U @3 przy n @4, opóźnienie @5 h",
  "start profile: @1 clean starts in the 5-minute data (need @2)": "profil startu: @1 czystych startów w danych 5-minutowych (potrzeba @2)",
  "water loop on @1 days of 5-minute statistics": "obieg wody z @1 dni statystyk 5-minutowych",
  "heating water @1 kWh/K from @2 h of heating (water error @3 → @4 K)": "woda grzewcza @1 kWh/K z @2 h ogrzewania (błąd wody @3 → @4 K)",
