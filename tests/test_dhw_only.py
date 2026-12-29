@@ -43,6 +43,26 @@ for kw in ({}, dict(plan=False, **OFF), dict(busy="x", **OFF), dict(tank_run=Tru
 for m in (0, 1, 2, 3, 5, 7, 8, None):
     p = D.ModePark()
     assert go(p, 0, m, **OFF) is None and not p.ours, m
+    if m != 3:                                 # ... whatever the house needs
+        assert go(p, 9000, m, urgent="the room") is None and go(p, 9060, m, **SOON) is None and not p.ours, m
+# DHW only it did not set (#170): stays without planned heat (summer), else the heating goes back on after the pause
+p = D.ModePark()
+assert go(p, 0, 6) is None and go(p, 60, 3, **OFF) is None and go(p, 90000, 3, **OFF) is None and not p.ours
+assert go(p, 90060, 3, plan=False) is None and go(p, 90120, 3, unavailable="x", **SOON) is None and not p.ours
+assert go(p, 90180, 3, **SOON) == 6 and go(p, 90245, 3, **SOON) == 6    # the last mode with heating, until it shows
+assert go(p, 90300, 6, **SOON) is None and not p.ours
+assert go(p, 90360, 3, **SOON) is None and go(p, 93900, 3, **SOON) is None and go(p, 93960, 3, **SOON) == 6
+p = D.ModePark()                               # after a hot-water run
+go(p, 0, 3)
+assert go(p, 3600, 3, tank_run=True, **SOON) is None and go(p, 3660, 3, **SOON) == 4
+p = D.ModePark()                               # urgent: at once, but no fight with whatever sets it again
+assert go(p, 0, 3, urgent="the room") == 4 and go(p, 30, 4, urgent="the room") is None and not p.ours
+assert go(p, 60, 3, urgent="the room") is None and go(p, 3599, 3, urgent="the room") is None
+assert go(p, 3600, 3, urgent="the room") == 4
+p = D.ModePark()                               # the pause goes on after a restart
+go(p, 0, 3)
+q = D.ModePark(); q.load(p.to_dict())
+assert go(q, 3000, None) is None and go(q, 3540, 3, **SOON) is None and go(q, 3600, 3, **SOON) == 4
 
 
 def parked(m=4):
@@ -224,11 +244,16 @@ async def main():
     c._started -= 1000
     await tick()
     assert sent()[n:] == ["Heat+DHW"], sent()
-    # the user's own DHW only (not set by HeishaOpt) is left alone, also with heating planned
+    # DHW only that HeishaOpt did not set stays for the pause, then the planned heating puts the mode back (#170)
     c.hot_water.park = D.ModePark(); c.rules.mode_why = None; n = len(sent())
     plan(3.0)
     await tick("DHW only")
     assert len(sent()) == n and not c.hot_water.park.ours
+    c.hot_water.park.foreign -= 7200
+    await tick()
+    assert sent()[n:] == ["Heat+DHW"], sent()[n:]
+    await tick("Heat+DHW")
+    assert not c.hot_water.park.ours
     # no tank: not used (the stop switches the heat pump off then)
     st.set("binary_sensor.tank", "off")
     assert "no hot-water tank" in c.hot_water.park_unavailable()

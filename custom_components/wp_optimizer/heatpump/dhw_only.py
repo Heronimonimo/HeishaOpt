@@ -6,7 +6,10 @@ operating mode (SetOperationMode, SET9) to send; live.py gathers what it needs a
 The one place where HeishaOpt changes the operating mode, off by default (owner, 23 Dec 2026). A mode left behind would
 leave the house without heating, so:
 * only from a mode with heating and hot water (Heat+DHW, Auto(Heat)+DHW); that mode is saved on disk before the command
-  goes out, and put back. Any other mode is the user's own choice and is left alone.
+  goes out, and put back. Any other mode is the user's own choice and is left alone, except:
+* a "DHW only" that HeishaOpt did not set (or no longer knows of) stays while the plan has no heat for the house, as in
+  summer. Once it does, and pause_s after that mode was first seen, the last mode with heating goes back on; at once
+  when heating is urgent, but not twice within pause_s (owner, 29 Dec 2026, #170: the house stayed cold).
 * only while HeishaMon runs HeishaOpt's rules with the step that puts the mode back when HeishaOpt falls silent
   (heishamon_rules.mode_fallback).
 * in every planned stop (the plan keeps *Min off time*) with at least min_left_s to go, with the compressor stopped and
@@ -14,8 +17,8 @@ leave the house without heating, so:
 * back lead_s before the next heating, at once when something else needs the house's heating (the room below its hard
   minimum, a test, the pump calibration, switched off, mode no longer on, the rules' step gone), and after grace_s
   without a plan. Sent again every resend_s until the heat pump shows it.
-* a mode someone else set meanwhile stays: HeishaOpt does not touch it for pause_s. A heat pump that does not take
-  "DHW only" try_limit times in a row is left alone for a day."""
+* any other mode someone else set meanwhile stays: HeishaOpt does not touch it for pause_s. A heat pump that does not
+  take "DHW only" try_limit times in a row is left alone for a day."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -72,16 +75,20 @@ class ModePark:
     since: float | None = None      # when DHW only was sent
     no_plan: float | None = None    # without a plan since
     hold: float | None = None       # going back waits for a tank run since
+    foreign: float | None = None    # DHW only that HeishaOpt did not set, seen since
+    taken: float | None = None      # when HeishaOpt last took such a DHW only over, to put the heating back on
     until: float = 0.0              # not used before (someone else's mode, not taken)
     reason: str = "not used"
 
     def to_dict(self) -> dict:
-        return {"ours": self.ours, "saved": self.saved, "normal": self.normal, "since": self.since}
+        return {"ours": self.ours, "saved": self.saved, "normal": self.normal, "since": self.since,
+                "foreign": self.foreign}
 
     def load(self, d) -> None:
         d = d if isinstance(d, dict) else {}
         if d.get("normal") in PARK_FROM:
             self.normal = d["normal"]
+        self.foreign = d.get("foreign")
         # after a restart: seen, so another mode now is someone else's
         if d.get("ours") and d.get("saved") in PARK_FROM:
             self.ours, self.saved, self.seen, self.since = True, d["saved"], True, d.get("since")
@@ -105,7 +112,11 @@ class ModePark:
             self.reason = "the operating mode is not known"
             # an unknown mode never keeps the house without heating: the mode back is sent all the same
             return self._back(n, n.unavailable or n.urgent) if self.ours and (n.unavailable or n.urgent) else None
-        if not self.ours:
+        if self.ours or n.mode != DHW_ONLY:
+            self.foreign = None
+        elif self.foreign is None:
+            self.foreign = n.now
+        if not self.ours and not self._take_over(n, pause_s):
             return self._start(n)
         if n.mode == DHW_ONLY:
             self.seen, self.tries = True, 0
@@ -139,9 +150,22 @@ class ModePark:
                 return None
         return self._back(n, f"heating within {lead_s / 60:.0f} min")
 
+    def _take_over(self, n: ParkNow, pause_s: float) -> bool:
+        """Whether a DHW only that HeishaOpt did not set ends now: from here on it goes back like HeishaOpt's own."""
+        if self.foreign is None or n.unavailable or not (n.urgent or n.heat_soon):
+            return False
+        since = self.taken if n.urgent else self.foreign
+        if since is not None and n.now - since < pause_s:
+            return False
+        self.ours, self.saved, self.since, self.taken = True, self.normal, self.foreign, n.now
+        self.foreign = None
+        return True
+
     def _start(self, n: ParkNow) -> int | None:
         if n.unavailable:
             self.reason = n.unavailable
+        elif n.mode == DHW_ONLY:
+            self.reason = "DHW only, not set by HeishaOpt: it stays for a while, or until the plan needs heating"
         elif n.mode not in PARK_FROM:
             self.reason = "the operating mode is not Heat+DHW or Auto(Heat)+DHW: left as you set it"
         elif n.now < self.until:

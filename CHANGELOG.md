@@ -6,6 +6,12 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Fixed
+
+- **The heating no longer stays off when something else sets the heat pump to *DHW only*** (#170). With *Stop the water pump between runs (DHW only)* on, HeishaOpt took that for your own choice and left it, even when the house got too cold. It now turns the heating back on when the plan needs it, after the pause for a manual change (1 hour by default), or at once when the room is below its hard minimum. Without heat in the plan, as in summer, *DHW only* stays.
+
+### Changed
+
 - **Frequency data:** another owner's report of a 9 kW L monobloc (#171) is in the frequency log.
 
 ## [2026.12.0b60] - 2026-12-29

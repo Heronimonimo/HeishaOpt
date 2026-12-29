@@ -106,7 +106,7 @@ max_current_a:
   source: "Panasonic service manual PAPAMY2003034CE §3.2 Specifications (WH-MDC07J3E5): Power Supply 1 Max. Current 17.0 A / Max. Input Power 3.71 kW; Maximum Current For Heatpump System 17.0 A"
 current_limit_a:
   value: 15.0
-  source: "Panasonic service manual PAPAMY1904027CE §15.1.3 / §16.1.3 Total Running Current Control, heating: above this the frequency is lowered"
+  source: "Panasonic service manual PAPAMY2003034CE p. 145 Total Running Current Control, heating: above this the frequency is lowered"
 en14511_a2w35_heat_kw:
   value: 7.0
   source: "Panasonic service manual PAPAMY2003034CE §3 Specifications, Performance Test Condition EN 14511 / EN14825: A2/W35 heat (defrosts included)"

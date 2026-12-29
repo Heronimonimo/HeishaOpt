@@ -182,6 +182,11 @@ How it works:
   time, such as 60 minutes, gives fewer of them.
   The heat pump keeps the tank warm by itself and stops its water pump once the tank is warm. A few minutes before the
   next heating the mode goes back to your own, *Heat+DHW* or *Auto(Heat)+DHW*. Any other mode is left alone.
+- **When something else sets *DHW only***, for example you or an automation, HeishaOpt leaves it for the length of the
+  pause after a manual change (1 hour by default). After that it turns the heating back on as soon as the plan needs it.
+  When the room is below its hard minimum it does so at once, at most once per pause. Without heat in the plan, as in
+  summer, *DHW only* stays. To keep the heating off yourself, set HeishaOpt's mode to `shadow` or switch this setting
+  off.
 - It goes back at once when the room falls below its hard minimum, when you switch the setting or mode `on` off, and
   when HeishaOpt unloads; and after 15 minutes without a plan.
 - **It needs HeishaOpt's rules on HeishaMon**, with the step that puts the mode back when Home Assistant stops (after 3
