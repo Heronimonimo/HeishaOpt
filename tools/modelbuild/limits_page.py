@@ -104,6 +104,7 @@ def collect(codes=None) -> list[dict]:
         out.append({
             "code": code, "series": m["series"], "kw": kw, "refrigerant": value(m["refrigerant"]),
             "state": LIM.state(lim) if code in catalogue else "not in the catalogue",
+            "bands": data.config()["page"]["steps_c"],
             "steps": [[s["up_to_c"], s["max_hz"], s["origin"]["origin"] == LIM.VERIFIED] for s in lim["max_steps"] or []],
             "low": [[r["outdoor_c"], r["min_hz"], r["origin"]["min_hz"]["origin"] == LIM.VERIFIED]
                     for r in lim["rows"] if r["min_hz"] is not None],
