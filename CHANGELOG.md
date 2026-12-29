@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2026.12.0b61] - 2026-12-29
+
+A small beta: the heating no longer stays off after something else sets the heat pump to *DHW only*, and you get a notice when the house is too cold and isn't heated.
+
 ### Added
 
 - **A notice when the house is too cold and isn't heated.** In mode `on`, HeishaOpt now shows a notice under Settings → System → Repairs when the room has been below its hard minimum for an hour without heating, with the reason if it can find it. `sensor.wpo_health` is then *degraded*; in #170 it still said `ok`. The docs have an example automation that sends it to your phone.
