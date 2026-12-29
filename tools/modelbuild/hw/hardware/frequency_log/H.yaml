@@ -13,7 +13,7 @@ rounds:
 proposals:
   - model: "MDC07H3E5"
     date: "2026-12-29"
-    note: "the limits of models/MDC07H3E5.yaml before ADR-0011 (moved unchanged on 2026-12-16; date: the last change of those rows); the minimum from 17 to 19.5 Hz on 2026-12-29 (owner, #167), the maximum from 58 to 71.5 Hz up to +4 C, 54.5 Hz up to +9 C and 45.5 Hz above on the same day (owner, #167)"
+    note: "the limits of models/MDC07H3E5.yaml before ADR-0011 (moved unchanged on 2026-12-16; date: the last change of those rows); the minimum from 17 to 19.5 Hz on 2026-12-29 (owner, #167), the maximum from 58 to 71.5 Hz up to +4 C, 54.5 Hz up to +9 C and 46.5 Hz above on the same day (owner, #167)"
     frequency_limits:
       - outdoor_c: -20
         min_hz: 19.5
@@ -76,8 +76,8 @@ proposals:
         max_hz: 54.5
         source: "maximum: the first owner's report of this Model (https://github.com/Heronimonimo/HeishaOpt/issues/167, round FR3), 54.5-54.6 Hz as the highest hourly mean at +5, +6, +7 and +9 C, 12 hours near it at +6 C; the MDC05H3E5 has the same step (owner, 29 Dec 2026; before: 58 Hz, estimated by the last fit of the unit maps)"
       - up_to_c: null
-        max_hz: 45.5
-        source: "maximum: an estimate: the first owner's report of this Model (https://github.com/Heronimonimo/HeishaOpt/issues/167, round FR3), 45.6 Hz at +11 C and 45.5 Hz at +13 C as the highest hourly mean, 2 hours near it each; the split UD07HE5 with the same compressor has its verified step there at 45.5 Hz. 48.8 Hz at +10 C and 47.1 Hz at +12 C may be hours that were partly below +9 C (owner, 29 Dec 2026; before: 58 Hz, estimated by the last fit of the unit maps)"
+        max_hz: 46.5
+        source: "maximum: an estimate by the owner, 46.5 Hz: the first owner's report of this Model (https://github.com/Heronimonimo/HeishaOpt/issues/167, round FR3), has 48.8, 45.6, 47.1 and 45.5 Hz as the highest hourly mean at +10, +11, +12 and +13 C, 1-2 hours near it each; the split UD07HE5 with the same compressor has its verified step there at 45.5 Hz (owner, 29 Dec 2026; before: 58 Hz, estimated by the last fit of the unit maps)"
   - model: "MDC09H3E5"
     date: "2026-12-11"
     note: "the limits of models/MDC09H3E5.yaml before ADR-0011 (moved unchanged on 2026-12-16; date: the last change of those rows)"
