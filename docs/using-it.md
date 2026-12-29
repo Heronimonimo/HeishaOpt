@@ -42,6 +42,40 @@ The details behind the [overview](index.md) and [the panel](panel.md). How the m
   a new code shows as a banner in the panel for 24 hours). Without a valid plan, steering sends the *Fallback water
   target* once and then waits.
 
+### Get a message when something is wrong
+
+Home Assistant shows HeishaOpt's notices under Settings → System → Repairs, but doesn't send them to your phone. This
+automation does, when `sensor.wpo_health` has not been `ok` for 10 minutes. Replace `notify.mobile_app_your_phone` with
+your own phone.
+
+```yaml
+alias: HeishaOpt needs attention
+triggers:
+  - trigger: state
+    entity_id: sensor.wpo_health
+    to:
+      - degraded
+      - no plan
+    for: "00:10:00"
+actions:
+  - action: notify.mobile_app_your_phone
+    data:
+      title: "HeishaOpt: {{ states('sensor.wpo_health') }}"
+      message: >-
+        {{ (state_attr('sensor.wpo_health', 'reduced') or []) | join('; ')
+           or 'Open the HeishaOpt panel to see what is wrong.' }}
+```
+
+This also reports smaller problems, such as a sensor that is unavailable. For a message only when the house is too cold
+and isn't heated, add this below the triggers:
+
+```yaml
+conditions:
+  - condition: template
+    value_template: >-
+      {{ 'room too cold' in ((state_attr('sensor.wpo_health', 'reduced') or []) | join) }}
+```
+
 ## Comfort
 
 The panel's **Settings** tab, fold-out *Comfort*:

@@ -1380,5 +1380,16 @@
  "Heater on outdoor temp (try @1: not taken by the heat pump, the next try in @2 h)": "Außentemperatur, unter der der Heizstab darf (Versuch @1: von der Wärmepumpe nicht übernommen, nächster Versuch in @2 h)",
  "to @2: the moment of the next check is not known yet": "auf @2: der Zeitpunkt der nächsten Prüfung ist noch nicht bekannt",
  "Tank target": "Speicherziel",
- "Force DHW": "Force DHW"
+ "Force DHW": "Force DHW",
+ "room too cold and the house is not heated: @1": "Raum zu kalt und das Haus wird nicht geheizt: @1",
+ "the heat pump reports error @1": "die Wärmepumpe meldet Fehler @1",
+ "the heat pump is switched off": "die Wärmepumpe ist ausgeschaltet",
+ "the heat pump is on DHW only": "die Wärmepumpe steht auf DHW only",
+ "the heat pump is set to cooling": "die Wärmepumpe steht auf Kühlen",
+ "the test mode is on": "der Testmodus ist eingeschaltet",
+ "steering is paused after a change by someone else": "die Steuerung pausiert nach einer Änderung durch jemand anderen",
+ "the heat pump is heating the tank for hot water": "die Wärmepumpe heizt den Warmwasserspeicher",
+ "there is no valid plan": "es gibt keinen gültigen Plan",
+ "the power limit leaves too little for the heat pump": "die Leistungsgrenze lässt der Wärmepumpe zu wenig übrig",
+ "not known, the heat pump does not start": "nicht bekannt, die Wärmepumpe startet nicht"
 }

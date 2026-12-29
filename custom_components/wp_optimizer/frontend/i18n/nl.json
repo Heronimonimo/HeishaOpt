@@ -1380,5 +1380,16 @@
  "Heater on outdoor temp (try @1: not taken by the heat pump, the next try in @2 h)": "buitentemperatuur waaronder het bijverwarmingselement mag (poging @1: de warmtepomp neemt hem niet over, volgende poging over @2 uur)",
  "to @2: the moment of the next check is not known yet": "naar @2: het moment van de volgende controle is nog niet bekend",
  "Tank target": "Boilerdoel",
- "Force DHW": "Force DHW"
+ "Force DHW": "Force DHW",
+ "room too cold and the house is not heated: @1": "kamer te koud en het huis wordt niet verwarmd: @1",
+ "the heat pump reports error @1": "de warmtepomp meldt fout @1",
+ "the heat pump is switched off": "de warmtepomp staat uit",
+ "the heat pump is on DHW only": "de warmtepomp staat op DHW only",
+ "the heat pump is set to cooling": "de warmtepomp staat op koelen",
+ "the test mode is on": "de testmodus staat aan",
+ "steering is paused after a change by someone else": "het sturen is gepauzeerd na een wijziging door iets of iemand anders",
+ "the heat pump is heating the tank for hot water": "de warmtepomp verwarmt de boiler",
+ "there is no valid plan": "er is geen geldig plan",
+ "the power limit leaves too little for the heat pump": "de vermogenslimiet laat te weinig over voor de warmtepomp",
+ "not known, the heat pump does not start": "niet bekend, de warmtepomp start niet"
 }

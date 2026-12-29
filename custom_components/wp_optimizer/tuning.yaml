@@ -640,6 +640,10 @@ room_sensor:
   slow_min_changes: 10           # ... over at least this many changes ...
   skip_share: 0.25               # ... and this share of them skips values (a steady room moves by the smallest step)
 
+# ---------------------------------------------------------------- the room too cold and not heated (heatpump/cold_room.py)
+cold_room:
+  after_s: 3600.0                # s below the hard minimum without heating the house: the repair issue and the health note
+
 # ---------------------------------------------------------------- the hot-water tank model (models/tank_model.py; ADR-0012)
 # Learned in the Local fit from the 5-minute statistics of the tank temperature (TOP10), the hot-water heat (TOP40) and
 # the outdoor temperature: outside Tank runs the tank falls by a standing loss and by use per hour of the day; a run

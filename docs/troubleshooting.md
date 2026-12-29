@@ -83,6 +83,22 @@ but cannot heat ahead of a cold spell or move heat to a mild afternoon.
 - A firewall or DNS filter (Pi-hole, AdGuard) may block `api.open-meteo.com`.
 - Open-Meteo itself may be down for a while: the issue goes away by itself with the first forecast fetched.
 
+### *The house is too cold and the heat pump isn't heating it*
+
+In mode `on`, HeishaOpt shows this notice under Settings → System → Repairs when the room has been below its hard minimum
+for an hour and the house wasn't heated in that time. `sensor.wpo_health` is then *degraded*. The notice gives the
+reason when HeishaOpt can find it:
+
+- **The heat pump is switched off, on DHW only or set to cooling:** put it back to *Heat+DHW* or *Heat only*.
+- **Steering is paused after a change by someone else:** press *Resume steering* on the panel, or wait until the pause
+  ends.
+- **The heat pump reports an error:** see its remote control.
+- **There is no valid plan:** see [No plan in the panel](#no-plan-in-the-panel).
+- **The power limit leaves too little:** the limit is below what the heat pump needs at its lowest speed.
+
+Both go away by themselves once the house is heated again or the room is warm enough. To get a message on your phone:
+[Get a message when something is wrong](using-it.md#get-a-message-when-something-is-wrong).
+
 ### Other repair issues
 
 - *HeishaMon Installer settings topics missing*: HeishaOpt can switch them on for you (the repair's *Submit*);

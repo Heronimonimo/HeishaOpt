@@ -95,7 +95,17 @@
     'the second heat source ran (not compared)',
     'too little heating outside hot water to check the model',
     'air at the unit: too few hours, the values in use are kept',
-    'house: no wind readings, the wind term is left out'];
+    'house: no wind readings, the wind term is left out',
+    // too cold and not heated (heatpump/cold_room.py)
+    'the heat pump is switched off',
+    'the heat pump is on DHW only',
+    'the heat pump is set to cooling',
+    'the test mode is on',
+    'steering is paused after a change by someone else',
+    'the heat pump is heating the tank for hot water',
+    'there is no valid plan',
+    'the power limit leaves too little for the heat pump',
+    'not known, the heat pump does not start'];
   const MSG_PAT = [
     [/^the tank target cannot be higher than (\d+) °C: your heat pump heats the tank no further by itself$/, 'the tank target cannot be higher than @1 °C: your heat pump heats the tank no further by itself'],
     [/^the Tank floor cannot be lower than (\d+) °C: below that the heat pump starts by itself \(40 °C less its reheat delta\)$/, 'the Tank floor cannot be lower than @1 °C: below that the heat pump starts by itself (40 °C less its reheat delta)'],
@@ -117,6 +127,8 @@
     [/^auto: (\S+) reports (.*)$/, 'auto: @1 reports @2'],
     [/^(\S+) is not supported \(not in the Model catalogue\)$/, '@1 is not supported (not in the Model catalogue)'],
     [/^no fitted model for (.+)$/, 'no fitted model for @1'],
+    [/^room too cold and the house is not heated: (.+)$/, 'room too cold and the house is not heated: @1'],
+    [/^the heat pump reports error (.+)$/, 'the heat pump reports error @1'],
     [/^error: ([\s\S]*)$/, 'error: @1'],
     [/^fit: ([\s\S]*)$/, 'fit: @1'],
     // HeishaOpt's rules on HeishaMon (heatpump/rules_delivery.py)

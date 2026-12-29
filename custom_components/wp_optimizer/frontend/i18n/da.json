@@ -1380,5 +1380,16 @@
  "Heater on outdoor temp (try @1: not taken by the heat pump, the next try in @2 h)": "udetemperatur, under hvilken elpatronen må køre (forsøg @1: ikke accepteret af varmepumpen, næste forsøg om @2 timer)",
  "to @2: the moment of the next check is not known yet": "til @2: tidspunktet for næste kontrol kendes endnu ikke",
  "Tank target": "Beholdermål",
- "Force DHW": "Force DHW"
+ "Force DHW": "Force DHW",
+ "room too cold and the house is not heated: @1": "rummet er for koldt, og huset opvarmes ikke: @1",
+ "the heat pump reports error @1": "varmepumpen melder fejl @1",
+ "the heat pump is switched off": "varmepumpen er slukket",
+ "the heat pump is on DHW only": "varmepumpen står på DHW only",
+ "the heat pump is set to cooling": "varmepumpen er indstillet til køling",
+ "the test mode is on": "testtilstanden er slået til",
+ "steering is paused after a change by someone else": "styringen er sat på pause efter en ændring foretaget af en anden",
+ "the heat pump is heating the tank for hot water": "varmepumpen opvarmer varmtvandsbeholderen",
+ "there is no valid plan": "der er ingen gyldig plan",
+ "the power limit leaves too little for the heat pump": "effektgrænsen levner for lidt til varmepumpen",
+ "not known, the heat pump does not start": "ikke kendt, varmepumpen starter ikke"
 }

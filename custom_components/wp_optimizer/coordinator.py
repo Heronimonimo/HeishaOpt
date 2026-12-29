@@ -29,6 +29,7 @@ from .const import (INTERNAL_SETTINGS, LEARNED_KEYS, NUMBERS, SELECTS, SRC_ALT, 
                     NO_REPLAN, OPT_DEVICE)
 from .models.defrost import DeltaTOffset
 from .heatpump.defrost_guard import DefrostGuard
+from .heatpump.cold_room import ColdRoom
 from .heatpump.elec_check import ElecCheck
 from .heatpump.rules_delivery import RulesCheck
 from .heatpump.model_bytes import ModelBytes
@@ -159,6 +160,7 @@ class WpoCoordinator:
         self.heat_counters = HeatCounters()            # heat delivered, removed by cooling, removed by defrost (kWh)
         # the electricity sensor at 0 W while the compressor runs (the panel's banner)
         self.elec_check = ElecCheck()
+        self.cold_room = ColdRoom(self)                  # too cold and not heated: the alert (heatpump/cold_room.py)
         # *Power limit now*: off below the minimum load (heatpump/power_limit.py) ...
         self.plimit = PowerLimiter()
         self.dt_offset = DeltaTOffset()
@@ -258,6 +260,8 @@ class WpoCoordinator:
         fm = getattr(self.local_fit.fit, "message", "") or ""
         if "Recorder database" in fm:                  # issue #8: a damaged part of the Recorder's database
             reduced.append("fit: " + fm[fm.index("Recorder database") if "partly" in fm else 0:])
+        if self.cold_room.note():
+            reduced.append(self.cold_room.note())
         age = self.planner.plan_age_min()
         stale = self.planner.plan_stale()
         if stale:
