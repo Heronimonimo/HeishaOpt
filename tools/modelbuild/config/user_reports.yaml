@@ -231,3 +231,15 @@ reports:
     connection: "HeishaMon"
     heat_mae_pct: 59.06
     heat_bias_pct: 59.06
+  - model: "WDG09LE5"
+    issue: 171
+    source: "GitHub issue #171"
+    date: "2026-12-29"
+    accepted: false
+    heishaopt_version: "2026.12.0b60"
+    model_version: "2026.12.27-4"
+    connection: "HeishaMon"
+    electricity_mae_pct: 22.85
+    electricity_bias_pct: -22.85
+    heat_mae_pct: 18.16
+    heat_bias_pct: 14.66
