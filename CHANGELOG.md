@@ -6,6 +6,8 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+- **Frequency data:** another owner's report of a 9 kW L monobloc (#171) is in the frequency log.
+
 ## [2026.12.0b60] - 2026-12-29
 
 Better plans for large underfloor heating, a better estimate of the water temperature, and two fixes for hot-water runs. HeishaOpt can now also steer through a PanaProxy. That is experimental and has not run on a real heat pump yet: if you try it, please watch it closely and tell us in #95 how it goes.
