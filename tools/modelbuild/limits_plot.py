@@ -1,12 +1,14 @@
 """Draws a Model's frequency limits with every reading behind them as an SVG (limits_page.py): one drawing for the page
-and for the picture in a GitHub reply. Verified limits are black, proposed ones grey, those from the fit dotted. A
-reading's shape says what it is, its colour which unit it comes from, so a unit that was logged wrongly stands out."""
+and for the picture in a GitHub reply. Verified limits are black, proposed ones grey, those from the fit dotted, on
+shaded bands between Panasonic's usual steps. A reading's shape says what it is, its colour which unit it comes from,
+so a unit that was logged wrongly stands out."""
 from __future__ import annotations
 
 from html import escape
 
 WIDTH, HEIGHT, LEFT, RIGHT, TOP, BOTTOM = 900, 440, 44, 10, 10, 30
 COLDEST, WARMEST = -25, 25                             # °C shown
+BANDS = "#eef3f8"                                      # every other band between Panasonic's usual steps
 LAYERS = {                                             # {layer: (its name, its colour)}, in the order they are drawn
     "need": ("Points the fit is based on", "#9a9a9a"), "other": ("Hot water, quiet mode, start, ...", "#666666"),
     "high": ("Highest seen running", "#777777"), "low": ("Lowest seen running", "#777777"),
@@ -113,7 +115,12 @@ def draw(m: dict, new: str | None = None, picture: bool = False) -> str:
 
     def up(hz):
         return round(HEIGHT - BOTTOM - hz / top * (HEIGHT - BOTTOM - TOP), 1)
-    s = []
+    s, edges = [], [COLDEST, *m["bands"], WARMEST]
+    for a, b in zip(edges[::2], edges[1::2]):
+        s.append(f'<rect class="band" x="{across(a)}" y="{TOP}" width="{across(b) - across(a):g}" '
+                 f'height="{HEIGHT - BOTTOM - TOP}" fill="{BANDS}"/>')
+    for t in m["bands"]:
+        s.append(f'<text class="hz" x="{across(t)}" y="{TOP - 3}" text-anchor="middle" font-size="11">{t:+g}</text>')
     for hz in range(0, top + 1, 20):
         s.append(f'<path d="M{LEFT} {up(hz)}H{WIDTH - RIGHT}" stroke="#e6e6e3"/>'
                  f'<text x="{LEFT - 7}" y="{up(hz) + 4:g}" text-anchor="end">{hz}</text>')
@@ -160,6 +167,8 @@ def draw(m: dict, new: str | None = None, picture: bool = False) -> str:
             name = LAYERS[layer][0]
             key.append(f'<g transform="translate({x} 38)">{sample(layer)}<text x="30" y="12">{name}</text></g>')
             x += 48 + 7 * len(name)
+    key.append(f'<g transform="translate({x} 38)"><rect x="2" width="22" height="14" fill="{BANDS}" stroke="#d5dee7"/>'
+               f'<text x="30" y="12">Usual steps</text></g>')
     x, y, seen = LEFT, y + 24, {k[6] for k in found if k[0] != "need"}
     for i in [*range(len(m["units"])), None]:
         if i in seen:

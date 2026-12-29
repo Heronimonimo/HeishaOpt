@@ -85,4 +85,4 @@ parameters:
 page:
   hottest_water_c: 55.0          # °C: hotter water is hot-water territory
   least_heat: 0.7                # x the rated heat: less is part load, not what the heat pump can reach
-  steps_c: [-11, -4, 4, 9]       # °C: Panasonic's steps, for a Model without steps of its own
+  steps_c: [-11, -4, 4, 9]       # °C: Panasonic's steps: the shaded bands, and for a Model without steps of its own
