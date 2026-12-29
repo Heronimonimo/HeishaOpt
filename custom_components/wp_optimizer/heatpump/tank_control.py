@@ -17,12 +17,12 @@ the echo window), like the water target.
   force_after_s later: a run forced with the target still at the floor would end at once). Never again while the run
   goes on (a setup that re-sent it every 15 minutes started a new cycle each time); when the unit keeps it set (its
   state on) after the run started or ended, it is reset once.
-* The run ends with the Tank floor: when the plan pauses it (not within the *Minimum run time*), when the room falls
-  below its hard minimum (at once), when the power limit in force falls below the run's electricity (at once, ADR-0012
-  decision 9), when the heat pump ended it (the valve left the tank), or when its compressor has been off for
-  stopped_s with the valve still on the tank: the heat pump is at its maximum, and only an electric heater would go on
-  (hot water being drawn keeps the compressor on). Another run starts only after a plan step
-  without one (no restarts with Force DHW inside one planned block).
+* The run ends with the Tank floor: when the plan pauses it or the room falls below its hard minimum (neither within the
+  *Minimum run time*, #165; a run not on yet does not start), when the power limit in force falls below the run's
+  electricity (at once, ADR-0012 decision 9), when the heat pump ended it (the valve left the tank), or when its
+  compressor has been off for stopped_s with the valve still on the tank: the heat pump is at its maximum, and only an
+  electric heater would go on (hot water being drawn keeps the compressor on). Another run starts only after a plan
+  step without one (no restarts with Force DHW inside one planned block).
 * A run whose valve is not on the tank start_wait_s after *Force DHW* did not start: logged and counted; after
   fail_limit of them in a day no more runs are planned that day (blocked) and the Normal tank target is handed back.
 * No plan step, a plan without the tank, or blocked: the **Normal tank target** (the heat pump's own reheat). Runs
@@ -141,9 +141,12 @@ class TankSteer:
             why = ("runs that did not start today: the heat pump's own reheat until tomorrow" if self.blocked
                    else "no plan with the tank: the heat pump's own reheat")
             return TankWant(normal, self._force_reset(n), "handed back", why)
+        # a run that is on the tank or forced gets its Minimum run time
+        held = (self.run_on and (self.valve_seen or n.valve_tank or self.force_at is not None)
+                and n.now - self.run_start < min_run_s)
         stop = None
-        if n.room is not None and n.hard_min is not None and n.room < n.hard_min:
-            stop = f"hard stop: the room {n.room:.1f} °C below its hard minimum {n.hard_min:.1f} °C"
+        if n.room is not None and n.hard_min is not None and n.room < n.hard_min and not held:
+            stop = f"the room {n.room:.1f} °C below its hard minimum {n.hard_min:.1f} °C"
         elif n.limit_w > 0 and n.run_kw is not None and n.run_kw * 1000.0 > n.limit_w:
             stop = f"power limit {n.limit_w:.0f} W below the run's {n.run_kw * 1000:.0f} W"
         if self.run_on:
@@ -168,8 +171,6 @@ class TankSteer:
                 return self._end(n, floor, "the heat pump ended the run (the tank at its target)")
             if self._stopped(n):
                 return self._end(n, floor, "the compressor stopped: the heat pump heats the tank no further by itself")
-            # a run that is not on the tank yet nor forced: dropped as soon as the plan no longer holds it
-            held = (self.valve_seen or self.force_at is not None) and n.now - self.run_start < min_run_s
             if not n.planned and not held:
                 return self._end(n, floor, "the plan pauses the run")
             if self.calm is not None:

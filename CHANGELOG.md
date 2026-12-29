@@ -19,6 +19,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Fixed
 
+- **A hot-water run now always gets its *Minimum run time*** (#165). Until now it stopped at once when the room fell below its hard minimum. The tank could then end up colder than before the run, because the first minutes cool it. A room that is too cold now waits until the *Minimum run time* is over. A power limit still stops a run at once.
 - **A long hot-water run no longer lets the fallback rules on HeishaMon take over** (#126). HeishaOpt changes the water target a little at least every 2 hours, so the rules know it is still there. It skipped that during a hot-water run. When the last change was 3 hours ago, the rules set their own water target, and HeishaOpt saw that as a change by someone else and paused steering for an hour.
 
 ## [2026.12.0b59] - 2026-12-28

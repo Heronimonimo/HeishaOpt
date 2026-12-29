@@ -2,11 +2,11 @@
 
 * TankSteer alone: a planned run sets the Normal tank target, then Force DHW once (when the heat pump shows the target,
   at most force_after_s later); never again while it runs; reset once when the unit keeps it set; the run ends with the
-  Tank floor when the plan pauses it after the Minimum run time (not before), at once below the room's hard minimum or
+  Tank floor when the plan pauses it or the room is below its hard minimum (after the Minimum run time, not before), at once
   when the power limit falls below the run's electricity, and when the heat pump ended it; no restart inside one
   planned block; a run whose valve never goes to the tank counts, and fail_limit of them block the day (the Normal tank
   target handed back); no plan with the tank: the Normal tank target; switched off after steering: handed back once.
-* On a stand-in Home Assistant (tests/test_coordinator_smoke): the service calls of a planned run, the hard stop, the
+* On a stand-in Home Assistant (tests/test_coordinator_smoke): the service calls of a planned run, a cold room, the
   power-limit stop, a mode without hot water (unavailable, nothing written, the switch refuses), the switch off
   (nothing written), no tank at all (inert: nothing written, no tank in the panel data), the hand-back when switched
   off or out of mode on; the fallback rules' tank step and the conflict check."""
@@ -106,11 +106,20 @@ for kw in (dict(compressor=True), dict(compressor=None), dict(compressor=False, 
     d(ts, t0 + 1300, True, target=48.0, valve_tank=True, **kw)
     d(ts, t0 + 1501, True, target=48.0, valve_tank=True, compressor=False)                       # counts from here again
     assert ts.run_on, kw
-# hard stop: the room below its hard minimum ends the run at once, within the Minimum run time
+# the room below its hard minimum: a run that is on gets its Minimum run time first (#165), then it ends
+cold = dict(target=48.0, room=19.9, hard_min=20.0)
 ts = TC.TankSteer()
 d(ts, t0, True, target=48.0, room=20.5, hard_min=20.0)
-assert d(ts, t0 + 120, True, target=48.0, room=19.9, hard_min=20.0, valve_tank=True) == (FLOOR, None)
-assert "hard stop" in ts.last.reason
+assert d(ts, t0 + 120, True, valve_tank=True, **cold) == (NORMAL, None) and ts.last.state == "run"
+assert d(ts, t0 + MIN_RUN - 1, True, valve_tank=True, **cold) == (NORMAL, None)
+assert d(ts, t0 + MIN_RUN, True, valve_tank=True, **cold) == (FLOOR, None) and "hard minimum" in ts.last.reason
+# a run that is not on yet (a calm start, the valve not on the tank) does not start, nor does a new one
+ts = TC.TankSteer()
+d(ts, t0, True, target=40.0, tank=40.0, delta=-8.0, room=20.5, hard_min=20.0)
+assert ts.last.state == "starting" and ts.force_at is None
+assert d(ts, t0 + 60, True, tank=40.0, delta=-8.0, **cold) == (FLOOR, None) and not ts.run_on
+ts = TC.TankSteer()
+assert d(ts, t0, True, **cold) == (FLOOR, None) and "waits" in ts.last.reason
 # the power limit below the run's electricity: at once (also before a start: the run waits)
 ts = TC.TankSteer()
 d(ts, t0, True, target=48.0, limit_w=2000, run_kw=1.2)
@@ -336,14 +345,16 @@ async def main():
     assert val() == [40.0, 53.0, 48.0, 40.0] and all(x[0] == "number" for x in tank_calls(hass)), tank_calls(hass)
     print("a calm start on the stand-in: raised, lowered, floor, no Force DHW ok")
 
-    # hard stop: the room below its hard minimum during a run: the floor at once
+    # the room below its hard minimum during a run: nothing written within the Minimum run time (#165), then the floor
     hass, c = setup()
     await tick(hass, c, now, STEP, **{"number.tank_target": 40.0})
     await tick(hass, c, now + 30, STEP, **{"number.tank_target": 48.0})
     hass.services.calls.clear()
     await tick(hass, c, now + 120, STEP, **{"sensor.room": 19.8, "sensor.valve": "Tank"})
+    assert tank_calls(hass) == [], tank_calls(hass)
+    await tick(hass, c, now + 1801, STEP, **{"sensor.room": 19.8, "sensor.valve": "Tank"})
     assert tank_calls(hass) == [("number", "set_value", {"entity_id": "number.tank_target", "value": 40.0})], tank_calls(hass)
-    print("hard stop ok")
+    print("a cold room during a run ok")
 
     # the power limit in force below the run's electricity: the floor at once
     hass, c = setup()

@@ -271,11 +271,9 @@ class _TankHere:
         self.fallen = now - (tank.fall[k] + tank.fall2[k] * over)
         gain = tank.gain[k]
         self.possible = gain > 0 and now < tank.top - tank.below_k
-        # a run within its Minimum run time goes on, unless it cannot, the tank is at its target (going on above that is
-        # the plan's choice, never forced), or the room is below its hard minimum (ADR-0012 decision 4)
-        coldest = physics.st.hmin
-        self.may_stop = (not self.possible or now >= tank.target - tank.below_k
-                         or (coldest is not None and state.room + state.drop < coldest))
+        # a run within its Minimum run time goes on, unless it cannot or the tank is at its target (going on above that
+        # is the plan's choice, never forced): ADR-0012 decision 4
+        self.may_stop = not self.possible or now >= tank.target - tank.below_k
         # outside the hot-water hours a run starts or goes on only for a tank about to fall below its floor
         self.may_start = tank.start_ok is None or tank.start_ok[k]
         self.may_go_on = tank.start_ok is None or tank.go_ok[k]
