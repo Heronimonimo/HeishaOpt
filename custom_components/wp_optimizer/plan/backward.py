@@ -144,7 +144,7 @@ class BackwardPass:
                 stops = self._too_warm(now, ramp) & (values[state] == BIG)
                 np.copyto(values[state], values[out], where=stops)
         # beyond the corridor the values go on in a straight line: none from a possible room to an impossible one, and
-        # none that makes the colder rooms cheaper (as below the hard minimum, where a Tank run may stop early)
+        # none that makes the colder rooms cheaper
         rooms = values.reshape(-1, area.w1 - area.w0, area.g1 - area.g0)
         if area.g0 > 0:
             np.maximum(rooms[..., 0], rooms[..., 1], out=rooms[..., 0])
@@ -162,7 +162,7 @@ class BackwardPass:
         starts, lock, late = use
         cost = START_TIE_KWH * now.physics.st.price * starts
         if lock:
-            cost = cost + tank.held(self.drops, now)
+            cost = cost + tank.held()
         if late in (tank.late if tank else ()):
             cost = cost + tank.late[late]
         return cost
@@ -339,11 +339,8 @@ class _TankNodes:
         f = np.clip((y - nodes[j]) / (nodes[j + 1] - nodes[j]), 0.0, 1.0)
         return TankPlaces(j, f[:, None], (np.maximum(nodes[0] - y, 0.0) * self.sp.pen_lo)[:, None])
 
-    def held(self, drops, now: _Now):
-        """0 where a run within its Minimum run time may stop, else BIG (drop, tank node, point): where it cannot go on,
-        the tank is at its target, or the room is below its hard minimum."""
-        tank, hmin = self.sp.tank, now.physics.st.hmin
-        may_stop = (~self.can_run | (self.tanks >= tank.target - tank.below_k))[None, :, None]
-        if hmin is not None:
-            may_stop = may_stop | (now.room + drops[:, None] < hmin)[:, None, :]
+    def held(self):
+        """0 where a run within its Minimum run time may stop, else BIG (drop, tank node, point): where it cannot go on
+        or the tank is at its target."""
+        may_stop = (~self.can_run | (self.tanks >= self.sp.tank.target - self.sp.tank.below_k))[None, :, None]
         return np.where(may_stop, 0.0, BIG).astype(REAL)

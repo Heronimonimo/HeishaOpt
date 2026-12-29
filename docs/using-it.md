@@ -139,9 +139,9 @@ What it writes (only on a change, in whole degrees):
   10 minutes. After two such runs in a row HeishaOpt uses *Force DHW* at once for the rest of the day. It is sent once,
   when the heat pump shows the run's target (at the latest a minute later). If the unit keeps *Force DHW* set after the
   run started or ended, HeishaOpt resets it once.
-- **The run ends** when the heat pump reaches that target, or earlier with the *Tank floor*: when the plan pauses it after
-  the *Minimum run time*, when the compressor has been off for 5 minutes with the valve still on the tank (the heat pump
-  is at its maximum, only an electric heater would go on), at once when the room falls below its hard minimum, and at once when *Power limit now* falls
+- **The run ends** when the heat pump reaches that target, or earlier with the *Tank floor*: when the plan pauses it or
+  the room falls below its hard minimum (both only after the *Minimum run time*), when the compressor has been off for 5 minutes with the valve still on the tank (the heat pump
+  is at its maximum, only an electric heater would go on), and at once when *Power limit now* falls
   below the run's electricity.
 - **Only at certain hours:** set *Hot water from* and *Hot water until* (Settings → Advanced → *Hot-water tank*), for
   example 12:00 and 16:00, and the plan holds runs only between them, at the best moment there. Hours across midnight
