@@ -195,7 +195,7 @@
     const day = pl.slice(0, 96), sum = (k) => day.reduce((s, r) => s + (r[k] || 0), 0), ec = +sum('cost').toFixed(2), sv = +(ec * saveFrac(now)).toFixed(2);
     set('sensor.wpo_plan_cost', ec, { unit_of_measurement: '€', baseline_cost: +(ec + sv).toFixed(2), saving: sv, heat_kwh: +(sum('q_set') / 4).toFixed(1), electricity_kwh: +(sum('p_el') / 4).toFixed(1), electricity_cost: ec, gas_cost: 0, gas_m3: 0 });
     set('sensor.wpo_plan_saving', sv, { unit_of_measurement: '€' }); set('sensor.wpo_saving_k_day', 0.35, { unit_of_measurement: '€/K·d' });
-    set('sensor.wpo_water_loop_model', 0.205, { unit_of_measurement: 'kWh/K', water_mass: 0.205, emitter_u: EU, emitter_u_house: EU, emitter_n: EN, emitter_n_house: EN, fitted_at: iso(now - 5.1 * H),
+    set('sensor.wpo_water_loop_model', 0.205, { unit_of_measurement: 'kWh/K', water_mass: 0.205, emitter_u: 0.3, emitter_n: 1.2, fitted_at: iso(now - 5.1 * H),
       status: 'water 0.205 kWh/K, emitters U ' + EU + ' at n ' + EN + ', error 0.31 K over 154 h of heating', water_calibration: { offset_k: 2.35, note: 'water readings +2.5 K against the exchanger sensor', applied: true },
       circuit_now: { lpm_per_krpm: 7.9, shift: 0.01, changed: false }, inside_envelope: true });
     set('sensor.wpo_model', 'SDC0709J3E5', { name: 'WH-SDC0709J3E5 (split J, 9 kW)', support: { model: 'SDC0709J3E5', series: 'J', supported: true, user_validated: true, model_version: '2026.12.11-2', help_url: 'https://heronimonimo.github.io/HeishaOpt/supported-models/' }, frequency_steps: [{ reading_up_to: -11, max_hz: 95 }, { reading_up_to: null, max_hz: 72.5 }],
