@@ -13,6 +13,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 ### Fixed
 
 - **The heating no longer stays off when something else sets the heat pump to *DHW only*** (#170). With *Stop the water pump between runs (DHW only)* on, HeishaOpt took that for your own choice and left it, even when the house got too cold. It now turns the heating back on when the plan needs it, after the pause for a manual change (1 hour by default), or at once when the room is below its hard minimum. Without heat in the plan, as in summer, *DHW only* stays.
+- **The fit message no longer shows two or three different emitter exponents.** It now gives only the one the plan uses: 1.5 in every house since b60. The 1.2 to 1.6 that could also be in it came from an intermediate step. The docs explained it the old way, and are corrected.
 
 ### Changed
 

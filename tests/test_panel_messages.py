@@ -35,7 +35,7 @@ LOG = ["heartbeat: unchanged for 120 min (the HeishaMon fallback rules wait for 
        "Heater on outdoor temp (try 3: not taken by the heat pump, the next try in 24 h)"]
 DAYS = ["only 0 % of the day measured", "model and meter disagree (measured ÷ modelled electricity 1.79)", "no price for 13:00",
         "too little heating outside hot water to check the model", "the second heat source ran (not compared)"]
-FIT = ["water and house fitted together: store 0.33 kWh/K, resistance 0.51 K/kW, delay 0.6 h",
+FIT = ["water and house fitted together: store 0.33 kWh/K, resistance 0.60 K/kW, emitters U 0.081 at n 1.50, delay 0.6 h",
        "water loop on 8 days of 5-minute statistics", "heating water 0.24 kWh/K from 114.1 h of heating (water error 1.58 → 0.42 K)",
        "emitters U 0.26443 at n 1.2 (fitted, ± 0.05 (leave one day out); else the last certain fit)",
        "emitters U 0.14474 at n 1.2 (1.2 until fitted; fitted n 1.3 not used: ± 0.13 > 0.1; else the start value)",

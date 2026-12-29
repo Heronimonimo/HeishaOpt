@@ -1066,7 +1066,7 @@ SNAPSHOT["const.NO_REPLAN"] = sorted(SNAPSHOT["const.NO_REPLAN"] + ["series_shad
 # 0.28: one Water loop model fit (fit_water_loop): the emitter exponent fitted there (or the emitter type's), the
 # water's capacity defaults to 0.16 kWh/K (the House model's room heat always from the water node)
 next(n for n in _nums if n["key"] == "p_emitter_n")["name"] = (
-    "Water loop model: emitter exponent (in use: the Water loop model's fit when certain, else 1.2 or the set emitter type's)")
+    "Water loop model: emitter exponent (1.5 in every house once the water and the house are fitted together)")
 next(n for n in _nums if n["key"] == "p_water_mass")["default"] = 0.16
 SNAPSHOT["const.SELECTS"] = {"emitter_type": (
     "Emitter type (auto: fitted by the Water loop model; a type pins the emitter exponent: radiators 1.3, underfloor 1.1, "

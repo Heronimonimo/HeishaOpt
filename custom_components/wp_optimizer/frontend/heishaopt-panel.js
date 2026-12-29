@@ -187,7 +187,7 @@
     [/^no price for (\d\d:\d\d)$/, 'no price for @1'],
     [/^model and meter disagree \(measured ÷ modelled electricity ([\d.]+)\)$/, 'model and meter disagree (measured ÷ modelled electricity @1)'],
     [/^computation failed: ([\s\S]*)$/, 'computation failed: @1'],
-    [/^water and house fitted together: store (\S+) kWh\/K, resistance (\S+) K\/kW, delay (\S+) h$/, 'water and house fitted together: store @1 kWh/K, resistance @2 K/kW, delay @3 h'],
+    [/^water and house fitted together: store (\S+) kWh\/K, resistance (\S+) K\/kW, emitters U (\S+) at n (\S+), delay (\S+) h$/, 'water and house fitted together: store @1 kWh/K, resistance @2 K/kW, emitters U @3 at n @4, delay @5 h'],
     [/^start profile: (\d+) clean starts in the 5-minute data \(need (\d+)\)$/, 'start profile: @1 clean starts in the 5-minute data (need @2)'],
     [/^water loop on (\d+) days of 5-minute statistics$/, 'water loop on @1 days of 5-minute statistics'],
     [/^heating water (\S+) kWh\/K from (\S+) h of heating \(water error (\S+) → (\S+) K\)$/, 'heating water @1 kWh/K from @2 h of heating (water error @3 → @4 K)'],

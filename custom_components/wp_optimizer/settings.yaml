@@ -475,7 +475,7 @@ settings_numbers:
     unit: "kW/K^n"
     icon: "mdi:radiator"
   p_emitter_n:
-    name: "Water loop model: emitter exponent (in use: the Water loop model's fit when certain, else 1.2 or the set emitter type's)"
+    name: "Water loop model: emitter exponent (1.5 in every house once the water and the house are fitted together)"
     min: 0.9
     max: 1.6
     step: 0.01

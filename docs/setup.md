@@ -198,8 +198,8 @@ HeishaMon's own pump flow as the water flow, work too: useful when one of the he
 - **The heat pump still controls on its own sensors.** HeishaOpt learns the difference between HeishaMon's outlet and
   the meter's while both run (the median of up to 48 h) and adds it to every water temperature it sends. Until about
   30 minutes of parallel readings are in, HeishaMon's own correction is used.
-- **The fits** take the meter's statistics where it has them, HeishaMon's corrected values before that. The emitter
-  exponent is fitted on the meter's temperatures too, also with *Correct the water temperatures* off.
+- **The fits** take the meter's statistics where it has them, HeishaMon's corrected values before that. The water
+  loop is fitted on the meter's temperatures too, also with *Correct the water temperatures* off.
 
 ## The panel's Settings tab
 
