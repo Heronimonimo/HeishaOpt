@@ -16,7 +16,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Changed
 
-- **Frequency data:** another owner's report of a 9 kW L monobloc (#171) and the first of a 12 kW 3-phase T-CAP H Super Quiet (WH-UQ12HE8, #172) are in the frequency log.
+- **Frequency data:** another owner's report of a 9 kW L monobloc (#171) and the first of a 12 kW 3-phase T-CAP H Super Quiet (WH-UQ12HE8, #172) are in the frequency log. The WH-UQ12HE8's estimated minimum from -2 °C and up is now 19.5 Hz instead of 35 Hz.
 
 ## [2026.12.0b60] - 2026-12-29
 

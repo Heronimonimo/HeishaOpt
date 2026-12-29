@@ -5178,13 +5178,13 @@
      },
      {
       "outdoor_c": -2,
-      "min_hz": 35.0,
+      "min_hz": 19.5,
       "max_hz": 68.0,
       "min_stable_hz": null
      },
      {
       "outdoor_c": 2,
-      "min_hz": 35.0,
+      "min_hz": 19.5,
       "max_hz": 68.0,
       "min_stable_hz": null
      },
