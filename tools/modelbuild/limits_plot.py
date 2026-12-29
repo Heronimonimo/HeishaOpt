@@ -169,7 +169,8 @@ def draw(m: dict, new: str | None = None, picture: bool = False) -> str:
             key.append(f'<g transform="translate({x} {y})">{unit_sample(i)}<text x="30" y="12">{name}</text></g>')
             x += 48 + 7 * len(name)
     if new:
-        head += f'<text x="{WIDTH - RIGHT}" y="26" text-anchor="end">new report in full colour, earlier ones faded</text>'
+        y += 22
+        head += f'<text x="{LEFT}" y="{y + 12}">New report in full colour, earlier ones faded</text>'
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDTH} {HEIGHT + y + 24}" width="{WIDTH}" '
             f'height="{HEIGHT + y + 24}" {style}><rect width="100%" height="100%" fill="#ffffff"/>{head}{"".join(key)}'
             f'<g transform="translate(0 {y + 22})">{"".join(s)}</g></svg>')

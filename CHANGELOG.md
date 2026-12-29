@@ -15,6 +15,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 - **Better plans for large underfloor heating.** The plan calculated the water in steps of 1 K while it is less than 3 K above the room, where a large floor usually is. The steps are now a quarter to half a degree there, and wider above 8 K. On 76 plans of real houses, plans for a house with such a floor became up to 10 % cheaper and one 40 %; most others stayed the same, and the worst became 2 % dearer. A plan takes up to about 5 % more processor time and about 1 MB more memory.
 - **The water temperature a plan expects is nearer to the real one, with a simpler fit.** The nightly fit now learns only two things about your floor or radiators: how much heat they give and how much they store. The exponent of the emitter curve (1.5) and the resistance between the water and the floor (0.6 K per kW) are now the same for everyone, because the readings could not show them reliably.
 - **Water correction:** HeishaOpt now also learns from about the last day of heating how much warmer or cooler the water was than its model says, for example because a room was opened, and plans with that (at most 2 K). On the diagnostics files of ten houses, the two together make the error of the water temperature 4-40 % smaller in every house.
+- **Frequency data:** the first owner's reports of a 7 kW H monobloc (#167) and a 9 kW 3-phase K split (#168) are in the frequency log.
 
 ## [2026.12.0b59] - 2026-12-28
 
