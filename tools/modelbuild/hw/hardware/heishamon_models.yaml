@@ -2188,6 +2188,29 @@ models:
     heishaopt:
       reference_table: "UQ09HE8"
     gaps: []
+  # not in HeishaMon's table: reported by a HeishaOpt user (GitHub issue #172, 29 Dec 2026), who confirmed the indoor unit;
+  # the indoor half of the bytes is that of #13, the outdoor half that of #29
+  - index: null
+    top92_bytes: "E2 CF 0C 74 09 12 D0 0D 92 05"
+    top92_label: "WH-ADC0916H9E8 12 3ph T-CAP - All-In-One, Super Quiet"
+    indoor: "WH-ADC0916H9E8"
+    outdoor: "WH-UQ12HE8"
+    kit: null
+    outdoor_code: "UQ12HE8"
+    series: "H (T-CAP Super Quiet)"
+    refrigerant: "R410A"
+    type: "split (all-in-one indoor)"
+    kw: 12
+    phase: "3ph"
+    tcap: true
+    keymark:
+      - certificate: "011-1W0511"
+        subtype: "Aquarea Split 9-12 kW T-CAP (H Series)"
+        valid_until: "2031-12-31"
+    panasonic_table: "PAPAMY1611081CE / PAPAMY1711064CE Heating Capacity Table; Panasonic Aquarea range 2025/2026 catalogue p.128"
+    heishaopt:
+      reference_table: "UQ12HE8"
+    gaps: []
 aliases:
   - model: "MDC05H3E5"
     codes: ["MDC05H3E5"]
