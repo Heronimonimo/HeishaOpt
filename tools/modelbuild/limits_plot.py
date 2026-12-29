@@ -162,21 +162,21 @@ def draw(m: dict, new: str | None = None, picture: bool = False) -> str:
     head = (f'<text x="{LEFT}" y="26" font-size="18" font-weight="600" fill="#191919">WH-{m["code"]} '
             f'({m["refrigerant"]}): compressor frequency by the outdoor temperature</text>')
     x, y, key = LEFT, 38, []
+
+    def entry(look, name):
+        nonlocal x, y
+        if x + 30 + 7 * len(name) > WIDTH - RIGHT:
+            x, y = LEFT, y + 22
+        key.append(f'<g class="key" transform="translate({x} {y})">{look}<text x="30" y="12">{name}</text></g>')
+        x += 48 + 7 * len(name)
     for layer in reversed(LAYERS):
         if any(layer == k[0] for k in [*found, *limits]):
-            name = LAYERS[layer][0]
-            key.append(f'<g transform="translate({x} 38)">{sample(layer)}<text x="30" y="12">{name}</text></g>')
-            x += 48 + 7 * len(name)
-    key.append(f'<g transform="translate({x} 38)"><rect x="2" width="22" height="14" fill="{BANDS}" stroke="#d5dee7"/>'
-               f'<text x="30" y="12">Usual steps</text></g>')
+            entry(sample(layer), LAYERS[layer][0])
+    entry(f'<rect x="2" width="22" height="14" fill="{BANDS}" stroke="#d5dee7"/>', "Usual steps")
     x, y, seen = LEFT, y + 24, {k[6] for k in found if k[0] != "need"}
     for i in [*range(len(m["units"])), None]:
         if i in seen:
-            name = SINGLE if i is None else f"Unit {m['units'][i]}"
-            if x + 30 + 7 * len(name) > WIDTH - RIGHT:
-                x, y = LEFT, y + 22
-            key.append(f'<g transform="translate({x} {y})">{unit_sample(i)}<text x="30" y="12">{name}</text></g>')
-            x += 48 + 7 * len(name)
+            entry(unit_sample(i), SINGLE if i is None else f"Unit {m['units'][i]}")
     if new:
         y += 22
         head += f'<text x="{LEFT}" y="{y + 12}">New report in full colour, earlier ones faded</text>'
