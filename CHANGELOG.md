@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Added
+
+- **A notice when the house is too cold and isn't heated.** In mode `on`, HeishaOpt now shows a notice under Settings → System → Repairs when the room has been below its hard minimum for an hour without heating, with the reason if it can find it. `sensor.wpo_health` is then *degraded*; in #170 it still said `ok`. The docs have an example automation that sends it to your phone.
+
 ### Fixed
 
 - **The heating no longer stays off when something else sets the heat pump to *DHW only*** (#170). With *Stop the water pump between runs (DHW only)* on, HeishaOpt took that for your own choice and left it, even when the house got too cold. It now turns the heating back on when the plan needs it, after the pause for a manual change (1 hour by default), or at once when the room is below its hard minimum. Without heat in the plan, as in summer, *DHW only* stays.

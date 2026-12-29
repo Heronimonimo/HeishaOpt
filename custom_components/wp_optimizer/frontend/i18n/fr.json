@@ -1380,5 +1380,16 @@
  "Heater on outdoor temp (try @1: not taken by the heat pump, the next try in @2 h)": "température extérieure sous laquelle l'appoint est permis (essai @1 : non pris en compte par la pompe à chaleur, prochain essai dans @2 h)",
  "to @2: the moment of the next check is not known yet": "vers @2 : le moment du prochain contrôle n'est pas encore connu",
  "Tank target": "Consigne du ballon",
- "Force DHW": "Force DHW"
+ "Force DHW": "Force DHW",
+ "room too cold and the house is not heated: @1": "pièce trop froide et maison non chauffée : @1",
+ "the heat pump reports error @1": "la pompe à chaleur signale l'erreur @1",
+ "the heat pump is switched off": "la pompe à chaleur est éteinte",
+ "the heat pump is on DHW only": "la pompe à chaleur est sur DHW only",
+ "the heat pump is set to cooling": "la pompe à chaleur est réglée sur le refroidissement",
+ "the test mode is on": "le mode test est activé",
+ "steering is paused after a change by someone else": "le pilotage est en pause après une modification extérieure",
+ "the heat pump is heating the tank for hot water": "la pompe à chaleur chauffe le ballon d'eau chaude",
+ "there is no valid plan": "il n'y a pas de plan valable",
+ "the power limit leaves too little for the heat pump": "la limite de puissance laisse trop peu à la pompe à chaleur",
+ "not known, the heat pump does not start": "inconnue, la pompe à chaleur ne démarre pas"
 }

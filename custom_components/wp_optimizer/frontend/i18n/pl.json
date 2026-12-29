@@ -1380,5 +1380,16 @@
  "Heater on outdoor temp (try @1: not taken by the heat pump, the next try in @2 h)": "temperatura zewnętrzna, poniżej której grzałka może działać (próba @1: pompa ciepła jej nie przyjęła, następna próba za @2 h)",
  "to @2: the moment of the next check is not known yet": "do @2: moment następnej kontroli nie jest jeszcze znany",
  "Tank target": "Cel zasobnika",
- "Force DHW": "Force DHW"
+ "Force DHW": "Force DHW",
+ "room too cold and the house is not heated: @1": "w pomieszczeniu jest za zimno, a dom nie jest ogrzewany: @1",
+ "the heat pump reports error @1": "pompa ciepła zgłasza błąd @1",
+ "the heat pump is switched off": "pompa ciepła jest wyłączona",
+ "the heat pump is on DHW only": "pompa ciepła jest w trybie DHW only",
+ "the heat pump is set to cooling": "pompa ciepła jest ustawiona na chłodzenie",
+ "the test mode is on": "tryb testowy jest włączony",
+ "steering is paused after a change by someone else": "sterowanie jest wstrzymane po zmianie dokonanej przez kogoś innego",
+ "the heat pump is heating the tank for hot water": "pompa ciepła ogrzewa zasobnik ciepłej wody",
+ "there is no valid plan": "nie ma ważnego planu",
+ "the power limit leaves too little for the heat pump": "limit mocy zostawia za mało dla pompy ciepła",
+ "not known, the heat pump does not start": "nieznany, pompa ciepła się nie uruchamia"
 }

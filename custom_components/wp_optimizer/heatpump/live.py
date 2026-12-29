@@ -160,6 +160,7 @@ class LiveControl(Part):
     def update_target(self, _event=None) -> None:
         """Recompute the water target from the current plan step and the live heat pump state."""
         m = self._measure()
+        self.coord.cold_room.update(m.now, m.running)
         if getattr(self.coord.local_fit.params(), "unit", None) is None:
             # just after a start (or a Model without a fitted model): no decision and no command until it is
             # loaded; the measuring above goes on

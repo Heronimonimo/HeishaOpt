@@ -324,6 +324,10 @@
       "title": "HeishaOpt: buffer tank delta not known",
       "description": "Your heat pump is set up with a buffer tank. It then adds its *buffer tank delta* to every water target, and HeishaOpt cannot read that delta. If it is not 0, HeishaOpt's water target and suggested heating curve are too high.\n\nTo fix this, open your heat pump in the HeishaMon integration (Settings → Devices & services), and enable the entity **Aquarea Buffer tank delta** (TOP113): Home Assistant has it disabled by default. HeishaOpt then takes the delta into account by itself. If it stays unknown, switch on HeishaMon's topic group for buffer, solar and pool.\n\nNo buffer tank? Then switch off **Aquarea Buffer tank** (TOP99)."
     },
+    "cold_room": {
+      "title": "The house is too cold and the heat pump isn't heating it",
+      "description": "The room has been below its hard minimum of {minimum} °C for over an hour, and in that time the heat pump didn't heat the house. When this notice appeared, it was {room} °C.\n\n**Reason:** {reason}.\n\nCheck the heat pump and the HeishaOpt panel. Did you or an automation change something on the heat pump? Then put it back, or press *Resume steering* on the panel. This notice goes away by itself once the house is heated again or the room is warm enough."
+    },
     "room_sensor_coarse": {
       "title": "The room sensor's steps are too coarse",
       "description": "The room sensor `{sensor}` changes in steps of about {step} °C. HeishaOpt learns from small changes how your house stores and loses heat. With steps above 0.2 °C, every jump looks like a lot of heat, so it can learn your house wrongly or not at all, and the plan can be off.\n\nUse a sensor with steps of 0.1 °C or smaller, and choose it under Settings → Devices & services → HeishaOpt → Reconfigure. HeishaOpt then learns only from the new sensor's history, so give it a few days if the sensor is new. This notice goes away after the next nightly check."
