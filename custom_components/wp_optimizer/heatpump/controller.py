@@ -8,7 +8,8 @@ returns the commands to send. Safety:
     stale or a needed sensor is missing, then once the fallback target
   * heartbeat (Mode on only): the HeishaMon fallback rules take over with the heating curve when the water target has
     not changed for 180 min, so with a valid plan the target changes at least every `heartbeat_s` (120 min): one
-    write of ±1 K inside the controller's dead band (down while stopped), kept until the plan's target changes
+    write of ±1 K inside the controller's dead band (down while stopped or heating the tank, #126), kept until the
+    plan's target changes
   * alternative outdoor sensor: at most one change per `alt_min_dwell_s`
   * no defrost commands: forced defrosts are the HeishaMon rules' job (step 7); a defrost is a defrost for the model
   * pump duty: a running adjustment at most once per `pump_min_s`; off ↔ running (urgent) at once
@@ -107,11 +108,17 @@ class Now:
     pump: float | None = None
     outlet: float | None = None    # for the heartbeat's direction
     running: bool | None = None
+    hot_water: bool = False        # the three-way valve on the tank: the water target does nothing for the compressor
     hp_on: bool | None = None
     heater_free: bool | None = None
     heater_outdoor: float | None = None
     tank_target: float | None = None
     force_dhw: bool | None = None
+
+    @property
+    def steps(self) -> bool:
+        """The water target can step the compressor now: it runs, and for the house."""
+        return bool(self.running) and not self.hot_water
 
 
 STARTUP_SETTLE_S = CFG["control"]["startup_settle_s"]   # s after a (re)start: values may be stale — not someone else
@@ -215,17 +222,18 @@ class Controller:
 
     @staticmethod
     def _beat_ok(x: float, cur: Now, cs: ControlSettings) -> bool:
-        """A heartbeat value: within the targets allowed and, running, inside the heat pump's dead band (target −
-        outlet −1.25..+1.0 K: no frequency step)."""
+        """A heartbeat value: within the targets allowed and, running for the house, inside the heat pump's dead band
+        (target − outlet −1.25..+1.0 K: no frequency step)."""
         if not cs.t_low <= x <= cs.flow_max:
             return False
         cc = CFG["check_control"]
-        return not cur.running or cur.outlet is None or -cc["dead_down"] <= x - cur.outlet <= cc["dead_up"]
+        return not cur.steps or cur.outlet is None or -cc["dead_down"] <= x - cur.outlet <= cc["dead_up"]
 
     def _heartbeat(self, base: float, cur: Now, cs: ControlSettings) -> float | None:
-        """±1 K from the target now: down first while stopped (no start), else the one nearer the outlet."""
+        """±1 K from the target now: down first while stopped (no start) or heating the tank, else the one nearer the
+        outlet."""
         options = [base - 1, base + 1]
-        if cur.running and cur.outlet is not None:
+        if cur.steps and cur.outlet is not None:
             options.sort(key=lambda x: abs(x - cur.outlet))
         return next((float(x) for x in options if self._beat_ok(x, cur, cs)), None)
 

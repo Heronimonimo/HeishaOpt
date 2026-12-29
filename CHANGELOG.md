@@ -16,6 +16,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 - **The water temperature a plan expects is nearer to the real one, with a simpler fit.** The nightly fit now learns only two things about your floor or radiators: how much heat they give and how much they store. The exponent of the emitter curve (1.5) and the resistance between the water and the floor (0.6 K per kW) are now the same for everyone, because the readings could not show them reliably.
 - **Water correction:** HeishaOpt now also learns from about the last day of heating how much warmer or cooler the water was than its model says, for example because a room was opened, and plans with that (at most 2 K). On the diagnostics files of ten houses, the two together make the error of the water temperature 4-40 % smaller in every house.
 
+### Fixed
+
+- **A long hot-water run no longer lets the fallback rules on HeishaMon take over** (#126). HeishaOpt changes the water target a little at least every 2 hours, so the rules know it is still there. It skipped that during a hot-water run. When the last change was 3 hours ago, the rules set their own water target, and HeishaOpt saw that as a change by someone else and paused steering for an hour.
+
 ## [2026.12.0b59] - 2026-12-28
 
 A small beta: an optional guard for frost valves, and a better estimate of the electricity in stops. The guard has not run on a real heat pump yet. If you switch it on, please check the first cold nights whether the pump rounds come, and tell us in #143.

@@ -152,6 +152,15 @@ c = C.Controller()
 c.decide(0, C.Want(target=33.0), C.Now(target=32.0, running=True, outlet=35.5), CS, dry=False)
 c.decide(60, C.Want(target=33.0), C.Now(target=33.0, running=True, outlet=35.5), CS, dry=False)
 assert c.decide(60 + H, C.Want(target=33.0), C.Now(target=33.0, running=True, outlet=35.5), CS, dry=False) == []  # no safe side
+# a hot-water run (#126, 28 Dec 2026): the outlet far above the target, the compressor on for the tank. The heartbeat goes
+# out all the same: it was skipped, and the fallback rules took over 180 min after the last change
+c = C.Controller()
+c.decide(0, C.Want(target=21.0), C.Now(target=20.0, running=False), CS, dry=False)
+c.decide(60, C.Want(target=21.0), C.Now(target=21.0, running=False), CS, dry=False)
+tank = dict(running=True, outlet=39.0, hot_water=True)
+assert c.decide(60 + H, C.Want(target=21.0), C.Now(target=21.0, **tank), CS, dry=False) == [("target", 20.0)]
+assert c.decide(120 + H, C.Want(target=21.0), C.Now(target=20.0, **tank), CS, dry=False) == []      # it stands
+assert c.decide(120 + 2 * H, C.Want(target=21.0), C.Now(target=20.0, **tank), CS, dry=False) == [("target", 21.0)]
 # no heartbeat in a dry run (mode shadow: the rules taking over is intended), nor without a valid plan
 d = C.Controller()
 d.decide(0, C.Want(target=30.0), C.Now(target=30.0), CS, dry=True)
