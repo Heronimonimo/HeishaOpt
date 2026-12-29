@@ -24,6 +24,9 @@ root = ET.fromstring(PLOT.draw(m, new, picture=True).replace(' xmlns="http://www
 bands = [r for r in root.iter("rect") if r.get("class") == "band"]                # from -25, -4 and +9 °C, every other one
 assert m["bands"] == [-11, -4, 4, 9] and len(bands) == 3
 assert all(f">{t}</text>" in page for t in ("-11", "-4", "+4", "+9"))
+for g in root.iter("g"):                                                    # the legend stays inside the picture
+    if g.get("class") == "key":
+        assert float(g.get("transform")[10:].split()[0]) + 30 + 7 * len(g.find("text").text) <= PLOT.WIDTH
 drawn = [g for g in root.iter("g") if (g.get("class") or "").startswith("mark")]
 bright = [g for g in drawn if g.get("opacity") is None]
 assert len(bright) == sum(x[5] == new for x in marks) > 0 and len(drawn) > len(bright)
