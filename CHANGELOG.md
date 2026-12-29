@@ -12,7 +12,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Changed
 
-- **Frequency data:** another owner's report of a 9 kW L monobloc (#171) is in the frequency log.
+- **Frequency data:** another owner's report of a 9 kW L monobloc (#171) and the first of a 12 kW 3-phase T-CAP H Super Quiet (WH-UQ12HE8, #172) are in the frequency log.
 
 ## [2026.12.0b60] - 2026-12-29
 
