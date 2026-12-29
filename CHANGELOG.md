@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Changed
+
+- **Frequency data:** another owner's report of a 9 kW K (WH-UDZ09KE5, #174) is in the frequency log. It fits the limits in use, so they stay the same.
+
 ## [2026.12.0b61] - 2026-12-29
 
 A small beta: the heating no longer stays off after something else sets the heat pump to *DHW only*, and you get a notice when the house is too cold and isn't heated.
