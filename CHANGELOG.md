@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2026.12.0b60] - 2026-12-29
+
+Better plans for large underfloor heating, a better estimate of the water temperature, and two fixes for hot-water runs. HeishaOpt can now also steer through a PanaProxy. That is experimental and has not run on a real heat pump yet: if you try it, please watch it closely and tell us in #95 how it goes.
+
 ### Added
 
 - **Steering through a PanaProxy** (#95), experimental and not yet tried on a real heat pump. Until now HeishaOpt only planned with a PanaProxy. In mode `on` it now also sets the water target, the heat pump on and off, the pump duty, the hot-water tank and the heating curve, for the same Models as with HeishaMon. There is no safety net when Home Assistant stops, so it starts steering only after you confirm that risk under Settings → System → Repairs. If mode `on` was chosen earlier, it stays in shadow until you do. [How it works](https://heronimonimo.github.io/HeishaOpt/panaproxy/).
