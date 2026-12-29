@@ -63,19 +63,19 @@
      {
       "outdoor_c": 12,
       "min_hz": 19.5,
-      "max_hz": 54.5,
+      "max_hz": 46.5,
       "min_stable_hz": null
      },
      {
       "outdoor_c": 15,
       "min_hz": 19.5,
-      "max_hz": 54.5,
+      "max_hz": 46.5,
       "min_stable_hz": null
      },
      {
       "outdoor_c": 20,
       "min_hz": 19.5,
-      "max_hz": 54.5,
+      "max_hz": 46.5,
       "min_stable_hz": null
      }
     ],
@@ -89,8 +89,12 @@
       "max_hz": 71.5
      },
      {
-      "up_to_c": null,
+      "up_to_c": 9,
       "max_hz": 54.5
+     },
+     {
+      "up_to_c": null,
+      "max_hz": 46.5
      }
     ]
    },

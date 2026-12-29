@@ -16,7 +16,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Changed
 
-- **Frequency data:** another owner's report of a 9 kW L monobloc (#171) and the first of a 12 kW 3-phase T-CAP H Super Quiet (WH-UQ12HE8, #172) are in the frequency log. The WH-UQ12HE8's estimated minimum from -2 °C and up is now 19.5 Hz instead of 35 Hz. The estimated maximum of the 7 kW H monobloc (WH-MDC07H3E5, #167) is now 71.5 Hz up to +4 °C and 54.5 Hz above, instead of 58 Hz.
+- **Frequency data:** another owner's report of a 9 kW L monobloc (#171) and the first of a 12 kW 3-phase T-CAP H Super Quiet (WH-UQ12HE8, #172) are in the frequency log. The WH-UQ12HE8's estimated minimum from -2 °C and up is now 19.5 Hz instead of 35 Hz. The estimated maximum of the 7 kW H monobloc (WH-MDC07H3E5, #167) is now 71.5 Hz up to +4 °C, 54.5 Hz up to +9 °C and 46.5 Hz above, instead of 58 Hz.
 - **Frequency charts:** shaded bands now show where Panasonic usually changes the maximum frequency: at -11, -4, +4 and +9 °C.
 
 ## [2026.12.0b60] - 2026-12-29
