@@ -131,7 +131,7 @@ class HotWater(Part):
     def _park_update(self, now: float, step: dict | None, live: bool) -> None:
         """Send the operating mode ModePark asks for. The mode to put back is on disk before the command goes out."""
         if not self.park.ours and not self.settings.get("control_dhw_only"):
-            self.park.reason = "switched off"
+            self.park.reason, self.park.foreign = "switched off", None
             return
         pump, src = self.coord.pump, self.coord.sources
         st = self.hass.states.get(src.get(SRC_OPERATING_MODE) or "")
