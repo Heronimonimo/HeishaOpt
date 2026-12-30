@@ -21,6 +21,21 @@ day = lambda h: mid + timedelta(hours=h)
 assert not pfc.due(day(24).timestamp(), day(12.9)) and pfc.due(day(24).timestamp(), day(13)) and pfc.due(day(20).timestamp(), day(23.9))
 assert not pfc.due(day(48).timestamp(), day(13)) and pfc.due(0.0, day(14))
 
+# published prices a day late: tomorrow's not in at 13:00 the next day
+assert not pfc.behind(day(24).timestamp(), day(23.9)) and not pfc.behind(day(24).timestamp(), day(36.9))
+assert pfc.behind(day(24).timestamp(), day(37)) and pfc.behind(day(24).timestamp(), day(49)) and pfc.behind(0.0, day(1)) and pfc.newest_end(day(14)) == day(48).timestamp()
+# which prices are kept: never older ones while the kept published ones last
+n0, k1 = day(14).timestamp(), day(24).timestamp()
+assert pfc.better(fc[:120], k1 + 1, fc, k1, n0) and pfc.better(fc, k1, fc, k1, n0) and not pfc.better(fc[:120], k1, fc, k1, n0)
+assert not pfc.better(fc, k1 - 900, fc[:120], k1, n0) and pfc.better(fc, k1 - 900, fc[:120], k1, k1)
+# quarter hours without a price: the average at that hour of the day, also in a hole; nothing missing: as they were
+assert pfc.fill(fc, n0, day(48).timestamp(), tz) is fc and pfc.fill([], n0, k1, tz) == []
+far = pfc.fill(fc[:60] + fc[61:], n0, day(72).timestamp(), tz)
+assert len(far) == 288 and far[60][0] == fc[60][0] and all(a[1] == b[0] for a, b in zip(far, far[1:]))
+assert abs(far[-1][2] - (fc[95][2] + fc[191][2]) / 2) < 1e-9 and far[192][:2] == (day(48).timestamp(), day(48).timestamp() + 900)
+only = pfc.fill(fc[:4], n0, n0 + 900, tz)                       # an hour never seen: the average of all
+assert abs(only[-1][2] - 0.150) < 1e-9
+
 # the zone: the chosen one; auto by Home Assistant's country; several or none there: not known
 assert pfc.ZONES == ("nl", "de", "at", "be", "fr", "es", "pt", "dk1", "dk2", "se1", "se2", "se3", "se4")
 assert pfc.zone_for("dk1", "NL") == "dk1" and pfc.zone_for("auto", "DE") == pfc.zone_for("auto", "LU") == "de"

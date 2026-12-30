@@ -235,7 +235,7 @@
     },
     "no_market_prices": {
       "title": "HeishaOpt kan ikke hente nye elpriser",
-      "description": "HeishaOpt har i et døgn ikke kunnet få forbindelse til EpexPredictor (epexpredictor.batzill.com), hvor det henter elpriserne. Det planlægger nu med de senest hentede priser og den seneste prisprognose. De rækker cirka en uge frem, men bliver mindre præcise for hver dag. Derefter er der ingen plan.\n\nTjek, at Home Assistant har internet. Hvis EpexPredictor forbliver væk, så vælg din egen prissensor: Indstillinger → Enheder og tjenester → HeishaOpt → Omkonfigurer. Meddelelsen forsvinder af sig selv, når der igen er hentet priser."
+      "description": "HeishaOpt har i et døgn ikke fået nye priser fra EpexPredictor (epexpredictor.batzill.com): Tjenesten kan ikke nås eller giver gamle priser. HeishaOpt planlægger nu med de senest hentede priser og den seneste prisprognose. De rækker cirka en uge frem. Derefter anslår det priserne ud fra dem, så planen bliver mindre præcis.\n\nTjek, at Home Assistant har internet. Hvis det fortsætter, så vælg din egen prissensor: Indstillinger → Enheder og tjenester → HeishaOpt → Omkonfigurer. Meddelelsen forsvinder af sig selv, når der er nye priser."
     },
     "limits_not_verified": {
       "title": "HeishaOpt kører i shadow-tilstand: frekvensgrænserne er ikke verificeret",

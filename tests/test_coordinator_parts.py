@@ -315,10 +315,10 @@ async def forecast_tests():
     c.forecast._pfc_try = {}
     t0 = time.time() // 3600 * 3600
     data = {"prices": [{"startsAt": iso(t0 + i * 900), "total": 0.10 + 0.01 * (i % 4)} for i in range(4 * 160)],
-            "knownUntil": iso(t0 + 3600 * 40 - 900)}
+            "knownUntil": iso(t0 + 3600 * 20 - 900)}
     hass.session.queue.append(Resp(data=data))
     prices, known_end = await c.forecast.market_prices()
-    assert len(prices) == 640 and known_end == t0 + 3600 * 40 and not c.forecast._issues
+    assert len(prices) == 640 and known_end == t0 + 3600 * 20 and not c.forecast._issues
     c.settings["price_hourly"] = True                           # billed per hour: the mean of its quarters
     assert [len(x) if isinstance(x, list) else x for x in c.forecast.market_now()] == [160, known_end]
     assert abs(c.forecast.market_now()[0][0][2] - 0.115) < 1e-9
@@ -330,6 +330,22 @@ async def forecast_tests():
     c.forecast.px_load(kept)
     hass.session.queue.append(RuntimeError("down"))
     assert await c.forecast.market_prices() == (prices, known_end) and c.forecast._issues == {"no_market_prices"}
+    # reachable, but with older prices: the kept ones stay and are asked for again; published prices a day late: a notice
+    c.forecast._pfc, c.forecast._pfc_try, c.forecast._issues = (f[0] - FC.PRICE_FC_FETCH_S, *f[1:]), {}, set()
+    old = {"prices": data["prices"][:200], "knownUntil": iso(t0 - 900)}
+    hass.session.queue.append(Resp(data=old))
+    assert await c.forecast.market_prices() == (prices, known_end) and not c.forecast._issues
+    assert c.forecast._pfc[0] == f[0] - FC.PRICE_FC_FETCH_S
+    c.forecast._pfc, c.forecast._pfc_try = (f[0], f[1], f[2], t0 - 3 * 86400), {}
+    hass.session.queue.append(Resp(data={"prices": data["prices"], "knownUntil": iso(t0 - 3 * 86400 - 900)}))
+    await c.forecast.market_prices()
+    assert c.forecast._issues == {"no_market_prices"}
+    # used up: estimated from the last ones over the whole horizon, none of it a published price
+    past = [(a - 30 * 86400, b - 30 * 86400, v) for a, b, v in f[1]]
+    c.forecast._pfc = (f[0] - 30 * 86400, past, f[2], f[3] - 30 * 86400)
+    est, end = c.forecast.market_now()
+    assert est[-1][1] >= time.time() + 48 * 3600 and end < est[len(past)][0] <= time.time() and len(est) > len(past) + 192
+    assert abs(est[-1][2] - 0.115) < 1e-9 and c.forecast._pfc[1] == past
     c.forecast.px_load(None)
     assert c.forecast.market_now() == ([], 0.0)
     c.forecast.px_load({"fetched": 1, "prices": [["x"]]})

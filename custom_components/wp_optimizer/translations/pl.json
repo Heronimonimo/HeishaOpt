@@ -235,7 +235,7 @@
     },
     "no_market_prices": {
       "title": "HeishaOpt nie może pobrać nowych cen prądu",
-      "description": "HeishaOpt od doby nie może połączyć się z EpexPredictor (epexpredictor.batzill.com), skąd pobiera ceny prądu. Planuje teraz na podstawie ostatnio pobranych cen i prognozy. Sięgają one około tygodnia naprzód, ale z każdym dniem są mniej dokładne. Potem planu nie będzie.\n\nSprawdź, czy Home Assistant ma dostęp do internetu. Jeśli EpexPredictor nadal nie działa, wybierz własny czujnik ceny: Ustawienia → Urządzenia i usługi → HeishaOpt → Skonfiguruj ponownie. Zgłoszenie zniknie samo po pobraniu nowych cen."
+      "description": "HeishaOpt od doby nie dostaje nowych cen z EpexPredictor (epexpredictor.batzill.com): serwis jest nieosiągalny albo podaje stare ceny. HeishaOpt planuje teraz na podstawie ostatnio pobranych cen i prognozy. Sięgają one około tygodnia naprzód. Potem szacuje ceny na ich podstawie, więc plan jest mniej dokładny.\n\nSprawdź, czy Home Assistant ma dostęp do internetu. Jeśli to się nie zmieni, wybierz własny czujnik ceny: Ustawienia → Urządzenia i usługi → HeishaOpt → Skonfiguruj ponownie. Zgłoszenie zniknie samo, gdy pojawią się nowe ceny."
     },
     "limits_not_verified": {
       "title": "HeishaOpt działa w trybie shadow: niezweryfikowane granice częstotliwości",

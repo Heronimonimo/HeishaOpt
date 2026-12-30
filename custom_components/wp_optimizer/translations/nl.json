@@ -235,7 +235,7 @@
     },
     "no_market_prices": {
       "title": "HeishaOpt kan geen nieuwe stroomprijzen ophalen",
-      "description": "HeishaOpt kan EpexPredictor (epexpredictor.batzill.com), waar het de stroomprijzen ophaalt, al een dag niet bereiken. Het plant nu met de laatst opgehaalde prijzen en prijsvoorspelling. Die reiken ongeveer een week vooruit, maar worden elke dag minder nauwkeurig. Daarna is er geen plan meer.\n\nControleer of Home Assistant internet heeft. Blijft EpexPredictor weg, kies dan je eigen prijssensor: Instellingen → Apparaten & diensten → HeishaOpt → Opnieuw configureren. De melding verdwijnt vanzelf zodra er weer prijzen zijn."
+      "description": "HeishaOpt heeft al een dag geen nieuwe prijzen van EpexPredictor (epexpredictor.batzill.com): het is niet bereikbaar of geeft oude prijzen. HeishaOpt plant nu met de laatst opgehaalde prijzen en prijsvoorspelling. Die reiken ongeveer een week vooruit. Daarna schat het de prijzen op basis daarvan, waardoor het plan minder nauwkeurig wordt.\n\nControleer of Home Assistant internet heeft. Blijft dit zo, kies dan je eigen prijssensor: Instellingen → Apparaten & diensten → HeishaOpt → Opnieuw configureren. De melding verdwijnt vanzelf zodra er nieuwe prijzen zijn."
     },
     "limits_not_verified": {
       "title": "HeishaOpt draait in modus shadow: frequentiegrenzen niet geverifieerd",

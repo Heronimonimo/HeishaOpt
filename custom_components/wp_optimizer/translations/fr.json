@@ -235,7 +235,7 @@
     },
     "no_market_prices": {
       "title": "HeishaOpt ne peut pas récupérer de nouveaux prix de l'électricité",
-      "description": "Depuis un jour, HeishaOpt n'arrive pas à joindre EpexPredictor (epexpredictor.batzill.com), qui lui fournit les prix de l'électricité. Il planifie maintenant avec les derniers prix et la dernière prévision récupérés. Ils couvrent environ une semaine, mais deviennent moins précis chaque jour. Ensuite, il n'y a plus de plan.\n\nVérifiez que Home Assistant a accès à Internet. Si EpexPredictor reste injoignable, choisissez votre propre capteur de prix : Paramètres → Appareils et services → HeishaOpt → Reconfigurer. Le problème disparaît de lui-même dès que des prix sont récupérés."
+      "description": "Depuis un jour, HeishaOpt n'a pas reçu de nouveaux prix d'EpexPredictor (epexpredictor.batzill.com) : le service est injoignable ou fournit d'anciens prix. HeishaOpt planifie maintenant avec les derniers prix et la dernière prévision récupérés. Ils couvrent environ une semaine. Ensuite, il estime les prix à partir de ceux-ci, et le plan devient moins précis.\n\nVérifiez que Home Assistant a accès à Internet. Si cela continue, choisissez votre propre capteur de prix : Paramètres → Appareils et services → HeishaOpt → Reconfigurer. Le problème disparaît de lui-même dès qu'il y a de nouveaux prix."
     },
     "limits_not_verified": {
       "title": "HeishaOpt fonctionne en mode ombre : limites de fréquence non vérifiées",

@@ -235,7 +235,7 @@
     },
     "no_market_prices": {
       "title": "HeishaOpt can't fetch new electricity prices",
-      "description": "HeishaOpt has not been able to reach EpexPredictor (epexpredictor.batzill.com), where it gets the electricity prices, for a day. It now plans with the last prices and price forecast it fetched. They reach about a week ahead, but get less accurate every day. After that there is no plan.\n\nCheck that Home Assistant can reach the internet. If EpexPredictor stays away, choose your own price sensor: Settings → Devices & services → HeishaOpt → Reconfigure. The issue goes away by itself at the first prices fetched."
+      "description": "HeishaOpt has had no new prices from EpexPredictor (epexpredictor.batzill.com) for a day: it can't be reached or gives old prices. HeishaOpt now plans with the last prices and price forecast it fetched. They reach about a week ahead. After that it estimates the prices from them, so the plan gets less accurate.\n\nCheck that Home Assistant can reach the internet. If this goes on, choose your own price sensor: Settings → Devices & services → HeishaOpt → Reconfigure. The issue goes away by itself once there are new prices."
     },
     "limits_not_verified": {
       "title": "HeishaOpt runs in shadow mode: frequency limits not verified",

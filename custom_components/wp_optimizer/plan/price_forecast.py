@@ -69,6 +69,40 @@ def due(known_end: float, now: datetime) -> bool:
     return now.hour >= AUCTION_H and known_end <= midnight.timestamp()
 
 
+def behind(known_end: float, now: datetime) -> bool:
+    """The published prices are a day late: the server cannot be reached, or answers with old prices."""
+    then = now - timedelta(days=1)                       # the day whose prices were out then: from 13:00 the next day
+    out = (then + timedelta(days=then.hour >= AUCTION_H)).replace(hour=0, minute=0, second=0, microsecond=0)
+    return known_end <= out.timestamp()
+
+
+def newest_end(now: datetime) -> float:
+    """The end of tomorrow: no prices are published past it."""
+    return (now + timedelta(days=2)).replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
+
+
+def better(prices: list, known_end: float, kept: list, kept_known: float, now: float) -> bool:
+    """These prices replace the kept ones: more published prices; or as many (or the kept published ones are used up)
+    and reaching at least as far."""
+    return known_end > kept_known or (prices[-1][1] >= kept[-1][1] and (known_end == kept_known or kept_known <= now))
+
+
+def fill(prices: list, start: float, end: float, tz) -> list:
+    """The prices with every quarter hour from start to end that has none estimated: the average of all the prices at
+    that local hour of the day (over 85 days of real prices a week or more gave the best order of cheap and dear
+    hours), so that there is always something to plan with."""
+    have = {s for s, _, _ in prices}
+    missing = [t for t in range(int(start // SLOT_S * SLOT_S), math.ceil(end), SLOT_S) if t not in have]
+    if not prices or not missing:
+        return prices
+    hour, hours = lambda t: datetime.fromtimestamp(t, tz).hour, {}
+    for s, _, v in prices:
+        hours.setdefault(hour(s), []).append(v)
+    mean = sum(v for _, _, v in prices) / len(prices)
+    avg = {h: sum(v) / len(v) for h, v in hours.items()}
+    return sorted(prices + [(float(t), float(t + SLOT_S), avg.get(hour(t), mean)) for t in missing])
+
+
 def parse_rates(xml: str) -> dict[str, float]:
     """The ECB's daily reference rates: {currency: units per euro}."""
     return {c: float(r) for c, r in re.findall(r"currency=['\"]([A-Z]{3})['\"]\s+rate=['\"]([0-9.]+)['\"]", xml or "")

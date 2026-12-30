@@ -16,7 +16,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 - **The heat pump runs more calmly.** Changing the heat now costs a little in the plan, so it no longer jumps up and down for tiny savings.
 - **Dynamic prices without a price sensor.** In the Netherlands, Germany, Luxembourg, Austria, Belgium, France, Spain, Portugal, Denmark and Sweden a new setup gets the market prices from [EpexPredictor](https://github.com/b3nn0/EpexPredictor). You only fill in the supplier markup, energy tax and VAT, and whether you pay per hour or per quarter hour.
     - The plan always looks 48 hours ahead: the published prices first, then EpexPredictor's forecast.
-    - If EpexPredictor can't be reached, HeishaOpt goes on with the last prices and forecast, which reach about a week ahead, and warns you after a day.
+    - If EpexPredictor can't be reached or gives old prices, HeishaOpt warns you after a day and goes on with the last prices and forecast. They reach about a week ahead; after that it estimates the prices from them, so there is always a plan.
     - **Your existing setup keeps its price sensor.** To switch, open *Reconfigure* and untick *Use my own price sensor instead*.
     - With your own price sensor in a new setup, the price forecast is now on by default in these countries.
 - The *Reconfigure* link under the panel's setup values works again; it showed as plain text.

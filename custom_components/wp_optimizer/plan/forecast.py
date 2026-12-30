@@ -35,7 +35,7 @@ RATE_FETCH_S = _FC["rate_fetch_h"] * 3600        # the exchange rate is fetched 
 RATE_KEEP_S = _FC["rate_keep_d"] * 86400         # ... and the last one used this long
 SKY_KEEP_S = _FC["sky_keep_h"] * 3600      # the weather of each hour for the panel's drawing is kept this long
 NO_FORECAST_ISSUE = "no_weather_forecast"  # repair issue: Open-Meteo unreachable and its last forecast used up
-NO_PRICES_ISSUE = "no_market_prices"        # repair issue: EpexPredictor, the price source, unreachable for a day
+NO_PRICES_ISSUE = "no_market_prices"        # repair issue: no new prices from EpexPredictor for a day
 
 
 class Forecast(Part):
@@ -65,7 +65,8 @@ class Forecast(Part):
         """(EpexPredictor's prices in Home Assistant's currency without taxes, None) or (None, why not). Fetched every
         PRICE_FC_FETCH_S (one person's free server: fair use), after a failure, or while tomorrow's published prices
         are not in yet, again after PRICE_FC_RETRY_S. The last fetch extends a price sensor up to PRICE_FC_KEEP_S; as
-        the price source itself (market_prices) it is used, and stored, as far as it reaches."""
+        the price source itself (market_prices) it is stored and used however old it is. An answer with older prices
+        than the kept ones is not taken (price_forecast.better)."""
         cfg, market = self.hass.config, tariff.from_market(self.settings)
         zone = price_forecast.zone_for(self.settings.get("price_zone"), getattr(cfg, "country", None),
                                        str(getattr(cfg, "time_zone", None) or ""))
@@ -80,14 +81,17 @@ class Forecast(Part):
                 async with self._http_get()(price_forecast.URL, params=price_forecast.query(zone, local)) as r:
                     r.raise_for_status()
                     fc, known_end = price_forecast.parse(await r.json(content_type=None))
-                if fc:
+                known_end = min(known_end, price_forecast.newest_end(local))
+                if fc and (kept is None or price_forecast.better(fc, known_end, kept[1], kept[3], now)):
                     self._pfc = kept = (now, fc, zone, known_end)
                     self._px_save()
+                else:
+                    _LOGGER.info("EpexPredictor gave no or older prices: the last ones are kept")
             except Exception as err:  # noqa: BLE001 - plan on the last forecast, else up to the last known price
                 _LOGGER.warning("EpexPredictor's prices failed: %s", err)
         rate = await self._euro_rate(now)
         old = kept is None or now - kept[0] >= PRICE_FC_KEEP_S
-        self._issue(NO_PRICES_ISSUE, market and old)
+        self._issue(NO_PRICES_ISSUE, market and (old or price_forecast.behind(kept[3], local)))
         if kept is None or rate is None or (old and not market):
             return None, "price forecast unavailable"
         return self._in_currency(kept[1], rate), None
@@ -98,7 +102,7 @@ class Forecast(Part):
 
     async def market_prices(self) -> tuple[list, float]:
         """The dynamic prices without a price sensor (tariff.from_market): (the prices, the end of the published ones:
-        EpexPredictor's forecast follows them); ([], 0) when none could ever be fetched."""
+        EpexPredictor's forecast follows them, and past that an estimate); ([], 0) when none could ever be fetched."""
         await self._price_forecast()
         return self.market_now()
 
@@ -108,7 +112,9 @@ class Forecast(Part):
         rate = 1.0 if cur == "EUR" else self._rates[1].get(cur) if self._rates else None
         if not self._pfc or rate is None:
             return [], 0.0
-        prices = self._in_currency(self._pfc[1], rate)
+        now = _time.time()
+        prices = price_forecast.fill(self._in_currency(self._pfc[1], rate), now, now + self._horizon_s() + 3600,
+                                     dt_util.get_default_time_zone())
         return price_forecast.hourly(prices) if self.settings.get("price_hourly") else prices, self._pfc[3]
 
     def _px_save(self) -> None:

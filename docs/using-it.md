@@ -117,8 +117,9 @@ it chase noise.
   the panel.
     - They are fetched every 3 hours, and more often from 13:00 until tomorrow's prices are in. Prices in euros are
       converted to your currency with the European Central Bank's daily rate.
-    - When EpexPredictor cannot be reached, HeishaOpt goes on with the last prices and forecast it fetched, which reach
-      about a week ahead. After a day you get a notice under Repairs.
+    - When EpexPredictor cannot be reached or gives old prices, HeishaOpt goes on with the last prices and forecast it
+      fetched, which reach about a week ahead. After that it estimates the prices: the average of those last prices at
+      the same hour of the day. After a day without new prices you get a notice under Repairs.
     - `sensor.wpo_market_price` is the market price now, without tax.
 - **Your own price sensor:** you can use one instead (*Reconfigure* → *Use my own price sensor instead*). The plan then
   reaches to the last price in the sensor, or 48 hours with *Plan past the last known price with a price forecast* on. A
