@@ -29,15 +29,16 @@ import voluptuous as vol
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.helpers import selector
 
-from .const import (DOMAIN, ENTRY_VERSION, NAME, NUM_BY_KEY, OPT_DEVICE, OPT_SETTINGS, REQUIRED_SOURCES,
-                    SELECTS, SRC_MODEL, SRC_PRICE, SRC_ROOM, SWITCHES)
+from .const import (DOMAIN, ENTRY_VERSION, NAME, NUM_BY_KEY, OPT_DEVICE, OPT_FIRST, OPT_SETTINGS,
+                    REQUIRED_SOURCES, SELECTS, SRC_MODEL, SRC_PRICE, SRC_ROOM, SWITCHES)
 from .plan import price_forecast, tariff
 from .const import ORDER, SOURCE_KEYS, source_domain as _source_domain
 from .ha import panaproxy
 from .ha.discovery import automatic, entities_from_hass, heat_pump_devices, resolve
 from .heatpump.heishamon_rules import OPT_HOST
 from .history import heat_meter
-from .ha.settings_migrate import coerce, entry_settings
+from .history.recorder import room_average
+from .ha.settings_migrate import coerce, default, entry_settings
 from .models import model_support
 from .ha import currency as CUR
 from .heatpump.model_bytes import effective_raw
@@ -46,6 +47,8 @@ from .models.other_heat import OPT_KEY as OPT_HEAT_SOURCES, clean_sources as _cl
 
 # the setup's settings per step (settings_placement: "setup")
 MAIN_SETTINGS = ("hp_model",)
+COMFORT_FIRST = ("target_temp", "comfort_style")       # asked at the first setup
+COMFORT_STYLES = ("comfort", "balanced", "flexible")   # without "own": that is for the panel
 DYNAMIC_SETTINGS = ("price_incl", "price_forecast", "price_zone")   # tariff "dynamic": with the price sensor
 PRICE_SETTINGS = ("markup", "energy_tax", "vat")
 SOURCES_SETTINGS = ()
@@ -277,6 +280,8 @@ class SetupSteps:
             else:
                 self._advanced = bool(user_input.get(ADVANCED))
                 self._queue = [f"tariff_{kind}"]          # then the price parts / sources / hybrid (_after_tariff)
+                if self._reconf is None:
+                    self._queue.insert(0, "comfort")
                 if model_support.level(model_info(self.hass, self._opts)) != "steerable":
                     self._queue.insert(0, "model_check")  # a clear warning first: continue anyway, or back
                 return await self._next()
@@ -447,6 +452,24 @@ class SetupSteps:
         return self.async_show_form(step_id="other_heat", data_schema=vol.Schema(
             {vol.Optional(OPT_HEAT_SOURCES,           # cleaned: the form refuses a field it no longer has (threshold)
                           default=_clean_heat_sources(self._opts.get(OPT_HEAT_SOURCES))): _heat_source_selector()}))
+
+    async def async_step_comfort(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """The first setup only: later the target and the style are in the panel."""
+        if user_input is not None:
+            self._opts[OPT_FIRST] = {k: coerce(k, user_input.get(k)) for k in COMFORT_FIRST}
+            return await self._next()
+        fields = {vol.Required("target_temp", default=await self._usual_room()): setting_selector("target_temp"),
+                  vol.Required("comfort_style", default="balanced"): selector.SelectSelector(
+                      selector.SelectSelectorConfig(options=list(COMFORT_STYLES), mode=selector.SelectSelectorMode.LIST,
+                                                    translation_key="comfort_style"))}
+        return self.async_show_form(step_id="comfort", data_schema=vol.Schema(fields))
+
+    async def _usual_room(self) -> float:
+        """The room's average of the last days, to half a degree: what the house is used to."""
+        eid = self._opts.get(SRC_ROOM) or resolve(self.hass, self._opts)[0].get(SRC_ROOM)
+        mean = await room_average(self.hass, eid)
+        value = default("target_temp") if mean is None else round(mean * 2) / 2
+        return coerce("target_temp", value)
 
     async def _next(self) -> ConfigFlowResult:
         if self._queue:

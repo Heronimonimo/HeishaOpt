@@ -989,9 +989,6 @@ for _k, _lab in (("c1", "24 h cos"), ("s1", "24 h sin"), ("c2", "12 h cos"), ("s
 SNAPSHOT["house_model.Params()"]["loop_dt"] = None
 # 0.28: fit window 40 heating days (with complete data)
 next(n for n in _nums if n["key"] == "fit_days")["default"] = 40
-# 0.28: the day/night transition ends at the day start and begins at the night start (no longer centred)
-next(n for n in _nums if n["key"] == "night_transition_min")["name"] = \
-    "Day/night transition (warm by the day start, cooling from the night start)"
 # 0.28: the hybrid's second heat source generalised (gas boiler, electric element, pellet stove, airco)
 for _k, _n, _lo, _u in (("hybrid_gas_price", "Hybrid: fuel price (gas per m³, pellets per kg)", None, "€"),
                         ("hybrid_gas_kwh_m3", "Hybrid: kWh per unit of fuel (gas 9.77 per m³, pellets about 4.8 per kg)", 1, "kWh"),
@@ -1167,6 +1164,19 @@ SNAPSHOT["const.SELECTS"]["price_zone"] = (
     "mdi:map-marker-radius")
 TARIFF_KEYS = {"tariff", "tariff_price", "tariff_offpeak_price", "tariff_offpeak_weekend", "tariff_offpeak_holidays",
                "tariff_offpeak_start", "tariff_offpeak_end", "tariff_offpeak2_start", "tariff_offpeak2_end"}
+# 30 Dec 2026: a target and a comfort style; no free band, hard limits, night reduction and day / night times
+OLD_BANDS = ("night_reduction", "night_transition_min", "soft_band", "hard_band")
+_nums[:] = [n for n in _nums if n["key"] not in OLD_BANDS]
+_at = next(i for i, n in enumerate(_nums) if n["key"] == "target_temp") + 1
+_nums[_at:_at] = [_num("room_below", "Lowest room temperature: this far below the target", 0.3, 5, 0.1, "K", 1.0, "mdi:thermometer-low"),
+                  _num("comfort_weight", "Own comfort value (with the style Own: higher holds the target more firmly)", 1, 200, 1,
+                       None, 18, "mdi:tune")]
+for _k in ("night_start", "day_start"):
+    del SNAPSHOT["const.TIMES"][_k]
+SNAPSHOT["const.SELECTS"]["comfort_style"] = ("Comfort style", ["comfort", "balanced", "flexible", "own"], "balanced", "mdi:sofa")
+SNAPSHOT["const.EXPERT"] = sorted(SNAPSHOT["const.EXPERT"] + ["room_below", "comfort_weight"])
+SNAPSHOT["plan_types.Settings()"]["comfort_weight"] = 0.0
+assert {*(("number", k) for k in OLD_BANDS), ("time", "night_start"), ("time", "day_start")} <= set(c.REMOVED_ENTITIES)
 # 26 Dec 2026: the lowest flow temperature and the lowest water target are one fixed 20 °C (target.t_low)
 _nums[:] = [n for n in _nums if n["key"] not in ("flow_min", "target_low")]
 SNAPSHOT["const.EXPERT"] = [k for k in SNAPSHOT["const.EXPERT"] if k not in ("flow_min", "target_low")]
@@ -1175,7 +1185,7 @@ assert {("number", "flow_min"), ("number", "target_low")} <= set(c.REMOVED_ENTIT
 
 # the config entry holds the setup and Configure settings (step 8); the tariff is part of the setup
 assert TARIFF_KEYS <= c.ENTRY_SETTING_KEYS == set(c.SETUP_KEYS) | set(c.OPTION_KEYS), c.ENTRY_SETTING_KEYS
-assert TARIFF_KEYS <= set(c.SETUP_KEYS) and c.NEVER_ENTITIES == TARIFF_KEYS | {"dhw_from", "dhw_until", "control_dhw_only", "frost_valve_guard", "price_zone"}
+assert TARIFF_KEYS <= set(c.SETUP_KEYS) and c.NEVER_ENTITIES == TARIFF_KEYS | {"room_below", "comfort_weight", "dhw_from", "dhw_until", "control_dhw_only", "frost_valve_guard", "price_zone"}
 
 # 11 Dec 2026: the glossary's "heat gain" in full (sun heat gain, internal heat gain and its daily profile)
 for _k in ("c1", "c2", "s1", "s2"):

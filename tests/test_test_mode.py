@@ -17,7 +17,6 @@ async def main():
     await c.planner.async_replan()
     for s in c.planner.plan.steps:                                             # the plan says minimum load
         s["q_set"], s["mode"], s["tmin"], s["tmax"] = 2.2, "low", 20.0, 22.0   # (room range fixed: not the time of day)
-        s["hmin"], s["hmax"] = 19.7, 22.3
     replans = []
     c.planner._delayed_replan = lambda *a: replans.append(1)
     # the test target is sent as set, at once, without a new plan

@@ -66,11 +66,11 @@ ps = T.prices(fixed, TZ, now.timestamp() - 3600, now.timestamp() + 48 * 3600)
 assert ps and all(v == 0.20 for _, _, v in ps) and all(b - a == 900 for a, b, _ in ps)
 assert T.prices(BASE, TZ, now.timestamp(), now.timestamp() + 3600) == []                 # dynamic: none
 fc = [(now.timestamp() + h * 3600, 5.0, 10.0, 0.0, 85.0) for h in range(-1, 60)]
-steps = I.build_steps(now, fixed, ps, fc, (5.0, 10.0, 0.0, 85.0), TZ, K.PERIODS)
+steps = I.build_steps(now, fixed, ps, fc, (5.0, 10.0, 0.0, 85.0), TZ)
 assert len(steps) == 48 * 4, len(steps)                                                 # the full horizon, no sensor
 allin = (0.20 + BASE["markup"] + BASE["energy_tax"]) * (1 + BASE["vat"] / 100)
 assert all(abs(s.price - allin) < 1e-12 and not s.price_est for s in steps)            # tax, markup, VAT as for dynamic
-incl = I.build_steps(now, {**fixed, "price_incl": True}, ps, fc, (5.0, 10.0, 0.0, 85.0), TZ, K.PERIODS)
+incl = I.build_steps(now, {**fixed, "price_incl": True}, ps, fc, (5.0, 10.0, 0.0, 85.0), TZ)
 assert all(s.price == 0.20 for s in incl)
 assert "fixed tariff" in T.describe(fixed)
 print("fixed ok")
@@ -118,7 +118,7 @@ assert [local_price(fr, wed, h, m) for h, m in ((12, 15), (12, 30), (14, 15), (1
 assert T.windows(fr) == [(1350.0, 390.0), (750.0, 870.0)]
 # the plan steps carry the tariff's price per step (all-in)
 steps = I.build_steps(t0, {**nl, "price_incl": True}, pl, [(t0.timestamp() + h * 3600, 3.0, 10.0, 0.0, 85.0)
-                                                           for h in range(-1, 14)], (3.0, 10.0, 0.0, 85.0), TZ, K.PERIODS)
+                                                           for h in range(-1, 14)], (3.0, 10.0, 0.0, 85.0), TZ)
 by = {datetime.fromtimestamp(s.ts, TZ).strftime("%H:%M"): s.price for s in steps}
 assert by["22:45"] == 0.30 and by["23:00"] == 0.20 and by["06:45"] == 0.20 and by["07:00"] == 0.30, by
 print("two-rate ok")
@@ -148,7 +148,7 @@ p = M.Params(heat_loss=0.23, heat_loss_wind=0.0, thermal_mass=25.0, mass_couplin
              emitter_u=0.104, emitter_n=1.4, sun_heat_gain=0.0, sun_heat_gain_slow=0.0,
              unit=DefaultUnit(qmin=2.3, qmin_out=0.08, hz_kw0=0.0975, hz_kw1=0.004, hz_c=0.49, cop_part=0.2))
 s = O.Settings(flow_max=50)
-SET = {"target_temp": 20.9, "soft_band": 0.3, "hard_band": 1.0, "night_reduction": 0.0}
+SET = {"target_temp": 20.9, "room_below": 1.0}
 DAY = date(2026, 12, 1)
 D0, D1 = S.day_bounds(DAY, TZ)
 

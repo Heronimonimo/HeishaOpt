@@ -5,13 +5,15 @@ from homeassistant.components.select import SelectEntity
 from homeassistant.const import EntityCategory
 from homeassistant.helpers.restore_state import RestoreEntity
 
-from .const import ENTITY_KEYS, SELECTS
+from .const import ENTITY_KEYS, OPT_FIRST, SELECTS
 from .ha.entity import WpoEntity
 
 
 async def async_setup_entry(hass, entry, async_add_entities) -> None:
     coord = entry.runtime_data
-    async_add_entities(WpoSelect(coord, k, *v) for k, v in SELECTS.items() if k in ENTITY_KEYS)
+    first = (entry.options or {}).get(OPT_FIRST) or {}         # what the setup asked, until the entity has a state
+    async_add_entities(WpoSelect(coord, k, name, options, first.get(k, default), icon)
+                       for k, (name, options, default, icon) in SELECTS.items() if k in ENTITY_KEYS)
 
 
 class WpoSelect(WpoEntity, SelectEntity, RestoreEntity):

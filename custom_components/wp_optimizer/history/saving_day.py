@@ -7,12 +7,11 @@ from datetime import datetime
 from typing import NamedTuple
 
 from ..config import CFG
-from ..const import PERIODS
 from ..models.house_model import local_air, mass_step, qmin_at, room_step, smooth_irr, water_steady
 from ..models.rounding import rnd
 from ..models.tank_model import TankModel
 from ..models.units import HOUR_S, ROW_S
-from ..plan.inputs import band_at
+from ..plan.inputs import room_limits
 from ..plan.optimizer import BASELINE_BACKOFF
 from ..plan.step_physics import heat_at, qmax_at
 from .recorder import FIELDS
@@ -299,8 +298,7 @@ def _simulate(day: Day, reheat: Reheat | None) -> Baseline:
         price = day.price(ts + seconds / 2)
         if price is None:
             price = day.price(ts + 1) or 0.0
-        end = datetime.fromtimestamp(ts + seconds, day.tz)
-        _lo, ref, high, _hard_lo, _hard_hi = band_at(end, day.settings, PERIODS)
+        _low, ref, high = room_limits(day.settings)
         slow_sun = smooth_irr(slow_sun, irr, dt)
         air = day.air(outdoor, irr, wind)
         q = _curve_heat(day, room, outdoor, air, rh, ref) if room < high else 0.0

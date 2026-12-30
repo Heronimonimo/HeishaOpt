@@ -19,10 +19,8 @@
 # (p_*) are no entities either: read-only in the panel, a manual override under Configure → Learned values.
 settings_numbers:
   # general
-  # comfort: a target with a free band (± soft_band) and hard limits (± hard_band) around it; at night
-  # the lower side drops by night_reduction (the free band widens downwards), linearly over
-  # night_transition_min centred on the start times (0: a step). Between the soft and the
-  # hard edge the penalty grows smoothly (quadratic) to its full slope at the hard edge.
+  # comfort: a target and how firmly it is held (comfort_style; "own": comfort_weight). Off the target costs with the
+  # square of the distance (plan/inputs.comfort_weight); room_below is the hard limit
   target_temp:
     name: "Comfort target"
     min: 15
@@ -31,38 +29,26 @@ settings_numbers:
     unit: "°C"
     default: 21.5
     icon: "mdi:thermometer"
-  night_reduction:
-    name: "Night reduction (lower side)"
-    min: 0
+  room_below:
+    place: "options"
+    name: "Lowest room temperature: this far below the target"
+    min: 0.3
     max: 5
     step: 0.1
     unit: "K"
-    default: 0.5
-    icon: "mdi:weather-night"
-  night_transition_min:
-    name: "Day/night transition (warm by the day start, cooling from the night start)"
-    min: 0
-    max: 240
-    step: 15
-    unit: "min"
-    default: 0
-    icon: "mdi:transition"
-  soft_band:
-    name: "Free band around the target (±)"
-    min: 0
-    max: 3
-    step: 0.01
-    unit: "K"
-    default: 0.3
-    icon: "mdi:arrow-expand-horizontal"
-  hard_band:
-    name: "Hard limits around the target (±)"
-    min: 0.1
-    max: 5
-    step: 0.01
-    unit: "K"
-    default: 0.5
-    icon: "mdi:arrow-collapse-horizontal"
+    default: 1.0
+    icon: "mdi:thermometer-low"
+    expert: true
+  comfort_weight:
+    place: "options"
+    name: "Own comfort value (with the style Own: higher holds the target more firmly)"
+    min: 1
+    max: 200
+    step: 1
+    unit: null
+    default: 18
+    icon: "mdi:tune"
+    expert: true
   # heat pump limits
   flow_max:
     place: "options"
@@ -484,6 +470,11 @@ settings_numbers:
 
 # options are strings; append_models: true appends the supported Models (models/catalogue.json, catalogue.codes)
 settings_selects:
+  comfort_style:
+    name: "Comfort style"
+    options: ["comfort", "balanced", "flexible", "own"]
+    default: "balanced"
+    icon: "mdi:sofa"
   mode:
     name: "Mode (shadow: advice and what it would send; on: steers the heat pump)"
     options: ["off", "shadow", "on"]
@@ -618,12 +609,6 @@ settings_switches:
 
 # default: local time "HH:MM"
 settings_times:
-  night_start:
-    name: "Night start"
-    default: "22:00"
-  day_start:
-    name: "Day start"
-    default: "06:00"
   dhw_from:
     place: "options"
     name: "Hot water from (planned Tank runs only in these hours; the same time as until: any hour)"

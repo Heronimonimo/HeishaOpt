@@ -19,7 +19,6 @@ What Home Assistant loads by fixed name (setup, config flow, repairs, the entity
 - `select.py`: Choice settings of daily use: the mode (the Model and the hybrid source moved into the setup in step 8).
 - `sensor.py`: Result sensors: the plan, its cost, the comfort band and the fit.
 - `switch.py`: On/off settings of daily use (steering, hybrid available); the others are in the setup / Configure (step 8).
-- `time.py`: Time settings: comfort period start times and the fit time.
 
 ## `models/`
 

@@ -26,6 +26,7 @@ _P = CFG["plan"]
 STEP_MB = _P["step_mb"]              # MB: the most the values of one step may take (_choices)
 MASS_PASSES = _P["mass_passes"]      # the most times the plan is worked out, each time along its own path ...
 MASS_OFF = _P["mass_off_k"]          # K: ... for a building mass further than this from what the backward pass read
+COMFORT_END_H = _P["comfort_end_h"]  # h: the room at the horizon's end counts as if it stayed so for this long
 BASELINE_BACKOFF = _P["baseline_backoff_kw"]  # kW: the thermostat comparison backs off in these steps
 TOO_MANY = ("no plan: the minimum times are too long together, choose shorter ones "
             "(heat pump, hot water or second heat source)")
@@ -33,14 +34,15 @@ TOO_MANY = ("no plan: the minimum times are too long together, choose shorter on
 
 def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m0: float | None = None,
              b_on0: bool = False, d0: float = 0.0, x0: float | None = None, hold_first: bool = False,
-             tank: TankIn | None = None, run0: int | None = None, heating0: bool | None = None) -> Plan:
+             tank: TankIn | None = None, run0: int | None = None, heating0: bool | None = None,
+             heat0: float | None = None) -> Plan:
     """The plan. run0: the whole plan steps the heat pump has heated the house (heating0; None: on0) or not before the
     first step, for its min on / min off time (#83: a plan that took a run of 15 minutes as done with its min on time of
     60 showed off while the steering held it on); None: long enough. m0: the building-mass temperature now (None or
     mass_coupling 0: one node). The backward pass reads the mass along a nominal room path (Step.t_nom: the previous
     plan's, else the target). A plan that goes elsewhere (the first one, another wish, a room that jumped) is worked
     out again along its own path, and the cheapest is taken. tank: the hot-water tank (TankIn; None: no tank in the
-    plan, the plan as without one)."""
+    plan, the plan as without one). heat0: kW the heat pump gives now (None: off or not known)."""
     if not p.mass_coupling:
         m0 = None
     if tank is not None and len(tank.fall) < len(steps):
@@ -49,7 +51,8 @@ def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m0
     cop_memo: dict = {}                                # the COP tables, shared by all passes
     best, least = None, math.inf
     for _ in range(MASS_PASSES):
-        found = _choices(p, s, steps, t0, on0, m0, b_on0, d0, x0, hold_first, cop_memo, tank, run0, heating0)
+        found = _choices(p, s, steps, t0, on0, m0, b_on0, d0, x0, hold_first, cop_memo, tank, run0, heating0,
+                         heat0)
         if isinstance(found, str):
             if best is None:
                 return Plan(message=found)
@@ -86,17 +89,20 @@ def _end_cost(sp: StateSpace, last: Step, room: float, tank: float) -> float:
     """€: at the horizon's end, the heat the room holds at its worth (less than at the target costs, more pays; the
     building mass's heat counts in every step), the room below the target, and the tank's shortfall below its target
     at the cost to reheat it (else the plan would leave it empty), below the floor the floor's penalty as in a step."""
-    cost = sp.pen_lo * max(0.0, last.target - room) + last.heat_eur * sp.p.thermal_mass * (last.target - room)
+    off = sp.s.comfort_weight * sp.p.heat_loss * last.make_eur * (room - last.target) ** 2      # € per hour
+    cost = (sp.pen_lo * max(0.0, last.tmin - room) + COMFORT_END_H * off
+            + last.heat_eur * sp.p.thermal_mass * (last.target - room))
     if sp.tank is None:
         return cost
     return cost + (sp.tank.end_k * max(0.0, sp.tank.target - tank) + floor_penalty(sp, last, tank))
 
 
 def _forward(sp: StateSpace, steps: list[Step], values, start: State, mass: float | None,
-             hold_first: bool | None) -> list[Chosen] | str:
+             hold_first: bool | None, heat0: float | None) -> list[Chosen] | str:
     """The best choice in each step from the actual state on, or a message. hold_first: keep the heat pump on (True) or
-    off (False) in the first step."""
+    off (False) in the first step. heat0: kW it gives now (None: off or not known)."""
     options = Options(sp)
+    options.before = heat0
     chosen, state = [], start
     for k, st in enumerate(steps):
         physics = StepPhysics(sp.p, sp.s, sp.A, st, mass, sp.cop_memo)
@@ -113,6 +119,7 @@ def _forward(sp: StateSpace, steps: list[Step], values, start: State, mass: floa
         best = min(found, key=lambda option: option.value)
         mass = None if mass is None else mass_step(mass, best.after.room, st.dt_h)
         chosen.append(Chosen(st, best, mass))
+        options.before = best.heat or None
         state = best.after
     return chosen
 
@@ -120,7 +127,7 @@ def _forward(sp: StateSpace, steps: list[Step], values, start: State, mass: floa
 def _choices(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m0: float | None,
              b_on0: bool = False, d0: float = 0.0, x0: float | None = None, hold_first: bool = False,
              cop_memo: dict | None = None, tank: TankIn | None = None, run0: int | None = None,
-             heating0: bool | None = None) -> tuple[StateSpace, list[Chosen]] | str:
+             heating0: bool | None = None, heat0: float | None = None) -> tuple[StateSpace, list[Chosen]] | str:
     """The best choice in each step, or a message (optimise() may ask more than once). Dynamic programming: from the
     last step back the values of every state that can be reached (values.py, backward.py: the heat in levels), then
     from now on the best choice in each step (options.py: the heat between the levels too, so the plan needs no
@@ -141,7 +148,7 @@ def _choices(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m0
     corridor = Corridor.first(sp, steps, start.room)
     while corridor:
         values = PlanValues(sp, steps, mass_nominal(steps, m0), V_end, start, corridor)
-        chosen = _forward(sp, steps, values, start, m0, on0 if hold_first else None)
+        chosen = _forward(sp, steps, values, start, m0, on0 if hold_first else None, heat0)
         if isinstance(chosen, str):
             return chosen
         corridor = corridor.wider([start.room] + [choice.option.after.room for choice in chosen])

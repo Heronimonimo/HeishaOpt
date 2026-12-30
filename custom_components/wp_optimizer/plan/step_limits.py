@@ -41,14 +41,16 @@ def with_limits(p: Params, s: Settings, steps: list[Step]) -> list[Step]:
 
 def with_heat_value(p: Params, s: Settings, steps: list[Step]) -> list[Step]:
     """The steps with what a kWh of heat kept in the house is worth: the average cost of making it for a house that
-    stays at its target, over all steps. A step that needs no heat counts as 0: stored heat then saves nothing."""
+    stays at its target, over all steps. A step that needs no heat counts as 0: stored heat then saves nothing. And
+    what a kWh costs to make (make_eur): the same average with every step counted."""
     need = np.array([(p.heat_loss + p.heat_loss_wind * st.wind) * (st.target - st.t_out) - p.internal_heat_gain
                      - sun_kw(p, st.irr, st.irr_slow) - st.q_other for st in steps])
     heat = np.maximum(need, [st.qmin for st in steps])
     flow = [min(s.flow_max, max(s.flow_min, flow_for(p, q, st.target))) for q, st in zip(heat.tolist(), steps)]
     cop = [float(cop_at(p, s, q, f, unit_air(st), st.rh)) for q, f, st in zip(heat.tolist(), flow, steps)]
     worth = sum(st.price / c for st, c, q in zip(steps, cop, need) if q > 0) / len(steps)
-    return [replace(st, heat_eur=max(0.0, worth)) for st in steps]
+    make = sum(abs(st.price) / c for st, c in zip(steps, cop)) / len(steps)    # negative prices: comfort still counts
+    return [replace(st, heat_eur=max(0.0, worth), make_eur=make) for st in steps]
 
 
 def _heat_at_limit(p: Params, s: Settings, steps: list[Step], hz: list[float]) -> list[float]:

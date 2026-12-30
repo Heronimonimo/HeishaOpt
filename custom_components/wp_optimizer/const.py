@@ -180,7 +180,7 @@ def platform_of(key: str) -> str:
 # the settings kept in the config entry (setup and Configure; the entity platforms skip them)
 ENTRY_SETTING_KEYS = frozenset((*SETUP_KEYS, *OPTION_KEYS))
 # settings that were never entities (added after step 8 started): not in REMOVED_ENTITIES
-NEVER_ENTITIES = frozenset(("price_zone", "tariff", "tariff_price", "tariff_offpeak_price", "tariff_offpeak_start",
+NEVER_ENTITIES = frozenset(("room_below", "comfort_weight", "price_zone", "tariff", "tariff_price", "tariff_offpeak_price", "tariff_offpeak_start",
                             "tariff_offpeak_end",
                             "tariff_offpeak2_start", "tariff_offpeak2_end", "tariff_offpeak_weekend",
                             "tariff_offpeak_holidays", "dhw_from", "dhw_until",
@@ -198,7 +198,6 @@ FITTED_KEYS = ["heat_loss", "heat_loss_wind", "thermal_mass", "mass_coupling", "
                "emitter_u"]
 FIT_UNITS = {k: NUM_BY_KEY[f"p_{k}"].unit for k in FITTED_KEYS}
 
-PERIODS = ["night", "day"]
 # settings replaced in v0.24.0 (comfort band): their last values convert once into the new ones entities a later version
 # no longer provides: removed from the entity registry at start-up (platform, key); the old comfort numbers are
 # converted first (number.py) and removed there step 7 settings cleanup: fixed (internal_settings) or removed settings,
@@ -213,9 +212,12 @@ STEP7_SETTINGS = (("select", "forecast_source"), ("switch", "series_shadow"), ("
                   ("number", "test_freq"))
 # step 8: the setup, options and learned settings are no entities any more (their values move into the config entry's
 # options and the integration's store once, at the first start: ha/settings_migrate.py)
+# 30 Dec 2026: the free band, the hard limits and the night became the target with a comfort style
+OLD_BANDS = (("number", "soft_band"), ("number", "hard_band"), ("number", "night_reduction"),
+             ("number", "night_transition_min"), ("time", "night_start"), ("time", "day_start"))
 STEP8_MOVED = tuple((platform_of(k), k) for k in (*SETUP_KEYS, *OPTION_KEYS, *LEARNED_KEYS)
                     if k not in NEVER_ENTITIES)
-REMOVED_ENTITIES = (*STEP7_SETTINGS, *STEP8_MOVED, ("number", "p_cop_k"), ("number", "p_cop_defrost"),
+REMOVED_ENTITIES = (*STEP7_SETTINGS, *STEP8_MOVED, *OLD_BANDS, ("number", "p_cop_k"), ("number", "p_cop_defrost"),
                     ("number", "p_cop_m"), ("number", "p_cop_part"),
                     ("number", "p_hz_kw0"), ("number", "p_hz_kw1"), ("number", "p_hz_c"), ("number", "p_qmin"),
                     ("number", "p_qmin_out"), ("number", "p_qmax0"), ("number", "p_qmax1"),
@@ -255,21 +257,22 @@ RENAMED_ENTITIES = (("sensor", "series_model", "unit_map"), ("sensor", "capacity
                     ("sensor", "boiler", "second_heat_source"),
                     ("sensor", "boiler_water_temperature", "second_heat_source_water_temperature"),
                     ("sensor", "boiler_heat", "second_heat_source_heat"))
+OPT_FIRST = "first_comfort"        # entry.options: the target and comfort style asked at the first setup (or taken over
+                                   # from the old bands), for the entities until they have a state of their own
+
+
+def style_from_band(soft_band: float) -> str:
+    """The comfort style nearest to the old free band around the target (±, K)."""
+    return "comfort" if soft_band < 0.25 else "balanced" if soft_band < 0.45 else "flexible"
+
+
 OLD_COMFORT = ("day_min", "night_min", "max_temp", "comfort_cost", "margin")
 
 
 def comfort_from_old(old: dict) -> dict:
-    """New comfort settings from the old day/night minimum and maximum: the old band becomes the
-    hard limits, with the free band 0.2 K inside them (21.0-22.0 → target 21.5, ±0.3 free, ±0.5 hard)."""
-    day, night, top = old.get("day_min"), old.get("night_min"), old.get("max_temp")
-    if day is None or top is None or top <= day:
-        return {}
-    hard = (top - day) / 2
-    out = {"target_temp": rnd(day + hard, "temperature"), "hard_band": rnd(hard, "temperature"),
-           "soft_band": rnd(max(CFG["plan"]["band_min_gap_k"], hard - 0.2), "temperature")}
-    if night is not None:
-        out["night_reduction"] = rnd(max(0.0, day - night), "temperature")
-    return out
+    """The comfort target from the day minimum and the maximum of v0.23 and older: their middle."""
+    day, top = old.get("day_min"), old.get("max_temp")
+    return {} if day is None or top is None or top <= day else {"target_temp": rnd((day + top) / 2, "temperature")}
 # former settings, fixed since step 7 (no entity): in coordinator.settings like the others, so the code reads them alike
 INTERNAL_SETTINGS = dict(CFG["internal_settings"])
 TIMES = {k: (e["name"], e["default"]) for k, e in CFG["settings_times"].items()}   # key: (name, default "HH:MM")

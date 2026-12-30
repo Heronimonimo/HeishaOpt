@@ -291,7 +291,8 @@ class BackwardPass:
             now.left.append(True)
         felt = room + table.drops[:, None]
         in_walls = physics.wall * (room - physics.tm)
-        cost = np.where(ok, cost + below - in_walls, BIG) + sp.s.below_min_penalty * st.dt_h * (
+        off = physics.comfort * (felt - st.target) ** 2
+        cost = np.where(ok, cost + below - in_walls, BIG) + off + sp.s.below_min_penalty * st.dt_h * (
             soft_penalty_np(st.tmin - felt, physics.w_lo) + soft_penalty_np(felt - st.tmax, physics.w_hi))
         return LookUps(i, corners, np.array(weights, REAL), cost.astype(REAL))
 

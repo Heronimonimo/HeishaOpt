@@ -22,6 +22,8 @@ LEVELS_MAX = _P["search_levels_max"]
 INF = float("inf")
 BIG = 1e9                             # an impossible state's value in the arithmetic (INF · 0 would be no number)
 GOLDEN = 0.6180339887
+CHANGE_SHARE = _P["change_share"]     # what changing the heat costs in the choice: this share of making it ...
+CHANGE_H = _P["change_h"]             # h: ... for so long
 HALVINGS = 8                          # to find the highest possible heat
 
 
@@ -109,6 +111,7 @@ class Options:
 
     def __init__(self, sp: StateSpace, search=best_heat):
         self.sp, self.search = sp, search
+        self.before: float | None = None               # kW: the heat in the step before (None: the heat pump was off)
         self.between = Interpolation(sp)
         # the heat pump and the second heat source at the same time
         self.both = sp.s.source_room or sp.s.hybrid_parallel
@@ -124,7 +127,7 @@ class Here:
 
     def __init__(self, options: Options, physics: StepPhysics, k: int, values, state: State):
         self.sp, self.both, self.search, self.between = options.sp, options.both, options.search, options.between
-        self.physics, self.values = physics, values
+        self.physics, self.values, self.before = physics, values, options.before
         self.room, self.excess, self.drop = state.room, state.excess, state.drop
         self.tank = _TankHere(self.sp, physics, k, state) if self.sp.tank is not None else None
         self.tank_after = self.tank.fallen if self.tank else 0.0
@@ -163,9 +166,22 @@ class Here:
         ramp, base = times.ramp_step(after), times.base(after, source_after)
         if (base, source) not in self._heats:
             value = functools.cache(lambda heat: self._value(heat, ramp, source, base))    # the search asks some twice
-            self._heats[base, source] = self.search(value, physics.qlo, physics.qhi)
+            self._heats[base, source] = self._best_heat(value)
         heat = self._heats[base, source]
         return None if heat is None else self._house(heat, ramp, source, after, source_after, starts)
+
+    def _best_heat(self, value) -> float | None:
+        """The best heat, where a change from the step before costs CHANGE_SHARE of making the changed heat for
+        CHANGE_H: small steps back and forth are not worth it, a real difference in price or weather is. Only in the
+        choice: not in the plan's cost."""
+        physics, before = self.physics, self.before
+        if before is None or not CHANGE_SHARE:
+            return self.search(value, physics.qlo, physics.qhi)
+        per_kw = CHANGE_SHARE * CHANGE_H * physics.st.make_eur
+        steady = functools.cache(lambda heat: value(heat) + per_kw * abs(heat - before))
+        best = self.search(steady, physics.qlo, physics.qhi)
+        same = min(physics.qhi, max(physics.qlo, before))       # the search can miss the corner at no change
+        return same if steady(same) < (INF if best is None else steady(best)) else best
 
     def _house(self, heat: float, ramp: int, source: float, heat_pump: int, source_after: int,
                starts: bool) -> Option | None:
@@ -255,7 +271,8 @@ class Here:
         discomfort = soft_penalty(st.tmin - felt, physics.w_lo) + soft_penalty(felt - st.tmax, physics.w_hi)
         warmest = max(outlet, s.flow_min)
         return Stage(st.price * power * st.dt_h + physics.src_eur * source * st.dt_h,
-                     s.below_min_penalty * discomfort * st.dt_h + TIE_BREAK * (into_water + to_room) * st.dt_h
+                     physics.comfort * (felt - st.target) ** 2 + s.below_min_penalty * discomfort * st.dt_h
+                     + TIE_BREAK * (into_water + to_room) * st.dt_h
                      - physics.wall * (room - physics.tm),
                      room, (self.room + excess) - room, drop, warmest if heat > 0 else None, cop, power,
                      warmest if source > 0 and not s.source_room else None, given)

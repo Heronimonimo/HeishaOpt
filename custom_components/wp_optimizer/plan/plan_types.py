@@ -18,6 +18,8 @@ class Settings:
     # the coordinator fills these from the setting entities: the defaults are theirs (min_on / min_off at 15-min steps)
     # €/K·h: the slope at and beyond the hard limits
     below_min_penalty: float = float(setting_default("below_min_penalty"))
+    # how heavily a room off the target counts (comfort_weight() in inputs.py; 0: only the limits count)
+    comfort_weight: float = 0.0
     flow_min: float = CFG["target"]["t_low"]
     flow_max: float = float(setting_default("flow_max"))
     min_on_steps: int = 2
@@ -99,7 +101,8 @@ class Step:
     x_nom: float | None = None
     tank_nom: float | None = None
     act_nom: Act | None = None
-    heat_eur: float = 0.0            # €/kWh: what heat kept in the house is worth (step_limits.with_heat_value)
+    heat_eur: float = 0.0            # €/kWh: what heat kept in the house is worth (step_limits.with_heat_value) ...
+    make_eur: float = 0.0            # ... and what a kWh of heat costs to make, for the comfort and changing the heat
     price_nom: float | None = None   # €/kWh: the previous plan's price of this step (values.Nearby.known)
 
 

@@ -47,17 +47,12 @@ def fitted(coord) -> bool:
     return getattr(coord.local_fit, "fit_applied_at", None) is not None
 
 
-def _band(settings: dict | None, ts: float) -> tuple | None:
-    """(free min, reference, free max, hard min, hard max) at this time (plan.inputs.band_at, local time)."""
+def _band(settings: dict | None) -> tuple | None:
+    """(lowest, target, highest) room temperature (plan.inputs.room_limits)."""
     if not settings or settings.get("target_temp") is None:
         return None
-    from datetime import datetime
-    from ..const import PERIODS
-    from ..plan.inputs import band_at
-    try:
-        return band_at(datetime.fromtimestamp(ts).astimezone(), settings, PERIODS)
-    except Exception:  # noqa: BLE001 - the store without its limits
-        return None
+    from ..plan.inputs import room_limits
+    return room_limits(settings)
 
 
 def measured_frames(p, rows: list[dict], target: float | None, is_fitted: bool, hours: int = PAST_H,
@@ -92,12 +87,11 @@ def measured_frames(p, rows: list[dict], target: float | None, is_fitted: bool, 
                                         irr_slow=slow[i], hour=local_hour(r["ts"] + 1800),
                                         q_emit=q_house if q_house is not None else 0.0, q_boiler=r.get("boiler") or 0.0,
                                         room_change_kh=ch, t_mass=mass[i], target=target)
-        b = _band(settings, r["ts"] + 3600)
+        b = _band(settings)
         if b:
-            fr["tmin"], fr["tmax"] = rnd(b[0], "temperature"), rnd(b[2], "temperature")
-            fr["hmin"], fr["hmax"] = rnd(b[3], "temperature"), rnd(b[4], "temperature")
+            fr["tmin"], fr["tmax"] = b[0], b[2]
             if fr["house"]:
-                fr["store"] = store_levels(p, fr["house"].get("stored_kwh"), target, b[0], b[2], b[3], b[4])
+                fr["store"] = store_levels(p, fr["house"].get("stored_kwh"), target, b[0], b[2])
         out.append(fr)
     return out[-hours:]
 
@@ -129,7 +123,7 @@ def plan_frames(p, steps: list[dict], room0: float | None, irr_slow0: tuple | No
                "lpm": s.get("pump_lpm_plan") if q > 0 else None, "boiler": s.get("q_boiler") or 0.0,
                "other": s.get("q_other") or 0.0, "target": s.get("target"), "tmin": s.get("tmin"),
                "tmax": s.get("tmax"),
-               "hmin": s.get("hmin"), "hmax": s.get("hmax"), "rh": s.get("rh"), "p_limit": s.get("p_limit"),
+               "rh": s.get("rh"), "p_limit": s.get("p_limit"),
                # the tank (ADR-0012): a planned Tank run's heat and the tank after the step, only when the plan holds it
                "tank_q": s.get("tank_q"), "tank_temp": s.get("tank_temp")}
         if is_fitted and rec["t_out"] is not None:
@@ -145,7 +139,7 @@ def plan_frames(p, steps: list[dict], room0: float | None, irr_slow0: tuple | No
     for h in sorted(groups)[:hours]:
         g = groups[h]
         m = mean_rows(g, ("room", "t_out", "t_air", "wind", "irr", "q", "pel", "hz", "flow", "ret", "lpm", "boiler",
-                          "target", "tmin", "tmax", "hmin", "hmax", "rh", "tank_q"))
+                          "target", "tmin", "tmax", "rh", "tank_q"))
         lims = [r["p_limit"] for r in g if r.get("p_limit")]
         # a Tank run's electricity is in the step's: the heat pump's heat is the house's and the tank's
         hw = hardware(m["q"] if m["tank_q"] is None else m["q"] + m["tank_q"], m["pel"])
@@ -156,7 +150,6 @@ def plan_frames(p, steps: list[dict], room0: float | None, irr_slow0: tuple | No
               "rh": None if m["rh"] is None else round(m["rh"]),
               "p_limit": rnd(min(lims), "power_kw") if lims else None,
               "target": m["target"], "tmin": rnd(m["tmin"], "temperature"), "tmax": rnd(m["tmax"], "temperature"),
-              "hmin": rnd(m["hmin"], "temperature"), "hmax": rnd(m["hmax"], "temperature"),
               **hw, "house_kw": rnd(m["q"], "power_kw"), "dhw_kw": rnd(m["tank_q"], "power_kw"),
               "hz": rnd(m["hz"], "frequency_hz"),
               "flow": rnd(m["flow"], "temperature"), "ret": rnd(m["ret"], "temperature"),
@@ -175,7 +168,7 @@ def plan_frames(p, steps: list[dict], room0: float | None, irr_slow0: tuple | No
                 hb["stored_mass_kw"] = rnd(hb["stored_kw"] - hb["stored_air_kw"], "power_kw")
             fr["house"] = hb
             e = g[-1]                                          # the store at the hour's end, as stored_kwh
-            fr["store"] = store_levels(p, hb["stored_kwh"], e["target"], e["tmin"], e["tmax"], e["hmin"], e["hmax"])
+            fr["store"] = store_levels(p, hb["stored_kwh"], e["target"], e["tmin"], e["tmax"])
         out.append(fr)
     return out
 
@@ -218,10 +211,10 @@ def now_frame(coord, p, is_fitted: bool, now: float | None = None) -> dict:
                                     irr_slow=irs[1] if irs else None, hour=local_hour(now), q_emit=q_emit,
                                     q_boiler=0.0, q_other=oh or 0.0, t_mass=tm[1] if tm else None, target=fr["target"])
         fr["emit_from"] = "radiators" if radiators is not None else "house heat power"
-        b = _band(coord.settings, now)
+        b = _band(coord.settings)
         if b:
-            fr["hmin"], fr["hmax"] = rnd(b[3], "temperature"), rnd(b[4], "temperature")
-            fr["store"] = store_levels(p, fr["house"].get("stored_kwh"), fr["target"], b[0], b[2], b[3], b[4])
+            fr["tmin"], fr["tmax"] = b[0], b[2]
+            fr["store"] = store_levels(p, fr["house"].get("stored_kwh"), fr["target"], b[0], b[2])
     return fr
 
 

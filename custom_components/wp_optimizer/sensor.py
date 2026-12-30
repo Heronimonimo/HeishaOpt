@@ -406,7 +406,7 @@ def _table_attrs(c) -> dict:
 def _comfort_attrs(c) -> dict:
     st = _now_step(c) or {}
     f = c.room_filter
-    return {"min": st.get("tmin"), "max": st.get("tmax"), "hard_min": st.get("hmin"), "hard_max": st.get("hmax"),
+    return {"min": st.get("tmin"), "max": st.get("tmax"),
             "target": c.settings.get("target_temp"),
             "room_reading": None if f.raw is None else rnd(f.raw, "temperature"),
             "room_estimate": None if f.value is None else rnd(f.value, "temperature")}
@@ -527,7 +527,7 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                   "mdi:thermometer-minus"),
         WpoSensor(c, "plan_status", "Plan status", lambda c: c.plan_message[:250], None, "mdi:information-outline",
                   state_class=None),
-        WpoSensor(c, "comfort_target", "Comfort minimum now", lambda c: _now_step(c)["target"], "°C",
+        WpoSensor(c, "comfort_target", "Room target now", lambda c: _now_step(c)["target"], "°C",
                   "mdi:thermometer", _comfort_attrs),
         WpoSensor(c, "steering", "Steering", _control_state, None, "mdi:steering", _control_attrs, state_class=None),
         WpoSensor(c, "heat_curve", "Heating curve (for the heat pump)",

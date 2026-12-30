@@ -65,54 +65,24 @@ s = {n.key: n.default for n in const.NUMBERS}
 s.update({k: time.fromisoformat(v[1]) for k, v in const.TIMES.items()})
 s.update({k: v[2] for k, v in const.SELECTS.items()}); s.update({k: v[1] for k, v in const.SWITCHES.items()}); s.update(const.INTERNAL_SETTINGS)
 s["horizon_h"] = 36                   # longer than the forecast: the forecast end must cut the plan
-steps = inp.build_steps(now, s, prices, fc, (5.2, 14.0, None), tz, const.PERIODS)
+steps = inp.build_steps(now, s, prices, fc, (5.2, 14.0, None), tz)
 print("steps", len(steps), "first", datetime.fromtimestamp(steps[0].ts, tz).strftime("%H:%M"),
       "last", datetime.fromtimestamp(steps[-1].ts, tz).strftime("%d %H:%M"), "price0 %.4f" % steps[0].price)
 # the plan stops at the end of the hourly forecast (15:00 … 14:00 tomorrow covers until 15:00 tomorrow)
 assert datetime.fromtimestamp(steps[-1].ts + steps[-1].dt_h * 3600, tz) == now.replace(minute=0) + timedelta(hours=25), steps[-1].ts
 assert all(st.irr == 50 for st in steps[4:])                     # no held or invented values
-longer = inp.build_steps(now, s, prices, [], (5.2, 14.0, None), tz, const.PERIODS)
+longer = inp.build_steps(now, s, prices, [], (5.2, 14.0, None), tz)
 assert len(longer) > len(steps)                                  # no forecast: current values held, horizon not cut
-for hh in ["14:00", "17:00", "23:00", "03:00", "06:00", "09:00"]:
-    st = next(x for x in steps if datetime.fromtimestamp(x.ts + x.dt_h * 3600, tz).strftime("%H:%M") == hh)
-    print(f"  band at {hh}: {st.hmin}/{st.tmin}/{st.target}/{st.tmax}/{st.hmax}")
-    night = hh in ("23:00", "03:00")      # the band at the END of each step: the step ending at 06:00 already has the day target
-    # target 21.5, free ±0.3, hard ±0.5; at night the lower side drops 0.5; the reference is the soft minimum
-    want = (20.5, 20.7, 20.7, 21.8, 22.0) if night else (21.0, 21.2, 21.2, 21.8, 22.0)
-    assert (st.hmin, st.tmin, st.target, st.tmax, st.hmax) == want, (hh, st)
-# a day/night transition (0.28): warming ends at the day start, cooling begins at the night start
-from datetime import time as _time
-bs = {"target_temp": 21.5, "soft_band": 0.3, "hard_band": 0.5, "night_reduction": 0.5,
-      "night_start": _time(22, 0), "day_start": _time(6, 0), "night_transition_min": 60}
-lo = lambda hh, mm: inp.band_at(datetime(2026, 1, 5, hh, mm, tzinfo=tz), bs, const.PERIODS)[0]
-near = lambda got, want: all(abs(a - b) < 0.006 for a, b in zip(got, want)) and len(got) == len(want)
-got = [lo(21, 30), lo(22, 0), lo(22, 15), lo(22, 30), lo(22, 45), lo(23, 0), lo(23, 30)]
-assert near(got, [21.2, 21.2, 21.075, 20.95, 20.825, 20.7, 20.7]), got
-got = [lo(4, 45), lo(5, 0), lo(5, 15), lo(5, 30), lo(5, 45), lo(6, 0), lo(6, 30)]
-assert near(got, [20.7, 20.7, 20.825, 20.95, 21.075, 21.2, 21.2]), got
-assert inp.band_at(datetime(2026, 1, 5, 22, 30, tzinfo=tz), bs, const.PERIODS)[2:] == (21.8, 20.75, 22.0)  # max unchanged, hard min follows
-bs["night_transition_min"] = 0
-assert (lo(21, 59), lo(22, 0), lo(5, 59), lo(6, 0)) == (21.2, 20.7, 20.7, 21.2)   # 0: a step at the start times
-bs.update(night_transition_min=240, night_start=_time(23, 0), day_start=_time(1, 0))   # capped at half the 2 h night
-assert near([lo(22, 59), lo(23, 30), lo(0, 0), lo(0, 30), lo(1, 0)], [21.2, 20.95, 20.7, 20.95, 21.2]), \
-    [lo(22, 59), lo(23, 30), lo(0, 0), lo(0, 30), lo(1, 0)]
-# stored times from before 0.28 (centred) move once so the ramps stay: day later, night earlier by half the transition
-conv = inp.convert_centred({"night": _time(22, 0), "day": _time(7, 0)}, 120, 0.5)
-assert conv == {"night": _time(21, 0), "day": _time(8, 0)}, conv
-old_bs = {"target_temp": 21.25, "soft_band": 0.25, "hard_band": 0.75, "night_reduction": 0.5, "night_transition_min": 120}
-new_bs = {**old_bs, "night_start": conv["night"], "day_start": conv["day"]}
-want = {(21, 0): 21.0, (21, 30): 20.875, (22, 0): 20.75, (22, 30): 20.625, (23, 0): 20.5, (6, 0): 20.5, (7, 0): 20.75, (8, 0): 21.0}
-for (hh, mm), w in want.items():                                 # the old centred ramps: 21-23 and 06-08
-    assert abs(inp.band_at(datetime(2026, 1, 5, hh, mm, tzinfo=tz), new_bs, const.PERIODS)[0] - w) < 0.006, (hh, mm)
-assert inp.convert_centred({"night": _time(22, 0), "day": _time(6, 0)}, 0, 0.5) == {}           # no transition
-assert inp.convert_centred({"night": _time(22, 0), "day": _time(6, 0)}, 60, 0.0) == {}          # no reduction
-assert inp.convert_centred({"night": _time(0, 30), "day": _time(7, 0)}, 120, 0.5) == \
-    {"night": _time(23, 30), "day": _time(8, 0)}                 # across midnight
-assert inp.convert_centred({"night": _time(23, 30), "day": _time(0, 15)}, 90, 0.5) == \
-    {"night": _time(23, 8), "day": _time(0, 38)}                 # the old cap: the 45-minute night
-# the old day/night minimum and maximum convert into the same limits
-assert const.comfort_from_old({"day_min": 21.0, "night_min": 20.5, "max_temp": 22.0}) == \
-    {"target_temp": 21.5, "hard_band": 0.5, "soft_band": 0.3, "night_reduction": 0.5}
+# the target with its limits, the same at every hour: 1 K below (hard) to 1 K above
+assert all((st.tmin, st.target, st.tmax) == (20.5, 21.5, 22.5) for st in steps), steps[0]
+assert inp.room_limits({"target_temp": 20.0, "room_below": 0.4}) == (19.6, 20.0, 21.0)
+# how heavily the distance counts: the style's own weight, or the user's
+weight = lambda style: inp.comfort_weight({"comfort_style": style, "comfort_weight": 33})
+assert weight("comfort") > weight("balanced") > weight("flexible") > 0 and weight("own") == 33
+# the comfort settings of older versions
+assert const.comfort_from_old({"day_min": 21.0, "night_min": 20.5, "max_temp": 22.0}) == {"target_temp": 21.5}
 assert const.comfort_from_old({"day_min": 21.0}) == {}
+assert [const.style_from_band(v) for v in (0.1, 0.2, 0.3, 0.4, 0.5, 2.0)] == \
+    ["comfort", "comfort", "balanced", "balanced", "flexible", "flexible"]
 p = model.Params(**{k.removeprefix("p_"): v for k, v in s.items() if k.startswith("p_")}, unit=DefaultUnit())
 t1 = _t.time(); plan = opt.optimise(p, opt.Settings(), steps, 20.4, True); print(f"plan ok={plan.ok} {_t.time()-t1:.2f}s cost €{plan.cost:.2f} baseline €{plan.baseline_cost:.2f} starts {plan.starts}")

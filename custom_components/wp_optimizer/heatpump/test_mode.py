@@ -85,9 +85,7 @@ class TestMode(Part):
         why = None
         if now - self._test_since > float(s["test_max_min"]) * 60:
             why = "time limit reached"
-        elif room is not None and step and (room > (step.get("hmax") or (step.get("tmax") or 99) + TEST_ROOM_MARGIN)
-                                           or room < (step.get("hmin")
-                                                      or (step.get("tmin") or -99) - TEST_ROOM_MARGIN)):
+        elif room is not None and step and (room > (step.get("tmax") or 99) or room < (step.get("tmin") or -99)):
             why = f"room {room:.2f} °C left its range"
         elif not running and now - self._test_since > TEST_STOP_S:
             why = "compressor not running"

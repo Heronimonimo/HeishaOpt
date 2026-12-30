@@ -50,7 +50,7 @@ for k, v in const.TIMES.items() if hasattr(const, "TIMES") else []:
     s[k] = v[1]
 now = mid + timedelta(hours=14)
 wx = [(t0 + h * 3600, 5.0, 10.0, 0.0) for h in range(72)]
-steps = inp.build_steps(now, s, ext, wx, (5.0, 10.0, None), tz, const.PERIODS, known_end)
+steps = inp.build_steps(now, s, ext, wx, (5.0, 10.0, None), tz, known_end)
 assert len(steps) == 34 * 4, len(steps)          # the forecast ends at 48 h
 assert not steps[0].price_est and steps[-1].price_est
 assert sum(st.price_est for st in steps) == 24 * 4

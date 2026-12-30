@@ -8,7 +8,7 @@ from decimal import Decimal
 from homeassistant.components.number import NumberMode, RestoreNumber
 from homeassistant.const import EntityCategory
 
-from .const import DOMAIN, ENTITY_KEYS, NUMBERS, OLD_COMFORT, Num, comfort_from_old
+from .const import DOMAIN, ENTITY_KEYS, NUMBERS, OLD_COMFORT, OPT_FIRST, Num, comfort_from_old
 from .ha.entity import WpoEntity
 from .ha.states import stored_state
 from .ha import currency as CUR
@@ -39,7 +39,7 @@ def _old_comfort(hass, entry) -> dict:
 
 async def async_setup_entry(hass, entry, async_add_entities) -> None:
     coord = entry.runtime_data
-    converted = _old_comfort(hass, entry)
+    converted = {**((entry.options or {}).get(OPT_FIRST) or {}), **_old_comfort(hass, entry)}
     async_add_entities(WpoNumber(coord, n, converted.get(n.key)) for n in NUMBERS if n.key in ENTITY_KEYS)
 
 

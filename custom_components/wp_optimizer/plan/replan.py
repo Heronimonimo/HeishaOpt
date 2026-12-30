@@ -17,8 +17,8 @@ from . import price_forecast
 from . import tariff
 from ..ha.price_source import price_attributes
 from ..config import CFG
-from ..const import PERIODS, SRC_FREQ, SRC_HEAT, SRC_PRICE, SRC_ROOM
-from .inputs import build_steps, fill_irr_slow, parse_prices
+from ..const import SRC_FREQ, SRC_HEAT, SRC_PRICE, SRC_ROOM
+from .inputs import build_steps, comfort_weight, fill_irr_slow, parse_prices
 from . import tank_plan
 from ..models.tank_model import run_mode_key
 from ..models.house_model import mass_step, qmin_at, smooth_irr, unit_air
@@ -152,7 +152,7 @@ class Planner(Part):
         tank = self.tank_input(steps, p)
         plan = await hass.async_add_executor_job(self.process.run, p, s, steps, start, on0, mass, boiler_on,
                                                  coord.live.drop, coord.live.water_x, hold, tank,
-                                                 *self._run_steps(steps, on0))
+                                                 *self._run_steps(steps, on0), self._heat_now(steps[0], on0))
         if tank is not None and plan.ok and plan.steps:
             self._compare_tank(plan, tank, steps)
         self._add_targets(plan)
@@ -160,6 +160,11 @@ class Planner(Part):
         coord.plan_message = self._made_note(plan, steps, start, own_room, bool(forecast))
         first, price = steps[0], sum(st.price for st in steps) / len(steps)
         self.saving_k_day = saving_per_k_day(p, s, first.t_out, first.target, price, first.rh, unit_air(first))
+
+    def _heat_now(self, first, on0: bool) -> float | None:
+        """kW the plan gives the house until its first step (None: off, or hot water)."""
+        now = self.step_at(first.ts - 1) if on0 and not self.coord.live.dhw_now else None
+        return (now or {}).get("q") or None
 
     def _wait_for_room(self) -> None:
         """After a restart the room average can read low for a while: the first plan waits."""
@@ -176,7 +181,7 @@ class Planner(Part):
         """The plan's steps: the weather and the prices known, or forecast, over the horizon."""
         tz, now = dt_util.get_default_time_zone(), dt_util.now()
         prices, known_end = await self._prices(tz, now)
-        steps = build_steps(now, self.settings, prices, forecast, current, tz, PERIODS, known_end,
+        steps = build_steps(now, self.settings, prices, forecast, current, tz, known_end,
                             lead_s=getattr(self, "_slot_lead", None))
         self._slot_lead = None
         if len(steps) < MIN_PLAN_STEPS:
@@ -384,7 +389,8 @@ class Planner(Part):
 
     def opt_settings(self) -> Settings:
         s, step = self.settings, int(self.settings["step_min"])
-        return Settings(below_min_penalty=s["below_min_penalty"], flow_max=s["flow_max"],
+        return Settings(below_min_penalty=s["below_min_penalty"], comfort_weight=comfort_weight(s),
+                        flow_max=s["flow_max"],
                         min_on_steps=max(1, math.ceil(s["min_on"] / step)),
                         min_off_steps=max(1, math.ceil(s["min_off"] / step)),
                         ramp=self.coord.local_fit.build_ramp(step),
