@@ -12,8 +12,8 @@ from ..models.rounding import rnd
 from ..models.tank_model import TankModel
 from ..models.units import HOUR_S, ROW_S
 from ..plan.inputs import room_limits
-from ..plan.optimizer import BASELINE_BACKOFF
 from ..plan.step_physics import heat_at, qmax_at
+from ..plan.thermostat import BACKOFF
 from .recorder import FIELDS
 
 _S = CFG["saving"]
@@ -271,7 +271,7 @@ def _heat_pump(day: Day, heat: float, room: float, air: float, rh) -> tuple[floa
     run = max(heat, lowest)
     at = heat_at(p, s, run, room, air, rh)
     while at is None and run > lowest:                 # the emitters or the capacity limit it: back off
-        run = max(lowest, run - BASELINE_BACKOFF)
+        run = max(lowest, run - BACKOFF)
         at = heat_at(p, s, run, room, air, rh)
     if at is None:                                     # not even the minimum: the heat pump cannot (counts as off)
         return 0.0, s.off_kw

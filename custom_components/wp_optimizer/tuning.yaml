@@ -274,6 +274,7 @@ plan:
   grid_above_k: 1.0              # K: ... and this far above the highest maximum
   grid_start_k: 0.5              # K: ... and at least this far around the start temperature
   baseline_backoff_kw: 0.25      # kW: the plain-thermostat comparison backs off in these steps when the emitters cannot deliver
+  thermostat_recover_h: 2.0      # h: the plan comparison's thermostat makes up for a room off the target in this time
   min_steps: 4                   # a plan needs at least this many steps with a known price
   lead_s: 60                     # s: a plan made within this of the next step starts at that step (the scheduled replans
                                  # run 30 s before each quarter hour, so the first decision applies exactly on it)

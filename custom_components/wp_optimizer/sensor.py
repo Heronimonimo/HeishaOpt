@@ -257,6 +257,8 @@ def _cost_attrs(c) -> dict:
     return {"per": "24 h (plan totals scaled to a day; starts_in_plan and tank_runs count the whole plan)",
             "plan_hours": _r(_hours(p), "duration"),
             "baseline_cost": _r(p.baseline_cost * f, "money"), "saving": _r((p.baseline_cost - p.cost) * f, "money"),
+            # the heat the plan leaves in the house above the thermostat's (included in baseline_cost)
+            "stored_heat_credit": _r(getattr(p, "stored_heat_credit", 0.0) * f, "money"),
             "heat_kwh": _r(p.energy_heat * f, "energy_kwh"), "electricity_kwh": _r(p.energy_el * f, "energy_kwh"),
             "starts": _r(p.starts * f, "duration"), "starts_in_plan": p.starts,
             "comfort_kh_below_target": _r(p.comfort_kh_below * f, "temperature"),

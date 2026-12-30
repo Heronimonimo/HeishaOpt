@@ -8,7 +8,7 @@ from dataclasses import replace
 import logging
 
 from ..config import CFG
-from ..models.energy_balance import mass_capacity
+from ..models.energy_balance import house_heat
 from ..models.house_model import mass_step
 from ..models.rounding import rnd
 from .comfort import FIRM, RANGES, normal_weight
@@ -23,12 +23,10 @@ FROM_HOUR = _P["style_from_hour"]            # tomorrow's prices are known by th
 
 def heat_left(p, plan, mass: float | None, dt_h: float) -> float:
     """kWh in the house at the plan's end, above 0 °C: only differences between plans mean something."""
-    held = p.thermal_mass * plan.steps[-1]["t_room"]
     if mass is not None and p.mass_coupling:
         for row in plan.steps:
             mass = mass_step(mass, row["t_room"] - row.get("drop", 0.0), dt_h)
-        held += mass_capacity(p) * mass
-    return held
+    return house_heat(p, plan.steps[-1]["t_room"], mass)
 
 
 class StyleSaving:

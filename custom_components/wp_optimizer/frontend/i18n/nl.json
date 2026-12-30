@@ -752,6 +752,7 @@
  "The water to the house.": "Het water naar het huis.",
  "Thermal mass (room air and furnishings)": "Thermische massa (ruimtelucht en inrichting)",
  "Thermostat (plan comparison), per day": "Thermostaat (vergelijking met plan), per dag",
+ "A thermostat that holds your comfort target all day, whatever the price, with the same heat pump, house, weather and minimum times as the plan. Heat that one of them leaves in the house at the end counts too, at what it costs to make.": "Een thermostaat die de hele dag je comfortdoel aanhoudt, wat de prijs ook is, met dezelfde warmtepomp, hetzelfde huis, hetzelfde weer en dezelfde minimale tijden als het plan. Warmte die een van beide aan het eind in huis overhoudt telt ook mee, voor wat het kost om die te maken.",
  "Thermostat setting now": "Thermostaatinstelling nu",
  "Time": "Tijd",
  "Transmission: heat loss × (room − outdoor). The House model's fitted heat loss (kW/K).": "Transmissie: warmteverlies × (ruimte − buiten). Het gefitte warmteverlies van het huismodel (kW/K).",

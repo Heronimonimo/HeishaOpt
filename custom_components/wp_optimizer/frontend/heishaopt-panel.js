@@ -1886,7 +1886,8 @@
     pg.append(p.chartCard('cost', { note: 'Grey: the measured electricity × the all-in price. Blue: the plan.' }));
     pg.append(h('div', { class: 'card' }, h('h2', {}, 'Costs & savings'), p.tiles([
       { label: 'Plan cost per day', icon: 'mdi:cash', value: () => money(p.sv(p.E('plan_cost')), ' '), eid: () => p.E('plan_cost') },
-      { label: 'Thermostat (plan comparison), per day', icon: 'mdi:thermostat', value: () => money(p.attr('plan_cost').baseline_cost, ' '), eid: () => p.E('plan_cost') },
+      { label: 'Thermostat (plan comparison), per day', icon: 'mdi:thermostat', value: () => money(p.attr('plan_cost').baseline_cost, ' '), eid: () => p.E('plan_cost'),
+        tip: () => md(T('A thermostat that holds your comfort target all day, whatever the price, with the same heat pump, house, weather and minimum times as the plan. Heat that one of them leaves in the house at the end counts too, at what it costs to make.')) },
       { label: 'Plan saving per day (expected)', icon: 'mdi:piggy-bank-outline', value: () => money(p.sv(p.E('plan_saving')), ' '), eid: () => p.E('plan_saving') },
       { label: () => p.tariffKind() === 'fixed' ? T('kWh saved (measured), last 30 days') : T('Measured saving, last 30 days'), icon: 'mdi:piggy-bank', value: () => measuredSaving(p, 30) },
       { label: () => p.tariffKind() === 'fixed' ? T('kWh saved (measured), all days') : T('Measured saving, all days'), icon: 'mdi:sigma', value: () => measuredSaving(p, 9999) },

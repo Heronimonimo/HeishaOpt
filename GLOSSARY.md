@@ -383,7 +383,7 @@ _Avoid_: effective price (in UI text), net price
 ## Savings
 
 **Plan saving**:
-The plan's expected saving against its own comparison: the same forecast steered by a thermostat that holds the comfort target step by step.
+The plan's expected saving against its own comparison: the same forecast steered by a thermostat that holds the comfort target step by step, with both ending with as much heat in the house.
 _Avoid_: saving vs thermostat, plain thermostat (for this comparison)
 
 **Plain-thermostat baseline**:

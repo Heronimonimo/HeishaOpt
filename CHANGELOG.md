@@ -28,6 +28,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Fixed
 
+- **A fair *Plan saving*** (#176). The thermostat the plan is compared with now has the same heating water, start-up and minimum times as the plan, and heat left in the house at the end counts for both. Before, its water was always at its full temperature at once, which made it look too expensive, most of all in houses where the heat pump starts and stops a lot. **You will usually see a lower expected saving:** in calculations with nine real houses and dynamic prices about 5 % instead of 15 % for *Balanced*. The plan itself doesn't change.
 - **The plan counts the heat in walls and floors.** It took heat that comes out of them for free and heat that goes into them for lost. So it let the room cool at night where that costs more, and it ran shorter and harder than needed. Heat kept in the house, also at the end of the plan, now counts at what it costs to make. In simulations of ten houses the room stays a little warmer for the same money, with fewer starts.
 - **The comparison of the heat pump model with the measurements now uses the real outdoor temperature** (`now`, `last_hour` and `last_day` of `sensor.wpo_unit_map`). With the alternative outdoor sensor on it used the heat pump's own reading, which is then several degrees too low, so the model seemed to need too much electricity and give too little heat. The heaters shown under `auxiliary_loads` had the same error. Plans and steering don't use these numbers and stay the same.
 

@@ -12,14 +12,15 @@ from dataclasses import replace
 import numpy as np
 
 from ..config import CFG
-from ..models.house_model import (Params, flow_for, local_hour, mass_step, qmin_at, room_step, sun_kw, unit_air)
+from ..models.house_model import Params, flow_for, mass_step, qmin_at
 from .options import Options
 from .plan_rows import Chosen, nominal, plan_from, where
 from .plan_types import Plan, Settings, Step, TankIn
 from .reach import Corridor, start_state
 from .state_space import State, StateSpace, floor_penalty
 from .step_limits import with_limits, with_heat_value
-from .step_physics import (StepPhysics, cop_at, heat_at, mass_nominal, qmax_step, qmin_step)
+from .step_physics import StepPhysics, cop_at, mass_nominal
+from .thermostat import held_heat, thermostat
 from .values import PlanValues
 
 _P = CFG["plan"]
@@ -27,7 +28,6 @@ STEP_MB = _P["step_mb"]              # MB: the most the values of one step may t
 MASS_PASSES = _P["mass_passes"]      # the most times the plan is worked out, each time along its own path ...
 MASS_OFF = _P["mass_off_k"]          # K: ... for a building mass further than this from what the backward pass read
 COMFORT_END_H = _P["comfort_end_h"]  # h: the room at the horizon's end counts as if it stayed so for this long
-BASELINE_BACKOFF = _P["baseline_backoff_kw"]  # kW: the thermostat comparison backs off in these steps
 TOO_MANY = ("no plan: the minimum times are too long together, choose shorter ones "
             "(heat pump, hot water or second heat source)")
 
@@ -65,7 +65,11 @@ def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m0
             break
         steps = [replace(st, **nominal(p, where(p, choice.option))) for st, choice in zip(steps, chosen)]
     plan = plan_from(*best)
-    plan.baseline_cost = baseline(p, s, steps, t0, m0)
+    sp, chosen = best
+    start = start_state(sp, steps[0], t0, x0, d0, on0, b_on0, run0, heating0)
+    spent, held = thermostat(sp, steps, start, m0)
+    plan.stored_heat_credit = steps[-1].heat_eur * (held_heat(sp, chosen[-1].option.after, chosen[-1].mass) - held)
+    plan.baseline_cost = spent + plan.stored_heat_credit
     return plan
 
 
@@ -153,30 +157,6 @@ def _choices(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m0
             return chosen
         corridor = corridor.wider([start.room] + [choice.option.after.room for choice in chosen])
     return sp, chosen
-
-
-def baseline(p: Params, s: Settings, steps: list[Step], t0: float, m0: float | None = None) -> float:
-    """Cost of a plain thermostat holding the target (same models and prices)."""
-    t, cost, tm = t0, 0.0, (m0 if p.mass_coupling else None)
-    for st in steps:
-        h = p.heat_loss + p.heat_loss_wind * st.wind
-        mass = 0.0 if tm is None else p.mass_coupling * (tm - t)
-        need = p.thermal_mass * (st.target - t) / st.dt_h - (h * (st.t_out - t) + sun_kw(p, st.irr, st.irr_slow)
-                                                             + p.internal_heat_gain + mass + st.q_other)
-        # thermostat: no alternative sensor
-        q = min(st.qmax_off if st.qmax_off is not None else qmax_step(p, s, st), max(0.0, need))
-        qmn = qmin_step(p, st)
-        if 0 < q < qmn:
-            q = qmn if t < st.target else 0.0
-        r = heat_at(p, s, q, t, unit_air(st), st.rh)
-        while r is None and q > 0:                     # emitters limit: back off
-            q = max(0.0, q - BASELINE_BACKOFF)
-            r = heat_at(p, s, q, t, unit_air(st), st.rh)
-        cost += st.price * r[2] * st.dt_h
-        t = room_step(p, t, q + st.q_other, st.t_out, st.wind, st.irr, st.dt_h, st.irr_slow, tm,
-                      local_hour(st.ts + st.dt_h * 1800))
-        tm = None if tm is None else mass_step(tm, t, st.dt_h)
-    return cost
 
 
 def saving_per_k_day(p: Params, s: Settings, t_out: float, target: float, price: float, rh: float | None = None,

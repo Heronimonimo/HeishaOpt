@@ -30,6 +30,12 @@ def mass_capacity(p: Params) -> float:
     return max(0.0, p.mass_coupling) * MASS_TAU_H
 
 
+def house_heat(p: Params, room: float, mass: float | None) -> float:
+    """kWh in the house above 0 °C, walls and floors (at mass; None: a one-node house) included: only differences mean
+    something."""
+    return p.thermal_mass * room + (0.0 if mass is None else mass_capacity(p) * mass)
+
+
 def store_levels(p: Params, stored_kwh: float | None, target: float | None, tmin: float | None,
                  tmax: float | None) -> dict | None:
     """The house as a heat store, kWh from the lowest room temperature: {kwh (content), cap (at the highest), at (at the

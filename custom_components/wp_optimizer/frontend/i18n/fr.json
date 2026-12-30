@@ -752,6 +752,7 @@
  "The water to the house.": "L'eau vers la maison.",
  "Thermal mass (room air and furnishings)": "Masse thermique (air de la pièce et mobilier)",
  "Thermostat (plan comparison), per day": "Thermostat (comparaison avec le plan), par jour",
+ "A thermostat that holds your comfort target all day, whatever the price, with the same heat pump, house, weather and minimum times as the plan. Heat that one of them leaves in the house at the end counts too, at what it costs to make.": "Un thermostat qui maintient votre consigne toute la journée, quel que soit le prix, avec la même pompe à chaleur, la même maison, la même météo et les mêmes durées minimales que le plan. La chaleur que l'un des deux laisse dans la maison à la fin compte aussi, à son coût de production.",
  "Thermostat setting now": "Réglage du thermostat maintenant",
  "Time": "Temps",
  "Transmission: heat loss × (room − outdoor). The House model's fitted heat loss (kW/K).": "Transmission : déperdition × (pièce − extérieur). La déperdition ajustée du Modèle de la maison (kW/K).",

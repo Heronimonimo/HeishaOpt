@@ -112,7 +112,9 @@ class Plan:
     message: str = ""
     steps: list = field(default_factory=list)
     cost: float = 0.0
-    baseline_cost: float = 0.0
+    baseline_cost: float = 0.0       # € of a thermostat over the same hours, ending with as much heat in the house
+    stored_heat_credit: float = 0.0  # € of the heat the plan leaves in the house above the thermostat's (included in
+                                     # baseline_cost; < 0: the thermostat leaves more)
     energy_heat: float = 0.0
     energy_el: float = 0.0
     starts: int = 0
