@@ -113,7 +113,8 @@ it chase noise.
 - **Price forecast:** day-ahead prices are published around 13:00, so in the morning the plan reaches only to
   midnight. *Plan past the last known price with a price forecast* continues it with the forecast of
   [EpexPredictor](https://github.com/b3nn0/EpexPredictor), an open-source project with a free server, for your price
-  zone (NL, DE, AT, BE, FR, ES, PT, DK1, DK2, SE1-SE4). It is fetched every 3 hours. Its prices are in euros; with another
+  zone (NL, DE, AT, BE, FR, ES, PT, DK1, DK2, SE1-SE4). New setups there have it on by default; an existing setup keeps
+  its choice, which you can change with *Reconfigure*. It is fetched every 3 hours. Its prices are in euros; with another
   currency in Home Assistant they are converted with the European Central Bank's daily rate. Estimated prices are dashed in the panel and replaced when the
   real ones arrive.
 - **Weather:** [Open-Meteo](https://open-meteo.com) for your home location (free, no key): 3 days of hourly

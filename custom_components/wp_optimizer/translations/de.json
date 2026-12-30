@@ -156,6 +156,7 @@
         "data_description": {
           "price": "Ein Sensor mit den Preisen von heute und morgen in seinen Attributen. Die Tibber-Integration selbst hat keine Preisliste in ihrem Sensor: Nimm Nord Pool oder ENTSO-e (der Spotpreis von Tibber folgt dem Day-Ahead-Markt) und den Aufschlag von Tibber als Lieferantenaufschlag.",
           "price_incl": "Aus: Der nächste Schritt addiert Lieferantenaufschlag, Energiesteuer und MwSt. (niederländische Vorgaben, passe sie an dein Land an).",
+          "price_forecast": "Standardmäßig an, wenn EpexPredictor Preise für dein Land hat. Diese Preise sind ohne Steuern, deshalb fragt der nächste Schritt nach Lieferantenaufschlag, Energiesteuer und MwSt.",
           "price_zone": "Automatisch: nach dem in Home Assistant eingestellten Land. Dänemark und Schweden haben mehrere Zonen: Wähle deine aus."
         }
       },

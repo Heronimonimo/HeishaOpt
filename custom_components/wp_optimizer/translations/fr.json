@@ -156,6 +156,7 @@
         "data_description": {
           "price": "Un capteur avec les prix du jour et du lendemain dans ses attributs. L'intégration Tibber n'a pas de liste de prix dans son capteur : utilisez Nord Pool ou ENTSO-e (le prix spot de Tibber suit le marché day-ahead), avec la marge de Tibber comme marge du fournisseur.",
           "price_incl": "Désactivé : l'étape suivante ajoute la marge du fournisseur, la taxe sur l'énergie et la TVA (valeurs néerlandaises par défaut, à adapter à votre pays).",
+          "price_forecast": "Activé par défaut si EpexPredictor a des prix pour votre pays. Ces prix sont hors taxes : l'étape suivante demande donc la marge du fournisseur, la taxe sur l'énergie et la TVA.",
           "price_zone": "Automatique : d'après le pays défini dans Home Assistant. Le Danemark et la Suède ont plusieurs zones : choisissez la vôtre."
         }
       },

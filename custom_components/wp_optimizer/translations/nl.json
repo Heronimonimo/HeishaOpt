@@ -156,6 +156,7 @@
         "data_description": {
           "price": "Een sensor met de prijzen van vandaag en morgen in de attributen. De eigen integratie van Tibber heeft geen prijslijst in de sensor: gebruik Nord Pool of ENTSO-e (de spotprijs van Tibber volgt de day-aheadmarkt) en vul de opslag van Tibber in als opslag leverancier.",
           "price_incl": "Uit: de volgende stap telt de opslag van je leverancier, de energiebelasting en de btw erbij op (Nederlandse standaardwaarden, pas ze aan voor jouw land).",
+          "price_forecast": "Staat standaard aan als EpexPredictor prijzen heeft voor jouw land. Die prijzen zijn zonder belasting, dus de volgende stap vraagt om de opslag van je leverancier, de energiebelasting en de btw.",
           "price_zone": "Automatisch: op basis van het land dat in Home Assistant is ingesteld. Denemarken en Zweden hebben meerdere zones: kies de jouwe."
         }
       },

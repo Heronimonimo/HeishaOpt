@@ -325,18 +325,20 @@ class SetupSteps:
     async def async_step_tariff_dynamic(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Dynamic tariff: the price sensor (found automatically), whether it includes tax, the price forecast."""
         s, errors = self._settings(), {}
+        cfg = self.hass.config
+        where = getattr(cfg, "country", None), str(getattr(cfg, "time_zone", None) or "")
         if user_input is not None:
             self._set_source(SRC_PRICE, user_input.get(SRC_PRICE))
             _take_settings(DYNAMIC_SETTINGS, user_input, s)
-            cfg = self.hass.config
-            if s["price_forecast"] and price_forecast.zone_for(s["price_zone"], getattr(cfg, "country", None),
-                                                               str(getattr(cfg, "time_zone", None) or "")) is None:
+            if s["price_forecast"] and price_forecast.zone_for(s["price_zone"], *where) is None:
                 errors["price_zone"] = "price_zone"        # no zone for the country, or several: it must be chosen
         if user_input is not None and not errors:
             self._put_settings(s)
             # the forecast's prices are without tax, so they need the price parts too (plan/replan.py)
             self._queue = self._after_tariff(not s["price_incl"] or bool(s["price_forecast"])) + self._queue
             return await self._next()
+        if user_input is None and (self._reconf is None or tariff_kind(self._reconf.options) != "dynamic"):
+            s["price_forecast"] = price_forecast.available(*where)      # on by default where there is one
         found, _ = resolve(self.hass, self._opts)
         fields = {vol.Optional(SRC_PRICE, **_suggest(self._opts.get(SRC_PRICE) or found.get(SRC_PRICE))):
                   _entity_selector(SRC_PRICE)}

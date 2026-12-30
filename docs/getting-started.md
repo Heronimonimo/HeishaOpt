@@ -136,7 +136,7 @@ Everything runs locally in Home Assistant. HeishaOpt sends out only:
   for its rules and settings check);
 - your home location rounded to 0.1° (about 10 km) to api.open-meteo.com, for the weather (no other data, no key).
 
-With the price forecast on it downloads the
+With the price forecast on (for dynamic prices, by default in the countries it covers) it downloads the
 forecast for your price zone from epexpredictor.batzill.com (and, without the euro, the exchange rates from
 www.ecb.europa.eu). The GitHub reports on the panel's *Contribute* tab are only sent when you
 submit them yourself. HeishaOpt keeps only its state in `.storage`, a local weather history and the last forecast; the

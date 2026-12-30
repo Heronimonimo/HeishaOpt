@@ -156,6 +156,7 @@
         "data_description": {
           "price": "En sensor med priserne for i dag og i morgen i sine attributter. Tibbers egen integration har ingen prisliste i sin sensor: brug Nord Pool eller ENTSO-e (Tibbers spotpris følger day-ahead-markedet) med Tibbers tillæg som leverandørens tillæg.",
           "price_incl": "Fra: Næste trin lægger leverandørens tillæg, elafgift og moms til (hollandske standardværdier, ret dem til dit land).",
+          "price_forecast": "Slået til som standard, hvis EpexPredictor har priser for dit land. Priserne er uden afgifter, så næste trin spørger om leverandørens tillæg, elafgift og moms.",
           "price_zone": "Automatisk: ud fra det land, der er valgt i Home Assistant. Danmark og Sverige har flere prisområder: vælg dit."
         }
       },

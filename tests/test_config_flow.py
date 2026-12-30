@@ -124,6 +124,17 @@ f = flow(make_hass()); run(f.async_step_user())
 run(main(f, {"room": "sensor.living_room_temperature", "hp_model": "auto", "tariff": "dynamic"}))
 r = run(f.async_step_tariff_dynamic({"price_incl": True, "price_forecast": False}))
 assert r["type"] == "create_entry" and r["options"]["settings"]["price_incl"] is True, r
+# the price forecast: on by default in a country EpexPredictor covers (Denmark: the zone must be chosen)
+for country, on in (("NL", True), ("DK", True), ("PL", False), (None, False)):
+    hc = make_hass(); hc.config.country = country
+    f = flow(hc); run(f.async_step_user())
+    r = run(main(f, {"room": "sensor.living_room_temperature", "hp_model": "auto", "tariff": "dynamic"}))
+    assert r["step_id"] == "tariff_dynamic" and flow_stub.fields(r)["price_forecast"][0] is on, (country, r)
+    if country == "DK":
+        r = run(f.async_step_tariff_dynamic({"price_incl": False, "price_forecast": True, "price_zone": "auto"}))
+        assert r["errors"] == {"price_zone": "price_zone"} and flow_stub.fields(r)["price_forecast"][0] is True, r
+        r = run(f.async_step_tariff_dynamic({"price_incl": False, "price_forecast": False, "price_zone": "auto"}))
+        assert r["step_id"] == "prices" and f._settings()["price_forecast"] is False, r       # switched off: stays off
 # ... unless the price forecast is on: its prices are without tax (#103)
 f = flow(make_hass()); run(f.async_step_user())
 run(main(f, {"room": "sensor.living_room_temperature", "hp_model": "auto", "tariff": "dynamic"}))
@@ -254,7 +265,7 @@ hass2 = make_hass(); hass2.config_entries.entries.append(flow_stub.Entry({}))
 assert run(flow(hass2).async_step_user())["reason"] == "single_instance_allowed"
 
 # ---- Reconfigure: the same questions with the entry's values; data and other options kept
-hass = make_hass()
+hass = make_hass(); hass.config.country = "NL"
 old = {"room": "sensor.old_room", "outlet": "sensor.my_outlet",
        "settings": {**SM.entry_settings({}), "markup": 0.05, "flow_max": 45.0, "price_incl": False}}
 entry = flow_stub.Entry(old, "e1"); hass.config_entries.entries.append(entry)
@@ -263,6 +274,7 @@ r = run(f.async_step_reconfigure())
 assert r["step_id"] == "main" and flow_stub.fields(r)["room"][1] == "sensor.old_room", flow_stub.fields(r)["room"]
 r = run(main(f, {"room": "sensor.living_room_temperature", "hp_model": "auto", "tariff": "dynamic"}))
 assert r["step_id"] == "tariff_dynamic" and flow_stub.fields(r)["price_incl"][0] is False   # an existing install: dynamic
+assert flow_stub.fields(r)["price_forecast"][0] is False           # ... and its price forecast stays off
 r = run(f.async_step_tariff_dynamic({"price_incl": False, "price_forecast": False}))
 assert r["step_id"] == "prices" and flow_stub.fields(r)["markup"][0] == 0.05
 r = run(f.async_step_prices({"markup": 0.04, "energy_tax": 0.1016, "vat": 21}))

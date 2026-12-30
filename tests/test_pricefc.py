@@ -17,6 +17,9 @@ assert pfc.parse({}) == pfc.parse(None) == pfc.parse({"s": [1, 2], "t": [0.1]}) 
 assert pfc.ZONES == ("nl", "de", "at", "be", "fr", "es", "pt", "dk1", "dk2", "se1", "se2", "se3", "se4")
 assert pfc.zone_for("dk1", "NL") == "dk1" and pfc.zone_for("auto", "DE") == pfc.zone_for("auto", "LU") == "de"
 assert pfc.zone_for("auto", "DK") is None and pfc.zone_for("auto", "PL") is None and pfc.zone_for("auto", None) is None
+# the setup turns it on where there are prices, in Denmark and Sweden too (the zone must be chosen there)
+assert all(map(pfc.available, ("NL", "de", "FR", "DK", "SE"))) and not any(map(pfc.available, ("PL", "GB", None)))
+assert pfc.available(None, "Europe/Amsterdam") and not pfc.available("PL", "Europe/Amsterdam")
 assert pfc.zone_for("auto", None, "Europe/Amsterdam") == "nl" and pfc.zone_for("auto", "PL", "Europe/Amsterdam") is None
 assert pfc.query("se3") == {"region": "SE3", "unit": "EUR_PER_KWH"}
 rates = pfc.parse_rates("<Cube time='2026-12-23'><Cube currency='DKK' rate='7.4756'/><Cube currency='SEK' rate='11.2235'/></Cube>")

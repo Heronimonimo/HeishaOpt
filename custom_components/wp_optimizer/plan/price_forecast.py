@@ -16,6 +16,7 @@ AUTO = "auto"
 ZONES = tuple(z for z in CFG["settings_selects"]["price_zone"]["options"] if z != AUTO)
 # the zone of a country with one; Denmark and Sweden have several, so there the zone must be chosen
 COUNTRY_ZONE = {"NL": "nl", "DE": "de", "LU": "de", "AT": "at", "BE": "be", "FR": "fr", "ES": "es", "PT": "pt"}
+SEVERAL_ZONES = ("DK", "SE")
 
 
 def zone_for(setting: str | None, country: str | None, time_zone: str | None = None) -> str | None:
@@ -26,6 +27,11 @@ def zone_for(setting: str | None, country: str | None, time_zone: str | None = N
     if country:
         return COUNTRY_ZONE.get(str(country).upper())
     return "nl" if time_zone == "Europe/Amsterdam" else None
+
+
+def available(country: str | None, time_zone: str | None = None) -> bool:
+    """EpexPredictor has prices for this country: the setup turns the forecast on there."""
+    return zone_for(AUTO, country, time_zone) is not None or str(country).upper() in SEVERAL_ZONES
 
 
 def query(zone: str) -> dict:

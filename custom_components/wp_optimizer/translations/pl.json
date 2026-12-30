@@ -156,6 +156,7 @@
         "data_description": {
           "price": "Czujnik z cenami na dziś i jutro w atrybutach. Czujnik własnej integracji Tibber nie zawiera listy cen: użyj Nord Pool lub ENTSO-e (cena spot Tibber podąża za rynkiem dnia następnego), a marżę Tibber podaj jako marżę sprzedawcy.",
           "price_incl": "Wył.: następny krok dolicza marżę sprzedawcy, podatek energetyczny i VAT (domyślnie wartości holenderskie, zmień je odpowiednio do swojego kraju).",
+          "price_forecast": "Domyślnie włączone, jeśli EpexPredictor ma ceny dla Twojego kraju. Te ceny są bez podatków, dlatego w następnym kroku podasz marżę sprzedawcy, podatek energetyczny i VAT.",
           "price_zone": "Automatycznie: według kraju ustawionego w Home Assistant. Dania i Szwecja mają kilka stref: wybierz swoją."
         }
       },
