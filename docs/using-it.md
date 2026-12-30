@@ -87,11 +87,14 @@ The panel's **Settings** tab, fold-out *Comfort*:
 - **Comfort target:** the room temperature you want, day and night. The setup fills it in with your room sensor's
   average of the past week.
 - **Comfort style:** how firmly the plan holds the target. The further from the target, the more it has to save.
-    - *Comfort* stays as close to the target as it can.
-    - *Balanced* (the default) shifts a little heating to cheaper hours. You will hardly notice the differences.
-    - *Flexible* uses your house more as storage: a bit warmer in cheap hours, a bit cooler in dear ones.
 - **Expected saving:** what each style saves in your house compared with staying exactly on the target, over the last
   two weeks. It is an estimate. With a fixed price the styles differ only a little.
+
+| Comfort style | What it does |
+|---|---|
+| *Comfort* | Stays as close to the target as it can. |
+| *Balanced* (default) | Shifts a little heating to cheaper hours. You will hardly notice the differences. |
+| *Flexible* | Uses your house more as storage: a bit warmer in cheap hours, a bit cooler in dear ones. |
 
 Under **Advanced**: the *lowest room temperature* (1 °C below the target; the plan never lets the room get cooler) and,
 with the style *Own value*, the *Own comfort value* (Comfort is 54, Balanced 18 and Flexible 7).
