@@ -28,6 +28,18 @@
           "main": "Back: pick another Model"
         }
       },
+      "comfort": {
+        "title": "Comfort",
+        "description": "The two choices that matter most. You can change them at any time in the panel under Settings.",
+        "data": {
+          "target_temp": "Comfort target",
+          "comfort_style": "How HeishaOpt may use your house"
+        },
+        "data_description": {
+          "target_temp": "The room temperature you want, day and night. Filled in with your room sensor's average of the past week.",
+          "comfort_style": "The further the room is from the target, the more it has to save. With a fixed price the styles differ only a little."
+        }
+      },
       "prices": {
         "title": "Price parts",
         "description": "The all-in price per kWh = (price + markup + energy tax) × (1 + VAT), in {currency}, the currency set in Home Assistant. The defaults are **Dutch values (2026)**: change them for your country and supplier. With *Price already includes tax and VAT* on, they are only used for the price forecast.",
@@ -335,6 +347,10 @@
     "room_sensor_slow": {
       "title": "The room sensor updates too slowly",
       "description": "The room sensor `{sensor}` hardly ever gives a new value within {minutes} minutes, and then jumps over values. HeishaOpt therefore sees too late that the room gets warmer or colder, and learns your house less well.\n\nCheck whether the sensor can report more often, preferably every few minutes or at every change of 0.1 °C. With a battery sensor this is often a setting in its app or integration. Otherwise, choose another sensor under Settings → Devices & services → HeishaOpt → Reconfigure. This notice goes away after the next nightly check."
+    },
+    "comfort_style": {
+      "title": "HeishaOpt's comfort settings are simpler now",
+      "description": "The free band, the hard limits and the night reduction are gone. You now choose a *Comfort target* and a *Comfort style*: Comfort, Balanced or Flexible. Your target stayed the same, and HeishaOpt picked the style closest to your old free band.\n\nIf you used the night reduction: the room now keeps the same target at night. In our calculations with real houses, a lower temperature at night saved almost nothing in most houses, because the heat pump has to work harder in the morning.\n\nYou can change the style in the panel under Settings → Comfort. The lowest room temperature is under Advanced."
     }
   },
   "selector": {
@@ -361,6 +377,13 @@
         "se2": "Sweden Sundsvall (SE2)",
         "se3": "Sweden Stockholm (SE3)",
         "se4": "Sweden Malmö (SE4)"
+      }
+    },
+    "comfort_style": {
+      "options": {
+        "comfort": "Comfort: stays as close to the target as it can",
+        "balanced": "Balanced: shifts a little heating to cheaper hours",
+        "flexible": "Flexible: uses your house more as storage"
       }
     }
   }

@@ -28,6 +28,18 @@
           "main": "Wstecz: wybierz inny model"
         }
       },
+      "comfort": {
+        "title": "Komfort",
+        "description": "Dwa najważniejsze ustawienia. Możesz je w każdej chwili zmienić w panelu, w sekcji Ustawienia.",
+        "data": {
+          "target_temp": "Temperatura komfortu",
+          "comfort_style": "Jak HeishaOpt może korzystać z Twojego domu"
+        },
+        "data_description": {
+          "target_temp": "Żądana temperatura w pomieszczeniu, w dzień i w nocy. Wstępnie wpisana jest średnia z czujnika w pomieszczeniu z ostatniego tygodnia.",
+          "comfort_style": "Im dalej od temperatury komfortu, tym większa musi być oszczędność. Przy stałej cenie style różnią się tylko nieznacznie."
+        }
+      },
       "prices": {
         "title": "Składniki ceny",
         "description": "Cena całkowita za kWh = (cena + marża + podatek energetyczny) × (1 + VAT), w walucie {currency} ustawionej w Home Assistant. Domyślnie wpisane są **wartości holenderskie (2026)**: zmień je odpowiednio do swojego kraju i sprzedawcy. Gdy opcja *Cena zawiera już podatek i VAT* jest włączona, służą one tylko do prognozy cen.",
@@ -335,6 +347,10 @@
     "room_sensor_slow": {
       "title": "Czujnik temperatury w pomieszczeniu aktualizuje się zbyt wolno",
       "description": "Czujnik `{sensor}` prawie nigdy nie podaje nowej wartości w ciągu {minutes} minut, a potem przeskakuje wartości. HeishaOpt zbyt późno widzi więc, że w pomieszczeniu robi się cieplej lub chłodniej, i gorzej uczy się Twojego domu.\n\nSprawdź, czy czujnik może raportować częściej, najlepiej co kilka minut lub przy każdej zmianie o 0,1 °C. W czujniku na baterie to często ustawienie w aplikacji lub integracji. W przeciwnym razie wybierz inny czujnik w Ustawienia → Urządzenia i usługi → HeishaOpt → Rekonfiguruj. To powiadomienie zniknie po następnej nocnej kontroli."
+    },
+    "comfort_style": {
+      "title": "Ustawienia komfortu HeishaOpt są teraz prostsze",
+      "description": "Pasmo swobodne, twarde granice i obniżenie nocne zostały usunięte. Teraz wybierasz *Temperaturę komfortu* i *Styl komfortu*: Komfort, Zrównoważony lub Elastyczny. Twoja temperatura komfortu się nie zmieniła, a HeishaOpt wybrał styl najbliższy Twojemu dawnemu pasmu swobodnemu.\n\nJeśli korzystałeś(-aś) z obniżenia nocnego: w nocy utrzymywana jest teraz ta sama temperatura. W naszych obliczeniach dla prawdziwych domów niższa temperatura w nocy w większości domów nie dawała prawie żadnych oszczędności, bo rano pompa ciepła musi pracować mocniej.\n\nStyl możesz zmienić w panelu: Ustawienia → Komfort. Najniższa temperatura w pomieszczeniu jest w sekcji Zaawansowane."
     }
   },
   "selector": {
@@ -361,6 +377,13 @@
         "se2": "Szwecja Sundsvall (SE2)",
         "se3": "Szwecja Sztokholm (SE3)",
         "se4": "Szwecja Malmö (SE4)"
+      }
+    },
+    "comfort_style": {
+      "options": {
+        "comfort": "Komfort: jak najbliżej temperatury komfortu",
+        "balanced": "Zrównoważony: przesuwa niewielką część ogrzewania na tańsze godziny",
+        "flexible": "Elastyczny: bardziej wykorzystuje dom jako magazyn ciepła"
       }
     }
   }

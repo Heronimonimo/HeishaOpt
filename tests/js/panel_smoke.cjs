@@ -148,9 +148,9 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   check(!!efc.querySelector('.ef-pill.model') && !!efc.querySelector('.ef-box:not(.model)'), 'energy flows: model estimates dashed, measured values solid');
   efc.querySelector('.ef-ctl button').click(); await sleep(20);
   check(ef.selTs === null && /live/.test(efc.querySelector('.ef-when').textContent), 'energy flows: Now goes back to the live values');
-  // the store: one store (from the lower to the upper hard limit, the free band on it) and one arrow without a pill
-  check(fr0.filter((f) => f.house).every((f) => f.store && f.store.cap > 0 && f.store.lo < f.store.hi && f.store.hi <= f.store.cap) && !!efc.querySelector('.ef-k-store .ef-pill.model')
-    && /Stored heat/.test(efText()) && /\d \/ \d[\d.,]* kWh/.test(efText()), 'energy flows: the store from the hard limits with the free band, its kW on the arrow like the other flows');
+  // the store: one store (from the lowest room temperature up, the target on it) and one arrow without a pill
+  check(fr0.filter((f) => f.house).every((f) => f.store && f.store.cap > 0 && f.store.at > 0 && f.store.at < f.store.cap) && !!efc.querySelector('.ef-k-store .ef-pill.model')
+    && /Stored heat/.test(efText()) && /\d \/ \d[\d.,]* kWh/.test(efText()), 'energy flows: the store from the lowest temperature with the target, its kW on the arrow like the other flows');
   // humidity next to the weather; the power limit at the electricity in an hour that has one, not in one without
   check(/Humidity/.test(efText()) && /\d %/.test(efText()), 'energy flows: the outdoor humidity');
   const limH = fr0.find((f) => f.kind === 'plan' && f.p_limit > 0), noLim = fr0.find((f) => f.kind === 'plan' && !f.p_limit);
@@ -292,14 +292,13 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   const cpg = [...p.$pages.cost.children];
   check(cpg[0].contains(p.charts.get('price').el) && cpg[1].contains(p.charts.get('cost').el), 'Costs: the price and cost graphs first');
   check(!/Comfort target/.test(p.$pages.now.textContent) && /Comfort target/.test(p.$pages.settings.textContent), 'the Comfort settings on the Settings tab, not on Now & plan');
-  { // Night reduction 0 (heating 24/7 alike): the day and night times are hidden (Dylantje2, Tweakers 18 Dec 2026)
-    const nid = p.Ed('night_reduction', 'number'), ns0 = hass.states[nid], ws0 = p.ws.settings;
-    const shown = () => { for (const b of p.blocks) b.update(); return /Night start/.test(p.$pages.settings.textContent); };
-    check(shown(), 'Comfort: Night start shown with a night reduction');
-    hass.states[nid] = Object.assign({}, ns0 || { entity_id: nid, attributes: {} }, { state: '0' });
-    if (!ns0) p.ws.settings = Object.assign({}, ws0, { night_reduction: 0 });
-    check(!shown() && /Night reduction/.test(p.$pages.settings.textContent), 'Comfort: Night reduction 0 hides the day and night times');
-    if (ns0) hass.states[nid] = ns0; else delete hass.states[nid]; p.ws.settings = ws0; shown();
+  { // the comfort style: its own names, what it means and saves; the own value only with the style Own
+    const eid = p.Ed('comfort_style', 'select'), s0 = hass.states[eid], txt = () => { for (const b of p.blocks) b.update(); return p.$pages.settings.textContent; };
+    check(/Balanced/.test(txt()) && /Shifts a little heating/.test(txt()) && /Expected saving in your house/.test(txt()), 'Comfort: the style with its meaning and saving');
+    check(!/Night reduction|Free band/.test(txt()) && !/Own comfort value/.test(txt()), 'Comfort: no bands or night, no own value with Balanced');
+    hass.states[eid] = Object.assign({}, s0, { state: 'own' });
+    check(/Own comfort value/.test(txt()), 'Comfort: the own value under Advanced with the style Own');
+    hass.states[eid] = s0; txt();
   }
   p.showTab('hp'); await sleep(100);
   p.showTab('cost'); await sleep(100);
@@ -426,13 +425,13 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   const wxl = { sun: 'Sun', wind: 'Wind', rh: 'Humidity' };
   check(Object.entries(wxl).every(([id, l]) => lab(id, l) && lab(id, l + ' (forecast)') && ser(id).length === 2), 'sun, wind and humidity graphs: the past hours (Open-Meteo history) and the forecast');
   check(Object.entries(wxl).every(([id, l]) => { const c = p.charts.get(id), i = c.defs().findIndex((d) => d.id === id + '_m'); return i >= 0 && c.u.data[i + 1].some((v) => v != null); }), 'sun, wind and humidity graphs: the past hours have values');
-  // the synthetic room (measured and plan) stays within the hard limits drawn with it
+  // the synthetic room (measured and plan) stays above the lowest temperature drawn with it
   const rc = p.charts.get('room'), rIdx = (id) => rc.u.series.indexOf(sid('room', id)), rd = rc.u.data;
   const outside = []; for (const id of ['room_m', 'room_p']) { const k = rIdx(id); if (k < 1) { outside.push(id + ' missing'); continue; }
-    rd[k].forEach((v, j) => { const lo = rd[rIdx('hmin')][j], hi = rd[rIdx('hmax')][j]; if (v != null && lo != null && hi != null && (v < lo - 1e-6 || v > hi + 1e-6)) outside.push(id + ' ' + v + ' [' + lo + ', ' + hi + ']'); }); }
-  check(outside.length === 0, 'room graph: measured and plan within the hard limits (' + outside.slice(0, 3).join('; ') + ')');
+    rd[k].forEach((v, j) => { const lo = rd[rIdx('clow')][j]; if (v != null && lo != null && v < lo - 1e-6) outside.push(id + ' ' + v + ' [' + lo + ']'); }); }
+  check(outside.length === 0, 'room graph: measured and plan above the lowest temperature (' + outside.slice(0, 3).join('; ') + ')');
   const prows = p.attr('plan_heat').plan || [];
-  check(prows.length > 0 && prows.every((r) => r.t_room >= r.hmin - 1e-6 && r.t_room <= r.hmax + 1e-6), 'plan: the room within its hard limits in every step');
+  check(prows.length > 0 && prows.every((r) => r.t_room >= r.tmin - 1e-6), 'plan: the room above its lowest temperature in every step');
   check(prows.every((r) => r.q_set === 0 ? r.hz === 0 : r.hz >= 19 && r.hz <= r.hz_max && r.cop >= 2 && r.cop <= 6 && r.p_el < r.q_set), 'plan: frequency within the limits, COP 2-6, electricity below the heat');
   check(sid('room', 'room_m').label === 'Room' && sid('room', 'room_p').label === 'Room' && lab('room', 'Room (HeishaOpt estimate the plan starts from)'), 'room graph: measured and plan both "Room", and the estimate');
   const chips = [...root.querySelectorAll('.chip')].map((c) => c.title);

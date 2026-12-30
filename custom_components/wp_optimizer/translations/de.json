@@ -28,6 +28,18 @@
           "main": "Zurück: ein anderes Modell wählen"
         }
       },
+      "comfort": {
+        "title": "Komfort",
+        "description": "Die zwei wichtigsten Entscheidungen. Du kannst sie jederzeit im Panel unter Einstellungen ändern.",
+        "data": {
+          "target_temp": "Komfort-Sollwert",
+          "comfort_style": "Wie HeishaOpt dein Haus nutzen darf"
+        },
+        "data_description": {
+          "target_temp": "Die gewünschte Raumtemperatur, Tag und Nacht. Vorausgefüllt mit dem Durchschnitt deines Raumsensors der letzten Woche.",
+          "comfort_style": "Je weiter der Raum vom Sollwert entfernt ist, desto mehr muss es sparen. Bei einem festen Preis unterscheiden sich die Stile nur wenig."
+        }
+      },
       "prices": {
         "title": "Preisbestandteile",
         "description": "Der Endpreis pro kWh = (Preis + Aufschlag + Energiesteuer) × (1 + MwSt.), in {currency}, der in Home Assistant eingestellten Währung. Die Vorgaben sind **niederländische Werte (2026)**: Passe sie an dein Land und deinen Lieferanten an. Ist *Preis enthält bereits Steuern und MwSt.* eingeschaltet, gelten sie nur für die Preisprognose.",
@@ -335,6 +347,10 @@
     "room_sensor_slow": {
       "title": "Der Raumsensor aktualisiert zu langsam",
       "description": "Der Raumsensor `{sensor}` liefert fast nie innerhalb von {minutes} Minuten einen neuen Wert und überspringt dann Werte. HeishaOpt sieht dadurch zu spät, dass der Raum wärmer oder kälter wird, und lernt dein Haus weniger gut.\n\nPrüfe, ob der Sensor öfter melden kann, am besten alle paar Minuten oder bei jeder Änderung von 0,1 °C. Bei einem Batteriesensor ist das oft eine Einstellung in der App oder Integration. Wähle sonst einen anderen Sensor unter Einstellungen → Geräte & Dienste → HeishaOpt → Neu konfigurieren. Dieser Hinweis verschwindet nach der nächsten nächtlichen Prüfung."
+    },
+    "comfort_style": {
+      "title": "Die Komforteinstellungen von HeishaOpt sind jetzt einfacher",
+      "description": "Das freie Band, die harten Grenzen und die Nachtabsenkung gibt es nicht mehr. Du wählst jetzt einen *Komfort-Sollwert* und einen *Komfortstil*: Komfort, Ausgewogen oder Flexibel. Dein Sollwert ist gleich geblieben, und HeishaOpt hat den Stil gewählt, der deinem alten freien Band am nächsten kommt.\n\nHast du die Nachtabsenkung genutzt? Der Raum behält nachts jetzt denselben Sollwert. In unseren Berechnungen mit echten Häusern sparte eine niedrigere Temperatur in der Nacht in den meisten Häusern fast nichts, weil die Wärmepumpe morgens stärker arbeiten muss.\n\nDu kannst den Stil im Panel unter Einstellungen → Komfort ändern. Die niedrigste Raumtemperatur steht unter Erweitert."
     }
   },
   "selector": {
@@ -361,6 +377,13 @@
         "se2": "Schweden Sundsvall (SE2)",
         "se3": "Schweden Stockholm (SE3)",
         "se4": "Schweden Malmö (SE4)"
+      }
+    },
+    "comfort_style": {
+      "options": {
+        "comfort": "Komfort: bleibt so nah wie möglich am Sollwert",
+        "balanced": "Ausgewogen: verschiebt einen kleinen Teil des Heizens in günstigere Stunden",
+        "flexible": "Flexibel: nutzt dein Haus stärker als Speicher"
       }
     }
   }

@@ -118,15 +118,15 @@ def migrate(hass, entry) -> tuple[dict | None, dict]:
     return options, learned
 
 
-def _style_notice(hass, style: str) -> None:
+def _style_notice(hass) -> None:
     """A repair issue: what became of the bands and the night reduction."""
     try:
         from homeassistant.helpers import issue_registry as ir
     except ImportError:                            # (tests)
         return
     ir.async_create_issue(hass, DOMAIN, "comfort_style", is_fixable=False, is_persistent=True,
-                          severity=ir.IssueSeverity.WARNING, translation_key="comfort_style",
-                          translation_placeholders={"style": style.capitalize()})
+                          severity=ir.IssueSeverity.WARNING,
+                          translation_key="comfort_style")
 
 
 def bands_to_style(hass, entry) -> dict | None:
@@ -163,5 +163,5 @@ async def async_migrate(hass, entry) -> dict:
     options = bands_to_style(hass, entry)
     if options is not None:
         hass.config_entries.async_update_entry(entry, options=options)
-        _style_notice(hass, options[OPT_FIRST]["comfort_style"])
+        _style_notice(hass)
     return learned

@@ -26,6 +26,7 @@ from .optimizer import saving_per_k_day
 from .plan_rows import nominal
 from .plan_types import Plan, Settings
 from .step_physics import heat_at
+from .style_saving import StyleSaving
 from .plan_process import PlanProcess
 from ..heatpump.water_target import DIRECT_MIN_C, TargetSettings, as_sent, planned_target
 from ..ha.states import _float, _running
@@ -57,6 +58,8 @@ class Planner(Part):
     def __init__(self, coord) -> None:
         super().__init__(coord)
         self.process = PlanProcess()             # the calculation outside Home Assistant's own process
+        self.styles = StyleSaving()              # what each comfort style saves in this house
+        self._style_input: tuple | None = None   # (p, s, steps, room, on, mass) of the plan just made
         self._holiday: tuple | None = None       # (country, the public-holiday check): tariff_holiday
         self.plan: Plan | None = None
         # previous plan: covers the last seconds before a new plan starts
@@ -100,6 +103,19 @@ class Planner(Part):
             finally:
                 self.coord.activity.end("plan", getattr(self.coord, "plan_message", None))
             self.coord.live.update_target()
+            await self._style_savings()
+
+    async def _style_savings(self) -> None:
+        """Once a day, after a plan is in use: the plans of the other comfort styles, for the saving the panel shows."""
+        now, given, self._style_input = dt_util.now(), self._style_input, None
+        if given is None or not self.styles.due(now):
+            return
+        try:
+            await self.hass.async_add_executor_job(self.styles.work_out, self.process.run, now, *given)
+        except Exception as err:  # noqa: BLE001 - only something to show
+            _LOGGER.debug("No saving per comfort style: %s", err)
+            return
+        self.coord.save_soon()
 
     async def _replan(self) -> None:
         try:
@@ -157,6 +173,7 @@ class Planner(Part):
             self._compare_tank(plan, tank, steps)
         self._add_targets(plan)
         self._take(plan)
+        self._style_input = (p, s, steps, start, on0, mass) if plan.ok else None
         coord.plan_message = self._made_note(plan, steps, start, own_room, bool(forecast))
         first, price = steps[0], sum(st.price for st in steps) / len(steps)
         self.saving_k_day = saving_per_k_day(p, s, first.t_out, first.target, price, first.rh, unit_air(first))

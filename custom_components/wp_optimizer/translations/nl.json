@@ -28,6 +28,18 @@
           "main": "Terug: een ander Model kiezen"
         }
       },
+      "comfort": {
+        "title": "Comfort",
+        "description": "De twee keuzes die het meest uitmaken. Je kunt ze altijd wijzigen in het paneel, bij Instellingen.",
+        "data": {
+          "target_temp": "Comfortdoel",
+          "comfort_style": "Hoe HeishaOpt je huis mag gebruiken"
+        },
+        "data_description": {
+          "target_temp": "De kamertemperatuur die je wilt, dag en nacht. Ingevuld met het gemiddelde van je kamersensor over de afgelopen week.",
+          "comfort_style": "Hoe verder de kamer van het doel is, hoe meer dat moet besparen. Bij een vaste prijs verschillen de stijlen maar weinig."
+        }
+      },
       "prices": {
         "title": "Prijsopbouw",
         "description": "De all-in prijs per kWh = (prijs + opslag + energiebelasting) × (1 + btw), in {currency}, de valuta die in Home Assistant is ingesteld. Standaard staan hier **Nederlandse waarden (2026)**: pas ze aan voor jouw land en leverancier. Staat *Prijs is al inclusief belasting en btw* aan, dan gelden ze alleen voor de prijsvoorspelling.",
@@ -335,6 +347,10 @@
     "room_sensor_slow": {
       "title": "De kamersensor werkt te traag bij",
       "description": "De kamersensor `{sensor}` geeft bijna nooit binnen {minutes} minuten een nieuwe waarde en slaat dan waarden over. Daardoor ziet HeishaOpt te laat dat de kamer warmer of kouder wordt, en leert het je huis minder goed.\n\nKijk of de sensor vaker kan melden, het liefst elke paar minuten of bij elke verandering van 0,1 °C. Bij een sensor op batterijen is dat vaak een instelling in de app of integratie. Kies anders een andere sensor via Instellingen → Apparaten en diensten → HeishaOpt → Opnieuw configureren. Deze melding verdwijnt na de volgende nachtelijke controle."
+    },
+    "comfort_style": {
+      "title": "De comfortinstellingen van HeishaOpt zijn eenvoudiger",
+      "description": "De vrije band, de harde grenzen en de nachtverlaging zijn weg. Je kiest nu een *Comfortdoel* en een *Comfortstijl*: Comfort, Gebalanceerd of Flexibel. Je doel is hetzelfde gebleven, en HeishaOpt koos de stijl die het dichtst bij je oude vrije band ligt.\n\nGebruikte je de nachtverlaging? De kamer houdt nu 's nachts hetzelfde doel aan. In onze berekeningen met echte huizen bespaarde een lagere temperatuur 's nachts in de meeste huizen bijna niets, omdat de warmtepomp 's ochtends harder moet werken.\n\nJe kunt de stijl wijzigen in het paneel, bij Instellingen → Comfort. De laagste kamertemperatuur staat bij Geavanceerd."
     }
   },
   "selector": {
@@ -361,6 +377,13 @@
         "se2": "Zweden Sundsvall (SE2)",
         "se3": "Zweden Stockholm (SE3)",
         "se4": "Zweden Malmö (SE4)"
+      }
+    },
+    "comfort_style": {
+      "options": {
+        "comfort": "Comfort: blijft zo dicht mogelijk bij het doel",
+        "balanced": "Gebalanceerd: verschuift een klein deel van de verwarming naar goedkopere uren",
+        "flexible": "Flexibel: gebruikt je huis meer als opslag"
       }
     }
   }

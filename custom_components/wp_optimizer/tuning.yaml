@@ -188,6 +188,11 @@ plan:
     comfort: 54
     balanced: 18
     flexible: 7
+  # the saving per style shown in the panel (plan/style_saving.py): against a house held exactly at its target
+  comfort_firm: 1000
+  style_days: 14                 # days averaged
+  style_from_hour: 15            # local hour: tomorrow's prices are known
+  style_least_eur: 0.1           # € of heating per day below which no saving is shown (a warm spell)
   # the room at the horizon's end counts as if it stayed so for this long: with 6 h plans ended up to 0.4 K below the target
   # (Flexible), with 48 h at about their own average (30 Dec 2026)
   comfort_end_h: 48

@@ -28,6 +28,18 @@
           "main": "Tilbage: vælg en anden model"
         }
       },
+      "comfort": {
+        "title": "Komfort",
+        "description": "De to valg, der betyder mest. Du kan altid ændre dem i panelet under Indstillinger.",
+        "data": {
+          "target_temp": "Komforttemperatur",
+          "comfort_style": "Hvordan HeishaOpt må bruge dit hus"
+        },
+        "data_description": {
+          "target_temp": "Den rumtemperatur, du ønsker, dag og nat. Udfyldt med gennemsnittet fra din rumføler for den seneste uge.",
+          "comfort_style": "Jo længere rummet er fra komforttemperaturen, jo mere skal det spare. Med en fast pris er der kun lille forskel på stilene."
+        }
+      },
       "prices": {
         "title": "Prisens dele",
         "description": "Den samlede pris pr. kWh = (pris + tillæg + elafgift) × (1 + moms), i {currency}, den valuta, der er valgt i Home Assistant. Standardværdierne er **hollandske værdier (2026)**: ret dem til dit land og din leverandør. Når *Prisen er allerede inkl. afgifter og moms* er slået til, bruges de kun til prisprognosen.",
@@ -335,6 +347,10 @@
     "room_sensor_slow": {
       "title": "Rumsensoren opdaterer for langsomt",
       "description": "Rumsensoren `{sensor}` giver næsten aldrig en ny værdi inden for {minutes} minutter og springer så værdier over. HeishaOpt ser derfor for sent, at rummet bliver varmere eller koldere, og lærer dit hus mindre godt.\n\nSe, om sensoren kan melde oftere, helst med få minutters mellemrum eller ved hver ændring på 0,1 °C. For en batterisensor er det ofte en indstilling i dens app eller integration. Vælg ellers en anden sensor under Indstillinger → Enheder og tjenester → HeishaOpt → Genkonfigurer. Denne meddelelse forsvinder efter den næste natlige kontrol."
+    },
+    "comfort_style": {
+      "title": "HeishaOpts komfortindstillinger er blevet enklere",
+      "description": "Det frie bånd, de hårde grænser og natsænkningen er væk. Du vælger nu en *Komforttemperatur* og en *Komfortstil*: Komfort, Balanceret eller Fleksibel. Din komforttemperatur er den samme, og HeishaOpt valgte den stil, der ligger tættest på dit gamle frie bånd.\n\nBrugte du natsænkningen? Rummet holder nu den samme temperatur om natten. I vores beregninger med rigtige huse sparede en lavere temperatur om natten næsten ingenting i de fleste huse, fordi varmepumpen skal arbejde hårdere om morgenen.\n\nDu kan ændre stilen i panelet under Indstillinger → Komfort. Den laveste rumtemperatur findes under Avanceret."
     }
   },
   "selector": {
@@ -361,6 +377,13 @@
         "se2": "Sverige Sundsvall (SE2)",
         "se3": "Sverige Stockholm (SE3)",
         "se4": "Sverige Malmö (SE4)"
+      }
+    },
+    "comfort_style": {
+      "options": {
+        "comfort": "Komfort: holder sig så tæt på komforttemperaturen som muligt",
+        "balanced": "Balanceret: flytter lidt af opvarmningen til billigere timer",
+        "flexible": "Fleksibel: bruger huset mere som lager"
       }
     }
   }
