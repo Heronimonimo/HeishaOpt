@@ -15,8 +15,8 @@ What you need, how to install HeishaOpt and the first setup. Every setup questio
       nothing; in `on` it steers the heat pump. `off` does nothing.
     - **Fit**: HeishaOpt learning your house (heat loss, thermal mass, radiators) from your own Home Assistant history,
       once a day.
-    - **Comfort band**: the room temperatures the plan keeps to: your comfort target with a free band around it and
-      hard limits it never plans past.
+    - **Comfort target** and **comfort style**: the room temperature you want, and how firmly the plan holds it:
+      *Comfort*, *Balanced* or *Flexible*.
     - **Direct mode**: the heat pump's setting in which zone 1 takes a water temperature instead of following its own
       heating curve; HeishaOpt steers only in direct mode.
     - **Zone 1**: the heat pump's first heating circuit (the only one HeishaOpt steers).

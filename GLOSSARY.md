@@ -45,7 +45,7 @@ _Avoid_: identification mode, manual override
 ## Planning
 
 **Plan**:
-HeishaOpt's schedule for the coming hours: per plan step the heat, the water temperature and the expected room temperature at the lowest cost that keeps the comfort band.
+HeishaOpt's schedule for the coming hours: per plan step the heat, the water temperature and the expected room temperature at the lowest cost for the comfort target and style.
 _Avoid_: schedule (alone), forecast
 
 **Plan step**:
@@ -57,20 +57,16 @@ Making a new plan from the latest prices, forecast and room temperature.
 _Avoid_: re-optimise, refresh
 
 **Comfort target**:
-The room temperature the plan aims at by day.
+The room temperature the plan aims at, day and night.
 _Avoid_: setpoint, thermostat setting, comfort minimum
 
-**Night reduction**:
-How far the comfort target may drop at night.
-_Avoid_: setback, night offset
+**Comfort style**:
+How firmly the plan holds the comfort target: Comfort, Balanced, Flexible or an own value.
+_Avoid_: comfort level, free band, comfort band
 
-**Free band**:
-The range around the comfort target in which the room may move at no cost; outside it the plan pays a penalty that grows to the hard limits.
-_Avoid_: soft band (in UI text), dead band, tolerance
-
-**Hard limits**:
-The room temperatures the plan never plans past.
-_Avoid_: hard band (in UI text), comfort limits
+**Lowest room temperature**:
+The room temperature the plan never goes below: a set distance under the comfort target.
+_Avoid_: hard limit, hard minimum (in UI text)
 
 **Tank run**:
 A stretch of plan steps in which the heat pump heats the hot-water tank instead of the house (the 3-way valve on the tank); planned by the optimiser (ADR-0012) and started by the heat pump when the Tank target goes up.
@@ -97,7 +93,7 @@ A planned Tank run that heats the tank above the Normal tank target, to carry ho
 _Avoid_: tank boost, DHW boost (boost suggests the booster heater)
 
 **Minimum run time**:
-The shortest Tank run the plan makes (default 30 min); only the room's Hard limits stop a run earlier.
+The shortest Tank run the plan makes (default 30 min); only the power limit stops a run earlier.
 _Avoid_: minimum on time (that is a Heating run's)
 
 **Heating run**:
@@ -109,7 +105,7 @@ The tank temperature's fall per hour (standing loss and use per hour of the day)
 _Avoid_: boiler model, DHW model
 
 **Comfort reference**:
-The lower edge of the free band (night reduction included): the room temperature the Plain-thermostat baseline holds.
+The room temperature the Plain-thermostat baseline holds: the comfort target.
 _Avoid_: comfort minimum, room sensor (that is the measurement)
 
 **Power limit schedule**:
@@ -175,7 +171,7 @@ The share of the gap between room sensor and room estimate the room estimate tak
 _Avoid_: gain, filter gain, correction weight
 
 **Room sensor**:
-The user's room temperature sensor that the comfort band is measured on.
+The user's room temperature sensor that the comfort target is compared with.
 _Avoid_: comfort reference (that is a temperature of the band), thermostat
 
 **Frequency step ratio**:

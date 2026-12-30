@@ -1,7 +1,8 @@
 # Settings placement: the approved record
 
 The design record behind [Where each setting lives](settings-placement.md): the list approved on 9 Dec 2026, with the
-settings that became internal constants or were dropped. For users the current page is enough.
+settings that became internal constants or were dropped. For users the current page is enough. Since 30 Dec 2026 the
+comfort style replaces the free band, the hard limits, the night reduction and its times.
 
 Approved by the maintainer on 9 Dec 2026 and implemented in refactor step 8 (2026.12.0). Before, every setting was an
 entity. Now:

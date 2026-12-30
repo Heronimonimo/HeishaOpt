@@ -29,6 +29,13 @@ kept, and HeishaOpt reloads.
   ([Using it](using-it.md#other-heat-sources)). Without the tick, *Sources* only shows when a required source was not
   found.
 
+**Then, your comfort** (only the first time; later on the panel's **Settings** tab → *Comfort*):
+
+- **Comfort target:** the room temperature you want, day and night, filled in with your room sensor's average of the
+  past week.
+- **How HeishaOpt may use your house:** *Comfort*, *Balanced* (the default) or *Flexible*
+  ([what they do](using-it.md#comfort)).
+
 **Then, per tariff:**
 
 - *Dynamic:* the price sensor (found automatically), *Price already includes tax and VAT* and *Plan past the last

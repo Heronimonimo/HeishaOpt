@@ -26,9 +26,8 @@ letter is een berekening (het huismodel, het watercircuitmodel).
 |---|---|---|
 | Plan | Plan | Wat de warmtepomp per kwartier de komende uren doet, opnieuw berekend bij nieuwe prijzen of weersverwachting. |
 | Comfort target | Comfortdoel | De kamertemperatuur waar het plan omheen werkt. |
-| Free band | Vrije band | Hoeveel de kamer van het comfortdoel mag afwijken zonder dat het plan daar iets voor betaalt. |
-| Hard limits | Harde grenzen | De grenzen rond het comfortdoel die het plan nooit overschrijdt. |
-| Night reduction | Nachtverlaging | Een lager comfortdoel 's nachts. |
+| Comfort style | Comfortstijl | Hoe stevig het plan het comfortdoel vasthoudt: Comfort, Gebalanceerd of Flexibel. |
+| Lowest room temperature | Laagste kamertemperatuur | Kouder dan dit laat het plan de kamer nooit worden. |
 | Minimum run time | Minimale runtijd | Hoe lang de compressor minstens draait als hij eenmaal aan gaat. |
 | Stored heat | Opgeslagen warmte | De warmte die het huis zelf vasthoudt (vloer, muren); het plan stookt vooruit in goedkope uren en teert daarop in dure. |
 | Tank run | Boilerrun | Een geplande periode waarin de warmtepomp de warmwaterboiler opwarmt. |

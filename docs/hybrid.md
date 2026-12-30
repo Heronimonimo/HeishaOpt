@@ -24,7 +24,7 @@ A **room source** puts its heat straight into the room: no water temperature, an
 apply. A **water-circuit source** heats the heating water like the heat pump: the radiators must carry its heat, so
 when the radiators are the limit (the water temperature at its maximum), it cannot add heat there. An **electric
 element** costs at least as much per kWh as the heat pump (COP 1 against its COP), so the plan uses it only when the
-heat pump cannot keep up (at its maximum output) and the room would otherwise fall below the comfort band.
+heat pump cannot keep up (at its maximum output) and the room would otherwise fall below its lowest temperature.
 
 ## Settings
 

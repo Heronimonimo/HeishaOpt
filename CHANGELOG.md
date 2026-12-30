@@ -8,6 +8,12 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Changed
 
+- **Simpler comfort settings: a *Comfort target* and a *Comfort style*.** They replace the free band, the hard limits, the night reduction and its times. *Comfort* stays as close to the target as it can, *Balanced* (the default) shifts a little heating to cheaper hours, *Flexible* uses your house more as storage. The further from the target, the more it has to save, compared with what heating your house costs. So a style does the same with every tariff, in every house and in all weather. The setup now asks both, with the target filled in from your room sensor.
+    - After the update your target stays the same and HeishaOpt picks the style closest to your old free band. A notice under Repairs tells you which settings are gone. Hard limits you changed yourself become the *lowest room temperature* (under Advanced, 1 °C below the target by default).
+    - *Settings → Comfort* shows what each style is expected to save in your own house.
+    - The night reduction is gone: in calculations with 10 real houses it saved 0.2 to 0.5 % on average, because the heat pump has to run harder in the morning.
+    - **Automations** that use the removed entities (such as `number.wpo_soft_band`, `number.wpo_night_reduction` and `time.wpo_day_start`) need a change; use `number.wpo_target_temp` and `select.wpo_comfort_style`.
+- **The heat pump runs more calmly.** Changing the heat now costs a little in the plan, so it no longer jumps up and down for tiny savings.
 - **Frequency data:** another owner's report of a 9 kW K (WH-UDZ09KE5, #174) is in the frequency log. It fits the limits in use, so they stay the same.
 - **HeishaOpt recognises another indoor and outdoor unit pair of the 9 kW K split by itself** (WH-UDZ09KE5, #174). It isn't in HeishaMon's list yet.
 

@@ -127,7 +127,7 @@ assert abs(sum(r["tank_pel"] * 0.25 for r in plan.steps if r["tank"]) - plan.tan
 # pre-heated: the room just before the first run warmer than in the plan without the tank
 before, without = plan.steps[k0 - 1]["t_room"], plain.steps[k0 - 1]["t_room"]
 print(f"room before the first run {before} °C (without the tank {without} °C)")
-assert before > without + 0.02, (before, without)
+assert before > without + 0.01, (before, without)       # a little: the target holds the room
 print("runs in the cheap afternoon, the room pre-heated ok")
 # the plan comparison (ADR-0012 stage 3): the heat pump's own reheat (a run once the tank is the reheat delta below the
 # target) in the dear hours costs more than the planned runs; compared at the plan's end tank
