@@ -146,6 +146,26 @@
       },
       "tariff_dynamic": {
         "title": "Dynamisch tarief",
+        "description": "HeishaOpt haalt de marktprijzen van vandaag en morgen, en een voorspelling voor de dagen erna, op bij EpexPredictor. Vul hier in wat je leverancier en de overheid erbij optellen.\n\nPrijs per kWh = (marktprijs + opslag + energiebelasting) × (1 + btw), in {currency}. De standaardwaarden zijn **Nederlandse waarden (2026)**: pas ze aan voor jouw land en leverancier.",
+        "data": {
+          "price_zone": "Prijszone",
+          "markup": "Opslag leverancier per kWh",
+          "energy_tax": "Energiebelasting per kWh",
+          "vat": "Btw (%)",
+          "price_hourly": "Mijn leverancier rekent per uur af",
+          "own_price_sensor": "Gebruik mijn eigen prijssensor"
+        },
+        "data_description": {
+          "price_zone": "Jouw land heeft meerdere prijszones: kies de jouwe.",
+          "markup": "Nederlandse standaardwaarde (2026): 0,02 per kWh. Pas hem aan voor jouw leverancier.",
+          "energy_tax": "Nederlandse standaardwaarde (2026): 0,0916 per kWh, exclusief btw. Pas hem aan voor jouw land (0 als er geen is).",
+          "vat": "Nederlandse standaardwaarde (2026): 21 %. Pas hem aan voor jouw land.",
+          "price_hourly": "Aan: de gemiddelde prijs van elk uur. Uit: de prijs van elk kwartier. In je contract staat welke geldt.",
+          "own_price_sensor": "Bijvoorbeeld als je leverancier eigen dynamische prijzen heeft. De volgende stap vraagt om de sensor."
+        }
+      },
+      "tariff_sensor": {
+        "title": "Prijssensor",
         "description": "De prijssensor met de prijslijst (automatisch gevonden), in {currency}. Staat *Prijs is al inclusief belasting en btw* uit, dan vraagt de volgende stap om de opslag van je leverancier, de energiebelasting en de btw.",
         "data": {
           "price": "Elektriciteitsprijs met prijslijst (automatisch: Nord Pool, ENTSO-e, GE-Spot, EPEX Spot, Energi Data Service, ...)",
@@ -204,13 +224,18 @@
       "room_needed": "Kies de sensor voor de ruimtetemperatuur.",
       "meter_needed": "Kies het waterdebiet en de aanvoer- en retourtemperatuur van de meter (of vink de warmtemeter uit op het eerste scherm).",
       "meter_flow_unit": "De eenheid van deze sensor is geen waterdebiet (l/min, l/h, m³/h).",
-      "price_zone": "De prijsvoorspelling heeft een prijszone nodig en voor jouw land is er niet automatisch één te bepalen. Kies je zone, of zet de prijsvoorspelling uit als de jouwe er niet bij staat."
+      "price_zone": "De prijsvoorspelling heeft een prijszone nodig en voor jouw land is er niet automatisch één te bepalen. Kies je zone, of zet de prijsvoorspelling uit als de jouwe er niet bij staat.",
+      "choose_zone": "Jouw land heeft meerdere prijszones: kies de jouwe."
     }
   },
   "issues": {
     "no_weather_forecast": {
       "title": "HeishaOpt heeft geen weersverwachting",
       "description": "HeishaOpt kan Open-Meteo (api.open-meteo.com), de enige bron voor het weer, niet bereiken, en de laatst opgehaalde verwachting dekt de planperiode niet meer. Tot Open-Meteo weer antwoordt, houdt het plan de eigen buitenmeting van de warmtepomp constant aan. Het kan dan niet vooruitstoken voor een koude periode of een zachte middag benutten.\n\nControleer of Home Assistant internet heeft en of de thuislocatie is ingesteld (Instellingen → Systeem → Algemeen). De melding verdwijnt vanzelf zodra er weer een verwachting is opgehaald."
+    },
+    "no_market_prices": {
+      "title": "HeishaOpt kan geen nieuwe stroomprijzen ophalen",
+      "description": "HeishaOpt kan EpexPredictor (epexpredictor.batzill.com), waar het de stroomprijzen ophaalt, al een dag niet bereiken. Het plant nu met de laatst opgehaalde prijzen en prijsvoorspelling. Die reiken ongeveer een week vooruit, maar worden elke dag minder nauwkeurig. Daarna is er geen plan meer.\n\nControleer of Home Assistant internet heeft. Blijft EpexPredictor weg, kies dan je eigen prijssensor: Instellingen → Apparaten & diensten → HeishaOpt → Opnieuw configureren. De melding verdwijnt vanzelf zodra er weer prijzen zijn."
     },
     "limits_not_verified": {
       "title": "HeishaOpt draait in modus shadow: frequentiegrenzen niet geverifieerd",
@@ -357,7 +382,7 @@
   "selector": {
     "tariff": {
       "options": {
-        "dynamic": "Dynamisch (een prijssensor, bijv. Nord Pool)",
+        "dynamic": "Dynamisch: de marktprijs verandert elk uur of kwartier",
         "fixed": "Vast: één prijs per kWh",
         "two_rate": "Dubbel tarief: normaal en dal op vaste tijden"
       }

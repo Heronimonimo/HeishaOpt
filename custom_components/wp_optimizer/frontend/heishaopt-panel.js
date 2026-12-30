@@ -51,7 +51,7 @@
     'start-up: fitting the models (1-3 min), then the first new plan', 'start-up: computing the first plan (2-5 min)',
     'no outdoor temperature: Open-Meteo unreachable and the heat pump\'s outdoor sensor unavailable',
     'no outdoor temperature: set the home location in Home Assistant and the heat pump\'s outdoor sensor unavailable',
-    'no weather forecast (current values held)', 'fixed tariff', 'tariff with two rates', 'price forecast unavailable', 'price forecast needs a price zone (Reconfigure)',
+    'no weather forecast (current values held)', 'fixed tariff', 'tariff with two rates', 'price forecast unavailable', 'no prices from EpexPredictor yet', 'price forecast needs a price zone (Reconfigure)',
     'off: no Model, no plan', 'selected by hand', 'auto: no model sensor configured', 'this heat pump (model unknown)',
     'no fitted model loaded',
     // a setting refused (ha/panel_settings.py)
@@ -315,7 +315,8 @@
     return e;
   }
   const md = (s) => esc(T(s)).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>')
-    .replace(/\[(.+?)\]\((https?:[^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>').replace(/\n/g, '<br>');
+    .replace(/\[(.+?)\]\((https?:[^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+    .replace(/\[(.+?)\]\((\/config\/[^)]+)\)/g, '<a href="$2">$1</a>').replace(/\n/g, '<br>');
 
   let TZ;                                            // the server's time zone (hass.config.time_zone)
   let LOC = { time_format: null, language: null };   // the user's HA profile: hass.locale (time_format 12 / 24 / language / system)
@@ -1051,6 +1052,7 @@
     .ef-part .ef-own { fill: none; stroke: var(--secondary-text-color); stroke-width: 1.2; stroke-dasharray: 3 2; } .ef-gl { stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
     .ef-track { fill: var(--divider-color); } .ef-mark { fill: var(--primary-text-color); } .ef-bolt { fill: var(--secondary-text-color); }
     .ef-hit { cursor: pointer; outline: none; } .ef-hit:focus-visible .ef-box, .ef-hit:focus-visible .ef-pill, .ef-hit:focus-visible circle, .ef-hit:focus-visible rect { stroke: var(--primary-color); stroke-width: 2; }
+    a { color: var(--primary-color); }
     .hide { display: none !important; }
     .reloading { margin: 6px 12px 0; padding: 6px 10px; border-radius: 6px; font-size: 13px; background: rgba(245, 166, 35, 0.16); color: var(--primary-text-color); }
     .settings .ro { flex: 2; min-width: 0; color: var(--secondary-text-color); overflow-wrap: anywhere; }
@@ -1632,7 +1634,7 @@
             const v = (self.ws.settings || {})[r.key], m = (self.ws.setting_meta || {})[r.key];
             if (m && m.place === 'setup') {         // set during setup: read-only here (Reconfigure)
               if (v === undefined || v === null) return null;
-              const txt = v === true ? 'on' : v === false ? 'off' : r.key === 'hybrid_source' && SRC_KINDS[v] ? SRC_KINDS[v][0] : String(v);
+              const txt = v === true ? 'on' : v === false ? 'off' : r.key === 'hybrid_source' && SRC_KINDS[v] ? SRC_KINDS[v][0] : r.key === 'price_source' && v === 'market' ? 'EpexPredictor' : String(v);
               return h('div', { class: 'srow', title: 'Set during setup (Reconfigure)' }, h('span', { class: 'sname' }, L(r.name), r.tip ? self.tip(r.tip) : null), h('span', { class: 'ro' }, txt), h('span', { class: 'unit' }, r.unit || m.unit || ''));
             }
             if (!m) {
@@ -1972,9 +1974,12 @@
   const STEER_ROWS = [{ key: 'control_target', dom: 'switch', name: 'Steer the water target', tip: 'Send the planned water target to the heat pump.' }, { key: 'control_curve', dom: 'switch', name: 'Set the heating curve from the House model after each fit', tip: 'After each fit HeishaOpt writes the heating curve the House model needs to the heat pump. While HeishaOpt steers (zone 1 in direct mode) the heat pump does not use it: it is the fallback. HeishaMon\'s rules, and the heat pump without HeishaOpt, heat by it. Best left on.' },
     { key: 'control_hp_off', dom: 'switch', name: 'Stop the heat pump and its pump in planned off steps', tip: 'Not with a hot-water tank.' }, { key: 'control_pump', dom: 'switch', info: (q) => q.attr('pump').duty_is_cap ? T('On the H series this probably has no effect: the heat pump sets the pump speed itself.') : null, name: 'Steer the pump duty (needs a pump calibration)', tip: 'Set the pump duty to the flow the plan needs. Needs a pump calibration (What it learned → Calibrate the pump).' },
     { key: 'control_heater', dom: 'switch', name: 'Steer the Backup heater (free only when the heat pump cannot keep up)', tip: 'On: HeishaOpt keeps the backup heater blocked and frees it only when the heat pump cannot keep up, within the power limit. Off: the heat pump\'s own settings decide, e.g. *Heater on outdoor temp* in HeishaMon (below that outdoor temperature the heat pump may use the heater).' }];
-  const PRICE_ROWS = [{ key: 'price_incl', dom: 'switch', name: 'Price already includes tax and VAT', tip: 'On: the price sensor holds the all-in price already; markup, energy tax and VAT are not added.' }, { key: 'markup', dom: 'number', name: 'Supplier markup', tip: 'All-in price per kWh = (price + markup + energy tax) × (1 + VAT).' },
-    { key: 'energy_tax', dom: 'number', name: 'Energy tax', tip: 'Per kWh, before VAT.' }, { key: 'vat', dom: 'number', name: 'VAT', tip: 'On the price + markup + energy tax.' }, { key: 'price_forecast', dom: 'switch', name: 'Plan past the last known price with a price forecast', tip: 'Day-ahead prices come around 13:00; until then the plan continues with the forecast of [EpexPredictor](https://github.com/b3nn0/EpexPredictor), dashed in the graphs.', when: (p) => p.tariffKind() === 'dynamic' },
-    { key: 'price_zone', dom: 'select', name: 'Price zone of the price forecast', tip: 'auto: from the country set in Home Assistant. Denmark and Sweden have several zones: choose yours.', when: (p) => p.tariffKind() === 'dynamic' }];
+  const market = (p) => p.tariffKind() === 'dynamic' && p.setting('price_source', 'select') === 'market';   // the prices from EpexPredictor, no price sensor
+  const PRICE_ROWS = [{ key: 'price_source', dom: 'select', name: 'Dynamic prices from', tip: 'EpexPredictor: the day-ahead prices and their forecast from [EpexPredictor](https://github.com/b3nn0/EpexPredictor). sensor: your own price sensor (Sources and sensors).', when: (p) => p.tariffKind() === 'dynamic' },
+    { key: 'price_hourly', dom: 'switch', name: 'Billed per hour', tip: 'On: the average price of each hour. Off: the price of each quarter hour.', when: market },
+    { key: 'price_incl', dom: 'switch', name: 'Price already includes tax and VAT', tip: 'On: the price sensor holds the all-in price already; markup, energy tax and VAT are not added.', when: (p) => !market(p) }, { key: 'markup', dom: 'number', name: 'Supplier markup', tip: 'All-in price per kWh = (price + markup + energy tax) × (1 + VAT).' },
+    { key: 'energy_tax', dom: 'number', name: 'Energy tax', tip: 'Per kWh, before VAT.' }, { key: 'vat', dom: 'number', name: 'VAT', tip: 'On the price + markup + energy tax.' }, { key: 'price_forecast', dom: 'switch', name: 'Plan past the last known price with a price forecast', tip: 'Day-ahead prices come around 13:00; until then the plan continues with the forecast of [EpexPredictor](https://github.com/b3nn0/EpexPredictor), dashed in the graphs.', when: (p) => p.tariffKind() === 'dynamic' && !market(p) },
+    { key: 'price_zone', dom: 'select', name: 'Price zone', tip: 'auto: from the country set in Home Assistant. Denmark and Sweden have several zones: choose yours.', when: (p) => p.tariffKind() === 'dynamic' }];
   const hybridOn = (p) => (p.ws.settings || {}).hybrid === true;   // the rest of the section only with a second heat source
   const HYBRID_SETUP_ROWS = [{ key: 'hybrid', dom: 'switch', name: 'Hybrid: a second heat source', tip: 'A second heat source the plan may use: a gas boiler, an electric element, a pellet stove or an airco.' }, { key: 'hybrid_source', dom: 'select', name: 'Kind (gas boiler, electric element, pellet stove, airco)' },
     { key: 'hybrid_modulating', dom: 'switch', name: 'Takes a level or water temperature (off: on/off)', tip: 'On: it takes a level or a water temperature. Off: on/off only, at its maximum.' }, { key: 'hybrid_boiler_min_kw', dom: 'number', name: 'Minimum output' },
@@ -2172,7 +2177,7 @@ function freqStatus(s) {
         link(REPO + '/issues/new/choose', 'Open an issue'), link(REPO + '/issues', 'Known issues'), link(DOCS + 'troubleshooting/', 'Troubleshooting')),
       diagCard(p, card)));
   }
-  const TARIFF_ROWS = [{ key: 'tariff', dom: 'select', name: 'Tariff (dynamic: a price sensor; fixed; two-rate)', tip: 'Dynamic: a price sensor (Sources and sensors). Fixed: one price. Two-rate: a normal and an off-peak price with its hours.' },
+  const TARIFF_ROWS = [{ key: 'tariff', dom: 'select', name: 'Tariff (dynamic; fixed; two-rate)', tip: 'Dynamic: the market prices, or your own price sensor. Fixed: one price. Two-rate: a normal and an off-peak price with its hours.' },
     { key: 'tariff_price', dom: 'number', name: 'Price (fixed; two-rate: normal / peak)', when: (p) => p.tariffKind() !== 'dynamic' },
     { key: 'tariff_offpeak_price', dom: 'number', name: 'Off-peak price', when: (p) => p.tariffKind() === 'two_rate' },
     { key: 'tariff_offpeak_start', dom: 'time', name: 'Off-peak from', when: (p) => p.tariffKind() === 'two_rate' },
@@ -2199,7 +2204,7 @@ function freqStatus(s) {
     pg.append(h('div', { class: 'note' }, 'Every setting is edited here, except the setup’s choices (shown greyed; changed under Reconfigure). A change to an advanced setting or a schedule reloads HeishaOpt for a few seconds.'),
       sec('mode', 'Mode', true, null, p.settings(null, [{ key: 'mode', dom: 'select', name: 'Mode', tip: '**Off**: does nothing. **Shadow**: only plans and shows what it would do (safe to try). **On**: steers the heat pump through HeishaMon. Also in the top bar.' }].concat(PLAN_ACTION))),
       sec('comfort', 'Comfort', true, null, p.settings(null, COMFORT_ROWS), p.text(() => md(styleNote(p)), 'note')),
-      sec('costs', 'Costs and tariff', false, 'The all-in price per kWh = (price + markup + energy tax) × (1 + VAT); with *Price already includes tax and VAT* on, the price as it is. A dynamic tariff takes the price sensor under Sources and sensors.',
+      sec('costs', 'Costs and tariff', false, 'The all-in price per kWh = (price + markup + energy tax) × (1 + VAT). With *Price already includes tax and VAT* on, the price sensor\'s price as it is.',
         p.text(() => md(T('**Tariff now**: ') + ((p.ws.tariff || {}).text || T('dynamic tariff'))), 'note'), p.text(() => priceNowText(p.ws.price_now), 'note price-now'),
         p.settings(null, TARIFF_ROWS), p.settings(null, PRICE_ROWS), setupHint()),
       sec('power', 'Power limits', false, () => limitsText(p), p.settings(null, POWER_ROWS),

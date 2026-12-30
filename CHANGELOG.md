@@ -14,7 +14,12 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
     - The night reduction is gone: in calculations with 10 real houses it saved 0.2 to 0.5 % on average, because the heat pump has to run harder in the morning.
     - **Automations** that use the removed entities (such as `number.wpo_soft_band`, `number.wpo_night_reduction` and `time.wpo_day_start`) need a change; use `number.wpo_target_temp` and `select.wpo_comfort_style`.
 - **The heat pump runs more calmly.** Changing the heat now costs a little in the plan, so it no longer jumps up and down for tiny savings.
-- **The price forecast is on by default for new setups** with dynamic prices, in every country [EpexPredictor](https://github.com/b3nn0/EpexPredictor) covers (NL, DE, LU, AT, BE, FR, ES, PT, DK and SE). The plan then looks 48 hours ahead all day, instead of only to the last known price. An existing setup keeps its choice: you can switch it on with *Reconfigure*.
+- **Dynamic prices without a price sensor.** In the Netherlands, Germany, Luxembourg, Austria, Belgium, France, Spain, Portugal, Denmark and Sweden a new setup gets the market prices from [EpexPredictor](https://github.com/b3nn0/EpexPredictor). You only fill in the supplier markup, energy tax and VAT, and whether you pay per hour or per quarter hour.
+    - The plan always looks 48 hours ahead: the published prices first, then EpexPredictor's forecast.
+    - If EpexPredictor can't be reached, HeishaOpt goes on with the last prices and forecast, which reach about a week ahead, and warns you after a day.
+    - **Your existing setup keeps its price sensor.** To switch, open *Reconfigure* and untick *Use my own price sensor instead*.
+    - With your own price sensor in a new setup, the price forecast is now on by default in these countries.
+- The *Reconfigure* link under the panel's setup values works again; it showed as plain text.
 - **Frequency data:** another owner's report of a 9 kW K (WH-UDZ09KE5, #174) is in the frequency log. It fits the limits in use, so they stay the same.
 - **HeishaOpt recognises another indoor and outdoor unit pair of the 9 kW K split by itself** (WH-UDZ09KE5, #174). It isn't in HeishaMon's list yet.
 

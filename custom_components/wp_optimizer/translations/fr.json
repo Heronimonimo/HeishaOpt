@@ -146,6 +146,26 @@
       },
       "tariff_dynamic": {
         "title": "Tarif dynamique",
+        "description": "HeishaOpt récupère auprès d'EpexPredictor les prix du marché d'aujourd'hui et de demain, ainsi qu'une prévision pour les jours suivants. Indiquez ici ce que votre fournisseur et l'État y ajoutent.\n\nPrix par kWh = (prix du marché + marge + taxe sur l'énergie) × (1 + TVA), en {currency}. Les valeurs par défaut sont des **valeurs néerlandaises (2026)** : adaptez-les à votre pays et à votre fournisseur.",
+        "data": {
+          "price_zone": "Zone de prix",
+          "markup": "Marge du fournisseur par kWh",
+          "energy_tax": "Taxe sur l'énergie par kWh",
+          "vat": "TVA (%)",
+          "price_hourly": "Mon fournisseur facture à l'heure",
+          "own_price_sensor": "Utiliser plutôt mon propre capteur de prix"
+        },
+        "data_description": {
+          "price_zone": "Votre pays a plusieurs zones de prix : choisissez la vôtre.",
+          "markup": "Valeur néerlandaise par défaut (2026) : 0,02 par kWh. Adaptez-la à votre fournisseur.",
+          "energy_tax": "Valeur néerlandaise par défaut (2026) : 0,0916 par kWh, hors TVA. Adaptez-la à votre pays (0 s'il n'y en a pas).",
+          "vat": "Valeur néerlandaise par défaut (2026) : 21 %. Adaptez-la à votre pays.",
+          "price_hourly": "Activé : le prix moyen de chaque heure. Désactivé : le prix de chaque quart d'heure. Votre contrat l'indique.",
+          "own_price_sensor": "Par exemple si votre fournisseur a ses propres prix dynamiques. L'étape suivante demande le capteur."
+        }
+      },
+      "tariff_sensor": {
+        "title": "Capteur de prix",
         "description": "Le capteur de prix avec la liste de prix (trouvé automatiquement), en {currency}. Si *Le prix inclut déjà les taxes et la TVA* est désactivé, l'étape suivante demande la marge du fournisseur, la taxe sur l'énergie et la TVA.",
         "data": {
           "price": "Prix de l'électricité avec une liste de prix (auto : Nord Pool, ENTSO-e, GE-Spot, EPEX Spot, Energi Data Service, ...)",
@@ -204,13 +224,18 @@
       "room_needed": "Choisissez le capteur de température de la pièce.",
       "meter_needed": "Choisissez le débit d'eau et les températures de départ et de retour du compteur (ou décochez le compteur de chaleur sur le premier écran).",
       "meter_flow_unit": "L'unité de ce capteur n'est pas un débit d'eau (l/min, l/h, m³/h).",
-      "price_zone": "La prévision de prix a besoin d'une zone de prix, et aucune ne peut être déterminée automatiquement pour votre pays. Choisissez votre zone, ou désactivez la prévision de prix si la vôtre n'est pas dans la liste."
+      "price_zone": "La prévision de prix a besoin d'une zone de prix, et aucune ne peut être déterminée automatiquement pour votre pays. Choisissez votre zone, ou désactivez la prévision de prix si la vôtre n'est pas dans la liste.",
+      "choose_zone": "Votre pays a plusieurs zones de prix : choisissez la vôtre."
     }
   },
   "issues": {
     "no_weather_forecast": {
       "title": "HeishaOpt n'a pas de prévisions météo",
       "description": "HeishaOpt ne parvient pas à joindre Open-Meteo (api.open-meteo.com), sa seule source météo, et les dernières prévisions récupérées ne couvrent plus toute la durée du plan. Tant qu'Open-Meteo ne répond pas, le plan suppose constante la température extérieure mesurée par la pompe à chaleur : il ne peut donc ni chauffer avant un coup de froid ni profiter d'un après-midi doux.\n\nVérifiez que Home Assistant a accès à Internet et que l'emplacement du domicile est défini (Paramètres → Système → Général). Ce problème disparaît de lui-même dès que des prévisions sont récupérées."
+    },
+    "no_market_prices": {
+      "title": "HeishaOpt ne peut pas récupérer de nouveaux prix de l'électricité",
+      "description": "Depuis un jour, HeishaOpt n'arrive pas à joindre EpexPredictor (epexpredictor.batzill.com), qui lui fournit les prix de l'électricité. Il planifie maintenant avec les derniers prix et la dernière prévision récupérés. Ils couvrent environ une semaine, mais deviennent moins précis chaque jour. Ensuite, il n'y a plus de plan.\n\nVérifiez que Home Assistant a accès à Internet. Si EpexPredictor reste injoignable, choisissez votre propre capteur de prix : Paramètres → Appareils et services → HeishaOpt → Reconfigurer. Le problème disparaît de lui-même dès que des prix sont récupérés."
     },
     "limits_not_verified": {
       "title": "HeishaOpt fonctionne en mode ombre : limites de fréquence non vérifiées",
@@ -357,7 +382,7 @@
   "selector": {
     "tariff": {
       "options": {
-        "dynamic": "Dynamique (un capteur de prix, p. ex. Nord Pool)",
+        "dynamic": "Dynamique : le prix du marché change toutes les heures ou tous les quarts d'heure",
         "fixed": "Fixe : un seul prix par kWh",
         "two_rate": "Heures pleines/heures creuses : deux prix selon l'heure (p. ex. HP / HC)"
       }

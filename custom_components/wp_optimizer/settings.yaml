@@ -500,14 +500,25 @@ settings_selects:
     options: ["dynamic", "fixed", "two_rate"]
     default: "dynamic"
     icon: "mdi:cash-multiple"
+  price_source:
+    place: "setup"
+    name: "Dynamic prices from (market: the day-ahead prices from EpexPredictor; sensor: your own price sensor)"
+    options: ["market", "sensor"]
+    default: "sensor"
+    icon: "mdi:transmission-tower"
   price_zone:
     place: "setup"
-    name: "Price zone of the price forecast (auto: from Home Assistant's country)"
+    name: "Price zone (auto: from Home Assistant's country)"
     options: ["auto", "nl", "de", "at", "be", "fr", "es", "pt", "dk1", "dk2", "se1", "se2", "se3", "se4"]
     default: "auto"
     icon: "mdi:map-marker-radius"
 
 settings_switches:
+  price_hourly:
+    place: "setup"
+    name: "Billed per hour (the average of its four quarter hours)"
+    default: false
+    icon: "mdi:clock-outline"
   price_incl:
     place: "setup"
     name: "Price already includes tax and VAT"

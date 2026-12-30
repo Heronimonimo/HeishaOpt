@@ -146,6 +146,26 @@
       },
       "tariff_dynamic": {
         "title": "Taryfa dynamiczna",
+        "description": "HeishaOpt pobiera z EpexPredictor ceny rynkowe na dziś i jutro oraz prognozę na kolejne dni. Podaj tutaj, co dolicza sprzedawca i państwo.\n\nCena za kWh = (cena rynkowa + marża + podatek energetyczny) × (1 + VAT), w walucie {currency}. Wartości domyślne to **wartości holenderskie (2026)**: zmień je odpowiednio do swojego kraju i sprzedawcy.",
+        "data": {
+          "price_zone": "Strefa cenowa",
+          "markup": "Marża sprzedawcy za kWh",
+          "energy_tax": "Podatek energetyczny za kWh",
+          "vat": "VAT (%)",
+          "price_hourly": "Mój sprzedawca rozlicza godzinowo",
+          "own_price_sensor": "Użyj zamiast tego mojego czujnika ceny"
+        },
+        "data_description": {
+          "price_zone": "Twój kraj ma kilka stref cenowych: wybierz swoją.",
+          "markup": "Wartość domyślna dla Holandii (2026): 0.02 za kWh. Zmień ją odpowiednio do swojego sprzedawcy.",
+          "energy_tax": "Wartość domyślna dla Holandii (2026): 0.0916 za kWh, bez VAT. Zmień ją odpowiednio do swojego kraju (0, jeśli nie ma takiego podatku).",
+          "vat": "Wartość domyślna dla Holandii (2026): 21 %. Zmień ją odpowiednio do swojego kraju.",
+          "price_hourly": "Wł.: średnia cena każdej godziny. Wył.: cena każdego kwadransa. Informację znajdziesz w umowie.",
+          "own_price_sensor": "Na przykład gdy sprzedawca ma własne ceny dynamiczne. W następnym kroku wybierzesz czujnik."
+        }
+      },
+      "tariff_sensor": {
+        "title": "Czujnik ceny",
         "description": "Czujnik ceny z listą cen (wykrywany automatycznie), w walucie {currency}. Gdy *Cena zawiera już podatek i VAT* jest wyłączone, w następnym kroku podasz marżę sprzedawcy, podatek energetyczny i VAT.",
         "data": {
           "price": "Cena prądu z listą cen (automatycznie: Nord Pool, ENTSO-e, GE-Spot, EPEX Spot, Energi Data Service, ...)",
@@ -204,13 +224,18 @@
       "room_needed": "Wybierz czujnik temperatury w pomieszczeniu.",
       "meter_needed": "Wybierz przepływ wody oraz temperaturę zasilania i powrotu z ciepłomierza (lub odznacz ciepłomierz na pierwszym ekranie).",
       "meter_flow_unit": "Jednostka tego czujnika nie jest jednostką przepływu wody (l/min, l/h, m³/h).",
-      "price_zone": "Prognoza cen wymaga strefy cenowej, a dla Twojego kraju nie można jej ustalić automatycznie. Wybierz swoją strefę albo wyłącz prognozę cen, jeśli Twojej nie ma na liście."
+      "price_zone": "Prognoza cen wymaga strefy cenowej, a dla Twojego kraju nie można jej ustalić automatycznie. Wybierz swoją strefę albo wyłącz prognozę cen, jeśli Twojej nie ma na liście.",
+      "choose_zone": "Twój kraj ma kilka stref cenowych: wybierz swoją."
     }
   },
   "issues": {
     "no_weather_forecast": {
       "title": "HeishaOpt nie ma prognozy pogody",
       "description": "HeishaOpt nie może połączyć się z Open-Meteo (api.open-meteo.com), swoim jedynym źródłem pogody, a ostatnio pobrana prognoza nie obejmuje już całego horyzontu planowania. Dopóki Open-Meteo znów nie odpowie, plan przyjmuje własny odczyt temperatury zewnętrznej pompy ciepła jako stały, więc nie może grzać na zapas przed ochłodzeniem ani wykorzystać łagodnego popołudnia.\n\nSprawdź, czy Home Assistant ma dostęp do internetu i czy ustawiono lokalizację domu (Ustawienia → System → Ogólne). Problem zniknie sam po pobraniu pierwszej prognozy."
+    },
+    "no_market_prices": {
+      "title": "HeishaOpt nie może pobrać nowych cen prądu",
+      "description": "HeishaOpt od doby nie może połączyć się z EpexPredictor (epexpredictor.batzill.com), skąd pobiera ceny prądu. Planuje teraz na podstawie ostatnio pobranych cen i prognozy. Sięgają one około tygodnia naprzód, ale z każdym dniem są mniej dokładne. Potem planu nie będzie.\n\nSprawdź, czy Home Assistant ma dostęp do internetu. Jeśli EpexPredictor nadal nie działa, wybierz własny czujnik ceny: Ustawienia → Urządzenia i usługi → HeishaOpt → Skonfiguruj ponownie. Zgłoszenie zniknie samo po pobraniu nowych cen."
     },
     "limits_not_verified": {
       "title": "HeishaOpt działa w trybie shadow: niezweryfikowane granice częstotliwości",
@@ -357,7 +382,7 @@
   "selector": {
     "tariff": {
       "options": {
-        "dynamic": "Dynamiczna (czujnik ceny, np. Nord Pool)",
+        "dynamic": "Dynamiczna: cena rynkowa zmienia się co godzinę lub co kwadrans",
         "fixed": "Stała: jedna cena za kWh",
         "two_rate": "Dwustrefowa: w szczycie i poza szczytem według godzin (np. normaal / dal)"
       }

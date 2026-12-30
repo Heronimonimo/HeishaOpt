@@ -328,6 +328,7 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   check(!!mk && !mk.querySelector('input,select') && !!mk.querySelector('.ro'), 'setup value (markup): read-only');
   const hints = [...root.querySelectorAll('details.sset .setup-hint')].map((x) => x.closest('details').dataset.sec);
   check(['costs', 'hybrid', 'sources'].every((id) => hints.includes(id)) && hints.length === 3 && /Settings → Devices & services → HeishaOpt → Reconfigure/.test(root.querySelector('.setup-hint').textContent), 'one Reconfigure hint per fold-out with setup values (' + hints.join(', ') + ')');
+  check(!!root.querySelector('.setup-hint a[href="/config/integrations/integration/wp_optimizer"]'), 'the Reconfigure hint links to the integration page');
   const srcSec = root.querySelector('details.sset[data-sec=sources]');
   check(!!srcSec && !srcSec.querySelector('input,select') && /HeishaMon address/.test(srcSec.textContent) && /Room temperature \*/.test(srcSec.textContent), 'sources, Model and other heat sources: read-only');
   // an advanced setting: wp_optimizer/set_setting, then "reloading…" until panel_data answers again

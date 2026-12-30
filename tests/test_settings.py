@@ -1159,9 +1159,14 @@ SNAPSHOT["const.TIMES"].update(tariff_offpeak_start=("Two-rate tariff: off-peak 
                                tariff_offpeak2_end=("Two-rate tariff: second off-peak window until", "00:00"))
 # 2026.12: the price forecast's zone (EpexPredictor)
 SNAPSHOT["const.SELECTS"]["price_zone"] = (
-    "Price zone of the price forecast (auto: from Home Assistant's country)",
+    "Price zone (auto: from Home Assistant's country)",
     ["auto", "nl", "de", "at", "be", "fr", "es", "pt", "dk1", "dk2", "se1", "se2", "se3", "se4"], "auto",
     "mdi:map-marker-radius")
+# 30 Dec 2026: the dynamic prices from EpexPredictor, without a price sensor
+SNAPSHOT["const.SELECTS"]["price_source"] = (
+    "Dynamic prices from (market: the day-ahead prices from EpexPredictor; sensor: your own price sensor)",
+    ["market", "sensor"], "sensor", "mdi:transmission-tower")
+SNAPSHOT["const.SWITCHES"]["price_hourly"] = ("Billed per hour (the average of its four quarter hours)", False, "mdi:clock-outline")
 TARIFF_KEYS = {"tariff", "tariff_price", "tariff_offpeak_price", "tariff_offpeak_weekend", "tariff_offpeak_holidays",
                "tariff_offpeak_start", "tariff_offpeak_end", "tariff_offpeak2_start", "tariff_offpeak2_end"}
 # 30 Dec 2026: a target and a comfort style; no free band, hard limits, night reduction and day / night times
@@ -1185,7 +1190,7 @@ assert {("number", "flow_min"), ("number", "target_low")} <= set(c.REMOVED_ENTIT
 
 # the config entry holds the setup and Configure settings (step 8); the tariff is part of the setup
 assert TARIFF_KEYS <= c.ENTRY_SETTING_KEYS == set(c.SETUP_KEYS) | set(c.OPTION_KEYS), c.ENTRY_SETTING_KEYS
-assert TARIFF_KEYS <= set(c.SETUP_KEYS) and c.NEVER_ENTITIES == TARIFF_KEYS | {"room_below", "comfort_weight", "dhw_from", "dhw_until", "control_dhw_only", "frost_valve_guard", "price_zone"}
+assert TARIFF_KEYS <= set(c.SETUP_KEYS) and c.NEVER_ENTITIES == TARIFF_KEYS | {"room_below", "comfort_weight", "dhw_from", "dhw_until", "control_dhw_only", "frost_valve_guard", "price_zone", "price_source", "price_hourly"}
 
 # 11 Dec 2026: the glossary's "heat gain" in full (sun heat gain, internal heat gain and its daily profile)
 for _k in ("c1", "c2", "s1", "s2"):

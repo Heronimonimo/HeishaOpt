@@ -8,10 +8,18 @@ pfc = importlib.import_module("wpo.plan.price_forecast")
 
 tz = timezone(timedelta(hours=1))
 mid = datetime(2026, 12, 1, tzinfo=tz)
-data = {"s": [int(mid.timestamp()) + i * 900 for i in range(192)], "t": [0.150 + (i // 4) / 1000 for i in range(192)]}
-fc = pfc.parse(data)
+iso = lambda ts: datetime.fromtimestamp(ts, tz).isoformat()
+data = {"prices": [{"startsAt": iso(mid.timestamp() + i * 900), "total": 0.150 + (i // 4) / 1000} for i in range(192)],
+        "knownUntil": iso(mid.timestamp() + 95 * 900)}
+fc, published = pfc.parse(data)
+assert published == mid.timestamp() + 86400                      # knownUntil is the last published quarter's start
 assert len(fc) == 192 and abs(fc[0][2] - 0.150) < 1e-9 and fc[0][1] == fc[1][0] == fc[0][0] + 900
-assert pfc.parse({}) == pfc.parse(None) == pfc.parse({"s": [1, 2], "t": [0.1]}) == [] and len(pfc.parse({"s": [900, 1800], "t": [None, 0.1]})) == 1
+assert pfc.parse({}) == pfc.parse(None) == pfc.parse([]) == pfc.parse({"prices": [None, {"startsAt": "x", "total": 1}]}) == ([], 0.0)
+assert len(pfc.parse({"prices": [{"startsAt": iso(900), "total": None}, {"startsAt": iso(1800), "total": 0.1}]})[0]) == 1
+# tomorrow's prices are out from 13:00: fetched again until they are in
+day = lambda h: mid + timedelta(hours=h)
+assert not pfc.due(day(24).timestamp(), day(12.9)) and pfc.due(day(24).timestamp(), day(13)) and pfc.due(day(20).timestamp(), day(23.9))
+assert not pfc.due(day(48).timestamp(), day(13)) and pfc.due(0.0, day(14))
 
 # the zone: the chosen one; auto by Home Assistant's country; several or none there: not known
 assert pfc.ZONES == ("nl", "de", "at", "be", "fr", "es", "pt", "dk1", "dk2", "se1", "se2", "se3", "se4")
@@ -21,7 +29,7 @@ assert pfc.zone_for("auto", "DK") is None and pfc.zone_for("auto", "PL") is None
 assert all(map(pfc.available, ("NL", "de", "FR", "DK", "SE"))) and not any(map(pfc.available, ("PL", "GB", None)))
 assert pfc.available(None, "Europe/Amsterdam") and not pfc.available("PL", "Europe/Amsterdam")
 assert pfc.zone_for("auto", None, "Europe/Amsterdam") == "nl" and pfc.zone_for("auto", "PL", "Europe/Amsterdam") is None
-assert pfc.query("se3") == {"region": "SE3", "unit": "EUR_PER_KWH"}
+assert pfc.query("se3", day(14)) == {"region": "SE3", "unit": "EUR_PER_KWH", "startTs": "2026-11-30T00:00:00+01:00"}
 rates = pfc.parse_rates("<Cube time='2026-12-23'><Cube currency='DKK' rate='7.4756'/><Cube currency='SEK' rate='11.2235'/></Cube>")
 assert rates == {"DKK": 7.4756, "SEK": 11.2235} and pfc.parse_rates("") == {}
 

@@ -317,6 +317,8 @@ def price_now_info(coord, now: float | None = None) -> dict | None:
     from .price_source import price_attributes
     st, now = coord.settings, (_t.time() if now is None else now)
     tz = dt_util.get_default_time_zone()
+    if tariff.from_market(st):
+        return price_breakdown(price_at(coord.forecast.market_now()[0], now), "from EpexPredictor", st)
     if tariff.is_dynamic(st):
         eid = (coord.sources or {}).get(SRC_PRICE)
         pst = coord.hass.states.get(eid) if eid else None

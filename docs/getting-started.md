@@ -42,11 +42,14 @@ and the weather from **Open-Meteo**. The setup finds them itself and does not fi
    *Combine the state of several sensors* helper, type *mean*). Avoid a thermostat in a poor spot (by a radiator, in the
    sun, in a draught): the plan holds whatever it reads.
    *Check:* the sensor shows a statistics graph in its history (it has a `state_class`).
-3. **The electricity price.** A **dynamic** tariff needs a sensor with today's and tomorrow's prices in its
-   attributes: [Nord Pool](https://github.com/custom-components/nordpool), ENTSO-e, GE-Spot, EPEX Spot, Energi Data
+3. **The electricity price.** For a **dynamic** tariff you need nothing in the Netherlands, Germany, Luxembourg, Austria,
+   Belgium, France, Spain, Portugal, Denmark and Sweden: HeishaOpt fetches the market prices itself from
+   [EpexPredictor](https://github.com/b3nn0/EpexPredictor). Keep your supplier's markup, the energy tax and the VAT at hand.
+   Elsewhere, or when your supplier sets its own dynamic prices, you need a sensor with today's and tomorrow's prices in
+   its attributes: [Nord Pool](https://github.com/custom-components/nordpool), ENTSO-e, GE-Spot, EPEX Spot, Energi Data
    Service or Zonneplan ([Setup → Sources](setup.md#sources); Tibber users: see there). With a **fixed** or **two-rate** tariff you
    type the prices in the setup.
-   *Check:* the price sensor's attributes (Developer tools → States) hold a list such as `raw_today` / `raw_tomorrow`.
+   *Check (only with a price sensor):* its attributes (Developer tools → States) hold a list such as `raw_today` / `raw_tomorrow`.
 4. **The weather: Open-Meteo, automatic.** Nothing to pick. HeishaOpt fetches the forecast for your Home Assistant
    home location (rounded, see [Privacy](#privacy)).
    *Check:* Settings → System → General has your home location, and Home Assistant can reach the internet.
@@ -136,8 +139,8 @@ Everything runs locally in Home Assistant. HeishaOpt sends out only:
   for its rules and settings check);
 - your home location rounded to 0.1° (about 10 km) to api.open-meteo.com, for the weather (no other data, no key).
 
-With the price forecast on (for dynamic prices, by default in the countries it covers) it downloads the
-forecast for your price zone from epexpredictor.batzill.com (and, without the euro, the exchange rates from
+With dynamic prices from EpexPredictor (the default in the countries it covers), or its price forecast on, it downloads the
+prices for your price zone from epexpredictor.batzill.com (and, without the euro, the exchange rates from
 www.ecb.europa.eu). The GitHub reports on the panel's *Contribute* tab are only sent when you
 submit them yourself. HeishaOpt keeps only its state in `.storage`, a local weather history and the last forecast; the
 models read Home Assistant's recorder statistics.

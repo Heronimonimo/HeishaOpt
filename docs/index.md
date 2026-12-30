@@ -29,7 +29,7 @@ Every 15 minutes (30 seconds before the quarter hour) it plans up to 48 hours ah
 
 ## Who it is for: any electricity tariff
 
-- **Dynamic** (hourly or 15-minute prices, e.g. Nord Pool, ENTSO-e): the plan shifts heat to the cheap hours as well as to the efficient ones.
+- **Dynamic** (hourly or 15-minute prices): the plan shifts heat to the cheap hours as well as to the efficient ones. In ten countries it fetches the market prices itself, no price sensor needed.
 - **Fixed** (one price per kWh): the plan uses as little electricity as your comfort target allows: more heat in the mild hours (higher COP), the lowest water temperature that does the job, few starts, and the house's thermal mass to carry it through the cold hours. The Costs tab shows the measured saving in **kWh**. No price sensor needed.
 - **Two-rate / time of use** (e.g. NL normaal/dal, BE dag/nacht, FR heures creuses, UK Economy 7): a peak and an off-peak price by the clock. No price sensor needed.
 

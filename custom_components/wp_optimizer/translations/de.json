@@ -146,6 +146,26 @@
       },
       "tariff_dynamic": {
         "title": "Dynamischer Tarif",
+        "description": "HeishaOpt holt die Marktpreise von heute und morgen und eine Prognose für die Tage danach von EpexPredictor. Trage hier ein, was dein Lieferant und der Staat aufschlagen.\n\nPreis pro kWh = (Marktpreis + Aufschlag + Energiesteuer) × (1 + MwSt.), in {currency}. Die Vorgaben sind **niederländische Werte (2026)**: Passe sie an dein Land und deinen Lieferanten an.",
+        "data": {
+          "price_zone": "Preiszone",
+          "markup": "Lieferantenaufschlag pro kWh",
+          "energy_tax": "Energiesteuer pro kWh",
+          "vat": "MwSt. (%)",
+          "price_hourly": "Mein Lieferant rechnet pro Stunde ab",
+          "own_price_sensor": "Stattdessen meinen eigenen Preissensor verwenden"
+        },
+        "data_description": {
+          "price_zone": "Dein Land hat mehrere Preiszonen: Wähle deine aus.",
+          "markup": "Niederländische Vorgabe (2026): 0,02 pro kWh. Passe sie an deinen Lieferanten an.",
+          "energy_tax": "Niederländische Vorgabe (2026): 0,0916 pro kWh, ohne MwSt. Passe sie an dein Land an (0, wenn es keine gibt).",
+          "vat": "Niederländische Vorgabe (2026): 21 %. Passe sie an dein Land an.",
+          "price_hourly": "An: der Durchschnittspreis jeder Stunde. Aus: der Preis jeder Viertelstunde. Was gilt, steht in deinem Vertrag.",
+          "own_price_sensor": "Zum Beispiel, wenn dein Lieferant eigene dynamische Preise hat. Der nächste Schritt fragt nach dem Sensor."
+        }
+      },
+      "tariff_sensor": {
+        "title": "Preissensor",
         "description": "Der Preissensor mit der Preisliste (automatisch gefunden), in {currency}. Ist *Preis enthält bereits Steuern und MwSt.* aus, fragt der nächste Schritt nach Lieferantenaufschlag, Energiesteuer und MwSt.",
         "data": {
           "price": "Strompreis mit Preisliste (auto: Nord Pool, ENTSO-e, GE-Spot, EPEX Spot, Energi Data Service, ...)",
@@ -204,13 +224,18 @@
       "room_needed": "Wähle den Raumtemperatursensor.",
       "meter_needed": "Wähle Wasserdurchfluss, Vorlauf- und Rücklauftemperatur des Zählers (oder entferne im ersten Schritt den Haken beim Wärmemengenzähler).",
       "meter_flow_unit": "Die Einheit dieses Sensors ist kein Wasserdurchfluss (l/min, l/h, m³/h).",
-      "price_zone": "Die Preisprognose braucht eine Preiszone, und für dein Land lässt sie sich nicht automatisch bestimmen. Wähle deine Zone oder schalte die Preisprognose aus, wenn deine nicht in der Liste steht."
+      "price_zone": "Die Preisprognose braucht eine Preiszone, und für dein Land lässt sie sich nicht automatisch bestimmen. Wähle deine Zone oder schalte die Preisprognose aus, wenn deine nicht in der Liste steht.",
+      "choose_zone": "Dein Land hat mehrere Preiszonen: Wähle deine aus."
     }
   },
   "issues": {
     "no_weather_forecast": {
       "title": "HeishaOpt hat keine Wettervorhersage",
       "description": "HeishaOpt erreicht Open-Meteo (api.open-meteo.com), seine einzige Wetterquelle, nicht, und die zuletzt abgerufene Vorhersage deckt den Planungszeitraum nicht mehr ab. Bis Open-Meteo wieder antwortet, rechnet der Plan durchgehend mit dem aktuellen Außenmesswert der Wärmepumpe. Er kann also nicht vor einem Kälteeinbruch vorheizen und keinen milden Nachmittag nutzen.\n\nPrüfe, ob Home Assistant das Internet erreicht und ob sein Standort eingestellt ist (Einstellungen → System → Allgemein). Die Meldung verschwindet von selbst, sobald wieder eine Vorhersage abgerufen wurde."
+    },
+    "no_market_prices": {
+      "title": "HeishaOpt kann keine neuen Strompreise abrufen",
+      "description": "HeishaOpt erreicht EpexPredictor (epexpredictor.batzill.com), die Quelle der Strompreise, seit einem Tag nicht. Es plant jetzt mit den zuletzt abgerufenen Preisen und der letzten Preisprognose. Sie reichen etwa eine Woche voraus, werden aber jeden Tag ungenauer. Danach gibt es keinen Plan mehr.\n\nPrüfe, ob Home Assistant eine Internetverbindung hat. Bleibt EpexPredictor weg, wähle deinen eigenen Preissensor: Einstellungen → Geräte & Dienste → HeishaOpt → Neu konfigurieren. Die Meldung verschwindet von selbst, sobald wieder Preise da sind."
     },
     "limits_not_verified": {
       "title": "HeishaOpt läuft im Modus shadow: Frequenzgrenzen nicht geprüft",
@@ -357,7 +382,7 @@
   "selector": {
     "tariff": {
       "options": {
-        "dynamic": "Dynamisch (ein Preissensor, z. B. Nord Pool)",
+        "dynamic": "Dynamisch: Der Marktpreis ändert sich jede Stunde oder Viertelstunde",
         "fixed": "Fest: ein Preis pro kWh",
         "two_rate": "Zweitarif: Normal- und Niedertarif nach Uhrzeit (z. B. HT / NT)"
       }

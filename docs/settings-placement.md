@@ -53,7 +53,9 @@ The hot-water settings (ADR-0012) are the three *Hot-water tank* rows under Adva
 | `hybrid` | Hybrid: a second heat source (gas boiler, electric element, pellet stove, airco) | false |
 | `markup` | Supplier markup | 0.02 €/kWh |
 | `price_forecast` | Plan past the last known price with a price forecast (EpexPredictor) | false |
-| `price_zone` | Price zone of the price forecast (auto: from Home Assistant's country) | auto |
+| `price_source` | Dynamic prices from (market: the day-ahead prices from EpexPredictor; sensor: your own price sensor) | sensor |
+| `price_hourly` | Billed per hour (the average of its four quarter hours) | false |
+| `price_zone` | Price zone (auto: from Home Assistant's country) | auto |
 | `price_incl` | Price already includes tax and VAT | false |
 | `vat` | VAT | 21 % |
 

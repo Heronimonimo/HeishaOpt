@@ -146,6 +146,26 @@
       },
       "tariff_dynamic": {
         "title": "Dynamic tariff",
+        "description": "HeishaOpt gets the market prices of today and tomorrow, and a forecast for the days after, from EpexPredictor. Fill in what your supplier and the government add to them.\n\nPrice per kWh = (market price + markup + energy tax) × (1 + VAT), in {currency}. The defaults are **Dutch values (2026)**: change them for your country and supplier.",
+        "data": {
+          "price_zone": "Price zone",
+          "markup": "Supplier markup per kWh",
+          "energy_tax": "Energy tax per kWh",
+          "vat": "VAT (%)",
+          "price_hourly": "My supplier bills per hour",
+          "own_price_sensor": "Use my own price sensor instead"
+        },
+        "data_description": {
+          "price_zone": "Your country has several price zones: choose yours.",
+          "markup": "Dutch default (2026): 0.02 per kWh. Change it for your supplier.",
+          "energy_tax": "Dutch default (2026): 0.0916 per kWh, without VAT. Change it for your country (0 if there is none).",
+          "vat": "Dutch default (2026): 21 %. Change it for your country.",
+          "price_hourly": "On: the average price of each hour. Off: the price of each quarter hour. Your contract says which.",
+          "own_price_sensor": "For example when your supplier sets its own dynamic prices. The next step asks for the sensor."
+        }
+      },
+      "tariff_sensor": {
+        "title": "Price sensor",
         "description": "The price sensor with the price list (found automatically), in {currency}. Off for *Price already includes tax and VAT*: the next step asks the supplier markup, energy tax and VAT.",
         "data": {
           "price": "Electricity price with a price list (auto: Nord Pool, ENTSO-e, GE-Spot, EPEX Spot, Energi Data Service, ...)",
@@ -204,13 +224,18 @@
       "room_needed": "Pick the room temperature sensor.",
       "meter_needed": "Pick the meter's water flow, outlet and inlet temperature (or untick the heat meter on the first screen).",
       "meter_flow_unit": "This sensor's unit is not a water flow (l/min, l/h, m³/h).",
-      "price_zone": "The price forecast needs a price zone and none fits your country automatically. Choose your zone, or switch the price forecast off if yours is not in the list."
+      "price_zone": "The price forecast needs a price zone and none fits your country automatically. Choose your zone, or switch the price forecast off if yours is not in the list.",
+      "choose_zone": "Your country has several price zones: choose yours."
     }
   },
   "issues": {
     "no_weather_forecast": {
       "title": "HeishaOpt has no weather forecast",
       "description": "HeishaOpt cannot reach Open-Meteo (api.open-meteo.com), its only weather source, and the last forecast it fetched no longer covers the planning horizon. Until Open-Meteo answers again the plan holds the heat pump's own outdoor reading flat, so it cannot heat ahead of a cold spell or use a mild afternoon.\n\nCheck that Home Assistant can reach the internet and that its home location is set (Settings → System → General). The issue goes away by itself at the first forecast fetched."
+    },
+    "no_market_prices": {
+      "title": "HeishaOpt can't fetch new electricity prices",
+      "description": "HeishaOpt has not been able to reach EpexPredictor (epexpredictor.batzill.com), where it gets the electricity prices, for a day. It now plans with the last prices and price forecast it fetched. They reach about a week ahead, but get less accurate every day. After that there is no plan.\n\nCheck that Home Assistant can reach the internet. If EpexPredictor stays away, choose your own price sensor: Settings → Devices & services → HeishaOpt → Reconfigure. The issue goes away by itself at the first prices fetched."
     },
     "limits_not_verified": {
       "title": "HeishaOpt runs in shadow mode: frequency limits not verified",
@@ -357,7 +382,7 @@
   "selector": {
     "tariff": {
       "options": {
-        "dynamic": "Dynamic (a price sensor, e.g. Nord Pool)",
+        "dynamic": "Dynamic: the market price changes every hour or quarter hour",
         "fixed": "Fixed: one price per kWh",
         "two_rate": "Two-rate: peak and off-peak by the clock (e.g. normaal / dal)"
       }

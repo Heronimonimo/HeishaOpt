@@ -110,13 +110,19 @@ it chase noise.
 - **Tariff:** *dynamic*, *fixed* or *two-rate*, chosen in the setup ([setup](setup.md#the-setup-and-reconfigure)). With
   a fixed tariff the plan uses as little electricity as your comfort target allows, and the Costs tab shows the measured
   saving in kWh first.
-- **Price forecast:** day-ahead prices are published around 13:00, so in the morning the plan reaches only to
-  midnight. *Plan past the last known price with a price forecast* continues it with the forecast of
-  [EpexPredictor](https://github.com/b3nn0/EpexPredictor), an open-source project with a free server, for your price
-  zone (NL, DE, AT, BE, FR, ES, PT, DK1, DK2, SE1-SE4). New setups there have it on by default; an existing setup keeps
-  its choice, which you can change with *Reconfigure*. It is fetched every 3 hours. Its prices are in euros; with another
-  currency in Home Assistant they are converted with the European Central Bank's daily rate. Estimated prices are dashed in the panel and replaced when the
-  real ones arrive.
+- **Dynamic prices:** HeishaOpt fetches the market prices of your price zone (NL, DE, AT, BE, FR, ES, PT, DK1, DK2,
+  SE1-SE4) from [EpexPredictor](https://github.com/b3nn0/EpexPredictor), an open-source project with a free server. It adds your
+  supplier's markup, the energy tax and the VAT. The prices for tomorrow are published around 13:00; until then, and for
+  the days after, it uses EpexPredictor's forecast, so the plan always looks 48 hours ahead. Forecast prices are dashed in
+  the panel.
+    - They are fetched every 3 hours, and more often from 13:00 until tomorrow's prices are in. Prices in euros are
+      converted to your currency with the European Central Bank's daily rate.
+    - When EpexPredictor cannot be reached, HeishaOpt goes on with the last prices and forecast it fetched, which reach
+      about a week ahead. After a day you get a notice under Repairs.
+    - `sensor.wpo_market_price` is the market price now, without tax.
+- **Your own price sensor:** you can use one instead (*Reconfigure* → *Use my own price sensor instead*). The plan then
+  reaches to the last price in the sensor, or 48 hours with *Plan past the last known price with a price forecast* on. A
+  setup from before 2026.12.0b62 keeps its price sensor until you change it.
 - **Weather:** [Open-Meteo](https://open-meteo.com) for your home location (free, no key): 3 days of hourly
   temperature, wind, sun and humidity, fetched at every plan. HeishaOpt also keeps a local history of Open-Meteo's
   past days for the fits. When Open-Meteo cannot be reached: [Troubleshooting](troubleshooting.md#no-weather-forecast).

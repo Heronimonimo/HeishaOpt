@@ -24,7 +24,7 @@ from .ha.activity import Activity
 from .models.capacity import AltDecider, AltState
 from .config import CFG
 from .const import (INTERNAL_SETTINGS, LEARNED_KEYS, NUMBERS, SELECTS, SRC_ALT, SRC_DEFROST, SRC_ELEC, SRC_FREQ,
-                    SRC_HEAT, SRC_INLET, SRC_OUT_HP,
+                    SRC_PRICE, SRC_HEAT, SRC_INLET, SRC_OUT_HP,
                     SRC_ERROR, SRC_MODEL, SRC_OUTLET, SRC_PIPE, SRC_PUMP, SRC_ROOM, SRC_VALVE, SWITCHES, TIMES,
                     NO_REPLAN, OPT_DEVICE)
 from .models.defrost import DeltaTOffset
@@ -181,6 +181,7 @@ class WpoCoordinator:
         self._wx_store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.weather")     # the local weather history
         # the last forecast (plan/forecast.py)
         self._om_store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.open_meteo")
+        self._px_store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.prices")      # EpexPredictor's last prices
         self.wx_hist = WeatherHistory()
         # named ".defrost" for history: it holds the ΔT offset, capacity, bias, frequency model and moves
         self._store = Store(hass, 1, f"wp_optimizer.{entry.entry_id}.defrost")
@@ -212,6 +213,8 @@ class WpoCoordinator:
         opts = dict(self.entry.options)
         self._sources, self.source_notes = resolve(self.hass, opts,
                                                    TANK_BY_TEMP in (getattr(self, "source_notes", None) or {}))
+        if tariff.from_market(self.settings):          # HeishaOpt's own sensor: the graphs and costs read its history
+            self._sources[SRC_PRICE], self.source_notes[SRC_PRICE] = tariff.MARKET_SENSOR, "EpexPredictor"
         # a PanaProxy instead of HeishaMon: the entities the link looks up by name
         self.panaproxy = (panaproxy.extra(entities_from_hass(self.hass),
                                           device_entries(self.hass, opts.get(OPT_DEVICE)))
@@ -230,7 +233,7 @@ class WpoCoordinator:
         for key, eid in self.sources.items():
             if key in INFO_SOURCES:                    # informational only (a fallback exists): never degrades health
                 continue
-            if key == "price" and not tariff.is_dynamic(self.settings):   # fixed / two-rate: the sensor is ignored
+            if key == "price" and not tariff.needs_sensor(self.settings):   # the price sensor is ignored
                 self._unavailable.pop(key, None)
                 continue
             st = self.hass.states.get(eid) if eid else None
@@ -557,6 +560,10 @@ class WpoCoordinator:
             self.forecast.om_load(await self._om_store.async_load())
         except Exception as err:  # noqa: BLE001 - fetched again at the next plan
             _LOGGER.warning("Last weather forecast could not be loaded: %s", err)
+        try:
+            self.forecast.px_load(await self._px_store.async_load())
+        except Exception as err:  # noqa: BLE001 - fetched again at the next plan
+            _LOGGER.warning("Last prices could not be loaded: %s", err)
         data = await self._store.async_load() or {}
         self.learned_load(data.get("learned"))
         self.frequency_report.untested_ack = {c for c in data.get("untested_ack") or [] if isinstance(c, str)}

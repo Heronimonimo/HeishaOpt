@@ -27,6 +27,8 @@ energy use show when people are home, so look at the file first if that matters 
 - **"no price list found in the attributes of …"** or **"no price sensor (dynamic tariff)…"**: the price sensor has no
   price list HeishaOpt reads ([Setup → Sources](setup.md#sources)); pick another one, or a fixed or two-rate tariff
   under Reconfigure.
+- **"no prices from EpexPredictor yet"**: the first fetch failed; HeishaOpt tries again every half hour. Check that Home
+  Assistant can reach the internet, or use your own price sensor (Reconfigure).
 - **"only N steps with a known price"**: the price list ends too soon; it fills when the next day's prices come.
 - **"mode is off"**: switch the Mode to `shadow` or `on`.
 - **"no outdoor temperature: Open-Meteo unreachable and the heat pump's outdoor sensor unavailable"**: no weather

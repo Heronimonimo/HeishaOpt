@@ -214,6 +214,11 @@ class Planner(Part):
             self._price_note = ", fixed tariff" if tariff.kind(st) == "fixed" else ", tariff with two rates"
             return tariff.prices(st, tz, now.timestamp() - 3600, now.timestamp() + float(st["horizon_h"]) * 3600 + 3600,
                                  await self.tariff_holiday()), None
+        if tariff.from_market(st):
+            prices, known_end = await self.coord.forecast.market_prices()
+            if not prices:
+                raise _NoPlan("no prices from EpexPredictor yet")
+            return prices, known_end
         sensor = self.hass.states.get(src[SRC_PRICE]) if src.get(SRC_PRICE) else None
         prices = parse_prices(price_attributes(self.hass, sensor), tz, now)
         if not prices:

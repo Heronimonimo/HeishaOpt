@@ -18,7 +18,8 @@ from .ha.states import iso_time as _iso
 from .models.physics import cop_line
 from .models.rounding import rnd
 from .models.units import PLAN_STEP_S
-from .plan.tariff import gas_heat_price
+from .plan.inputs import price_at
+from .plan.tariff import from_market, gas_heat_price
 from .ha import currency as CUR
 
 
@@ -557,4 +558,8 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                   "mdi:target"),
         *[_param_sensor(c, k) for k in FITTED_KEYS],
     ]
+    if from_market(c.settings):                            # the recorder keeps the prices for the graphs and the costs
+        ents.append(WpoSensor(c, "market_price", "Market price (without tax)",
+                              lambda c: rnd(price_at(c.forecast.market_now()[0], _time.time()), "price"), "€/kWh",
+                              "mdi:transmission-tower", lambda c: {"source": "EpexPredictor"}))
     async_add_entities(ents)

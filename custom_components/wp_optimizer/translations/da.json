@@ -146,6 +146,26 @@
       },
       "tariff_dynamic": {
         "title": "Dynamisk tarif",
+        "description": "HeishaOpt henter markedspriserne for i dag og i morgen samt en prognose for de følgende dage fra EpexPredictor. Udfyld her, hvad din leverandør og staten lægger til.\n\nPris pr. kWh = (markedspris + tillæg + elafgift) × (1 + moms), i {currency}. Standardværdierne er **hollandske værdier (2026)**: Ret dem til dit land og din leverandør.",
+        "data": {
+          "price_zone": "Prisområde",
+          "markup": "Leverandørens tillæg pr. kWh",
+          "energy_tax": "Elafgift pr. kWh",
+          "vat": "Moms (%)",
+          "price_hourly": "Min leverandør afregner pr. time",
+          "own_price_sensor": "Brug min egen prissensor i stedet"
+        },
+        "data_description": {
+          "price_zone": "Dit land har flere prisområder: vælg dit.",
+          "markup": "Hollandsk standardværdi (2026): 0.02 pr. kWh. Ret den til din leverandør.",
+          "energy_tax": "Hollandsk standardværdi (2026): 0.0916 pr. kWh, uden moms. Ret den til dit land (0, hvis der ingen er).",
+          "vat": "Hollandsk standardværdi (2026): 21 %. Ret den til dit land.",
+          "price_hourly": "Til: gennemsnitsprisen for hver time. Fra: prisen for hvert kvarter. Det står i din aftale.",
+          "own_price_sensor": "For eksempel hvis din leverandør har sine egne dynamiske priser. Næste trin spørger om sensoren."
+        }
+      },
+      "tariff_sensor": {
+        "title": "Prissensor",
         "description": "Prissensoren med prislisten (findes automatisk), i {currency}. Hvis *Prisen er allerede inkl. afgifter og moms* er slået fra, spørger næste trin om leverandørens tillæg, elafgift og moms.",
         "data": {
           "price": "Elpris med prisliste (auto: Nord Pool, ENTSO-e, GE-Spot, EPEX Spot, Energi Data Service, ...)",
@@ -204,13 +224,18 @@
       "room_needed": "Vælg rumtemperatursensoren.",
       "meter_needed": "Vælg målerens vandflow samt frem- og returløbstemperatur (eller fjern fluebenet ved varmemåleren på første skærm).",
       "meter_flow_unit": "Denne sensors enhed er ikke et vandflow (l/min, l/h, m³/h).",
-      "price_zone": "Prisprognosen kræver et prisområde, og det kan ikke findes automatisk for dit land. Vælg dit prisområde, eller slå prisprognosen fra, hvis dit ikke er på listen."
+      "price_zone": "Prisprognosen kræver et prisområde, og det kan ikke findes automatisk for dit land. Vælg dit prisområde, eller slå prisprognosen fra, hvis dit ikke er på listen.",
+      "choose_zone": "Dit land har flere prisområder: vælg dit."
     }
   },
   "issues": {
     "no_weather_forecast": {
       "title": "HeishaOpt har ingen vejrudsigt",
       "description": "HeishaOpt kan ikke få forbindelse til Open-Meteo (api.open-meteo.com), som er dens eneste vejrkilde, og den senest hentede vejrudsigt dækker ikke længere hele planperioden. Indtil Open-Meteo svarer igen, regner planen med varmepumpens egen udemåling som konstant, så den kan ikke varme op før en kuldeperiode eller udnytte en mild eftermiddag.\n\nKontrollér, at Home Assistant har adgang til internettet, og at hjemmets placering er angivet (Indstillinger → System → Generelt). Problemet forsvinder af sig selv, når en vejrudsigt igen er hentet."
+    },
+    "no_market_prices": {
+      "title": "HeishaOpt kan ikke hente nye elpriser",
+      "description": "HeishaOpt har i et døgn ikke kunnet få forbindelse til EpexPredictor (epexpredictor.batzill.com), hvor det henter elpriserne. Det planlægger nu med de senest hentede priser og den seneste prisprognose. De rækker cirka en uge frem, men bliver mindre præcise for hver dag. Derefter er der ingen plan.\n\nTjek, at Home Assistant har internet. Hvis EpexPredictor forbliver væk, så vælg din egen prissensor: Indstillinger → Enheder og tjenester → HeishaOpt → Omkonfigurer. Meddelelsen forsvinder af sig selv, når der igen er hentet priser."
     },
     "limits_not_verified": {
       "title": "HeishaOpt kører i shadow-tilstand: frekvensgrænserne er ikke verificeret",
@@ -357,7 +382,7 @@
   "selector": {
     "tariff": {
       "options": {
-        "dynamic": "Dynamisk (en prissensor, f.eks. Nord Pool)",
+        "dynamic": "Dynamisk: Markedsprisen ændrer sig hver time eller hvert kvarter",
         "fixed": "Fast: én pris pr. kWh",
         "two_rate": "To-tarif: i og uden for spidslast efter klokken (f.eks. normaal / dal)"
       }

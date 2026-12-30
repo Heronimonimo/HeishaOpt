@@ -39,7 +39,7 @@ HeishaOpt is free and stays free. If it saves you money, you can buy me a coffee
 A Home Assistant integration that heats your house when electricity is cheap and the heat pump runs efficiently, while keeping the rooms close to the temperature you choose. Every 15 minutes it plans up to 48 hours ahead with a model of your **house**, learned every day from your own Home Assistant history, and a **model of the heat pump**, fitted on public data. It can just advise (`shadow`) or steer the heat pump itself (`on`) through the HeishaMon integration, and shows everything in its own **HeishaOpt panel** in the sidebar. Supported now: the J monobloc and the L Series, 5, 7 and 9 kW ([all Models](https://heronimonimo.github.io/HeishaOpt/supported-models/)).
 
 **Any electricity tariff:**
-- **Dynamic** (hourly or 15-minute prices, e.g. Nord Pool, ENTSO-e): heat moves to the cheap and the efficient hours.
+- **Dynamic** (hourly or 15-minute prices): heat moves to the cheap and the efficient hours; in ten countries no price sensor needed.
 - **Fixed** (one price per kWh): as little electricity as your comfort target allows; no price sensor needed.
 - **Two-rate / time of use** (e.g. NL normaal/dal, UK Economy 7): a peak and an off-peak price by the clock; no price sensor needed.
 

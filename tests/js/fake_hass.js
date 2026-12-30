@@ -234,7 +234,7 @@
       ['p_emitter_u', EU, 0, 5, 0.001, ''], ['p_emitter_n', EN, 1, 2, 0.05, ''], ['p_air_offset', 0.39, -5, 5, 0.01, 'K'], ['p_air_sun', 0.15, -5, 5, 0.01, 'K'], ['p_air_wind', -0.58, -5, 5, 0.01, 'K']])
       if (NUM_ENTITIES.includes(k)) set('number.wpo_' + k, v, { min: mn, max: mx, step: st, mode: 'box', unit_of_measurement: u || undefined });
       else if (k.startsWith('p_')) LEARNED[k.slice(2)] = v; else WS_SETTINGS[k] = v;
-    WS_SETTINGS.dhw_from = '00:00'; WS_SETTINGS.dhw_until = '00:00'; WS_SETTINGS.control_dhw_only = false; WS_SETTINGS.frost_valve_guard = false;
+    WS_SETTINGS.dhw_from = '00:00'; WS_SETTINGS.dhw_until = '00:00'; WS_SETTINGS.control_dhw_only = false; WS_SETTINGS.frost_valve_guard = false; WS_SETTINGS.price_source = opts.market ? 'market' : 'sensor'; WS_SETTINGS.price_hourly = false; WS_SETTINGS.price_zone = 'auto';
     for (const [k, v] of [['price_incl', 'off'], ['price_forecast', 'on'], ['fit_auto_apply', 'on'], ['control_target', 'on'], ['control_curve', 'on'], ['control_hp_off', 'on'], ['control_pump', 'on'],
       ['control_heater', 'off'], ['plan_hot_water', 'off'], ['use_alt', 'on'], ['control_alt', 'on'], ['correct_water_temps', 'on'], ['hybrid', opts.hybridSource ? 'on' : 'off'], ['hybrid_parallel', 'off'], ['hybrid_available', 'on'], ['hybrid_modulating', 'on']]) { if (SW_ENTITIES.includes(k)) set('switch.wpo_' + k, v); else WS_SETTINGS[k] = v === 'on'; }
     // step 8: the Model and the hybrid source are setup settings (Reconfigure), no entities
@@ -251,6 +251,7 @@
   const WS_SETTINGS = {}, LEARNED = {};
   // the Settings tab's editors (ha/panel_settings.py): a few metas of each place and the entry's own choices
   const SETTING_META = { markup: { dom: 'number', place: 'setup', min: 0, max: 1, step: 0.0001, unit: '€/kWh' }, tariff: { dom: 'select', place: 'setup', options: ['dynamic', 'fixed', 'two_rate'] },
+    price_source: { dom: 'select', place: 'setup', options: ['market', 'sensor'] },
     hp_model: { dom: 'select', place: 'setup', options: ['auto', 'SDC0709J3E5'] }, hybrid_source: { dom: 'select', place: 'setup', options: ['gas_boiler', 'electric_element', 'pellet_stove', 'airco'] },
     flow_max: { dom: 'number', place: 'options', min: 25, max: 65, step: 0.5, unit: '°C' }, use_alt: { dom: 'switch', place: 'options' },
     p_heat_loss: { dom: 'number', place: 'learned', min: 0.01, max: 2, step: 0.001, unit: 'kW/K' } };

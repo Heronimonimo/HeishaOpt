@@ -373,7 +373,7 @@ _Avoid_: defrost loss, negative heat
 ## Prices
 
 **Tariff**:
-How the user pays for electricity, which gives each plan step its price: dynamic (a price sensor's day-ahead list), fixed, or two-rate (an off-peak price in set windows).
+How the user pays for electricity, which gives each plan step its price: dynamic (the day-ahead market prices, or a price sensor's list), fixed, or two-rate (an off-peak price in set windows).
 _Avoid_: contract, price plan, rate (alone), ToU (in UI text)
 
 **All-in price**:

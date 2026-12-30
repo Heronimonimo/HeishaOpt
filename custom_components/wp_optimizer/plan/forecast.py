@@ -8,14 +8,19 @@ from __future__ import annotations
 
 import logging
 import time as _time
+from datetime import datetime
+
+from homeassistant.util import dt as dt_util
 
 from ..history import climate
 from . import open_meteo
 from . import price_forecast
+from . import tariff
 from ..config import CFG
 from ..const import DOMAIN, SRC_OUT_HP
 from ..ha import currency as CUR
 from ..ha.states import _float
+from ..models.units import PRICE_SLOT_S
 from ..part import Part
 
 # the parts of the coordinator log under its name, as before the split into modules
@@ -30,13 +35,15 @@ RATE_FETCH_S = _FC["rate_fetch_h"] * 3600        # the exchange rate is fetched 
 RATE_KEEP_S = _FC["rate_keep_d"] * 86400         # ... and the last one used this long
 SKY_KEEP_S = _FC["sky_keep_h"] * 3600      # the weather of each hour for the panel's drawing is kept this long
 NO_FORECAST_ISSUE = "no_weather_forecast"  # repair issue: Open-Meteo unreachable and its last forecast used up
+NO_PRICES_ISSUE = "no_market_prices"        # repair issue: EpexPredictor, the price source, unreachable for a day
 
 
 class Forecast(Part):
     def __init__(self, coord) -> None:
         super().__init__(coord)
         self._weather_fallback: str | None = None
-        self._pfc: tuple | None = None                # (fetched ts, price forecast in €, zone)
+        self._pfc: tuple | None = None                # (fetched ts, prices in €, zone, the published ones' end), stored
+        self._issues: set[str] = set()                # the repair issues shown
         self._pfc_try: dict = {}                      # zone: the last try
         self._rates: tuple | None = None              # (fetched ts, {currency: per €})
         self._rates_try = 0.0
@@ -55,30 +62,69 @@ class Forecast(Part):
             url, **kw, timeout=aiohttp.ClientTimeout(total=HTTP_TIMEOUT_S))
 
     async def _price_forecast(self) -> tuple[list | None, str | None]:
-        """(price forecast in Home Assistant's currency without taxes, None) or (None, why not). Fetched every
-        PRICE_FC_FETCH_S (one person's free server: fair use), after a failure again after PRICE_FC_RETRY_S; the last
-        one is used up to PRICE_FC_KEEP_S."""
-        cfg = self.hass.config
+        """(EpexPredictor's prices in Home Assistant's currency without taxes, None) or (None, why not). Fetched every
+        PRICE_FC_FETCH_S (one person's free server: fair use), after a failure, or while tomorrow's published prices
+        are not in yet, again after PRICE_FC_RETRY_S. The last fetch extends a price sensor up to PRICE_FC_KEEP_S; as
+        the price source itself (market_prices) it is used, and stored, as far as it reaches."""
+        cfg, market = self.hass.config, tariff.from_market(self.settings)
         zone = price_forecast.zone_for(self.settings.get("price_zone"), getattr(cfg, "country", None),
                                        str(getattr(cfg, "time_zone", None) or ""))
         if zone is None:
             return None, "price forecast needs a price zone (Reconfigure)"
         now, kept = _time.time(), self._pfc if self._pfc and self._pfc[2] == zone else None
-        if ((kept is None or now - kept[0] >= PRICE_FC_FETCH_S)
+        local = datetime.fromtimestamp(now, dt_util.get_default_time_zone())
+        if ((kept is None or now - kept[0] >= PRICE_FC_FETCH_S or (market and price_forecast.due(kept[3], local)))
             and now - self._pfc_try.get(zone, 0.0) >= PRICE_FC_RETRY_S):
             self._pfc_try[zone] = now
             try:
-                async with self._http_get()(price_forecast.URL, params=price_forecast.query(zone)) as r:
+                async with self._http_get()(price_forecast.URL, params=price_forecast.query(zone, local)) as r:
                     r.raise_for_status()
-                    fc = price_forecast.parse(await r.json(content_type=None))
+                    fc, known_end = price_forecast.parse(await r.json(content_type=None))
                 if fc:
-                    self._pfc = kept = (now, fc, zone)
+                    self._pfc = kept = (now, fc, zone, known_end)
+                    self._px_save()
             except Exception as err:  # noqa: BLE001 - plan on the last forecast, else up to the last known price
-                _LOGGER.warning("Price forecast failed: %s", err)
+                _LOGGER.warning("EpexPredictor's prices failed: %s", err)
         rate = await self._euro_rate(now)
-        if kept is None or now - kept[0] >= PRICE_FC_KEEP_S or rate is None:
+        old = kept is None or now - kept[0] >= PRICE_FC_KEEP_S
+        self._issue(NO_PRICES_ISSUE, market and old)
+        if kept is None or rate is None or (old and not market):
             return None, "price forecast unavailable"
-        return kept[1] if rate == 1.0 else [(s, e, v * rate) for s, e, v in kept[1]], None
+        return self._in_currency(kept[1], rate), None
+
+    @staticmethod
+    def _in_currency(prices: list, rate: float) -> list:
+        return prices if rate == 1.0 else [(s, e, v * rate) for s, e, v in prices]
+
+    async def market_prices(self) -> tuple[list, float]:
+        """The dynamic prices without a price sensor (tariff.from_market): (the prices, the end of the published ones:
+        EpexPredictor's forecast follows them); ([], 0) when none could ever be fetched."""
+        await self._price_forecast()
+        return self.market_now()
+
+    def market_now(self) -> tuple[list, float]:
+        """market_prices as fetched last, without fetching."""
+        cur = CUR.code(self.hass)
+        rate = 1.0 if cur == "EUR" else self._rates[1].get(cur) if self._rates else None
+        if not self._pfc or rate is None:
+            return [], 0.0
+        prices = self._in_currency(self._pfc[1], rate)
+        return price_forecast.hourly(prices) if self.settings.get("price_hourly") else prices, self._pfc[3]
+
+    def _px_save(self) -> None:
+        store = getattr(self.coord, "_px_store", None)
+        if store is not None:                              # kept over a restart without internet
+            store.async_delay_save(lambda: {"fetched": self._pfc[0], "zone": self._pfc[2], "known_end": self._pfc[3],
+                                            "prices": [[a, v] for a, _, v in self._pfc[1]], "rates": self._rates}, 60)
+
+    def px_load(self, data) -> None:
+        """The stored last prices (coordinator.async_load)."""
+        try:
+            prices = [(float(a), float(a) + PRICE_SLOT_S, float(v)) for a, v in data["prices"]]
+            self._pfc = (float(data["fetched"]), prices, str(data["zone"]), float(data["known_end"]))
+            self._rates = (float(data["rates"][0]), dict(data["rates"][1])) if data.get("rates") else None
+        except (AttributeError, KeyError, TypeError, ValueError):
+            self._pfc = None
 
     async def _euro_rate(self, now: float) -> float | None:
         """Home Assistant's currency per euro: the European Central Bank's reference rate, fetched once a day and kept
@@ -230,19 +276,22 @@ class Forecast(Part):
 
     def _no_forecast_issue(self, on: bool) -> None:
         """The repair issue *No weather forecast* while the plan holds the heat pump's outdoor reading flat."""
-        if on == getattr(self, "_issue_on", False):
+        self._issue(NO_FORECAST_ISSUE, on)
+
+    def _issue(self, key: str, on: bool) -> None:
+        if on == (key in self._issues):
             return
-        self._issue_on = on
+        (self._issues.add if on else self._issues.discard)(key)
         try:
             from homeassistant.helpers import issue_registry as ir
         except ImportError:                                  # tests without Home Assistant
             return
         if on:
-            ir.async_create_issue(self.hass, DOMAIN, NO_FORECAST_ISSUE, is_fixable=False, is_persistent=False,
-                                  severity=ir.IssueSeverity.WARNING, translation_key=NO_FORECAST_ISSUE,
+            ir.async_create_issue(self.hass, DOMAIN, key, is_fixable=False, is_persistent=False,
+                                  severity=ir.IssueSeverity.WARNING, translation_key=key,
                                   learn_more_url="https://heronimonimo.github.io/HeishaOpt/troubleshooting/")
         else:
-            ir.async_delete_issue(self.hass, DOMAIN, NO_FORECAST_ISSUE)
+            ir.async_delete_issue(self.hass, DOMAIN, key)
 
     async def _weather(self):
         """(hourly forecast, current (temperature, wind km/h, None, humidity %)), or None without any outdoor
