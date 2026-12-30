@@ -37,7 +37,7 @@
         },
         "data_description": {
           "target_temp": "Die gewünschte Raumtemperatur, Tag und Nacht. Vorausgefüllt mit dem Durchschnitt deines Raumsensors der letzten Woche.",
-          "comfort_style": "Je weiter der Raum vom Sollwert entfernt ist, desto mehr muss es sparen. Bei einem festen Preis unterscheiden sich die Stile nur wenig."
+          "comfort_style": "Je weiter der Raum vom Sollwert entfernt ist, desto mehr muss es sparen. Bei einem festen Preis unterscheiden sich die Stile weniger."
         }
       },
       "prices": {

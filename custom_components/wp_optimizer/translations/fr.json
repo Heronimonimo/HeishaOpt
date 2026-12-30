@@ -37,7 +37,7 @@
         },
         "data_description": {
           "target_temp": "La température ambiante souhaitée, jour et nuit. Préremplie avec la moyenne de votre capteur de pièce sur la semaine écoulée.",
-          "comfort_style": "Plus la pièce s'écarte de la consigne, plus l'économie doit être grande. Avec un prix fixe, les styles diffèrent peu."
+          "comfort_style": "Plus la pièce s'écarte de la consigne, plus l'économie doit être grande. Avec un prix fixe, les styles diffèrent moins."
         }
       },
       "prices": {

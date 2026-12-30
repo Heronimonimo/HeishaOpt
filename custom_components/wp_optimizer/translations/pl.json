@@ -37,7 +37,7 @@
         },
         "data_description": {
           "target_temp": "Żądana temperatura w pomieszczeniu, w dzień i w nocy. Wstępnie wpisana jest średnia z czujnika w pomieszczeniu z ostatniego tygodnia.",
-          "comfort_style": "Im dalej od temperatury komfortu, tym większa musi być oszczędność. Przy stałej cenie style różnią się tylko nieznacznie."
+          "comfort_style": "Im dalej od temperatury komfortu, tym większa musi być oszczędność. Przy stałej cenie style różnią się mniej."
         }
       },
       "prices": {

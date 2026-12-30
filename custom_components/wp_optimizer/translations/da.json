@@ -37,7 +37,7 @@
         },
         "data_description": {
           "target_temp": "Den rumtemperatur, du ønsker, dag og nat. Udfyldt med gennemsnittet fra din rumføler for den seneste uge.",
-          "comfort_style": "Jo længere rummet er fra komforttemperaturen, jo mere skal det spare. Med en fast pris er der kun lille forskel på stilene."
+          "comfort_style": "Jo længere rummet er fra komforttemperaturen, jo mere skal det spare. Med en fast pris er der mindre forskel på stilene."
         }
       },
       "prices": {

@@ -37,7 +37,7 @@
         },
         "data_description": {
           "target_temp": "De kamertemperatuur die je wilt, dag en nacht. Ingevuld met het gemiddelde van je kamersensor over de afgelopen week.",
-          "comfort_style": "Hoe verder de kamer van het doel is, hoe meer dat moet besparen. Bij een vaste prijs verschillen de stijlen maar weinig."
+          "comfort_style": "Hoe verder de kamer van het doel is, hoe meer dat moet besparen. Bij een vaste prijs verschillen de stijlen minder."
         }
       },
       "prices": {

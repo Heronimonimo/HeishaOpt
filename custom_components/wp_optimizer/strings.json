@@ -37,7 +37,7 @@
         },
         "data_description": {
           "target_temp": "The room temperature you want, day and night. Filled in with your room sensor's average of the past week.",
-          "comfort_style": "The further the room is from the target, the more it has to save. With a fixed price the styles differ only a little."
+          "comfort_style": "The further the room is from the target, the more it has to save. With a fixed price the styles differ less."
         }
       },
       "prices": {

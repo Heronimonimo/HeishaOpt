@@ -88,7 +88,7 @@ The panel's **Settings** tab, fold-out *Comfort*:
   average of the past week.
 - **Comfort style:** how firmly the plan holds the target. The further from the target, the more it has to save.
 - **Expected saving:** what each style saves in your house compared with staying exactly on the target, over the last
-  two weeks. It is an estimate. With a fixed price the styles differ only a little.
+  two weeks. It is an estimate. With a fixed price the styles differ less.
 
 | Comfort style | What it does |
 |---|---|
