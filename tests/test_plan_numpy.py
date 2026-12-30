@@ -40,15 +40,16 @@ def steps(prices, t_out=2.0, dt=0.25, **kw):
 
 swing = [0.10 if (k // 8) % 3 == 0 else 0.45 if (k // 8) % 3 == 1 else 0.25 for k in range(48)]
 base = dict(flow_max=45, min_on_steps=2, min_off_steps=2)
+style = dict(comfort_weight=18)                    # Balanced; without it only the limits count
 gas = dict(hybrid=True, gas_eur_kwh=2.0 / (9.77 * 0.95), gas_kwh_m3=9.77, boiler_eff=0.95, boiler_min_kw=7.0,
            boiler_max_kw=20.0, boiler_flow_max=60.0)
 airco = dict(hybrid=True, source_room=True, source_elec=True, src_cop7=4.0, src_copm7=2.5, boiler_min_kw=1.0,
              boiler_max_kw=3.0, src_min_on_steps=1, src_min_off_steps=3)
 CASES = [
     ("mild, price swings", params(), O.Settings(**base), steps(swing, t_out=9.0), 21.0, False, {}),
-    ("cold, price swings, mass", params(mass_coupling=2.7), O.Settings(**base), steps(swing, t_out=-6.0), 20.6, True,
+    ("cold, price swings, mass", params(mass_coupling=2.7), O.Settings(**base, **style), steps(swing, t_out=-6.0), 20.6, True,
      dict(m0=20.8)),
-    ("drop levels", params(off_drop=0.25), O.Settings(**base), steps(swing, t_out=4.0), 21.0, True, dict(d0=-0.1)),
+    ("drop levels", params(off_drop=0.25), O.Settings(**base, **style), steps(swing, t_out=4.0), 21.0, True, dict(d0=-0.1)),
     ("tight emitters", params(emitter_u=0.06), O.Settings(flow_max=33, min_on_steps=2, min_off_steps=1),
      steps(swing, t_out=-3.0), 20.8, True, {}),
     ("low flow limit, long min on (#101)", params(emitter_u=0.177, emitter_n=1.2, water_mass=0.68,
@@ -70,7 +71,7 @@ CASES = [
     ("heavy floor, resistance to it", params(emitter_u=0.21, emitter_n=1.5, water_mass=5.3, water_resistance=1.0, thermal_mass=6.5,
      mass_coupling=1.5, loop_dt=[[2.0, 3.0], [6.0, 5.0]]), O.Settings(**base), steps(swing, t_out=3.0), 21.0, True, dict(m0=20.9, x0=4.0)),
     ("heavy floor, tight flow, gas boiler, drop", params(emitter_u=0.21, emitter_n=1.5, water_mass=3.0, water_resistance=1.0, off_drop=0.2),
-     O.Settings(**{**base, "flow_max": 31}, **gas), steps([1.0 if k % 12 < 6 else 0.2 for k in range(24)], t_out=-4.0), 20.8, False, {}),
+     O.Settings(**{**base, "flow_max": 31}, **gas, **style), steps([1.0 if k % 12 < 6 else 0.2 for k in range(24)], t_out=-4.0), 20.8, False, {}),
     ("mixed step lengths", params(), O.Settings(**base), steps(swing[:40], t_out=3.0, dt=[0.25] * 32 + [0.5] * 8),
      21.0, False, {}),
 ]

@@ -46,8 +46,8 @@ def with_heat_value(p: Params, s: Settings, steps: list[Step]) -> list[Step]:
     need = np.array([(p.heat_loss + p.heat_loss_wind * st.wind) * (st.target - st.t_out) - p.internal_heat_gain
                      - sun_kw(p, st.irr, st.irr_slow) - st.q_other for st in steps])
     heat = np.maximum(need, [st.qmin for st in steps])
-    flow = np.array([min(s.flow_max, max(s.flow_min, flow_for(p, q, st.target))) for q, st in zip(heat.tolist(), steps)])
-    cop = cop_at(p, s, heat, flow, *conditions(steps)).tolist()         # in one look: one per step took 20 % of the plan
+    flow = np.clip([flow_for(p, q, st.target) for q, st in zip(heat.tolist(), steps)], s.flow_min, s.flow_max)
+    cop = cop_at(p, s, heat, flow, *conditions(steps)).tolist()        # in one look: one per step took 20 % of the plan
     worth = sum(st.price / c for st, c, q in zip(steps, cop, need) if q > 0) / len(steps)
     make = sum(abs(st.price) / c for st, c in zip(steps, cop)) / len(steps)    # negative prices: comfort still counts
     return [replace(st, heat_eur=max(0.0, worth), make_eur=make) for st in steps]
