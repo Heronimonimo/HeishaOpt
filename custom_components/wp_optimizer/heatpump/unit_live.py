@@ -16,7 +16,7 @@ from ..models.aux_loads import AuxLoads
 from ..models.fitted_unit import VERSION, FittedUnit
 from ..config import CFG
 from ..models import unit_view as UM
-from ..const import SRC_ANTI_FREEZE, SRC_FREQ, SRC_OUTDOOR, SRC_OUTLET, SRC_PAD_HEATER
+from ..const import SRC_ANTI_FREEZE, SRC_FREQ, SRC_OUTLET, SRC_PAD_HEATER
 from ..models.frequency_limits import of_entry
 from ..models.rounding import rnd
 from ..part import Part
@@ -165,10 +165,16 @@ class UnitLive(Part):
         shutil.rmtree(self.hass.config.path(".storage", "wp_optimizer_maps"), ignore_errors=True)
 
     # ---------------------------------------------------------------------------------------------- live comparison
+    def _air_now(self) -> float | None:
+        """The air at the outdoor unit now (live.outdoor_air_now), as the plan counts it; None without Open-Meteo. Never
+        the heat pump's own reading: with the alternative sensor on that is several K low, and the model then seems to
+        need too much electricity and give too little heat."""
+        return (getattr(self.coord.live, "outdoor_air", None) or {}).get("value")
+
     def unit_track(self, now: float, running: bool, elec_kw: float | None, heat_kw: float | None) -> None:
         """Once a minute while heating steadily (house or tank, not
         in the first minutes after the valve switched): the model's electricity and frequency for the measured Heat
-        power (all water), outlet, flow and outdoor air, against the measured ones."""
+        power (all water), outlet, flow and the air at the outdoor unit, against the measured ones."""
         self._track = [t for t in self._track if now - t[0] < TRACK_S]
         if self._track_busy or now - self._track_at < EVAL_S:
             return
@@ -177,7 +183,7 @@ class UnitLive(Part):
         mu = self.unit_model()
         hass, src = self.hass, self.coord.sources
         hz = _float(hass, src.get(SRC_FREQ))
-        flow, air = _float(hass, src.get(SRC_OUTLET)), _float(hass, src.get(SRC_OUTDOOR))
+        flow, air = _float(hass, src.get(SRC_OUTLET)), self._air_now()
         lpm = self.coord.flow_lpm(now)
         tank = bool(getattr(self.coord.live, "dhw_now", False))
         if tank != self._track_tank:                   # the valve switched: the water settles first
@@ -234,9 +240,7 @@ class UnitLive(Part):
     def _aux_info(self) -> dict:
         """What the plan counts besides the fitted model's electricity now: the Electronics, the Unit heaters at the
         outdoor temperature now (missing: running, their power unknown, never counted as zero) and the pump's basis."""
-        from ..ha.states import _float
-        air = _float(self.hass, self.coord.sources.get(SRC_OUTDOOR))
-        return {**self.aux_loads().info(air), "pump": self.coord.pump.pump_basis()}
+        return {**self.aux_loads().info(self._air_now()), "pump": self.coord.pump.pump_basis()}
 
     def unit_info(self) -> dict:
         from homeassistant.util import dt as dt_util
