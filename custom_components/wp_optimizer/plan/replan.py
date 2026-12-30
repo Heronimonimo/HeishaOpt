@@ -2,6 +2,7 @@
 optimiser and the water target, and the plan step in force. A part of WpoCoordinator (coordinator.py, part.py)."""
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Callable
 from datetime import datetime
 import logging
@@ -62,6 +63,7 @@ class Planner(Part):
         self.comfort = ComfortKeeper()           # how heavily the target counts, for the range wanted
         self.styles = StyleSaving()              # what each comfort style saves in this house
         self._style_input: tuple | None = None   # (p, s, steps, room, on, mass) of the plan just made
+        self._style_task: asyncio.Task | None = None
         self._holiday: tuple | None = None       # (country, the public-holiday check): tariff_holiday
         self.plan: Plan | None = None
         # previous plan: covers the last seconds before a new plan starts
@@ -78,6 +80,8 @@ class Planner(Part):
         """No replan to come, and the calculation's own process ended."""
         if self._replan_timer:
             self._replan_timer()
+        if self._style_task:
+            self._style_task.cancel()
         self.process.stop()
 
     async def async_replan(self) -> None:
@@ -105,16 +109,24 @@ class Planner(Part):
             finally:
                 self.coord.activity.end("plan", getattr(self.coord, "plan_message", None))
             self.coord.live.update_target()
-            await self._style_savings()
+        self._start_style_savings()
 
-    async def _style_savings(self) -> None:
+    def _start_style_savings(self) -> None:
         """Once a day, after a plan is in use: the plans of the other comfort styles, for the saving the panel shows."""
         now, given, self._style_input = dt_util.now(), self._style_input, None
-        if given is None or not self.styles.due(now):
-            return
+        busy = self._style_task is not None and not self._style_task.done()
+        if given is not None and not busy and self.styles.due(now):
+            self._style_task = self.hass.async_create_background_task(
+                self._style_savings(now, given), "HeishaOpt saving per comfort style")
+
+    async def _one_style(self, *args) -> Plan:
+        """One of those plans. The lock is per plan: a new plan or a fit that waits goes first, never after all."""
+        async with self.coord._lock:
+            return await self.hass.async_add_executor_job(self.process.run, *args)
+
+    async def _style_savings(self, now: datetime, given: tuple) -> None:
         try:
-            self.comfort.firmest(
-                await self.hass.async_add_executor_job(self.styles.work_out, self.process.run, now, *given))
+            self.comfort.firmest(await self.styles.work_out(self._one_style, now, *given))
         except Exception as err:  # noqa: BLE001 - only something to show
             _LOGGER.debug("No saving per comfort style: %s", err)
             return

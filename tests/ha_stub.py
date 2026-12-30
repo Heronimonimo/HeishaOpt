@@ -143,3 +143,5 @@ class Hass:
     def async_create_task(self, coro):
         import asyncio
         return asyncio.ensure_future(coro)
+    def async_create_background_task(self, coro, name):
+        return self.async_create_task(coro)

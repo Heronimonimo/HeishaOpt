@@ -1,6 +1,7 @@
 """The comfort styles (30 Dec 2026): the distance to the target counts by its square and relative to what heat costs, so
 a style means the same at every price level; the lowest room temperature is hard; changing the heat costs a little; the
 old bands become the nearest style once; and what each style saves (plan/style_saving.py)."""
+import asyncio
 import importlib
 import json
 import math
@@ -109,11 +110,17 @@ low = lambda **kw: round(20.0 - INP.room_limits({"target_temp": 20.0, "room_belo
 assert low() == 1.0 and low(room_below=0.3) == 0.8 and low(comfort_style="own", comfort_range=1.0) == 1.5
 
 # what each style saves: more with a looser one, against a house held at its target; once a day, over the days together
+def work_out(keep, run, *args):
+    async def one(*a):
+        return run(*a)
+    return asyncio.run(keep.work_out(one, *args))
+
+
 saving = SS.StyleSaving()
 noon, three = datetime(2026, 12, 30, 12), datetime(2026, 12, 30, 15, 5)
 assert saving.info() is None and saving.due(noon)                                   # nothing yet: at once
 s = O.Settings(min_on_steps=2, min_off_steps=1)
-firm = saving.work_out(O.optimise, noon, p, s, day(steps=96), 21.0, True, None)
+firm = work_out(saving, O.optimise, noon, p, s, day(steps=96), 21.0, True, None)
 assert len(firm) == 96 and max(abs(r["t_room"] - 21.0) for r in firm) < 0.15           # held at its target
 info = saving.info()
 print(info)
@@ -122,7 +129,7 @@ assert not saving.due(three) and not saving.due(datetime(2026, 12, 31, 9)) and s
 again = SS.StyleSaving()
 again.load([*saving.to_list(), {"day": "2026-01-01"}, None])                        # damaged entries are dropped
 assert again.info() == info
-saving.work_out(lambda *a: NS(ok=False, steps=[], message="no"), three, p, s, day(steps=96), 21.0, True, None)
+work_out(saving, lambda *a: NS(ok=False, steps=[], message="no"), three, p, s, day(steps=96), 21.0, True, None)
 assert saving.info() == info                                                        # no plan: the old days stay
 warm = SS.StyleSaving()
 warm.load([{"day": "2026-06-01", "exact": 0.0, "comfort": 0.0, "balanced": 0.0, "flexible": 0.0}])

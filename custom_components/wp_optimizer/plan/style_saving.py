@@ -37,13 +37,13 @@ class StyleSaving:
         """now: local time. Once a day after FROM_HOUR, and at once when there is nothing yet."""
         return not self.days or (now.hour >= FROM_HOUR and self.days[-1]["day"] != now.date().isoformat())
 
-    def work_out(self, run, now, p, s, steps: list, start: float, on0: bool, mass: float | None) -> list:
-        """run: PlanProcess.run. In the executor. A style without a plan: nothing for today. The steps of the plan
+    async def work_out(self, run, now, p, s, steps: list, start: float, on0: bool, mass: float | None) -> list:
+        """run: PlanProcess.run, awaited. A style without a plan: nothing for today. The steps of the plan
         held at its target (ComfortKeeper.firmest)."""
         worth = with_heat_value(p, s, with_limits(p, s, steps))[-1].heat_eur
         day, held, firm = {"day": now.date().isoformat()}, None, []
         for style, weight in WEIGHTS.items():
-            plan = run(p, replace(s, comfort_weight=float(weight)), steps, start, on0, mass)
+            plan = await run(p, replace(s, comfort_weight=float(weight)), steps, start, on0, mass)
             if not plan.ok or not plan.steps:
                 _LOGGER.debug("No saving per comfort style today: %s", plan.message)
                 return firm
