@@ -8,6 +8,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Changed
 
+- **The planned heat of your second heat source is now in the graph *Heat, electricity and price*** (#177), in dark orange. Until now it was only on the *Heat pump* tab, so with the boiler planned it looked as if nothing would heat the house.
 - **Frequency data:** another owner's report of a 9 kW K (WH-UDZ09KE5, #174) is in the frequency log. It fits the limits in use, so they stay the same.
 - **HeishaOpt recognises another indoor and outdoor unit pair of the 9 kW K split by itself** (WH-UDZ09KE5, #174). It isn't in HeishaMon's list yet.
 
