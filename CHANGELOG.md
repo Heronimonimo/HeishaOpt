@@ -12,6 +12,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
     - After the update your target stays the same and HeishaOpt picks the style closest to your old free band. A notice under Repairs tells you which settings are gone. Hard limits you changed yourself become the *lowest room temperature* (under Advanced, 1 °C below the target by default).
     - **HeishaOpt now heats to the target itself.** If your room was usually a little below it, lower the target by the same amount.
     - *Settings → Comfort* shows the band the plan aims for, the band your room really stayed within, and what each style is expected to save in your own house.
+    - The room graph and the room and *Stored heat* bars in *Energy flows* show that band shaded in green. The stored heat now counts from the target: 0 kWh is the house at the target, instead of at the lowest room temperature.
     - With *Own value* you choose the range yourself, under Advanced. The lowest room temperature is always at least 0.5 °C further from the target than the range.
     - The night reduction is gone: in calculations with 10 real houses it saved 0.2 to 0.5 % on average, because the heat pump has to run harder in the morning.
     - **Automations** that use the removed entities (such as `number.wpo_soft_band`, `number.wpo_night_reduction` and `time.wpo_day_start`) need a change; use `number.wpo_target_temp` and `select.wpo_comfort_style`.

@@ -330,7 +330,7 @@ The first card on *Now & plan*, under the chips, in three columns read from the 
 
 - **Now:** what the heat pump does (heating with its power, minimum load, off, hot water or the second heat source) at
   the all-in price now, and why in one sentence: heating ahead of dearer hours, or off on the heat stored in the house.
-- **House as heat store:** the stored heat (empty at the lowest room temperature, full at 1 °C above the target) and how far
+- **House as heat store:** the stored heat (0 kWh at the target) with the band the plan aims for, and how far
   the room is above or below its target.
 - **Next:** the next change in the plan, when it comes and what it costs, and the next hot water run.
 
@@ -363,8 +363,9 @@ the [live demo](https://heronimonimo.github.io/HeishaOpt/demo/).
   higher as it climbs, dimmed below the horizon (from your Home Assistant location). Its arrow into the room is the
   House model's solar gain.
 - **House:** heat in (the radiators, the sun, people and appliances, other heat sources), heat out (through the walls
-  and by wind), and the rest **stored** in the house. The house is drawn as one heat store, empty at the lowest
-  room temperature and full at 1 °C above the target. Live, each other heat source has its own symbol
+  and by wind), and the rest **stored** in the house. The house is drawn as one heat store, from the lowest
+  room temperature to 1 °C above the target: 0 kWh is the house at the target. The green shading on it and on the
+  room's bar is the band the plan aims to stay within 90 % of the time. Live, each other heat source has its own symbol
   under the roof (a flame for a stove, an element for an electric heater, an airco) with its heat into the room; one
   set to heat only its own room sits in a dashed box without an arrow, as the plan leaves it out. For the hours shown
   they are one arrow, their total.

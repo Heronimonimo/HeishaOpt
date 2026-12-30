@@ -150,7 +150,17 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   check(ef.selTs === null && /live/.test(efc.querySelector('.ef-when').textContent), 'energy flows: Now goes back to the live values');
   // the store: one store (from the lowest room temperature up, the target on it) and one arrow without a pill
   check(fr0.filter((f) => f.house).every((f) => f.store && f.store.cap > 0 && f.store.at > 0 && f.store.at < f.store.cap) && !!efc.querySelector('.ef-k-store .ef-pill.model')
-    && /Stored heat/.test(efText()) && /\d \/ \d[\d.,]* kWh/.test(efText()), 'energy flows: the store from the lowest temperature with the target, its kW on the arrow like the other flows');
+    && /Stored heat/.test(efText()) && /[+−]?\d[\d.,]* kWh vs target/.test(efText()), 'energy flows: the store with its heat against the target (0 kWh), its kW on the arrow like the other flows');
+  { // the band the plan aims for (± the comfort range), shaded on the room's and the store's bars
+    const at = fr0.find((f) => f.kind === 'plan' && f.house); ef.select(at.ts); await sleep(20);
+    const [store, room] = ['.ef-gauge .ef-aim', '.ef-room .ef-aim'].map((q) => efc.querySelector(q)), share = 0.6 / (at.tmax - at.tmin);
+    const track = efc.querySelector('.ef-room .ef-track'), box = efc.querySelector('.ef-gauge rect.model');
+    check(Math.abs(+room.getAttribute('width') / +track.getAttribute('width') - share) < 0.02 && Math.abs(+store.getAttribute('height') / +box.getAttribute('height') - share) < 0.02,
+      'energy flows: the band of ± 0.3 °C on both bars, on their own scale');
+    const c0 = p.ws.comfort; p.ws.comfort = null; ef.update(); await sleep(20);
+    check(store.style.display === 'none' && room.style.display === 'none', 'energy flows: no band without a comfort range');
+    p.ws.comfort = c0; ef.update(); await sleep(20);
+  }
   // humidity next to the weather; the power limit at the electricity in an hour that has one, not in one without
   check(/Humidity/.test(efText()) && /\d %/.test(efText()), 'energy flows: the outdoor humidity');
   const limH = fr0.find((f) => f.kind === 'plan' && f.p_limit > 0), noLim = fr0.find((f) => f.kind === 'plan' && !f.p_limit);
