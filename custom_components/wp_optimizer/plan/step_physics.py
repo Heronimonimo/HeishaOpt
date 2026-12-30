@@ -265,6 +265,9 @@ class StepPhysics:
         self._q0, self._qspan, self._nq = self.qs[0], self.qs[-1] - self.qs[0], len(self.qs)
         self._nf = len(self.fs)
         self.w_lo, self.w_hi = soft_widths(st)
+        # the heat that goes into the building mass in the step, at its worth: € per K the room is above it. The plan
+        # reads the mass along a fixed path, so without this heat out of it looked free and heat into it lost
+        self.wall, self.tm = (0.0, 0.0) if tm is None else (st.heat_eur * p.mass_coupling * st.dt_h, tm)
 
     def cop_at(self, q: float, f: float) -> float:
         nq = self._nq

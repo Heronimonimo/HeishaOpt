@@ -18,7 +18,7 @@ from .plan_rows import Chosen, nominal, plan_from, where
 from .plan_types import Plan, Settings, Step, TankIn
 from .reach import Corridor, start_state
 from .state_space import State, StateSpace, floor_penalty
-from .step_limits import with_limits
+from .step_limits import with_limits, with_heat_value
 from .step_physics import (StepPhysics, cop_at, heat_at, mass_nominal, qmax_step, qmin_step)
 from .values import PlanValues
 
@@ -45,7 +45,7 @@ def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m0
         m0 = None
     if tank is not None and len(tank.fall) < len(steps):
         tank = None
-    steps = with_limits(p, s, steps)
+    steps = with_heat_value(p, s, with_limits(p, s, steps))
     cop_memo: dict = {}                                # the COP tables, shared by all passes
     best, least = None, math.inf
     for _ in range(MASS_PASSES):
@@ -83,9 +83,10 @@ def _cost(sp: StateSpace, chosen: list[Chosen], tank: float | None) -> float:
 
 
 def _end_cost(sp: StateSpace, last: Step, room: float, tank: float) -> float:
-    """€: at the horizon's end, the room below the target, and the tank's shortfall below its target at the cost to
-    reheat it (else the plan would leave it empty), below the floor the floor's penalty as in a step."""
-    cost = sp.pen_lo * max(0.0, last.target - room)
+    """€: at the horizon's end, the heat the room holds at its worth (less than at the target costs, more pays; the
+    building mass's heat counts in every step), the room below the target, and the tank's shortfall below its target
+    at the cost to reheat it (else the plan would leave it empty), below the floor the floor's penalty as in a step."""
+    cost = sp.pen_lo * max(0.0, last.target - room) + last.heat_eur * sp.p.thermal_mass * (last.target - room)
     if sp.tank is None:
         return cost
     return cost + (sp.tank.end_k * max(0.0, sp.tank.target - tank) + floor_penalty(sp, last, tank))

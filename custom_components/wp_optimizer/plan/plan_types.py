@@ -99,6 +99,7 @@ class Step:
     x_nom: float | None = None
     tank_nom: float | None = None
     act_nom: Act | None = None
+    heat_eur: float = 0.0            # €/kWh: what heat kept in the house is worth (step_limits.with_heat_value)
     price_nom: float | None = None   # €/kWh: the previous plan's price of this step (values.Nearby.known)
 
 

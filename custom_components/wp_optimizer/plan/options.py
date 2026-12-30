@@ -28,7 +28,7 @@ HALVINGS = 8                          # to find the highest possible heat
 class Stage(NamedTuple):
     """What one step does."""
     cost: float                                        # €: electricity and the second heat source
-    comfort: float                                     # €: the comfort penalty and the tie-break
+    comfort: float                                     # €: the comfort penalty, the tie-break, less the heat into walls
     room: float                                        # °C after the step
     excess: float                                      # K: the water over that room
     drop: float                                        # K: the drop after the heat stops
@@ -255,7 +255,8 @@ class Here:
         discomfort = soft_penalty(st.tmin - felt, physics.w_lo) + soft_penalty(felt - st.tmax, physics.w_hi)
         warmest = max(outlet, s.flow_min)
         return Stage(st.price * power * st.dt_h + physics.src_eur * source * st.dt_h,
-                     s.below_min_penalty * discomfort * st.dt_h + TIE_BREAK * (into_water + to_room) * st.dt_h,
+                     s.below_min_penalty * discomfort * st.dt_h + TIE_BREAK * (into_water + to_room) * st.dt_h
+                     - physics.wall * (room - physics.tm),
                      room, (self.room + excess) - room, drop, warmest if heat > 0 else None, cop, power,
                      warmest if source > 0 and not s.source_room else None, given)
 
