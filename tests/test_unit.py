@@ -53,8 +53,14 @@ async def _run():
     now = _t.time()
     assert c.unit_live.unit_info()["status"] == "Model MDC05J3E5"
     # the live comparison: the map run for the measured heat
-    for k, v in (("compressor_freq", 25.0), ("outlet", 33.0), ("pump_flow", 15.0), ("outdoor_hp", 5.0)):
+    for k, v in (("compressor_freq", 25.0), ("outlet", 33.0), ("pump_flow", 15.0), ("outdoor_hp", 1.0)):
         hass.states.set(T.src[k], v)
+    # without the air at the unit: no comparison, not one at the heat pump's own reading
+    c.live.outdoor_air = {}
+    c.unit_live.unit_track(now, True, 0.8, 3.0)
+    assert not c.unit_live._track_busy and "now" not in c.unit_live.unit_info()["auxiliary_loads"]
+    # the alternative sensor on: the heat pump reads 1 °C, the air is 9 °C
+    c.live.outdoor_air = {"value": 9.0}
     c.unit_live.unit_track(now, True, 0.8, 3.0); await asyncio.sleep(0)
     for _ in range(50):
         if c.unit_live._track_last:
@@ -63,6 +69,9 @@ async def _run():
     info = c.unit_live.unit_info()
     assert info["model"] == "MDC05J3E5" and info["series"] == "J" and info["now"] and info["now"]["power_measured_kw"] == 0.8, info
     assert info["last_hour"]["minutes"] == 1
+    assert info["now"]["outdoor"] == 9.0, info["now"]
+    aux = c.unit_live.aux_loads()
+    assert info["auxiliary_loads"]["now"] == aux.info(9.0)["now"], info["auxiliary_loads"]
     c.unit_live.unit_track(now + 20, True, 0.8, 3.0)                              # within a minute: not evaluated again
     assert not c.unit_live._track_busy
     # the store round trip: the usual pump flow (an old store's outdoor offset or grid is ignored)

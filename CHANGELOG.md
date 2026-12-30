@@ -11,6 +11,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 - **Frequency data:** another owner's report of a 9 kW K (WH-UDZ09KE5, #174) is in the frequency log. It fits the limits in use, so they stay the same.
 - **HeishaOpt recognises another indoor and outdoor unit pair of the 9 kW K split by itself** (WH-UDZ09KE5, #174). It isn't in HeishaMon's list yet.
 
+### Fixed
+
+- **The comparison of the heat pump model with the measurements now uses the real outdoor temperature** (`now`, `last_hour` and `last_day` of `sensor.wpo_unit_map`). With the alternative outdoor sensor on it used the heat pump's own reading, which is then several degrees too low, so the model seemed to need too much electricity and give too little heat. The heaters shown under `auxiliary_loads` had the same error. Plans and steering don't use these numbers and stay the same.
+
 ## [2026.12.0b61] - 2026-12-29
 
 A small beta: the heating no longer stays off after something else sets the heat pump to *DHW only*, and you get a notice when the house is too cold and isn't heated.
