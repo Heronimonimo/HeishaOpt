@@ -75,10 +75,7 @@ longer = inp.build_steps(now, s, prices, [], (5.2, 14.0, None), tz)
 assert len(longer) > len(steps)                                  # no forecast: current values held, horizon not cut
 # the target with its limits, the same at every hour: 1 K below (hard) to 1 K above
 assert all((st.tmin, st.target, st.tmax) == (20.5, 21.5, 22.5) for st in steps), steps[0]
-assert inp.room_limits({"target_temp": 20.0, "room_below": 0.4}) == (19.6, 20.0, 21.0)
-# how heavily the distance counts: the style's own weight, or the user's
-weight = lambda style: inp.comfort_weight({"comfort_style": style, "comfort_weight": 33})
-assert weight("comfort") > weight("balanced") > weight("flexible") > 0 and weight("own") == 33
+assert inp.room_limits({"target_temp": 20.0, "room_below": 0.9, "comfort_style": "balanced", "comfort_range": 0.3}) == (19.1, 20.0, 21.0)
 # the comfort settings of older versions
 assert const.comfort_from_old({"day_min": 21.0, "night_min": 20.5, "max_temp": 22.0}) == {"target_temp": 21.5}
 assert const.comfort_from_old({"day_min": 21.0}) == {}

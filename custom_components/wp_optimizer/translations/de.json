@@ -376,7 +376,7 @@
     },
     "comfort_style": {
       "title": "Die Komforteinstellungen von HeishaOpt sind jetzt einfacher",
-      "description": "Das freie Band, die harten Grenzen und die Nachtabsenkung gibt es nicht mehr. Du wählst jetzt einen *Komfort-Sollwert* und einen *Komfortstil*: Komfort, Ausgewogen oder Flexibel. Dein Sollwert ist gleich geblieben, und HeishaOpt hat den Stil gewählt, der deinem alten freien Band am nächsten kommt.\n\nHast du die Nachtabsenkung genutzt? Der Raum behält nachts jetzt denselben Sollwert. In unseren Berechnungen mit echten Häusern sparte eine niedrigere Temperatur in der Nacht in den meisten Häusern fast nichts, weil die Wärmepumpe morgens stärker arbeiten muss.\n\nDu kannst den Stil im Panel unter Einstellungen → Komfort ändern. Die niedrigste Raumtemperatur steht unter Erweitert."
+      "description": "Das freie Band, die harten Grenzen und die Nachtabsenkung gibt es nicht mehr. Du wählst jetzt einen *Komfort-Sollwert* und einen *Komfortstil*: Komfort, Ausgewogen oder Flexibel. Dein Sollwert ist gleich geblieben, und HeishaOpt hat den Stil gewählt, der deinem alten freien Band am nächsten kommt.\n\nHeishaOpt heizt jetzt genau auf den Sollwert. Lag dein Raum meist etwas darunter? Dann senke den Sollwert um denselben Betrag, sonst wird der Raum wärmer als gewohnt.\n\nHast du die Nachtabsenkung genutzt? Der Raum behält nachts jetzt denselben Sollwert. In unseren Berechnungen mit echten Häusern sparte eine niedrigere Temperatur in der Nacht in den meisten Häusern fast nichts, weil die Wärmepumpe morgens stärker arbeiten muss.\n\nDu kannst den Stil im Panel unter Einstellungen → Komfort ändern. Die niedrigste Raumtemperatur steht unter Erweitert."
     }
   },
   "selector": {

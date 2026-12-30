@@ -182,13 +182,26 @@ house:
 plan:
   process_timeout_s: 1800.0      # s: a plan's process that takes longer hangs: stopped, the next plan starts a new one
   process_nice: 5                # its lower priority: Home Assistant and the add-ons go first
-  # how heavily the room off the target counts, per comfort style: € per hour = this × the house's heat loss (kW/K) × what a
-  # kWh of heat costs × (K off the target)². So with another tariff or house the plan weighs comfort the same
-  comfort_weights:
-    comfort: 54
-    balanced: 18
-    flexible: 7
-  # the saving per style shown in the panel (plan/style_saving.py): against a house held exactly at its target
+  # how far the plan may usually let the room move from the target, in K, per comfort style (plan/comfort.py). People hardly
+  # notice slow changes of a few tenths; from about 1 °C most do
+  comfort_ranges:
+    comfort: 0.2
+    balanced: 0.3
+    flexible: 0.5
+  # being off the target costs, in € per hour: weight × the house's heat loss (kW/K) × what a kWh of heat costs × (K off)².
+  # So with another tariff or house the plan weighs comfort about the same. The weight for a range:
+  # comfort_weight_ref × (comfort_ref_k / range) ^ comfort_power (10 real houses, normal winter weather)
+  comfort_weight_ref: 18
+  comfort_ref_k: 0.2
+  comfort_power: 1.667
+  # every plan corrects the weight a little, so this share of its steps stays within the range: tighter above it, back to
+  # normal below comfort_loosen_below × the range. Never under the normal weight, at most comfort_max times it
+  comfort_share: 0.9
+  comfort_loosen_below: 0.8
+  comfort_tau_h: 6               # h: how quickly
+  comfort_max: 5
+  room_spare_k: 0.5              # K: the lowest room temperature is at least this far below the range
+  # the saving per style shown in the panel (plan/style_saving.py): against a house held as well as it can at its target
   comfort_firm: 1000
   style_days: 14                 # days averaged
   style_from_hour: 15            # local hour: tomorrow's prices are known

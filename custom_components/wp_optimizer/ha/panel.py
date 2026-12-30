@@ -285,6 +285,8 @@ def panel_data(hass, entry) -> dict:
             "saving": _optional(_saving, hass, entry),
             # what each comfort style saves in this house (plan/style_saving.py; None: nothing yet)
             "styles": _optional(lambda: coord.planner.styles.info()),
+            # the range the plan aims for and the one the real room stayed within (plan/comfort.py)
+            "comfort": _optional(lambda: coord.planner.comfort.info()),
             # the alternative-sensor boost's defrost guard on HeishaMon: status, last check, the rules to paste
             "defrost_guard": _optional(lambda: coord.defrost_guard.guard_panel()),
             # the hot-water tank: its learned model (What it learned) and temperature now; None without a tank

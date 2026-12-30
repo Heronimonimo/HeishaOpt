@@ -1173,13 +1173,13 @@ TARIFF_KEYS = {"tariff", "tariff_price", "tariff_offpeak_price", "tariff_offpeak
 OLD_BANDS = ("night_reduction", "night_transition_min", "soft_band", "hard_band")
 _nums[:] = [n for n in _nums if n["key"] not in OLD_BANDS]
 _at = next(i for i, n in enumerate(_nums) if n["key"] == "target_temp") + 1
-_nums[_at:_at] = [_num("room_below", "Lowest room temperature: this far below the target", 0.3, 5, 0.1, "K", 1.0, "mdi:thermometer-low"),
-                  _num("comfort_weight", "Own comfort value (with the style Own: higher holds the target more firmly)", 1, 200, 1,
-                       None, 18, "mdi:tune")]
+_nums[_at:_at] = [_num("room_below", "Lowest room temperature: this far below the target", 0.3, 5, 0.1, "°C", 1.0, "mdi:thermometer-low"),
+                  _num("comfort_range", "Temperature may vary by ± (with the comfort style Own value)", 0.1, 1.0, 0.1,
+                       "°C", 0.3, "mdi:tune")]
 for _k in ("night_start", "day_start"):
     del SNAPSHOT["const.TIMES"][_k]
 SNAPSHOT["const.SELECTS"]["comfort_style"] = ("Comfort style", ["comfort", "balanced", "flexible", "own"], "balanced", "mdi:sofa")
-SNAPSHOT["const.EXPERT"] = sorted(SNAPSHOT["const.EXPERT"] + ["room_below", "comfort_weight"])
+SNAPSHOT["const.EXPERT"] = sorted(SNAPSHOT["const.EXPERT"] + ["room_below", "comfort_range"])
 SNAPSHOT["plan_types.Settings()"]["comfort_weight"] = 0.0
 assert {*(("number", k) for k in OLD_BANDS), ("time", "night_start"), ("time", "day_start")} <= set(c.REMOVED_ENTITIES)
 # 26 Dec 2026: the lowest flow temperature and the lowest water target are one fixed 20 °C (target.t_low)
@@ -1190,7 +1190,7 @@ assert {("number", "flow_min"), ("number", "target_low")} <= set(c.REMOVED_ENTIT
 
 # the config entry holds the setup and Configure settings (step 8); the tariff is part of the setup
 assert TARIFF_KEYS <= c.ENTRY_SETTING_KEYS == set(c.SETUP_KEYS) | set(c.OPTION_KEYS), c.ENTRY_SETTING_KEYS
-assert TARIFF_KEYS <= set(c.SETUP_KEYS) and c.NEVER_ENTITIES == TARIFF_KEYS | {"room_below", "comfort_weight", "dhw_from", "dhw_until", "control_dhw_only", "frost_valve_guard", "price_zone", "price_source", "price_hourly"}
+assert TARIFF_KEYS <= set(c.SETUP_KEYS) and c.NEVER_ENTITIES == TARIFF_KEYS | {"room_below", "comfort_range", "dhw_from", "dhw_until", "control_dhw_only", "frost_valve_guard", "price_zone", "price_source", "price_hourly"}
 
 # 11 Dec 2026: the glossary's "heat gain" in full (sun heat gain, internal heat gain and its daily profile)
 for _k in ("c1", "c2", "s1", "s2"):

@@ -113,7 +113,7 @@ class NS(types.SimpleNamespace):
 
 
 plan = NS(steps=steps)
-coord = NS(local_fit=NS(params=lambda: p, fit_applied_at=1.0, water_loop={"emitter_u": p.emitter_u}), settings={"target_temp": 21.0, "room_below": 0.75, "hybrid": False},
+coord = NS(local_fit=NS(params=lambda: p, fit_applied_at=1.0, water_loop={"emitter_u": p.emitter_u}), settings={"target_temp": 21.0, "room_below": 0.85, "comfort_style": "balanced", "hybrid": False},
            hot_water=NS(temp=None, target=None),
            live=NS(heat_power=3.1, house_heat_power=3.1, hot_water_heat_power=0.0, water_x=10.0),
            planner=NS(plan=plan, _irr_slow=(t0 + 48 * H, 90.0)), room_filter=NS(value=20.95), t_mass=(t0, 20.7),

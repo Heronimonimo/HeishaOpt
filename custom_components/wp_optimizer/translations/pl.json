@@ -376,7 +376,7 @@
     },
     "comfort_style": {
       "title": "Ustawienia komfortu HeishaOpt są teraz prostsze",
-      "description": "Pasmo swobodne, twarde granice i obniżenie nocne zostały usunięte. Teraz wybierasz *Temperaturę komfortu* i *Styl komfortu*: Komfort, Zrównoważony lub Elastyczny. Twoja temperatura komfortu się nie zmieniła, a HeishaOpt wybrał styl najbliższy Twojemu dawnemu pasmu swobodnemu.\n\nJeśli korzystałeś(-aś) z obniżenia nocnego: w nocy utrzymywana jest teraz ta sama temperatura. W naszych obliczeniach dla prawdziwych domów niższa temperatura w nocy w większości domów nie dawała prawie żadnych oszczędności, bo rano pompa ciepła musi pracować mocniej.\n\nStyl możesz zmienić w panelu: Ustawienia → Komfort. Najniższa temperatura w pomieszczeniu jest w sekcji Zaawansowane."
+      "description": "Pasmo swobodne, twarde granice i obniżenie nocne zostały usunięte. Teraz wybierasz *Temperaturę komfortu* i *Styl komfortu*: Komfort, Zrównoważony lub Elastyczny. Twoja temperatura komfortu się nie zmieniła, a HeishaOpt wybrał styl najbliższy Twojemu dawnemu pasmu swobodnemu.\n\nHeishaOpt ogrzewa teraz do samej temperatury komfortu. Czy w pokoju było zwykle trochę chłodniej? Obniż wtedy temperaturę komfortu o tyle samo, inaczej w pokoju będzie cieplej niż zwykle.\n\nJeśli korzystałeś(-aś) z obniżenia nocnego: w nocy utrzymywana jest teraz ta sama temperatura. W naszych obliczeniach dla prawdziwych domów niższa temperatura w nocy w większości domów nie dawała prawie żadnych oszczędności, bo rano pompa ciepła musi pracować mocniej.\n\nStyl możesz zmienić w panelu: Ustawienia → Komfort. Najniższa temperatura w pomieszczeniu jest w sekcji Zaawansowane."
     }
   },
   "selector": {

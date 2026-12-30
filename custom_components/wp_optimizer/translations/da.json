@@ -376,7 +376,7 @@
     },
     "comfort_style": {
       "title": "HeishaOpts komfortindstillinger er blevet enklere",
-      "description": "Det frie bånd, de hårde grænser og natsænkningen er væk. Du vælger nu en *Komforttemperatur* og en *Komfortstil*: Komfort, Balanceret eller Fleksibel. Din komforttemperatur er den samme, og HeishaOpt valgte den stil, der ligger tættest på dit gamle frie bånd.\n\nBrugte du natsænkningen? Rummet holder nu den samme temperatur om natten. I vores beregninger med rigtige huse sparede en lavere temperatur om natten næsten ingenting i de fleste huse, fordi varmepumpen skal arbejde hårdere om morgenen.\n\nDu kan ændre stilen i panelet under Indstillinger → Komfort. Den laveste rumtemperatur findes under Avanceret."
+      "description": "Det frie bånd, de hårde grænser og natsænkningen er væk. Du vælger nu en *Komforttemperatur* og en *Komfortstil*: Komfort, Balanceret eller Fleksibel. Din komforttemperatur er den samme, og HeishaOpt valgte den stil, der ligger tættest på dit gamle frie bånd.\n\nHeishaOpt varmer nu op til selve komforttemperaturen. Lå dit rum normalt lidt under? Sænk så komforttemperaturen tilsvarende, ellers bliver rummet varmere, end du er vant til.\n\nBrugte du natsænkningen? Rummet holder nu den samme temperatur om natten. I vores beregninger med rigtige huse sparede en lavere temperatur om natten næsten ingenting i de fleste huse, fordi varmepumpen skal arbejde hårdere om morgenen.\n\nDu kan ændre stilen i panelet under Indstillinger → Komfort. Den laveste rumtemperatur findes under Avanceret."
     }
   },
   "selector": {

@@ -546,6 +546,8 @@
   S('room_est', { label: 'Room (HeishaOpt estimate the plan starts from)', unit: '°C', q: 'roomest', color: PAL.plan2, width: 1.5, dash: [3, 3], hidden: true, src: { ahist: 'E:comfort_target', a: 'room_estimate' } });
   S('room_p', { label: 'Room', unit: '°C', q: 'room', kind: 'p', linear: true, src: { plan: (r) => r.t_room, atEnd: true } });
   S('ctarget', { label: 'Room target', unit: '°C', q: 'comfort', kind: 'l', color: PAL.comfort, width: 1.5, src: { ahist: 'E:comfort_target', a: 'target', plan: (r) => r.target, atEnd: true } });
+  S('cband_h', { label: 'Aims to stay below', unit: '°C', q: 'comfort', kind: 'l', color: PAL.comfort, width: 0.5, src: { ahist: 'E:comfort_target', a: 'band_high', plan: (r) => r.band_high, atEnd: true } });
+  S('cband_l', { label: 'Aims to stay above', unit: '°C', q: 'comfort', kind: 'l', color: PAL.comfort, width: 0.5, src: { ahist: 'E:comfort_target', a: 'band_low', plan: (r) => r.band_low, atEnd: true } });
   S('clow', { label: 'Lowest room temperature', unit: '°C', q: 'comfort', kind: 'l', color: PAL.hard, width: 1, src: { ahist: 'E:comfort_target', a: 'min', plan: (r) => r.tmin, atEnd: true } });
   // outdoor: the air at the outdoor unit (Open-Meteo + the learned local shift), never the heat pump's own reading (it
   // reads lower with the alternative sensor on). Open-Meteo is the only weather source (no station, no weather entity)
@@ -607,7 +609,7 @@
   const QUANT = [
     ['Heat & power', [['heat', 'House heat', ['heat_m', 'heat_p']], ['hw', 'Hot water heat', ['hw_m']], ['heatall', 'Heat power (all)', ['heat_all_m']],
       ['elec', 'Electricity', ['elec_m', 'elec_p']], ['heatlim', 'Heat limits', ['heat_max_p', 'heat_cap_l', 'heat_plim_p']], ['other', 'Other heat sources', ['other_1', 'other_2', 'other_3', 'other_m', 'other_p']], ['plimit', 'Power limits', ['plimit_now', 'plimit_plan', 'plimit_step', 'elec_max_p', 'elec_plim_p']]]],
-    ['Temperatures', [['room', 'Room', ['room_m', 'room_p']], ['roomest', 'Room (estimate)', ['room_est']], ['comfort', 'Room target', ['ctarget', 'clow']], ['out', 'Outdoor', ['out_m', 'out_p']],
+    ['Temperatures', [['room', 'Room', ['room_m', 'room_p']], ['roomest', 'Room (estimate)', ['room_est']], ['comfort', 'Room target', ['ctarget', 'cband_h', 'cband_l', 'clow']], ['out', 'Outdoor', ['out_m', 'out_p']],
       ['outraw', 'Outdoor (raw: Open-Meteo forecast, heat pump sensor)', ['out_st_p', 'out_hp']],
       ['flow', 'Flow', ['flow_m', 'flow_p']], ['ret', 'Return', ['ret_m', 'ret_p']], ['target', 'Water target', ['tgt_hp', 'tgt_sent', 'tgt_p']],
       ['tank', 'Hot-water tank', ['tank_m', 'tank_p']]]],
@@ -624,7 +626,8 @@
   const CHARTS = {
     overview: { title: 'Heat, electricity and price', h: 230, series: ['heat_m', 'heat_run_p', 'heat_low_p', 'elec_m', 'elec_run_p', 'elec_low_p', 'elec_tank_p', 'price_m', 'price_p', 'price_fc'],
       marks: ['starts', 'events'], derived: 'cop_cost' },
-    room: { title: 'Room temperature (°C)', h: 230, series: ['ctarget', 'clow', 'room_m', 'room_p', 'room_est'] },
+    room: { title: 'Room temperature (°C)', h: 230, series: ['cband_h', 'ctarget', 'cband_l', 'clow', 'room_m', 'room_p', 'room_est'],
+      bands: [['cband_h', 'cband_l', PAL.comfort, 0.16]] },
     outdoor: { title: 'Outdoor temperature (°C)', h: 170, series: ['out_m', 'out_p', 'out_st_p', 'out_hp'], shade: true },
     sun: { title: 'Sun (W/m²)', h: 130, series: ['sun_m', 'sun_p'] },
     wind: { title: 'Wind (km/h)', h: 130, series: ['wind_m', 'wind_p'] },
@@ -1828,7 +1831,7 @@
     pg.append(h('div', { class: 'card why-card' }, h('h3', {}, 'Why this plan', p.tip(() => md(T('Read from the plan itself: what it does now and why, the house as a heat store (empty at the lowest room temperature, full at 1 °C above the target), the next change in the plan, the cheapest heating, the most expensive hour and the {src}. Prices are all-in, per kWh of electricity. Updated with every plan.').split('{src}').join(T(SRC.name))))), p.text(() => whyText(p), 'why-body')));
     pg.append(energyCard(p));
     pg.append(p.chartCard('overview', { note: 'Grey: measured. Blue: the plan (heating), orange: the plan at minimum load (the lowest compressor frequency); dark: its electricity. Line: the all-in price (right axis), dashed where it is a price forecast. ▼ a planned start; along the bottom: hot water (pink) and defrosts (light blue). Hover or tap for the values; COP and cost at that moment appear under the graph.' }));
-    pg.append(p.chartCard('room', { note: 'Grey: measured (the room sensor). Blue: the plan; dotted in the legend: HeishaOpt\'s estimate the plan starts from (the reading filtered through the House model), off until clicked. Green: the target. Orange: the lowest room temperature.' }));
+    pg.append(p.chartCard('room', { note: 'Grey: measured (the room sensor). Blue: the plan; dotted in the legend: HeishaOpt\'s estimate the plan starts from (the reading filtered through the House model), off until clicked. Green line: the target; light green: the band the plan aims to stay in 90% of the time. Orange: the lowest room temperature.' }));
     // the hot-water tank's plan (ADR-0012), only with a tank: the planned Tank runs are also the pink band above
     const tkc = p.chartCard('tank', { note: 'Grey: the tank temperature (measured). Blue: the tank temperature the plan expects. Pink (right axis): the planned Tank runs, their electricity; also pink in the graph above. The plan heats the house or the tank in each step and warms the house before a run where that is cheaper. With *Plan hot water* on (mode on) HeishaOpt starts the runs; in mode shadow they are shown only. Off: the plan leaves the hot water out and the heat pump heats the tank by its own rules.' });
     tkc.classList.add('tank-plan');
@@ -1958,16 +1961,19 @@
   // with its explanation (tip) behind an (i); the setup and advanced ones are saved through ha/panel_settings.py
   const altOn = (p) => p.setting('use_alt', 'switch') === true;
   const pumpDeltaT = (p) => /^delta/i.test(String((p.st(p.S('pump_mode')) || {}).state || ''));   // TOP106 ΔT: offer max duty (#72)   // the alternative outdoor sensor's rows only with it on
-  // the comfort styles: how firmly the plan holds the target (tuning.yaml comfort_weights)
+  // the comfort styles: how firmly the plan holds the target (plan/comfort.py)
   const STYLES = { comfort: 'Comfort', balanced: 'Balanced', flexible: 'Flexible', own: 'Own value (under Advanced)' };
   const STYLE_TEXT = { comfort: 'Stays as close to the target as it can.', balanced: 'Shifts a little heating to cheaper hours. Small differences you will hardly notice.',
-    flexible: 'Uses your house more as storage: a little warmer in cheap hours, a little cooler in dear ones.', own: 'The value under Advanced decides how firmly the target is held.' };
+    flexible: 'Uses your house more as storage: a little warmer in cheap hours, a little cooler in dear ones.', own: 'The range under Advanced decides how far the room may move.' };
   const optLabel = (key, o) => key === 'hybrid_source' && SRC_KINDS[o] ? SRC_KINDS[o][0] : key === 'comfort_style' && STYLES[o] ? STYLES[o] : o;
   const COMFORT_ROWS = [{ key: 'target_temp', dom: 'number', name: 'Comfort target', tip: 'The room temperature the plan aims for, day and night.' },
     { key: 'comfort_style', dom: 'select', name: 'Comfort style', tip: '**Comfort** stays as close to the target as it can. **Balanced** shifts a little heating to cheaper hours. **Flexible** uses your house more as storage. The further from the target, the more it has to save.' }];
+  // the band the plan aims for, and the one the real room stayed within (panel_data "comfort": plan/comfort.py)
+  const comfortBand = (p) => { const c = p.ws.comfort || {}, t = +p.setting('target_temp', 'number'), of = (k) => ({ a: fx(t - k, 1), b: fx(t + k, 1) }), fill = (s, v) => Object.keys(v).reduce((x, k) => x.split('{' + k + '}').join(v[k]), s);
+    return !c.range || !isFinite(t) ? '' : '\n\n**' + fill(T('Aims to stay between {a} and {b} °C, 90% of the time.'), of(c.range)) + '**' + (c.room ? ' ' + fill(T('Last {n} days: between {a} and {b} °C.'), Object.assign({ n: c.room.days }, of(c.room.within))) : ''); };
   // what the chosen style means, and what each saves here (panel_data "styles": plan/style_saving.py)
   const styleNote = (p) => { const k = p.setting('comfort_style', 'select'), sv = (p.ws.styles || {}).saving, pc = (v) => fx(100 * v, 0) + '%';
-    return (STYLE_TEXT[k] ? T(STYLE_TEXT[k]) : '') + (sv ? '\n\n' + T('**Expected saving in your house** (estimate), compared with staying exactly on the target: ')
+    return (STYLE_TEXT[k] ? T(STYLE_TEXT[k]) : '') + comfortBand(p) + (sv ? '\n\n' + T('**Expected saving in your house** (estimate), compared with staying exactly on the target: ')
       + ['comfort', 'balanced', 'flexible'].filter((x) => sv[x] != null).map((x) => T(STYLES[x]) + ' ' + pc(Math.max(0, sv[x]))).join(', ') + '.' : ''); };
   const POWER_ROWS = [{ key: 'power_limit', dom: 'number', name: 'Power limit now (0: none)', tip: 'Applied at once (0: none). The heat pump changes its frequency in steps about once a minute, so it settles under a new limit within a few minutes.' }, { key: 'power_limit_plan', dom: 'number', name: 'Power limit for the plan (0: none)', tip: 'Takes effect with the next plan, within about 15 minutes (0: none).' }];
   const HYBRID_NOW_ROWS = [{ key: 'hybrid_available', dom: 'switch', name: '{src} available now', tip: 'Off: the plan leaves the {src} off (for an automation, e.g. home or away).' }, { key: 'hybrid_gas_price', dom: 'number', name: 'Fuel price (gas per m³, pellets per kg)', tip: 'The fuel price the plan weighs against electricity.' }];
@@ -1988,8 +1994,8 @@
     { key: 'hybrid_gas_kwh_m3', dom: 'number', name: 'kWh per unit (gas 9.77, pellets ~4.8)', tip: 'Gas 9.77 kWh per m³, pellets about 4.8 per kg.' }, { key: 'hybrid_boiler_eff', dom: 'number', name: 'Efficiency', tip: 'Of a fuel source (boiler, pellet stove).' },
     { section: 'Electric (element, airco)' }, { key: 'hybrid_cop_7', dom: 'number', name: 'COP at +7 °C (element 1)', tip: 'Of an electric source: element 1, an airco e.g. 4.' }, { key: 'hybrid_cop_m7', dom: 'number', name: 'COP at −7 °C (element 1)', tip: 'Of an electric source: element 1, an airco e.g. 2.5.' },
     { section: 'In the water circuit (Hybrid boiler, element)' }, { key: 'hybrid_parallel', dom: 'switch', name: 'May run with the heat pump', tip: 'A source in the water circuit may run together with the heat pump (a room source always may).' }, { key: 'hybrid_boiler_flow_max', dom: 'number', name: 'Highest water temperature' }];
-  const OPTIONS_ROWS = [{ section: 'Comfort' }, { key: 'room_below', dom: 'number', name: 'Lowest room temperature: this far below the target', tip: 'The plan never lets the room get cooler than this. HeishaOpt warns when it stays below for an hour without heating.' },
-    { key: 'comfort_weight', dom: 'number', when: (p) => p.setting('comfort_style', 'select') === 'own', name: 'Own comfort value', tip: 'Higher holds the target more firmly. Comfort is 54, Balanced 18 and Flexible 7. Being 0.5 °C off the target counts four times as heavily as 0.25 °C.' },
+  const OPTIONS_ROWS = [{ section: 'Comfort' }, { key: 'room_below', dom: 'number', name: 'Lowest room temperature: this far below the target', tip: 'The plan never lets the room get cooler than this. HeishaOpt warns when it stays below for an hour without heating. At least 0.5 °C more than the temperature may vary.' },
+    { key: 'comfort_range', dom: 'number', when: (p) => p.setting('comfort_style', 'select') === 'own', name: 'Temperature may vary by ±', tip: 'How far the plan may usually let the room move from the target. A larger value saves more. Sun, visitors or very cold weather can cause larger differences. Comfort is 0.2, Balanced 0.3 and Flexible 0.5 °C.' },
     { section: 'Water limits' }, { key: 'flow_max', dom: 'number', name: 'Highest flow temperature', tip: 'The hottest water HeishaOpt may ask for; also the temperature the emitters\' maximum output is computed at. Your own limit: not from the heating curve.' },
     { key: 'fallback_target', dom: 'number', name: 'Fallback water target (mode on, no valid plan)', tip: 'Sent once in mode on when there is no valid plan; then it waits.' },
     { section: 'Controller' }, { key: 'min_on', dom: 'number', name: 'Run at least', tip: 'Also enforced live on the heat pump.' }, { key: 'min_off', dom: 'number', name: 'Stay off at least', tip: 'Also enforced live on the heat pump.' },

@@ -408,6 +408,7 @@ def _comfort_attrs(c) -> dict:
     st = _now_step(c) or {}
     f = c.room_filter
     return {"min": st.get("tmin"), "max": st.get("tmax"),
+            "band_low": st.get("band_low"), "band_high": st.get("band_high"),
             "target": c.settings.get("target_temp"),
             "room_reading": None if f.raw is None else rnd(f.raw, "temperature"),
             "room_estimate": None if f.value is None else rnd(f.value, "temperature")}

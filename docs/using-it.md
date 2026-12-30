@@ -86,18 +86,22 @@ The panel's **Settings** tab, fold-out *Comfort*:
 
 - **Comfort target:** the room temperature you want, day and night. The setup fills it in with your room sensor's
   average of the past week.
-- **Comfort style:** how firmly the plan holds the target. The further from the target, the more it has to save.
+- **Comfort style:** how far the plan may let the room move from the target. The further away, the more it has to save.
+- **The band:** below the style you see between which temperatures the plan aims to stay 90% of the time, and between
+  which your room really stayed in the last two weeks. Sun, visitors or very cold weather can make the real band wider.
+  The graph *Room temperature* shows the band in light green.
 - **Expected saving:** what each style saves in your house compared with staying exactly on the target, over the last
   two weeks. It is an estimate. With a fixed price the styles differ less.
 
-| Comfort style | What it does |
-|---|---|
-| *Comfort* | Stays as close to the target as it can. |
-| *Balanced* (default) | Shifts a little heating to cheaper hours. You will hardly notice the differences. |
-| *Flexible* | Uses your house more as storage: a bit warmer in cheap hours, a bit cooler in dear ones. |
+| Comfort style | Aims to stay within | What it does |
+|---|---|---|
+| *Comfort* | ± 0.2 °C | Stays as close to the target as it can. |
+| *Balanced* (default) | ± 0.3 °C | Shifts a little heating to cheaper hours. You will hardly notice the differences. |
+| *Flexible* | ± 0.5 °C | Uses your house more as storage: a bit warmer in cheap hours, a bit cooler in dear ones. |
 
 Under **Advanced**: the *lowest room temperature* (1 °C below the target; the plan never lets the room get cooler) and,
-with the style *Own value*, the *Own comfort value* (Comfort is 54, Balanced 18 and Flexible 7).
+with the style *Own value*, how far the *temperature may vary* (± 0.1 to 1.0 °C). The lowest room temperature is always
+at least 0.5 °C further from the target than that.
 
 There is no night reduction: with a heat pump it hardly saves anything in most houses, because the heat pump has to run
 harder in the morning ([why](how-it-works.md#plan)).

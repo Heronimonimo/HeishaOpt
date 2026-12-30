@@ -10,12 +10,13 @@ import numpy as np
 
 from ..config import CFG
 from ..models.house_model import smooth_irr
+from .comfort import comfort_range
 from .plan_types import Step
 from ..models.rounding import rnd
 from ..models.units import HOUR_S, PRICE_SLOT_S, to_float
 
-COMFORT_WEIGHTS = CFG["plan"]["comfort_weights"]
 ROOM_ABOVE_K = CFG["plan"]["room_above_k"]
+ROOM_SPARE_K = CFG["plan"]["room_spare_k"]
 
 
 
@@ -127,16 +128,13 @@ def weather_at(fc, times: list[float], current: tuple) -> list[tuple]:
     return list(zip(*(field(i) for i in range(1, 5))))
 
 
-def comfort_weight(settings: dict) -> float:
-    """How heavily the room off the target counts (Settings.comfort_weight): the comfort style's, or the user's own."""
-    return float(COMFORT_WEIGHTS.get(settings["comfort_style"], settings["comfort_weight"]))
-
-
 def room_limits(settings: dict) -> tuple[float, float, float]:
     """(lowest, target, highest) room temperature of the plan. Between the limits the distance to the target
-    counts by the comfort style; the lowest is hard."""
+    counts by the comfort style; the lowest is hard, and at least ROOM_SPARE_K below the style's range: closer, the
+    plan would keep running into it."""
     target = settings["target_temp"]
-    return (rnd(target - settings["room_below"], "temperature"), rnd(target, "temperature"),
+    below = max(settings["room_below"], comfort_range(settings) + ROOM_SPARE_K)
+    return (rnd(target - below, "temperature"), rnd(target, "temperature"),
             rnd(target + ROOM_ABOVE_K, "temperature"))
 
 

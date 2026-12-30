@@ -295,9 +295,10 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   { // the comfort style: its own names, what it means and saves; the own value only with the style Own
     const eid = p.Ed('comfort_style', 'select'), s0 = hass.states[eid], txt = () => { for (const b of p.blocks) b.update(); return p.$pages.settings.textContent; };
     check(/Balanced/.test(txt()) && /Shifts a little heating/.test(txt()) && /Expected saving in your house/.test(txt()), 'Comfort: the style with its meaning and saving');
-    check(!/Night reduction|Free band/.test(txt()) && !/Own comfort value/.test(txt()), 'Comfort: no bands or night, no own value with Balanced');
+    check(/Aims to stay between [\d.]+ and [\d.]+ °C, 90% of the time/.test(txt()) && /Last 14 days: between [\d.]+ and/.test(txt()), 'Comfort: the band aimed for and the real one');
+    check(!/Night reduction|Free band/.test(txt()) && !/Temperature may vary by/.test(txt()), 'Comfort: no bands or night, no own value with Balanced');
     hass.states[eid] = Object.assign({}, s0, { state: 'own' });
-    check(/Own comfort value/.test(txt()), 'Comfort: the own value under Advanced with the style Own');
+    check(/Temperature may vary by/.test(txt()), 'Comfort: the own value under Advanced with the style Own');
     hass.states[eid] = s0; txt();
   }
   p.showTab('hp'); await sleep(100);

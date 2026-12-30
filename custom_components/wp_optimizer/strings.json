@@ -376,7 +376,7 @@
     },
     "comfort_style": {
       "title": "HeishaOpt's comfort settings are simpler now",
-      "description": "The free band, the hard limits and the night reduction are gone. You now choose a *Comfort target* and a *Comfort style*: Comfort, Balanced or Flexible. Your target stayed the same, and HeishaOpt picked the style closest to your old free band.\n\nIf you used the night reduction: the room now keeps the same target at night. In our calculations with real houses, a lower temperature at night saved almost nothing in most houses, because the heat pump has to work harder in the morning.\n\nYou can change the style in the panel under Settings → Comfort. The lowest room temperature is under Advanced."
+      "description": "The free band, the hard limits and the night reduction are gone. You now choose a *Comfort target* and a *Comfort style*: Comfort, Balanced or Flexible. Your target stayed the same, and HeishaOpt picked the style closest to your old free band.\n\nHeishaOpt now heats to the target itself. Was your room usually a little below it? Then lower the target by the same amount, or the room gets warmer than you are used to.\n\nIf you used the night reduction: the room now keeps the same target at night. In our calculations with real houses, a lower temperature at night saved almost nothing in most houses, because the heat pump has to work harder in the morning.\n\nYou can change the style in the panel under Settings → Comfort. The lowest room temperature is under Advanced."
     }
   },
   "selector": {

@@ -18,7 +18,7 @@ class Settings:
     # the coordinator fills these from the setting entities: the defaults are theirs (min_on / min_off at 15-min steps)
     # €/K·h: the slope at and beyond the hard limits
     below_min_penalty: float = float(setting_default("below_min_penalty"))
-    # how heavily a room off the target counts (comfort_weight() in inputs.py; 0: only the limits count)
+    # how heavily a room off the target counts (plan/comfort.py; 0: only the limits count)
     comfort_weight: float = 0.0
     flow_min: float = CFG["target"]["t_low"]
     flow_max: float = float(setting_default("flow_max"))

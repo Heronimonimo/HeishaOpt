@@ -473,6 +473,7 @@ class WpoCoordinator:
                 "t_mass": list(self.t_mass) if self.t_mass else None, "pump": self.pump.stored(),
                 **self.live.stored(), **self.local_fit.stored(), **self.hot_water.stored(), **self.heater.stored(),
                 "pmin_kw": self.plimit.pmin_kw, "styles": self.planner.styles.to_list(),
+                "comfort": self.planner.comfort.to_dict(),
                 "flow_zero": [list(e) for e in self.flow_zero.events[-CFG["flow_zero"]["max_events"]:]],
                 "flow_corr_since": self.flow_corr_since, "liquid": self.liquid.to_dict(),
                 "watercal": [list(d) for d in self.watercal.days[-60:]], "heat_counters": self.heat_counters.to_list(),
@@ -619,6 +620,7 @@ class WpoCoordinator:
         except (TypeError, ValueError, IndexError):
             pass
         self.planner.styles.load(data.get("styles"))
+        self.planner.comfort.load(data.get("comfort"))
         self.water_correction_live.load(data.get("water_correction"), _time.time())
         bias = data.get("bias") or {}
         if bias and _time.time() - float(bias.get("ts", 0)) < BIAS_KEEP_H * 3600:   # a restart keeps the correction

@@ -19,8 +19,8 @@
 # (p_*) are no entities either: read-only in the panel, a manual override under Configure → Learned values.
 settings_numbers:
   # general
-  # comfort: a target and how firmly it is held (comfort_style; "own": comfort_weight). Off the target costs with the
-  # square of the distance (plan/inputs.comfort_weight); room_below is the hard limit
+  # comfort: a target and how firmly it is held (comfort_style; "own": comfort_range). Off the target costs with the
+  # square of the distance (plan/comfort.py); room_below is the hard limit
   target_temp:
     name: "Comfort target"
     min: 15
@@ -35,18 +35,18 @@ settings_numbers:
     min: 0.3
     max: 5
     step: 0.1
-    unit: "K"
+    unit: "°C"
     default: 1.0
     icon: "mdi:thermometer-low"
     expert: true
-  comfort_weight:
+  comfort_range:
     place: "options"
-    name: "Own comfort value (with the style Own: higher holds the target more firmly)"
-    min: 1
-    max: 200
-    step: 1
-    unit: null
-    default: 18
+    name: "Temperature may vary by ± (with the comfort style Own value)"
+    min: 0.1
+    max: 1.0
+    step: 0.1
+    unit: "°C"
+    default: 0.3
     icon: "mdi:tune"
     expert: true
   # heat pump limits
