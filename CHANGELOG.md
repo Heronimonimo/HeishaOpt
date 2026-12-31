@@ -23,6 +23,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
     - If EpexPredictor can't be reached or gives old prices, HeishaOpt warns you after a day and goes on with the last prices and forecast. They reach about a week ahead; after that it estimates the prices from them, so there is always a plan.
     - **Your existing setup keeps its price sensor.** To switch, open *Reconfigure* and untick *Use my own price sensor instead*.
     - With your own price sensor in a new setup, the price forecast is now on by default in these countries.
+- *Stored warmth* on *What it learned* now counts the whole house, walls and floors included, and its explanation shows both parts. It used to count only the room air and furnishings, so it didn't match the *Stored heat* bar.
 - The *Reconfigure* link under the panel's setup values works again; it showed as plain text.
 - **The default energy tax is now the Dutch rate of 2027:** 0.088 per kWh, without VAT (it was 0.0916). This only counts for new setups. **Do you live in the Netherlands and use HeishaOpt already? Then change *Energy tax* yourself from 1 January.**
 - **The planned heat of your second heat source is now in the graph *Heat, electricity and price*** (#177), in dark orange. Until now it was only on the *Heat pump* tab, so with the boiler planned it looked as if nothing would heat the house.

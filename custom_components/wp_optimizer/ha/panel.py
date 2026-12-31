@@ -218,6 +218,12 @@ def _learned(coord) -> dict:
     return {k.removeprefix("p_"): v for k, v in values.items() if isinstance(v, (int, float))}
 
 
+def _walls(coord) -> float:
+    from ..models.energy_balance import mass_capacity
+    from ..models.rounding import rnd
+    return rnd(mass_capacity(coord.local_fit.params()), "energy_kwh")
+
+
 def _air(coord) -> dict:
     """The air at the outdoor unit is Open-Meteo's plus this shift (house_model.local_air): the panel adds it to the
     forecast, as the sensor does to Open-Meteo now. Without it the panel shows Open-Meteo's forecast."""
@@ -272,6 +278,8 @@ def panel_data(hass, entry) -> dict:
             # the steering gate and the request for frequency data (the box at the top; heatpump/frequency_report.py)
             "support": support,
             "attributes": attrs, "settings": settings, "learned": learned,
+            # kWh/K of the walls and floors, next to the learned thermal mass of the air and furnishings (Stored warmth)
+            "walls": _optional(_walls, coord),
             "reload_pending": reload_soon.pending(coord),   # a change is saved, the reload follows (ha/reload_soon.py)
             # the Settings tab's editors (ha/panel_settings.py): the controls per setting and the entry's own choices
             "setting_meta": _meta(coord), "options": _options(entry),

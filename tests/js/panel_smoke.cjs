@@ -264,6 +264,8 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   const ltl = lt.map((t) => t.querySelector('.l').firstChild.textContent);
   check(['Last fit', 'Model error (24 h)', 'Model bias', 'Heat loss', 'Stored warmth', 'People and appliances', 'Falls short below (typical day)'].every((l) => ltl.includes(l)), 'What it learned: the key-figure tiles (' + ltl.join(', ') + ')');
   check(lt.every((t) => t.querySelector('.tip')) && !/Stored warmth:|Over a day at|Heat loss:/.test(p.$pages.learned.textContent), 'What it learned: every tile has an (i), no paragraphs');
+  { const t = lt[ltl.indexOf('Stored warmth')], c = p.ws.learned.thermal_mass, all = parseFloat(t.querySelector('.v').textContent);
+    check(Math.abs(all - (c + p.ws.walls)) < 0.06, 'What it learned: Stored warmth is the whole house, walls and floors included (' + all + ')'); }
   // the hot-water tank's tiles (panel_data "tank", ADR-0012) only with a tank: none in the demo, learning, then the model
   { const TK = ['Hot-water tank', 'Tank standing loss', 'Tank daily use', 'Tank heat capacity'];
     const tiles = () => [...p.$pages.learned.querySelectorAll('.tile')].map((t) => [t.querySelector('.l').firstChild.textContent, t.querySelector('.v').textContent]).filter((x) => TK.includes(x[0]));
