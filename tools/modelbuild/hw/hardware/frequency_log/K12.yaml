@@ -10,6 +10,9 @@ rounds:
   - id: "FR2"
     date: "2026-12-29"
     note: "user frequency report (#168, rysiekdyka): a K 9 kW 3-phase, WH-UDZ09KE8 (Model set by hand; TOP92 E2 D5 0D 00 09 43 D6 0D 07 09), on 2026.12.0b59, 99 running hours with 8 hot-water hours left out. The first owner's report of this Model. 34.5-36.1 Hz as the lowest hour from -11 to +2 °C and 19.5 Hz from +5 to +8 °C: the 34.5 Hz of the Proposal in the cold confirmed, but 19.5 Hz comes already from +5 °C and not from +7 °C. Highest 58.3 Hz at -15 °C (1 h), 57.4 Hz at -13 °C and 54.6 Hz at -7 °C, under the estimated maximum. Bins under 5 hours left out. Readings only: the limits are not changed"
+  - id: "FR3"
+    date: "2026-12-31"
+    note: "hourly history of the same unit as FR2 (#168, rysiekdyka, WH-UDZ09KE8): a CSV from Home Assistant with the lowest, mean and highest frequency of 2,241 hours with compressor activity, April to December 2026. The highest frequency per hour while heating stops at the same values again and again, with steps at -11, -4 and +4 °C: 86 Hz up to -11 °C, 60-61 Hz up to -4 °C and 48-49 Hz up to +4 °C; above it 35 Hz (30 Hz in most hours). Hours with hot water go higher: 81 Hz at -5 °C and colder, 72 Hz at -4 °C, 63 Hz at -3 °C. These are highest values within an hour and may be short: the highest hourly mean is 59 Hz at -14 °C. An hour counts at its coldest outdoor reading. Heating or hot water is known from 24 October only (the owner took it from the heat produced), so earlier hours are left out; hours with a defrost are in. Bins under 5 hours left out. Readings only: the limits are not changed"
 proposals:
   - model: "UDZ09KE8"
     date: "2026-12-27"
@@ -339,3 +342,507 @@ readings:
     status: "verified"
     round: "FR2"
     summary: "HeishaOpt frequency report (owner's HeishaMon, 2026-04-08..2026-12-22): highest hourly mean 30.3 Hz over 7 whole running heating hours at 8 °C (1 h near it); the maximum is at least this"
+  - model: "UDZ09KE8"
+    size_kw: 9
+    kind: "run"
+    hz: 86
+    outdoor_c: -15
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/168"
+    who: "rysiekdyka"
+    date: "2026-12-31"
+    status: "verified"
+    round: "FR3"
+    summary: "hourly history from the owner's Home Assistant (CSV, from 2026-10-24): highest 86 Hz within 7 heating hours with -15 °C as the coldest outdoor reading (6 h reached it within 1 Hz); it may be a short peak; the maximum there is at least this"
+  - model: "UDZ09KE8"
+    size_kw: 9
+    kind: "run"
+    hz: 86
+    outdoor_c: -14
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/168"
+    who: "rysiekdyka"
+    date: "2026-12-31"
+    status: "verified"
+    round: "FR3"
+    summary: "hourly history from the owner's Home Assistant (CSV, from 2026-10-24): highest 86 Hz within 7 heating hours with -14 °C as the coldest outdoor reading (5 h reached it within 1 Hz); it may be a short peak; the maximum there is at least this"
+  - model: "UDZ09KE8"
+    size_kw: 9
+    kind: "run"
+    hz: 86
+    outdoor_c: -13
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/168"
+    who: "rysiekdyka"
+    date: "2026-12-31"
+    status: "verified"
+    round: "FR3"
+    summary: "hourly history from the owner's Home Assistant (CSV, from 2026-10-24): highest 86 Hz within 9 heating hours with -13 °C as the coldest outdoor reading (7 h reached it within 1 Hz); it may be a short peak; the maximum there is at least this"
+  - model: "UDZ09KE8"
+    size_kw: 9
+    kind: "run"
+    hz: 86
+    outdoor_c: -11
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/168"
+    who: "rysiekdyka"
+    date: "2026-12-31"
+    status: "verified"
+    round: "FR3"
+    summary: "hourly history from the owner's Home Assistant (CSV, from 2026-10-24): highest 86 Hz within 9 heating hours with -11 °C as the coldest outdoor reading (3 h reached it within 1 Hz); it may be a short peak; the maximum there is at least this"
+  - model: "UDZ09KE8"
+    size_kw: 9
+    kind: "run"
+    hz: 61
+    outdoor_c: -10
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/168"
+    who: "rysiekdyka"
+    date: "2026-12-31"
+    status: "verified"
+    round: "FR3"
+    summary: "hourly history from the owner's Home Assistant (CSV, from 2026-10-24): highest 61 Hz within 7 heating hours with -10 °C as the coldest outdoor reading (6 h reached it within 1 Hz); it may be a short peak; the maximum there is at least this"
+  - model: "UDZ09KE8"
+    size_kw: 9
+    kind: "run"
+    hz: 61
+    outdoor_c: -9
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/168"
+    who: "rysiekdyka"
+    date: "2026-12-31"
+    status: "verified"
+    round: "FR3"
+    summary: "hourly history from the owner's Home Assistant (CSV, from 2026-10-24): highest 61 Hz within 16 heating hours with -9 °C as the coldest outdoor reading (8 h reached it within 1 Hz); it may be a short peak; the maximum there is at least this"
+  - model: "UDZ09KE8"
+    size_kw: 9
+    kind: "run"
+    hz: 61
+    outdoor_c: -8
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/168"
+    who: "rysiekdyka"
+    date: "2026-12-31"
+    status: "verified"
+    round: "FR3"
+    summary: "hourly history from the owner's Home Assistant (CSV, from 2026-10-24): highest 61 Hz within 23 heating hours with -8 °C as the coldest outdoor reading (19 h reached it within 1 Hz); it may be a short peak; the maximum there is at least this"
+  - model: "UDZ09KE8"
+    size_kw: 9
+    kind: "run"
+    hz: 61
+    outdoor_c: -7
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/168"
+    who: "rysiekdyka"
+    date: "2026-12-31"
+    status: "verified"
+    round: "FR3"
+    summary: "hourly history from the owner's Home Assistant (CSV, from 2026-10-24): highest 61 Hz within 25 heating hours with -7 °C as the coldest outdoor reading (15 h reached it within 1 Hz); it may be a short peak; the maximum there is at least this"
+  - model: "UDZ09KE8"
+    size_kw: 9
+    kind: "run"
+    hz: 61
+    outdoor_c: -6
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/168"
+    who: "rysiekdyka"
+    date: "2026-12-31"
+    status: "verified"
+    round: "FR3"
+    summary: "hourly history from the owner's Home Assistant (CSV, from 2026-10-24): highest 61 Hz within 21 heating hours with -6 °C as the coldest outdoor reading (10 h reached it within 1 Hz); it may be a short peak; the maximum there is at least this"
+  - model: "UDZ09KE8"
+    size_kw: 9
+    kind: "run"
+    hz: 61
+    outdoor_c: -5
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/168"
+    who: "rysiekdyka"
+    date: "2026-12-31"
+    status: "verified"
+    round: "FR3"
+    summary: "hourly history from the owner's Home Assistant (CSV, from 2026-10-24): highest 61 Hz within 55 heating hours with -5 °C as the coldest outdoor reading (27 h reached it within 1 Hz); it may be a short peak; the maximum there is at least this"
+  - model: "UDZ09KE8"
+    size_kw: 9
+    kind: "run"
+    hz: 61
+    outdoor_c: -4
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/168"
+    who: "rysiekdyka"
+    date: "2026-12-31"
+    status: "verified"
+    round: "FR3"
+    summary: "hourly history from the owner's Home Assistant (CSV, from 2026-10-24): highest 61 Hz within 80 heating hours with -4 °C as the coldest outdoor reading (33 h reached it within 1 Hz); it may be a short peak; the maximum there is at least this"
+  - model: "UDZ09KE8"
+    size_kw: 9
+    kind: "run"
+    hz: 57
+    outdoor_c: -3
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/168"
+    who: "rysiekdyka"
+    date: "2026-12-31"
+    status: "verified"
+    round: "FR3"
+    summary: "hourly history from the owner's Home Assistant (CSV, from 2026-10-24): highest 57 Hz within 65 heating hours with -3 °C as the coldest outdoor reading (1 h reached it within 1 Hz); it may be a short peak; the maximum there is at least this"
+  - model: "UDZ09KE8"
+    size_kw: 9
+    kind: "run"
+    hz: 49
+    outdoor_c: -2
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/168"
+    who: "rysiekdyka"
+    date: "2026-12-31"
+    status: "verified"
+    round: "FR3"
+    summary: "hourly history from the owner's Home Assistant (CSV, from 2026-10-24): highest 49 Hz within 65 heating hours with -2 °C as the coldest outdoor reading (16 h reached it within 1 Hz); it may be a short peak; the maximum there is at least this"
+  - model: "UDZ09KE8"
+    size_kw: 9
+    kind: "run"
+    hz: 49
+    outdoor_c: -1
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/168"
+    who: "rysiekdyka"
+    date: "2026-12-31"
+    status: "verified"
+    round: "FR3"
+    summary: "hourly history from the owner's Home Assistant (CSV, from 2026-10-24): highest 49 Hz within 53 heating hours with -1 °C as the coldest outdoor reading (17 h reached it within 1 Hz); it may be a short peak; the maximum there is at least this"
+  - model: "UDZ09KE8"
+    size_kw: 9
+    kind: "run"
+    hz: 49
+    outdoor_c: 0
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/168"
+    who: "rysiekdyka"
+    date: "2026-12-31"
+    status: "verified"
+    round: "FR3"
+    summary: "hourly history from the owner's Home Assistant (CSV, from 2026-10-24): highest 49 Hz within 45 heating hours with 0 °C as the coldest outdoor reading (15 h reached it within 1 Hz); it may be a short peak; the maximum there is at least this"
+  - model: "UDZ09KE8"
+    size_kw: 9
+    kind: "run"
+    hz: 51
+    outdoor_c: 1
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/168"
+    who: "rysiekdyka"
+    date: "2026-12-31"
+    status: "verified"
+    round: "FR3"
+    summary: "hourly history from the owner's Home Assistant (CSV, from 2026-10-24): highest 51 Hz within 52 heating hours with 1 °C as the coldest outdoor reading (1 h reached it within 1 Hz); it may be a short peak; the maximum there is at least this"
+  - model: "UDZ09KE8"
+    size_kw: 9
+    kind: "run"
+    hz: 49
+    outdoor_c: 2
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/168"
+    who: "rysiekdyka"
+    date: "2026-12-31"
+    status: "verified"
+    round: "FR3"
+    summary: "hourly history from the owner's Home Assistant (CSV, from 2026-10-24): highest 49 Hz within 78 heating hours with 2 °C as the coldest outdoor reading (23 h reached it within 1 Hz); it may be a short peak; the maximum there is at least this"
+  - model: "UDZ09KE8"
+    size_kw: 9
+    kind: "run"
+    hz: 49
+    outdoor_c: 3
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/168"
+    who: "rysiekdyka"
+    date: "2026-12-31"
+    status: "verified"
+    round: "FR3"
+    summary: "hourly history from the owner's Home Assistant (CSV, from 2026-10-24): highest 49 Hz within 103 heating hours with 3 °C as the coldest outdoor reading (19 h reached it within 1 Hz); it may be a short peak; the maximum there is at least this"
+  - model: "UDZ09KE8"
+    size_kw: 9
+    kind: "run"
+    hz: 49
+    outdoor_c: 4
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/168"
+    who: "rysiekdyka"
+    date: "2026-12-31"
+    status: "verified"
+    round: "FR3"
+    summary: "hourly history from the owner's Home Assistant (CSV, from 2026-10-24): highest 49 Hz within 54 heating hours with 4 °C as the coldest outdoor reading (1 h reached it within 1 Hz); it may be a short peak; the maximum there is at least this"
+  - model: "UDZ09KE8"
+    size_kw: 9
+    kind: "run"
+    hz: 35
+    outdoor_c: 5
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/168"
+    who: "rysiekdyka"
+    date: "2026-12-31"
+    status: "verified"
+    round: "FR3"
+    summary: "hourly history from the owner's Home Assistant (CSV, from 2026-10-24): highest 35 Hz within 100 heating hours with 5 °C as the coldest outdoor reading (10 h reached it within 1 Hz); it may be a short peak; the maximum there is at least this"
+  - model: "UDZ09KE8"
+    size_kw: 9
+    kind: "run"
+    hz: 35
+    outdoor_c: 6
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/168"
+    who: "rysiekdyka"
+    date: "2026-12-31"
+    status: "verified"
+    round: "FR3"
+    summary: "hourly history from the owner's Home Assistant (CSV, from 2026-10-24): highest 35 Hz within 45 heating hours with 6 °C as the coldest outdoor reading (2 h reached it within 1 Hz); it may be a short peak; the maximum there is at least this"
+  - model: "UDZ09KE8"
+    size_kw: 9
+    kind: "run"
+    hz: 35
+    outdoor_c: 7
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/168"
+    who: "rysiekdyka"
+    date: "2026-12-31"
+    status: "verified"
+    round: "FR3"
+    summary: "hourly history from the owner's Home Assistant (CSV, from 2026-10-24): highest 35 Hz within 56 heating hours with 7 °C as the coldest outdoor reading (1 h reached it within 1 Hz); it may be a short peak; the maximum there is at least this"
+  - model: "UDZ09KE8"
+    size_kw: 9
+    kind: "run"
+    hz: 30
+    outdoor_c: 8
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/168"
+    who: "rysiekdyka"
+    date: "2026-12-31"
+    status: "verified"
+    round: "FR3"
+    summary: "hourly history from the owner's Home Assistant (CSV, from 2026-10-24): highest 30 Hz within 23 heating hours with 8 °C as the coldest outdoor reading (19 h reached it within 1 Hz); it may be a short peak; the maximum there is at least this"
+  - model: "UDZ09KE8"
+    size_kw: 9
+    kind: "run"
+    hz: 30
+    outdoor_c: 9
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/168"
+    who: "rysiekdyka"
+    date: "2026-12-31"
+    status: "verified"
+    round: "FR3"
+    summary: "hourly history from the owner's Home Assistant (CSV, from 2026-10-24): highest 30 Hz within 23 heating hours with 9 °C as the coldest outdoor reading (22 h reached it within 1 Hz); it may be a short peak; the maximum there is at least this"
+  - model: "UDZ09KE8"
+    size_kw: 9
+    kind: "run"
+    hz: 30
+    outdoor_c: 10
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/168"
+    who: "rysiekdyka"
+    date: "2026-12-31"
+    status: "verified"
+    round: "FR3"
+    summary: "hourly history from the owner's Home Assistant (CSV, from 2026-10-24): highest 30 Hz within 6 heating hours with 10 °C as the coldest outdoor reading (5 h reached it within 1 Hz); it may be a short peak; the maximum there is at least this"
+  - model: "UDZ09KE8"
+    size_kw: 9
+    kind: "run"
+    hz: 30
+    outdoor_c: 11
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/168"
+    who: "rysiekdyka"
+    date: "2026-12-31"
+    status: "verified"
+    round: "FR3"
+    summary: "hourly history from the owner's Home Assistant (CSV, from 2026-10-24): highest 30 Hz within 10 heating hours with 11 °C as the coldest outdoor reading (10 h reached it within 1 Hz); it may be a short peak; the maximum there is at least this"
+  - model: "UDZ09KE8"
+    size_kw: 9
+    kind: "dhw"
+    hz: 81
+    outdoor_c: -6
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/168"
+    who: "rysiekdyka"
+    date: "2026-12-31"
+    status: "verified"
+    round: "FR3"
+    summary: "hourly history from the owner's Home Assistant (CSV, from 2026-10-24): highest 81 Hz within 6 hours with hot water with -6 °C as the coldest outdoor reading (6 h reached it within 1 Hz); it may be a short peak"
+  - model: "UDZ09KE8"
+    size_kw: 9
+    kind: "dhw"
+    hz: 81
+    outdoor_c: -5
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/168"
+    who: "rysiekdyka"
+    date: "2026-12-31"
+    status: "verified"
+    round: "FR3"
+    summary: "hourly history from the owner's Home Assistant (CSV, from 2026-10-24): highest 81 Hz within 18 hours with hot water with -5 °C as the coldest outdoor reading (14 h reached it within 1 Hz); it may be a short peak"
+  - model: "UDZ09KE8"
+    size_kw: 9
+    kind: "dhw"
+    hz: 72
+    outdoor_c: -4
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/168"
+    who: "rysiekdyka"
+    date: "2026-12-31"
+    status: "verified"
+    round: "FR3"
+    summary: "hourly history from the owner's Home Assistant (CSV, from 2026-10-24): highest 72 Hz within 32 hours with hot water with -4 °C as the coldest outdoor reading (21 h reached it within 1 Hz); it may be a short peak"
+  - model: "UDZ09KE8"
+    size_kw: 9
+    kind: "dhw"
+    hz: 63
+    outdoor_c: -3
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/168"
+    who: "rysiekdyka"
+    date: "2026-12-31"
+    status: "verified"
+    round: "FR3"
+    summary: "hourly history from the owner's Home Assistant (CSV, from 2026-10-24): highest 63 Hz within 43 hours with hot water with -3 °C as the coldest outdoor reading (34 h reached it within 1 Hz); it may be a short peak"
+  - model: "UDZ09KE8"
+    size_kw: 9
+    kind: "dhw"
+    hz: 54
+    outdoor_c: -2
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/168"
+    who: "rysiekdyka"
+    date: "2026-12-31"
+    status: "verified"
+    round: "FR3"
+    summary: "hourly history from the owner's Home Assistant (CSV, from 2026-10-24): highest 54 Hz within 41 hours with hot water with -2 °C as the coldest outdoor reading (31 h reached it within 1 Hz); it may be a short peak"
+  - model: "UDZ09KE8"
+    size_kw: 9
+    kind: "dhw"
+    hz: 52
+    outdoor_c: -1
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/168"
+    who: "rysiekdyka"
+    date: "2026-12-31"
+    status: "verified"
+    round: "FR3"
+    summary: "hourly history from the owner's Home Assistant (CSV, from 2026-10-24): highest 52 Hz within 23 hours with hot water with -1 °C as the coldest outdoor reading (4 h reached it within 1 Hz); it may be a short peak"
+  - model: "UDZ09KE8"
+    size_kw: 9
+    kind: "dhw"
+    hz: 52
+    outdoor_c: 0
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/168"
+    who: "rysiekdyka"
+    date: "2026-12-31"
+    status: "verified"
+    round: "FR3"
+    summary: "hourly history from the owner's Home Assistant (CSV, from 2026-10-24): highest 52 Hz within 25 hours with hot water with 0 °C as the coldest outdoor reading (6 h reached it within 1 Hz); it may be a short peak"
+  - model: "UDZ09KE8"
+    size_kw: 9
+    kind: "dhw"
+    hz: 70
+    outdoor_c: 1
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/168"
+    who: "rysiekdyka"
+    date: "2026-12-31"
+    status: "verified"
+    round: "FR3"
+    summary: "hourly history from the owner's Home Assistant (CSV, from 2026-10-24): highest 70 Hz within 26 hours with hot water with 1 °C as the coldest outdoor reading (2 h reached it within 1 Hz); it may be a short peak"
+  - model: "UDZ09KE8"
+    size_kw: 9
+    kind: "dhw"
+    hz: 70
+    outdoor_c: 2
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/168"
+    who: "rysiekdyka"
+    date: "2026-12-31"
+    status: "verified"
+    round: "FR3"
+    summary: "hourly history from the owner's Home Assistant (CSV, from 2026-10-24): highest 70 Hz within 22 hours with hot water with 2 °C as the coldest outdoor reading (1 h reached it within 1 Hz); it may be a short peak"
+  - model: "UDZ09KE8"
+    size_kw: 9
+    kind: "dhw"
+    hz: 52
+    outdoor_c: 3
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/168"
+    who: "rysiekdyka"
+    date: "2026-12-31"
+    status: "verified"
+    round: "FR3"
+    summary: "hourly history from the owner's Home Assistant (CSV, from 2026-10-24): highest 52 Hz within 21 hours with hot water with 3 °C as the coldest outdoor reading (4 h reached it within 1 Hz); it may be a short peak"
+  - model: "UDZ09KE8"
+    size_kw: 9
+    kind: "dhw"
+    hz: 49
+    outdoor_c: 4
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/168"
+    who: "rysiekdyka"
+    date: "2026-12-31"
+    status: "verified"
+    round: "FR3"
+    summary: "hourly history from the owner's Home Assistant (CSV, from 2026-10-24): highest 49 Hz within 8 hours with hot water with 4 °C as the coldest outdoor reading (3 h reached it within 1 Hz); it may be a short peak"
+  - model: "UDZ09KE8"
+    size_kw: 9
+    kind: "dhw"
+    hz: 39
+    outdoor_c: 5
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/168"
+    who: "rysiekdyka"
+    date: "2026-12-31"
+    status: "verified"
+    round: "FR3"
+    summary: "hourly history from the owner's Home Assistant (CSV, from 2026-10-24): highest 39 Hz within 19 hours with hot water with 5 °C as the coldest outdoor reading (5 h reached it within 1 Hz); it may be a short peak"
+  - model: "UDZ09KE8"
+    size_kw: 9
+    kind: "dhw"
+    hz: 39
+    outdoor_c: 6
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/168"
+    who: "rysiekdyka"
+    date: "2026-12-31"
+    status: "verified"
+    round: "FR3"
+    summary: "hourly history from the owner's Home Assistant (CSV, from 2026-10-24): highest 39 Hz within 12 hours with hot water with 6 °C as the coldest outdoor reading (4 h reached it within 1 Hz); it may be a short peak"
+  - model: "UDZ09KE8"
+    size_kw: 9
+    kind: "dhw"
+    hz: 39
+    outdoor_c: 7
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/168"
+    who: "rysiekdyka"
+    date: "2026-12-31"
+    status: "verified"
+    round: "FR3"
+    summary: "hourly history from the owner's Home Assistant (CSV, from 2026-10-24): highest 39 Hz within 12 hours with hot water with 7 °C as the coldest outdoor reading (3 h reached it within 1 Hz); it may be a short peak"
+  - model: "UDZ09KE8"
+    size_kw: 9
+    kind: "dhw"
+    hz: 38
+    outdoor_c: 8
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/168"
+    who: "rysiekdyka"
+    date: "2026-12-31"
+    status: "verified"
+    round: "FR3"
+    summary: "hourly history from the owner's Home Assistant (CSV, from 2026-10-24): highest 38 Hz within 5 hours with hot water with 8 °C as the coldest outdoor reading (4 h reached it within 1 Hz); it may be a short peak"
+  - model: "UDZ09KE8"
+    size_kw: 9
+    kind: "dhw"
+    hz: 37
+    outdoor_c: 9
+    water_c: null
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/168"
+    who: "rysiekdyka"
+    date: "2026-12-31"
+    status: "verified"
+    round: "FR3"
+    summary: "hourly history from the owner's Home Assistant (CSV, from 2026-10-24): highest 37 Hz within 5 hours with hot water with 9 °C as the coldest outdoor reading (3 h reached it within 1 Hz); it may be a short peak"
