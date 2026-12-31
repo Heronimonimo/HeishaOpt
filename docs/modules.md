@@ -76,7 +76,6 @@ Making the plan: inputs, forecasts, prices, the optimiser and the replan.
 - `plan/step_limits.py`: The least and the most heat a plan may give in each step.
 - `plan/step_physics.py`: One plan step's physics: the heat the heat pump can give, its COP and electricity, the second heat source and the cost of comfort; StepPhysics holds them for a step, ready for the plan's many look-ups.
 - `plan/step_values.py`: The values of all states at one step of a plan, kept small.
-- `plan/style_saving.py`: What each comfort style saves in this house (the panel, Settings → Comfort): once a day the plan is also worked out for every style and for a house held exactly at its target (tuning.yaml comfort_firm), with the same prices and weather.
 - `plan/tank_plan.py`: The hot-water tank in the plan (ADR-0012 stage 2): the optimiser's tank input (plan_types.TankIn) from the Tank model (models/tank_model.py), the tank settings and the plan steps.
 - `plan/tariff.py`: Tariff (GLOSSARY: *Tariff*): where each plan step's electricity price comes from.
 - `plan/thermostat.py`: The plan comparison's thermostat: it holds the target, whatever the price, in the same steps as the plan and with the same physics (options.Here.stage: the heating water, the start-up profile, the drop after a stop) and minimum on and off times.

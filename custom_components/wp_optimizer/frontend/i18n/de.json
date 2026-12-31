@@ -1356,7 +1356,6 @@
  "the power limit leaves too little for the heat pump": "die Leistungsgrenze lässt der Wärmepumpe zu wenig übrig",
  "not known, the heat pump does not start": "nicht bekannt, die Wärmepumpe startet nicht",
  "**Comfort** stays as close to the target as it can. **Balanced** shifts a little heating to cheaper hours. **Flexible** uses your house more as storage. The further from the target, the more it has to save.": "**Komfort** bleibt so nah wie möglich am Sollwert. **Ausgewogen** verschiebt einen kleinen Teil des Heizens in günstigere Stunden. **Flexibel** nutzt dein Haus stärker als Speicher. Je weiter vom Sollwert, desto mehr muss es sparen.",
- "**Expected saving in your house** (estimate), compared with staying exactly on the target:": "**Erwartete Ersparnis in deinem Haus** (Schätzung), verglichen mit genau dem Sollwert:",
  ", lowest": ", niedrigste",
  "Balanced": "Ausgewogen",
  "Below the lower limit: the house needs heat.": "Unter der unteren Grenze: Das Haus braucht Wärme.",

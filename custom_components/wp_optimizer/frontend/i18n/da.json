@@ -1356,7 +1356,6 @@
  "the power limit leaves too little for the heat pump": "effektgrænsen levner for lidt til varmepumpen",
  "not known, the heat pump does not start": "ikke kendt, varmepumpen starter ikke",
  "**Comfort** stays as close to the target as it can. **Balanced** shifts a little heating to cheaper hours. **Flexible** uses your house more as storage. The further from the target, the more it has to save.": "**Komfort** holder sig så tæt på komforttemperaturen som muligt. **Balanceret** flytter lidt af opvarmningen til billigere timer. **Fleksibel** bruger huset mere som lager. Jo længere fra komforttemperaturen, jo mere skal det spare.",
- "**Expected saving in your house** (estimate), compared with staying exactly on the target:": "**Forventet besparelse i dit hus** (skøn) sammenlignet med præcis komforttemperaturen:",
  ", lowest": ", laveste",
  "Balanced": "Balanceret",
  "Below the lower limit: the house needs heat.": "Under den nedre grænse: huset har brug for varme.",

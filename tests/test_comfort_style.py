@@ -1,7 +1,6 @@
 """The comfort styles (30 Dec 2026): the distance to the target counts by its square and relative to what heat costs, so
 a style means the same at every price level; the lowest room temperature is hard; changing the heat costs a little; the
-old bands become the nearest style once; and what each style saves (plan/style_saving.py)."""
-import asyncio
+old bands become the nearest style once."""
 import importlib
 import json
 import math
@@ -16,7 +15,7 @@ sys.path.insert(0, HERE)
 import test_flat_price as F  # noqa: E402  (the package as "wpo", the stand-in house)
 
 O, p = F.O, F.p
-INP, SS = importlib.import_module("wpo.plan.inputs"), importlib.import_module("wpo.plan.style_saving")
+INP = importlib.import_module("wpo.plan.inputs")
 CO = importlib.import_module("wpo.plan.comfort")
 MIG, C = importlib.import_module("wpo.ha.settings_migrate"), importlib.import_module("wpo.const")
 OP = importlib.import_module("wpo.plan.options")
@@ -83,16 +82,13 @@ assert keep.weight(bal) == top                                                  
 for k in range(98, 400):
     keep.correct(rows(0.05), k * 900.0)
 assert abs(keep.weight(bal) - start) < 1e-9                                         # room to spare: back to normal, not below
-keep.firmest(rows(0.6))
-keep.correct(rows(0.6), 400 * 900.0)
-assert abs(keep.weight(bal) - start) < 1e-9                                         # it can't be held at all: not chased
-keep.firmest([])                                                                    # no such plan today: the last one stays
-assert keep._held
+keep.correct(rows(-0.6), 400 * 900.0)
+assert keep.weight(bal) > start                                                     # too warm counts as too cold does
 assert keep.weight({**bal, "comfort_style": "comfort"}) == CO.normal_weight(0.2)    # another range: its own weight at once
 again = CO.ComfortKeeper()
 again.load(json.loads(json.dumps(keep.to_dict())))
 assert again.to_dict() == keep.to_dict()
-for bad in (None, {}, {"range": "x"}, {**keep.to_dict(), "held": 3}):
+for bad in (None, {}, {"range": "x"}, {**keep.to_dict(), "days": 3}):
     again.load(bad)
 assert again.to_dict() == keep.to_dict()
 
@@ -108,32 +104,6 @@ assert keep.info()["room"] == {"days": 14, "within": 0.3}, keep.info()
 # the lowest room temperature keeps clear of the range
 low = lambda **kw: round(20.0 - INP.room_limits({"target_temp": 20.0, "room_below": 1.0, **bal, **kw})[0], 3)     # noqa: E731
 assert low() == 1.0 and low(room_below=0.3) == 0.8 and low(comfort_style="own", comfort_range=1.0) == 1.5
-
-# what each style saves: more with a looser one, against a house held at its target; once a day, over the days together
-def work_out(keep, run, *args):
-    async def one(*a):
-        return run(*a)
-    return asyncio.run(keep.work_out(one, *args))
-
-
-saving = SS.StyleSaving()
-noon, three = datetime(2026, 12, 30, 12), datetime(2026, 12, 30, 15, 5)
-assert saving.info() is None and saving.due(noon)                                   # nothing yet: at once
-s = O.Settings(min_on_steps=2, min_off_steps=1)
-firm = work_out(saving, O.optimise, noon, p, s, day(steps=96), 21.0, True, None)
-assert len(firm) == 96 and max(abs(r["t_room"] - 21.0) for r in firm) < 0.15           # held at its target
-info = saving.info()
-print(info)
-assert info["days"] == 1 and 0 < info["saving"]["comfort"] < info["saving"]["balanced"] < info["saving"]["flexible"] < 0.4
-assert not saving.due(three) and not saving.due(datetime(2026, 12, 31, 9)) and saving.due(datetime(2026, 12, 31, 15))
-again = SS.StyleSaving()
-again.load([*saving.to_list(), {"day": "2026-01-01"}, None])                        # damaged entries are dropped
-assert again.info() == info
-work_out(saving, lambda *a: NS(ok=False, steps=[], message="no"), three, p, s, day(steps=96), 21.0, True, None)
-assert saving.info() == info                                                        # no plan: the old days stay
-warm = SS.StyleSaving()
-warm.load([{"day": "2026-06-01", "exact": 0.0, "comfort": 0.0, "balanced": 0.0, "flexible": 0.0}])
-assert warm.info() is None                                                          # nothing to heat: nothing shown
 
 
 # the update: the bands become the nearest style once, chosen hard limits the lowest room temperature

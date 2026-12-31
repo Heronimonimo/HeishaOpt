@@ -90,8 +90,8 @@ The panel's **Settings** tab, fold-out *Comfort*:
 - **The band:** below the style you see between which temperatures the plan aims to stay 90% of the time, and between
   which your room really stayed in the last two weeks. Sun, visitors or very cold weather can make the real band wider.
   The graph *Room temperature* shows the band in light green.
-- **Expected saving:** what each style saves in your house compared with staying exactly on the target, over the last
-  two weeks. It is an estimate. With a fixed price the styles differ less.
+- **What it saves:** in calculations with ten real houses, winter weather and dynamic prices, *Comfort* cost about 1.5%
+  less than staying exactly on the target, *Balanced* 3% and *Flexible* 6%. It differs a lot per house.
 
 | Comfort style | Aims to stay within | What it does |
 |---|---|---|

@@ -283,8 +283,6 @@ def panel_data(hass, entry) -> dict:
             "air": _optional(_air, coord),
             # the measured saving per day against the plain-thermostat baseline (history/saving.py; None: not running)
             "saving": _optional(_saving, hass, entry),
-            # what each comfort style saves in this house (plan/style_saving.py; None: nothing yet)
-            "styles": _optional(lambda: coord.planner.styles.info()),
             # the range the plan aims for and the one the real room stayed within (plan/comfort.py)
             "comfort": _optional(lambda: coord.planner.comfort.info()),
             # the alternative-sensor boost's defrost guard on HeishaMon: status, last check, the rules to paste

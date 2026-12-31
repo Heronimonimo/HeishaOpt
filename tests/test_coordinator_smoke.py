@@ -159,43 +159,6 @@ async def _pile():
 asyncio.run(_pile())
 
 
-# the daily plans of the comfort styles hold up nothing: the plan is in use before them, a new one that waits goes
-# between two of them, and they run once at a time
-async def _styles_between():
-    hass, c = setup(fc)
-    pl, order, running = c.planner, [], asyncio.Event()
-    go_on = asyncio.Event()
-
-    async def plan():
-        order.append("plan")
-        pl._style_input = ()
-
-    async def work_out(run, now):
-        for _ in range(4):
-            await run()
-        return []
-
-    async def job(fn, *args):
-        if fn != pl.process.run:                       # something else, such as a file
-            return fn(*args)
-        order.append("style")
-        running.set()
-        await go_on.wait()
-    pl._replan, pl.styles.work_out, pl.styles.due = plan, work_out, lambda now: order.count("style") < 4
-    hass.async_add_executor_job = job
-    await pl.async_replan()
-    first = pl._style_task
-    assert order == ["plan"] and not first.done(), order
-    await running.wait()
-    new = asyncio.ensure_future(pl.async_replan())
-    await asyncio.sleep(0)                             # it waits for the first of the four
-    go_on.set()
-    await asyncio.gather(new, first)
-    assert pl._style_task is first
-    assert order == ["plan", "style", "plan", "style", "style", "style"], order
-asyncio.run(_styles_between())
-
-
 # after a restart the stored plan steers until the first new plan (4 Dec: 10 minutes on the last target, then a stop)
 async def _restore():
     import time as _t

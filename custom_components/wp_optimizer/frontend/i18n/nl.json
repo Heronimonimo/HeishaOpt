@@ -1356,7 +1356,6 @@
  "the power limit leaves too little for the heat pump": "de vermogenslimiet laat te weinig over voor de warmtepomp",
  "not known, the heat pump does not start": "niet bekend, de warmtepomp start niet",
  "**Comfort** stays as close to the target as it can. **Balanced** shifts a little heating to cheaper hours. **Flexible** uses your house more as storage. The further from the target, the more it has to save.": "**Comfort** blijft zo dicht mogelijk bij het doel. **Gebalanceerd** verschuift een klein deel van de verwarming naar goedkopere uren. **Flexibel** gebruikt je huis meer als opslag. Hoe verder van het doel, hoe meer dat moet besparen.",
- "**Expected saving in your house** (estimate), compared with staying exactly on the target:": "**Verwachte besparing in jouw huis** (schatting), vergeleken met precies op het doel blijven:",
  ", lowest": ", laagste",
  "Balanced": "Gebalanceerd",
  "Below the lower limit: the house needs heat.": "Onder de ondergrens: het huis heeft warmte nodig.",

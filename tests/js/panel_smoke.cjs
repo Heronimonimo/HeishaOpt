@@ -302,9 +302,9 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   const cpg = [...p.$pages.cost.children];
   check(cpg[0].contains(p.charts.get('price').el) && cpg[1].contains(p.charts.get('cost').el), 'Costs: the price and cost graphs first');
   check(!/Comfort target/.test(p.$pages.now.textContent) && /Comfort target/.test(p.$pages.settings.textContent), 'the Comfort settings on the Settings tab, not on Now & plan');
-  { // the comfort style: its own names, what it means and saves; the own value only with the style Own
+  { // the comfort style: its own names, what it means; the own value only with the style Own
     const eid = p.Ed('comfort_style', 'select'), s0 = hass.states[eid], txt = () => { for (const b of p.blocks) b.update(); return p.$pages.settings.textContent; };
-    check(/Balanced/.test(txt()) && /Shifts a little heating/.test(txt()) && /Expected saving in your house/.test(txt()), 'Comfort: the style with its meaning and saving');
+    check(/Balanced/.test(txt()) && /Shifts a little heating/.test(txt()), 'Comfort: the style with its meaning');
     check(/Aims to stay between [\d.]+ and [\d.]+ °C, 90% of the time/.test(txt()) && /Last 14 days: between [\d.]+ and/.test(txt()), 'Comfort: the band aimed for and the real one');
     check(!/Night reduction|Free band/.test(txt()) && !/Temperature may vary by/.test(txt()), 'Comfort: no bands or night, no own value with Balanced');
     hass.states[eid] = Object.assign({}, s0, { state: 'own' });
