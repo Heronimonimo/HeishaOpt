@@ -307,7 +307,8 @@ forecast:
   rate_keep_d: 7                 # days: ... and the last one is used this long
   sky_keep_h: 30                 # h: Open-Meteo's weather code, rain, snow, clouds, visibility and snow depth per hour, kept for the
                                  # panel's weather drawing (Energy flows shows the last 24 hours)
-  open_meteo_days: 3             # days of Open-Meteo forecast
+  open_meteo_days: 4             # days of Open-Meteo forecast, from midnight UTC: the 48 h of a plan and a day to spare for when it
+                                 # cannot be reached (with 3 days one failed fetch after midnight left no forecast, #179)
   location_decimals: 1           # the home location sent to Open-Meteo is rounded to this many decimals (0.1° ≈ 10 km)
                                  # (fclog.py: to fit how the forecast error fades with lead time)
   climate_years: 30              # years of daily mean temperatures (Open-Meteo archive) for how often each outdoor
