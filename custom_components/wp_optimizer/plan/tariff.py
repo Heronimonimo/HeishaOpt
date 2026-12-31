@@ -71,6 +71,15 @@ def _minutes(v) -> float | None:
     return None
 
 
+def hours_fit(start, end, step_min: float = 15.0) -> bool:
+    """A plan step (a quarter hour) fits in these hours (hot-water hours, comfort hours), or they are the same time."""
+    m0, m1 = _minutes(start), _minutes(end)
+    if m0 is None or m1 is None or m0 == m1:
+        return True                                    # no hours: any time
+    length = (m1 - m0) % 1440
+    return any((q * step_min - m0) % 1440 + step_min <= length for q in range(int(1440 / step_min)))
+
+
 def windows(s: dict) -> list[tuple[float, float]]:
     """The off-peak windows as (start, end) minutes past local midnight; end < start crosses midnight."""
     out = []

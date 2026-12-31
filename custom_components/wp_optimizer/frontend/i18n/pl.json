@@ -1395,5 +1395,12 @@
  "Tariff (dynamic; fixed; two-rate)": "Taryfa (dynamiczna; stała; dwustrefowa)",
  "The all-in price per kWh = (price + markup + energy tax) × (1 + VAT). With *Price already includes tax and VAT* on, the price sensor's price as it is.": "Pełna cena za kWh = (cena + marża + podatek energetyczny) × (1 + VAT). Gdy *Cena zawiera już podatek i VAT* jest włączone, liczy się cena z czujnika bez zmian.",
  "EpexPredictor: the day-ahead prices and their forecast from [EpexPredictor](https://github.com/b3nn0/EpexPredictor). sensor: your own price sensor (Sources and sensors).": "EpexPredictor: ceny dnia następnego i ich prognoza z [EpexPredictor](https://github.com/b3nn0/EpexPredictor). sensor: własny czujnik ceny (Źródła i czujniki).",
- "no prices from EpexPredictor yet": "brak jeszcze cen z EpexPredictor"
+ "no prices from EpexPredictor yet": "brak jeszcze cen z EpexPredictor",
+ "Comfort hours from": "Godziny komfortu od",
+ "Comfort hours until": "Godziny komfortu do",
+ "The target counts only between this time and *Comfort hours until*, for example 17:00 to 23:00. Outside them the room may cool down to the lowest room temperature, and the plan chooses the best moment to warm it up again. The same time in both: all day. It saves most in houses that cool down quickly. On cold days the heat pump may run harder just before the hours start.": "Temperatura komfortu liczy się tylko od tej godziny do *Godziny komfortu do*, na przykład od 17:00 do 23:00. Poza nimi pomieszczenie może ostygnąć do najniższej temperatury, a plan wybiera najlepszy moment, aby je znów ogrzać. Ta sama godzina w obu polach: cały dzień. Najwięcej oszczędza w domach, które szybko stygną. W zimne dni pompa ciepła może pracować mocniej tuż przed tymi godzinami.",
+ "A time before *Comfort hours from* means the next day.": "Godzina wcześniejsza niż *Godziny komfortu od* oznacza następny dzień.",
+ "Outside the comfort hours only the lowest room temperature counts.": "Poza godzinami komfortu liczy się tylko najniższa temperatura w pomieszczeniu.",
+ "Aims to stay between {a} and {b} °C from {from} until {until}, 90% of that time.": "Cel: od {a} do {b} °C w godzinach od {from} do {until}, przez 90% tego czasu.",
+ "Outside the comfort hours: heating at the best moment before they start.": "Poza godzinami komfortu: ogrzewanie w najlepszym momencie, zanim się zaczną."
 }

@@ -27,6 +27,7 @@ letter is een berekening (het huismodel, het watercircuitmodel).
 | Plan | Plan | Wat de warmtepomp per kwartier de komende uren doet, opnieuw berekend bij nieuwe prijzen of weersverwachting. |
 | Comfort target | Comfortdoel | De kamertemperatuur waar het plan omheen werkt. |
 | Comfort style | Comfortstijl | Hoe stevig het plan het comfortdoel vasthoudt: Comfort, Gebalanceerd of Flexibel. |
+| Comfort hours | Comforturen | De uren waarin het comfortdoel telt; daarbuiten kiest het plan zelf. |
 | Lowest room temperature | Laagste kamertemperatuur | Kouder dan dit laat het plan de kamer nooit worden. |
 | Minimum run time | Minimale runtijd | Hoe lang de compressor minstens draait als hij eenmaal aan gaat. |
 | Stored heat | Opgeslagen warmte | De warmte die het huis zelf vasthoudt (vloer, muren); het plan stookt vooruit in goedkope uren en teert daarop in dure. |

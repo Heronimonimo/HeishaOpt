@@ -105,6 +105,14 @@ for f in pf:
     assert f["ret"] < f["flow"] and f["t_air"] == 2.4 and abs(f["house"]["stored_air_kw"] - 19.3 * 0.08) < 1e-6
 assert all(f["house"] is None for f in EF.plan_frames(p, steps, 20.9, None, False))
 assert EF.plan_frames(p, [], 20.9, None, True) == []
+# outside the comfort hours (plan steps with a target but no band): marked, so the panel draws no band there
+assert not any(f.get("free") for f in pf + fr)
+free = EF.plan_frames(p, [{**s, "band_low": None if k < 8 else 20.7, "band_high": None if k < 8 else 21.3}
+                          for k, s in enumerate(steps)], 20.9, None, True)
+assert [f.get("free") for f in free] == [True, True, None, None]
+hours_set = {"target_temp": 21.0, "room_below": 1.0, "comfort_style": "balanced", "comfort_range": 0.3}
+timed = EF.measured_frames(p, rows, 21.0, True, settings={**hours_set, "comfort_from": "17:00", "comfort_until": "23:00"})
+assert sum(not f.get("free") for f in timed) == 6 and not any(f.get("free") for f in EF.measured_frames(p, rows, 21.0, True, settings=hours_set))
 
 
 # ---- now and the whole block (the recorder read stubbed)

@@ -1972,12 +1972,14 @@
   const optLabel = (key, o) => key === 'hybrid_source' && SRC_KINDS[o] ? SRC_KINDS[o][0] : key === 'comfort_style' && STYLES[o] ? STYLES[o] : o;
   const COMFORT_ROWS = [{ key: 'target_temp', dom: 'number', name: 'Comfort target', tip: 'The room temperature the plan aims for, day and night.' },
     { key: 'comfort_style', dom: 'select', name: 'Comfort style', tip: '**Comfort** stays as close to the target as it can. **Balanced** shifts a little heating to cheaper hours. **Flexible** uses your house more as storage. The further from the target, the more it has to save.' }];
-  // the band the plan aims for around a target (°C), as numbers and as a sentence; null without a range or target
-  const aimAt = (p, t) => { const k = (p.ws.comfort || {}).range; return k > 0 && t != null ? { lo: t - k, hi: t + k, k } : null; };
+  // the band the plan aims for around a target (°C), as numbers and as a sentence; null without a range or target, or
+  // outside the comfort hours (free)
+  const aimAt = (p, t, free) => { const k = (p.ws.comfort || {}).range; return k > 0 && t != null && !free ? { lo: t - k, hi: t + k, k } : null; };
+  const freeText = () => T('Outside the comfort hours only the lowest room temperature counts.');
   const aimText = (b) => b ? ' ' + T('Aims to stay between {a} and {b} °C, 90% of the time.').split('{a}').join(fx(b.lo, 1)).split('{b}').join(fx(b.hi, 1)) : '';
   // the band the plan aims for, and the one the real room stayed within (panel_data "comfort": plan/comfort.py)
   const comfortBand = (p) => { const c = p.ws.comfort || {}, t = +p.setting('target_temp', 'number'), of = (k) => ({ a: fx(t - k, 1), b: fx(t + k, 1) }), fill = (s, v) => Object.keys(v).reduce((x, k) => x.split('{' + k + '}').join(v[k]), s);
-    return !c.range || !isFinite(t) ? '' : '\n\n**' + fill(T('Aims to stay between {a} and {b} °C, 90% of the time.'), of(c.range)) + '**' + (c.room ? ' ' + fill(T('Last {n} days: between {a} and {b} °C.'), Object.assign({ n: c.room.days }, of(c.room.within))) : ''); };
+    return !c.range || !isFinite(t) ? '' : '\n\n**' + fill(c.hours ? T('Aims to stay between {a} and {b} °C from {from} until {until}, 90% of that time.') : T('Aims to stay between {a} and {b} °C, 90% of the time.'), Object.assign({ from: (c.hours || [])[0], until: (c.hours || [])[1] }, of(c.range))) + '**' + (c.hours ? ' ' + freeText() : '') + (c.room ? ' ' + fill(T('Last {n} days: between {a} and {b} °C.'), Object.assign({ n: c.room.days }, of(c.room.within))) : ''); };
   // what the chosen style means, and its band
   const styleNote = (p) => { const k = p.setting('comfort_style', 'select'); return (STYLE_TEXT[k] ? T(STYLE_TEXT[k]) : '') + comfortBand(p); };
   const POWER_ROWS = [{ key: 'power_limit', dom: 'number', name: 'Power limit now (0: none)', tip: 'Applied at once (0: none). The heat pump changes its frequency in steps about once a minute, so it settles under a new limit within a few minutes.' }, { key: 'power_limit_plan', dom: 'number', name: 'Power limit for the plan (0: none)', tip: 'Takes effect with the next plan, within about 15 minutes (0: none).' }];
@@ -2001,6 +2003,8 @@
     { section: 'In the water circuit (Hybrid boiler, element)' }, { key: 'hybrid_parallel', dom: 'switch', name: 'May run with the heat pump', tip: 'A source in the water circuit may run together with the heat pump (a room source always may).' }, { key: 'hybrid_boiler_flow_max', dom: 'number', name: 'Highest water temperature' }];
   const OPTIONS_ROWS = [{ section: 'Comfort' }, { key: 'room_below', dom: 'number', name: 'Lowest room temperature: this far below the target', tip: 'The plan never lets the room get cooler than this. HeishaOpt warns when it stays below for an hour without heating. At least 0.5 °C more than the temperature may vary.' },
     { key: 'comfort_range', dom: 'number', when: (p) => p.setting('comfort_style', 'select') === 'own', name: 'Temperature may vary by ±', tip: 'How far the plan may usually let the room move from the target. A larger value saves more. Sun, visitors or very cold weather can cause larger differences. Comfort is 0.2, Balanced 0.3 and Flexible 0.5 °C.' },
+    { key: 'comfort_from', dom: 'time', name: 'Comfort hours from', tip: 'The target counts only between this time and *Comfort hours until*, for example 17:00 to 23:00. Outside them the room may cool down to the lowest room temperature, and the plan chooses the best moment to warm it up again. The same time in both: all day. It saves most in houses that cool down quickly. On cold days the heat pump may run harder just before the hours start.' },
+    { key: 'comfort_until', dom: 'time', name: 'Comfort hours until', tip: 'A time before *Comfort hours from* means the next day.' },
     { section: 'Water limits' }, { key: 'flow_max', dom: 'number', name: 'Highest flow temperature', tip: 'The hottest water HeishaOpt may ask for; also the temperature the emitters\' maximum output is computed at. Your own limit: not from the heating curve.' },
     { key: 'fallback_target', dom: 'number', name: 'Fallback water target (mode on, no valid plan)', tip: 'Sent once in mode on when there is no valid plan; then it waits.' },
     { section: 'Controller' }, { key: 'min_on', dom: 'number', name: 'Run at least', tip: 'Also enforced live on the heat pump.' }, { key: 'min_off', dom: 'number', name: 'Stay off at least', tip: 'Also enforced live on the heat pump.' },
@@ -3515,14 +3519,14 @@ function freqStatus(s) {
           return { v: hc.stored_kwh != null ? vsTarget(hc.stored_kwh, kd(hc.stored_kwh)) + ' ' + L('vs target') : null,
             src: (st ? storeOut(st) + T('The house as a heat store, from the lowest room temperature to 1 °C above the target; 0 kWh, the green line, is the house at the target') + '. '
               : T('The heat in the house compared with the house at the comfort target throughout. '))
-              + T('The room air and furnishings (') + fxD((this.data() || {}).mass_kwh_k, 1) + T(' kWh/K) and the walls and floors, each at its own temperature. ') + model(f) + (st ? aimText(aimAt(p, num(f.target))) : '') }; }));
+              + T('The room air and furnishings (') + fxD((this.data() || {}).mass_kwh_k, 1) + T(' kWh/K) and the walls and floors, each at its own temperature. ') + model(f) + (st ? f.free ? ' ' + freeText() : aimText(aimAt(p, num(f.target))) : '') }; }));
         const span = () => { let m = 2; for (const x of [...this.frames(), this.cur || {}]) if (x.house && x.house.stored_kwh != null) m = Math.max(m, Math.abs(x.house.stored_kwh)); return m; };
         ups.push((f) => { const st = f.store, s = f.house && f.house.stored_kwh != null ? f.house.stored_kwh : null; gauge.style.display = f.house ? '' : 'none';
           const lv = st && st.cap > 0 ? st.kwh / st.cap : s == null ? 0.5 : 0.5 + s / (2 * span());
           gFill.setAttribute('y', (gy(lv) - 1.5).toFixed(1));
           const at = st && st.cap > 0 && st.at != null ? gy(st.at / st.cap).toFixed(1) : null;
           gAt.style.display = gZ.style.display = at == null ? 'none' : ''; if (at != null) { gZ.setAttribute('y', +at + 4); gAt.setAttribute('y1', at); gAt.setAttribute('y2', at); }
-          const aim = at == null || f.tmin == null || !(f.tmax > f.tmin) ? null : aimAt(p, num(f.target)), wd = aim ? aim.k / (f.tmax - f.tmin) : 0;   // its half width on the bar
+          const aim = at == null || f.tmin == null || !(f.tmax > f.tmin) ? null : aimAt(p, num(f.target), f.free), wd = aim ? aim.k / (f.tmax - f.tmin) : 0;   // its half width on the bar
           gBand.style.display = aim ? '' : 'none';
           if (aim) { const top = gy(st.at / st.cap + wd); gBand.setAttribute('y', top.toFixed(1)); gBand.setAttribute('height', (gy(st.at / st.cap - wd) - top).toFixed(1)); }
           gT.textContent = s == null ? '' : vsTarget(s, kd(s)) + ' ' + L('vs target');
@@ -3552,11 +3556,11 @@ function freqStatus(s) {
       const goal = sv('rect', { y: R.y + 45, width: 3, height: 12, rx: 1, style: 'fill:' + C.comfort }), mark = sv('rect', { y: R.y + 45, width: 3, height: 12, rx: 1, class: 'ef-mark' });
       const aimed = sv('rect', { y: R.y + 48, height: 6, class: 'ef-aim', style: 'fill:' + C.comfort });   // the band the plan aims for
       rg.append(rv, bandBg, aimed, goal, mark); lay.labels.append(tipOn(rg, 'room', (f) => ({ v: fmtUD(f.room, '°C'),
-        src: (f.target != null ? T('Target ') + fxD(f.target, 2) + ' °C' + (f.tmin != null ? T(', lowest ') + fxD(f.tmin, 2) + ' °C' : '') + '.' + aimText(aimAt(p, num(f.target))) + ' ' : '') + (f.kind === 'plan' ? T('The plan\'s room.') : f.kind === 'measured' ? T('The room sensor, hourly mean.') : T('The room sensor now.')) })));
+        src: (f.target != null ? T('Target ') + fxD(f.target, 2) + ' °C' + (f.tmin != null ? T(', lowest ') + fxD(f.tmin, 2) + ' °C' : '') + '.' + (f.free ? ' ' + freeText() : aimText(aimAt(p, num(f.target)))) + ' ' : '') + (f.kind === 'plan' ? T('The plan\'s room.') : f.kind === 'measured' ? T('The room sensor, hourly mean.') : T('The room sensor now.')) })));
       ups.push((f) => { rv.textContent = fmtUD(f.room, '°C'); const t = num(f.target), a = f.tmin != null ? f.tmin : (t != null ? t : 20) - 1, b = f.tmax != null ? f.tmax : (t != null ? t : 20) + 1;
         const X = (v) => R.x + 12 + (R.w - 24) * clamp((v - a) / (b - a), 0, 1);
         for (const [z, v] of [[goal, t], [mark, f.room]]) { z.style.display = v != null ? '' : 'none'; if (v != null) z.setAttribute('x', (X(v) - 1.5).toFixed(1)); }
-        const aim = aimAt(p, t); aimed.style.display = aim ? '' : 'none';
+        const aim = aimAt(p, t, f.free); aimed.style.display = aim ? '' : 'none';
         if (aim) { aimed.setAttribute('x', X(aim.lo).toFixed(1)); aimed.setAttribute('width', (X(aim.hi) - X(aim.lo)).toFixed(1)); } });
       // a "planned" stamp on the drawing
       const stamp = sv('text', { x: G.W - 8, y: 18, class: 'ef-stamp', 'text-anchor': 'end' });
@@ -3584,7 +3588,7 @@ function freqStatus(s) {
     const col = (dot, head, big, sub) => '<div class="why-col"><div class="why-k">' + (dot ? '<span class="why-dot" style="background:' + dot + '"></span>' : '') + esc(head) + '</div><div class="why-big">' + big + '</div><div class="why-s">' + sub + '</div></div>';
     // the room now against the target
     let lv = null; try { lv = p.energyFlow ? p.energyFlow.live() : null; } catch (e) { lv = null; }
-    const st = lv && lv.store, room = lv ? num(lv.room) : null, goal = num(r0.target), off = room != null && goal != null ? room - goal : null, below = off != null && off < -0.25;
+    const st = lv && lv.store, room = lv ? num(lv.room) : null, goal = num(r0.target), off = room != null && goal != null ? room - goal : null, below = off != null && off < -0.25, free = r0.target != null && r0.band_low === null;   // free: outside the comfort hours
     // now, and why
     let nb, ns;
     if (r0.tank) { nb = T('Hot water'); ns = md(pAvg != null && r0.price < pAvg * 0.9 ? T('A Tank run, below the average price of the coming day (') + eur(pAvg) + ').' : T('A Tank run.')); }
@@ -3596,7 +3600,7 @@ function freqStatus(s) {
       ns = md(dear && dear.price > r0.price * 1.25 && (warm || !heat(dear) || (num(dear.q) || 0) < (num(r0.q) || 0) - 0.2)
         ? T('Dearer hours follow (') + eur(dear.price) + T(' at ') + at(dear) + T('): the house stores heat now.')
         : r0.mode === 'low' ? T('The lowest compressor frequency holds the room.')
-          : below ? T('The room is below its target of @1 °C: warming it up.').split('@1').join(fxD(goal, 2))
+          : free ? T('Outside the comfort hours: heating at the best moment before they start.') : below ? T('The room is below its target of @1 °C: warming it up.').split('@1').join(fxD(goal, 2))
             : T('Keeping the room around its target of @1 °C at @2 °C outside.').split('@1').join(fxD(goal, 2)).split('@2').join(fx(r0.t_out, 0)));
     }
     const cNow = col('#EF9F27', T('Now') + ' · ' + tf(n, 'hm'), esc(nb) + ' · ' + esc(eur(r0.price)), ns);
@@ -3606,7 +3610,7 @@ function freqStatus(s) {
     if (st && st.cap > 0) {
       // as the Energy flows' gauge: green the target, the content a line
       const pc = (v) => (clamp(v / st.cap, 0, 1) * 100).toFixed(1) + '%';
-      const aim = aimAt(p, goal), wide = aim && lv.tmax > lv.tmin ? st.cap * aim.k / (lv.tmax - lv.tmin) : 0;   // the band the plan aims for, kWh each way
+      const aim = aimAt(p, goal, free), wide = aim && lv.tmax > lv.tmin ? st.cap * aim.k / (lv.tmax - lv.tmin) : 0;   // the band the plan aims for, kWh each way
       cHouse = col(null, T('House as heat store'), vsTarget(st.kwh - st.at, 0), md(T('Against the comfort target. ')) +
         '<div class="why-bar">' + (wide ? '<s style="left:' + pc(st.at - wide) + ';right:calc(100% - ' + pc(st.at + wide) + ')"></s>' : '') + (st.at != null ? '<u style="left:calc(' + pc(st.at) + ' - 0.75px)"></u>' : '')
           + '<i style="left:calc(' + pc(st.kwh) + ' - 1.5px)"></i></div>' + md(storeOut(st)) + margin);

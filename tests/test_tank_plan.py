@@ -24,6 +24,7 @@ R = importlib.import_module("plan_reference")
 M = importlib.import_module("wpo.models.house_model")
 TM = importlib.import_module("wpo.models.tank_model")
 TP = importlib.import_module("wpo.plan.tank_plan")
+TF = importlib.import_module("wpo.plan.tariff")
 
 FLOOR, TARGET = 40.0, 48.0
 MIDNIGHT = time.mktime((2027, 1, 15, 0, 0, 0, 0, 0, -1))      # local midnight: the use profile's hours
@@ -377,7 +378,7 @@ for name, kw in (("inside and outside", dict(hours=("01:00", "02:30"), t0=43.0))
 # too short for any quarter hour: refused in the settings; a run planned outside them: the tank card says when
 for a, b, fits in (("12:00", "12:15", True), ("12:05", "12:15", False), ("12:05", "12:25", False), ("12:05", "12:30", True),
                    ("23:50", "00:15", True), ("23:50", "00:10", False), ("00:00", "00:00", True)):
-    assert TP.hours_fit(a, b) == fits == (TP.run_hours(quarters, a, b, 2) is None or any(TP.run_hours(quarters, a, b, 2)[1])), (a, b)
+    assert TF.hours_fit(a, b) == fits == (TP.run_hours(quarters, a, b, 2) is None or any(TP.run_hours(quarters, a, b, 2)[1])), (a, b)
 # a Tank floor below 40 °C (#146): the plan's floor is never below where the heat pump starts by itself
 assert [TP.plan_floor(f, dk) for f, dk in ((40, -8), (45, -8), (30, -8), (35, -8), (30, -12), (30, None), (38, -2), (30, 8))] \
     == [40, 45, 32, 35, 30, 32, 38, 32]

@@ -27,6 +27,7 @@ Berechnung (das Hausmodell, das Wasserkreismodell).
 | Plan | Plan | Was die Wärmepumpe in den nächsten Stunden je Viertelstunde tut, neu berechnet bei neuen Preisen oder einer neuen Wettervorhersage. |
 | Comfort target | Komfort-Sollwert | Die Raumtemperatur, um die herum der Plan arbeitet. |
 | Comfort style | Komfortstil | Wie fest der Plan den Komfort-Sollwert hält: Komfort, Ausgewogen oder Flexibel. |
+| Comfort hours | Komfortstunden | Die Stunden, in denen der Sollwert zählt; außerhalb entscheidet der Plan selbst. |
 | Lowest room temperature | Niedrigste Raumtemperatur | Kälter lässt der Plan den Raum nie werden. |
 | Minimum run time | Mindestlaufzeit | Wie lange der Verdichter mindestens läuft, wenn er einmal anläuft. |
 | Stored heat | Gespeicherte Wärme | Die Wärme, die das Haus selbst hält (Boden, Wände); der Plan heizt in günstigen Stunden vor und zehrt in teuren davon. |

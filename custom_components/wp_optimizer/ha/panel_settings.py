@@ -168,9 +168,13 @@ async def set_setting(hass, entry, key: str, value) -> str | None:
     if key in ("tank_target_normal", "tank_target_max") and v > highest_target(coord):
         return TARGET_HIGH.format(highest_target(coord))
     if key in ("dhw_from", "dhw_until"):
-        from ..plan.tank_plan import hours_fit
+        from ..plan.tariff import hours_fit
         if not hours_fit(*({**s, key: v}[k] for k in ("dhw_from", "dhw_until"))):
             return HOURS_SHORT
+    if key in ("comfort_from", "comfort_until"):
+        from ..plan.tariff import hours_fit
+        if not hours_fit(*({**s, key: v}[k] for k in ("comfort_from", "comfort_until"))):
+            return COMFORT_SHORT
     if s.get(key) == v:
         return None
     s[key] = v
@@ -182,6 +186,8 @@ async def set_setting(hass, entry, key: str, value) -> str | None:
 
 HOURS_SHORT = ("the hot-water hours are too short: no full quarter hour (such as 12:00 to 12:15) fits in them; "
                "the same time in both means any hour")
+COMFORT_SHORT = ("the comfort hours are too short: no full quarter hour (such as 17:00 to 17:15) fits in them; "
+                 "the same time in both means all day")
 FLOOR_LOW = ("the Tank floor cannot be lower than {:.0f} °C: below that the heat pump starts by itself (40 °C less its "
              "reheat delta)")
 TARGET_HIGH = "the tank target cannot be higher than {:.0f} °C: your heat pump heats the tank no further by itself"

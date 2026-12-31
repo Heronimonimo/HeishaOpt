@@ -104,6 +104,7 @@ class Step:
     heat_eur: float = 0.0            # €/kWh: what heat kept in the house is worth (step_limits.with_heat_value) ...
     make_eur: float = 0.0            # ... and what a kWh of heat costs to make, for the comfort and changing the heat
     price_nom: float | None = None   # €/kWh: the previous plan's price of this step (values.Nearby.known)
+    counts: bool = True              # the target counts (False: outside the comfort hours, only the limits do)
 
 
 @dataclass

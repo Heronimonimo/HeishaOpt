@@ -1395,5 +1395,12 @@
  "Tariff (dynamic; fixed; two-rate)": "Tarief (dynamisch; vast; dubbel tarief)",
  "The all-in price per kWh = (price + markup + energy tax) × (1 + VAT). With *Price already includes tax and VAT* on, the price sensor's price as it is.": "De all-in prijs per kWh = (prijs + opslag + energiebelasting) × (1 + btw). Staat *Prijs is al inclusief belasting en btw* aan, dan telt de prijs van de prijssensor zoals hij is.",
  "EpexPredictor: the day-ahead prices and their forecast from [EpexPredictor](https://github.com/b3nn0/EpexPredictor). sensor: your own price sensor (Sources and sensors).": "EpexPredictor: de day-aheadprijzen en de voorspelling ervan van [EpexPredictor](https://github.com/b3nn0/EpexPredictor). sensor: je eigen prijssensor (Bronnen en sensoren).",
- "no prices from EpexPredictor yet": "nog geen prijzen van EpexPredictor"
+ "no prices from EpexPredictor yet": "nog geen prijzen van EpexPredictor",
+ "Comfort hours from": "Comforturen vanaf",
+ "Comfort hours until": "Comforturen tot",
+ "The target counts only between this time and *Comfort hours until*, for example 17:00 to 23:00. Outside them the room may cool down to the lowest room temperature, and the plan chooses the best moment to warm it up again. The same time in both: all day. It saves most in houses that cool down quickly. On cold days the heat pump may run harder just before the hours start.": "Het doel telt alleen tussen deze tijd en *Comforturen tot*, bijvoorbeeld 17:00 tot 23:00. Daarbuiten mag de kamer afkoelen tot de laagste kamertemperatuur, en kiest het plan het beste moment om weer op te warmen. Twee keer dezelfde tijd: de hele dag. Het bespaart het meest in huizen die snel afkoelen. Op koude dagen kan de warmtepomp vlak voor de comforturen harder draaien.",
+ "A time before *Comfort hours from* means the next day.": "Een tijd vóór *Comforturen vanaf* betekent de volgende dag.",
+ "Outside the comfort hours only the lowest room temperature counts.": "Buiten de comforturen telt alleen de laagste kamertemperatuur.",
+ "Aims to stay between {a} and {b} °C from {from} until {until}, 90% of that time.": "Mikt van {from} tot {until} op {a} tot {b} °C, 90% van die tijd.",
+ "Outside the comfort hours: heating at the best moment before they start.": "Buiten de comforturen: verwarmen op het beste moment voordat ze beginnen."
 }

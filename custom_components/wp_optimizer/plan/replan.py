@@ -279,7 +279,7 @@ class Planner(Part):
         the expected pump flow and return temperature."""
         ts, lowest, off = self.target_settings(), self._min_freq(), self.coord.water_off()
         for st in plan.steps:
-            st["band_low"], st["band_high"] = comfort_band(self.settings, st.get("target"))
+            st["band_low"], st["band_high"] = comfort_band(self.settings, st.get("target"), st["ts"])
             st["water_target"] = planned_target(as_sent(st, off), ts)     # as sent (water_target.as_sent)
             if st.get("mode") == "low" and lowest is not None:
                 st["hz"] = round(lowest)               # minimum load is the minimum frequency by definition

@@ -101,6 +101,52 @@ for d in range(20):
         keep.count(29.0, 21.0, t + timedelta(minutes=5))
 assert keep.info()["room"] == {"days": 14, "within": 0.3}, keep.info()
 
+# comfort hours: the target counts only in part of the day; off by default, and when no quarter hour fits
+H = lambda a, b: CO.comfort_hours({"comfort_from": a, "comfort_until": b})                        # noqa: E731
+assert H("00:00", "00:00") is None and CO.comfort_hours({}) is None and H("17:00", "17:10") is None and H("x", "23:00") is None
+assert H("17:00:00", "23:00") == ("17:00", "23:00")
+clock = lambda h: datetime(2026, 12, 1, int(h), int(h % 1 * 60)).timestamp()                      # noqa: E731
+for a, b, inside, outside in (("17:00", "23:00", (17, 20, 22.75), (0, 7, 16.75, 23)), ("22:00", "04:00", (22, 0, 3.75), (4, 12, 21.75))):
+    assert all(CO.counts_at(H(a, b), clock(h)) for h in inside) and not any(CO.counts_at(H(a, b), clock(h)) for h in outside), (a, b)
+assert CO.counts_at(None, clock(3))
+eve = {"comfort_style": "comfort", "comfort_range": 0.3, "comfort_from": "17:00", "comfort_until": "23:00"}
+assert CO.comfort_band(eve, 21.0, clock(18)) == (20.8, 21.2) and CO.comfort_band(eve, 21.0, clock(12)) == (None, None)
+assert CO.comfort_band({**eve, "comfort_until": "17:00"}, 21.0, clock(12)) == (20.8, 21.2)
+# the plan: free outside the hours (cooler, never below the lowest), on the target in them, and cheaper than all day
+at_hours = [CO.counts_at(H("17:00", "23:00"), clock(k / 4 % 24)) for k in range(192)]
+fast = replace(p, thermal_mass=4.0, mass_coupling=0.0)            # a house that cools down quickly
+WT = CO.normal_weight(0.2)
+all_day = O.optimise(fast, O.Settings(min_on_steps=2, min_off_steps=1, comfort_weight=WT), day(), 21.0, True)
+some = O.optimise(fast, O.Settings(min_on_steps=2, min_off_steps=1, comfort_weight=WT),
+                  [replace(st, counts=c) for st, c in zip(day(), at_hours)], 21.0, True)
+assert all_day.ok and some.ok
+inside = [r["t_room"] for r, c in zip(some.steps, at_hours) if c]
+outside = [r["t_room"] for r, c in zip(some.steps, at_hours) if not c]
+kept = [r["t_room"] for r, c in zip(all_day.steps, at_hours) if not c]
+print(f"comfort hours: {min(inside):.2f} to {max(inside):.2f} in them, from {min(outside):.2f} outside (all day {min(kept):.2f})")
+assert min(inside) > 20.55 and min(outside) >= 20.0 - 0.06 and min(outside) < min(kept) - 0.2
+assert sum(r["p_el"] for r in some.steps) < sum(r["p_el"] for r in all_day.steps)
+# the correction and the real room look at the hours only; other hours start afresh
+keep = CO.ComfortKeeper()
+first = keep.weight(eve)
+cool = lambda off_in, off_out: [{"ts": clock(0) + k * 900.0, "target": 21.0, "t_room": 21.0 - (off_in if at_hours[k] else off_out)} for k in range(192)]     # noqa: E731
+keep.correct(cool(0.1, 0.9), 0.0)
+keep.correct(cool(0.1, 0.9), 3600.0)
+assert keep.weight(eve) == first
+keep.correct(cool(0.5, 0.0), 7200.0)
+assert keep.weight(eve) > first
+for d in (1, 2):
+    for h in range(24):
+        keep.count(20.9 if 17 <= h < 23 else 20.0, 21.0, datetime(2026, 12, d, h))
+assert keep.info() == {"range": 0.2, "room": {"days": 2, "within": 0.1}, "hours": ["17:00", "23:00"]}, keep.info()
+again = CO.ComfortKeeper()
+again.load(json.loads(json.dumps(keep.to_dict())))
+assert again.to_dict() == keep.to_dict() and again.weight(eve) == keep.weight(eve) and again.days
+old = {k: v for k, v in keep.to_dict().items() if k != "hours"}                     # stored before there were hours
+again.load(old)
+assert again.weight({**eve, "comfort_until": "17:00"}) == keep.weight(eve) and again.days
+assert again.weight(eve) == first and again.days == []
+
 # the lowest room temperature keeps clear of the range
 low = lambda **kw: round(20.0 - INP.room_limits({"target_temp": 20.0, "room_below": 1.0, **bal, **kw})[0], 3)     # noqa: E731
 assert low() == 1.0 and low(room_below=0.3) == 0.8 and low(comfort_style="own", comfort_range=1.0) == 1.5

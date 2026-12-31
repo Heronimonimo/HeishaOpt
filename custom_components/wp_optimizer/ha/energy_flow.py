@@ -55,6 +55,11 @@ def _band(settings: dict | None) -> tuple | None:
     return room_limits(settings)
 
 
+def _free(step: dict) -> bool:
+    """This plan step is outside the comfort hours: a target, but no band around it."""
+    return step.get("target") is not None and "band_low" in step and step["band_low"] is None
+
+
 def measured_frames(p, rows: list[dict], target: float | None, is_fitted: bool, hours: int = PAST_H,
                     settings: dict | None = None) -> list[dict]:
     """The last `hours` hourly rows as frames. Row keys: ts (start), room, out, wind, irr (weather_history.apply),
@@ -63,6 +68,8 @@ def measured_frames(p, rows: list[dict], target: float | None, is_fitted: bool, 
     rows = sorted(rows, key=lambda r: r["ts"])
     slow = smooth_irr_rows(rows)
     mass = mass_rows(rows)
+    from ..plan.comfort import comfort_hours, counts_at
+    counted = comfort_hours(settings or {})
     out = []
     for i, r in enumerate(rows):
         hw = hardware(r.get("q"), r.get("pel"))
@@ -92,6 +99,8 @@ def measured_frames(p, rows: list[dict], target: float | None, is_fitted: bool, 
             fr["tmin"], fr["tmax"] = b[0], b[2]
             if fr["house"]:
                 fr["store"] = store_levels(p, fr["house"].get("stored_kwh"), target, b[0], b[2])
+            if not counts_at(counted, r["ts"]):
+                fr["free"] = True                      # outside the comfort hours: no band
         out.append(fr)
     return out[-hours:]
 
@@ -122,7 +131,7 @@ def plan_frames(p, steps: list[dict], room0: float | None, irr_slow0: tuple | No
                "ret": (s["flow"] - 2 * outlet_rise(p, q)) if q > 0 and s.get("flow") is not None else None,
                "lpm": s.get("pump_lpm_plan") if q > 0 else None, "boiler": s.get("q_boiler") or 0.0,
                "other": s.get("q_other") or 0.0, "target": s.get("target"), "tmin": s.get("tmin"),
-               "tmax": s.get("tmax"),
+               "tmax": s.get("tmax"), "free": _free(s),
                "rh": s.get("rh"), "p_limit": s.get("p_limit"),
                # the tank (ADR-0012): a planned Tank run's heat and the tank after the step, only when the plan holds it
                "tank_q": s.get("tank_q"), "tank_temp": s.get("tank_temp")}
@@ -155,6 +164,8 @@ def plan_frames(p, steps: list[dict], room0: float | None, irr_slow0: tuple | No
               "flow": rnd(m["flow"], "temperature"), "ret": rnd(m["ret"], "temperature"),
               "lpm": rnd(m["lpm"], "flow_lpm"),
               "boiler_kw": rnd(m["boiler"], "power_kw"), "house": None}
+        if g[0]["free"]:
+            fr["free"] = True
         if g[-1].get("tank_temp") is not None:
             fr["tank_temp"] = rnd(g[-1]["tank_temp"], "temperature")
         hs = [r["house"] for r in g if r.get("house")]
@@ -191,7 +202,7 @@ def now_frame(coord, p, is_fitted: bool, now: float | None = None) -> dict:
           "room": rnd(room, "temperature")}
     if st:
         fr.update({"t_out": st.get("t_out"), "wind": st.get("wind"), "irr": st.get("irr"), "rh": st.get("rh"),
-                   "tmin": st.get("tmin"), "tmax": st.get("tmax")})
+                   "tmin": st.get("tmin"), "tmax": st.get("tmax"), **({"free": True} if _free(st) else {})})
     wx = getattr(lv, "water_x", None)
     # the emitter law only once the Water loop model has learned it (as the plan): until then, or when its fit was
     # not used, the house heat power, not the default law (a default U showed 10.5 kW for 2.6 kW made, Tweakers 21 Dec)

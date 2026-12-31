@@ -87,6 +87,11 @@ for k, v, ok in (("dhw_until", "16:00", True), ("dhw_from", "15:50", False), ("d
                  ("dhw_until", "00:00", True), ("dhw_from", "00:00", True)):
     r = run(PS.set_setting(hass, entry, k, v))
     assert (r is None) == ok and (ok or "too short" in r) and (entry.options[K.OPT_SETTINGS][k] == v) == ok, (k, v, r)
+# the comfort hours likewise: hours no quarter hour fits in would leave the plan without a target
+for k, v, ok in (("comfort_until", "23:00", True), ("comfort_from", "22:50", False), ("comfort_from", "17:00", True), ("comfort_until", "17:10", False),
+                 ("comfort_until", "00:00", True), ("comfort_from", "00:00", True)):
+    r = run(PS.set_setting(hass, entry, k, v))
+    assert (r is None) == ok and (ok or "comfort hours are too short" in r) and (entry.options[K.OPT_SETTINGS][k] == v) == ok, (k, v, r)
 # the Tank floor: not below where the heat pump starts by itself, 40 °C less its reheat delta (#146)
 for delta, low in ((-8.0, 32), (8.0, 32), (None, 32), (-12.0, 30), (-2.0, 38)):
     h2, e2 = fresh()
