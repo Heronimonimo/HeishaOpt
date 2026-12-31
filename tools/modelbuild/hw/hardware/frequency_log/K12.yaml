@@ -15,8 +15,8 @@ rounds:
     note: "hourly history of the same unit as FR2 (#168, rysiekdyka, WH-UDZ09KE8): a CSV from Home Assistant with the lowest, mean and highest frequency of 2,241 hours with compressor activity, April to December 2026. The highest frequency per hour while heating stops at the same values again and again, with steps at -11, -4 and +4 °C: 86 Hz up to -11 °C, 60-61 Hz up to -4 °C and 48-49 Hz up to +4 °C; above it 35 Hz (30 Hz in most hours). Hours with hot water go higher: 81 Hz at -5 °C and colder, 72 Hz at -4 °C, 63 Hz at -3 °C. These are highest values within an hour and may be short: the highest hourly mean is 59 Hz at -14 °C. An hour counts at its coldest outdoor reading. Heating or hot water is known from 24 October only (the owner took it from the heat produced), so earlier hours are left out; hours with a defrost are in. Bins under 5 hours left out. Readings only: the limits are not changed"
 proposals:
   - model: "UDZ09KE8"
-    date: "2026-12-27"
-    note: "so that HeishaOpt can plan for this Model in shadow mode (owner, 27 Dec 2026): no maximum is published or reported, so it is an estimate; to be replaced by an owner's frequency report"
+    date: "2026-12-31"
+    note: "from the hourly history of an owner's unit (#168, FR2 and FR3), in shadow mode (owner, 31 Dec 2026): the highest frequency per hour while heating stops at 86 / 60-61 / 49 / 35 Hz, with steps at -11, -4 and +4 °C; these are highest values within an hour, so whether the unit can hold them is not known"
     frequency_limits:
       - outdoor_c: -20
         min_hz: 34.5
@@ -42,6 +42,10 @@ proposals:
         min_hz: 34.5
         min_stable_hz: null
         source: "minimum: the owner of a K 12 kW (WH-UDZ12KE8, https://github.com/heishamon/HeishaMon/issues/1152) sees 34-35 Hz as the lowest in stable heating and 19-20 Hz only at a start; the T-CAP K with the same compressor (9KD420XBB21) is taken as 35 Hz up to about +4 °C and 19.5 Hz above it; the 9 kW has the same compressor"
+      - outdoor_c: 4
+        min_hz: 34.5
+        min_stable_hz: null
+        source: "the step at +4 °C: the owner of a WH-UDZ09KE8 (https://github.com/Heronimonimo/HeishaOpt/issues/168) sees 34.5-36.1 Hz as the lowest hourly mean up to +2 °C and 19.5 Hz from +5 to +8 °C; no whole running hour at +3 and +4 °C"
       - outdoor_c: 7
         min_hz: 19.5
         min_stable_hz: null
@@ -60,17 +64,17 @@ proposals:
         source: "minimum: the owner of a K 12 kW (WH-UDZ12KE8, https://github.com/heishamon/HeishaMon/issues/1152) sees 34-35 Hz as the lowest in stable heating and 19-20 Hz only at a start; the T-CAP K with the same compressor (9KD420XBB21) is taken as 35 Hz up to about +4 °C and 19.5 Hz above it; the 9 kW has the same compressor"
     frequency_max_steps:
       - up_to_c: -11
-        max_hz: 67
-        source: "the highest frequency the fitted heat pump model (2026.12.27-2) needs for the published points near full load at these temperatures (KEYMARK, Panasonic), rounded up; an estimate, up to about 20 % off, and a T-CAP or a cold day may allow more"
+        max_hz: 86
+        source: "the owner of a WH-UDZ09KE8 (https://github.com/Heronimonimo/HeishaOpt/issues/168): up to 86 Hz within an hour of heating at -11 °C and colder; the highest hourly mean is 59 Hz at -14 °C"
       - up_to_c: -4
-        max_hz: 59.5
-        source: "the highest frequency the fitted heat pump model (2026.12.27-2) needs for the published points near full load at these temperatures (KEYMARK, Panasonic), rounded up; an estimate, up to about 20 % off, and a T-CAP or a cold day may allow more"
+        max_hz: 60.5
+        source: "the owner of a WH-UDZ09KE8 (https://github.com/Heronimonimo/HeishaOpt/issues/168): 60-61 Hz is the highest within an hour of heating, again and again, from -10 to -4 °C"
       - up_to_c: 4
-        max_hz: 46.5
-        source: "the highest frequency the fitted heat pump model (2026.12.27-2) needs for the published points near full load at these temperatures (KEYMARK, Panasonic), rounded up; an estimate, up to about 20 % off, and a T-CAP or a cold day may allow more"
+        max_hz: 49
+        source: "the owner of a WH-UDZ09KE8 (https://github.com/Heronimonimo/HeishaOpt/issues/168): 48-49 Hz is the highest within an hour of heating, again and again, from -3 to +4 °C (57 and 51 Hz in one hour each)"
       - up_to_c: null
-        max_hz: 37
-        source: "the highest frequency the fitted heat pump model (2026.12.27-2) needs for the published points near full load at these temperatures (KEYMARK, Panasonic), rounded up; an estimate, up to about 20 % off, and a T-CAP or a cold day may allow more"
+        max_hz: 35
+        source: "the owner of a WH-UDZ09KE8 (https://github.com/Heronimonimo/HeishaOpt/issues/168): 35 Hz is the highest within an hour of heating above +4 °C, 30 Hz in most hours (hot water up to 39 Hz)"
   - model: "UDZ12KE8"
     date: "2026-12-27"
     note: "so that HeishaOpt can plan for this Model in shadow mode (owner, 27 Dec 2026): no maximum is published or reported, so it is an estimate; to be replaced by an owner's frequency report"
@@ -99,6 +103,10 @@ proposals:
         min_hz: 34.5
         min_stable_hz: null
         source: "minimum: the owner of a K 12 kW (WH-UDZ12KE8, https://github.com/heishamon/HeishaMon/issues/1152) sees 34-35 Hz as the lowest in stable heating and 19-20 Hz only at a start; the T-CAP K with the same compressor (9KD420XBB21) is taken as 35 Hz up to about +4 °C and 19.5 Hz above it"
+      - outdoor_c: 4
+        min_hz: 19.5
+        min_stable_hz: null
+        source: "the value of the +7 °C row, as the plan already took it at +3 and +4 °C; the grid has +4 °C since 31 Dec 2026 for the step of the WH-UDZ09KE8"
       - outdoor_c: 7
         min_hz: 19.5
         min_stable_hz: null

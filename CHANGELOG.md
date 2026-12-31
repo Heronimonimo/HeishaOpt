@@ -29,7 +29,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 - **The planned heat of your second heat source is now in the graph *Heat, electricity and price*** (#177), in dark orange. Until now it was only on the *Heat pump* tab, so with the boiler planned it looked as if nothing would heat the house.
 - **A short outage of the weather service no longer leaves the plan without a forecast** (#179). HeishaOpt now fetches four days from Open-Meteo instead of three, so its last forecast still covers the next 48 hours for about a day.
 - **Frequency data:** another owner's report of a 9 kW K (WH-UDZ09KE5, #174) is in the frequency log. It fits the limits in use, so they stay the same.
-- **Frequency data:** nine months of hourly history of a 9 kW 3-phase K split (WH-UDZ09KE8, #168) are in the frequency log. The limits stay the same for now.
+- **Frequency data:** nine months of hourly history of a 9 kW 3-phase K split (WH-UDZ09KE8, #168) are in the frequency log. Its estimated maximum (shadow mode) is now 86 Hz up to -11 °C, 60.5 Hz up to -4 °C, 49 Hz up to +4 °C and 35 Hz above, instead of 67, 59.5, 46.5 and 37 Hz. Its minimum is 34.5 Hz up to +4 °C and 19.5 Hz above.
 - **HeishaOpt recognises another indoor and outdoor unit pair of the 9 kW K split by itself** (WH-UDZ09KE5, #174). It isn't in HeishaMon's list yet.
 
 ### Fixed
