@@ -3,8 +3,9 @@ and how heavily being off the target has to count for that (Settings.comfort_wei
 every house and in cold weather, so every plan corrects it a little: tighter when the plan strays too far, back to
 normal when there is room. Never below normal: then a mild day would use the whole range for hardly any saving. What
 the house can't hold at any weight (a warm day, a heat pump too small) counts too: leaving that out made no
-difference or kept the room off the target more (10 real houses, 31 Dec 2026). Also how the real room did, for
-the panel.
+difference or kept the room off the target more (10 real houses, 31 Dec 2026). With a new range or new comfort hours the
+first corrections are full ones, and the plan is made again at once: else it took half a day to get there. Also how the
+real room did, for the panel.
 
 Comfort hours (comfort_from, comfort_until; off by default): the target counts only in those hours. Outside them the
 room is free between the lowest and the highest room temperature, and the plan decides when to warm it up again.
@@ -24,6 +25,7 @@ MIN_STEPS = 48                               # a plan with fewer steps: no corre
 MAX_GAP_H = 3.0                              # after a pause a plan counts as this many hours at most
 SAMPLE_S = 600                               # the room is counted at most this often
 BIN_K = 0.05
+SETTLED = 0.05                               # a full correction smaller than this: the weight fits
 
 
 def comfort_range(settings: dict) -> float:
@@ -74,6 +76,7 @@ class ComfortKeeper:
         self._hours: tuple[str, str] | None = None
         self._weight = 0.0
         self._at: float | None = None        # the last correction
+        self._full = 0                       # corrections still to take in full, not spread over hours
         self.days: list[dict] = []           # the real room: {"day", "at", "bins": {K off, in bins: count}}
 
     def weight(self, settings: dict) -> float:
@@ -83,24 +86,32 @@ class ComfortKeeper:
             self._hours, self._range, self.days = hours, None, []
         if wanted != self._range:
             self._range, self._weight, self._at = wanted, normal_weight(wanted), None
+            self._full = _P["comfort_full_steps"]
         return self._weight
 
-    def correct(self, rows: list[dict], now: float) -> None:
-        """After every plan: a small step to the weight that keeps the room within the range most of the time."""
+    def correct(self, rows: list[dict], now: float) -> bool:
+        """After every plan: a small step to the weight that keeps the room within the range most of the time; the whole
+        step at first (comfort_full_steps). True: the weight changed so much that the plan is worth making again now."""
         if self._range is None:
-            return
+            return False
         gap_h = min(MAX_GAP_H, max(0.0, now - self._at) / 3600) if self._at is not None else 0.0
         self._at = now
         rows = [r for r in rows if r.get("target") is not None]
         off = [abs(r["t_room"] - r["target"]) for r in rows if counts_at(self._hours, r["ts"])]
         if len(rows) < MIN_STEPS or not off:
-            return
+            return False
         ratio = share_within(off, _P["comfort_share"]) / self._range
         if ratio <= 1:                       # in between: the weight stays
             ratio = min(1.0, ratio / _P["comfort_loosen_below"])
-        step = min(2.0, max(0.5, ratio)) ** (_P["comfort_power"] * gap_h / _P["comfort_tau_h"])
-        normal = normal_weight(self._range)
-        self._weight = min(max(self._weight * step, normal), normal * _P["comfort_max"])
+        share = 1.0 if self._full else gap_h / _P["comfort_tau_h"]
+        step = min(2.0, max(0.5, ratio)) ** (_P["comfort_power"] * share)
+        normal, before = normal_weight(self._range), self._weight
+        self._weight = min(max(before * step, normal), normal * _P["comfort_max"])
+        if not self._full:
+            return False
+        moved = abs(self._weight / before - 1) > SETTLED
+        self._full = self._full - 1 if moved else 0
+        return moved
 
     def count(self, room: float, target: float, now) -> None:
         """The room now (local time), while HeishaOpt steers and heats, in the comfort hours: for info()."""
@@ -129,17 +140,17 @@ class ComfortKeeper:
         return {"range": self._range, "room": room, **({"hours": list(self._hours)} if self._hours else {})}
 
     def to_dict(self) -> dict:
-        return {"range": self._range, "weight": self._weight, "at": self._at, "days": self.days,
+        return {"range": self._range, "weight": self._weight, "at": self._at, "days": self.days, "full": self._full,
                 "hours": list(self._hours) if self._hours else None}
 
     def load(self, stored) -> None:
         try:
             wanted, weight = float(stored["range"]), float(stored["weight"])
-            at, hours = stored["at"], stored.get("hours")
+            at, hours, full = stored["at"], stored.get("hours"), int(stored.get("full", 0))
             hours = (str(hours[0]), str(hours[1])) if hours else None
             days = [{"day": str(d["day"]), "at": float(d["at"]),
                      "bins": {str(int(k)): int(n) for k, n in d["bins"].items()}} for d in stored["days"]]
         except (TypeError, ValueError, KeyError, IndexError, AttributeError):
             return                           # nothing stored yet, or damaged: from the start
-        self._range, self._weight, self.days, self._hours = wanted, weight, days, hours
+        self._range, self._weight, self.days, self._hours, self._full = wanted, weight, days, hours, full
         self._at = float(at) if isinstance(at, (int, float)) else None

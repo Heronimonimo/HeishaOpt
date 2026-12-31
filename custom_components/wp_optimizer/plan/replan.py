@@ -43,11 +43,20 @@ REPLAN_CATCHUP_S = _TIME["replan_catchup_s"]  # replan anyway when the last plan
 MIN_PLAN_STEPS = CFG["plan"]["min_steps"]
 PLAN_EARLY_S = CFG["plan"]["early_after_s"]
 HOLD_FIRST_S = CFG["plan"]["hold_first_after_s"]   # a plan made this long into its first step keeps on/off in it
+COMFORT_AGAIN_S = CFG["plan"]["comfort_again_s"]   # s: plans made again for a new comfort range take at most this long
 STARTED_RUNNING_S = CFG["live"]["started_running_s"]  # a compressor already running at start-up: not our start
 REHEAT_DELTA_K = CFG["tank"]["reheat_delta_k"]   # K: the reheat delta when TOP22 is not sourced
 QMIN_FALLBACK_T_OUT = CFG["plan"]["qmin_fallback_t_out"]  # outdoor °C for the minimum output without a plan step
 ROOM_SOURCES = {"pellet_stove", "airco"}      # hybrid: these heat the room directly, not the water ...
 ELEC_SOURCES = {"electric_element", "airco"}  # ... these run on electricity (each step's price ÷ COP)
+
+
+def _follow(p, steps: list, plan) -> None:
+    """The steps with an earlier plan's path: for the building mass, and for which values the next plan keeps."""
+    path = {row["ts"]: nominal(p, row) for row in (plan.steps if plan else [])}
+    for st in steps:
+        for name, value in path.get(st.ts, {}).items():
+            setattr(st, name, value)
 
 
 class _NoPlan(Exception):
@@ -138,11 +147,7 @@ class Planner(Part):
         start = self._start_room(p, steps[0], room, mass)
         own_room = coord.other_heat.own_room           # now: the plan takes minutes, a stove can go off meanwhile
         coord.other_heat.apply(steps)                  # Other heat sources: their heat now, fading out
-        # the previous plan's path: for the building mass, and for which values the plan keeps
-        path = {row["ts"]: nominal(p, row) for row in (self.plan.steps if self.plan else [])}
-        for st in steps:
-            for name, value in path.get(st.ts, {}).items():
-                setattr(st, name, value)
+        _follow(p, steps, self.plan)
         boiler_on = (self.boiler_now() or {}).get("on", False)
         # the first step has begun (a catch-up or first plan, not the one made just before its quarter hour): keep the
         # heat pump as it is in it
@@ -152,15 +157,22 @@ class Planner(Part):
             coord.plan_message = coord._restored_note() + "start-up: computing the first plan (2-5 min)"
             coord._notify()
         tank = self.tank_input(steps, p)
-        plan = await hass.async_add_executor_job(self.process.run, p, s, steps, start, on0, mass, boiler_on,
-                                                 coord.live.drop, coord.live.water_x, hold, tank,
-                                                 *self._run_steps(steps, on0), self._heat_now(steps[0], on0))
+        begin = _time.monotonic()
+        while True:
+            plan = await hass.async_add_executor_job(self.process.run, p, s, steps, start, on0, mass, boiler_on,
+                                                     coord.live.drop, coord.live.water_x, hold, tank,
+                                                     *self._run_steps(steps, on0), self._heat_now(steps[0], on0))
+            # another comfort style or other comfort hours: again with the weight this plan asks for
+            if not (plan.ok and self.comfort.correct(plan.steps, _time.time())
+                    and _time.monotonic() - begin < COMFORT_AGAIN_S):
+                break
+            s.comfort_weight = self.comfort.weight(self.settings)
+            _follow(p, steps, plan)
         if tank is not None and plan.ok and plan.steps:
             self._compare_tank(plan, tank, steps)
         self._add_targets(plan)
         self._take(plan)
         if plan.ok:
-            self.comfort.correct(plan.steps, _time.time())
             heating = any((row.get("q") or 0) > 0 for row in plan.steps)
             if self.settings["mode"] == "on" and heating and not own_room and steps[0].target is not None:
                 self.comfort.count(room, steps[0].target, dt_util.now())

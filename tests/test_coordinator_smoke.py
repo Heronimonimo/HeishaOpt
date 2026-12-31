@@ -107,6 +107,24 @@ async def main():
     print("no weather:", c2.plan_message, "| fallback:", c2.forecast._weather_fallback, "| t_out", c2.planner.plan.steps[0]["t_out"])
     assert c2.planner.plan and c2.planner.plan.steps[0]["t_out"] == 2.5
     assert c2.forecast._weather_fallback and "sensor.hp_out" in c2.forecast._weather_fallback
+    # another comfort style: the plan again at once with the weight the first one asked for; not on a slow machine
+    RP, keeper = importlib.import_module("wpo.plan.replan"), c2.planner.comfort
+    run, correct, weights = c2.planner.process.run, keeper.correct, []
+
+    def counted(p, s, *args):
+        weights.append(s.comfort_weight)
+        return run(p, s, *args)
+
+    def heavier(rows, now):
+        keeper._weight *= 1.5
+        return len(weights) % 3 != 0
+    c2.planner.process.run, keeper.correct = counted, heavier
+    await c2.planner.async_replan()
+    assert len(weights) == 3 and abs(weights[2] / weights[0] - 2.25) < 1e-9 and c2.planner.plan.ok, weights
+    RP.COMFORT_AGAIN_S, limit = 0, RP.COMFORT_AGAIN_S
+    await c2.planner.async_replan()
+    assert len(weights) == 4 and abs(weights[3] / weights[2] - 1.5) < 1e-9, weights      # the next plan has it
+    RP.COMFORT_AGAIN_S, c2.planner.process.run, keeper.correct = limit, run, correct
     # and with the heat pump's outdoor reading gone too → no plan instead of a wrong one
     hass3, c3 = setup(None)
     hass3.states.set("sensor.hp_out", "unavailable")

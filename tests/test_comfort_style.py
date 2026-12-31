@@ -68,11 +68,22 @@ rows = lambda off, t0=0.0: [{"ts": t0 + k * 900.0, "t_room": 21.0 - off, "target
 keep, bal = CO.ComfortKeeper(), {"comfort_style": "balanced", "comfort_range": 0.3}
 keep.correct(rows(0.6), 0.0)                                                        # before any setting is known: nothing
 start = keep.weight(bal)
-keep.correct(rows(0.6), 0.0)
-assert start == CO.normal_weight(0.3) == keep.weight(bal)                           # the first plan: no time has passed
+assert start == CO.normal_weight(0.3)
+# a new range: the first corrections in full, and the plan again at once; done when a full one hardly changes anything
+assert keep.correct(rows(0.36), 0.0) is True and abs(keep.weight(bal) / start - 1.2 ** 1.667) < 1e-6
+fresh = CO.ComfortKeeper()
+fresh.load(json.loads(json.dumps(keep.to_dict())))
+assert fresh.correct(rows(0.305), 0.0) is False and fresh.correct(rows(0.6), 0.0) is False   # settled: from now on slowly
+settled = fresh.weight(bal)
+assert fresh.correct(rows(0.6), 900.0) is False and 1.02 < fresh.weight(bal) / settled < 1.2
+assert [keep.correct(rows(0.6), 0.0) for _ in range(4)] == [True, True, False, False]       # never more than three
+assert keep.correct([], 0.0) is False
+keep.weight({**bal, "comfort_style": "comfort"})
+start = keep.weight(bal)
+assert keep.correct(rows(0.29), 0.0) is False and keep.weight(bal) == start          # it fits at once: no second plan
 keep.correct(rows(0.6), 900.0)
 one = keep.weight(bal) / start
-assert 1.02 < one < 1.10, one                                                       # a quarter hour: a few percent
+assert 1.02 < one < 1.2, one                                                        # a quarter hour: a small step
 for k in range(2, 97):
     keep.correct(rows(0.6), k * 900.0)
 assert abs(keep.weight(bal) / start - 5) < 1e-9                                     # at most five times
@@ -128,8 +139,11 @@ assert min(inside) > 20.55 and min(outside) >= 20.0 - 0.06 and min(outside) < mi
 assert sum(r["p_el"] for r in some.steps) < sum(r["p_el"] for r in all_day.steps)
 # the correction and the real room look at the hours only; other hours start afresh
 keep = CO.ComfortKeeper()
-first = keep.weight(eve)
 cool = lambda off_in, off_out: [{"ts": clock(0) + k * 900.0, "target": 21.0, "t_room": 21.0 - (off_in if at_hours[k] else off_out)} for k in range(192)]     # noqa: E731
+first = keep.weight(eve)
+assert keep.correct(cool(0.5, 0.0), 0.0) is True and keep.weight(eve) > first       # other hours: in full too
+keep.weight(bal)
+assert keep.weight(eve) == first
 keep.correct(cool(0.1, 0.9), 0.0)
 keep.correct(cool(0.1, 0.9), 3600.0)
 assert keep.weight(eve) == first

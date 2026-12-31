@@ -198,7 +198,13 @@ plan:
   # normal below comfort_loosen_below × the range. Never under the normal weight, at most comfort_max times it
   comfort_share: 0.9
   comfort_loosen_below: 0.8
-  comfort_tau_h: 6               # h: how quickly
+  # h: how quickly. 6 real houses, 2 days each, 31 Dec 2026: 3 h ran as calmly as 6 h, cost the same and stayed within the
+  # range slightly more often in cold weather; 2 h and 1 h added little
+  comfort_tau_h: 3
+  # a new range or new comfort hours: so many corrections in full, each with the plan made again at once, as long as the
+  # plans have not taken comfort_again_s together (a slow machine takes them with its next plans)
+  comfort_full_steps: 3
+  comfort_again_s: 60
   comfort_max: 5
   room_spare_k: 0.5              # K: the lowest room temperature is at least this far below the range
   style_days: 14                 # the band the real room stayed within: over this many days
