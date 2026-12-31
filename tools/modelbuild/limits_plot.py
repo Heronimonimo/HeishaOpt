@@ -59,19 +59,21 @@ def unit_sample(i: int | None) -> str:
 
 
 def lines(m: dict) -> list[tuple[str, float, float, float]]:
-    """[(layer, from °C, to °C, Hz), ...] of the Model's limits; a minimum holds from its grid point to the next."""
+    """[(layer, from °C, to °C, Hz), ...] of the Model's limits; a grid point's minimum holds for colder
+    readings too, down to the point before it, as the plan takes it (models/frequency_limits.py)."""
     out = [("fitted", COLDEST if a is None else a, WARMEST if b is None else b, hz) for a, b, hz in m["fitted"]]
     start = COLDEST
     for up, hz, sure in m["steps"]:
         out.append(("firm" if sure else "proposed", start, WARMEST if up is None else up, hz))
         start = up
-    low = m["low"]
-    for i, (t, hz, sure) in enumerate(low):
-        end, layer = low[i + 1][0] if i + 1 < len(low) else WARMEST, "firm" if sure else "proposed"
+    start = COLDEST
+    for i, (t, hz, sure) in enumerate(m["low"]):
+        end, layer = t if i + 1 < len(m["low"]) else WARMEST, "firm" if sure else "proposed"
         if i and out[-1][0] == layer and out[-1][3] == hz:
             out[-1] = (layer, out[-1][1], end, hz)
         else:
-            out.append((layer, t if i else COLDEST, end, hz))
+            out.append((layer, start, end, hz))
+        start = end
     return out
 
 

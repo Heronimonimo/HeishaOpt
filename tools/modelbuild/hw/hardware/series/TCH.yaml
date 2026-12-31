@@ -32,7 +32,7 @@ operating_range:
       min: 11
       max: 41
       source: "minimum: the UK installation manual H 2020V11 (snippet, frequency research FR1): H62 below 11 l/min on twin-fan units; maximum: none published, so the J's rule (owner): the largest Model's rated flow (MXC12 34.4 l/min) x about 1.2"
-frequency_grid_outdoor_c: [-20, -15, -10, -7, -2, 2, 7, 12, 15, 20]
+frequency_grid_outdoor_c: [-20, -15, -10, -7, -3, -2, 2, 7, 12, 15, 20]
 constants:
   compressor_displacement_m3:
     value: 4.2e-05

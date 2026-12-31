@@ -89,7 +89,7 @@ unit_heaters:
     runs:
       value: "compressor_off"
       source: "PAPAMY2112029CE §14.1.7 p.123: the discharge temperature condition holds only with the compressor stopped (inference, as the 9/12)"
-frequency_grid_outdoor_c: [-20, -15, -10, -7, -2, 2, 7, 12, 15, 20]
+frequency_grid_outdoor_c: [-20, -15, -10, -7, -2, 2, 4, 7, 12, 15, 20]
 constants:
   compressor_displacement_m3:
     value: 6.5e-05

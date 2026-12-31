@@ -27,6 +27,11 @@ frequency_limits:
     min_stable_hz: null
     verified: "2026-12-16"
     source: "heating limits on the unit's own outdoor reading (R290 L Series, research 15 Dec 2026; hot water runs higher: about 56-70 Hz, up to 95 Hz for immediate hot water; quiet levels and Powerful are not in these limits); minimum: schnuppepampe / dnoermann photovoltaikforum.com 189605 #27.703 / #27.728 (2026-01): 35 Hz at -10 C and colder (threshold -10 or -11 C)"
+  - outdoor_c: -11
+    min_hz: 35.0
+    min_stable_hz: null
+    verified: "2026-12-31"
+    source: "heating limits on the unit's own outdoor reading (R290 L Series, research 15 Dec 2026; hot water runs higher: about 56-70 Hz, up to 95 Hz for immediate hot water; quiet levels and Powerful are not in these limits); minimum: schnuppepampe / dnoermann photovoltaikforum.com 189605 #27.703 / #27.728 (2026-01): 35 Hz at -10 C and colder (threshold -10 or -11 C); the minimum's step at -11 °C (owner, 31 Dec 2026)"
   - outdoor_c: -10
     min_hz: 35.0
     min_stable_hz: null
@@ -37,6 +42,11 @@ frequency_limits:
     min_stable_hz: null
     verified: "2026-12-16"
     source: "heating limits on the unit's own outdoor reading (R290 L Series, research 15 Dec 2026; hot water runs higher: about 56-70 Hz, up to 95 Hz for immediate hot water; quiet levels and Powerful are not in these limits); minimum: hangloose_stromer #27.848, schnuppepampe #27.703, dnoermann #27.728 (photovoltaikforum.com 189605, 2026-01): 25 Hz at -4 C and colder"
+  - outdoor_c: -4
+    min_hz: 25.0
+    min_stable_hz: null
+    verified: "2026-12-31"
+    source: "heating limits on the unit's own outdoor reading (R290 L Series, research 15 Dec 2026; hot water runs higher: about 56-70 Hz, up to 95 Hz for immediate hot water; quiet levels and Powerful are not in these limits); minimum: hangloose_stromer #27.848, schnuppepampe #27.703, dnoermann #27.728 (photovoltaikforum.com 189605, 2026-01): 25 Hz at -4 C and colder; the minimum's step at -4 °C (owner, 31 Dec 2026)"
   - outdoor_c: -2
     min_hz: 16.5
     min_stable_hz: null
