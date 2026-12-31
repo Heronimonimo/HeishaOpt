@@ -32,15 +32,15 @@ HeishaOpt is free and stays free. If it saves you money, you can buy me a coffee
   <a href="https://github.com/Heronimonimo/HeishaOpt/issues">Report an issue</a>
 </p>
 
-<a href="https://heronimonimo.github.io/HeishaOpt/demo/"><img alt="The HeishaOpt panel in Home Assistant: the plan for the next 48 hours (heat, electricity and price) and the room temperature within the comfort band. Synthetic data; click for the interactive demo." src="https://heronimonimo.github.io/HeishaOpt/images/panel-demo.png"></a>
+<a href="https://heronimonimo.github.io/HeishaOpt/demo/"><img alt="The HeishaOpt panel in Home Assistant: the plan for the next 48 hours (heat, electricity and price) and the room temperature around its target. Synthetic data; click for the interactive demo." src="https://heronimonimo.github.io/HeishaOpt/images/panel-demo.png"></a>
 
 <sub>The HeishaOpt panel with simulated data. <a href="https://heronimonimo.github.io/HeishaOpt/demo/">Try the interactive demo</a>.</sub>
 
-A Home Assistant integration that heats your house when electricity is cheap and the heat pump runs efficiently, while keeping the rooms within your comfort band. Every 15 minutes it plans up to 48 hours ahead with a model of your **house**, learned every day from your own Home Assistant history, and a **model of the heat pump**, fitted on public data. It can just advise (`shadow`) or steer the heat pump itself (`on`) through the HeishaMon integration, and shows everything in its own **HeishaOpt panel** in the sidebar. Supported now: the J monobloc and the L Series, 5, 7 and 9 kW ([all Models](https://heronimonimo.github.io/HeishaOpt/supported-models/)).
+A Home Assistant integration that heats your house when electricity is cheap and the heat pump runs efficiently, while keeping the rooms close to the temperature you choose. Every 15 minutes it plans up to 48 hours ahead with a model of your **house**, learned every day from your own Home Assistant history, and a **model of the heat pump**, fitted on public data. It can just advise (`shadow`) or steer the heat pump itself (`on`) through the HeishaMon integration, and shows everything in its own **HeishaOpt panel** in the sidebar. Supported now: the J monobloc and the L Series, 5, 7 and 9 kW ([all Models](https://heronimonimo.github.io/HeishaOpt/supported-models/)).
 
 **Any electricity tariff:**
-- **Dynamic** (hourly or 15-minute prices, e.g. Nord Pool, ENTSO-e): heat moves to the cheap and the efficient hours.
-- **Fixed** (one price per kWh): as little electricity as your comfort band allows; no price sensor needed.
+- **Dynamic** (hourly or 15-minute prices): heat moves to the cheap and the efficient hours; in ten countries no price sensor needed.
+- **Fixed** (one price per kWh): as little electricity as your comfort target allows; no price sensor needed.
 - **Two-rate / time of use** (e.g. NL normaal/dal, UK Economy 7): a peak and an off-peak price by the clock; no price sensor needed.
 
 > **Built for my own home, shared for anyone.** HeishaOpt started for my own house and Panasonic heat pump. Feedback is very welcome in the [issues](https://github.com/Heronimonimo/HeishaOpt/issues): what works, what doesn't, and what your heat pump and house do differently. Much of it was developed with AI tools; use your own data and an AI assistant to find further improvements, and share them as an issue or a pull request.

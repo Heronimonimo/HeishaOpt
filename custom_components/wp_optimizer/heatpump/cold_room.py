@@ -6,15 +6,14 @@ enough."""
 from __future__ import annotations
 
 import logging
-from datetime import datetime
 
 from homeassistant.core import callback
 
 from ..config import CFG
-from ..const import DOMAIN, PERIODS, SRC_HP_SWITCH, SRC_OPERATING_MODE, SRC_ROOM
+from ..const import DOMAIN, SRC_HP_SWITCH, SRC_OPERATING_MODE, SRC_ROOM
 from ..ha.states import _float
 from ..part import Part
-from ..plan.inputs import band_at
+from ..plan.inputs import room_limits
 from .dhw_only import DHW_ONLY, mode_number
 
 _LOGGER = logging.getLogger(__name__)
@@ -34,7 +33,7 @@ class ColdRoom(Part):
         room = _float(self.hass, self.coord.sources.get(SRC_ROOM))
         if room is None and self.since is not None:
             return                             # the room not known for a moment: nothing changes
-        hard = band_at(datetime.fromtimestamp(now).astimezone(), self.settings, PERIODS)[3]
+        hard = room_limits(self.settings)[0]
         second = self.coord.planner.boiler_now()
         heated = (running and not self.coord.live.dhw_now) or bool(second and second["on"])
         if room is None or room >= hard or heated or not self.coord.frequency_report.steering_live():

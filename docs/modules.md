@@ -19,7 +19,6 @@ What Home Assistant loads by fixed name (setup, config flow, repairs, the entity
 - `select.py`: Choice settings of daily use: the mode (the Model and the hybrid source moved into the setup in step 8).
 - `sensor.py`: Result sensors: the plan, its cost, the comfort band and the fit.
 - `switch.py`: On/off settings of daily use (steering, hybrid available); the others are in the setup / Configure (step 8).
-- `time.py`: Time settings: comfort period start times and the fit time.
 
 ## `models/`
 
@@ -59,6 +58,7 @@ Making the plan: inputs, forecasts, prices, the optimiser and the replan.
 - `plan/array_physics.py`: The step physics over whole arrays, for the backward pass: the same arithmetic as house_model.py and step_physics.py have for one value (tests/test_plan_numpy.py compares the two).
 - `plan/backward.py`: The plan's backward pass: what every state a plan can get to is worth (the least cost from there to the horizon's end), worked out from the end to now, a whole step at once in numpy.
 - `plan/child.py`: The plan's own process, started by plan_process.py for one plan: the optimiser's arguments from stdin, the Plan to stdout.
+- `plan/comfort.py`: How far the plan may usually let the room move from the target, in °C (the comfort style, or the user's own range), and how heavily being off the target has to count for that (Settings.comfort_weight).
 - `plan/forecast.py`: Forecasts for the plan: the hourly weather (Open-Meteo, the only weather source since 2026.12) and the day-ahead price forecast.
 - `plan/heat_search.py`: The best of the heats for many states at once: where each heat leads (LookUps), the values there (Table), and which heats to read (HeatSearch).
 - `plan/inputs.py`: Turn HA states (prices, weather forecast, settings) into optimiser steps.
@@ -69,7 +69,7 @@ Making the plan: inputs, forecasts, prices, the optimiser and the replan.
 - `plan/plan_process.py`: The plan's calculation in a Python process of its own (#109).
 - `plan/plan_rows.py`: The Plan as everything else reads it: a row per plan step from the choices of the forward pass, and the totals.
 - `plan/plan_types.py`: What goes into a plan and what comes out: the settings, the steps, the hot-water tank and the plan itself.
-- `plan/price_forecast.py`: Price forecast to extend the plan past the last known price: EpexPredictor (github.com/b3nn0/EpexPredictor, open source, a free public server without a key), about 7 days of day-ahead prices per quarter hour for 13 price zones.
+- `plan/price_forecast.py`: The day-ahead prices and their forecast from EpexPredictor (github.com/b3nn0/EpexPredictor, open source, a free public server without a key): about 7 days per quarter hour for 13 price zones, the published prices as far as they are known and its forecast after them.
 - `plan/reach.py`: Which states are worth working out for a plan: the timer states that can occur, the rooms near its path (Corridor), and per step an area of rooms and water temperatures it can get to (Reach).
 - `plan/replan.py`: Planning: the replan (forecasts, prices, steps, the optimiser), when it is due, the settings handed to the optimiser and the water target, and the plan step in force.
 - `plan/state_space.py`: The plan's state space: every situation the plan tells apart, which is the room, the heating water, the drop after the heat stops, the tank and the minimum times' timers (timers.py).
@@ -78,6 +78,7 @@ Making the plan: inputs, forecasts, prices, the optimiser and the replan.
 - `plan/step_values.py`: The values of all states at one step of a plan, kept small.
 - `plan/tank_plan.py`: The hot-water tank in the plan (ADR-0012 stage 2): the optimiser's tank input (plan_types.TankIn) from the Tank model (models/tank_model.py), the tank settings and the plan steps.
 - `plan/tariff.py`: Tariff (GLOSSARY: *Tariff*): where each plan step's electricity price comes from.
+- `plan/thermostat.py`: The plan comparison's thermostat: it holds the target, whatever the price, in the same steps as the plan and with the same physics (options.Here.stage: the heating water, the start-up profile, the drop after a stop) and minimum on and off times.
 - `plan/timers.py`: The plan's minimum times: a number per heat pump, second heat source and Tank run that says how long each has been on or off, as far as it matters, and how that goes on in a step.
 - `plan/values.py`: The values of a plan's states, step by step, kept small (#141): StepValues for one step, Checkpoints for which steps are kept, Nearby for a small part of the others, PlanValues for the forward pass to read.
 

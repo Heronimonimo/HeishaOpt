@@ -11,14 +11,14 @@ CAT = importlib.import_module("wpo.models.catalogue")
 assert all(e.get("backup_heater_kw") == 3.0 for e in CAT.models() if e["series"] == "J")   # the J monoblocs: 3 kW
 assert all(e.get("backup_heater_kw") is None for e in CAT.models() if e["series"] == "L")  # L: 3 or 6 kW by indoor unit (TOP147, else the default)
 
-step = {"q_set": 6.1, "q_max": 6.2, "tmin": 21.0}
+step = {"q_set": 6.1, "q_max": 6.2, "target": 21.0}
 D = HC.HeaterDecider()
-up = lambda now, st=step, room=20.8, lim=0.0, elec=1.4, on=False, run=True, dhw=False, dfr=False: \
+up = lambda now, st=step, room=20.5, lim=0.0, elec=1.4, on=False, run=True, dhw=False, dfr=False: \
     D.update(now, st, room, 3.0, lim, elec, on, run, dhw, dfr)
-assert up(0, room=20.95) is False                                # at its maximum, but only 0.05 below: blocked
-assert up(1) is True and "free" in D.reason                      # 0.2 below with the heat pump at its maximum: free
-assert up(2, room=20.95) is True                                 # still below the edge: stays free
-assert up(3, room=21.0) is True and "after" in D.reason          # back at the edge: blocked, but not within 10 min
+assert up(0, room=20.65) is False                                # at its maximum, but only 0.35 below: blocked
+assert up(1) is True and "free" in D.reason                      # 0.5 below with the heat pump at its maximum: free
+assert up(2, room=20.95) is True                                 # still below the target: stays free
+assert up(3, room=21.0) is True and "after" in D.reason          # back at the target: blocked, but not within 10 min
 assert up(3 + HC.DWELL_S, room=21.0) is False                    # ... after it
 assert up(4 + HC.DWELL_S, st={**step, "q_set": 4.0}) is False    # not at its maximum: blocked (and dwell)
 assert up(5 + 2 * HC.DWELL_S, st={**step, "q_set": 4.0}) is False and "keeps up" in D.reason
@@ -57,7 +57,7 @@ async def _coord():
     assert c.heater.kw() == 3.0
     now = _t.time()
     st = c.planner.step_at(now)
-    st.update(q_set=6.0, q_max=6.0, tmin=21.0, mode="normal")
+    st.update(q_set=6.0, q_max=6.0, target=21.3, mode="normal")
     c.live._was_running, c.live._start_ts, c.live.dhw_now = True, now - 3600, False
     c.room_filter.value = 20.7
     c.heater.update(now, True, False, c.planner.current_step(), False)

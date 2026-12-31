@@ -19,14 +19,14 @@ The tab is a column of fold-outs, each setting's explanation behind its (i):
 | Fold-out (order) | Settings |
 |---|---|
 | Mode (open) | `mode` (also in the top bar); the action *Plan again now* |
-| Comfort (open) | `target_temp`, `soft_band`, `hard_band`, `night_reduction`, `day_start`, `night_start`, `night_transition_min` |
+| Comfort (open) | `target_temp`, `comfort_style` |
 | Costs and tariff | read-only (setup): `tariff` and its `tariff_*` values, `price_incl`, `markup`, `energy_tax`, `vat`, `price_forecast`, `price_zone` |
 | Power limits | `power_limit`, `power_limit_plan`, the Power limit schedules (edited here) |
 | Steering (mode on) | `control_target`, `control_curve`, `control_hp_off`, `control_pump`, `control_heater` (`plan_hot_water`: under Advanced → *Hot-water tank*) |
 | Second heat source | `hybrid_available`, `hybrid_gas_price`; read-only (setup): `hybrid` and the other `hybrid_*` values |
 | Sources and sensors | read-only (setup): the sources, the HeishaMon device and address, `hp_model`, the Other heat sources |
 | Learned values | the actions *Busy with* (status), *Learn now*, *Use the learned values*; the `p_*` values (a manual override) |
-| Advanced | `flow_max`, `fallback_target`, `min_on`, `min_off`, `pump_min_flow`, `pump_max_flow`, the action *Calibrate the pump* (after a confirmation: it turns the compressor off for about 15 minutes), the action *Switch the pump to maximum duty mode* (only when HeishaMon's pump flow rate mode is ΔT; after a confirmation), `use_alt`, `control_alt`, `alt_offset_k`, `alt_slope` (with the defrost guard), `fit_days`, `fit_auto_apply`, `correct_water_temps`; *Hot-water tank* (only with a tank): `plan_hot_water`, `tank_floor`, `tank_target_normal`, `tank_target_max`, `tank_min_run`, `dhw_from`, `dhw_until`, `control_dhw_only`; *HeishaMon*: `frost_valve_guard`, check and turn on HeishaMon's setup, install HeishaOpt's rules (each after a confirmation); the panel's own *Hide the panel* |
+| Advanced | `room_below`, `comfort_range` (with the style *Own value*), `flow_max`, `fallback_target`, `min_on`, `min_off`, `pump_min_flow`, `pump_max_flow`, the action *Calibrate the pump* (after a confirmation: it turns the compressor off for about 15 minutes), the action *Switch the pump to maximum duty mode* (only when HeishaMon's pump flow rate mode is ΔT; after a confirmation), `use_alt`, `control_alt`, `alt_offset_k`, `alt_slope` (with the defrost guard), `fit_days`, `fit_auto_apply`, `correct_water_temps`; *Hot-water tank* (only with a tank): `plan_hot_water`, `tank_floor`, `tank_target_normal`, `tank_target_max`, `tank_min_run`, `dhw_from`, `dhw_until`, `control_dhw_only`; *HeishaMon*: `frost_valve_guard`, check and turn on HeishaMon's setup, install HeishaOpt's rules (each after a confirmation); the panel's own *Hide the panel* |
 
 The hot-water settings (ADR-0012) are the three *Hot-water tank* rows under Advanced, shown only with a tank.
 
@@ -36,7 +36,7 @@ The hot-water settings (ADR-0012) are the three *Hot-water tank* rows under Adva
 
 | Key | Name | Default |
 |---|---|---|
-| `energy_tax` | Energy tax | 0.0916 €/kWh |
+| `energy_tax` | Energy tax | 0.088 €/kWh |
 | `hp_model` | Heat pump model | auto |
 | `hybrid_boiler_eff` | Hybrid: efficiency of a fuel source (boiler, pellet stove) | 90 % |
 | `hybrid_boiler_flow_max` | Hybrid: highest water temperature (a source in the water circuit) | 60 °C |
@@ -53,7 +53,9 @@ The hot-water settings (ADR-0012) are the three *Hot-water tank* rows under Adva
 | `hybrid` | Hybrid: a second heat source (gas boiler, electric element, pellet stove, airco) | false |
 | `markup` | Supplier markup | 0.02 €/kWh |
 | `price_forecast` | Plan past the last known price with a price forecast (EpexPredictor) | false |
-| `price_zone` | Price zone of the price forecast (auto: from Home Assistant's country) | auto |
+| `price_source` | Dynamic prices from (market: the day-ahead prices from EpexPredictor; sensor: your own price sensor) | sensor |
+| `price_hourly` | Billed per hour (the average of its four quarter hours) | false |
+| `price_zone` | Price zone (auto: from Home Assistant's country) | auto |
 | `price_incl` | Price already includes tax and VAT | false |
 | `vat` | VAT | 21 % |
 
@@ -61,23 +63,18 @@ The hot-water settings (ADR-0012) are the three *Hot-water tank* rows under Adva
 
 | Key | Name | Default |
 |---|---|---|
+| `comfort_style` | Comfort style (how firmly the plan holds the target) | balanced |
 | `control_curve` | Set the heat pump's heating curve from the House model after each fit (mode on) | true |
 | `control_heater` | Steer the backup heater (mode on): free only when the heat pump cannot keep up, within the power limit | false |
 | `plan_hot_water` | Plan hot water (mode on): start the planned Tank runs with the Tank target and Force DHW | false |
 | `control_hp_off` | Stop the heat pump and its pump in planned off steps (mode on; not with a hot-water tank) | true |
 | `control_pump` | Steer the pump duty (mode on; needs a pump calibration) | true |
 | `control_target` | Steer the water target (mode on) | true |
-| `day_start` | Day start | 06:00 |
-| `hard_band` | Hard limits around the target (±) | 0.5 K |
 | `hybrid_available` | Hybrid: second heat source available now (off: the plan leaves it off; for an automation, e.g. home or away) | true |
 | `hybrid_gas_price` | Hybrid: fuel price (gas per m³, pellets per kg) | 1.40 € |
 | `mode` | Mode (shadow: advice and what it would send; on: steers the heat pump) | shadow |
-| `night_reduction` | Night reduction (lower side) | 0.5 K |
-| `night_start` | Night start | 22:00 |
-| `night_transition_min` | Day/night transition (warm by the day start, cooling from the night start) | 0 min |
 | `power_limit_plan` | Power limit for the plan (0: none) | 0 W |
 | `power_limit` | Power limit now (0: none) | 0 W |
-| `soft_band` | Free band around the target (±) | 0.3 K |
 | `target_temp` | Comfort target | 21.5 °C |
 
 ### Advanced (the panel's Settings → Advanced)

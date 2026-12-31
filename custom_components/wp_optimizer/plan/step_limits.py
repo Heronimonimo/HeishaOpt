@@ -8,9 +8,9 @@ from dataclasses import replace
 import numpy as np
 
 from ..config import CFG
-from ..models.house_model import Params, flow_for, unit_air, unit_of
+from ..models.house_model import Params, flow_for, sun_kw, unit_air, unit_of
 from .plan_types import Settings, Step
-from .step_physics import power_at_warmest, qmax_step, qmin_steps, warmest_room
+from .step_physics import conditions, cop_at, power_at_warmest, qmax_step, qmin_steps, warmest_room
 
 CAPACITY_ITER = CFG["capacity"]["max_heat_iter"]       # the maximum heat: outlet ↔ heat at the frequency limit
 LIMIT_HALVINGS = 25                                    # the search for the heat a power limit allows
@@ -37,6 +37,20 @@ def with_limits(p: Params, s: Settings, steps: list[Step]) -> list[Step]:
         st.qmax_cond, st.q_limit = st.qmax, heat
         st.qmax = st.qmax if heat is None else heat
     return steps
+
+
+def with_heat_value(p: Params, s: Settings, steps: list[Step]) -> list[Step]:
+    """The steps with what a kWh of heat kept in the house is worth: the average cost of making it for a house that
+    stays at its target, over all steps. A step that needs no heat counts as 0: stored heat then saves nothing. And
+    what a kWh costs to make (make_eur): the same average with every step counted."""
+    need = np.array([(p.heat_loss + p.heat_loss_wind * st.wind) * (st.target - st.t_out) - p.internal_heat_gain
+                     - sun_kw(p, st.irr, st.irr_slow) - st.q_other for st in steps])
+    heat = np.maximum(need, [st.qmin for st in steps])
+    flow = np.clip([flow_for(p, q, st.target) for q, st in zip(heat.tolist(), steps)], s.flow_min, s.flow_max)
+    cop = cop_at(p, s, heat, flow, *conditions(steps)).tolist()        # in one look: one per step took 20 % of the plan
+    worth = sum(st.price / c for st, c, q in zip(steps, cop, need) if q > 0) / len(steps)
+    make = sum(abs(st.price) / c for st, c in zip(steps, cop)) / len(steps)    # negative prices: comfort still counts
+    return [replace(st, heat_eur=max(0.0, worth), make_eur=make) for st in steps]
 
 
 def _heat_at_limit(p: Params, s: Settings, steps: list[Step], hz: list[float]) -> list[float]:

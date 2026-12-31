@@ -23,8 +23,7 @@ P = M.Params(heat_loss=0.15, thermal_mass=15.0, internal_heat_gain=0.4, emitter_
 def case(c, n):
     """(settings, steps, tank) of one combination, as the coordinator makes them (plan/replan.py)."""
     steps = [O.Step(ts=1_800_000_000.0 + k * 900, dt_h=0.25, price=0.25 + 0.1 * math.sin(k / 9), t_out=3.0, wind=5.0, irr=0.0,
-                    tmin=21 - c["band"] - c["night"], target=21.0, tmax=21 + c["band"], hmin=21 - c["hard"] - c["night"],
-                    hmax=21 + c["hard"]) for k in range(n)]
+                    tmin=21 - c["below"], target=21.0, tmax=22.0) for k in range(n)]
     tank = None
     if c["hot"]:
         tank = T.tank_input(TM.TankModel(ok=True, loss_k=0.15, use_h=[0.2] * 24, capacity=0.25, run_bands=[], run_all={
@@ -71,9 +70,9 @@ def walk(o):                                           # noqa: E302 - the settin
 walk(O.CFG)                                            # noqa: E305
 top = lambda k: float(defs[k]["max"])                  # noqa: E731
 three = lambda k: sorted({float(defs[k]["min"]), float(defs[k]["default"]), 60.0, 120.0, top(k)} - {v for v in (60.0, 120.0) if v > top(k)})  # noqa: E731
-wide = dict(band=top("soft_band"), hard=max(top("hard_band"), top("soft_band") + 0.05), night=top("night_reduction"),
+wide = dict(below=top("room_below"),
             floor=float(defs["tank_floor"]["min"]), top=top("tank_target_max"), flow=top("flow_max"))
-usual = dict(band=0.5, hard=1.0, night=0.5, floor=40.0, top=53.0, flow=40.0)
+usual = dict(below=1.0, floor=40.0, top=53.0, flow=40.0)
 
 
 def values_mb(sp, n):

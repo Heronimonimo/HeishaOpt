@@ -28,18 +28,30 @@
           "main": "Retour : choisir un autre Modèle"
         }
       },
+      "comfort": {
+        "title": "Confort",
+        "description": "Les deux choix les plus importants. Vous pouvez les modifier à tout moment dans le panneau, sous Paramètres.",
+        "data": {
+          "target_temp": "Consigne de confort",
+          "comfort_style": "Comment HeishaOpt peut utiliser votre maison"
+        },
+        "data_description": {
+          "target_temp": "La température ambiante souhaitée, jour et nuit. Préremplie avec la moyenne de votre capteur de pièce sur la semaine écoulée.",
+          "comfort_style": "Plus la pièce s'écarte de la consigne, plus l'économie doit être grande. Avec un prix fixe, les styles diffèrent moins."
+        }
+      },
       "prices": {
         "title": "Composantes du prix",
-        "description": "Le prix tout compris par kWh = (prix + marge + taxe sur l'énergie) × (1 + TVA), en {currency}, la devise définie dans Home Assistant. Les valeurs par défaut sont des **valeurs néerlandaises (2026)** : adaptez-les à votre pays et à votre fournisseur. Si *Le prix inclut déjà les taxes et la TVA* est activé, elles ne servent que pour la prévision de prix.",
+        "description": "Le prix tout compris par kWh = (prix + marge + taxe sur l'énergie) × (1 + TVA), en {currency}, la devise définie dans Home Assistant. Les valeurs par défaut sont des **valeurs néerlandaises (2027)** : adaptez-les à votre pays et à votre fournisseur. Si *Le prix inclut déjà les taxes et la TVA* est activé, elles ne servent que pour la prévision de prix.",
         "data": {
           "markup": "Marge du fournisseur par kWh",
           "energy_tax": "Taxe sur l'énergie par kWh",
           "vat": "TVA (%)"
         },
         "data_description": {
-          "markup": "Valeur néerlandaise par défaut (2026) : 0,02 par kWh. Adaptez-la à votre fournisseur.",
-          "energy_tax": "Valeur néerlandaise par défaut (2026) : 0,0916 par kWh, hors TVA. Adaptez-la à votre pays (0 s'il n'y en a pas).",
-          "vat": "Valeur néerlandaise par défaut (2026) : 21 %. Adaptez-la à votre pays."
+          "markup": "Valeur néerlandaise par défaut (2027) : 0,02 par kWh. Adaptez-la à votre fournisseur.",
+          "energy_tax": "Valeur néerlandaise par défaut (2027) : 0,088 par kWh, hors TVA. Adaptez-la à votre pays (0 s'il n'y en a pas).",
+          "vat": "Valeur néerlandaise par défaut (2027) : 21 %. Adaptez-la à votre pays."
         }
       },
       "sources": {
@@ -134,6 +146,26 @@
       },
       "tariff_dynamic": {
         "title": "Tarif dynamique",
+        "description": "HeishaOpt récupère auprès d'EpexPredictor les prix du marché d'aujourd'hui et de demain, ainsi qu'une prévision pour les jours suivants. Indiquez ici ce que votre fournisseur et l'État y ajoutent.\n\nPrix par kWh = (prix du marché + marge + taxe sur l'énergie) × (1 + TVA), en {currency}. Les valeurs par défaut sont des **valeurs néerlandaises (2027)** : adaptez-les à votre pays et à votre fournisseur.",
+        "data": {
+          "price_zone": "Zone de prix",
+          "markup": "Marge du fournisseur par kWh",
+          "energy_tax": "Taxe sur l'énergie par kWh",
+          "vat": "TVA (%)",
+          "price_hourly": "Mon fournisseur facture à l'heure",
+          "own_price_sensor": "Utiliser plutôt mon propre capteur de prix"
+        },
+        "data_description": {
+          "price_zone": "Votre pays a plusieurs zones de prix : choisissez la vôtre.",
+          "markup": "Valeur néerlandaise par défaut (2027) : 0,02 par kWh. Adaptez-la à votre fournisseur.",
+          "energy_tax": "Valeur néerlandaise par défaut (2027) : 0,088 par kWh, hors TVA. Adaptez-la à votre pays (0 s'il n'y en a pas).",
+          "vat": "Valeur néerlandaise par défaut (2027) : 21 %. Adaptez-la à votre pays.",
+          "price_hourly": "Activé : le prix moyen de chaque heure. Désactivé : le prix de chaque quart d'heure. Votre contrat l'indique.",
+          "own_price_sensor": "Par exemple si votre fournisseur a ses propres prix dynamiques. L'étape suivante demande le capteur."
+        }
+      },
+      "tariff_sensor": {
+        "title": "Capteur de prix",
         "description": "Le capteur de prix avec la liste de prix (trouvé automatiquement), en {currency}. Si *Le prix inclut déjà les taxes et la TVA* est désactivé, l'étape suivante demande la marge du fournisseur, la taxe sur l'énergie et la TVA.",
         "data": {
           "price": "Prix de l'électricité avec une liste de prix (auto : Nord Pool, ENTSO-e, GE-Spot, EPEX Spot, Energi Data Service, ...)",
@@ -144,6 +176,7 @@
         "data_description": {
           "price": "Un capteur avec les prix du jour et du lendemain dans ses attributs. L'intégration Tibber n'a pas de liste de prix dans son capteur : utilisez Nord Pool ou ENTSO-e (le prix spot de Tibber suit le marché day-ahead), avec la marge de Tibber comme marge du fournisseur.",
           "price_incl": "Désactivé : l'étape suivante ajoute la marge du fournisseur, la taxe sur l'énergie et la TVA (valeurs néerlandaises par défaut, à adapter à votre pays).",
+          "price_forecast": "Activé par défaut si EpexPredictor a des prix pour votre pays. Ces prix sont hors taxes : l'étape suivante demande donc la marge du fournisseur, la taxe sur l'énergie et la TVA.",
           "price_zone": "Automatique : d'après le pays défini dans Home Assistant. Le Danemark et la Suède ont plusieurs zones : choisissez la vôtre."
         }
       },
@@ -191,13 +224,18 @@
       "room_needed": "Choisissez le capteur de température de la pièce.",
       "meter_needed": "Choisissez le débit d'eau et les températures de départ et de retour du compteur (ou décochez le compteur de chaleur sur le premier écran).",
       "meter_flow_unit": "L'unité de ce capteur n'est pas un débit d'eau (l/min, l/h, m³/h).",
-      "price_zone": "La prévision de prix a besoin d'une zone de prix, et aucune ne peut être déterminée automatiquement pour votre pays. Choisissez votre zone, ou désactivez la prévision de prix si la vôtre n'est pas dans la liste."
+      "price_zone": "La prévision de prix a besoin d'une zone de prix, et aucune ne peut être déterminée automatiquement pour votre pays. Choisissez votre zone, ou désactivez la prévision de prix si la vôtre n'est pas dans la liste.",
+      "choose_zone": "Votre pays a plusieurs zones de prix : choisissez la vôtre."
     }
   },
   "issues": {
     "no_weather_forecast": {
       "title": "HeishaOpt n'a pas de prévisions météo",
       "description": "HeishaOpt ne parvient pas à joindre Open-Meteo (api.open-meteo.com), sa seule source météo, et les dernières prévisions récupérées ne couvrent plus toute la durée du plan. Tant qu'Open-Meteo ne répond pas, le plan suppose constante la température extérieure mesurée par la pompe à chaleur : il ne peut donc ni chauffer avant un coup de froid ni profiter d'un après-midi doux.\n\nVérifiez que Home Assistant a accès à Internet et que l'emplacement du domicile est défini (Paramètres → Système → Général). Ce problème disparaît de lui-même dès que des prévisions sont récupérées."
+    },
+    "no_market_prices": {
+      "title": "HeishaOpt ne peut pas récupérer de nouveaux prix de l'électricité",
+      "description": "Depuis un jour, HeishaOpt n'a pas reçu de nouveaux prix d'EpexPredictor (epexpredictor.batzill.com) : le service est injoignable ou fournit d'anciens prix. HeishaOpt planifie maintenant avec les derniers prix et la dernière prévision récupérés. Ils couvrent environ une semaine. Ensuite, il estime les prix à partir de ceux-ci, et le plan devient moins précis.\n\nVérifiez que Home Assistant a accès à Internet. Si cela continue, choisissez votre propre capteur de prix : Paramètres → Appareils et services → HeishaOpt → Reconfigurer. Le problème disparaît de lui-même dès qu'il y a de nouveaux prix."
     },
     "limits_not_verified": {
       "title": "HeishaOpt fonctionne en mode ombre : limites de fréquence non vérifiées",
@@ -335,12 +373,16 @@
     "room_sensor_slow": {
       "title": "Le capteur de température intérieure se met à jour trop lentement",
       "description": "Le capteur `{sensor}` ne donne presque jamais de nouvelle valeur en moins de {minutes} minutes, et saute alors des valeurs. HeishaOpt voit donc trop tard que la pièce se réchauffe ou se refroidit, et apprend moins bien votre maison.\n\nVérifiez si le capteur peut envoyer ses mesures plus souvent, de préférence toutes les quelques minutes ou à chaque variation de 0,1 °C. Pour un capteur à piles, c'est souvent un réglage dans son application ou son intégration. Sinon, choisissez un autre capteur sous Paramètres → Appareils et services → HeishaOpt → Reconfigurer. Cet avis disparaît après le prochain contrôle nocturne."
+    },
+    "comfort_style": {
+      "title": "Les réglages de confort de HeishaOpt sont plus simples",
+      "description": "La plage libre, les limites strictes et la réduction nocturne ont disparu. Vous choisissez maintenant une *Consigne de confort* et un *Style de confort* : Confort, Équilibré ou Flexible. Votre consigne n'a pas changé, et HeishaOpt a choisi le style le plus proche de votre ancienne plage libre.\n\nHeishaOpt chauffe maintenant jusqu'à la consigne elle-même. Votre pièce était-elle d'habitude un peu en dessous ? Baissez alors la consigne d'autant, sinon la pièce sera plus chaude que d'habitude.\n\nVous utilisiez la réduction nocturne ? La pièce garde désormais la même consigne la nuit. Dans nos calculs avec de vraies maisons, une température plus basse la nuit n'économisait presque rien dans la plupart des maisons, car la pompe à chaleur doit travailler davantage le matin.\n\nVous pouvez changer de style dans le panneau, sous Paramètres → Confort. La température ambiante la plus basse se trouve sous Avancé."
     }
   },
   "selector": {
     "tariff": {
       "options": {
-        "dynamic": "Dynamique (un capteur de prix, p. ex. Nord Pool)",
+        "dynamic": "Dynamique : le prix du marché change toutes les heures ou tous les quarts d'heure",
         "fixed": "Fixe : un seul prix par kWh",
         "two_rate": "Heures pleines/heures creuses : deux prix selon l'heure (p. ex. HP / HC)"
       }
@@ -361,6 +403,13 @@
         "se2": "Suède Sundsvall (SE2)",
         "se3": "Suède Stockholm (SE3)",
         "se4": "Suède Malmö (SE4)"
+      }
+    },
+    "comfort_style": {
+      "options": {
+        "comfort": "Confort : reste aussi près que possible de la consigne",
+        "balanced": "Équilibré : déplace un peu de chauffage vers les heures moins chères",
+        "flexible": "Flexible : utilise davantage votre maison comme réserve"
       }
     }
   }

@@ -10,11 +10,13 @@ import numpy as np
 
 from ..config import CFG
 from ..models.house_model import smooth_irr
+from .comfort import comfort_range
 from .plan_types import Step
 from ..models.rounding import rnd
 from ..models.units import HOUR_S, PRICE_SLOT_S, to_float
 
-BAND_MIN_GAP_K = CFG["plan"]["band_min_gap_k"]   # K: the hard limits lie at least this far outside the comfort band
+ROOM_ABOVE_K = CFG["plan"]["room_above_k"]
+ROOM_SPARE_K = CFG["plan"]["room_spare_k"]
 
 
 
@@ -126,74 +128,14 @@ def weather_at(fc, times: list[float], current: tuple) -> list[tuple]:
     return list(zip(*(field(i) for i in range(1, 5))))
 
 
-def start_gaps(starts: list[tuple[float, str]]) -> list[float]:
-    """Minutes from each (sorted) start to the next, around the day."""
-    return [(b - a) % 1440 or 1440 for (a, _), (b, _) in zip(starts, starts[1:] + starts[:1])]
-
-
-def convert_centred(times: dict[str, time], transition_min: float, reduction: float) -> dict[str, time]:
-    """Start times from before 0.28 (the transition centred on them) as the times that give the same ramps now
-    (band_at: warming ends at the start, cooling begins at it): a start into a warmer period moves half the
-    transition later, one into a cooler period half earlier. Only the changed ones are returned."""
-    down_of = lambda p: reduction if p == "night" else 0.0
-    starts = sorted((t.hour * 60 + t.minute, p) for p, t in times.items() if isinstance(t, time))
-    if len(starts) < 2 or transition_min <= 0 or reduction <= 0:
-        return {}
-    half = min(transition_min, min(start_gaps(starts))) / 2.0      # the old cap
-    out = {}
-    for i, (s, name) in enumerate(starts):
-        before, after = down_of(starts[i - 1][1]), down_of(name)
-        if after == before:
-            continue
-        m = int(round(s + (half if after < before else -half))) % 1440
-        out[name] = time(m // 60, m % 60)
-    return out
-
-
-def band_at(local: datetime, settings: dict, periods: list[str]) -> tuple[float, float, float, float, float]:
-    """(soft min, reference, soft max, hard min, hard max) at this local time. Free between the soft
-    edges; the hard edges are the limits. At night the lower side drops by the night reduction (the
-    free band widens downwards; the maximum stays). With a day/night transition the drop changes
-    linearly over that many minutes: towards a warmer period it ends at that period's start (day start:
-    warm by then), towards a cooler one it begins at its start (night start: cooling from then); 0: a step
-    at the start time. Capped at half the shortest period, so both ramps fit in it. Until 0.28 the
-    transition was centred on the start times (time.convert_centred moves stored times once). The
-    reference (the plain-thermostat comparison and the end of the plan) is the soft minimum."""
-    red = settings.get("night_reduction", 0.0)
-    down_of = lambda p: red if p == "night" else 0.0
-    starts = []
-    for p in periods:
-        t = settings.get(f"{p}_start")
-        if isinstance(t, time):
-            starts.append((t.hour * 60 + t.minute, p))
-    m = local.hour * 60 + local.minute + local.second / 60.0
-    if not starts:
-        down = down_of(periods[0])
-    else:
-        starts.sort()
-        p = starts[-1][1]                          # before the first start: last period of the day
-        for s, name in starts:
-            if m >= s:
-                p = name
-        down = down_of(p)
-        # the transition: warming ends at the start, cooling begins at it; capped so both fit in a period
-        full = min(max(0.0, settings.get("night_transition_min", 0.0)), min(start_gaps(starts)) / 2.0)
-        if full > 0:
-            for i, (s, name) in enumerate(starts):
-                before, after = down_of(starts[i - 1][1]), down_of(name)
-                if after == before:
-                    continue
-                r0 = s - full if after < before else s  # the ramp's start (minutes of the day)
-                d = (m - r0 + 720.0) % 1440.0 - 720.0   # minutes past it (−720..720)
-                if 0.0 <= d < full:
-                    down = before + (after - before) * d / full
-                    break
-    tg = settings["target_temp"]
-    soft = max(0.0, settings["soft_band"])
-    hard = max(soft + BAND_MIN_GAP_K, settings["hard_band"])
-    lo, hi = tg - down - soft, tg + soft
-    return (rnd(lo, "temperature"), rnd(lo, "temperature"), rnd(hi, "temperature"),
-            rnd(tg - down - hard, "temperature"), rnd(tg + hard, "temperature"))
+def room_limits(settings: dict) -> tuple[float, float, float]:
+    """(lowest, target, highest) room temperature of the plan. Between the limits the distance to the target
+    counts by the comfort style; the lowest is hard, and at least ROOM_SPARE_K below the style's range: closer, the
+    plan would keep running into it."""
+    target = settings["target_temp"]
+    below = max(settings["room_below"], comfort_range(settings) + ROOM_SPARE_K)
+    return (rnd(target - below, "temperature"), rnd(target, "temperature"),
+            rnd(target + ROOM_ABOVE_K, "temperature"))
 
 
 def effective_price(v: float, s: dict) -> float:
@@ -232,7 +174,7 @@ def fill_irr_slow(steps: list, start: float | None) -> float | None:
 PLAN_LEAD_S = CFG["plan"]["lead_s"]   # a plan made within this of the next step starts at that step
 
 
-def build_steps(now: datetime, s: dict, prices, fc, current: tuple, tz: tzinfo, periods: list[str],
+def build_steps(now: datetime, s: dict, prices, fc, current: tuple, tz: tzinfo,
                 known_end: float | None = None, lead_s: float | None = None):
     """Steps from now (floored to the step size; within a minute of the next step, from that step) up to the horizon,
     the last known price, or the end of the hourly forecast, whichever comes first. Past the forecast the weather would
@@ -246,6 +188,7 @@ def build_steps(now: datetime, s: dict, prices, fc, current: tuple, tz: tzinfo, 
     known = [x[0] for x in fc or [] if x[1] is not None]
     if known:
         end = min(end, max(known) + 3600)          # each forecast point covers its hour
+    low, target, high = room_limits(s)
     steps, ahead = [], deque(prices)
     times = range(t0, math.ceil(end), step_s)
     for t, (out, wind, irr, rh) in zip(times, weather_at(fc, [t + step_s / 2 for t in times], current)):
@@ -254,9 +197,7 @@ def build_steps(now: datetime, s: dict, prices, fc, current: tuple, tz: tzinfo, 
         p = price_at(ahead, t)
         if p is None or out is None:
             break
-        lo, tg, hi, hlo, hhi = band_at(datetime.fromtimestamp(t + step_s, tz), s, periods)
         steps.append(Step(ts=t, dt_h=step_s / 3600, price=effective_price(p, s), t_out=out,
-                          wind=wind or 0.0, irr=max(0.0, irr or 0.0), tmin=lo, target=tg, tmax=hi, hmin=hlo, hmax=hhi,
-                          rh=rh,
+                          wind=wind or 0.0, irr=max(0.0, irr or 0.0), tmin=low, target=target, tmax=high, rh=rh,
                           price_est=known_end is not None and t >= known_end))
     return steps

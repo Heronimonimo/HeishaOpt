@@ -29,12 +29,24 @@ kept, and HeishaOpt reloads.
   ([Using it](using-it.md#other-heat-sources)). Without the tick, *Sources* only shows when a required source was not
   found.
 
+**Then, your comfort** (only the first time; later on the panel's **Settings** tab → *Comfort*):
+
+- **Comfort target:** the room temperature you want, day and night, filled in with your room sensor's average of the
+  past week.
+- **How HeishaOpt may use your house:** *Comfort*, *Balanced* (the default) or *Flexible*
+  ([what they do](using-it.md#comfort)).
+
 **Then, per tariff:**
 
-- *Dynamic:* the price sensor (found automatically), *Price already includes tax and VAT* and *Plan past the last
-  known price with a price forecast* ([EpexPredictor](https://github.com/b3nn0/EpexPredictor)) with its *price zone*:
-  automatic from the country set in Home Assistant, or choose it. Denmark and Sweden have several zones, so choose yours
-  there. Zones: NL, DE (with Luxembourg), AT, BE, FR, ES, PT, DK1, DK2 and SE1-SE4.
+- *Dynamic:* what your supplier and the government add to the market price: the *Supplier markup*, *Energy tax* and
+  *VAT*, and whether your supplier bills per hour or per quarter hour. The market prices themselves come from
+  [EpexPredictor](https://github.com/b3nn0/EpexPredictor), without a price sensor: NL, DE (with Luxembourg), AT, BE,
+  FR, ES, PT, DK1, DK2 and SE1-SE4, by the country set in Home Assistant. Denmark and Sweden have several price zones, so
+  there you choose yours.
+- *Dynamic with your own price sensor:* tick *Use my own price sensor instead*, for example when your supplier sets its
+  own prices. In other countries HeishaOpt asks for the sensor straight away. You get the price sensor (found
+  automatically), *Price already includes tax and VAT* and *Plan past the last known price with a price forecast*, on by
+  default where EpexPredictor has prices. A setup from before 2026.12.0b62 keeps its price sensor.
 - *Fixed:* the price per kWh and *Price already includes tax and VAT*.
 - *Two-rate:* the normal (peak) and off-peak price, the off-peak hours in local time (crossing midnight is fine), an
   optional second off-peak window (e.g. French *heures creuses*), weekends and public holidays off-peak all day or
@@ -42,7 +54,7 @@ kept, and HeishaOpt reloads.
 - *Price already includes tax and VAT* is on by default for a fixed or two-rate tariff (a contract price is usually
   all-in) and off for a dynamic one (spot prices are without tax). With it off, or with the price forecast on (its
   prices are without tax), a *Price parts* step asks the *Supplier markup*, *Energy tax* and *VAT*. The defaults are
-  **Dutch values (2026)**: 0.02 per kWh, 0.0916 per kWh and 21 %; change them for your country. All-in price = (price + markup + energy tax) × (1 + VAT), in the currency set in
+  **Dutch values (2027)**: 0.02 per kWh, 0.088 per kWh and 21 %; change them for your country. All-in price = (price + markup + energy tax) × (1 + VAT), in the currency set in
   Home Assistant (Settings → System → General → Currency): the panel, the entities and the forms show that currency
   (£ and pence for GBP), nothing is converted.
 
@@ -56,13 +68,13 @@ be used. `sensor.wpo_sources` shows which entity each source uses and how it was
 you can enable them.
 
 Required: the room, HeishaMon's heat output, electricity, outlet and outdoor temperature (with long-term statistics),
-and with a dynamic tariff the price sensor.
+and the price sensor when your dynamic prices come from one.
 
 - **Heat pump:** every HeishaMon (`aquarea` platform) sensor; the older `sensor.aquarea_*` and the newer
   `sensor.panasonic_heat_pump_main_*` IDs both work.
 - **Weather:** Open-Meteo only, nothing to set ([Troubleshooting](troubleshooting.md#no-weather-forecast) when it
   cannot be reached).
-- **Price (dynamic tariff):** a sensor with today/tomorrow prices in its attributes: Nord Pool (HACS `nordpool`),
+- **Price (your own price sensor):** a sensor with today/tomorrow prices in its attributes: Nord Pool (HACS `nordpool`),
   ENTSO-e (`entsoe`), GE-Spot (`ge_spot`), EPEX Spot (HACS `epex_spot`), Energi Data Service (HACS
   `energidataservice`), Zonneplan (HACS `zonneplan_one`, its *Current hourly* or *Current quarter hourly electricity tariff*: the price with tax, as the sensor shows it: if that is the all-in price on your bill, turn on *Price already includes tax and VAT*), or plain `today`/`tomorrow` lists. 15-minute and hourly prices both work; €/MWh is converted.
   **Octopus Energy (UK):** the HACS integration [Octopus Energy](https://github.com/BottlecapDave/HomeAssistant-OctopusEnergy):
@@ -133,7 +145,7 @@ Put it in `configuration.yaml` (or a file it includes) and restart Home Assistan
 - replace the **example prices** in the three `p = {...}` lines with your own contract's, all-in per kWh:
   `[off-peak, peak]` for `Bleu`, `Blanc` and `Rouge`;
 - check the two RTE Tempo entity ids under Developer tools → States and change them if yours differ;
-- in HeishaOpt's Reconfigure: tariff *Dynamic*, price sensor *Tempo price*, and *Price already includes tax and VAT*
+- in HeishaOpt's Reconfigure: tariff *Dynamic*, *Use my own price sensor instead*, price sensor *Tempo price*, and *Price already includes tax and VAT*
   on.
 
 ```yaml

@@ -81,16 +81,30 @@ conditions:
 The panel's **Settings** tab, fold-out *Comfort*:
 
 <figure class="hd">
---8<-- "images/diagrams/comfort-band.svg"
+--8<-- "images/diagrams/comfort-styles.svg"
 </figure>
 
-- **Comfort target** (21.5 °C), **Free band** (± 0.3 K): inside it the plan is free: it heats more when it is cheap
-  and lets the room drift when it is expensive.
-- **Hard limits** (± 0.5 K): between the free band and the hard limits the room may go, at a cost that grows; past
-  them the cost is steep.
-- **Night reduction** (0.5 K) between **Night start** (22:00) and **Day start** (06:00): only the lower side drops, so
-  cheap night hours can still pre-heat. With a **Day/night transition** (minutes, 0 by default) the drop is gradual:
-  the morning rise ends at the day start, the evening drop begins at the night start.
+- **Comfort target:** the room temperature you want, day and night. The setup fills it in with your room sensor's
+  average of the past week.
+- **Comfort style:** how far the plan may let the room move from the target. The further away, the more it has to save.
+- **The band:** below the style you see between which temperatures the plan aims to stay 90% of the time, and between
+  which your room really stayed in the last two weeks. Sun, visitors or very cold weather can make the real band wider.
+  The graph *Room temperature* shows the band in light green.
+- **What it saves:** in calculations with ten real houses, winter weather and dynamic prices, *Comfort* cost about 1.5%
+  less than staying exactly on the target, *Balanced* 3% and *Flexible* 6%. It differs a lot per house.
+
+| Comfort style | Aims to stay within | What it does |
+|---|---|---|
+| *Comfort* | ± 0.2 °C | Stays as close to the target as it can. |
+| *Balanced* (default) | ± 0.3 °C | Shifts a little heating to cheaper hours. You will hardly notice the differences. |
+| *Flexible* | ± 0.5 °C | Uses your house more as storage: a bit warmer in cheap hours, a bit cooler in dear ones. |
+
+Under **Advanced**: the *lowest room temperature* (1 °C below the target; the plan never lets the room get cooler) and,
+with the style *Own value*, how far the *temperature may vary* (± 0.1 to 1.0 °C). The lowest room temperature is always
+at least 0.5 °C further from the target than that.
+
+There is no night reduction: with a heat pump it hardly saves anything in most houses, because the heat pump has to run
+harder in the morning ([why](how-it-works.md#plan)).
 
 The plan starts from a filtered room temperature (the heat stored in the house), so a fast room sensor does not make
 it chase noise.
@@ -98,14 +112,22 @@ it chase noise.
 ## Tariff, prices and forecast
 
 - **Tariff:** *dynamic*, *fixed* or *two-rate*, chosen in the setup ([setup](setup.md#the-setup-and-reconfigure)). With
-  a fixed tariff the plan uses as little electricity as the comfort band allows, and the Costs tab shows the measured
+  a fixed tariff the plan uses as little electricity as your comfort target allows, and the Costs tab shows the measured
   saving in kWh first.
-- **Price forecast:** day-ahead prices are published around 13:00, so in the morning the plan reaches only to
-  midnight. *Plan past the last known price with a price forecast* continues it with the forecast of
-  [EpexPredictor](https://github.com/b3nn0/EpexPredictor), an open-source project with a free server, for your price
-  zone (NL, DE, AT, BE, FR, ES, PT, DK1, DK2, SE1-SE4). It is fetched every 3 hours. Its prices are in euros; with another
-  currency in Home Assistant they are converted with the European Central Bank's daily rate. Estimated prices are dashed in the panel and replaced when the
-  real ones arrive.
+- **Dynamic prices:** HeishaOpt fetches the market prices of your price zone (NL, DE, AT, BE, FR, ES, PT, DK1, DK2,
+  SE1-SE4) from [EpexPredictor](https://github.com/b3nn0/EpexPredictor), an open-source project with a free server. It adds your
+  supplier's markup, the energy tax and the VAT. The prices for tomorrow are published around 13:00; until then, and for
+  the days after, it uses EpexPredictor's forecast, so the plan always looks 48 hours ahead. Forecast prices are dashed in
+  the panel.
+    - They are fetched every 3 hours, and more often from 13:00 until tomorrow's prices are in. Prices in euros are
+      converted to your currency with the European Central Bank's daily rate.
+    - When EpexPredictor cannot be reached or gives old prices, HeishaOpt goes on with the last prices and forecast it
+      fetched, which reach about a week ahead. After that it estimates the prices: the average of those last prices at
+      the same hour of the day. After a day without new prices you get a notice under Repairs.
+    - `sensor.wpo_market_price` is the market price now, without tax.
+- **Your own price sensor:** you can use one instead (*Reconfigure* → *Use my own price sensor instead*). The plan then
+  reaches to the last price in the sensor, or 48 hours with *Plan past the last known price with a price forecast* on. A
+  setup from before 2026.12.0b62 keeps its price sensor until you change it.
 - **Weather:** [Open-Meteo](https://open-meteo.com) for your home location (free, no key): 3 days of hourly
   temperature, wind, sun and humidity, fetched at every plan. HeishaOpt also keeps a local history of Open-Meteo's
   past days for the fits. When Open-Meteo cannot be reached: [Troubleshooting](troubleshooting.md#no-weather-forecast).
@@ -135,8 +157,8 @@ cap of the limit in force (red; `sensor.wpo_power_limit_hz`).
 
 *Steer the backup heater* (mode `on`; needs HeishaMon 4.2+ with `SetRoomHeaterState`, found automatically) keeps the
 heat pump's electric backup heater `blocked` and sets it `free` only when the heat pump cannot keep up: running at
-(nearly) the most the plan step allows while the room is 0.1 K below the comfort band's lower edge, until the room is
-back at the edge. Within *Power limit now* it is free only if the heat pump's electricity plus the heater's fits. At
+(nearly) the most the plan step allows while the room is 0.4 °C below its target, until the room is back
+above that. Within *Power limit now* it is free only if the heat pump's electricity plus the heater's fits. At
 most one change per 10 minutes. While steered, *Heater on outdoor temp* (SET46) is set to 20 °C so its own outdoor rule
 never blocks (your value is put back when steering stops). Hot water: blocked; a defrost: left as it is.
 
@@ -308,8 +330,8 @@ The first card on *Now & plan*, under the chips, in three columns read from the 
 
 - **Now:** what the heat pump does (heating with its power, minimum load, off, hot water or the second heat source) at
   the all-in price now, and why in one sentence: heating ahead of dearer hours, or off on the heat stored in the house.
-- **House as heat store:** the stored heat (empty at the lower hard limit, full at the upper one) and how far the room is
-  above or below the bottom of its free band.
+- **House as heat store:** the stored heat (0 kWh at the target) with the band the plan aims for, and how far
+  the room is above or below its target.
 - **Next:** the next change in the plan, when it comes and what it costs, and the next hot water run.
 
 One line under them gives the cheapest heating stretch ahead, the most expensive hour and when the second heat source
@@ -341,8 +363,9 @@ the [live demo](https://heronimonimo.github.io/HeishaOpt/demo/).
   higher as it climbs, dimmed below the horizon (from your Home Assistant location). Its arrow into the room is the
   House model's solar gain.
 - **House:** heat in (the radiators, the sun, people and appliances, other heat sources), heat out (through the walls
-  and by wind), and the rest **stored** in the house. The house is drawn as one heat store, empty at the lower hard
-  limit and full at the upper one, coloured as the comfort band. Live, each other heat source has its own symbol
+  and by wind), and the rest **stored** in the house. The house is drawn as one heat store, from the lowest
+  room temperature to 1 °C above the target: 0 kWh is the house at the target. The green shading on it and on the
+  room's bar is the band the plan aims to stay within 90 % of the time. Live, each other heat source has its own symbol
   under the roof (a flame for a stove, an element for an electric heater, an airco) with its heat into the room; one
   set to heat only its own room sits in a dashed box without an arrow, as the plan leaves it out. For the hours shown
   they are one arrow, their total.

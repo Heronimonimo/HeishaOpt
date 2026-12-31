@@ -283,6 +283,8 @@ def panel_data(hass, entry) -> dict:
             "air": _optional(_air, coord),
             # the measured saving per day against the plain-thermostat baseline (history/saving.py; None: not running)
             "saving": _optional(_saving, hass, entry),
+            # the range the plan aims for and the one the real room stayed within (plan/comfort.py)
+            "comfort": _optional(lambda: coord.planner.comfort.info()),
             # the alternative-sensor boost's defrost guard on HeishaMon: status, last check, the rules to paste
             "defrost_guard": _optional(lambda: coord.defrost_guard.guard_panel()),
             # the hot-water tank: its learned model (What it learned) and temperature now; None without a tank
@@ -315,6 +317,8 @@ def price_now_info(coord, now: float | None = None) -> dict | None:
     from .price_source import price_attributes
     st, now = coord.settings, (_t.time() if now is None else now)
     tz = dt_util.get_default_time_zone()
+    if tariff.from_market(st):
+        return price_breakdown(price_at(coord.forecast.market_now()[0], now), "from EpexPredictor", st)
     if tariff.is_dynamic(st):
         eid = (coord.sources or {}).get(SRC_PRICE)
         pst = coord.hass.states.get(eid) if eid else None

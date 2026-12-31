@@ -18,7 +18,8 @@ from .ha.states import iso_time as _iso
 from .models.physics import cop_line
 from .models.rounding import rnd
 from .models.units import PLAN_STEP_S
-from .plan.tariff import gas_heat_price
+from .plan.inputs import price_at
+from .plan.tariff import from_market, gas_heat_price
 from .ha import currency as CUR
 
 
@@ -256,6 +257,8 @@ def _cost_attrs(c) -> dict:
     return {"per": "24 h (plan totals scaled to a day; starts_in_plan and tank_runs count the whole plan)",
             "plan_hours": _r(_hours(p), "duration"),
             "baseline_cost": _r(p.baseline_cost * f, "money"), "saving": _r((p.baseline_cost - p.cost) * f, "money"),
+            # the heat the plan leaves in the house above the thermostat's (included in baseline_cost)
+            "stored_heat_credit": _r(getattr(p, "stored_heat_credit", 0.0) * f, "money"),
             "heat_kwh": _r(p.energy_heat * f, "energy_kwh"), "electricity_kwh": _r(p.energy_el * f, "energy_kwh"),
             "starts": _r(p.starts * f, "duration"), "starts_in_plan": p.starts,
             "comfort_kh_below_target": _r(p.comfort_kh_below * f, "temperature"),
@@ -406,7 +409,8 @@ def _table_attrs(c) -> dict:
 def _comfort_attrs(c) -> dict:
     st = _now_step(c) or {}
     f = c.room_filter
-    return {"min": st.get("tmin"), "max": st.get("tmax"), "hard_min": st.get("hmin"), "hard_max": st.get("hmax"),
+    return {"min": st.get("tmin"), "max": st.get("tmax"),
+            "band_low": st.get("band_low"), "band_high": st.get("band_high"),
             "target": c.settings.get("target_temp"),
             "room_reading": None if f.raw is None else rnd(f.raw, "temperature"),
             "room_estimate": None if f.value is None else rnd(f.value, "temperature")}
@@ -527,7 +531,7 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                   "mdi:thermometer-minus"),
         WpoSensor(c, "plan_status", "Plan status", lambda c: c.plan_message[:250], None, "mdi:information-outline",
                   state_class=None),
-        WpoSensor(c, "comfort_target", "Comfort minimum now", lambda c: _now_step(c)["target"], "°C",
+        WpoSensor(c, "comfort_target", "Room target now", lambda c: _now_step(c)["target"], "°C",
                   "mdi:thermometer", _comfort_attrs),
         WpoSensor(c, "steering", "Steering", _control_state, None, "mdi:steering", _control_attrs, state_class=None),
         WpoSensor(c, "heat_curve", "Heating curve (for the heat pump)",
@@ -557,4 +561,8 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
                   "mdi:target"),
         *[_param_sensor(c, k) for k in FITTED_KEYS],
     ]
+    if from_market(c.settings):                            # the recorder keeps the prices for the graphs and the costs
+        ents.append(WpoSensor(c, "market_price", "Market price (without tax)",
+                              lambda c: rnd(price_at(c.forecast.market_now()[0], _time.time()), "price"), "€/kWh",
+                              "mdi:transmission-tower", lambda c: {"source": "EpexPredictor"}))
     async_add_entities(ents)

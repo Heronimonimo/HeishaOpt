@@ -37,7 +37,7 @@ and how to go back (or remove it) without leaving the heat pump in a state you d
 For a few days (a cold spell is the best test), look at:
 
 - **Sensor health** (`sensor.wpo_health`, the chip at the top): `ok`. `degraded` or `no plan` gives the reasons.
-- **The plan** (*Now & plan*): the planned room temperature stays in your comfort band, and the heat follows the cheap
+- **The plan** (*Now & plan*): the planned room temperature stays around your target, and the heat follows the cheap
   and the mild hours. The *Plan* chip is not red (a plan less than 30 minutes old).
 - **What it would send** (`sensor.wpo_steering`, the Heat pump tab): the water targets are temperatures you would
   accept for your radiators or floor, and on/off steps come at sensible moments.

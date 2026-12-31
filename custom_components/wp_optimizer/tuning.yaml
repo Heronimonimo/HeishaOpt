@@ -182,11 +182,39 @@ house:
 plan:
   process_timeout_s: 1800.0      # s: a plan's process that takes longer hangs: stopped, the next plan starts a new one
   process_nice: 5                # its lower priority: Home Assistant and the add-ons go first
-  band_min_gap_k: 0.05           # K: the hard limits lie at least this far outside the comfort band
+  # how far the plan may usually let the room move from the target, in K, per comfort style (plan/comfort.py). People hardly
+  # notice slow changes of a few tenths; from about 1 °C most do
+  comfort_ranges:
+    comfort: 0.2
+    balanced: 0.3
+    flexible: 0.5
+  # being off the target costs, in € per hour: weight × the house's heat loss (kW/K) × what a kWh of heat costs × (K off)².
+  # So with another tariff or house the plan weighs comfort about the same. The weight for a range:
+  # comfort_weight_ref × (comfort_ref_k / range) ^ comfort_power (10 real houses, normal winter weather)
+  comfort_weight_ref: 18
+  comfort_ref_k: 0.2
+  comfort_power: 1.667
+  # every plan corrects the weight a little, so this share of its steps stays within the range: tighter above it, back to
+  # normal below comfort_loosen_below × the range. Never under the normal weight, at most comfort_max times it
+  comfort_share: 0.9
+  comfort_loosen_below: 0.8
+  comfort_tau_h: 6               # h: how quickly
+  comfort_max: 5
+  room_spare_k: 0.5              # K: the lowest room temperature is at least this far below the range
+  style_days: 14                 # the band the real room stayed within: over this many days
+  # the room at the horizon's end counts as if it stayed so for this long: with 6 h plans ended up to 0.4 K below the target
+  # (Flexible), with 48 h at about their own average (30 Dec 2026)
+  comfort_end_h: 48
+  room_above_k: 1.0              # K: above the target the plan heats no further than this
   no_target_room_c: 20.0         # °C: the room for the maximum heat of a step without any room target
   grid_step: 0.05                # K: room-temperature grid of the dynamic programming (linear in between; the soft zone
                                  # of 0.2 K needs this: at 0.1 K the plan started with a burst from just inside it)
   drop_levels: 3                 # levels of the drop after the heat stops (model.drop_step) in the plan, 0 … −off_drop
+  # changing the heat costs this share of making the changed heat, for a quarter: only in the choice of the heat, so the plan
+  # doesn't follow the sensor's noise. Nine houses, dynamic prices: 100 Hz a day of changes without, 57 at 0.05, 27 at 0.1,
+  # 19 at 0.15, for 1 cent a day (30 Dec 2026)
+  change_share: 0.1
+  change_h: 0.25
   tie_break: 0.0001              # €/kWh heat: makes equal-cost plans unique (prefers less heat)
   start_tie_kwh: 0.02            # kWh of electricity (at the step's price) a compressor start costs in the plan: an extra
                                  # stop and start that saves less than this is not planned. The model's water node makes a
@@ -216,7 +244,9 @@ plan:
   # elsewhere is worked out again along its own path. 36 real houses, 210 plans of 24 h, most after a jump of the room or the
   # wish: the second pass made those further off than 0.1 K 3 % cheaper (up to 1.5 €), those between 0.05
   # and 0.1 K 0.3 %, the others not
-  mass_off_k: 0.05              # K: the most the mass may be off
+  # 30 Dec 2026: since the heat in the walls has its worth (step_limits.with_heat_value) a pass more gains less: at most 0.4 %
+  # below 0.15 K (ten houses, 260 plans)
+  mass_off_k: 0.15              # K: the most the mass may be off
   mass_passes: 3                # at most this many; the cheapest counts (a further pass was dearer once: 19.19 for 16.96 €)
   # a plan is worked out only in the rooms where it is expected (reach.Corridor): along the previous plan's path from near_steps
   # before to after, the first plan between the hard limits
@@ -240,6 +270,7 @@ plan:
   grid_above_k: 1.0              # K: ... and this far above the highest maximum
   grid_start_k: 0.5              # K: ... and at least this far around the start temperature
   baseline_backoff_kw: 0.25      # kW: the plain-thermostat comparison backs off in these steps when the emitters cannot deliver
+  thermostat_recover_h: 2.0      # h: the plan comparison's thermostat makes up for a room off the target in this time
   min_steps: 4                   # a plan needs at least this many steps with a known price
   lead_s: 60                     # s: a plan made within this of the next step starts at that step (the scheduled replans
                                  # run 30 s before each quarter hour, so the first decision applies exactly on it)
@@ -945,7 +976,7 @@ other_heat:
 
 # ---------------------------------------------------------------- the backup heater (heatpump/heater_control.py)
 backup_heater:
-  free_below_k: 0.1              # K below the comfort band's lower edge before the heater is freed ...
+  free_below_k: 0.4              # K below the target before the heater is freed (until 30 Dec 2026: 0.1 below the band's edge) ...
   at_max_frac: 0.97              # ... with the heat pump at this share of the step's maximum output or more
   dwell_s: 600                   # s between free / blocked (blocking for the power limit at once)
   default_kw: 3.0                # kW when neither the setting nor the model code tells

@@ -1,7 +1,8 @@
 # Settings placement: the approved record
 
 The design record behind [Where each setting lives](settings-placement.md): the list approved on 9 Dec 2026, with the
-settings that became internal constants or were dropped. For users the current page is enough.
+settings that became internal constants or were dropped. For users the current page is enough. Since 30 Dec 2026 the
+comfort style replaces the free band, the hard limits, the night reduction and its times.
 
 Approved by the maintainer on 9 Dec 2026 and implemented in refactor step 8 (2026.12.0). Before, every setting was an
 entity. Now:
@@ -80,7 +81,9 @@ Count (approved list): 1. Setup flow 19, 3. Entities 17, 2. Options flow 40 (of 
 | `hybrid_source` | Hybrid: the second heat source | gas_boiler |  | Second heat source | Setup (Reconfigure); shown read-only |
 | `price_incl` | Price already includes tax and VAT | false |  | Prices | Setup (Reconfigure); shown read-only |
 | `price_forecast` | Plan past the last known price with a price forecast (EpexPredictor) | false |  | Prices | Setup (Reconfigure); shown read-only |
-| `price_zone` | Price zone of the price forecast (auto: from Home Assistant's country) | auto |  | Prices | Setup (Reconfigure); shown read-only |
+| `price_source` | Dynamic prices from (market: the day-ahead prices from EpexPredictor; sensor: your own price sensor) | sensor |  | Prices | Setup (Reconfigure); shown read-only |
+| `price_hourly` | Billed per hour (the average of its four quarter hours) | false |  | Prices | Setup (Reconfigure); shown read-only |
+| `price_zone` | Price zone (auto: from Home Assistant's country) | auto |  | Prices | Setup (Reconfigure); shown read-only |
 | `hybrid` | Hybrid: a second heat source (gas boiler, electric element, pellet stove, airco) | false |  | Second heat source | Setup (Reconfigure); shown read-only |
 | `hybrid_parallel` | Hybrid: heat pump and a water-circuit source may run at the same time (a room source always may) | false |  | Second heat source | Setup (Reconfigure); shown read-only |
 | `hybrid_modulating` | Hybrid: the second heat source takes a level or water temperature (off: on/off only, at its maximum) | true |  | Second heat source | Setup (Reconfigure); shown read-only |

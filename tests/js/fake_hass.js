@@ -28,7 +28,7 @@
   const PRICE_H = [0.086, 0.081, 0.078, 0.076, 0.077, 0.083, 0.099, 0.128, 0.142, 0.126, 0.108, 0.096, 0.088, 0.086, 0.094, 0.110, 0.136, 0.168, 0.172, 0.151, 0.126, 0.111, 0.101, 0.093];
   const rawPrice = (t) => { const hs = Math.floor((t + H) / H) * H - H, h = Math.floor(hod(hs));
     return +(PRICE_H[h] * (0.85 + 0.3 * hsh(Math.floor((hs + H) / D) + 7)) - 0.004 * (wind(hs) - 14) - 0.00011 * irrClear(hs + 1800) * (1 - cloud(hs))).toFixed(4); };
-  const allIn = (v) => (v + 0.02 + 0.0916) * 1.21;
+  const allIn = (v) => (v + 0.02 + 0.088) * 1.21;
   const AIR = { offset: 0.39, sun: 0.15, wind: -0.58, wind_ref: 15 };          // the local air shift (model.local_air)
   const air = (t) => out(t) + AIR.offset + AIR.sun * irr(t) / 100 + AIR.wind * (wind(t) - AIR.wind_ref) / 10;
   const ALT = { offset_k: -6, slope: -0.16 };                                  // the alternative sensor: the reading = T + a + b·T
@@ -36,9 +36,8 @@
   const stepHz = (r) => r <= -11 ? 95 : 72.5;                                  // the 9 kW J's maximum by its outdoor reading
   // the house (the learned values shown) and the heat pump
   const HL = 0.233, HLW = 0.0015, CAP = 19.3, GAIN = 0.45, GSUN = 0.006, EU = 0.27, EN = 1.25, LPM = 15, OFFS = 2.3;
-  const TARGET = 21.25, SOFT = 0.25, HARD = 0.75, NRED = 0.5, DAY0 = 7, NIGHT0 = 22, TRANS = 2;
-  const lowerDrop = (t) => { const h = hod(t); if (h >= DAY0 - TRANS && h < DAY0) return NRED * (DAY0 - h) / TRANS; if (h >= NIGHT0 && h < NIGHT0 + TRANS) return NRED * (h - NIGHT0) / TRANS; return h >= DAY0 && h < NIGHT0 ? 0 : NRED; };
-  const bounds = (t) => { const d = lowerDrop(t); return { lo: TARGET - SOFT - d, hi: TARGET + SOFT, hlo: TARGET - HARD - d, hhi: TARGET + HARD }; };
+  const TARGET = 21.25, SOFT = 0.2, BELOW = 1;                 // the simulated room drifts TARGET ± SOFT
+  const bounds = () => ({ lo: TARGET - SOFT, hi: TARGET + SOFT, low: TARGET - 0.3, high: TARGET + 0.3, tmin: TARGET - BELOW, tmax: TARGET + 1 });
   const ua = (t) => HL + HLW * wind(t);
   const qmin = (a) => 2.3 + 0.03 * a, q72 = (a) => 7.9 + 0.1 * a;
   const qAt = (hz, a) => qmin(a) + (hz - 19) * (q72(a) - qmin(a)) / 53.5;
@@ -140,7 +139,7 @@
       const m0 = SIM.mode[ix(t)], mode = on === 0 ? 'off' : m0 === 1 ? 'low' : 'normal';
       const pel = e / 3, pr = allIn(rawPrice(t)), c = nc ? cs / nc : null, hzMax = Math.max(stepHz(a), stepHz(readingOn(a))), qmx = qAt(hzMax, a);
       const flow = on ? fl / on + OFFS : null, ret = on ? rt / on + OFFS : null;
-      rows.push({ start: new Date(t * 1000).toISOString(), t_room: +(roomSim(te) + dev * Math.exp(-(te - now) / (6 * H))).toFixed(2), tmin: +b.lo.toFixed(3), target: TARGET, tmax: b.hi, hmin: +b.hlo.toFixed(3), hmax: b.hhi,
+      rows.push({ start: new Date(t * 1000).toISOString(), t_room: +(roomSim(te) + dev * Math.exp(-(te - now) / (6 * H))).toFixed(2), tmin: b.tmin, target: TARGET, tmax: b.tmax, band_low: b.low, band_high: b.high,
         q: +(q / 3 * 0.97).toFixed(2), q_set: +(q / 3).toFixed(2), flow: flow && +flow.toFixed(1), water: +(on ? (fl + rt) / (2 * on) + OFFS : SIM.flow[ix(te)] + OFFS).toFixed(1), mode, cop: c && +c.toFixed(2),
         start_ramp: false, p_el: +pel.toFixed(3), price: +pr.toFixed(4), price_est: t >= known, cost: +(pel * pr * 0.25).toFixed(4),
         t_out: +o.toFixed(1), irr: Math.round(irr(t + 450)), wind: +wind(t + 450).toFixed(1), hz: on ? Math.round(hzs / on) : 0, rh: Math.round(rh(t + 450)), q_max: +qmx.toFixed(2), q_max_off: +q72(a).toFixed(2),
@@ -185,7 +184,7 @@
     set('sensor.wpo_plan_status', 'ok, 48 h, 18.25 h on forecast');
     set('sensor.wpo_fit_status', 'ok', { message: 'ok; heat measured with House heat power (231 h)', fitted_at: fittedAt, hours_house: 958, house_rmse_24h: +fitRmse(now).toFixed(3), validation: val, heat_balance: hb,
       start_profile: [0, 5, 10, 15, 20, 30].map((m, i) => ({ minute: m, heat: [0.55, 0.86, 0.95, 0.98, 0.99, 1][i], elec: 1 })) });
-    const bn = bounds(now); set('sensor.wpo_comfort_target', +bn.lo.toFixed(2), { unit_of_measurement: '°C', min: +bn.lo.toFixed(3), max: bn.hi, hard_min: +bn.hlo.toFixed(3), hard_max: bn.hhi, target: TARGET, room_reading: +room(now).toFixed(3), room_estimate: +roomEst(now).toFixed(3) });
+    const bn = bounds(now); set('sensor.wpo_comfort_target', TARGET, { unit_of_measurement: '°C', min: bn.tmin, max: bn.tmax, band_low: bn.low, band_high: bn.high, target: TARGET, room_reading: +room(now).toFixed(3), room_estimate: +roomEst(now).toFixed(3) });
     set('sensor.wpo_water_target', FN['sensor.wpo_water_target'](now), { unit_of_measurement: '°C', reason: pl[0].mode === 'off' ? 'planned off' : 'planned heat ' + pl[0].q_set + ' kW' + (pl[0].mode === 'low' ? ' at minimum load' : ''), outlet: +outlet(now).toFixed(1),
       compressor_freq: hz(now), control_by: 'frequency', freq_estimate: hz(now), freq_estimate_sd: 0.8, freq_wanted: hz(now), freq_cap: null, decision: running(now) ? 'fhold' : 'off',
       check_clock: { known: true, next_check: '18:31:12', seconds_to_check: 23, steps_seen: 41 }, power_limit: {},
@@ -222,9 +221,9 @@
       defrost_guard: { status: 'ok', reason: 'the defrost guard matches', checked_at: iso(now - 3 * 3600), failed_checks: 0, heishamon: 'http://192.0.2.10', rules_version: 'heishaopt_r1_0123abcd', rules_found: 'heishaopt_r1_0123abcd', refused: null, boost_switched_off: null } });
     set('sensor.wpo_sources', 37, {}); set('sensor.wpo_second_heat_source', 'off', {});
     set('sensor.wpo_heat_pump_error', opts.hpError ? 'H62' : 'ok', opts.hpError ? { code: 'H62', meaning: 'Water flow switch abnormality', reported: 'H62', first_seen: iso(now - 2 * H), last_seen: iso(now - 60), source: 'Panasonic service manual PAPAMY2003034CE, 19.4 Error Codes Table, p.164-165' } : { reported: 'no error', history: [] });
-    for (const [k, v, mn, mx, st, u] of [['target_temp', TARGET, 15, 25, 0.25, '°C'], ['soft_band', SOFT, 0, 2, 0.05, 'K'], ['hard_band', HARD, 0, 3, 0.05, 'K'], ['night_reduction', NRED, 0, 5, 0.1, 'K'],
-      ['night_transition_min', TRANS * 60, 0, 480, 15, 'min'], ['power_limit', 0, 0, 10000, 50, 'W'], ['power_limit_plan', 0, 0, 10000, 50, 'W'], ['hybrid_gas_price', 1.4, 0, 5, 0.01, '€'],
-      ['markup', 0.02, 0, 1, 0.001, '€/kWh'], ['energy_tax', 0.0916, 0, 1, 0.0001, '€/kWh'], ['vat', 21, 0, 50, 1, '%'], ['flow_max', 45, 25, 60, 1, '°C'],
+    for (const [k, v, mn, mx, st, u] of [['target_temp', TARGET, 15, 25, 0.25, '°C'], ['room_below', BELOW, 0.3, 5, 0.1, 'K'], ['comfort_range', 0.3, 0.1, 1, 0.1, 'K'],
+      ['power_limit', 0, 0, 10000, 50, 'W'], ['power_limit_plan', 0, 0, 10000, 50, 'W'], ['hybrid_gas_price', 1.4, 0, 5, 0.01, '€'],
+      ['markup', 0.02, 0, 1, 0.001, '€/kWh'], ['energy_tax', 0.088, 0, 1, 0.0001, '€/kWh'], ['vat', 21, 0, 50, 1, '%'], ['flow_max', 45, 25, 60, 1, '°C'],
       ['fallback_target', 35, 20, 60, 1, '°C'], ['min_on', 15, 0, 240, 5, 'min'], ['min_off', 15, 0, 120, 5, 'min'], ['pump_min_flow', 10, 5, 30, 0.5, 'L/min'], ['pump_max_flow', 0, 0, 60, 0.5, 'L/min'],
       ['tank_floor', 40, 30, 55, 1, '°C'], ['tank_target_normal', 48, 40, 60, 1, '°C'], ['tank_target_max', 53, 40, 60, 1, '°C'], ['tank_min_run', 30, 15, 120, 15, 'min'],
       ['alt_offset_k', -6, -15, 5, 0.1, 'K'], ['alt_slope', -0.16, -1, 1, 0.01, 'K/K'], ['fit_days', 40, 7, 120, 1, 'd'],
@@ -235,23 +234,24 @@
       ['p_emitter_u', EU, 0, 5, 0.001, ''], ['p_emitter_n', EN, 1, 2, 0.05, ''], ['p_air_offset', 0.39, -5, 5, 0.01, 'K'], ['p_air_sun', 0.15, -5, 5, 0.01, 'K'], ['p_air_wind', -0.58, -5, 5, 0.01, 'K']])
       if (NUM_ENTITIES.includes(k)) set('number.wpo_' + k, v, { min: mn, max: mx, step: st, mode: 'box', unit_of_measurement: u || undefined });
       else if (k.startsWith('p_')) LEARNED[k.slice(2)] = v; else WS_SETTINGS[k] = v;
-    WS_SETTINGS.dhw_from = '00:00'; WS_SETTINGS.dhw_until = '00:00'; WS_SETTINGS.control_dhw_only = false; WS_SETTINGS.frost_valve_guard = false;
+    WS_SETTINGS.dhw_from = '00:00'; WS_SETTINGS.dhw_until = '00:00'; WS_SETTINGS.control_dhw_only = false; WS_SETTINGS.frost_valve_guard = false; WS_SETTINGS.price_source = opts.market ? 'market' : 'sensor'; WS_SETTINGS.price_hourly = false; WS_SETTINGS.price_zone = 'auto';
     for (const [k, v] of [['price_incl', 'off'], ['price_forecast', 'on'], ['fit_auto_apply', 'on'], ['control_target', 'on'], ['control_curve', 'on'], ['control_hp_off', 'on'], ['control_pump', 'on'],
       ['control_heater', 'off'], ['plan_hot_water', 'off'], ['use_alt', 'on'], ['control_alt', 'on'], ['correct_water_temps', 'on'], ['hybrid', opts.hybridSource ? 'on' : 'off'], ['hybrid_parallel', 'off'], ['hybrid_available', 'on'], ['hybrid_modulating', 'on']]) { if (SW_ENTITIES.includes(k)) set('switch.wpo_' + k, v); else WS_SETTINGS[k] = v === 'on'; }
     // step 8: the Model and the hybrid source are setup settings (Reconfigure), no entities
     set('select.wpo_mode', 'shadow', { options: ['off', 'shadow', 'on'] }); WS_SETTINGS.hp_model = 'auto'; WS_SETTINGS.hybrid_source = opts.hybridSource || 'gas_boiler';
-    set('time.wpo_day_start', '0' + DAY0 + ':00:00'); set('time.wpo_night_start', NIGHT0 + ':00:00');
+    set('select.wpo_comfort_style', 'balanced', { options: ['comfort', 'balanced', 'flexible', 'own'] });
     for (const k of ['fit_now', 'apply_fit', 'replan_now', 'calibrate_pump', 'pump_max_duty_mode']) set('button.wpo_' + k, iso(now - D));
     set('select.hp_pump_flowrate_mode', 'DeltaT', { options: ['DeltaT', 'Maximum flow'] });   // #72: the panel offers the switch
     return S;
   }
   // step 8 (docs/settings-placement.md): only the daily-use settings are entities; the setup and Configure settings
   // come with panel_data (settings), the learned values too (learned)
-  const NUM_ENTITIES = ['target_temp', 'soft_band', 'hard_band', 'night_reduction', 'night_transition_min', 'power_limit', 'power_limit_plan', 'hybrid_gas_price'];
+  const NUM_ENTITIES = ['target_temp', 'power_limit', 'power_limit_plan', 'hybrid_gas_price'];
   const SW_ENTITIES = ['control_target', 'control_curve', 'control_hp_off', 'control_pump', 'control_heater', 'plan_hot_water', 'hybrid_available'];
   const WS_SETTINGS = {}, LEARNED = {};
   // the Settings tab's editors (ha/panel_settings.py): a few metas of each place and the entry's own choices
   const SETTING_META = { markup: { dom: 'number', place: 'setup', min: 0, max: 1, step: 0.0001, unit: '€/kWh' }, tariff: { dom: 'select', place: 'setup', options: ['dynamic', 'fixed', 'two_rate'] },
+    price_source: { dom: 'select', place: 'setup', options: ['market', 'sensor'] },
     hp_model: { dom: 'select', place: 'setup', options: ['auto', 'SDC0709J3E5'] }, hybrid_source: { dom: 'select', place: 'setup', options: ['gas_boiler', 'electric_element', 'pellet_stove', 'airco'] },
     flow_max: { dom: 'number', place: 'options', min: 25, max: 65, step: 0.5, unit: '°C' }, use_alt: { dom: 'switch', place: 'options' },
     p_heat_loss: { dom: 'number', place: 'learned', min: 0.01, max: 2, step: 0.001, unit: 'kW/K' } };
@@ -290,9 +290,9 @@
     b.stored_kwh = +(CAP * (room - TARGET) + MASS_K * (tm - TARGET)).toFixed(4);
     return b;
   }
-  // the house as a heat store (energy_balance.store_levels): kWh from the lower hard limit, the free band on it
-  const storeOf = (b, h) => { if (!h) return null; const c = CAP + MASS_K, at = (v) => +(c * (v - b.hlo)).toFixed(3);
-    return { kwh: +(h.stored_kwh + c * (TARGET - b.hlo)).toFixed(3), cap: at(b.hhi), lo: at(b.lo), hi: at(b.hi) }; };
+  // the house as a heat store (energy_balance.store_levels): kWh from the lowest room temperature, the target on it
+  const storeOf = (b, h) => { if (!h) return null; const c = CAP + MASS_K, at = (v) => +(c * (v - b.tmin)).toFixed(3);
+    return { kwh: +(h.stored_kwh + c * (TARGET - b.tmin)).toFixed(3), cap: at(b.tmax), at: at(TARGET) }; };
   // the weather of each hour for the drawing (ha/energy_flow.py `sky`): a made-up 48 h with a bit of everything,
   // the hour index k from −24 (24 h ago) to 23
   const SKY = [[1, 0, 0, 0, 30000], [45, 0, 0, 0, 500], [3, 0, 0, 0, 9000], [53, 0.3, 0, 0, 7000], [63, 3.5, 0, 0, 5000], [95, 7.5, 0, 0, 4000],
@@ -310,7 +310,7 @@
       q /= n; qw /= n; el /= n; rm /= n;
       const heat = q + qw, on = heat > 0.05 && el > 0.02, b = bounds(m);
       frames.push({ ts: iso(t), kind: plan ? 'plan' : 'measured', hours: plan ? 1 : undefined, t_out: +out(m).toFixed(2), t_air: +air(m).toFixed(2), wind: +wind(m).toFixed(1), irr: Math.round(irr(m)), rh: Math.round(rh(m)),
-        room: +rm.toFixed(2), target: TARGET, tmin: +b.lo.toFixed(2), tmax: b.hi, hmin: +b.hlo.toFixed(2), hmax: b.hhi, p_limit: plan && hod(m) >= 17 && hod(m) < 20 ? 2.0 : null,
+        room: +rm.toFixed(2), target: TARGET, tmin: b.tmin, tmax: b.tmax, p_limit: plan && hod(m) >= 17 && hod(m) < 20 ? 2.0 : null,
         heat_kw: r3(heat), elec_kw: r3(el), air_kw: on ? r3(heat - el) : null, cop: on ? +(heat / el).toFixed(2) : null, house_kw: r3(q), dhw_kw: plan ? null : r3(qw),
         hz: +(hzs / n).toFixed(1), flow: +(fl / n).toFixed(2), ret: +(rt / n).toFixed(2), lpm: +(lp / n).toFixed(2), boiler_kw: 0,
         house: fitted ? houseBal(rm, out(m), wind(m), irr(m), q, roomSim(t + H) - roomSim(t), TM[ix(m)]) : null });
@@ -320,7 +320,7 @@
     const rq = dhw(now) ? 0 : EU * Math.pow(Math.max(0, (flowC(now) + retC(now)) / 2 - roomSim(now)), EN), bn = bounds(now);
     const hNow = fitted ? houseBal(roomSim(now), out(now), wind(now), irr(now), rq, null, TM[ix(now)]) : null;
     return { fitted, meter: false, hybrid: false, hybrid_source: null, mass_kwh_k: CAP, frames,
-      now: { ts: iso(now), kind: 'now', t_out: +out(now).toFixed(2), wind: +wind(now).toFixed(1), irr: Math.round(irr(now)), rh: Math.round(rh(now)), target: TARGET, tmin: +bn.lo.toFixed(2), tmax: bn.hi, hmin: +bn.hlo.toFixed(2), hmax: bn.hhi, room: +roomEst(now).toFixed(2),
+      now: { ts: iso(now), kind: 'now', t_out: +out(now).toFixed(2), wind: +wind(now).toFixed(1), irr: Math.round(irr(now)), rh: Math.round(rh(now)), target: TARGET, tmin: bn.tmin, tmax: bn.tmax, room: +roomEst(now).toFixed(2),
         radiators_kw: r3(rq), house_kw: r3(SIM.qh[ix(now)]), dhw_kw: r3(SIM.qw[ix(now)]), emit_from: 'radiators', house: hNow, store: storeOf(bn, hNow), sky: skyOf(0) } };
   }
   function sample(eid, t) { const f = FN[eid]; if (!f) return null; const v = f(t); return typeof v === 'number' ? +v.toFixed(3) : v; }
@@ -332,7 +332,7 @@
       async callWS(msg) {
         if (msg.type === 'wp_optimizer/panel_data') {
           const ents = {}; for (const id of Object.keys(hass.states)) { const m = id.match(/^\w+\.wpo_(.+)$/); if (m) ents[m[1]] = id; }
-          return { version: 'preview', entry_id: 'preview', currency: opts.currency || { code: 'EUR', sign: '€', sub: 'ct', after: false }, hot_water: true /* DHW installed (TOP100) on: a tank (#39) */, sources: SOURCES, entities: ents, attributes: {}, settings: Object.assign({ mode: 'shadow' }, WS_SETTINGS), learned: LEARNED, setting_meta: SETTING_META, options: OPTIONS_VIEW, defrost_guard: { status: 'ok', marker: 'heishaopt_r1_0123abcd', rules: 'on heishaopt_r1_0123abcd then\n   #hoRules = 1;\nend\n\non deice then\n   (preview)\nend\n' }, tariff: opts.tariff || { kind: 'dynamic', text: 'dynamic tariff' }, price_now: { base: 0.0892, base_from: 'from sensor.nordpool_kwh_nl_eur', incl: false, markup: 0.0182, energy_tax: 0.0916, ex_vat: 0.209, vat_pct: 21, vat: 0.04389, all_in: 0.25289 }, report: { url: 'https://github.com/Heronimonimo/HeishaOpt/issues/new?template=heat_pump_report.yml', text: '```yaml\nheishaopt_model_report: 1\nmodel: "SDC0709J3E5"\n```', model: true, frequency: false }, air: AIR, notices: opts.notices || [], saving: savingDays(now()), energy_flow: energyFlow(now(), !opts.notFitted) };
+          return { comfort: { range: 0.3, room: { days: 14, within: 0.4 } }, version: 'preview', entry_id: 'preview', currency: opts.currency || { code: 'EUR', sign: '€', sub: 'ct', after: false }, hot_water: true /* DHW installed (TOP100) on: a tank (#39) */, sources: SOURCES, entities: ents, attributes: {}, settings: Object.assign({ mode: 'shadow' }, WS_SETTINGS), learned: LEARNED, setting_meta: SETTING_META, options: OPTIONS_VIEW, defrost_guard: { status: 'ok', marker: 'heishaopt_r1_0123abcd', rules: 'on heishaopt_r1_0123abcd then\n   #hoRules = 1;\nend\n\non deice then\n   (preview)\nend\n' }, tariff: opts.tariff || { kind: 'dynamic', text: 'dynamic tariff' }, price_now: { base: 0.0892, base_from: 'from sensor.nordpool_kwh_nl_eur', incl: false, markup: 0.0182, energy_tax: 0.088, ex_vat: 0.209, vat_pct: 21, vat: 0.04389, all_in: 0.25289 }, report: { url: 'https://github.com/Heronimonimo/HeishaOpt/issues/new?template=heat_pump_report.yml', text: '```yaml\nheishaopt_model_report: 1\nmodel: "SDC0709J3E5"\n```', model: true, frequency: false }, air: AIR, notices: opts.notices || [], saving: savingDays(now()), energy_flow: energyFlow(now(), !opts.notFitted) };
         }
         if (/^wp_optimizer\/set_(setting|list)$/.test(msg.type)) {   // the Settings tab's editors (setup values: Reconfigure)
           hass.calls.push(['ws', msg.type, msg]);
@@ -358,7 +358,7 @@
         if (msg.type === 'history/history_during_period') {
           const a = Date.parse(msg.start_time) / 1000, b = Math.min(Date.parse(msg.end_time) / 1000, now()), r = {}, step = b - a > 3 * D ? 300 : 60;
           for (const id of msg.entity_ids) {
-            if (id === 'sensor.wpo_comfort_target' && !msg.no_attributes) { const rows = []; for (let t = Math.floor(a / 900) * 900; t < b; t += 900) { const bn = bounds(Math.max(t, a)); rows.push({ s: String(+bn.lo.toFixed(3)), a: { min: +bn.lo.toFixed(3), max: bn.hi, hard_min: +bn.hlo.toFixed(3), hard_max: bn.hhi, room_estimate: +roomEst(Math.max(t, a)).toFixed(3) }, lu: Math.max(t, a) }); } r[id] = rows; continue; }
+            if (id === 'sensor.wpo_comfort_target' && !msg.no_attributes) { const rows = []; for (let t = Math.floor(a / 900) * 900; t < b; t += 900) { const bn = bounds(Math.max(t, a)); rows.push({ s: String(TARGET), a: { min: bn.tmin, max: bn.tmax, band_low: bn.low, band_high: bn.high, target: TARGET, room_estimate: +roomEst(Math.max(t, a)).toFixed(3) }, lu: Math.max(t, a) }); } r[id] = rows; continue; }
             if (!FN[id]) continue;
             const rows = []; let last;
             for (let t = Math.floor(a / step) * step; t < b; t += step) { const v = sample(id, Math.max(t, a)); if (v !== last) { rows.push({ s: v == null ? 'unknown' : String(v), lu: Math.max(t, a) }); last = v; } }

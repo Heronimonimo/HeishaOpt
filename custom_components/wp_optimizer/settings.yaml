@@ -19,10 +19,8 @@
 # (p_*) are no entities either: read-only in the panel, a manual override under Configure → Learned values.
 settings_numbers:
   # general
-  # comfort: a target with a free band (± soft_band) and hard limits (± hard_band) around it; at night
-  # the lower side drops by night_reduction (the free band widens downwards), linearly over
-  # night_transition_min centred on the start times (0: a step). Between the soft and the
-  # hard edge the penalty grows smoothly (quadratic) to its full slope at the hard edge.
+  # comfort: a target and how firmly it is held (comfort_style; "own": comfort_range). Off the target costs with the
+  # square of the distance (plan/comfort.py); room_below is the hard limit
   target_temp:
     name: "Comfort target"
     min: 15
@@ -31,38 +29,26 @@ settings_numbers:
     unit: "°C"
     default: 21.5
     icon: "mdi:thermometer"
-  night_reduction:
-    name: "Night reduction (lower side)"
-    min: 0
+  room_below:
+    place: "options"
+    name: "Lowest room temperature: this far below the target"
+    min: 0.3
     max: 5
     step: 0.1
-    unit: "K"
-    default: 0.5
-    icon: "mdi:weather-night"
-  night_transition_min:
-    name: "Day/night transition (warm by the day start, cooling from the night start)"
-    min: 0
-    max: 240
-    step: 15
-    unit: "min"
-    default: 0
-    icon: "mdi:transition"
-  soft_band:
-    name: "Free band around the target (±)"
-    min: 0
-    max: 3
-    step: 0.01
-    unit: "K"
-    default: 0.3
-    icon: "mdi:arrow-expand-horizontal"
-  hard_band:
-    name: "Hard limits around the target (±)"
+    unit: "°C"
+    default: 1.0
+    icon: "mdi:thermometer-low"
+    expert: true
+  comfort_range:
+    place: "options"
+    name: "Temperature may vary by ± (with the comfort style Own value)"
     min: 0.1
-    max: 5
-    step: 0.01
-    unit: "K"
-    default: 0.5
-    icon: "mdi:arrow-collapse-horizontal"
+    max: 1.0
+    step: 0.1
+    unit: "°C"
+    default: 0.3
+    icon: "mdi:tune"
+    expert: true
   # heat pump limits
   flow_max:
     place: "options"
@@ -324,7 +310,7 @@ settings_numbers:
     max: 0.5
     step: 0.0001
     unit: "€/kWh"
-    default: 0.0916
+    default: 0.088
     icon: "mdi:bank"
   vat:
     place: "setup"
@@ -484,6 +470,11 @@ settings_numbers:
 
 # options are strings; append_models: true appends the supported Models (models/catalogue.json, catalogue.codes)
 settings_selects:
+  comfort_style:
+    name: "Comfort style"
+    options: ["comfort", "balanced", "flexible", "own"]
+    default: "balanced"
+    icon: "mdi:sofa"
   mode:
     name: "Mode (shadow: advice and what it would send; on: steers the heat pump)"
     options: ["off", "shadow", "on"]
@@ -509,14 +500,25 @@ settings_selects:
     options: ["dynamic", "fixed", "two_rate"]
     default: "dynamic"
     icon: "mdi:cash-multiple"
+  price_source:
+    place: "setup"
+    name: "Dynamic prices from (market: the day-ahead prices from EpexPredictor; sensor: your own price sensor)"
+    options: ["market", "sensor"]
+    default: "sensor"
+    icon: "mdi:transmission-tower"
   price_zone:
     place: "setup"
-    name: "Price zone of the price forecast (auto: from Home Assistant's country)"
+    name: "Price zone (auto: from Home Assistant's country)"
     options: ["auto", "nl", "de", "at", "be", "fr", "es", "pt", "dk1", "dk2", "se1", "se2", "se3", "se4"]
     default: "auto"
     icon: "mdi:map-marker-radius"
 
 settings_switches:
+  price_hourly:
+    place: "setup"
+    name: "Billed per hour (the average of its four quarter hours)"
+    default: false
+    icon: "mdi:clock-outline"
   price_incl:
     place: "setup"
     name: "Price already includes tax and VAT"
@@ -618,12 +620,6 @@ settings_switches:
 
 # default: local time "HH:MM"
 settings_times:
-  night_start:
-    name: "Night start"
-    default: "22:00"
-  day_start:
-    name: "Day start"
-    default: "06:00"
   dhw_from:
     place: "options"
     name: "Hot water from (planned Tank runs only in these hours; the same time as until: any hour)"

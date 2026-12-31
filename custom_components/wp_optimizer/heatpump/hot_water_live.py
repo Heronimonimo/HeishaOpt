@@ -137,7 +137,7 @@ class HotWater(Part):
         st = self.hass.states.get(src.get(SRC_OPERATING_MODE) or "")
         ster = self.hass.states.get(src.get(SRC_STERILIZE) or "")
         special = self.force_on() is True or (ster is not None and str(ster.state).lower() in ("on", "1", "true"))
-        room, hard = _float(self.hass, src.get(SRC_ROOM)), (step or {}).get("hmin")
+        room, hard = _float(self.hass, src.get(SRC_ROOM)), (step or {}).get("tmin")
         urgent = ("test mode" if self.settings.get("test_mode") else
                   "pump calibration" if pump.pump_cal is not None or pump.pump_cal_asked else
                   f"the room {room:.1f} °C is below its hard minimum" if room is not None and hard is not None
@@ -206,7 +206,7 @@ class HotWater(Part):
         run_kw = (step or {}).get("tank_pel") or None
         if run_kw is None and self.coord.local_fit.tank is not None:
             run_kw = self.coord.local_fit.tank.run_elec((step or {}).get("t_out"), run_mode_key(self.run_mode))
-        hard = (step or {}).get("hmin") if (step or {}).get("hmin") is not None else (step or {}).get("tmin")
+        hard = (step or {}).get("tmin")
         n = TankNow(now=now, planned=planned, valve_tank=self.coord.live.dhw_now, target=self.target,
                     force_on=self.force_on(), room=_float(hass, src.get(SRC_ROOM)), hard_min=hard,
                     limit_w=self.coord.planner.power_limit_w(), run_kw=run_kw, day=lt.date().isoformat(), hour=lt.hour,

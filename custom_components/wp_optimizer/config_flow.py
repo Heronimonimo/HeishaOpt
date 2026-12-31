@@ -29,15 +29,16 @@ import voluptuous as vol
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.helpers import selector
 
-from .const import (DOMAIN, ENTRY_VERSION, NAME, NUM_BY_KEY, OPT_DEVICE, OPT_SETTINGS, REQUIRED_SOURCES,
-                    SELECTS, SRC_MODEL, SRC_PRICE, SRC_ROOM, SWITCHES)
+from .const import (DOMAIN, ENTRY_VERSION, NAME, NUM_BY_KEY, OPT_DEVICE, OPT_FIRST, OPT_SETTINGS,
+                    REQUIRED_SOURCES, SELECTS, SRC_MODEL, SRC_PRICE, SRC_ROOM, SWITCHES)
 from .plan import price_forecast, tariff
 from .const import ORDER, SOURCE_KEYS, source_domain as _source_domain
 from .ha import panaproxy
 from .ha.discovery import automatic, entities_from_hass, heat_pump_devices, resolve
 from .heatpump.heishamon_rules import OPT_HOST
 from .history import heat_meter
-from .ha.settings_migrate import coerce, entry_settings
+from .history.recorder import room_average
+from .ha.settings_migrate import coerce, default, entry_settings
 from .models import model_support
 from .ha import currency as CUR
 from .heatpump.model_bytes import effective_raw
@@ -46,8 +47,12 @@ from .models.other_heat import OPT_KEY as OPT_HEAT_SOURCES, clean_sources as _cl
 
 # the setup's settings per step (settings_placement: "setup")
 MAIN_SETTINGS = ("hp_model",)
+COMFORT_FIRST = ("target_temp", "comfort_style")       # asked at the first setup
+COMFORT_STYLES = ("comfort", "balanced", "flexible")   # without "own": that is for the panel
 DYNAMIC_SETTINGS = ("price_incl", "price_forecast", "price_zone")   # tariff "dynamic": with the price sensor
 PRICE_SETTINGS = ("markup", "energy_tax", "vat")
+MARKET_SETTINGS = ("price_source", "price_hourly")     # ... or with EpexPredictor's prices
+OWN_SENSOR = "own_price_sensor"     # tariff "dynamic": a price sensor instead of EpexPredictor's prices
 SOURCES_SETTINGS = ()
 
 # The tariff (plan/tariff.py): dynamic (a price sensor with today's prices), fixed (one price per kWh) or two-rate time
@@ -277,6 +282,8 @@ class SetupSteps:
             else:
                 self._advanced = bool(user_input.get(ADVANCED))
                 self._queue = [f"tariff_{kind}"]          # then the price parts / sources / hybrid (_after_tariff)
+                if self._reconf is None:
+                    self._queue.insert(0, "comfort")
                 if model_support.level(model_info(self.hass, self._opts)) != "steerable":
                     self._queue.insert(0, "model_check")  # a clear warning first: continue anyway, or back
                 return await self._next()
@@ -317,26 +324,67 @@ class SetupSteps:
                 + (["heat_meter"] if self._opts.get(heat_meter.OPT_HEAT_METER) else [])   # its own box
                 + (["other_heat"] if adv else []))
 
+    def _where(self) -> tuple[str | None, str]:
+        cfg = self.hass.config
+        return getattr(cfg, "country", None), str(getattr(cfg, "time_zone", None) or "")
+
+    def _was_dynamic(self) -> bool:
+        return self._reconf is not None and tariff_kind(self._reconf.options) == "dynamic"
+
     async def async_step_tariff_dynamic(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Dynamic tariff: the price sensor (found automatically), whether it includes tax, the price forecast."""
-        s, errors = self._settings(), {}
+        """Dynamic tariff where EpexPredictor has prices: only what makes the bill's price of them. A price sensor on
+        request; elsewhere always."""
+        s, errors, where = self._settings(), {}, self._where()
+        if not price_forecast.available(*where):
+            return await self.async_step_tariff_sensor(user_input)
+        ask_zone = price_forecast.zone_for(price_forecast.AUTO, *where) is None
+        if user_input is not None:
+            own = bool(user_input.get(OWN_SENSOR))
+            _take_settings((*PRICE_SETTINGS, "price_hourly", *(["price_zone"] if ask_zone else [])), user_input, s)
+            if own:
+                self._put_settings(s)
+                self._parts_asked = True                   # on this form: not again after the sensor
+                return await self.async_step_tariff_sensor()
+            if not ask_zone:
+                s["price_zone"] = price_forecast.AUTO
+            if price_forecast.zone_for(s["price_zone"], *where) is None:
+                errors["price_zone"] = "choose_zone"       # several zones in this country: it must be chosen
+            else:
+                self._put_settings({**s, "price_source": "market", "price_incl": False})
+                self._queue = self._after_tariff(False) + self._queue
+                return await self._next()
+        else:
+            own = self._was_dynamic() and tariff.needs_sensor(s)       # an existing setup keeps its price sensor
+        cur = currency_sign(self.hass)
+        fields = _setting_fields(["price_zone"] if ask_zone else [], s)
+        fields.update(_setting_fields(PRICE_SETTINGS, s, cur))
+        fields.update(_setting_fields(["price_hourly"], s))
+        fields[vol.Optional(OWN_SENSOR, default=own)] = selector.BooleanSelector()
+        return self.async_show_form(step_id="tariff_dynamic", data_schema=vol.Schema(fields), errors=errors,
+                                    description_placeholders={"currency": cur})
+
+    async def async_step_tariff_sensor(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Dynamic tariff from a price sensor (found automatically): whether it includes tax, the price forecast."""
+        s, errors, where = self._settings(), {}, self._where()
+        s["price_source"] = "sensor"
         if user_input is not None:
             self._set_source(SRC_PRICE, user_input.get(SRC_PRICE))
             _take_settings(DYNAMIC_SETTINGS, user_input, s)
-            cfg = self.hass.config
-            if s["price_forecast"] and price_forecast.zone_for(s["price_zone"], getattr(cfg, "country", None),
-                                                               str(getattr(cfg, "time_zone", None) or "")) is None:
+            if s["price_forecast"] and price_forecast.zone_for(s["price_zone"], *where) is None:
                 errors["price_zone"] = "price_zone"        # no zone for the country, or several: it must be chosen
         if user_input is not None and not errors:
             self._put_settings(s)
             # the forecast's prices are without tax, so they need the price parts too (plan/replan.py)
-            self._queue = self._after_tariff(not s["price_incl"] or bool(s["price_forecast"])) + self._queue
+            parts = (not s["price_incl"] or bool(s["price_forecast"])) and not getattr(self, "_parts_asked", False)
+            self._queue = self._after_tariff(parts) + self._queue
             return await self._next()
+        if user_input is None and not self._was_dynamic():
+            s["price_forecast"] = price_forecast.available(*where)      # on by default where there is one
         found, _ = resolve(self.hass, self._opts)
         fields = {vol.Optional(SRC_PRICE, **_suggest(self._opts.get(SRC_PRICE) or found.get(SRC_PRICE))):
                   _entity_selector(SRC_PRICE)}
         fields.update(_setting_fields(DYNAMIC_SETTINGS, s))
-        return self.async_show_form(step_id="tariff_dynamic", data_schema=vol.Schema(fields), errors=errors,
+        return self.async_show_form(step_id="tariff_sensor", data_schema=vol.Schema(fields), errors=errors,
                                     description_placeholders={"currency": currency_sign(self.hass)})
 
     async def _tariff_step(self, kind: str, user_input) -> ConfigFlowResult:
@@ -447,6 +495,24 @@ class SetupSteps:
         return self.async_show_form(step_id="other_heat", data_schema=vol.Schema(
             {vol.Optional(OPT_HEAT_SOURCES,           # cleaned: the form refuses a field it no longer has (threshold)
                           default=_clean_heat_sources(self._opts.get(OPT_HEAT_SOURCES))): _heat_source_selector()}))
+
+    async def async_step_comfort(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """The first setup only: later the target and the style are in the panel."""
+        if user_input is not None:
+            self._opts[OPT_FIRST] = {k: coerce(k, user_input.get(k)) for k in COMFORT_FIRST}
+            return await self._next()
+        fields = {vol.Required("target_temp", default=await self._usual_room()): setting_selector("target_temp"),
+                  vol.Required("comfort_style", default="balanced"): selector.SelectSelector(
+                      selector.SelectSelectorConfig(options=list(COMFORT_STYLES), mode=selector.SelectSelectorMode.LIST,
+                                                    translation_key="comfort_style"))}
+        return self.async_show_form(step_id="comfort", data_schema=vol.Schema(fields))
+
+    async def _usual_room(self) -> float:
+        """The room's average of the last days, to half a degree: what the house is used to."""
+        eid = self._opts.get(SRC_ROOM) or resolve(self.hass, self._opts)[0].get(SRC_ROOM)
+        mean = await room_average(self.hass, eid)
+        value = default("target_temp") if mean is None else round(mean * 2) / 2
+        return coerce("target_temp", value)
 
     async def _next(self) -> ConfigFlowResult:
         if self._queue:

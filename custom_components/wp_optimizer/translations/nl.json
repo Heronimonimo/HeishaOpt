@@ -28,18 +28,30 @@
           "main": "Terug: een ander Model kiezen"
         }
       },
+      "comfort": {
+        "title": "Comfort",
+        "description": "De twee keuzes die het meest uitmaken. Je kunt ze altijd wijzigen in het paneel, bij Instellingen.",
+        "data": {
+          "target_temp": "Comfortdoel",
+          "comfort_style": "Hoe HeishaOpt je huis mag gebruiken"
+        },
+        "data_description": {
+          "target_temp": "De kamertemperatuur die je wilt, dag en nacht. Ingevuld met het gemiddelde van je kamersensor over de afgelopen week.",
+          "comfort_style": "Hoe verder de kamer van het doel is, hoe meer dat moet besparen. Bij een vaste prijs verschillen de stijlen minder."
+        }
+      },
       "prices": {
         "title": "Prijsopbouw",
-        "description": "De all-in prijs per kWh = (prijs + opslag + energiebelasting) × (1 + btw), in {currency}, de valuta die in Home Assistant is ingesteld. Standaard staan hier **Nederlandse waarden (2026)**: pas ze aan voor jouw land en leverancier. Staat *Prijs is al inclusief belasting en btw* aan, dan gelden ze alleen voor de prijsvoorspelling.",
+        "description": "De all-in prijs per kWh = (prijs + opslag + energiebelasting) × (1 + btw), in {currency}, de valuta die in Home Assistant is ingesteld. Standaard staan hier **Nederlandse waarden (2027)**: pas ze aan voor jouw land en leverancier. Staat *Prijs is al inclusief belasting en btw* aan, dan gelden ze alleen voor de prijsvoorspelling.",
         "data": {
           "markup": "Opslag leverancier per kWh",
           "energy_tax": "Energiebelasting per kWh",
           "vat": "Btw (%)"
         },
         "data_description": {
-          "markup": "Nederlandse standaardwaarde (2026): 0,02 per kWh. Pas hem aan voor jouw leverancier.",
-          "energy_tax": "Nederlandse standaardwaarde (2026): 0,0916 per kWh, exclusief btw. Pas hem aan voor jouw land (0 als er geen is).",
-          "vat": "Nederlandse standaardwaarde (2026): 21 %. Pas hem aan voor jouw land."
+          "markup": "Nederlandse standaardwaarde (2027): 0,02 per kWh. Pas hem aan voor jouw leverancier.",
+          "energy_tax": "Nederlandse standaardwaarde (2027): 0,088 per kWh, exclusief btw. Pas hem aan voor jouw land (0 als er geen is).",
+          "vat": "Nederlandse standaardwaarde (2027): 21 %. Pas hem aan voor jouw land."
         }
       },
       "sources": {
@@ -134,6 +146,26 @@
       },
       "tariff_dynamic": {
         "title": "Dynamisch tarief",
+        "description": "HeishaOpt haalt de marktprijzen van vandaag en morgen, en een voorspelling voor de dagen erna, op bij EpexPredictor. Vul hier in wat je leverancier en de overheid erbij optellen.\n\nPrijs per kWh = (marktprijs + opslag + energiebelasting) × (1 + btw), in {currency}. De standaardwaarden zijn **Nederlandse waarden (2027)**: pas ze aan voor jouw land en leverancier.",
+        "data": {
+          "price_zone": "Prijszone",
+          "markup": "Opslag leverancier per kWh",
+          "energy_tax": "Energiebelasting per kWh",
+          "vat": "Btw (%)",
+          "price_hourly": "Mijn leverancier rekent per uur af",
+          "own_price_sensor": "Gebruik mijn eigen prijssensor"
+        },
+        "data_description": {
+          "price_zone": "Jouw land heeft meerdere prijszones: kies de jouwe.",
+          "markup": "Nederlandse standaardwaarde (2027): 0,02 per kWh. Pas hem aan voor jouw leverancier.",
+          "energy_tax": "Nederlandse standaardwaarde (2027): 0,088 per kWh, exclusief btw. Pas hem aan voor jouw land (0 als er geen is).",
+          "vat": "Nederlandse standaardwaarde (2027): 21 %. Pas hem aan voor jouw land.",
+          "price_hourly": "Aan: de gemiddelde prijs van elk uur. Uit: de prijs van elk kwartier. In je contract staat welke geldt.",
+          "own_price_sensor": "Bijvoorbeeld als je leverancier eigen dynamische prijzen heeft. De volgende stap vraagt om de sensor."
+        }
+      },
+      "tariff_sensor": {
+        "title": "Prijssensor",
         "description": "De prijssensor met de prijslijst (automatisch gevonden), in {currency}. Staat *Prijs is al inclusief belasting en btw* uit, dan vraagt de volgende stap om de opslag van je leverancier, de energiebelasting en de btw.",
         "data": {
           "price": "Elektriciteitsprijs met prijslijst (automatisch: Nord Pool, ENTSO-e, GE-Spot, EPEX Spot, Energi Data Service, ...)",
@@ -144,6 +176,7 @@
         "data_description": {
           "price": "Een sensor met de prijzen van vandaag en morgen in de attributen. De eigen integratie van Tibber heeft geen prijslijst in de sensor: gebruik Nord Pool of ENTSO-e (de spotprijs van Tibber volgt de day-aheadmarkt) en vul de opslag van Tibber in als opslag leverancier.",
           "price_incl": "Uit: de volgende stap telt de opslag van je leverancier, de energiebelasting en de btw erbij op (Nederlandse standaardwaarden, pas ze aan voor jouw land).",
+          "price_forecast": "Staat standaard aan als EpexPredictor prijzen heeft voor jouw land. Die prijzen zijn zonder belasting, dus de volgende stap vraagt om de opslag van je leverancier, de energiebelasting en de btw.",
           "price_zone": "Automatisch: op basis van het land dat in Home Assistant is ingesteld. Denemarken en Zweden hebben meerdere zones: kies de jouwe."
         }
       },
@@ -191,13 +224,18 @@
       "room_needed": "Kies de sensor voor de ruimtetemperatuur.",
       "meter_needed": "Kies het waterdebiet en de aanvoer- en retourtemperatuur van de meter (of vink de warmtemeter uit op het eerste scherm).",
       "meter_flow_unit": "De eenheid van deze sensor is geen waterdebiet (l/min, l/h, m³/h).",
-      "price_zone": "De prijsvoorspelling heeft een prijszone nodig en voor jouw land is er niet automatisch één te bepalen. Kies je zone, of zet de prijsvoorspelling uit als de jouwe er niet bij staat."
+      "price_zone": "De prijsvoorspelling heeft een prijszone nodig en voor jouw land is er niet automatisch één te bepalen. Kies je zone, of zet de prijsvoorspelling uit als de jouwe er niet bij staat.",
+      "choose_zone": "Jouw land heeft meerdere prijszones: kies de jouwe."
     }
   },
   "issues": {
     "no_weather_forecast": {
       "title": "HeishaOpt heeft geen weersverwachting",
       "description": "HeishaOpt kan Open-Meteo (api.open-meteo.com), de enige bron voor het weer, niet bereiken, en de laatst opgehaalde verwachting dekt de planperiode niet meer. Tot Open-Meteo weer antwoordt, houdt het plan de eigen buitenmeting van de warmtepomp constant aan. Het kan dan niet vooruitstoken voor een koude periode of een zachte middag benutten.\n\nControleer of Home Assistant internet heeft en of de thuislocatie is ingesteld (Instellingen → Systeem → Algemeen). De melding verdwijnt vanzelf zodra er weer een verwachting is opgehaald."
+    },
+    "no_market_prices": {
+      "title": "HeishaOpt kan geen nieuwe stroomprijzen ophalen",
+      "description": "HeishaOpt heeft al een dag geen nieuwe prijzen van EpexPredictor (epexpredictor.batzill.com): het is niet bereikbaar of geeft oude prijzen. HeishaOpt plant nu met de laatst opgehaalde prijzen en prijsvoorspelling. Die reiken ongeveer een week vooruit. Daarna schat het de prijzen op basis daarvan, waardoor het plan minder nauwkeurig wordt.\n\nControleer of Home Assistant internet heeft. Blijft dit zo, kies dan je eigen prijssensor: Instellingen → Apparaten & diensten → HeishaOpt → Opnieuw configureren. De melding verdwijnt vanzelf zodra er nieuwe prijzen zijn."
     },
     "limits_not_verified": {
       "title": "HeishaOpt draait in modus shadow: frequentiegrenzen niet geverifieerd",
@@ -335,12 +373,16 @@
     "room_sensor_slow": {
       "title": "De kamersensor werkt te traag bij",
       "description": "De kamersensor `{sensor}` geeft bijna nooit binnen {minutes} minuten een nieuwe waarde en slaat dan waarden over. Daardoor ziet HeishaOpt te laat dat de kamer warmer of kouder wordt, en leert het je huis minder goed.\n\nKijk of de sensor vaker kan melden, het liefst elke paar minuten of bij elke verandering van 0,1 °C. Bij een sensor op batterijen is dat vaak een instelling in de app of integratie. Kies anders een andere sensor via Instellingen → Apparaten en diensten → HeishaOpt → Opnieuw configureren. Deze melding verdwijnt na de volgende nachtelijke controle."
+    },
+    "comfort_style": {
+      "title": "De comfortinstellingen van HeishaOpt zijn eenvoudiger",
+      "description": "De vrije band, de harde grenzen en de nachtverlaging zijn weg. Je kiest nu een *Comfortdoel* en een *Comfortstijl*: Comfort, Gebalanceerd of Flexibel. Je doel is hetzelfde gebleven, en HeishaOpt koos de stijl die het dichtst bij je oude vrije band ligt.\n\nHeishaOpt verwarmt nu naar het doel zelf. Zat je kamer daar meestal iets onder? Verlaag het doel dan evenveel, anders wordt de kamer warmer dan je gewend bent.\n\nGebruikte je de nachtverlaging? De kamer houdt nu 's nachts hetzelfde doel aan. In onze berekeningen met echte huizen bespaarde een lagere temperatuur 's nachts in de meeste huizen bijna niets, omdat de warmtepomp 's ochtends harder moet werken.\n\nJe kunt de stijl wijzigen in het paneel, bij Instellingen → Comfort. De laagste kamertemperatuur staat bij Geavanceerd."
     }
   },
   "selector": {
     "tariff": {
       "options": {
-        "dynamic": "Dynamisch (een prijssensor, bijv. Nord Pool)",
+        "dynamic": "Dynamisch: de marktprijs verandert elk uur of kwartier",
         "fixed": "Vast: één prijs per kWh",
         "two_rate": "Dubbel tarief: normaal en dal op vaste tijden"
       }
@@ -361,6 +403,13 @@
         "se2": "Zweden Sundsvall (SE2)",
         "se3": "Zweden Stockholm (SE3)",
         "se4": "Zweden Malmö (SE4)"
+      }
+    },
+    "comfort_style": {
+      "options": {
+        "comfort": "Comfort: blijft zo dicht mogelijk bij het doel",
+        "balanced": "Gebalanceerd: verschuift een klein deel van de verwarming naar goedkopere uren",
+        "flexible": "Flexibel: gebruikt je huis meer als opslag"
       }
     }
   }

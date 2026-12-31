@@ -86,6 +86,20 @@ def _db_error(err: BaseException) -> bool:
 _MIN_SPAN = {"5minute": timedelta(hours=1), "hour": timedelta(days=1), "day": timedelta(days=7)}
 
 
+async def room_average(hass, entity_id: str | None, days: int = 7) -> float | None:
+    """The mean of a temperature sensor over the last days; None without statistics."""
+    if not entity_id:
+        return None
+    from homeassistant.util import dt as dt_util
+    now = dt_util.utcnow()
+    try:
+        rows = (await read_stats(hass, now - timedelta(days=days), now, {entity_id}, "hour")).get(entity_id) or []
+    except Exception:  # noqa: BLE001 - only a suggestion in the setup: never fail it
+        return None
+    means = [row["mean"] for row in rows if row.get("mean") is not None]
+    return sum(means) / len(means) if means else None
+
+
 async def read_stats(hass, start, end, ids: set, period: str, report: list | None = None) -> dict:
     """statistics_during_period, robust to a damaged part of the Recorder database (issue #8): when the one read
     fails with a database error, every sensor is read on its own; a sensor that fails is read again over ever

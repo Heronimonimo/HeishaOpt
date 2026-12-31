@@ -127,7 +127,7 @@ assert abs(sum(r["tank_pel"] * 0.25 for r in plan.steps if r["tank"]) - plan.tan
 # pre-heated: the room just before the first run warmer than in the plan without the tank
 before, without = plan.steps[k0 - 1]["t_room"], plain.steps[k0 - 1]["t_room"]
 print(f"room before the first run {before} °C (without the tank {without} °C)")
-assert before > without + 0.02, (before, without)
+assert before > without + 0.01, (before, without)       # a little: the target holds the room
 print("runs in the cheap afternoon, the room pre-heated ok")
 # the plan comparison (ADR-0012 stage 3): the heat pump's own reheat (a run once the tank is the reheat delta below the
 # target) in the dear hours costs more than the planned runs; compared at the plan's end tank
@@ -211,8 +211,9 @@ print("numpy backward pass = pure-Python reference on the tank path ok")
 # fingerprints of the rounded rows (q_set, q, t_room, p_el, cost per step) and the totals, from the planner before the
 # tank (commit b8c7a5a); "drop" renewed on 23 Dec 2026, when the backward pass went from a search to heat levels, "mild"
 # on 24 Dec 2026, when the COP was cut off at 12 instead of 8; both that day again for the closer water nodes
-# and on 28 Dec 2026 for those below 3 K (0.5777 -> 0.5786 and 1.3191 -> 1.3227 EUR, as many starts)
-GOLD = {"mild": "12ef72938600", "drop": "5c077860e78d"}
+# and on 28 Dec 2026 for those below 3 K (0.5777 -> 0.5786 and 1.3191 -> 1.3227 EUR, as many starts); on 30 Dec 2026 for the comfort target, the heat
+# left in the house and the cost of a change
+GOLD = {"mild": "f66f743c35bf", "drop": "09df24114965"}
 
 
 def fingerprint(pl):

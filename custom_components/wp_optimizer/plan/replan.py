@@ -17,7 +17,8 @@ from . import price_forecast
 from . import tariff
 from ..ha.price_source import price_attributes
 from ..config import CFG
-from ..const import PERIODS, SRC_FREQ, SRC_HEAT, SRC_PRICE, SRC_ROOM
+from ..const import SRC_FREQ, SRC_HEAT, SRC_PRICE, SRC_ROOM
+from .comfort import ComfortKeeper, comfort_band
 from .inputs import build_steps, fill_irr_slow, parse_prices
 from . import tank_plan
 from ..models.tank_model import run_mode_key
@@ -57,6 +58,7 @@ class Planner(Part):
     def __init__(self, coord) -> None:
         super().__init__(coord)
         self.process = PlanProcess()             # the calculation outside Home Assistant's own process
+        self.comfort = ComfortKeeper()           # how heavily the target counts, for the range wanted
         self._holiday: tuple | None = None       # (country, the public-holiday check): tariff_holiday
         self.plan: Plan | None = None
         # previous plan: covers the last seconds before a new plan starts
@@ -152,14 +154,24 @@ class Planner(Part):
         tank = self.tank_input(steps, p)
         plan = await hass.async_add_executor_job(self.process.run, p, s, steps, start, on0, mass, boiler_on,
                                                  coord.live.drop, coord.live.water_x, hold, tank,
-                                                 *self._run_steps(steps, on0))
+                                                 *self._run_steps(steps, on0), self._heat_now(steps[0], on0))
         if tank is not None and plan.ok and plan.steps:
             self._compare_tank(plan, tank, steps)
         self._add_targets(plan)
         self._take(plan)
+        if plan.ok:
+            self.comfort.correct(plan.steps, _time.time())
+            heating = any((row.get("q") or 0) > 0 for row in plan.steps)
+            if self.settings["mode"] == "on" and heating and not own_room and steps[0].target is not None:
+                self.comfort.count(room, steps[0].target, dt_util.now())
         coord.plan_message = self._made_note(plan, steps, start, own_room, bool(forecast))
         first, price = steps[0], sum(st.price for st in steps) / len(steps)
         self.saving_k_day = saving_per_k_day(p, s, first.t_out, first.target, price, first.rh, unit_air(first))
+
+    def _heat_now(self, first, on0: bool) -> float | None:
+        """kW the plan gives the house until its first step (None: off, or hot water)."""
+        now = self.step_at(first.ts - 1) if on0 and not self.coord.live.dhw_now else None
+        return (now or {}).get("q") or None
 
     def _wait_for_room(self) -> None:
         """After a restart the room average can read low for a while: the first plan waits."""
@@ -176,7 +188,7 @@ class Planner(Part):
         """The plan's steps: the weather and the prices known, or forecast, over the horizon."""
         tz, now = dt_util.get_default_time_zone(), dt_util.now()
         prices, known_end = await self._prices(tz, now)
-        steps = build_steps(now, self.settings, prices, forecast, current, tz, PERIODS, known_end,
+        steps = build_steps(now, self.settings, prices, forecast, current, tz, known_end,
                             lead_s=getattr(self, "_slot_lead", None))
         self._slot_lead = None
         if len(steps) < MIN_PLAN_STEPS:
@@ -192,6 +204,11 @@ class Planner(Part):
             self._price_note = ", fixed tariff" if tariff.kind(st) == "fixed" else ", tariff with two rates"
             return tariff.prices(st, tz, now.timestamp() - 3600, now.timestamp() + float(st["horizon_h"]) * 3600 + 3600,
                                  await self.tariff_holiday()), None
+        if tariff.from_market(st):
+            prices, known_end = await self.coord.forecast.market_prices()
+            if not prices:
+                raise _NoPlan("no prices from EpexPredictor yet")
+            return prices, known_end
         sensor = self.hass.states.get(src[SRC_PRICE]) if src.get(SRC_PRICE) else None
         prices = parse_prices(price_attributes(self.hass, sensor), tz, now)
         if not prices:
@@ -258,10 +275,11 @@ class Planner(Part):
         plan.baseline_cost += plan.baseline_tank_cost
 
     def _add_targets(self, plan) -> None:
-        """What each planned step sends and shows: the water target, the frequency at minimum load, the expected pump
-        flow and return temperature."""
+        """What each planned step sends and shows: the comfort band, the water target, the frequency at minimum load,
+        the expected pump flow and return temperature."""
         ts, lowest, off = self.target_settings(), self._min_freq(), self.coord.water_off()
         for st in plan.steps:
+            st["band_low"], st["band_high"] = comfort_band(self.settings, st.get("target"))
             st["water_target"] = planned_target(as_sent(st, off), ts)     # as sent (water_target.as_sent)
             if st.get("mode") == "low" and lowest is not None:
                 st["hz"] = round(lowest)               # minimum load is the minimum frequency by definition
@@ -384,7 +402,8 @@ class Planner(Part):
 
     def opt_settings(self) -> Settings:
         s, step = self.settings, int(self.settings["step_min"])
-        return Settings(below_min_penalty=s["below_min_penalty"], flow_max=s["flow_max"],
+        return Settings(below_min_penalty=s["below_min_penalty"], comfort_weight=self.comfort.weight(s),
+                        flow_max=s["flow_max"],
                         min_on_steps=max(1, math.ceil(s["min_on"] / step)),
                         min_off_steps=max(1, math.ceil(s["min_off"] / step)),
                         ramp=self.coord.local_fit.build_ramp(step),

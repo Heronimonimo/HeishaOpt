@@ -11,11 +11,12 @@ from __future__ import annotations
 
 import logging
 
-from ..const import (DOMAIN, LEARNED_KEYS, NUM_BY_KEY, OPT_SETTINGS, OPTION_KEYS, SELECTS, SETUP_KEYS, SWITCHES,
-                    TIMES, platform_of)
+from ..const import (DOMAIN, LEARNED_KEYS, NUM_BY_KEY, OPT_FIRST, OPT_SETTINGS, OPTION_KEYS, SELECTS, SETUP_KEYS,
+                    SWITCHES, TIMES, platform_of, style_from_band)
 
 _LOGGER = logging.getLogger(__name__)
 
+OLD_HARD_BAND = 0.5                            # K: its default; another one was the user's choice
 ENTRY_KEYS = (*SETUP_KEYS, *OPTION_KEYS)       # the settings kept in the config entry
 
 
@@ -117,9 +118,50 @@ def migrate(hass, entry) -> tuple[dict | None, dict]:
     return options, learned
 
 
+def _style_notice(hass) -> None:
+    """A repair issue: what became of the bands and the night reduction."""
+    try:
+        from homeassistant.helpers import issue_registry as ir
+    except ImportError:                            # (tests)
+        return
+    ir.async_create_issue(hass, DOMAIN, "comfort_style", is_fixable=False, is_persistent=True,
+                          severity=ir.IssueSeverity.WARNING,
+                          translation_key="comfort_style")
+
+
+def bands_to_style(hass, entry) -> dict | None:
+    """Once, at the first start after the update: the comfort style nearest to the old free band, and hard limits the
+    user had chosen as the lowest room temperature; before the old entities are removed. The new options; None: nothing
+    to take over."""
+    try:
+        from homeassistant.helpers import entity_registry as er
+        reg = er.async_get(hass)
+    except Exception:  # noqa: BLE001 - no registry (tests): the default entity ids
+        reg = None
+    old = {}
+    for key in ("soft_band", "hard_band"):
+        try:
+            old[key] = float(_old_state(hass, reg, entry, "number", key))
+        except (TypeError, ValueError):
+            pass
+    options = dict(entry.options or {})
+    if "soft_band" not in old or options.get(OPT_FIRST):
+        return None
+    options[OPT_FIRST] = {"comfort_style": style_from_band(old["soft_band"])}
+    if old.get("hard_band") not in (None, OLD_HARD_BAND):
+        options[OPT_SETTINGS] = {**(options.get(OPT_SETTINGS) or {}),
+                                 "room_below": coerce("room_below", old["hard_band"])}
+    _LOGGER.warning("The comfort bands became a comfort style: %s", options[OPT_FIRST]["comfort_style"])
+    return options
+
+
 async def async_migrate(hass, entry) -> dict:
     """Run migrate() and write the entry's options when they change; the learned values found (for the store)."""
     options, learned = migrate(hass, entry)
     if options is not None:
         hass.config_entries.async_update_entry(entry, options=options)
+    options = bands_to_style(hass, entry)
+    if options is not None:
+        hass.config_entries.async_update_entry(entry, options=options)
+        _style_notice(hass)
     return learned

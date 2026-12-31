@@ -1,13 +1,15 @@
 """Coordinator parts without a test of their own: the start-up ramp (build_ramp), the measured COP (_cop)
 and the forecast fallback chain (_weather / _open_meteo / _humidity_now, _price_forecast's cache and ETag).
 Uses the stand-in HA of test_coordinator_smoke, with a fake aiohttp session for the two fetchers."""
-import asyncio, os, sys, types
+import asyncio, os, sys, time, types
+from datetime import datetime, timezone
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import test_coordinator_smoke as T0   # noqa: E402   (its stand-in HA and setup; does not run its main)
 import importlib   # noqa: E402
 C = T0.C
 FitResult = importlib.import_module("wpo.models.fit").FitResult
+PANEL = importlib.import_module("wpo.ha.panel")
 
 
 def close(a, b, tol=0.0015):
@@ -270,10 +272,11 @@ async def forecast_tests():
     FC = importlib.import_module("wpo.plan.forecast")
     hass, c = coord()
     hass.config.country, hass.config.currency = "NL", "EUR"
-    data = {"s": [3600, 4500], "t": [0.10, 0.12]}
+    iso = lambda ts: datetime.fromtimestamp(ts, timezone.utc).isoformat()
+    data = {"prices": [{"startsAt": iso(3600), "total": 0.10}, {"startsAt": iso(4500), "total": 0.12}], "knownUntil": iso(3600)}
     hass.session.queue.append(Resp(data=data))
     pfc, why = await c.forecast._price_forecast()
-    assert pfc == PFC.parse(data) and why is None and hass.session.calls[0][1]["params"]["region"] == "NL"
+    assert pfc == PFC.parse(data)[0] and why is None and hass.session.calls[0][1]["params"]["region"] == "NL"
     assert (await c.forecast._price_forecast())[0] == pfc and len(hass.session.calls) == 1      # within 3 h: kept
 
     def age(s):
@@ -287,7 +290,7 @@ async def forecast_tests():
     hass.session.queue.append(RuntimeError("down"))
     assert await c.forecast._price_forecast() == (None, "price forecast unavailable")           # older than a day: none
     c.forecast._pfc_try = {}
-    hass.session.queue.append(Resp(data={"s": [], "t": []}))
+    hass.session.queue.append(Resp(data={"prices": []}))
     assert (await c.forecast._price_forecast())[0] is None                                      # empty: none
     # another zone: its own forecast, never the other's; in kroner by the ECB's rate, without a rate none
     c.settings["price_zone"], hass.config.currency = "dk1", "DKK"
@@ -302,6 +305,63 @@ async def forecast_tests():
     assert await c.forecast._price_forecast() == (None, "price forecast needs a price zone (Reconfigure)")
     assert len(hass.session.calls) == n + 2
     print("price forecast cache ok")
+
+    # ------------------------------------------------------------ the prices themselves from EpexPredictor
+    hass, c = coord()
+    hass.config.country, hass.config.currency = "NL", "EUR"
+    c.settings.update(tariff="dynamic", price_source="market", price_incl=False, price_hourly=False, price_zone="auto")
+    hass.session.queue.append(RuntimeError("down"))
+    assert await c.forecast.market_prices() == ([], 0.0) and c.forecast._issues == {"no_market_prices"}     # never fetched
+    c.forecast._pfc_try = {}
+    t0 = time.time() // 3600 * 3600
+    data = {"prices": [{"startsAt": iso(t0 + i * 900), "total": 0.10 + 0.01 * (i % 4)} for i in range(4 * 160)],
+            "knownUntil": iso(t0 + 3600 * 20 - 900)}
+    hass.session.queue.append(Resp(data=data))
+    prices, known_end = await c.forecast.market_prices()
+    assert len(prices) == 640 and known_end == t0 + 3600 * 20 and not c.forecast._issues
+    c.settings["price_hourly"] = True                           # billed per hour: the mean of its quarters
+    assert [len(x) if isinstance(x, list) else x for x in c.forecast.market_now()] == [160, known_end]
+    assert abs(c.forecast.market_now()[0][0][2] - 0.115) < 1e-9
+    c.settings["price_hourly"] = False
+    # unreachable for two days, also over a restart: the last prices as far as they reach, and a notice
+    f = c.forecast._pfc
+    kept = {"fetched": f[0] - 2 * 86400, "zone": f[2], "known_end": f[3], "prices": [[a, v] for a, _, v in f[1]], "rates": None}
+    c.forecast._pfc, c.forecast._pfc_try = None, {}
+    c.forecast.px_load(kept)
+    hass.session.queue.append(RuntimeError("down"))
+    assert await c.forecast.market_prices() == (prices, known_end) and c.forecast._issues == {"no_market_prices"}
+    # reachable, but with older prices: the kept ones stay and are asked for again; published prices a day late: a notice
+    c.forecast._pfc, c.forecast._pfc_try, c.forecast._issues = (f[0] - FC.PRICE_FC_FETCH_S, *f[1:]), {}, set()
+    old = {"prices": data["prices"][:200], "knownUntil": iso(t0 - 900)}
+    hass.session.queue.append(Resp(data=old))
+    assert await c.forecast.market_prices() == (prices, known_end) and not c.forecast._issues
+    assert c.forecast._pfc[0] == f[0] - FC.PRICE_FC_FETCH_S
+    c.forecast._pfc, c.forecast._pfc_try = (f[0], f[1], f[2], t0 - 3 * 86400), {}
+    hass.session.queue.append(Resp(data={"prices": data["prices"], "knownUntil": iso(t0 - 3 * 86400 - 900)}))
+    await c.forecast.market_prices()
+    assert c.forecast._issues == {"no_market_prices"}
+    # used up: estimated from the last ones over the whole horizon, none of it a published price
+    past = [(a - 30 * 86400, b - 30 * 86400, v) for a, b, v in f[1]]
+    c.forecast._pfc = (f[0] - 30 * 86400, past, f[2], f[3] - 30 * 86400)
+    est, end = c.forecast.market_now()
+    assert est[-1][1] >= time.time() + 48 * 3600 and end < est[len(past)][0] <= time.time() and len(est) > len(past) + 192
+    assert abs(est[-1][2] - 0.115) < 1e-9 and c.forecast._pfc[1] == past
+    c.forecast.px_load(None)
+    assert c.forecast.market_now() == ([], 0.0)
+    c.forecast.px_load({"fetched": 1, "prices": [["x"]]})
+    assert c.forecast.market_now() == ([], 0.0)
+    # the plan and the panel take them; no price sensor is missed
+    c.forecast.px_load(kept)
+    got = await c.planner._prices(timezone.utc, datetime.now(timezone.utc))
+    assert got == (prices, known_end)
+    c.refresh_sources()
+    assert c.sources["price"] == "sensor.wpo_market_price"
+    c.check_availability()
+    assert "price" not in c._unavailable
+    b = PANEL.price_now_info(c, t0 + 60)
+    st = c.settings
+    assert b["base"] == 0.10 and abs(b["all_in"] - (0.10 + st["markup"] + st["energy_tax"]) * (1 + st["vat"] / 100)) < 1e-9, b
+    print("market prices ok")
 
 
 asyncio.run(forecast_tests())

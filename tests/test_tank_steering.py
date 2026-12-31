@@ -285,7 +285,7 @@ def setup(tank=True, mode_state="Heat+DHW", switch=True):
 
 
 STEP = {"ts": time.time() - 60, "tank": True, "tank_pel": 1.2, "q_set": 0.0, "mode": "off", "t_room": 20.6,
-        "hmin": 20.0, "tmin": 20.5, "t_out": 3.0}
+        "tmin": 20.0, "target": 20.8, "t_out": 3.0}
 
 
 def tank_calls(hass):

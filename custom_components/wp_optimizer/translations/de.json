@@ -28,18 +28,30 @@
           "main": "Zurück: ein anderes Modell wählen"
         }
       },
+      "comfort": {
+        "title": "Komfort",
+        "description": "Die zwei wichtigsten Entscheidungen. Du kannst sie jederzeit im Panel unter Einstellungen ändern.",
+        "data": {
+          "target_temp": "Komfort-Sollwert",
+          "comfort_style": "Wie HeishaOpt dein Haus nutzen darf"
+        },
+        "data_description": {
+          "target_temp": "Die gewünschte Raumtemperatur, Tag und Nacht. Vorausgefüllt mit dem Durchschnitt deines Raumsensors der letzten Woche.",
+          "comfort_style": "Je weiter der Raum vom Sollwert entfernt ist, desto mehr muss es sparen. Bei einem festen Preis unterscheiden sich die Stile weniger."
+        }
+      },
       "prices": {
         "title": "Preisbestandteile",
-        "description": "Der Endpreis pro kWh = (Preis + Aufschlag + Energiesteuer) × (1 + MwSt.), in {currency}, der in Home Assistant eingestellten Währung. Die Vorgaben sind **niederländische Werte (2026)**: Passe sie an dein Land und deinen Lieferanten an. Ist *Preis enthält bereits Steuern und MwSt.* eingeschaltet, gelten sie nur für die Preisprognose.",
+        "description": "Der Endpreis pro kWh = (Preis + Aufschlag + Energiesteuer) × (1 + MwSt.), in {currency}, der in Home Assistant eingestellten Währung. Die Vorgaben sind **niederländische Werte (2027)**: Passe sie an dein Land und deinen Lieferanten an. Ist *Preis enthält bereits Steuern und MwSt.* eingeschaltet, gelten sie nur für die Preisprognose.",
         "data": {
           "markup": "Lieferantenaufschlag pro kWh",
           "energy_tax": "Energiesteuer pro kWh",
           "vat": "MwSt. (%)"
         },
         "data_description": {
-          "markup": "Niederländische Vorgabe (2026): 0,02 pro kWh. Passe sie an deinen Lieferanten an.",
-          "energy_tax": "Niederländische Vorgabe (2026): 0,0916 pro kWh, ohne MwSt. Passe sie an dein Land an (0, wenn es keine gibt).",
-          "vat": "Niederländische Vorgabe (2026): 21 %. Passe sie an dein Land an."
+          "markup": "Niederländische Vorgabe (2027): 0,02 pro kWh. Passe sie an deinen Lieferanten an.",
+          "energy_tax": "Niederländische Vorgabe (2027): 0,088 pro kWh, ohne MwSt. Passe sie an dein Land an (0, wenn es keine gibt).",
+          "vat": "Niederländische Vorgabe (2027): 21 %. Passe sie an dein Land an."
         }
       },
       "sources": {
@@ -134,6 +146,26 @@
       },
       "tariff_dynamic": {
         "title": "Dynamischer Tarif",
+        "description": "HeishaOpt holt die Marktpreise von heute und morgen und eine Prognose für die Tage danach von EpexPredictor. Trage hier ein, was dein Lieferant und der Staat aufschlagen.\n\nPreis pro kWh = (Marktpreis + Aufschlag + Energiesteuer) × (1 + MwSt.), in {currency}. Die Vorgaben sind **niederländische Werte (2027)**: Passe sie an dein Land und deinen Lieferanten an.",
+        "data": {
+          "price_zone": "Preiszone",
+          "markup": "Lieferantenaufschlag pro kWh",
+          "energy_tax": "Energiesteuer pro kWh",
+          "vat": "MwSt. (%)",
+          "price_hourly": "Mein Lieferant rechnet pro Stunde ab",
+          "own_price_sensor": "Stattdessen meinen eigenen Preissensor verwenden"
+        },
+        "data_description": {
+          "price_zone": "Dein Land hat mehrere Preiszonen: Wähle deine aus.",
+          "markup": "Niederländische Vorgabe (2027): 0,02 pro kWh. Passe sie an deinen Lieferanten an.",
+          "energy_tax": "Niederländische Vorgabe (2027): 0,088 pro kWh, ohne MwSt. Passe sie an dein Land an (0, wenn es keine gibt).",
+          "vat": "Niederländische Vorgabe (2027): 21 %. Passe sie an dein Land an.",
+          "price_hourly": "An: der Durchschnittspreis jeder Stunde. Aus: der Preis jeder Viertelstunde. Was gilt, steht in deinem Vertrag.",
+          "own_price_sensor": "Zum Beispiel, wenn dein Lieferant eigene dynamische Preise hat. Der nächste Schritt fragt nach dem Sensor."
+        }
+      },
+      "tariff_sensor": {
+        "title": "Preissensor",
         "description": "Der Preissensor mit der Preisliste (automatisch gefunden), in {currency}. Ist *Preis enthält bereits Steuern und MwSt.* aus, fragt der nächste Schritt nach Lieferantenaufschlag, Energiesteuer und MwSt.",
         "data": {
           "price": "Strompreis mit Preisliste (auto: Nord Pool, ENTSO-e, GE-Spot, EPEX Spot, Energi Data Service, ...)",
@@ -144,6 +176,7 @@
         "data_description": {
           "price": "Ein Sensor mit den Preisen von heute und morgen in seinen Attributen. Die Tibber-Integration selbst hat keine Preisliste in ihrem Sensor: Nimm Nord Pool oder ENTSO-e (der Spotpreis von Tibber folgt dem Day-Ahead-Markt) und den Aufschlag von Tibber als Lieferantenaufschlag.",
           "price_incl": "Aus: Der nächste Schritt addiert Lieferantenaufschlag, Energiesteuer und MwSt. (niederländische Vorgaben, passe sie an dein Land an).",
+          "price_forecast": "Standardmäßig an, wenn EpexPredictor Preise für dein Land hat. Diese Preise sind ohne Steuern, deshalb fragt der nächste Schritt nach Lieferantenaufschlag, Energiesteuer und MwSt.",
           "price_zone": "Automatisch: nach dem in Home Assistant eingestellten Land. Dänemark und Schweden haben mehrere Zonen: Wähle deine aus."
         }
       },
@@ -191,13 +224,18 @@
       "room_needed": "Wähle den Raumtemperatursensor.",
       "meter_needed": "Wähle Wasserdurchfluss, Vorlauf- und Rücklauftemperatur des Zählers (oder entferne im ersten Schritt den Haken beim Wärmemengenzähler).",
       "meter_flow_unit": "Die Einheit dieses Sensors ist kein Wasserdurchfluss (l/min, l/h, m³/h).",
-      "price_zone": "Die Preisprognose braucht eine Preiszone, und für dein Land lässt sie sich nicht automatisch bestimmen. Wähle deine Zone oder schalte die Preisprognose aus, wenn deine nicht in der Liste steht."
+      "price_zone": "Die Preisprognose braucht eine Preiszone, und für dein Land lässt sie sich nicht automatisch bestimmen. Wähle deine Zone oder schalte die Preisprognose aus, wenn deine nicht in der Liste steht.",
+      "choose_zone": "Dein Land hat mehrere Preiszonen: Wähle deine aus."
     }
   },
   "issues": {
     "no_weather_forecast": {
       "title": "HeishaOpt hat keine Wettervorhersage",
       "description": "HeishaOpt erreicht Open-Meteo (api.open-meteo.com), seine einzige Wetterquelle, nicht, und die zuletzt abgerufene Vorhersage deckt den Planungszeitraum nicht mehr ab. Bis Open-Meteo wieder antwortet, rechnet der Plan durchgehend mit dem aktuellen Außenmesswert der Wärmepumpe. Er kann also nicht vor einem Kälteeinbruch vorheizen und keinen milden Nachmittag nutzen.\n\nPrüfe, ob Home Assistant das Internet erreicht und ob sein Standort eingestellt ist (Einstellungen → System → Allgemein). Die Meldung verschwindet von selbst, sobald wieder eine Vorhersage abgerufen wurde."
+    },
+    "no_market_prices": {
+      "title": "HeishaOpt kann keine neuen Strompreise abrufen",
+      "description": "HeishaOpt hat seit einem Tag keine neuen Preise von EpexPredictor (epexpredictor.batzill.com) bekommen: Der Dienst ist nicht erreichbar oder liefert alte Preise. HeishaOpt plant jetzt mit den zuletzt abgerufenen Preisen und der letzten Preisprognose. Sie reichen etwa eine Woche voraus. Danach schätzt es die Preise daraus, und der Plan wird ungenauer.\n\nPrüfe, ob Home Assistant eine Internetverbindung hat. Bleibt es dabei, wähle deinen eigenen Preissensor: Einstellungen → Geräte & Dienste → HeishaOpt → Neu konfigurieren. Die Meldung verschwindet von selbst, sobald es neue Preise gibt."
     },
     "limits_not_verified": {
       "title": "HeishaOpt läuft im Modus shadow: Frequenzgrenzen nicht geprüft",
@@ -335,12 +373,16 @@
     "room_sensor_slow": {
       "title": "Der Raumsensor aktualisiert zu langsam",
       "description": "Der Raumsensor `{sensor}` liefert fast nie innerhalb von {minutes} Minuten einen neuen Wert und überspringt dann Werte. HeishaOpt sieht dadurch zu spät, dass der Raum wärmer oder kälter wird, und lernt dein Haus weniger gut.\n\nPrüfe, ob der Sensor öfter melden kann, am besten alle paar Minuten oder bei jeder Änderung von 0,1 °C. Bei einem Batteriesensor ist das oft eine Einstellung in der App oder Integration. Wähle sonst einen anderen Sensor unter Einstellungen → Geräte & Dienste → HeishaOpt → Neu konfigurieren. Dieser Hinweis verschwindet nach der nächsten nächtlichen Prüfung."
+    },
+    "comfort_style": {
+      "title": "Die Komforteinstellungen von HeishaOpt sind jetzt einfacher",
+      "description": "Das freie Band, die harten Grenzen und die Nachtabsenkung gibt es nicht mehr. Du wählst jetzt einen *Komfort-Sollwert* und einen *Komfortstil*: Komfort, Ausgewogen oder Flexibel. Dein Sollwert ist gleich geblieben, und HeishaOpt hat den Stil gewählt, der deinem alten freien Band am nächsten kommt.\n\nHeishaOpt heizt jetzt genau auf den Sollwert. Lag dein Raum meist etwas darunter? Dann senke den Sollwert um denselben Betrag, sonst wird der Raum wärmer als gewohnt.\n\nHast du die Nachtabsenkung genutzt? Der Raum behält nachts jetzt denselben Sollwert. In unseren Berechnungen mit echten Häusern sparte eine niedrigere Temperatur in der Nacht in den meisten Häusern fast nichts, weil die Wärmepumpe morgens stärker arbeiten muss.\n\nDu kannst den Stil im Panel unter Einstellungen → Komfort ändern. Die niedrigste Raumtemperatur steht unter Erweitert."
     }
   },
   "selector": {
     "tariff": {
       "options": {
-        "dynamic": "Dynamisch (ein Preissensor, z. B. Nord Pool)",
+        "dynamic": "Dynamisch: Der Marktpreis ändert sich jede Stunde oder Viertelstunde",
         "fixed": "Fest: ein Preis pro kWh",
         "two_rate": "Zweitarif: Normal- und Niedertarif nach Uhrzeit (z. B. HT / NT)"
       }
@@ -361,6 +403,13 @@
         "se2": "Schweden Sundsvall (SE2)",
         "se3": "Schweden Stockholm (SE3)",
         "se4": "Schweden Malmö (SE4)"
+      }
+    },
+    "comfort_style": {
+      "options": {
+        "comfort": "Komfort: bleibt so nah wie möglich am Sollwert",
+        "balanced": "Ausgewogen: verschiebt einen kleinen Teil des Heizens in günstigere Stunden",
+        "flexible": "Flexibel: nutzt dein Haus stärker als Speicher"
       }
     }
   }

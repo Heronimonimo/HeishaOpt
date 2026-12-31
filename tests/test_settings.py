@@ -12,7 +12,7 @@ import ha_stub
 ha_stub.install()
 PKG = os.path.join(os.path.dirname(__file__), "..", "custom_components", "wp_optimizer")
 pkg = types.ModuleType("wpo"); pkg.__path__ = [PKG, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools", "modelbuild", "hw")]; sys.modules["wpo"] = pkg
-WHERE = {'activity': 'ha.activity', 'alt_offset': 'models.alt_offset', 'capacity': 'models.capacity', 'check_control': 'heatpump.check_control', 'climate': 'history.climate', 'controller': 'heatpump.controller', 'defrost': 'models.defrost', 'defrost_guard': 'heatpump.defrost_guard', 'discovery': 'ha.discovery', 'entity': 'ha.entity', 'errors': 'heatpump.errors', 'fit': 'models.fit', 'fit_run': 'history.fit_run', 'forecast': 'plan.forecast', 'frequency_control': 'heatpump.frequency_control', 'frequency_limits': 'models.frequency_limits', 'frequency_report': 'heatpump.frequency_report', 'heat_curve': 'models.heat_curve', 'heater_control': 'heatpump.heater_control', 'heishamon_link': 'heatpump.heishamon_link', 'heishamon_rules': 'heatpump.heishamon_rules', 'heishamon_web': 'heatpump.heishamon_web', 'house_model': 'models.house_model', 'inputs': 'plan.inputs', 'linalg': 'models.linalg', 'live': 'heatpump.live', 'measured_history': 'history.measured_history', 'recorder': 'history.recorder', 'model_report': 'ha.model_report', 'model_support': 'models.model_support', 'observer': 'models.observer', 'open_meteo': 'plan.open_meteo', 'optimizer': 'plan.optimizer', 'plan_types': 'plan.plan_types', 'state_space': 'plan.state_space', 'step_physics': 'plan.step_physics', 'other_heat': 'models.other_heat', 'other_heat_live': 'history.other_heat_live', 'panel': 'ha.panel', 'physics': 'models.physics', 'power_limit': 'heatpump.power_limit', 'power_limit_schedule': 'heatpump.power_limit_schedule', 'power_units': 'models.power_units', 'price_forecast': 'plan.price_forecast', 'pump_live': 'heatpump.pump_live', 'pump_model': 'models.pump_model', 'replan': 'plan.replan', 'rules_delivery': 'heatpump.rules_delivery', 'saving': 'history.saving', 'settings_migrate': 'ha.settings_migrate', 'states': 'ha.states', 'steering': 'heatpump.steering', 'tariff': 'plan.tariff', 'test_mode': 'heatpump.test_mode', 'unit_live': 'heatpump.unit_live', 'unit_map': 'models.catalogue', 'unit_view': 'models.unit_view', 'water_target': 'heatpump.water_target', 'weather_history': 'history.weather_history'}   # module name -> its place in the package
+WHERE = {'activity': 'ha.activity', 'alt_offset': 'models.alt_offset', 'capacity': 'models.capacity', 'thermostat': 'plan.thermostat', 'check_control': 'heatpump.check_control', 'climate': 'history.climate', 'controller': 'heatpump.controller', 'defrost': 'models.defrost', 'defrost_guard': 'heatpump.defrost_guard', 'discovery': 'ha.discovery', 'entity': 'ha.entity', 'errors': 'heatpump.errors', 'fit': 'models.fit', 'fit_run': 'history.fit_run', 'forecast': 'plan.forecast', 'frequency_control': 'heatpump.frequency_control', 'frequency_limits': 'models.frequency_limits', 'frequency_report': 'heatpump.frequency_report', 'heat_curve': 'models.heat_curve', 'heater_control': 'heatpump.heater_control', 'heishamon_link': 'heatpump.heishamon_link', 'heishamon_rules': 'heatpump.heishamon_rules', 'heishamon_web': 'heatpump.heishamon_web', 'house_model': 'models.house_model', 'inputs': 'plan.inputs', 'linalg': 'models.linalg', 'live': 'heatpump.live', 'measured_history': 'history.measured_history', 'recorder': 'history.recorder', 'model_report': 'ha.model_report', 'model_support': 'models.model_support', 'observer': 'models.observer', 'open_meteo': 'plan.open_meteo', 'optimizer': 'plan.optimizer', 'plan_types': 'plan.plan_types', 'state_space': 'plan.state_space', 'step_physics': 'plan.step_physics', 'other_heat': 'models.other_heat', 'other_heat_live': 'history.other_heat_live', 'panel': 'ha.panel', 'physics': 'models.physics', 'power_limit': 'heatpump.power_limit', 'power_limit_schedule': 'heatpump.power_limit_schedule', 'power_units': 'models.power_units', 'price_forecast': 'plan.price_forecast', 'pump_live': 'heatpump.pump_live', 'pump_model': 'models.pump_model', 'replan': 'plan.replan', 'rules_delivery': 'heatpump.rules_delivery', 'saving': 'history.saving', 'settings_migrate': 'ha.settings_migrate', 'states': 'ha.states', 'steering': 'heatpump.steering', 'tariff': 'plan.tariff', 'test_mode': 'heatpump.test_mode', 'unit_live': 'heatpump.unit_live', 'unit_map': 'models.catalogue', 'unit_view': 'models.unit_view', 'water_target': 'heatpump.water_target', 'weather_history': 'history.weather_history'}   # module name -> its place in the package
 M = lambda n: importlib.import_module("wpo." + WHERE.get(n, n))
 
 SNAPSHOT = {'fit_run.FIT_FETCH_DAYS': 400,
@@ -403,7 +403,7 @@ SNAPSHOT = {'fit_run.FIT_FETCH_DAYS': 400,
                     'max': 0.5,
                     'step': 0.0001,
                     'unit': '€/kWh',
-                    'default': 0.0916,
+                    'default': 0.088,
                     'icon': 'mdi:bank'},
                    {'key': 'vat',
                     'name': 'VAT',
@@ -791,7 +791,7 @@ LIFTED = {'fit.HEATING_KW': 0.3,
  'state_space.GRID_BELOW': 1.5,
  'state_space.GRID_ABOVE': 1.0,
  'state_space.GRID_START': 0.5,
- 'optimizer.BASELINE_BACKOFF': 0.25,
+ 'thermostat.BACKOFF': 0.25,
  'defrost.IDLE_MIN_FLOW': 3,
  'defrost.IDLE_MAX_DT': 1.5,
  'defrost.IDLE_SETTLE_S': 120,
@@ -833,7 +833,7 @@ def same(a, b, path="") -> list[str]:
 # ---------------------------------------------------------------- 1. the values are unchanged
 names = {n: M(n) for n in ("capacity", "check_control", "config", "const", "controller", "coordinator", "defrost", "fit",
                            "fit_run", "forecast", "frequency_control", "measured_history", "recorder", "inputs", "live", "house_model",
-                           "observer", "open_meteo", "optimizer", "plan_types", "state_space", "step_physics", "replan", "power_units", "price_forecast", "steering", "water_target",
+                           "observer", "open_meteo", "optimizer", "plan_types", "state_space", "step_physics", "replan", "power_units", "price_forecast", "steering", "thermostat", "water_target",
                            "test_mode", "states")}
 c = names["const"]
 # 0.26: the COP is always the table's when there is one (no COP source choice)
@@ -989,9 +989,6 @@ for _k, _lab in (("c1", "24 h cos"), ("s1", "24 h sin"), ("c2", "12 h cos"), ("s
 SNAPSHOT["house_model.Params()"]["loop_dt"] = None
 # 0.28: fit window 40 heating days (with complete data)
 next(n for n in _nums if n["key"] == "fit_days")["default"] = 40
-# 0.28: the day/night transition ends at the day start and begins at the night start (no longer centred)
-next(n for n in _nums if n["key"] == "night_transition_min")["name"] = \
-    "Day/night transition (warm by the day start, cooling from the night start)"
 # 0.28: the hybrid's second heat source generalised (gas boiler, electric element, pellet stove, airco)
 for _k, _n, _lo, _u in (("hybrid_gas_price", "Hybrid: fuel price (gas per m³, pellets per kg)", None, "€"),
                         ("hybrid_gas_kwh_m3", "Hybrid: kWh per unit of fuel (gas 9.77 per m³, pellets about 4.8 per kg)", 1, "kWh"),
@@ -1162,11 +1159,29 @@ SNAPSHOT["const.TIMES"].update(tariff_offpeak_start=("Two-rate tariff: off-peak 
                                tariff_offpeak2_end=("Two-rate tariff: second off-peak window until", "00:00"))
 # 2026.12: the price forecast's zone (EpexPredictor)
 SNAPSHOT["const.SELECTS"]["price_zone"] = (
-    "Price zone of the price forecast (auto: from Home Assistant's country)",
+    "Price zone (auto: from Home Assistant's country)",
     ["auto", "nl", "de", "at", "be", "fr", "es", "pt", "dk1", "dk2", "se1", "se2", "se3", "se4"], "auto",
     "mdi:map-marker-radius")
+# 30 Dec 2026: the dynamic prices from EpexPredictor, without a price sensor
+SNAPSHOT["const.SELECTS"]["price_source"] = (
+    "Dynamic prices from (market: the day-ahead prices from EpexPredictor; sensor: your own price sensor)",
+    ["market", "sensor"], "sensor", "mdi:transmission-tower")
+SNAPSHOT["const.SWITCHES"]["price_hourly"] = ("Billed per hour (the average of its four quarter hours)", False, "mdi:clock-outline")
 TARIFF_KEYS = {"tariff", "tariff_price", "tariff_offpeak_price", "tariff_offpeak_weekend", "tariff_offpeak_holidays",
                "tariff_offpeak_start", "tariff_offpeak_end", "tariff_offpeak2_start", "tariff_offpeak2_end"}
+# 30 Dec 2026: a target and a comfort style; no free band, hard limits, night reduction and day / night times
+OLD_BANDS = ("night_reduction", "night_transition_min", "soft_band", "hard_band")
+_nums[:] = [n for n in _nums if n["key"] not in OLD_BANDS]
+_at = next(i for i, n in enumerate(_nums) if n["key"] == "target_temp") + 1
+_nums[_at:_at] = [_num("room_below", "Lowest room temperature: this far below the target", 0.3, 5, 0.1, "°C", 1.0, "mdi:thermometer-low"),
+                  _num("comfort_range", "Temperature may vary by ± (with the comfort style Own value)", 0.1, 1.0, 0.1,
+                       "°C", 0.3, "mdi:tune")]
+for _k in ("night_start", "day_start"):
+    del SNAPSHOT["const.TIMES"][_k]
+SNAPSHOT["const.SELECTS"]["comfort_style"] = ("Comfort style", ["comfort", "balanced", "flexible", "own"], "balanced", "mdi:sofa")
+SNAPSHOT["const.EXPERT"] = sorted(SNAPSHOT["const.EXPERT"] + ["room_below", "comfort_range"])
+SNAPSHOT["plan_types.Settings()"]["comfort_weight"] = 0.0
+assert {*(("number", k) for k in OLD_BANDS), ("time", "night_start"), ("time", "day_start")} <= set(c.REMOVED_ENTITIES)
 # 26 Dec 2026: the lowest flow temperature and the lowest water target are one fixed 20 °C (target.t_low)
 _nums[:] = [n for n in _nums if n["key"] not in ("flow_min", "target_low")]
 SNAPSHOT["const.EXPERT"] = [k for k in SNAPSHOT["const.EXPERT"] if k not in ("flow_min", "target_low")]
@@ -1175,7 +1190,7 @@ assert {("number", "flow_min"), ("number", "target_low")} <= set(c.REMOVED_ENTIT
 
 # the config entry holds the setup and Configure settings (step 8); the tariff is part of the setup
 assert TARIFF_KEYS <= c.ENTRY_SETTING_KEYS == set(c.SETUP_KEYS) | set(c.OPTION_KEYS), c.ENTRY_SETTING_KEYS
-assert TARIFF_KEYS <= set(c.SETUP_KEYS) and c.NEVER_ENTITIES == TARIFF_KEYS | {"dhw_from", "dhw_until", "control_dhw_only", "frost_valve_guard", "price_zone"}
+assert TARIFF_KEYS <= set(c.SETUP_KEYS) and c.NEVER_ENTITIES == TARIFF_KEYS | {"room_below", "comfort_range", "dhw_from", "dhw_until", "control_dhw_only", "frost_valve_guard", "price_zone", "price_source", "price_hourly"}
 
 # 11 Dec 2026: the glossary's "heat gain" in full (sun heat gain, internal heat gain and its daily profile)
 for _k in ("c1", "c2", "s1", "s2"):

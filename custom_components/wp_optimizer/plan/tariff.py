@@ -1,6 +1,8 @@
 """Tariff (GLOSSARY: *Tariff*): where each plan step's electricity price comes from.
 
-* dynamic: the price sensor's list (Nord Pool, ENTSO-e, ...), extended by the price forecast when that is on;
+* dynamic: the day-ahead prices from EpexPredictor (plan/price_forecast.py; *price_source* "market", the default of a
+  new setup where it has prices), or the list of a price sensor (Nord Pool, ENTSO-e, ...), extended by the price
+  forecast when that is on;
 * fixed: one price per kWh, every step the same;
 * two_rate: a normal (peak) and an off-peak price by the clock: one or two off-peak windows a day in local time (a
   window may cross midnight, e.g. 23:00-07:00; start = end: no window), optionally every Saturday and Sunday and the
@@ -28,6 +30,7 @@ _LOGGER = logging.getLogger(__name__)
 
 KINDS = ("dynamic", "fixed", "two_rate")
 DYNAMIC = "dynamic"
+MARKET_SENSOR = "sensor.wpo_market_price"     # the price now without tax, while the prices come from EpexPredictor
 # the settings of the tariff, all `place: "setup"` in settings.yaml (stable keys: the setup flow writes them)
 KEYS = ("tariff", "tariff_price", "tariff_offpeak_price", "tariff_offpeak_start", "tariff_offpeak_end",
         "tariff_offpeak2_start", "tariff_offpeak2_end", "tariff_offpeak_weekend", "tariff_offpeak_holidays")
@@ -44,6 +47,15 @@ def kind(s: dict) -> str:
 
 def is_dynamic(s: dict) -> bool:
     return kind(s) == DYNAMIC
+
+
+def from_market(s: dict) -> bool:
+    """The dynamic prices come from EpexPredictor, no price sensor is needed."""
+    return is_dynamic(s) and (s or {}).get("price_source") == "market"
+
+
+def needs_sensor(s: dict) -> bool:
+    return is_dynamic(s) and not from_market(s)
 
 
 def _minutes(v) -> float | None:
@@ -193,8 +205,8 @@ def check(key: str, value):
 
 
 def missing_sources(required: list, merged: dict, s: dict) -> list[str]:
-    """The required sources not found; the price sensor only with a dynamic tariff."""
-    return [k for k in required if not merged.get(k) and (is_dynamic(s) or k != "price")]
+    """The required sources not found; the price sensor only for dynamic prices that come from one."""
+    return [k for k in required if not merged.get(k) and (needs_sensor(s) or k != "price")]
 
 
 def describe(s: dict, all_in=None) -> str:

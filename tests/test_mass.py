@@ -17,6 +17,7 @@ O = importlib.import_module("wpo.plan.optimizer")
 SP = importlib.import_module("wpo.plan.step_physics")
 PT = importlib.import_module("wpo.plan.plan_types")
 SS = importlib.import_module("wpo.plan.state_space")
+SL = importlib.import_module("wpo.plan.step_limits")
 PL = importlib.import_module("wpo.plan.replan")
 FI = importlib.import_module("wpo.history.fit_run")
 
@@ -91,14 +92,17 @@ print(f"plan with mass: {dt:.2f} s, heat {plan.energy_heat:.1f} kWh (structure 0
 
 
 def objective(pl, stp):
-    """Exact total: electricity, comfort, starts and the horizon-end shortfall (as the optimiser counts them)."""
+    """Exact total: electricity, comfort, starts, the horizon-end shortfall and the heat the house then holds, at its
+    worth (as the optimiser counts them)."""
     tot = sum(st["cost"] + comfort_cost(s, step, st["t_room"], st["q"]) for st, step in zip(pl.steps, stp))
     end = stp[-1].target - pl.steps[-1]["t_room"]
-    return tot + s.below_min_penalty * max(0.0, end) * SS.TERMINAL_HOURS
+    worth = SL.with_heat_value(pa, s, SL.with_limits(pa, s, stp))[0].heat_eur
+    held = pa.thermal_mass * -end + pa.mass_coupling * M.MASS_TAU_H * (pl.steps[-1]["t_mass"] - 21.0)
+    return tot + s.below_min_penalty * max(0.0, end) * SS.TERMINAL_HOURS - worth * held
 
 
-# the nominal path changes only the backward pass: from the target path alone the plan is clearly worse
-# (it misjudges the horizon end); from a plan's own path (the previous plan's) good, and stable
+# the nominal path changes only the backward pass: since heat in the walls has its worth, a plan from the target path
+# alone is about as good (before it was clearly worse); from a plan's own path (the previous plan's) good, and stable
 passes, O.MASS_PASSES = O.MASS_PASSES, 1
 only_target = O.optimise(pa, s, steps(), 20.8, False, 20.0)
 O.MASS_PASSES = passes
@@ -108,7 +112,7 @@ for st, prev in zip(st2, plan.steps):
 plan_n = O.optimise(pa, s, st2, 20.8, False, 20.0)
 o_t, o_1, o_n = objective(only_target, steps()), objective(plan, steps()), objective(plan_n, st2)
 print(f"objective: target path €{o_t:.2f}, first plan (two passes) €{o_1:.2f}, from the previous plan €{o_n:.2f}")
-assert plan_n.ok and o_1 < o_t and o_n < 1.03 * o_1    # from its own path: as good or better (water node: €5.47 vs €5.65)
+assert plan_n.ok and o_1 < 1.01 * o_t and o_n < 1.03 * o_1    # from its own path: as good or better (water node: €5.47 vs €5.65)
 # another wish than the previous plan's: worked out again along its own path, as good as from there straight away. (From
 # the old path alone real houses' plans were up to 1.4 € a day dearer.)
 cooler = [replace(st, tmin=st.tmin - 1, target=st.target - 1, tmax=st.tmax - 1, hmin=st.hmin - 1, hmax=st.hmax - 1) for st in steps()]
@@ -121,6 +125,22 @@ O.MASS_PASSES = passes
 o_m, o_s, o_o = (objective(x, cooler) for x in (moved, stale, own))
 print(f"another wish: from the old path €{o_s:.2f}, with its own €{o_m:.2f}, from there €{o_o:.2f}")
 assert moved.ok and o_m < o_s - 0.01 and o_m < 1.01 * o_o
+
+# ---- a cooler room allowed at night is not used for its own sake: the heat that comes out of the walls has to go back
+# in later (until 30 Dec 2026 the plan took it for free: a real house then paid 4 to 11 % more with 1 K less at night)
+heavy = M.Params(**{**pa.as_dict(), "thermal_mass": 39.0, "mass_coupling": 11.0, "heat_loss": 0.16})
+
+
+def night(drop):
+    low = [replace(st, tmin=st.tmin - drop, target=st.target - drop, hmin=st.hmin - drop) if k % 96 < 40 else st
+           for k, st in enumerate(steps(n=192, price=lambda k: 0.3))]
+    return O.optimise(heavy, s, low, 20.55, True, 20.55)
+
+
+without, allowed = night(0.0), night(1.0)
+cooler_by = without.steps[116]["t_room"] - allowed.steps[116]["t_room"]        # the second night, 05:00
+print(f"1 K less allowed at night: the room {cooler_by:.2f} K cooler")
+assert without.ok and allowed.ok and cooler_by < 0.15                  # 0.07; without the heat's worth 0.22
 
 # ---- off steps draw the water pump's OFF_KW (priced); on steps as before
 hot = O.optimise(pa, s, steps(price=lambda k: 0.6 if k < 32 else 0.2), 21.4, False, 21.4)   # warm, dear first

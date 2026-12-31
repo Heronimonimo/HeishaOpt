@@ -67,19 +67,12 @@ O.plan_from = plan_from
 
 
 def weighed(a):
-    """€: the last plan as the plan weighs it: electricity, comfort, starts, the room and the tank short at the end."""
-    (sp, chosen), tie, tank = CHOSEN[0], importlib.import_module("wpo.plan.options").START_TIE_KWH, a[10]
-    pen, ran = a[1].below_min_penalty, tank is not None and tank.run0 > 0
-    before, total = None if tank is None else tank.t0, 0.0
-    for c in chosen:
-        o, run = c.option, c.option.tank is not None and c.option.tank.run
-        total += o.stage.cost + o.stage.comfort + tie * c.step.price * (bool(o.starts) + (run and not ran))
-        if tank is not None:
-            total += pen * max(0.0, tank.floor - before) * c.step.dt_h
-        before, ran = o.after.tank, run
-    end = chosen[-1].option.after
-    total += sp.pen_lo * max(0.0, a[2][-1].target - end.room)
-    return total if tank is None else total + tank.end_k * max(0.0, tank.target - end.tank)
+    """€: the last plan as the plan weighs it (electricity, comfort, starts, the room, the walls and the tank at the end)
+    and what its changes of the heat cost in the choice."""
+    (sp, chosen), tank, op = CHOSEN[0], a[10], importlib.import_module("wpo.plan.options")
+    changes = [op.CHANGE_SHARE * op.CHANGE_H * y.step.make_eur * abs(y.option.heat - x.option.heat)
+               for x, y in zip(chosen, chosen[1:]) if x.option.heat and y.option.heat]
+    return O._cost(sp, chosen, None if tank is None else tank.t0) + sum(changes)
 
 
 def plan(a, reach):
@@ -201,7 +194,7 @@ tank = T.tank_input(TM.TankModel(ok=True, loss_k=.15, use_h=[.2] * 24, capacity=
     "t_out": None, "heat_kw": 3.0, "elec_kw": 1.1, "cop": None, "hz": 40.0, "length_h": 1.0, "runs": 5}, runs=5, days=9), steps, p, floor=40.0,
     target=48.0, min_run_min=30, t0=44.0)
 first = O.optimise(p, s, steps, 21., False, None, False, 0., 3., False, tank)
-again = [replace(st, price=.2 + .1 * (k % 24 < 8), **PR.nominal(p, row)) for k, (st, row) in enumerate(zip(steps, first.steps))]
+again = [replace(st, price=.2 + .1 * (k % 24 < 14), **PR.nominal(p, row)) for k, (st, row) in enumerate(zip(steps, first.steps))]
 KB, made = VA.NEAR_KB, {}
 for VA.NEAR_KB in (KB, 0):
     calls[0] = 0
@@ -221,5 +214,5 @@ SS = importlib.import_module("wpo.plan.state_space")
 nodes, SS.WATER_NODES = SS.WATER_NODES, [0, 1, 2, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 10, 12, 14, 16, 19, 24]   # the two valleys show on these
 r = O.optimise(p, O.Settings(flow_max=55, min_on_steps=2, min_off_steps=1), steps, 19.556, False)
 SS.WATER_NODES = nodes
-assert r.ok and r.cost < 2.3 and r.steps[4]["q_set"] == 12.0 and r.steps[5]["q_set"] == 0, (r.cost, [x["q_set"] for x in r.steps])
+assert r.ok and r.cost < 2.5 and r.steps[4]["q_set"] == 12.0 and r.steps[5]["q_set"] == 0, (r.cost, [x["q_set"] for x in r.steps])
 print("full heat before a dear step ok", round(r.cost, 3))

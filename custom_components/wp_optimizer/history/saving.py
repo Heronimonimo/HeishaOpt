@@ -206,12 +206,16 @@ class SavingTracker:
                 self.prices = {k: v for k, v in self.prices.items() if float(k) >= now - PRICE_KEEP_S}
                 self._save()
                 return
-            eid = (self.coord.sources or {}).get(SRC_PRICE)
-            st = self.hass.states.get(eid) if eid else None
-            if st is None:
-                return
             now = dt_util.now()
-            new = parse_prices(price_attributes(self.hass, st), dt_util.get_default_time_zone(), now)
+            if tariff.from_market(self.coord.settings):    # the published prices only, not the forecast after them
+                prices, known_end = self.coord.forecast.market_now()
+                new = [x for x in prices if x[1] <= known_end]
+            else:
+                eid = (self.coord.sources or {}).get(SRC_PRICE)
+                st = self.hass.states.get(eid) if eid else None
+                if st is None:
+                    return
+                new = parse_prices(price_attributes(self.hass, st), dt_util.get_default_time_zone(), now)
             if new:                                   # slots of another layout (a tariff's) from there on are replaced
                 self._replace_from(min(x[0] for x in new))
             for s, e, v in new:

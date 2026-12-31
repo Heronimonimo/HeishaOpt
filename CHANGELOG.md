@@ -8,12 +8,30 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Changed
 
+- **Simpler comfort settings: a *Comfort target* and a *Comfort style*.** They replace the free band, the hard limits, the night reduction and its times. *Comfort* stays as close to the target as it can, *Balanced* (the default) shifts a little heating to cheaper hours, *Flexible* uses your house more as storage. The plan aims to stay within ± 0.2, 0.3 or 0.5 °C of the target for 90 % of the time, and corrects itself a little with every plan, so a style means about the same in every house and in all weather. The setup now asks both, with the target filled in from your room sensor.
+    - After the update your target stays the same and HeishaOpt picks the style closest to your old free band. A notice under Repairs tells you which settings are gone. Hard limits you changed yourself become the *lowest room temperature* (under Advanced, 1 °C below the target by default).
+    - **HeishaOpt now heats to the target itself.** If your room was usually a little below it, lower the target by the same amount.
+    - *Settings → Comfort* shows the band the plan aims for and the band your room really stayed within.
+    - The room graph and the room and *Stored heat* bars in *Energy flows* show that band shaded in green. The stored heat now counts from the target: 0 kWh is the house at the target, instead of at the lowest room temperature.
+    - With *Own value* you choose the range yourself, under Advanced. The lowest room temperature is always at least 0.5 °C further from the target than the range.
+    - The night reduction is gone: in calculations with 10 real houses it saved 0.2 to 0.5 % on average, because the heat pump has to run harder in the morning.
+    - **Automations** that use the removed entities (such as `number.wpo_soft_band`, `number.wpo_night_reduction` and `time.wpo_day_start`) need a change; use `number.wpo_target_temp` and `select.wpo_comfort_style`.
+- **The heat pump runs more calmly.** Changing the heat now costs a little in the plan, so it no longer jumps up and down for tiny savings.
+- **Dynamic prices without a price sensor.** In the Netherlands, Germany, Luxembourg, Austria, Belgium, France, Spain, Portugal, Denmark and Sweden a new setup gets the market prices from [EpexPredictor](https://github.com/b3nn0/EpexPredictor). You only fill in the supplier markup, energy tax and VAT, and whether you pay per hour or per quarter hour.
+    - The plan always looks 48 hours ahead: the published prices first, then EpexPredictor's forecast.
+    - If EpexPredictor can't be reached or gives old prices, HeishaOpt warns you after a day and goes on with the last prices and forecast. They reach about a week ahead; after that it estimates the prices from them, so there is always a plan.
+    - **Your existing setup keeps its price sensor.** To switch, open *Reconfigure* and untick *Use my own price sensor instead*.
+    - With your own price sensor in a new setup, the price forecast is now on by default in these countries.
+- The *Reconfigure* link under the panel's setup values works again; it showed as plain text.
+- **The default energy tax is now the Dutch rate of 2027:** 0.088 per kWh, without VAT (it was 0.0916). This only counts for new setups. **Do you live in the Netherlands and use HeishaOpt already? Then change *Energy tax* yourself from 1 January.**
 - **The planned heat of your second heat source is now in the graph *Heat, electricity and price*** (#177), in dark orange. Until now it was only on the *Heat pump* tab, so with the boiler planned it looked as if nothing would heat the house.
 - **Frequency data:** another owner's report of a 9 kW K (WH-UDZ09KE5, #174) is in the frequency log. It fits the limits in use, so they stay the same.
 - **HeishaOpt recognises another indoor and outdoor unit pair of the 9 kW K split by itself** (WH-UDZ09KE5, #174). It isn't in HeishaMon's list yet.
 
 ### Fixed
 
+- **A fair *Plan saving*** (#176). The thermostat the plan is compared with now has the same heating water, start-up and minimum times as the plan, and heat left in the house at the end counts for both. Before, its water was always at its full temperature at once, which made it look too expensive, most of all in houses where the heat pump starts and stops a lot. **You will usually see a lower expected saving:** in calculations with nine real houses and dynamic prices about 5 % instead of 15 % for *Balanced*. The plan itself doesn't change.
+- **The plan counts the heat in walls and floors.** It took heat that comes out of them for free and heat that goes into them for lost. So it let the room cool at night where that costs more, and it ran shorter and harder than needed. Heat kept in the house, also at the end of the plan, now counts at what it costs to make. In simulations of ten houses the room stays a little warmer for the same money, with fewer starts.
 - **The comparison of the heat pump model with the measurements now uses the real outdoor temperature** (`now`, `last_hour` and `last_day` of `sensor.wpo_unit_map`). With the alternative outdoor sensor on it used the heat pump's own reading, which is then several degrees too low, so the model seemed to need too much electricity and give too little heat. The heaters shown under `auxiliary_loads` had the same error. Plans and steering don't use these numbers and stay the same.
 
 ## [2026.12.0b61] - 2026-12-29

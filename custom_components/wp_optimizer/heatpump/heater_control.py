@@ -8,7 +8,7 @@ BOOST_K (at most the maximum water temperature), past its start delta (the heat 
 Still off after VERIFY_S: reported (its heater delay time and start delta, SET21/22, decide the rest).
 
 Free only when the heat pump cannot keep up: it runs at (nearly) the most the step allows (AT_MAX_FRAC of the step's
-q_max) and the room is FREE_BELOW_K below the comfort band's lower edge; blocked again once the room is back at the
+q_max) and the room is FREE_BELOW_K below the target; blocked again once the room is back at the
 edge or the heat pump is no longer at its maximum. Within *Power limit now*: free only if the heat pump's
 electricity plus the heater's power fits under the limit (the heat pump first: it gives 3-6 kWh of heat per kWh,
 the heater 1); when it no longer fits the heater is blocked at once. Otherwise a change at most every DWELL_S.
@@ -19,7 +19,7 @@ from __future__ import annotations
 from ..config import CFG
 
 _H = CFG["backup_heater"]
-FREE_BELOW_K = _H["free_below_k"]       # K below the lower comfort edge before the heater is freed ...
+FREE_BELOW_K = _H["free_below_k"]       # K below the target before the heater is freed ...
 AT_MAX_FRAC = _H["at_max_frac"]         # ... with the heat pump at this share of the step's maximum or more
 DWELL_S = _H["dwell_s"]                 # s between changes (not for blocking for the power limit)
 DEFAULT_KW = _H["default_kw"]           # kW when neither the setting nor the model tells
@@ -54,15 +54,15 @@ class HeaterDecider:
         elif step is None or dhw:
             want, why = False, "hot water or no plan: blocked"
         else:
-            q, qmax, tmin = step.get("q_set") or 0.0, step.get("q_max"), step.get("tmin")
+            q, qmax, target = step.get("q_set") or 0.0, step.get("q_max"), step.get("target")
             at_max = running and q > 0 and qmax is not None and q >= AT_MAX_FRAC * qmax
-            if room is None or tmin is None:
-                want, why = False, "no room temperature or comfort band: blocked"
-            elif prev and at_max and room < tmin:
-                want, why = True, f"heat pump at its maximum ({q:.1f} kW), room {room:.2f} below {tmin:.2f}: free"
-            elif at_max and room < tmin - FREE_BELOW_K:
+            if room is None or target is None:
+                want, why = False, "no room temperature or target: blocked"
+            elif prev and at_max and room < target:
+                want, why = True, f"heat pump at its maximum ({q:.1f} kW), room {room:.2f} below {target:.2f}: free"
+            elif at_max and room < target - FREE_BELOW_K:
                 want, why = (True, f"heat pump at its maximum ({q:.1f} kW), room {room:.2f} below "
-                                   f"{tmin - FREE_BELOW_K:.2f}: free")
+                                   f"{target - FREE_BELOW_K:.2f}: free")
             else:
                 want, why = False, "the heat pump keeps up: blocked"
             if want and limit_w > 0:

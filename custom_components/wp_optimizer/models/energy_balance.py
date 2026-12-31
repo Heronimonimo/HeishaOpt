@@ -30,17 +30,23 @@ def mass_capacity(p: Params) -> float:
     return max(0.0, p.mass_coupling) * MASS_TAU_H
 
 
-def store_levels(p: Params, stored_kwh: float | None, target: float | None, tmin: float | None, tmax: float | None,
-                 hmin: float | None, hmax: float | None) -> dict | None:
-    """The house as a heat store, kWh from the lower hard limit: {kwh (content), cap (at the upper hard limit), lo, hi
-    (the free band's edges)}. stored_kwh is relative to `target` (house_balance). None without the limits."""
-    if stored_kwh is None or target is None or hmin is None or hmax is None or hmax <= hmin:
+def house_heat(p: Params, room: float, mass: float | None) -> float:
+    """kWh in the house above 0 °C, walls and floors (at mass; None: a one-node house) included: only differences mean
+    something."""
+    return p.thermal_mass * room + (0.0 if mass is None else mass_capacity(p) * mass)
+
+
+def store_levels(p: Params, stored_kwh: float | None, target: float | None, tmin: float | None,
+                 tmax: float | None) -> dict | None:
+    """The house as a heat store, kWh from the lowest room temperature: {kwh (content), cap (at the highest), at (at the
+    target)}. stored_kwh is relative to `target` (house_balance). None without the limits."""
+    if stored_kwh is None or target is None or tmin is None or tmax is None or tmax <= tmin:
         return None
     c = p.thermal_mass + mass_capacity(p)
     if c <= 0:
         return None
-    at = lambda t: None if t is None else rnd(c * (t - hmin), "energy_kwh")
-    return {"kwh": rnd(stored_kwh + c * (target - hmin), "energy_kwh"), "cap": at(hmax), "lo": at(tmin), "hi": at(tmax)}
+    at = lambda t: rnd(c * (t - tmin), "energy_kwh")
+    return {"kwh": rnd(stored_kwh + c * (target - tmin), "energy_kwh"), "cap": at(tmax), "at": at(target)}
 
 
 def house_balance(p: Params, *, room: float, t_out: float, wind: float | None, irr: float | None,
