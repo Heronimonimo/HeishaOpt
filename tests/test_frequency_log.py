@@ -19,7 +19,7 @@ assert {"UD07JE5", "UDZ05KE5", "MXC09J3E8", "UXZ09KE5"} <= set(props), sorted(pr
 assert props["UD07JE5"] == "JS" and not {"MDC05J3E5", "MDC07J3E5", "MDC09J3E5", "WDG05LE5", "WDG07LE5", "WDG09LE5"} & set(props)
 assert len(props) == sum(len(doc.get("proposals") or []) for doc in logs.values())      # one per Model
 t9 = next(p for p in logs["TC"]["proposals"] if p["model"] == "MXC09J3E8")
-assert t9["date"] and len(t9["frequency_limits"]) == 10
+assert t9["date"] and len(t9["frequency_limits"]) == 11
 assert all(r["source"] for r in t9["frequency_limits"])
 _sm = FL.series_models()
 _bad = dict(t9, frequency_limits=t9["frequency_limits"][:-1])                         # a grid point missing

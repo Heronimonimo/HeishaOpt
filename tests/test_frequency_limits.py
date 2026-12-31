@@ -5,9 +5,18 @@ the frequency report), and an old store with learned values loads without error.
 import asyncio, importlib, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.path.insert(0, os.path.dirname(HERE))
 import test_coordinator_smoke as _T          # noqa: F401  stand-in HA, the package as "wpo"
-from tools.modelbuild import catalogue as BUILD
+from tools.modelbuild import catalogue as BUILD, limits as LIM, limits_plot as PLOT
 FL = importlib.import_module("wpo.models.frequency_limits")
 CAT = importlib.import_module("wpo.models.catalogue")
+# the minimum is drawn as the plan takes it: a reading between two grid points has the warmer one's
+for code in ("WDG05LE5", "WDG07LE5", "MXC09J3E8", "UX09HE8", "UDZ09KE8"):
+    res = LIM.resolve(code)
+    plan = FL.FrequencyLimits(res["rows"], res["max_steps"])
+    low = [[r["outdoor_c"], r["min_hz"], True] for r in res["rows"]]
+    drawn = PLOT.lines({"fitted": [], "steps": [], "low": low})
+    for t in range(-24, 26):
+        want, = [hz for _, a, b, hz in drawn if a < t <= b]
+        assert plan.min_hz(t - 0.5) == want, (code, t)
 T0 = 1_700_000_000
 
 # --- the rows: between two grid points the warmer one's minimum; the Minimum stable frequency before the minimum

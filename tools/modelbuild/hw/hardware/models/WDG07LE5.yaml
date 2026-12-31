@@ -27,6 +27,11 @@ frequency_limits:
     min_stable_hz: null
     verified: "2026-12-16"
     source: "heating limits on the unit's own outdoor reading (R290 L Series, research 15 Dec 2026; hot water runs higher: about 56-70 Hz, up to 95 Hz for immediate hot water; quiet levels and Powerful are not in these limits); minimum: PVipsi photovoltaikforum.com 189605 #27.734 (2026-01-06): 40 Hz at -11 C and colder whatever the quiet level; sollner11 235822 #914: 40 at -12 C"
+  - outdoor_c: -11
+    min_hz: 40.0
+    min_stable_hz: null
+    verified: "2026-12-31"
+    source: "heating limits on the unit's own outdoor reading (R290 L Series, research 15 Dec 2026; hot water runs higher: about 56-70 Hz, up to 95 Hz for immediate hot water; quiet levels and Powerful are not in these limits); minimum: PVipsi photovoltaikforum.com 189605 #27.734 (2026-01-06): 40 Hz at -11 C and colder whatever the quiet level; sollner11 235822 #914: 40 at -12 C; the minimum's step at -11 °C (owner, 31 Dec 2026)"
   - outdoor_c: -10
     min_hz: 25.0
     min_stable_hz: null
@@ -37,6 +42,11 @@ frequency_limits:
     min_stable_hz: null
     verified: "2026-12-16"
     source: "heating limits on the unit's own outdoor reading (R290 L Series, research 15 Dec 2026; hot water runs higher: about 56-70 Hz, up to 95 Hz for immediate hot water; quiet levels and Powerful are not in these limits); minimum: PVipsi photovoltaikforum.com 189605 #27.734: 25 Hz at -4 C and colder; CaptainPicard #19.203: 24 at about -4 C"
+  - outdoor_c: -4
+    min_hz: 25.0
+    min_stable_hz: null
+    verified: "2026-12-31"
+    source: "heating limits on the unit's own outdoor reading (R290 L Series, research 15 Dec 2026; hot water runs higher: about 56-70 Hz, up to 95 Hz for immediate hot water; quiet levels and Powerful are not in these limits); minimum: PVipsi photovoltaikforum.com 189605 #27.734: 25 Hz at -4 C and colder; CaptainPicard #19.203: 24 at about -4 C; the minimum's step at -4 °C (owner, 31 Dec 2026)"
   - outdoor_c: -2
     min_hz: 19.5
     min_stable_hz: null

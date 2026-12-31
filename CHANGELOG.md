@@ -30,6 +30,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 - **A short outage of the weather service no longer leaves the plan without a forecast** (#179). HeishaOpt now fetches four days from Open-Meteo instead of three, so its last forecast still covers the next 48 hours for about a day.
 - **Frequency data:** another owner's report of a 9 kW K (WH-UDZ09KE5, #174) is in the frequency log. It fits the limits in use, so they stay the same.
 - **Frequency data:** nine months of hourly history of a 9 kW 3-phase K split (WH-UDZ09KE8, #168) are in the frequency log. Its estimated maximum (shadow mode) is now 86 Hz up to -11 °C, 60.5 Hz up to -4 °C, 49 Hz up to +4 °C and 35 Hz above, instead of 67, 59.5, 46.5 and 37 Hz. Its minimum is 34.5 Hz up to +4 °C and 19.5 Hz above.
+- **The plan now counts on the right minimum frequency between Panasonic's steps.** Just below a step it used the lower minimum of warmer weather, which the heat pump can't reach there. With an L series monobloc the minimum is now 25 Hz from -10 to -4 °C, and with the 7 and 9 kW 40 Hz from -11 °C and colder, as owners measured. Several Models in shadow mode have the same correction, and the frequency plots now show the minimum as the plan uses it.
 - **HeishaOpt recognises another indoor and outdoor unit pair of the 9 kW K split by itself** (WH-UDZ09KE5, #174). It isn't in HeishaMon's list yet.
 
 ### Fixed
