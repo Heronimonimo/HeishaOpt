@@ -42,16 +42,16 @@
       },
       "prices": {
         "title": "Composantes du prix",
-        "description": "Le prix tout compris par kWh = (prix + marge + taxe sur l'énergie) × (1 + TVA), en {currency}, la devise définie dans Home Assistant. Les valeurs par défaut sont des **valeurs néerlandaises (2026)** : adaptez-les à votre pays et à votre fournisseur. Si *Le prix inclut déjà les taxes et la TVA* est activé, elles ne servent que pour la prévision de prix.",
+        "description": "Le prix tout compris par kWh = (prix + marge + taxe sur l'énergie) × (1 + TVA), en {currency}, la devise définie dans Home Assistant. Les valeurs par défaut sont des **valeurs néerlandaises (2027)** : adaptez-les à votre pays et à votre fournisseur. Si *Le prix inclut déjà les taxes et la TVA* est activé, elles ne servent que pour la prévision de prix.",
         "data": {
           "markup": "Marge du fournisseur par kWh",
           "energy_tax": "Taxe sur l'énergie par kWh",
           "vat": "TVA (%)"
         },
         "data_description": {
-          "markup": "Valeur néerlandaise par défaut (2026) : 0,02 par kWh. Adaptez-la à votre fournisseur.",
-          "energy_tax": "Valeur néerlandaise par défaut (2026) : 0,0916 par kWh, hors TVA. Adaptez-la à votre pays (0 s'il n'y en a pas).",
-          "vat": "Valeur néerlandaise par défaut (2026) : 21 %. Adaptez-la à votre pays."
+          "markup": "Valeur néerlandaise par défaut (2027) : 0,02 par kWh. Adaptez-la à votre fournisseur.",
+          "energy_tax": "Valeur néerlandaise par défaut (2027) : 0,088 par kWh, hors TVA. Adaptez-la à votre pays (0 s'il n'y en a pas).",
+          "vat": "Valeur néerlandaise par défaut (2027) : 21 %. Adaptez-la à votre pays."
         }
       },
       "sources": {
@@ -146,7 +146,7 @@
       },
       "tariff_dynamic": {
         "title": "Tarif dynamique",
-        "description": "HeishaOpt récupère auprès d'EpexPredictor les prix du marché d'aujourd'hui et de demain, ainsi qu'une prévision pour les jours suivants. Indiquez ici ce que votre fournisseur et l'État y ajoutent.\n\nPrix par kWh = (prix du marché + marge + taxe sur l'énergie) × (1 + TVA), en {currency}. Les valeurs par défaut sont des **valeurs néerlandaises (2026)** : adaptez-les à votre pays et à votre fournisseur.",
+        "description": "HeishaOpt récupère auprès d'EpexPredictor les prix du marché d'aujourd'hui et de demain, ainsi qu'une prévision pour les jours suivants. Indiquez ici ce que votre fournisseur et l'État y ajoutent.\n\nPrix par kWh = (prix du marché + marge + taxe sur l'énergie) × (1 + TVA), en {currency}. Les valeurs par défaut sont des **valeurs néerlandaises (2027)** : adaptez-les à votre pays et à votre fournisseur.",
         "data": {
           "price_zone": "Zone de prix",
           "markup": "Marge du fournisseur par kWh",
@@ -157,9 +157,9 @@
         },
         "data_description": {
           "price_zone": "Votre pays a plusieurs zones de prix : choisissez la vôtre.",
-          "markup": "Valeur néerlandaise par défaut (2026) : 0,02 par kWh. Adaptez-la à votre fournisseur.",
-          "energy_tax": "Valeur néerlandaise par défaut (2026) : 0,0916 par kWh, hors TVA. Adaptez-la à votre pays (0 s'il n'y en a pas).",
-          "vat": "Valeur néerlandaise par défaut (2026) : 21 %. Adaptez-la à votre pays.",
+          "markup": "Valeur néerlandaise par défaut (2027) : 0,02 par kWh. Adaptez-la à votre fournisseur.",
+          "energy_tax": "Valeur néerlandaise par défaut (2027) : 0,088 par kWh, hors TVA. Adaptez-la à votre pays (0 s'il n'y en a pas).",
+          "vat": "Valeur néerlandaise par défaut (2027) : 21 %. Adaptez-la à votre pays.",
           "price_hourly": "Activé : le prix moyen de chaque heure. Désactivé : le prix de chaque quart d'heure. Votre contrat l'indique.",
           "own_price_sensor": "Par exemple si votre fournisseur a ses propres prix dynamiques. L'étape suivante demande le capteur."
         }

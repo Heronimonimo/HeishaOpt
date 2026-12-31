@@ -54,7 +54,7 @@ kept, and HeishaOpt reloads.
 - *Price already includes tax and VAT* is on by default for a fixed or two-rate tariff (a contract price is usually
   all-in) and off for a dynamic one (spot prices are without tax). With it off, or with the price forecast on (its
   prices are without tax), a *Price parts* step asks the *Supplier markup*, *Energy tax* and *VAT*. The defaults are
-  **Dutch values (2026)**: 0.02 per kWh, 0.0916 per kWh and 21 %; change them for your country. All-in price = (price + markup + energy tax) × (1 + VAT), in the currency set in
+  **Dutch values (2027)**: 0.02 per kWh, 0.088 per kWh and 21 %; change them for your country. All-in price = (price + markup + energy tax) × (1 + VAT), in the currency set in
   Home Assistant (Settings → System → General → Currency): the panel, the entities and the forms show that currency
   (£ and pence for GBP), nothing is converted.
 

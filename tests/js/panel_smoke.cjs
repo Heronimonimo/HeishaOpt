@@ -399,6 +399,14 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
   const hy = p.charts.get('hybrid');
   check(hy && hy.u && hy.u.series.some((s) => s.label === 'Pellet stove'), 'hybrid graph: the source named by its kind (Pellet stove)');
   check(p.$pages.settings.textContent.includes('Second heat source: Pellet stove'), 'hybrid settings: named by the kind');
+  { // the second heat source's planned heat also in the main graph, only with one (#177)
+    const eid = 'sensor.wpo_plan_heat', st0 = hass.states[eid], ws0 = p.ws.settings, plan = st0.attributes.plan.map((r, i) => i < 8 ? { ...r, q_set: 0, q_boiler: 5 } : r);
+    const src = () => { const c = p.charts.get('overview'); return c && c.u && c.u.series.findIndex((s) => s.label === 'Pellet stove'); };
+    p.ws.settings = { ...ws0, hybrid: true }; hass.states[eid] = { ...st0, attributes: { ...st0.attributes, plan } }; p.hass = Object.assign({}, hass);
+    p.showTab('now'); await sleep(1500); const k = src(), vals = k > 0 ? Array.from(p.charts.get('overview').u.data[k]) : [];
+    check(k > 0 && vals.includes(5), "main graph: the second heat source's planned heat (series " + k + ')');
+    hass.states[eid] = st0; p.ws.settings = ws0; p.hass = Object.assign({}, hass); await sleep(300);
+  }
   // the measured saving in Cost and saving: bars, missing days, cumulative
   p.showTab('cost'); await sleep(1500);
   const cs = (p.xy || []).find((c) => c.spec.title === 'Cost and saving');

@@ -42,16 +42,16 @@
       },
       "prices": {
         "title": "Prijsopbouw",
-        "description": "De all-in prijs per kWh = (prijs + opslag + energiebelasting) × (1 + btw), in {currency}, de valuta die in Home Assistant is ingesteld. Standaard staan hier **Nederlandse waarden (2026)**: pas ze aan voor jouw land en leverancier. Staat *Prijs is al inclusief belasting en btw* aan, dan gelden ze alleen voor de prijsvoorspelling.",
+        "description": "De all-in prijs per kWh = (prijs + opslag + energiebelasting) × (1 + btw), in {currency}, de valuta die in Home Assistant is ingesteld. Standaard staan hier **Nederlandse waarden (2027)**: pas ze aan voor jouw land en leverancier. Staat *Prijs is al inclusief belasting en btw* aan, dan gelden ze alleen voor de prijsvoorspelling.",
         "data": {
           "markup": "Opslag leverancier per kWh",
           "energy_tax": "Energiebelasting per kWh",
           "vat": "Btw (%)"
         },
         "data_description": {
-          "markup": "Nederlandse standaardwaarde (2026): 0,02 per kWh. Pas hem aan voor jouw leverancier.",
-          "energy_tax": "Nederlandse standaardwaarde (2026): 0,0916 per kWh, exclusief btw. Pas hem aan voor jouw land (0 als er geen is).",
-          "vat": "Nederlandse standaardwaarde (2026): 21 %. Pas hem aan voor jouw land."
+          "markup": "Nederlandse standaardwaarde (2027): 0,02 per kWh. Pas hem aan voor jouw leverancier.",
+          "energy_tax": "Nederlandse standaardwaarde (2027): 0,088 per kWh, exclusief btw. Pas hem aan voor jouw land (0 als er geen is).",
+          "vat": "Nederlandse standaardwaarde (2027): 21 %. Pas hem aan voor jouw land."
         }
       },
       "sources": {
@@ -146,7 +146,7 @@
       },
       "tariff_dynamic": {
         "title": "Dynamisch tarief",
-        "description": "HeishaOpt haalt de marktprijzen van vandaag en morgen, en een voorspelling voor de dagen erna, op bij EpexPredictor. Vul hier in wat je leverancier en de overheid erbij optellen.\n\nPrijs per kWh = (marktprijs + opslag + energiebelasting) × (1 + btw), in {currency}. De standaardwaarden zijn **Nederlandse waarden (2026)**: pas ze aan voor jouw land en leverancier.",
+        "description": "HeishaOpt haalt de marktprijzen van vandaag en morgen, en een voorspelling voor de dagen erna, op bij EpexPredictor. Vul hier in wat je leverancier en de overheid erbij optellen.\n\nPrijs per kWh = (marktprijs + opslag + energiebelasting) × (1 + btw), in {currency}. De standaardwaarden zijn **Nederlandse waarden (2027)**: pas ze aan voor jouw land en leverancier.",
         "data": {
           "price_zone": "Prijszone",
           "markup": "Opslag leverancier per kWh",
@@ -157,9 +157,9 @@
         },
         "data_description": {
           "price_zone": "Jouw land heeft meerdere prijszones: kies de jouwe.",
-          "markup": "Nederlandse standaardwaarde (2026): 0,02 per kWh. Pas hem aan voor jouw leverancier.",
-          "energy_tax": "Nederlandse standaardwaarde (2026): 0,0916 per kWh, exclusief btw. Pas hem aan voor jouw land (0 als er geen is).",
-          "vat": "Nederlandse standaardwaarde (2026): 21 %. Pas hem aan voor jouw land.",
+          "markup": "Nederlandse standaardwaarde (2027): 0,02 per kWh. Pas hem aan voor jouw leverancier.",
+          "energy_tax": "Nederlandse standaardwaarde (2027): 0,088 per kWh, exclusief btw. Pas hem aan voor jouw land (0 als er geen is).",
+          "vat": "Nederlandse standaardwaarde (2027): 21 %. Pas hem aan voor jouw land.",
           "price_hourly": "Aan: de gemiddelde prijs van elk uur. Uit: de prijs van elk kwartier. In je contract staat welke geldt.",
           "own_price_sensor": "Bijvoorbeeld als je leverancier eigen dynamische prijzen heeft. De volgende stap vraagt om de sensor."
         }

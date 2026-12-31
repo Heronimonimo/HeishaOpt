@@ -42,16 +42,16 @@
       },
       "prices": {
         "title": "Prisens dele",
-        "description": "Den samlede pris pr. kWh = (pris + tillæg + elafgift) × (1 + moms), i {currency}, den valuta, der er valgt i Home Assistant. Standardværdierne er **hollandske værdier (2026)**: ret dem til dit land og din leverandør. Når *Prisen er allerede inkl. afgifter og moms* er slået til, bruges de kun til prisprognosen.",
+        "description": "Den samlede pris pr. kWh = (pris + tillæg + elafgift) × (1 + moms), i {currency}, den valuta, der er valgt i Home Assistant. Standardværdierne er **hollandske værdier (2027)**: ret dem til dit land og din leverandør. Når *Prisen er allerede inkl. afgifter og moms* er slået til, bruges de kun til prisprognosen.",
         "data": {
           "markup": "Leverandørens tillæg pr. kWh",
           "energy_tax": "Elafgift pr. kWh",
           "vat": "Moms (%)"
         },
         "data_description": {
-          "markup": "Hollandsk standardværdi (2026): 0.02 pr. kWh. Ret den til din leverandør.",
-          "energy_tax": "Hollandsk standardværdi (2026): 0.0916 pr. kWh, uden moms. Ret den til dit land (0, hvis der ingen er).",
-          "vat": "Hollandsk standardværdi (2026): 21 %. Ret den til dit land."
+          "markup": "Hollandsk standardværdi (2027): 0.02 pr. kWh. Ret den til din leverandør.",
+          "energy_tax": "Hollandsk standardværdi (2027): 0.088 pr. kWh, uden moms. Ret den til dit land (0, hvis der ingen er).",
+          "vat": "Hollandsk standardværdi (2027): 21 %. Ret den til dit land."
         }
       },
       "sources": {
@@ -146,7 +146,7 @@
       },
       "tariff_dynamic": {
         "title": "Dynamisk tarif",
-        "description": "HeishaOpt henter markedspriserne for i dag og i morgen samt en prognose for de følgende dage fra EpexPredictor. Udfyld her, hvad din leverandør og staten lægger til.\n\nPris pr. kWh = (markedspris + tillæg + elafgift) × (1 + moms), i {currency}. Standardværdierne er **hollandske værdier (2026)**: Ret dem til dit land og din leverandør.",
+        "description": "HeishaOpt henter markedspriserne for i dag og i morgen samt en prognose for de følgende dage fra EpexPredictor. Udfyld her, hvad din leverandør og staten lægger til.\n\nPris pr. kWh = (markedspris + tillæg + elafgift) × (1 + moms), i {currency}. Standardværdierne er **hollandske værdier (2027)**: Ret dem til dit land og din leverandør.",
         "data": {
           "price_zone": "Prisområde",
           "markup": "Leverandørens tillæg pr. kWh",
@@ -157,9 +157,9 @@
         },
         "data_description": {
           "price_zone": "Dit land har flere prisområder: vælg dit.",
-          "markup": "Hollandsk standardværdi (2026): 0.02 pr. kWh. Ret den til din leverandør.",
-          "energy_tax": "Hollandsk standardværdi (2026): 0.0916 pr. kWh, uden moms. Ret den til dit land (0, hvis der ingen er).",
-          "vat": "Hollandsk standardværdi (2026): 21 %. Ret den til dit land.",
+          "markup": "Hollandsk standardværdi (2027): 0.02 pr. kWh. Ret den til din leverandør.",
+          "energy_tax": "Hollandsk standardværdi (2027): 0.088 pr. kWh, uden moms. Ret den til dit land (0, hvis der ingen er).",
+          "vat": "Hollandsk standardværdi (2027): 21 %. Ret den til dit land.",
           "price_hourly": "Til: gennemsnitsprisen for hver time. Fra: prisen for hvert kvarter. Det står i din aftale.",
           "own_price_sensor": "For eksempel hvis din leverandør har sine egne dynamiske priser. Næste trin spørger om sensoren."
         }

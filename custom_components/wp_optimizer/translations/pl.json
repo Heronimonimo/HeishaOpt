@@ -42,16 +42,16 @@
       },
       "prices": {
         "title": "Składniki ceny",
-        "description": "Cena całkowita za kWh = (cena + marża + podatek energetyczny) × (1 + VAT), w walucie {currency} ustawionej w Home Assistant. Domyślnie wpisane są **wartości holenderskie (2026)**: zmień je odpowiednio do swojego kraju i sprzedawcy. Gdy opcja *Cena zawiera już podatek i VAT* jest włączona, służą one tylko do prognozy cen.",
+        "description": "Cena całkowita za kWh = (cena + marża + podatek energetyczny) × (1 + VAT), w walucie {currency} ustawionej w Home Assistant. Domyślnie wpisane są **wartości holenderskie (2027)**: zmień je odpowiednio do swojego kraju i sprzedawcy. Gdy opcja *Cena zawiera już podatek i VAT* jest włączona, służą one tylko do prognozy cen.",
         "data": {
           "markup": "Marża sprzedawcy za kWh",
           "energy_tax": "Podatek energetyczny za kWh",
           "vat": "VAT (%)"
         },
         "data_description": {
-          "markup": "Wartość domyślna dla Holandii (2026): 0.02 za kWh. Zmień ją odpowiednio do swojego sprzedawcy.",
-          "energy_tax": "Wartość domyślna dla Holandii (2026): 0.0916 za kWh, bez VAT. Zmień ją odpowiednio do swojego kraju (0, jeśli nie ma takiego podatku).",
-          "vat": "Wartość domyślna dla Holandii (2026): 21 %. Zmień ją odpowiednio do swojego kraju."
+          "markup": "Wartość domyślna dla Holandii (2027): 0.02 za kWh. Zmień ją odpowiednio do swojego sprzedawcy.",
+          "energy_tax": "Wartość domyślna dla Holandii (2027): 0.088 za kWh, bez VAT. Zmień ją odpowiednio do swojego kraju (0, jeśli nie ma takiego podatku).",
+          "vat": "Wartość domyślna dla Holandii (2027): 21 %. Zmień ją odpowiednio do swojego kraju."
         }
       },
       "sources": {
@@ -146,7 +146,7 @@
       },
       "tariff_dynamic": {
         "title": "Taryfa dynamiczna",
-        "description": "HeishaOpt pobiera z EpexPredictor ceny rynkowe na dziś i jutro oraz prognozę na kolejne dni. Podaj tutaj, co dolicza sprzedawca i państwo.\n\nCena za kWh = (cena rynkowa + marża + podatek energetyczny) × (1 + VAT), w walucie {currency}. Wartości domyślne to **wartości holenderskie (2026)**: zmień je odpowiednio do swojego kraju i sprzedawcy.",
+        "description": "HeishaOpt pobiera z EpexPredictor ceny rynkowe na dziś i jutro oraz prognozę na kolejne dni. Podaj tutaj, co dolicza sprzedawca i państwo.\n\nCena za kWh = (cena rynkowa + marża + podatek energetyczny) × (1 + VAT), w walucie {currency}. Wartości domyślne to **wartości holenderskie (2027)**: zmień je odpowiednio do swojego kraju i sprzedawcy.",
         "data": {
           "price_zone": "Strefa cenowa",
           "markup": "Marża sprzedawcy za kWh",
@@ -157,9 +157,9 @@
         },
         "data_description": {
           "price_zone": "Twój kraj ma kilka stref cenowych: wybierz swoją.",
-          "markup": "Wartość domyślna dla Holandii (2026): 0.02 za kWh. Zmień ją odpowiednio do swojego sprzedawcy.",
-          "energy_tax": "Wartość domyślna dla Holandii (2026): 0.0916 za kWh, bez VAT. Zmień ją odpowiednio do swojego kraju (0, jeśli nie ma takiego podatku).",
-          "vat": "Wartość domyślna dla Holandii (2026): 21 %. Zmień ją odpowiednio do swojego kraju.",
+          "markup": "Wartość domyślna dla Holandii (2027): 0.02 za kWh. Zmień ją odpowiednio do swojego sprzedawcy.",
+          "energy_tax": "Wartość domyślna dla Holandii (2027): 0.088 za kWh, bez VAT. Zmień ją odpowiednio do swojego kraju (0, jeśli nie ma takiego podatku).",
+          "vat": "Wartość domyślna dla Holandii (2027): 21 %. Zmień ją odpowiednio do swojego kraju.",
           "price_hourly": "Wł.: średnia cena każdej godziny. Wył.: cena każdego kwadransa. Informację znajdziesz w umowie.",
           "own_price_sensor": "Na przykład gdy sprzedawca ma własne ceny dynamiczne. W następnym kroku wybierzesz czujnik."
         }

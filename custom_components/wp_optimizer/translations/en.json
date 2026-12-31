@@ -42,16 +42,16 @@
       },
       "prices": {
         "title": "Price parts",
-        "description": "The all-in price per kWh = (price + markup + energy tax) × (1 + VAT), in {currency}, the currency set in Home Assistant. The defaults are **Dutch values (2026)**: change them for your country and supplier. With *Price already includes tax and VAT* on, they are only used for the price forecast.",
+        "description": "The all-in price per kWh = (price + markup + energy tax) × (1 + VAT), in {currency}, the currency set in Home Assistant. The defaults are **Dutch values (2027)**: change them for your country and supplier. With *Price already includes tax and VAT* on, they are only used for the price forecast.",
         "data": {
           "markup": "Supplier markup per kWh",
           "energy_tax": "Energy tax per kWh",
           "vat": "VAT (%)"
         },
         "data_description": {
-          "markup": "Dutch default (2026): 0.02 per kWh. Change it for your supplier.",
-          "energy_tax": "Dutch default (2026): 0.0916 per kWh, without VAT. Change it for your country (0 if there is none).",
-          "vat": "Dutch default (2026): 21 %. Change it for your country."
+          "markup": "Dutch default (2027): 0.02 per kWh. Change it for your supplier.",
+          "energy_tax": "Dutch default (2027): 0.088 per kWh, without VAT. Change it for your country (0 if there is none).",
+          "vat": "Dutch default (2027): 21 %. Change it for your country."
         }
       },
       "sources": {
@@ -146,7 +146,7 @@
       },
       "tariff_dynamic": {
         "title": "Dynamic tariff",
-        "description": "HeishaOpt gets the market prices of today and tomorrow, and a forecast for the days after, from EpexPredictor. Fill in what your supplier and the government add to them.\n\nPrice per kWh = (market price + markup + energy tax) × (1 + VAT), in {currency}. The defaults are **Dutch values (2026)**: change them for your country and supplier.",
+        "description": "HeishaOpt gets the market prices of today and tomorrow, and a forecast for the days after, from EpexPredictor. Fill in what your supplier and the government add to them.\n\nPrice per kWh = (market price + markup + energy tax) × (1 + VAT), in {currency}. The defaults are **Dutch values (2027)**: change them for your country and supplier.",
         "data": {
           "price_zone": "Price zone",
           "markup": "Supplier markup per kWh",
@@ -157,9 +157,9 @@
         },
         "data_description": {
           "price_zone": "Your country has several price zones: choose yours.",
-          "markup": "Dutch default (2026): 0.02 per kWh. Change it for your supplier.",
-          "energy_tax": "Dutch default (2026): 0.0916 per kWh, without VAT. Change it for your country (0 if there is none).",
-          "vat": "Dutch default (2026): 21 %. Change it for your country.",
+          "markup": "Dutch default (2027): 0.02 per kWh. Change it for your supplier.",
+          "energy_tax": "Dutch default (2027): 0.088 per kWh, without VAT. Change it for your country (0 if there is none).",
+          "vat": "Dutch default (2027): 21 %. Change it for your country.",
           "price_hourly": "On: the average price of each hour. Off: the price of each quarter hour. Your contract says which.",
           "own_price_sensor": "For example when your supplier sets its own dynamic prices. The next step asks for the sensor."
         }

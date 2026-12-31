@@ -36,7 +36,7 @@ The hot-water settings (ADR-0012) are the three *Hot-water tank* rows under Adva
 
 | Key | Name | Default |
 |---|---|---|
-| `energy_tax` | Energy tax | 0.0916 €/kWh |
+| `energy_tax` | Energy tax | 0.088 €/kWh |
 | `hp_model` | Heat pump model | auto |
 | `hybrid_boiler_eff` | Hybrid: efficiency of a fuel source (boiler, pellet stove) | 90 % |
 | `hybrid_boiler_flow_max` | Hybrid: highest water temperature (a source in the water circuit) | 60 °C |

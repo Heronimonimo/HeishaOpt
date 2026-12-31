@@ -531,6 +531,8 @@
   S('plimit_now', { label: 'Power limit now (setting)', unit: 'kW', q: 'plimit', kind: 'l', color: PAL.cap, dash: [4, 3], src: { hist: 'E:power_limit', zeroNull: true, extend: true } });
   S('plimit_plan', { label: 'Plan power limit (setting)', unit: 'kW', q: 'plimit', kind: 'l', color: PAL.plimit, dash: [2, 3], src: { hist: 'E:power_limit_plan', zeroNull: true, extend: true } });
   S('plimit_step', { label: 'Plan power limit per step (setting and schedules)', unit: 'kW', q: 'plimit', kind: 'l', color: PAL.plimit, width: 2, src: { plan: (r) => r.p_limit } });
+  // in the main graph, only with a second heat source; behind the heat pump's heat, with its own line
+  S('src_heat_p', { label: '{src}', unit: 'kW', q: 'heat', kind: 'p', color: PAL.cap, area: 0.45, when: (p) => (p.ws.settings || {}).hybrid === true, src: { plan: (r) => r.q_boiler || 0 } });
   S('hyb_hp_p', { label: 'Heat pump', unit: 'kW', q: 'hybrid', kind: 'p', area: 0.5, src: { plan: (r) => r.q_set || 0 } });
   S('hyb_b_p', { label: '{src}', unit: 'kW', q: 'hybrid', kind: 'p', color: PAL.cap, area: 0.5, src: { plan: (r) => r.q_boiler || 0 } });
   // the hot-water tank (ADR-0012), only with a tank (panel_data "tank"): the planned Tank runs (a band: their
@@ -624,7 +626,7 @@
 
   // the curated time graphs
   const CHARTS = {
-    overview: { title: 'Heat, electricity and price', h: 230, series: ['heat_m', 'heat_run_p', 'heat_low_p', 'elec_m', 'elec_run_p', 'elec_low_p', 'elec_tank_p', 'price_m', 'price_p', 'price_fc'],
+    overview: { title: 'Heat, electricity and price', h: 230, series: ['heat_m', 'src_heat_p', 'heat_run_p', 'heat_low_p', 'elec_m', 'elec_run_p', 'elec_low_p', 'elec_tank_p', 'price_m', 'price_p', 'price_fc'],
       marks: ['starts', 'events'], derived: 'cop_cost' },
     room: { title: 'Room temperature (°C)', h: 230, series: ['cband_h', 'ctarget', 'cband_l', 'clow', 'room_m', 'room_p', 'room_est'],
       bands: [['cband_h', 'cband_l', PAL.comfort, 0.16]] },
@@ -1831,7 +1833,7 @@
     const pg = p.$pages.now;
     pg.append(h('div', { class: 'card why-card' }, h('h3', {}, 'Why this plan', p.tip(() => md(T('Read from the plan itself: what it does now and why, the house as a heat store (0 kWh at the comfort target), the next change in the plan, the cheapest heating, the most expensive hour and the {src}. Prices are all-in, per kWh of electricity. Updated with every plan.').split('{src}').join(T(SRC.name))))), p.text(() => whyText(p), 'why-body')));
     pg.append(energyCard(p));
-    pg.append(p.chartCard('overview', { note: 'Grey: measured. Blue: the plan (heating), orange: the plan at minimum load (the lowest compressor frequency); dark: its electricity. Line: the all-in price (right axis), dashed where it is a price forecast. ▼ a planned start; along the bottom: hot water (pink) and defrosts (light blue). Hover or tap for the values; COP and cost at that moment appear under the graph.' }));
+    pg.append(p.chartCard('overview', { note: 'Grey: measured. Blue: the plan (heating), orange: the plan at minimum load (the lowest compressor frequency); dark: its electricity. Line: the all-in price (right axis), dashed where it is a price forecast. ▼ a planned start; along the bottom: hot water (pink) and defrosts (light blue). Hover or tap for the values; COP and cost at that moment appear under the graph. With a second heat source, dark orange: its planned heat.' }));
     pg.append(p.chartCard('room', { note: 'Grey: measured (the room sensor). Blue: the plan; dotted in the legend: HeishaOpt\'s estimate the plan starts from (the reading filtered through the House model), off until clicked. Green line: the target; light green: the band the plan aims to stay in 90% of the time. Orange: the lowest room temperature.' }));
     // the hot-water tank's plan (ADR-0012), only with a tank: the planned Tank runs are also the pink band above
     const tkc = p.chartCard('tank', { note: 'Grey: the tank temperature (measured). Blue: the tank temperature the plan expects. Pink (right axis): the planned Tank runs, their electricity; also pink in the graph above. The plan heats the house or the tank in each step and warms the house before a run where that is cheaper. With *Plan hot water* on (mode on) HeishaOpt starts the runs; in mode shadow they are shown only. Off: the plan leaves the hot water out and the heat pump heats the tank by its own rules.' });

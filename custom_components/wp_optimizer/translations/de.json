@@ -42,16 +42,16 @@
       },
       "prices": {
         "title": "Preisbestandteile",
-        "description": "Der Endpreis pro kWh = (Preis + Aufschlag + Energiesteuer) × (1 + MwSt.), in {currency}, der in Home Assistant eingestellten Währung. Die Vorgaben sind **niederländische Werte (2026)**: Passe sie an dein Land und deinen Lieferanten an. Ist *Preis enthält bereits Steuern und MwSt.* eingeschaltet, gelten sie nur für die Preisprognose.",
+        "description": "Der Endpreis pro kWh = (Preis + Aufschlag + Energiesteuer) × (1 + MwSt.), in {currency}, der in Home Assistant eingestellten Währung. Die Vorgaben sind **niederländische Werte (2027)**: Passe sie an dein Land und deinen Lieferanten an. Ist *Preis enthält bereits Steuern und MwSt.* eingeschaltet, gelten sie nur für die Preisprognose.",
         "data": {
           "markup": "Lieferantenaufschlag pro kWh",
           "energy_tax": "Energiesteuer pro kWh",
           "vat": "MwSt. (%)"
         },
         "data_description": {
-          "markup": "Niederländische Vorgabe (2026): 0,02 pro kWh. Passe sie an deinen Lieferanten an.",
-          "energy_tax": "Niederländische Vorgabe (2026): 0,0916 pro kWh, ohne MwSt. Passe sie an dein Land an (0, wenn es keine gibt).",
-          "vat": "Niederländische Vorgabe (2026): 21 %. Passe sie an dein Land an."
+          "markup": "Niederländische Vorgabe (2027): 0,02 pro kWh. Passe sie an deinen Lieferanten an.",
+          "energy_tax": "Niederländische Vorgabe (2027): 0,088 pro kWh, ohne MwSt. Passe sie an dein Land an (0, wenn es keine gibt).",
+          "vat": "Niederländische Vorgabe (2027): 21 %. Passe sie an dein Land an."
         }
       },
       "sources": {
@@ -146,7 +146,7 @@
       },
       "tariff_dynamic": {
         "title": "Dynamischer Tarif",
-        "description": "HeishaOpt holt die Marktpreise von heute und morgen und eine Prognose für die Tage danach von EpexPredictor. Trage hier ein, was dein Lieferant und der Staat aufschlagen.\n\nPreis pro kWh = (Marktpreis + Aufschlag + Energiesteuer) × (1 + MwSt.), in {currency}. Die Vorgaben sind **niederländische Werte (2026)**: Passe sie an dein Land und deinen Lieferanten an.",
+        "description": "HeishaOpt holt die Marktpreise von heute und morgen und eine Prognose für die Tage danach von EpexPredictor. Trage hier ein, was dein Lieferant und der Staat aufschlagen.\n\nPreis pro kWh = (Marktpreis + Aufschlag + Energiesteuer) × (1 + MwSt.), in {currency}. Die Vorgaben sind **niederländische Werte (2027)**: Passe sie an dein Land und deinen Lieferanten an.",
         "data": {
           "price_zone": "Preiszone",
           "markup": "Lieferantenaufschlag pro kWh",
@@ -157,9 +157,9 @@
         },
         "data_description": {
           "price_zone": "Dein Land hat mehrere Preiszonen: Wähle deine aus.",
-          "markup": "Niederländische Vorgabe (2026): 0,02 pro kWh. Passe sie an deinen Lieferanten an.",
-          "energy_tax": "Niederländische Vorgabe (2026): 0,0916 pro kWh, ohne MwSt. Passe sie an dein Land an (0, wenn es keine gibt).",
-          "vat": "Niederländische Vorgabe (2026): 21 %. Passe sie an dein Land an.",
+          "markup": "Niederländische Vorgabe (2027): 0,02 pro kWh. Passe sie an deinen Lieferanten an.",
+          "energy_tax": "Niederländische Vorgabe (2027): 0,088 pro kWh, ohne MwSt. Passe sie an dein Land an (0, wenn es keine gibt).",
+          "vat": "Niederländische Vorgabe (2027): 21 %. Passe sie an dein Land an.",
           "price_hourly": "An: der Durchschnittspreis jeder Stunde. Aus: der Preis jeder Viertelstunde. Was gilt, steht in deinem Vertrag.",
           "own_price_sensor": "Zum Beispiel, wenn dein Lieferant eigene dynamische Preise hat. Der nächste Schritt fragt nach dem Sensor."
         }
