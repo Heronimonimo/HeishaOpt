@@ -159,7 +159,9 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
       'energy flows: the band of ± 0.3 °C on both bars, on their own scale');
     const c0 = p.ws.comfort; p.ws.comfort = null; ef.update(); await sleep(20);
     check(store.style.display === 'none' && room.style.display === 'none', 'energy flows: no band without a comfort range');
-    p.ws.comfort = c0; ef.update(); await sleep(20);
+    p.ws.comfort = c0; at.free = true; ef.update(); await sleep(20);
+    check(store.style.display === 'none' && room.style.display === 'none', 'energy flows: no band outside the comfort hours');
+    delete at.free; ef.update(); await sleep(20);
   }
   // humidity next to the weather; the power limit at the electricity in an hour that has one, not in one without
   check(/Humidity/.test(efText()) && /\d %/.test(efText()), 'energy flows: the outdoor humidity');
@@ -306,6 +308,10 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
     const eid = p.Ed('comfort_style', 'select'), s0 = hass.states[eid], txt = () => { for (const b of p.blocks) b.update(); return p.$pages.settings.textContent; };
     check(/Balanced/.test(txt()) && /Shifts a little heating/.test(txt()), 'Comfort: the style with its meaning');
     check(/Aims to stay between [\d.]+ and [\d.]+ °C, 90% of the time/.test(txt()) && /Last 14 days: between [\d.]+ and/.test(txt()), 'Comfort: the band aimed for and the real one');
+    { const c0 = p.ws.comfort; p.ws.comfort = Object.assign({ hours: ['17:00', '23:00'] }, c0);
+      check(/Aims to stay between [\d.]+ and [\d.]+ °C from 17:00 until 23:00, 90% of that time/.test(txt()) && /only the lowest room temperature counts/.test(txt()), 'Comfort: with comfort hours the band only in them');
+      p.ws.comfort = c0; }
+    check(/Comfort hours from/.test(txt()) && /Comfort hours until/.test(txt()), 'Comfort: the comfort hours under Advanced');
     check(!/Night reduction|Free band/.test(txt()) && !/Temperature may vary by/.test(txt()), 'Comfort: no bands or night, no own value with Balanced');
     hass.states[eid] = Object.assign({}, s0, { state: 'own' });
     check(/Temperature may vary by/.test(txt()), 'Comfort: the own value under Advanced with the style Own');

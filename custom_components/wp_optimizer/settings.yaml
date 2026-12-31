@@ -620,6 +620,14 @@ settings_switches:
 
 # default: local time "HH:MM"
 settings_times:
+  comfort_from:
+    place: "options"
+    name: "Comfort hours from (the target counts only in these hours; the same time as until: all day)"
+    default: "00:00"
+  comfort_until:
+    place: "options"
+    name: "Comfort hours until"
+    default: "00:00"
   dhw_from:
     place: "options"
     name: "Hot water from (planned Tank runs only in these hours; the same time as until: any hour)"

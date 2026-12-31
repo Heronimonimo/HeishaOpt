@@ -1395,5 +1395,12 @@
  "Tariff (dynamic; fixed; two-rate)": "Tarif (dynamique ; fixe ; double tarif)",
  "The all-in price per kWh = (price + markup + energy tax) × (1 + VAT). With *Price already includes tax and VAT* on, the price sensor's price as it is.": "Le prix tout compris par kWh = (prix + marge + taxe sur l'énergie) × (1 + TVA). Si *Le prix inclut déjà les taxes et la TVA* est activé, le prix du capteur est pris tel quel.",
  "EpexPredictor: the day-ahead prices and their forecast from [EpexPredictor](https://github.com/b3nn0/EpexPredictor). sensor: your own price sensor (Sources and sensors).": "EpexPredictor : les prix day-ahead et leur prévision par [EpexPredictor](https://github.com/b3nn0/EpexPredictor). sensor : votre propre capteur de prix (Sources et capteurs).",
- "no prices from EpexPredictor yet": "pas encore de prix d'EpexPredictor"
+ "no prices from EpexPredictor yet": "pas encore de prix d'EpexPredictor",
+ "Comfort hours from": "Heures de confort à partir de",
+ "Comfort hours until": "Heures de confort jusqu'à",
+ "The target counts only between this time and *Comfort hours until*, for example 17:00 to 23:00. Outside them the room may cool down to the lowest room temperature, and the plan chooses the best moment to warm it up again. The same time in both: all day. It saves most in houses that cool down quickly. On cold days the heat pump may run harder just before the hours start.": "La consigne ne compte qu'entre cette heure et *Heures de confort jusqu'à*, par exemple de 17:00 à 23:00. En dehors, la pièce peut descendre jusqu'à la température ambiante la plus basse, et le plan choisit le meilleur moment pour la réchauffer. La même heure deux fois : toute la journée. L'économie est la plus grande dans les maisons qui refroidissent vite. Par temps froid, la pompe à chaleur peut tourner plus fort juste avant ces heures.",
+ "A time before *Comfort hours from* means the next day.": "Une heure avant *Heures de confort à partir de* signifie le lendemain.",
+ "Outside the comfort hours only the lowest room temperature counts.": "En dehors des heures de confort, seule la température ambiante la plus basse compte.",
+ "Aims to stay between {a} and {b} °C from {from} until {until}, 90% of that time.": "Vise entre {a} et {b} °C de {from} à {until}, 90 % de ce temps.",
+ "Outside the comfort hours: heating at the best moment before they start.": "En dehors des heures de confort : chauffage au meilleur moment avant leur début."
 }

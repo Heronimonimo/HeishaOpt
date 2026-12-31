@@ -1181,6 +1181,9 @@ for _k in ("night_start", "day_start"):
 SNAPSHOT["const.SELECTS"]["comfort_style"] = ("Comfort style", ["comfort", "balanced", "flexible", "own"], "balanced", "mdi:sofa")
 SNAPSHOT["const.EXPERT"] = sorted(SNAPSHOT["const.EXPERT"] + ["room_below", "comfort_range"])
 SNAPSHOT["plan_types.Settings()"]["comfort_weight"] = 0.0
+# 31 Dec 2026: comfort hours (the target counts only in part of the day; off by default)
+SNAPSHOT["const.TIMES"].update(comfort_from=("Comfort hours from (the target counts only in these hours; the same time as "
+                                             "until: all day)", "00:00"), comfort_until=("Comfort hours until", "00:00"))
 assert {*(("number", k) for k in OLD_BANDS), ("time", "night_start"), ("time", "day_start")} <= set(c.REMOVED_ENTITIES)
 # 26 Dec 2026: the lowest flow temperature and the lowest water target are one fixed 20 °C (target.t_low)
 _nums[:] = [n for n in _nums if n["key"] not in ("flow_min", "target_low")]
@@ -1190,7 +1193,7 @@ assert {("number", "flow_min"), ("number", "target_low")} <= set(c.REMOVED_ENTIT
 
 # the config entry holds the setup and Configure settings (step 8); the tariff is part of the setup
 assert TARIFF_KEYS <= c.ENTRY_SETTING_KEYS == set(c.SETUP_KEYS) | set(c.OPTION_KEYS), c.ENTRY_SETTING_KEYS
-assert TARIFF_KEYS <= set(c.SETUP_KEYS) and c.NEVER_ENTITIES == TARIFF_KEYS | {"room_below", "comfort_range", "dhw_from", "dhw_until", "control_dhw_only", "frost_valve_guard", "price_zone", "price_source", "price_hourly"}
+assert TARIFF_KEYS <= set(c.SETUP_KEYS) and c.NEVER_ENTITIES == TARIFF_KEYS | {"room_below", "comfort_range", "comfort_from", "comfort_until", "dhw_from", "dhw_until", "control_dhw_only", "frost_valve_guard", "price_zone", "price_source", "price_hourly"}
 
 # 11 Dec 2026: the glossary's "heat gain" in full (sun heat gain, internal heat gain and its daily profile)
 for _k in ("c1", "c2", "s1", "s2"):

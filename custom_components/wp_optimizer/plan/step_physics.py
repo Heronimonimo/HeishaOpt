@@ -266,7 +266,7 @@ class StepPhysics:
         self._nf = len(self.fs)
         self.w_lo, self.w_hi = soft_widths(st)
         # € per K² off the target: as if that much more of the heat the house loses had to be made
-        self.comfort = s.comfort_weight * p.heat_loss * st.make_eur * st.dt_h
+        self.comfort = s.comfort_weight * p.heat_loss * st.make_eur * st.dt_h if st.counts else 0.0
         # the heat that goes into the building mass in the step, at its worth: € per K the room is above it. The plan
         # reads the mass along a fixed path, so without this heat out of it looked free and heat into it lost
         self.wall, self.tm = (0.0, 0.0) if tm is None else (st.heat_eur * p.mass_coupling * st.dt_h, tm)

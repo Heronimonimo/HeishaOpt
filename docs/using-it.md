@@ -103,7 +103,17 @@ Under **Advanced**: the *lowest room temperature* (1 °C below the target; the p
 with the style *Own value*, how far the *temperature may vary* (± 0.1 to 1.0 °C). The lowest room temperature is always
 at least 0.5 °C further from the target than that.
 
-There is no night reduction: with a heat pump it hardly saves anything in most houses, because the heat pump has to run
+**Comfort hours** (also under Advanced, off by default): with *Comfort hours from* 17:00 *until* 23:00 the target counts
+only in the evening. The rest of the day the room may cool down to the lowest room temperature, and the plan itself
+chooses when to warm it up again: in cheap or mild hours, and early enough. There is no jump in the target, but on cold days
+the heat pump does run harder in the hours before. The band in the graphs shows only in these hours.
+
+- **What it saves:** in calculations for six real houses, with 17:00 to 23:00, about 4% compared with *Balanced* all day
+  (4 to 5% at 10 °C outside, 2 to 4% at 0 °C). It differs a lot: houses that cool down quickly saved 5 to 12%, others
+  nothing.
+- **More freedom:** the lowest room temperature decides how far the room may cool down.
+
+There is no fixed night reduction: with a heat pump it hardly saves anything in most houses, because the heat pump has to run
 harder in the morning ([why](how-it-works.md#plan)).
 
 The plan starts from a filtered room temperature (the heat stored in the house), so a fast room sensor does not make

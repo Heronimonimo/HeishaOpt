@@ -1395,5 +1395,12 @@
  "Tariff (dynamic; fixed; two-rate)": "Tarif (dynamisk; fast; dobbelttarif)",
  "The all-in price per kWh = (price + markup + energy tax) × (1 + VAT). With *Price already includes tax and VAT* on, the price sensor's price as it is.": "Den samlede pris pr. kWh = (pris + tillæg + elafgift) × (1 + moms). Når *Prisen er allerede inkl. afgifter og moms* er slået til, bruges prissensorens pris, som den er.",
  "EpexPredictor: the day-ahead prices and their forecast from [EpexPredictor](https://github.com/b3nn0/EpexPredictor). sensor: your own price sensor (Sources and sensors).": "EpexPredictor: day-ahead-priserne og deres prognose fra [EpexPredictor](https://github.com/b3nn0/EpexPredictor). sensor: din egen prissensor (Kilder og sensorer).",
- "no prices from EpexPredictor yet": "endnu ingen priser fra EpexPredictor"
+ "no prices from EpexPredictor yet": "endnu ingen priser fra EpexPredictor",
+ "Comfort hours from": "Komforttimer fra",
+ "Comfort hours until": "Komforttimer til",
+ "The target counts only between this time and *Comfort hours until*, for example 17:00 to 23:00. Outside them the room may cool down to the lowest room temperature, and the plan chooses the best moment to warm it up again. The same time in both: all day. It saves most in houses that cool down quickly. On cold days the heat pump may run harder just before the hours start.": "Komforttemperaturen tæller kun mellem dette tidspunkt og *Komforttimer til*, for eksempel 17:00 til 23:00. Uden for dem må rummet køle ned til den laveste rumtemperatur, og planen vælger det bedste tidspunkt at varme det op igen. Samme tidspunkt i begge: hele dagen. Det sparer mest i huse, der hurtigt køler af. På kolde dage kan varmepumpen køre hårdere lige før komforttimerne.",
+ "A time before *Comfort hours from* means the next day.": "Et tidspunkt før *Komforttimer fra* betyder næste dag.",
+ "Outside the comfort hours only the lowest room temperature counts.": "Uden for komforttimerne tæller kun den laveste rumtemperatur.",
+ "Aims to stay between {a} and {b} °C from {from} until {until}, 90% of that time.": "Sigter efter {a} til {b} °C fra {from} til {until}, 90 % af den tid.",
+ "Outside the comfort hours: heating at the best moment before they start.": "Uden for komforttimerne: opvarmning på det bedste tidspunkt, før de begynder."
 }

@@ -10,7 +10,7 @@ import numpy as np
 
 from ..config import CFG
 from ..models.house_model import smooth_irr
-from .comfort import comfort_range
+from .comfort import comfort_hours, comfort_range, counts_at
 from .plan_types import Step
 from ..models.rounding import rnd
 from ..models.units import HOUR_S, PRICE_SLOT_S, to_float
@@ -189,6 +189,7 @@ def build_steps(now: datetime, s: dict, prices, fc, current: tuple, tz: tzinfo,
     if known:
         end = min(end, max(known) + 3600)          # each forecast point covers its hour
     low, target, high = room_limits(s)
+    hours = comfort_hours(s)
     steps, ahead = [], deque(prices)
     times = range(t0, math.ceil(end), step_s)
     for t, (out, wind, irr, rh) in zip(times, weather_at(fc, [t + step_s / 2 for t in times], current)):
@@ -199,5 +200,6 @@ def build_steps(now: datetime, s: dict, prices, fc, current: tuple, tz: tzinfo,
             break
         steps.append(Step(ts=t, dt_h=step_s / 3600, price=effective_price(p, s), t_out=out,
                           wind=wind or 0.0, irr=max(0.0, irr or 0.0), tmin=low, target=target, tmax=high, rh=rh,
+                          counts=counts_at(hours, t),
                           price_est=known_end is not None and t >= known_end))
     return steps
