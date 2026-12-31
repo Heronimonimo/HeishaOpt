@@ -2,8 +2,9 @@
 and how heavily being off the target has to count for that (Settings.comfort_weight). One weight gives another range in
 every house and in cold weather, so every plan corrects it a little: tighter when the plan strays too far, back to
 normal when there is room. Never below normal: then a mild day would use the whole range for hardly any saving. What
-the house can't hold at any weight (a warm day, a heat pump too small) counts too: leaving that out made no difference or
-kept the room off the target more (10 real houses, 31 Dec 2026). Also how the real room did, for the panel.
+the house can't hold at any weight (a warm day, a heat pump too small) counts too: leaving that out made no
+difference or kept the room off the target more (10 real houses, 31 Dec 2026). Also how the real room did, for
+the panel.
 No Home Assistant imports."""
 from __future__ import annotations
 
