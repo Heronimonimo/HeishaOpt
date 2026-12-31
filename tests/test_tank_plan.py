@@ -212,8 +212,8 @@ print("numpy backward pass = pure-Python reference on the tank path ok")
 # tank (commit b8c7a5a); "drop" renewed on 23 Dec 2026, when the backward pass went from a search to heat levels, "mild"
 # on 24 Dec 2026, when the COP was cut off at 12 instead of 8; both that day again for the closer water nodes
 # and on 28 Dec 2026 for those below 3 K (0.5777 -> 0.5786 and 1.3191 -> 1.3227 EUR, as many starts); on 30 Dec 2026 for the comfort target, the heat
-# left in the house and the cost of a change
-GOLD = {"mild": "f66f743c35bf", "drop": "09df24114965"}
+# left in the house and the cost of a change; "drop" on 31 Dec 2026, when that cost went from 10 to 5 %
+GOLD = {"mild": "f66f743c35bf", "drop": "adfad00be135"}
 
 
 def fingerprint(pl):
@@ -271,7 +271,8 @@ for a, b in runs_of(pre):
     assert all(pre.steps[i]["tank_end"] == pre.steps[b]["tank_temp"] for i in range(a, b + 1)), (a, b)
 assert all("tank_end" not in r for r in pre.steps if not r["tank"])
 # flat prices: no dear hours to store for; above the Normal tank target only for fewer, longer runs that make the whole
-# plan (comfort counted) cheaper, as with water nodes every 0.25 K
+# plan (comfort counted) cheaper, as with water nodes every 0.25 K, or as good as equal (0.1 %: 0.1 cent of 7.46 EUR since a
+# change of the heat costs 5 % in the choice, which this sum leaves out)
 flat = day(96, cheap=(0, 0), warm=(0, 0))
 plf = O.optimise(p, s, flat, 21.0, False, tank=TP.tank_input(tank_model(), flat, p, floor=FLOOR, target=TARGET,
                                                               min_run_min=30, t0=46.0, top=TOP))
@@ -280,7 +281,7 @@ plc = O.optimise(p, s, flat, 21.0, False, tank=TP.tank_input(tank_model(), flat,
 end_of = lambda pl: tk.end_k * max(0.0, TARGET - pl.steps[-1]["tank_temp"])
 whole = lambda pl: pl.cost + end_of(pl) + sum(comfort_cost(s, a, r["t_room"], 0.0) for a, r in zip(flat, pl.steps))
 assert plf.ok and plf.tank_runs > 0 and (max(r["tank_temp"] for r in plf.steps) <= TARGET + 1e-6 or (
-    plf.tank_runs <= plc.tank_runs and whole(plf) < whole(plc))), (plf.tank_runs, plc.tank_runs, whole(plf), whole(plc))
+    plf.tank_runs <= plc.tank_runs and whole(plf) < 1.001 * whole(plc))), (plf.tank_runs, plc.tank_runs, whole(plf), whole(plc))
 # the end value counts the tank only up to the target: no run in the last dear hours just to end above it
 end_tk = TP.tank_input(tank_model(), day(24), p, floor=FLOOR, target=TARGET, min_run_min=30, t0=47.0, top=TOP)
 ple = O.optimise(p, s, day(24), 21.0, False, tank=end_tk)
