@@ -6586,80 +6586,86 @@
      {
       "outdoor_c": -20,
       "min_hz": 34.5,
-      "max_hz": 67,
+      "max_hz": 86,
       "min_stable_hz": null
      },
      {
       "outdoor_c": -15,
       "min_hz": 34.5,
-      "max_hz": 67,
+      "max_hz": 86,
       "min_stable_hz": null
      },
      {
       "outdoor_c": -10,
       "min_hz": 34.5,
-      "max_hz": 59.5,
+      "max_hz": 60.5,
       "min_stable_hz": null
      },
      {
       "outdoor_c": -7,
       "min_hz": 34.5,
-      "max_hz": 59.5,
+      "max_hz": 60.5,
       "min_stable_hz": null
      },
      {
       "outdoor_c": -2,
       "min_hz": 34.5,
-      "max_hz": 46.5,
+      "max_hz": 49,
       "min_stable_hz": null
      },
      {
       "outdoor_c": 2,
       "min_hz": 34.5,
-      "max_hz": 46.5,
+      "max_hz": 49,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 4,
+      "min_hz": 34.5,
+      "max_hz": 49,
       "min_stable_hz": null
      },
      {
       "outdoor_c": 7,
       "min_hz": 19.5,
-      "max_hz": 37,
+      "max_hz": 35,
       "min_stable_hz": null
      },
      {
       "outdoor_c": 12,
       "min_hz": 19.5,
-      "max_hz": 37,
+      "max_hz": 35,
       "min_stable_hz": null
      },
      {
       "outdoor_c": 15,
       "min_hz": 19.5,
-      "max_hz": 37,
+      "max_hz": 35,
       "min_stable_hz": null
      },
      {
       "outdoor_c": 20,
       "min_hz": 19.5,
-      "max_hz": 37,
+      "max_hz": 35,
       "min_stable_hz": null
      }
     ],
     "max_steps": [
      {
       "up_to_c": -11,
-      "max_hz": 67
+      "max_hz": 86
      },
      {
       "up_to_c": -4,
-      "max_hz": 59.5
+      "max_hz": 60.5
      },
      {
       "up_to_c": 4,
-      "max_hz": 46.5
+      "max_hz": 49
      },
      {
       "up_to_c": null,
-      "max_hz": 37
+      "max_hz": 35
      }
     ]
    },
@@ -6751,6 +6757,12 @@
      {
       "outdoor_c": 2,
       "min_hz": 34.5,
+      "max_hz": 59,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": 4,
+      "min_hz": 19.5,
       "max_hz": 59,
       "min_stable_hz": null
      },
