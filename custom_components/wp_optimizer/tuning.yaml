@@ -211,9 +211,9 @@ plan:
                                  # of 0.2 K needs this: at 0.1 K the plan started with a burst from just inside it)
   drop_levels: 3                 # levels of the drop after the heat stops (model.drop_step) in the plan, 0 … −off_drop
   # changing the heat costs this share of making the changed heat, for a quarter: only in the choice of the heat, so the plan
-  # doesn't follow the sensor's noise. Nine houses, dynamic prices: 100 Hz a day of changes without, 57 at 0.05, 27 at 0.1,
-  # 19 at 0.15, for 1 cent a day (30 Dec 2026)
-  change_share: 0.1
+  # doesn't follow the sensor's noise. Ten houses, dynamic prices, Flexible (31 Dec 2026): 38 Hz a day of changes without,
+  # 16 at 0.05, 8 at 0.1; 126, 46 and 35 when it is 8 K colder. 0.1 cost 0.6-1.2 % more than 0.05, without was hardly cheaper
+  change_share: 0.05
   change_h: 0.25
   tie_break: 0.0001              # €/kWh heat: makes equal-cost plans unique (prefers less heat)
   start_tie_kwh: 0.02            # kWh of electricity (at the step's price) a compressor start costs in the plan: an extra
