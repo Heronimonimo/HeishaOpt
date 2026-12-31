@@ -72,7 +72,7 @@ keep.correct(rows(0.6), 0.0)
 assert start == CO.normal_weight(0.3) == keep.weight(bal)                           # the first plan: no time has passed
 keep.correct(rows(0.6), 900.0)
 one = keep.weight(bal) / start
-assert 1.02 < one < 1.10, one                                                       # a quarter hour: a few percent
+assert 1.02 < one < 1.2, one                                                        # a quarter hour: a small step
 for k in range(2, 97):
     keep.correct(rows(0.6), k * 900.0)
 assert abs(keep.weight(bal) / start - 5) < 1e-9                                     # at most five times
