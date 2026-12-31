@@ -812,7 +812,7 @@ LIFTED = {'fit.HEATING_KW': 0.3,
  'recorder.FIVE_MIN_DAYS': 10,
  'recorder.HEATER_MIN_H': 0.01,
  "open_meteo.query(52.1234, 5.1789)['latitude']": 52.1,
- "open_meteo.query(0.0, 0.0)['forecast_days']": 3}
+ "open_meteo.query(0.0, 0.0)['forecast_days']": 4}
 
 
 def same(a, b, path="") -> list[str]:

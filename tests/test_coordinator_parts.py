@@ -250,6 +250,11 @@ async def forecast_tests():
     hass.session.queue.append(Resp(data={"hourly": {"time": [3600], "temperature_2m": [None]}, "current": {}}))
     fc, cur = await c.forecast._weather()
     assert fc == [] and cur[0] == 2.5 and c.forecast._om is None
+    # the days asked for (from midnight UTC) leave a plan's 48 h covered for a day after the fetch, at any hour (#179)
+    asked = OM.query(52.1, 5.2)["forecast_days"] * 24
+    for fetched in (0, 12, 23.9):
+        c.forecast._om = (fetched * 3600.0, [(k * 3600.0, 5.0, 10.0, None, 80.0) for k in range(asked)], (5.0, 10.0, None, 80.0))
+        assert c.forecast._om_covers((fetched + 23) * 3600.0), (asked, fetched)
     # no home location: Open-Meteo never asked; the heat pump's reading held flat, said in the health note
     hass, c = coord(located=False)
     fc, cur = await c.forecast._weather()
