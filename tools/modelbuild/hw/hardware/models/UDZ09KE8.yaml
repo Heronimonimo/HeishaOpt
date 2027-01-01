@@ -20,6 +20,81 @@ constants:
 keymark_certificates:
   value: ["011-1W1108"]
   source: "heatpumpkeymark.com, holder Panasonic Marketing Europe GmbH (16 Dec 2026)"
+# The frequency limits: verified by the owner for 2027.1.0 (the readings: the frequency log). The maximum is a step
+# function of the unit's own outdoor reading: a reading up to and including up_to_c takes max_hz.
+frequency_limits:
+  - outdoor_c: -20
+    min_hz: 34.5
+    min_stable_hz: null
+    verified: "2027-01-01"
+    source: "minimum: 34.5-36.1 Hz as the lowest hourly mean of an owner's unit from -11 to +2 °C (https://github.com/Heronimonimo/HeishaOpt/issues/168); the owner of a K 12 kW with the same compressor sees 34-35 Hz too (https://github.com/heishamon/HeishaMon/issues/1152); colder taken as constant"
+  - outdoor_c: -15
+    min_hz: 34.5
+    min_stable_hz: null
+    verified: "2027-01-01"
+    source: "minimum: 34.5-36.1 Hz as the lowest hourly mean of an owner's unit from -11 to +2 °C (https://github.com/Heronimonimo/HeishaOpt/issues/168); the owner of a K 12 kW with the same compressor sees 34-35 Hz too (https://github.com/heishamon/HeishaMon/issues/1152); colder taken as constant"
+  - outdoor_c: -10
+    min_hz: 34.5
+    min_stable_hz: null
+    verified: "2027-01-01"
+    source: "minimum: 34.5-36.1 Hz as the lowest hourly mean of an owner's unit from -11 to +2 °C (https://github.com/Heronimonimo/HeishaOpt/issues/168); the owner of a K 12 kW with the same compressor sees 34-35 Hz too (https://github.com/heishamon/HeishaMon/issues/1152); colder taken as constant"
+  - outdoor_c: -7
+    min_hz: 34.5
+    min_stable_hz: null
+    verified: "2027-01-01"
+    source: "minimum: 34.5-36.1 Hz as the lowest hourly mean of an owner's unit from -11 to +2 °C (https://github.com/Heronimonimo/HeishaOpt/issues/168); the owner of a K 12 kW with the same compressor sees 34-35 Hz too (https://github.com/heishamon/HeishaMon/issues/1152); colder taken as constant"
+  - outdoor_c: -2
+    min_hz: 34.5
+    min_stable_hz: null
+    verified: "2027-01-01"
+    source: "minimum: 34.5-36.1 Hz as the lowest hourly mean of an owner's unit from -11 to +2 °C (https://github.com/Heronimonimo/HeishaOpt/issues/168); the owner of a K 12 kW with the same compressor sees 34-35 Hz too (https://github.com/heishamon/HeishaMon/issues/1152); colder taken as constant"
+  - outdoor_c: 2
+    min_hz: 34.5
+    min_stable_hz: null
+    verified: "2027-01-01"
+    source: "minimum: 34.5-36.1 Hz as the lowest hourly mean of an owner's unit from -11 to +2 °C (https://github.com/Heronimonimo/HeishaOpt/issues/168); the owner of a K 12 kW with the same compressor sees 34-35 Hz too (https://github.com/heishamon/HeishaMon/issues/1152); colder taken as constant"
+  - outdoor_c: 4
+    min_hz: 34.5
+    min_stable_hz: null
+    verified: "2027-01-01"
+    source: "the step at +4 °C: the owner of a WH-UDZ09KE8 (https://github.com/Heronimonimo/HeishaOpt/issues/168) sees 34.5-36.1 Hz as the lowest hourly mean up to +2 °C and 19.5 Hz from +5 to +8 °C; no whole running hour at +3 and +4 °C"
+  - outdoor_c: 7
+    min_hz: 19.5
+    min_stable_hz: null
+    verified: "2027-01-01"
+    source: "minimum: 19.5 Hz as the lowest hourly mean of an owner's unit from +5 to +8 °C (https://github.com/Heronimonimo/HeishaOpt/issues/168); warmer taken as constant"
+  - outdoor_c: 12
+    min_hz: 19.5
+    min_stable_hz: null
+    verified: "2027-01-01"
+    source: "minimum: 19.5 Hz as the lowest hourly mean of an owner's unit from +5 to +8 °C (https://github.com/Heronimonimo/HeishaOpt/issues/168); warmer taken as constant"
+  - outdoor_c: 15
+    min_hz: 19.5
+    min_stable_hz: null
+    verified: "2027-01-01"
+    source: "minimum: 19.5 Hz as the lowest hourly mean of an owner's unit from +5 to +8 °C (https://github.com/Heronimonimo/HeishaOpt/issues/168); warmer taken as constant"
+  - outdoor_c: 20
+    min_hz: 19.5
+    min_stable_hz: null
+    verified: "2027-01-01"
+    source: "minimum: 19.5 Hz as the lowest hourly mean of an owner's unit from +5 to +8 °C (https://github.com/Heronimonimo/HeishaOpt/issues/168); warmer taken as constant"
+frequency_max_steps:
+  - up_to_c: -11
+    max_hz: 86
+    verified: "2027-01-01"
+    source: "the owner of a WH-UDZ09KE8 (https://github.com/Heronimonimo/HeishaOpt/issues/168): up to 86 Hz within an hour of heating at -11 °C and colder; the highest hourly mean is 59 Hz at -14 °C"
+  - up_to_c: -4
+    max_hz: 60.5
+    verified: "2027-01-01"
+    source: "the owner of a WH-UDZ09KE8 (https://github.com/Heronimonimo/HeishaOpt/issues/168): 60-61 Hz is the highest within an hour of heating, again and again, from -10 to -4 °C"
+  - up_to_c: 4
+    max_hz: 49
+    verified: "2027-01-01"
+    source: "the owner of a WH-UDZ09KE8 (https://github.com/Heronimonimo/HeishaOpt/issues/168): 48-49 Hz is the highest within an hour of heating, again and again, from -3 to +4 °C (57 and 51 Hz in one hour each)"
+  - up_to_c: null
+    max_hz: 35
+    verified: "2027-01-01"
+    source: "the owner of a WH-UDZ09KE8 (https://github.com/Heronimonimo/HeishaOpt/issues/168): 35 Hz is the highest within an hour of heating above +4 °C, 30 Hz in most hours (hot water up to 39 Hz)"
 pump:
   max_flow_l_per_min:
     value: null

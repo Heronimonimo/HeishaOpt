@@ -6723,7 +6723,7 @@
    "code": "UDZ09KE8",
    "model": "WH-UDZ09KE8",
    "series": "K12",
-   "state": "supported",
+   "state": "steerable",
    "heishamon": [
     {
      "bytes": "E2 D5 0D 00 09 43 D6 0E 07 09",
