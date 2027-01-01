@@ -280,6 +280,13 @@ class Here:
                      warmest if source > 0 and not s.source_room else None, given)
 
 
+def too_cold_for_run(felt, tmin: float):
+    """Whether the room (°C, one or an array) is below its lowest temperature: the steering then holds a Tank run back
+    (heatpump/tank_control.py), so the plan heats the house first (#184). Only a run within its Minimum run time goes
+    on."""
+    return felt < tmin - 1e-3                          # the same with the arrays' rounding
+
+
 class _TankHere:
     """The tank in a step, from one temperature: what it falls to, and what a run does. A run gains up to the top (the
     target, or the Maximum tank target), where the heat pump ends it."""
@@ -288,6 +295,7 @@ class _TankHere:
         tank, now = sp.tank, state.tank
         over = max(0.0, now - tank.target)
         self.times = sp.timers
+        self.cold = too_cold_for_run(state.room + state.drop, physics.st.tmin)
         self.fallen = now - (tank.fall[k] + tank.fall2[k] * over)
         gain = tank.gain[k]
         self.possible = gain > 0 and now < tank.top - tank.below_k
@@ -311,6 +319,8 @@ class _TankHere:
         return self.may_stop or not self.times.run_locked(run)
 
     def may_run(self, run: int) -> bool:
+        if self.cold and not self.times.run_locked(run):
+            return False
         return self.possible and (self.low or self._in_hours(run))
 
     def late_cost(self, run: int) -> float:

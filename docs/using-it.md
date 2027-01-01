@@ -220,6 +220,8 @@ What it writes (only on a change, in whole degrees):
   the room falls below its lowest temperature (both only after the *Minimum run time*), when the compressor has been off for 5 minutes with the valve still on the tank (the heat pump
   is at its maximum, only an electric heater would go on), and at once when *Power limit now* falls
   below the run's electricity.
+- **A cold room goes first:** while the room is below its lowest temperature no run starts. The plan heats the house first
+  and then the tank.
 - **Only at certain hours:** set *Hot water from* and *Hot water until* (Settings → Advanced → *Hot-water tank*), for
   example 12:00 and 16:00, and the plan holds runs only between them, at the best moment there. Hours across midnight
   (22:00 to 06:00) work too; the same time in both (the default) means any hour. Outside them the plan holds a run only

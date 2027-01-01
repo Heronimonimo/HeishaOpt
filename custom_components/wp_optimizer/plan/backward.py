@@ -23,7 +23,7 @@ import numpy as np
 
 from .array_physics import rise_np, soft_penalty_np, water_step_np, water_table_np, whole_and_rest
 from .heat_search import HeatSearch, LookUps, Table, TankPlaces, per_action
-from .options import BIG, HALVINGS, START_TIE_KWH, heat_levels
+from .options import BIG, HALVINGS, START_TIE_KWH, heat_levels, too_cold_for_run
 from .plan_types import Step
 from .reach import Area, Corridor, reachable_timers
 from .state_space import GRID_STEP, REAL, State, StateSpace, tank_floor_penalty
@@ -167,6 +167,8 @@ class BackwardPass:
             cost = cost + tank.held()
         if late in (tank.late if tank else ()):
             cost = cost + tank.late[late]
+        if late and tank.cold is not None:
+            cost = cost + tank.cold
         return cost
 
     @staticmethod
@@ -338,6 +340,9 @@ class _TankNodes:
                 self.late["start"] = np.where(low, tank.rescue_eur, BIG)[:, None].astype(REAL)
             if not tank.go_ok[k]:
                 self.late["go"] = np.where(low, 0.0, BIG)[:, None].astype(REAL)
+        # a room below its lowest temperature: no run there (drop, 1, point), but for one within its Minimum run time
+        cold = too_cold_for_run(now.room + np.asarray(sp.DL, REAL)[:, None], now.physics.st.tmin)
+        self.cold = np.where(cold, BIG, 0.0)[:, None, :].astype(REAL) if cold.any() else None
 
     def _nodes(self, y) -> TankPlaces:
         nodes = self.tanks

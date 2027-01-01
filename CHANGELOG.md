@@ -45,6 +45,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Fixed
 
+- **A cold house no longer waits for hot water** (#184). With the room below its lowest temperature HeishaOpt holds a planned hot-water run back, but the plan kept that time reserved, so nothing was heated. Now the plan heats the house first and starts the hot water once the room is warm enough.
 - **A defrost or a short HeishaMon dropout no longer counts as a compressor stop** (#183). Before, the *Min on time* could start again after a defrost, so the heat pump went to minimum load for some minutes, and a dropout could start the *Min off time*.
 - **A defrost takes heat out of the heating water,** and HeishaOpt now counts that at once. Before, a plan made just after a defrost started from water that was a few degrees too warm.
 - **A defrost in the panel:** *Energy flows* shows the heat coming out of the water and melting the ice, and turns the refrigerant round only while that happens. The line between the heat exchanger and the expansion valve is now drawn warm while heating. The graphs no longer show a negative COP.
