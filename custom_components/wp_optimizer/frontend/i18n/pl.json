@@ -1,4 +1,10 @@
 {
+ "Ice": "Lód",
+ "Outdoor coil": "Wymiennik zewnętrzny",
+ "Inside pipe": "Rura wewnętrzna",
+ "heat out of the water + electricity: melts the ice on the outdoor coil": "ciepło z wody + prąd: topi lód na wymienniku zewnętrznym",
+ "The outdoor coil during a defrost: the hot refrigerant melts the ice on it.": "Wymiennik zewnętrzny podczas odszraniania: gorący czynnik topi na nim lód.",
+ "The plate heat exchanger during a defrost: the refrigerant takes heat out of the heating water.": "Płytowy wymiennik ciepła podczas odszraniania: czynnik odbiera ciepło z wody grzewczej.",
  "% lower than it would be with water.": "% niższe, niż byłoby przy wodzie.",
  "% of the most open it was in the last 30 days (": "% największego otwarcia z ostatnich 30 dni (",
  "% vs the fit)": "% względem dopasowania)",

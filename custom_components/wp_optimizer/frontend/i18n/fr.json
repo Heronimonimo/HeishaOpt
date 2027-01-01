@@ -1,4 +1,10 @@
 {
+ "Ice": "Glace",
+ "Outdoor coil": "Batterie extérieure",
+ "Inside pipe": "Tube intérieur",
+ "heat out of the water + electricity: melts the ice on the outdoor coil": "chaleur tirée de l'eau + électricité : fait fondre la glace sur la batterie extérieure",
+ "The outdoor coil during a defrost: the hot refrigerant melts the ice on it.": "La batterie extérieure pendant un dégivrage : le réfrigérant chaud fait fondre la glace.",
+ "The plate heat exchanger during a defrost: the refrigerant takes heat out of the heating water.": "L'échangeur à plaques pendant un dégivrage : le réfrigérant prend de la chaleur à l'eau de chauffage.",
  "Calibrate the pump (turns the compressor off for about 15 minutes)": "Calibrer la pompe (arrête le compresseur environ 15 minutes)",
  "The pump calibration turns the compressor off for about 15 minutes. Start it now?": "L'étalonnage de la pompe arrête le compresseur environ 15 minutes. Le lancer maintenant ?",
  "Starts at once (mode on): HeishaOpt turns the compressor off, then steps the max pump duty through about ten values, about a minute each, and measures the speed and the flow, so *Steer the pump duty* can aim for a flow. The chip at the top shows its progress.": "Démarre tout de suite (mode on) : HeishaOpt arrête le compresseur, fait passer le débit max de la pompe par une dizaine de valeurs, environ une minute chacune, et mesure la vitesse et le débit, pour que *Piloter la pompe* puisse viser un débit. La pastille en haut montre l'avancement.",

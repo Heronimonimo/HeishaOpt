@@ -1,4 +1,10 @@
 {
+ "Ice": "Is",
+ "Outdoor coil": "Udendørs varmeveksler",
+ "Inside pipe": "Indvendigt rør",
+ "heat out of the water + electricity: melts the ice on the outdoor coil": "varme fra vandet + el: smelter isen på den udendørs varmeveksler",
+ "The outdoor coil during a defrost: the hot refrigerant melts the ice on it.": "Den udendørs varmeveksler under afrimning: det varme kølemiddel smelter isen på den.",
+ "The plate heat exchanger during a defrost: the refrigerant takes heat out of the heating water.": "Pladevarmeveksleren under afrimning: kølemidlet tager varme ud af centralvarmevandet.",
  "% lower than it would be with water.": "% lavere, end den ville være med vand.",
  "% of the most open it was in the last 30 days (": "% af den største åbning i de sidste 30 dage (",
  "% vs the fit)": "% i forhold til tilpasningen)",

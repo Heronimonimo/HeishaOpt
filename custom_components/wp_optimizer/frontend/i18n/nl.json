@@ -1,4 +1,10 @@
 {
+ "Ice": "IJs",
+ "Outdoor coil": "Buitenbatterij",
+ "Inside pipe": "Binnenleiding",
+ "heat out of the water + electricity: melts the ice on the outdoor coil": "warmte uit het water + elektriciteit: smelt het ijs op de buitenbatterij",
+ "The outdoor coil during a defrost: the hot refrigerant melts the ice on it.": "De buitenbatterij tijdens het ontdooien: het hete koudemiddel smelt het ijs erop.",
+ "The plate heat exchanger during a defrost: the refrigerant takes heat out of the heating water.": "De platenwarmtewisselaar tijdens het ontdooien: het koudemiddel haalt warmte uit het verwarmingswater.",
  "Calibrate the pump (turns the compressor off for about 15 minutes)": "Pomp kalibreren (zet de compressor ongeveer 15 minuten uit)",
  "The pump calibration turns the compressor off for about 15 minutes. Start it now?": "De pompkalibratie zet de compressor ongeveer 15 minuten uit. Nu starten?",
  "Starts at once (mode on): HeishaOpt turns the compressor off, then steps the max pump duty through about ten values, about a minute each, and measures the speed and the flow, so *Steer the pump duty* can aim for a flow. The chip at the top shows its progress.": "Start meteen (modus on): HeishaOpt zet de compressor uit en zet de maximale pompduty daarna op ongeveer tien waarden, elk ongeveer een minuut, en meet het toerental en het debiet, zodat *Pompduty sturen* op een debiet kan mikken. De chip bovenaan toont de voortgang.",

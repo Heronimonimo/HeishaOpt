@@ -217,7 +217,7 @@ def water_track(p: Params, x: float | None, measured: float, q_in: float | None,
     own pace (water_delay_h): its reading is less certain. No earlier value or unknown heat: the reading."""
     if x is None or q_in is None:
         return measured
-    carried = water_step(p, x, max(0.0, q_in), dt_h)[0] if dt_h > 0 else x
+    carried = water_step(p, x, q_in, dt_h)[0] if dt_h > 0 else x
     return carried + (measured - carried) * (1.0 - math.exp(-max(0.0, dt_h) / max(WATER_TRACK_H, water_delay_h(p))))
 
 

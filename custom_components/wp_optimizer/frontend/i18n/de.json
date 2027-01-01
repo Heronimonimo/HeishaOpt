@@ -1,4 +1,10 @@
 {
+ "Ice": "Eis",
+ "Outdoor coil": "Außenwärmetauscher",
+ "Inside pipe": "Innenrohr",
+ "heat out of the water + electricity: melts the ice on the outdoor coil": "Wärme aus dem Wasser + Strom: schmilzt das Eis am Außenwärmetauscher",
+ "The outdoor coil during a defrost: the hot refrigerant melts the ice on it.": "Der Außenwärmetauscher beim Abtauen: Das heiße Kältemittel schmilzt das Eis darauf.",
+ "The plate heat exchanger during a defrost: the refrigerant takes heat out of the heating water.": "Der Plattenwärmetauscher beim Abtauen: Das Kältemittel entzieht dem Heizwasser Wärme.",
  "Calibrate the pump (turns the compressor off for about 15 minutes)": "Pumpe kalibrieren (schaltet den Verdichter etwa 15 Minuten aus)",
  "The pump calibration turns the compressor off for about 15 minutes. Start it now?": "Die Pumpenkalibrierung schaltet den Verdichter etwa 15 Minuten aus. Jetzt starten?",
  "Starts at once (mode on): HeishaOpt turns the compressor off, then steps the max pump duty through about ten values, about a minute each, and measures the speed and the flow, so *Steer the pump duty* can aim for a flow. The chip at the top shows its progress.": "Startet sofort (Modus on): HeishaOpt schaltet den Verdichter aus, stellt dann die maximale Pumpenleistung auf etwa zehn Werte, je etwa eine Minute, und misst Drehzahl und Durchfluss, damit *Pumpenleistung steuern* auf einen Durchfluss zielen kann. Der Chip oben zeigt den Fortschritt.",

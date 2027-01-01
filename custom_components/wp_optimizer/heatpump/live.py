@@ -324,7 +324,7 @@ class LiveControl(Part):
         hz1, hz30 = self.coord.steer.estimate(
             now, freq, running, steady_run and not unsafe and not self.dhw_now,
             lc.timestamp() if lc is not None else now, self._target_followed(),
-            _float(hass, src.get(SRC_OUTLET)), mf_now, cap_now)
+            _float(hass, src.get(SRC_OUTLET)), *((None, None) if unsafe else (mf_now, cap_now)))  # a defrost: its own
         step = self.coord.planner.current_step()
         self._learn_power(now, step, freq, hz1, running, unsafe, since)
         early, step, hz_want = self._want_now(now, ts, running, step, hz1)
@@ -740,7 +740,7 @@ class LiveControl(Part):
             self.water_x = water_track(p, None if self._water_ts is None else self.water_x,
                                        max(0.0, water_reading(p, outlet, inlet, heat) - room), heat, dt)
         elif self.water_x is not None and self._water_ts is not None and now > self._water_ts:   # (no time: no step)
-            q_in = 0.0 if (self.dhw_now or heat is None or heat < 0) else heat
+            q_in = 0.0 if (self.dhw_now or heat is None) else heat      # < 0: a defrost takes heat out
             self.water_x = water_step(p, self.water_x, q_in, max(0.0, now - self._water_ts) / 3600)[0]
         self._water_ts = now
 

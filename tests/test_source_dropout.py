@@ -1,6 +1,6 @@
 """A source that drops out for a moment is unknown, not off: the compressor for a plan made just then, the three-way valve
 during a hot-water run, the switch of a stove that heats only its own room. Run: python tests/test_source_dropout.py"""
-import asyncio, os, sys
+import asyncio, importlib, os, sys
 from datetime import datetime
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import test_coordinator_smoke as T  # noqa: E402  (stand-in HA, the package as "wpo")
@@ -95,10 +95,40 @@ async def stove():
     print("stove ok")
 
 
+async def defrost():
+    """A defrost takes heat out of the heating water, and its frequency isn't held at the heating limit."""
+    hass, c = tank("Room", 5, 9.0)
+    for eid, value in {"sensor.room": 20.8, "sensor.outlet": 31.0, "sensor.inlet": 28.0, "sensor.hp_heat": 3000}.items():
+        hass.states.set(eid, value, WATTS if eid == "sensor.hp_heat" else DEG)
+    now = T.time.time
+    t0 = now()
+    try:
+        T.time.time = lambda: t0
+        c.live.water_x, c.live._water_ts = 9.0, t0
+        c.live.update_target()
+        for eid, value in {"switch.defrost_routine": "on", "sensor.outlet": 20.0, "sensor.inlet": 25.0, "sensor.flow": 20.0,
+                           "sensor.freq": 110}.items():
+            hass.states.set(eid, value, DEG)
+        before, seen = c.live.water_x, []
+        for k in range(1, 41):                          # 5 minutes at 7 kW: 0.58 kWh out of 1.0 kWh/K, and the radiators
+            T.time.time = lambda: t0 + 7.5 * k
+            c.live.update_target()
+            seen.append(c.steer.fest.x)
+        assert c.live.heat_power < -6.5, c.live.heat_power
+        p, lost = c.local_fit.params(), before - c.live.water_x
+        plain = before - importlib.import_module("wpo.models.house_model").water_step(p, before, 0.0, 300 / 3600)[0]
+        assert 0.5 < (lost - plain) * p.water_mass < 0.65, (before, c.live.water_x, plain)
+        assert min(seen[-20:]) > 105, seen[-6:]
+    finally:
+        T.time.time = now
+    print("defrost ok")
+
+
 async def main():
     await plan()
     await valve()
     await stove()
+    await defrost()
 
 
 asyncio.run(main())
