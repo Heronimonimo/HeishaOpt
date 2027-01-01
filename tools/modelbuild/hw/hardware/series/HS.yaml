@@ -23,7 +23,7 @@ operating_range:
       min: 7
       max: 31
       source: "minimum: a stand-in, the H monobloc's 7 l/min (series/H.yaml; the split's manual gives no threshold for H62, p.160); maximum: none published, so the J's rule (owner): the largest Model's rated flow (UD09HE5 25.8 l/min) x about 1.2"
-frequency_grid_outdoor_c: [-20, -15, -10, -7, -2, 2, 7, 12, 15, 20]
+frequency_grid_outdoor_c: [-20, -15, -10, -7, -4, -2, 2, 7, 12, 15, 20]
 constants:
   compressor_displacement_m3:
     value: 2.4e-05

@@ -23,7 +23,7 @@ import numpy as np
 
 from .array_physics import rise_np, soft_penalty_np, water_step_np, water_table_np, whole_and_rest
 from .heat_search import HeatSearch, LookUps, Table, TankPlaces, per_action
-from .options import BIG, HALVINGS, START_TIE_KWH, heat_levels
+from .options import BIG, HALVINGS, START_TIE_KWH, heat_levels, too_cold_for_run
 from .plan_types import Step
 from .reach import Area, Corridor, reachable_timers
 from .state_space import GRID_STEP, REAL, State, StateSpace, tank_floor_penalty
@@ -95,13 +95,13 @@ class BackwardPass:
                     continue
                 for on in (False, True):
                     after = times.heat_pump_after(heat_pump, on)
-                    if after is None or (on and source > 0 and not both):
+                    if after is None or (source > 0 and not (both if on else not sp.s.source_heater)):
                         continue
                     base = times.base(after, second_after)
                     use = _Use(i, start if on else 0.0, locked)
                     ramp = times.ramp_step(after) if on else times.steady
                     uses.setdefault(_Action(base, source, on, ramp), []).append(use)
-                if sp.tank is None or (source > 0 and not both):
+                if sp.tank is None or (source > 0 and (not both or sp.s.source_heater)):
                     continue
                 # a run costs a start when the compressor was off, and each piece of one a valve switch
                 use = _Use(i, start + (1.0 if run == 0 else 0.0), False,
@@ -131,6 +131,8 @@ class BackwardPass:
             tank = _TankNodes(sp, self.tanks, now) if sp.tank is not None else None
             extra = functools.lru_cache(maxsize=None)(lambda use: self._extra(now, tank, use))
             for (on, ramp, source), group in self.house.items():
+                if source > 0 and not physics.st.source_ok:
+                    continue
                 found = self._heat_house(now, tank, on, ramp, source, [action for action, _ in group])
                 if found is not None:
                     self._take_least(values, group, found, extra)
@@ -165,6 +167,8 @@ class BackwardPass:
             cost = cost + tank.held()
         if late in (tank.late if tank else ()):
             cost = cost + tank.late[late]
+        if late and tank.cold is not None:
+            cost = cost + tank.cold
         return cost
 
     @staticmethod
@@ -214,7 +218,7 @@ class BackwardPass:
         """The heats to try (heat, point), rising, and per point the number of its highest one. Where the water would
         get too warm at full heat, the first one above the highest possible heat is that heat itself."""
         physics, n = now.physics, len(now.points)
-        levels = np.array(heat_levels(physics.qlo, physics.qhi), REAL)
+        levels = np.array(heat_levels(physics.qlo, physics.most(source)), REAL)
         heats, top = np.repeat(levels[:, None], n, axis=1), np.full(n, len(levels) - 1)
 
         def possible(heats, part=slice(None)):
@@ -264,6 +268,8 @@ class BackwardPass:
                 water_step_np(sp.p, excess, heat_in, dt)
             outlet = room + excess2 + rise
             cop_water = room + 0.5 * (excess + excess2) + rise
+        if source > 0 and sp.heater_rise:
+            cop_water = cop_water - sp.heater_rise         # the heat pump's own outlet, before the heater
         hottest = s.boiler_flow_max if source - to_room > 0 and not on else s.flow_max
         return ~((heat_in > 0) & (outlet > hottest + 1e-9)), room, heat_in, excess2, warmth, cop_water
 
@@ -334,6 +340,9 @@ class _TankNodes:
                 self.late["start"] = np.where(low, tank.rescue_eur, BIG)[:, None].astype(REAL)
             if not tank.go_ok[k]:
                 self.late["go"] = np.where(low, 0.0, BIG)[:, None].astype(REAL)
+        # a room below its lowest temperature: no run there (drop, 1, point), but for one within its Minimum run time
+        cold = too_cold_for_run(now.room + np.asarray(sp.DL, REAL)[:, None], now.physics.st.tmin)
+        self.cold = np.where(cold, BIG, 0.0)[:, None, :].astype(REAL) if cold.any() else None
 
     def _nodes(self, y) -> TankPlaces:
         nodes = self.tanks

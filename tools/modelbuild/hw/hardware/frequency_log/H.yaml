@@ -12,28 +12,33 @@ rounds:
     note: "user frequency report (#167, simplyjeroen): an H monobloc 7 kW, WH-MDC07H3E5 (Model from TOP92), on 2026.12.0b59, 3174 running hours over four winters, no hot-water tank. The first owner's report of this Model: 19.0-19.5 Hz as the lowest hour from -2 to +13 °C, many hours near it (181 at +4 °C), so its minimum is about 19.5 Hz and not the 17 Hz of the Proposal. Highest hourly means 71.5 Hz (+1 °C), 71.4 Hz (-3 °C) and 70.5 Hz (-4 °C), 1 h near each: above the estimated maximum of 58 Hz, which is too low there. At +6 to +9 °C the highest hour is 54.5-54.6 Hz, at +6 °C with 12 h near it: a flat top that looks like a maximum step of 54.5 Hz. Bins under 5 hours left out. Readings only: the limits are not changed"
 proposals:
   - model: "MDC07H3E5"
-    date: "2026-12-29"
-    note: "the limits of models/MDC07H3E5.yaml before ADR-0011 (moved unchanged on 2026-12-16; date: the last change of those rows); the minimum from 17 to 19.5 Hz on 2026-12-29 (owner, #167), the maximum from 58 to 71.5 Hz up to +4 C, 54.5 Hz up to +9 C and 46.5 Hz above on the same day (owner, #167)"
+    date: "2027-01-01"
+    note: "the limits of models/MDC07H3E5.yaml before ADR-0011 (moved unchanged on 2026-12-16; date: the last change of those rows); the minimum from 17 to 19.5 Hz on 2026-12-29 (owner, #167), the maximum from 58 to 71.5 Hz up to +4 C, 54.5 Hz up to +9 C and 46.5 Hz above on the same day (owner, #167); the minimum from 19.5 to 24.5 Hz up to -4 C on 2027-01-01 (owner, #167)"
     frequency_limits:
       - outdoor_c: -20
-        min_hz: 19.5
+        min_hz: 24.5
         min_stable_hz: null
-        source: "minimum: the first owner's report of this Model (https://github.com/Heronimonimo/HeishaOpt/issues/167, round FR3): 19.0-19.5 Hz as the lowest hourly mean from -2 to +13 C over 3174 running hours, up to 181 hours near it in one bin; colder it was never lower than 20 Hz (owner, 29 Dec 2026; before: 17 Hz from older H reports)"
+        source: "minimum: 24.5 Hz at -4 °C, 25.3 at -5 and 26.5 at -6 °C as the lowest hourly mean of an owner's unit, 4 hours near it; 19.5 Hz from -2 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/167). The step is at Panasonic's usual point, colder taken as constant (owner, 1 Jan 2027)"
         note: "maximum: see frequency_max_steps"
       - outdoor_c: -15
-        min_hz: 19.5
+        min_hz: 24.5
         min_stable_hz: null
-        source: "minimum: the first owner's report of this Model (https://github.com/Heronimonimo/HeishaOpt/issues/167, round FR3): 19.0-19.5 Hz as the lowest hourly mean from -2 to +13 C over 3174 running hours, up to 181 hours near it in one bin; colder it was never lower than 20 Hz (owner, 29 Dec 2026; before: 17 Hz from older H reports)"
+        source: "minimum: 24.5 Hz at -4 °C, 25.3 at -5 and 26.5 at -6 °C as the lowest hourly mean of an owner's unit, 4 hours near it; 19.5 Hz from -2 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/167). The step is at Panasonic's usual point, colder taken as constant (owner, 1 Jan 2027)"
         note: "maximum: see frequency_max_steps"
       - outdoor_c: -10
-        min_hz: 19.5
+        min_hz: 24.5
         min_stable_hz: null
-        source: "minimum: the first owner's report of this Model (https://github.com/Heronimonimo/HeishaOpt/issues/167, round FR3): 19.0-19.5 Hz as the lowest hourly mean from -2 to +13 C over 3174 running hours, up to 181 hours near it in one bin; colder it was never lower than 20 Hz (owner, 29 Dec 2026; before: 17 Hz from older H reports)"
+        source: "minimum: 24.5 Hz at -4 °C, 25.3 at -5 and 26.5 at -6 °C as the lowest hourly mean of an owner's unit, 4 hours near it; 19.5 Hz from -2 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/167). The step is at Panasonic's usual point, colder taken as constant (owner, 1 Jan 2027)"
         note: "maximum: see frequency_max_steps"
       - outdoor_c: -7
-        min_hz: 19.5
+        min_hz: 24.5
         min_stable_hz: null
-        source: "minimum: the first owner's report of this Model (https://github.com/Heronimonimo/HeishaOpt/issues/167, round FR3): 19.0-19.5 Hz as the lowest hourly mean from -2 to +13 C over 3174 running hours, up to 181 hours near it in one bin; colder it was never lower than 20 Hz (owner, 29 Dec 2026; before: 17 Hz from older H reports)"
+        source: "minimum: 24.5 Hz at -4 °C, 25.3 at -5 and 26.5 at -6 °C as the lowest hourly mean of an owner's unit, 4 hours near it; 19.5 Hz from -2 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/167). The step is at Panasonic's usual point, colder taken as constant (owner, 1 Jan 2027)"
+        note: "maximum: see frequency_max_steps"
+      - outdoor_c: -4
+        min_hz: 24.5
+        min_stable_hz: null
+        source: "minimum: 24.5 Hz at -4 °C, 25.3 at -5 and 26.5 at -6 °C as the lowest hourly mean of an owner's unit, 4 hours near it; 19.5 Hz from -2 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/167). The step is at Panasonic's usual point, colder taken as constant (owner, 1 Jan 2027)"
         note: "maximum: see frequency_max_steps"
       - outdoor_c: -2
         min_hz: 19.5
@@ -98,6 +103,11 @@ proposals:
         source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
         note: "maximum not known yet (learned at runtime; contributions welcome)"
       - outdoor_c: -7
+        min_hz: 17.0
+        min_stable_hz: null
+        source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"
+        note: "maximum not known yet (learned at runtime; contributions welcome)"
+      - outdoor_c: -4
         min_hz: 17.0
         min_stable_hz: null
         source: "minimum: older H generation reports (haustechnikdialog.de 262869 search snippet: an H 5 kW monobloc at 16 Hz; photovoltaikforum.com thread 164577 p.294, p.303: an H 5 kW split at 18 Hz, about 220 W): 16-18 Hz; not reported for this Model"

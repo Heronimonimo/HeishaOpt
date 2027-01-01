@@ -24,25 +24,30 @@ keymark_certificates:
 # function of the unit's own outdoor reading: a reading up to and including up_to_c takes max_hz.
 frequency_limits:
   - outdoor_c: -20
-    min_hz: 19.5
+    min_hz: 24.5
     min_stable_hz: null
-    verified: "2026-12-27"
-    source: "minimum: https://github.com/Heronimonimo/HeishaOpt/issues/123 (round FR3: one owner's WH-SDC07H3E5-1 / WH-UD07HE5-1, 530 running hours, hourly means): 19.4-19.5 Hz from +2 to +13 °C; taken as constant over the outdoor range (below +2 °C the load kept it higher)"
+    verified: "2027-01-01"
+    source: "minimum: 24.5-25.6 Hz as the lowest hourly mean of an owner's unit from -8 to -5 °C and 22.4 at -4 °C (an hour that mixes in the step above); 19.5 Hz from -3 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/159). The step is at Panasonic's usual point, colder taken as constant (owner, 1 Jan 2027)"
   - outdoor_c: -15
-    min_hz: 19.5
+    min_hz: 24.5
     min_stable_hz: null
-    verified: "2026-12-27"
-    source: "minimum: https://github.com/Heronimonimo/HeishaOpt/issues/123 (round FR3: one owner's WH-SDC07H3E5-1 / WH-UD07HE5-1, 530 running hours, hourly means): 19.4-19.5 Hz from +2 to +13 °C; taken as constant over the outdoor range (below +2 °C the load kept it higher)"
+    verified: "2027-01-01"
+    source: "minimum: 24.5-25.6 Hz as the lowest hourly mean of an owner's unit from -8 to -5 °C and 22.4 at -4 °C (an hour that mixes in the step above); 19.5 Hz from -3 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/159). The step is at Panasonic's usual point, colder taken as constant (owner, 1 Jan 2027)"
   - outdoor_c: -10
-    min_hz: 19.5
+    min_hz: 24.5
     min_stable_hz: null
-    verified: "2026-12-27"
-    source: "minimum: https://github.com/Heronimonimo/HeishaOpt/issues/123 (round FR3: one owner's WH-SDC07H3E5-1 / WH-UD07HE5-1, 530 running hours, hourly means): 19.4-19.5 Hz from +2 to +13 °C; taken as constant over the outdoor range (below +2 °C the load kept it higher)"
+    verified: "2027-01-01"
+    source: "minimum: 24.5-25.6 Hz as the lowest hourly mean of an owner's unit from -8 to -5 °C and 22.4 at -4 °C (an hour that mixes in the step above); 19.5 Hz from -3 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/159). The step is at Panasonic's usual point, colder taken as constant (owner, 1 Jan 2027)"
   - outdoor_c: -7
-    min_hz: 19.5
+    min_hz: 24.5
     min_stable_hz: null
-    verified: "2026-12-27"
-    source: "minimum: https://github.com/Heronimonimo/HeishaOpt/issues/123 (round FR3: one owner's WH-SDC07H3E5-1 / WH-UD07HE5-1, 530 running hours, hourly means): 19.4-19.5 Hz from +2 to +13 °C; taken as constant over the outdoor range (below +2 °C the load kept it higher)"
+    verified: "2027-01-01"
+    source: "minimum: 24.5-25.6 Hz as the lowest hourly mean of an owner's unit from -8 to -5 °C and 22.4 at -4 °C (an hour that mixes in the step above); 19.5 Hz from -3 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/159). The step is at Panasonic's usual point, colder taken as constant (owner, 1 Jan 2027)"
+  - outdoor_c: -4
+    min_hz: 24.5
+    min_stable_hz: null
+    verified: "2027-01-01"
+    source: "minimum: 24.5-25.6 Hz as the lowest hourly mean of an owner's unit from -8 to -5 °C and 22.4 at -4 °C (an hour that mixes in the step above); 19.5 Hz from -3 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/159). The step is at Panasonic's usual point, colder taken as constant (owner, 1 Jan 2027)"
   - outdoor_c: -2
     min_hz: 19.5
     min_stable_hz: null

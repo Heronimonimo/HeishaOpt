@@ -149,7 +149,7 @@ class Here:
         """The house without the heat pump."""
         after = self.sp.timers.heat_pump_after(timers.heat_pump, False)
         source_after = self.sp.timers.source_after(timers.source, source > 0)
-        if after is None or source_after is None:
+        if after is None or source_after is None or (source > 0 and self.sp.s.source_heater):
             return None
         return self._house(0.0, self.sp.timers.steady, source, after, source_after, False)
 
@@ -160,26 +160,28 @@ class Here:
         after = times.heat_pump_after(timers.heat_pump, True)
         starts = not times.compressor_on(timers.heat_pump, timers.run)
         source_after = times.source_after(timers.source, source > 0)
-        if after is None or source_after is None or physics.qhi <= 0 or (source > 0 and not self.both):
+        if after is None or source_after is None or physics.qhi <= 0:
+            return None
+        if source > 0 and not (self.both and physics.st.source_ok):
             return None
         ramp, base = times.ramp_step(after), times.base(after, source_after)
         if (base, source) not in self._heats:
             value = functools.cache(lambda heat: self._value(heat, ramp, source, base))    # the search asks some twice
-            self._heats[base, source] = self._best_heat(value)
+            self._heats[base, source] = self._best_heat(value, physics.most(source))
         heat = self._heats[base, source]
         return None if heat is None else self._house(heat, ramp, source, after, source_after, starts)
 
-    def _best_heat(self, value) -> float | None:
+    def _best_heat(self, value, most: float) -> float | None:
         """The best heat, where a change from the step before costs CHANGE_SHARE of making the changed heat for
         CHANGE_H: small steps back and forth are not worth it, a real difference in price or weather is. Only in the
         choice: not in the plan's cost."""
         physics, before = self.physics, self.before
         if before is None or not CHANGE_SHARE:
-            return self.search(value, physics.qlo, physics.qhi)
+            return self.search(value, physics.qlo, most)
         per_kw = CHANGE_SHARE * CHANGE_H * physics.st.make_eur
         steady = functools.cache(lambda heat: value(heat) + per_kw * abs(heat - before))
-        best = self.search(steady, physics.qlo, physics.qhi)
-        same = min(physics.qhi, max(physics.qlo, before))       # the search can miss the corner at no change
+        best = self.search(steady, physics.qlo, most)
+        same = min(most, max(physics.qlo, before))       # the search can miss the corner at no change
         return same if steady(same) < (INF if best is None else steady(best)) else best
 
     def _house(self, heat: float, ramp: int, source: float, heat_pump: int, source_after: int,
@@ -201,7 +203,7 @@ class Here:
         times, tank = self.sp.timers, self.tank
         starts = not times.compressor_on(timers.heat_pump, timers.run)
         source_after = times.source_after(timers.source, source > 0)
-        if source_after is None or (source > 0 and not self.both):
+        if source_after is None or (source > 0 and (not self.both or self.sp.s.source_heater)):
             return None
         stage = self.stage(0.0, times.steady, source, tank.power)
         if stage is None:
@@ -253,6 +255,7 @@ class Here:
                               else water_step(sp.p, self.excess, into_water, st.dt_h))
             outlet = self.room + excess + rise
             cop_water = self.room + 0.5 * (self.excess + excess) + rise
+        cop_water -= sp.heater_rise if source > 0 else 0.0           # the heat pump's own outlet, before the heater
         hottest = s.boiler_flow_max if into_water - given > 0 and heat <= 0 else s.flow_max
         if into_water > 0 and outlet > hottest + 1e-9:
             return None
@@ -277,6 +280,13 @@ class Here:
                      warmest if source > 0 and not s.source_room else None, given)
 
 
+def too_cold_for_run(felt, tmin: float):
+    """Whether the room (°C, one or an array) is below its lowest temperature: the steering then holds a Tank run back
+    (heatpump/tank_control.py), so the plan heats the house first (#184). Only a run within its Minimum run time goes
+    on."""
+    return felt < tmin - 1e-3                          # the same with the arrays' rounding
+
+
 class _TankHere:
     """The tank in a step, from one temperature: what it falls to, and what a run does. A run gains up to the top (the
     target, or the Maximum tank target), where the heat pump ends it."""
@@ -285,6 +295,7 @@ class _TankHere:
         tank, now = sp.tank, state.tank
         over = max(0.0, now - tank.target)
         self.times = sp.timers
+        self.cold = too_cold_for_run(state.room + state.drop, physics.st.tmin)
         self.fallen = now - (tank.fall[k] + tank.fall2[k] * over)
         gain = tank.gain[k]
         self.possible = gain > 0 and now < tank.top - tank.below_k
@@ -308,6 +319,8 @@ class _TankHere:
         return self.may_stop or not self.times.run_locked(run)
 
     def may_run(self, run: int) -> bool:
+        if self.cold and not self.times.run_locked(run):
+            return False
         return self.possible and (self.low or self._in_hours(run))
 
     def late_cost(self, run: int) -> float:

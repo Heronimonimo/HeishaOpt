@@ -51,7 +51,7 @@ def case(rnd):
             steps, p, floor=40.0, target=48.0, min_run_min=rnd.choice([15, 30, 60]), t0=rnd.uniform(38, 50), top=rnd.choice([None, 52.0]))
         tank = replace(tank, run0=rnd.choice([0, 0, 1, 3]))
     on0 = rnd.random() < .5
-    return p, s, steps, rnd.uniform(19.0, 23.0), on0, 20.8 if p.mass_coupling else None, s.hybrid and rnd.random() < .5, \
+    return p, s, steps, rnd.uniform(19.0, 23.0), on0, 20.8 if p.mass_coupling else None, 1000 * (s.hybrid and rnd.random() < .5), \
         rnd.choice([0.0, -.1]), rnd.choice([None, 3.0, 12.0]), rnd.random() < .3, tank, rnd.choice([None, 0, 1, 3])
 
 

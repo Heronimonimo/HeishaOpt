@@ -18,49 +18,53 @@ rounds:
     note: "user frequency report (#104, kristo2301): a split J 9 kW, WH-SDC0709J3E5 with the UD09JE5 chosen (HeishaMon: 9 1ph HP), on 2026.12.0b39, 1611 running hours with 97 hot-water hours left out, from the HeishaOpt panel's Share frequency data; bins under 5 hours left out. Left out as well: the 11 °C bin, 947 hours of which 919 near 58 Hz, against 24 to 64 hours in the bins around it: most likely a reading that stood still, asked on the issue. The highest hourly mean steps with the outdoor reading: 73.5 Hz at -9 to -4 °C, 69.5-71 Hz at -3 to +4 °C, 61.7-63.8 Hz at 5 to 10 °C and 57.5 Hz at 12 to 14 °C; the Proposal takes 72.5 / 72.5 / 72 Hz above -11 °C, from the fit. Short bins not in the readings: 97.1 and 98.5 Hz at -12 and -11 °C (1 hour each) and 94.9 Hz at -16 °C (3 hours), where the Proposal takes 95 Hz. The lowest is 19.5 Hz from 10 °C up; the unit rarely ran near a minimum in the cold, so nothing on the higher minimum of #98 and #102. Readings only: the limits are not changed"
 proposals:
   - model: "UD07JE5"
-    date: "2026-12-15"
-    note: "the limits of models/UD07JE5.yaml before ADR-0011 (moved unchanged on 2026-12-16; date: the last change of those rows). The maximum as a step function of the unit's own outdoor reading (as the J monobloc): a reading up to and including up_to_c takes max_hz. The coldest step an owner's; the others the fit's own (fitted_max.py writes them)."
+    date: "2027-01-01"
+    note: "the limits of models/UD07JE5.yaml before ADR-0011 (moved unchanged on 2026-12-16; date: the last change of those rows). The maximum as a step function of the unit's own outdoor reading (as the J monobloc): a reading up to and including up_to_c takes max_hz. The coldest step an owner's; the others the fit's own (fitted_max.py writes them).; the minimum from 19 to 24.5 Hz up to -4 C and 19.5 Hz above on 2027-01-01 (owner, #102)"
     frequency_limits:
       - outdoor_c: -20
-        min_hz: 19.0
+        min_hz: 24.5
         min_stable_hz: null
-        source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W"
+        source: "minimum: 24.5 Hz as the lowest hourly mean of an owner's unit from -6 to -4 °C, 20 hours near it in two bins; 19.5 Hz from -3 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/102). 33.5 Hz at -10 and -9 °C (9 hours) is left out: too few hours. The step is at Panasonic's usual point, colder taken as constant (owner, 1 Jan 2027)"
       - outdoor_c: -15
-        min_hz: 19.0
+        min_hz: 24.5
         min_stable_hz: null
-        source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W"
+        source: "minimum: 24.5 Hz as the lowest hourly mean of an owner's unit from -6 to -4 °C, 20 hours near it in two bins; 19.5 Hz from -3 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/102). 33.5 Hz at -10 and -9 °C (9 hours) is left out: too few hours. The step is at Panasonic's usual point, colder taken as constant (owner, 1 Jan 2027)"
       - outdoor_c: -10
-        min_hz: 19.0
+        min_hz: 24.5
         min_stable_hz: null
-        source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W"
+        source: "minimum: 24.5 Hz as the lowest hourly mean of an owner's unit from -6 to -4 °C, 20 hours near it in two bins; 19.5 Hz from -3 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/102). 33.5 Hz at -10 and -9 °C (9 hours) is left out: too few hours. The step is at Panasonic's usual point, colder taken as constant (owner, 1 Jan 2027)"
       - outdoor_c: -7
-        min_hz: 19.0
+        min_hz: 24.5
         min_stable_hz: null
-        source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W"
+        source: "minimum: 24.5 Hz as the lowest hourly mean of an owner's unit from -6 to -4 °C, 20 hours near it in two bins; 19.5 Hz from -3 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/102). 33.5 Hz at -10 and -9 °C (9 hours) is left out: too few hours. The step is at Panasonic's usual point, colder taken as constant (owner, 1 Jan 2027)"
+      - outdoor_c: -4
+        min_hz: 24.5
+        min_stable_hz: null
+        source: "minimum: 24.5 Hz as the lowest hourly mean of an owner's unit from -6 to -4 °C, 20 hours near it in two bins; 19.5 Hz from -3 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/102). 33.5 Hz at -10 and -9 °C (9 hours) is left out: too few hours. The step is at Panasonic's usual point, colder taken as constant (owner, 1 Jan 2027)"
       - outdoor_c: -2
-        min_hz: 19.0
+        min_hz: 19.5
         min_stable_hz: null
-        source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W"
+        source: "minimum: 24.5 Hz as the lowest hourly mean of an owner's unit from -6 to -4 °C, 20 hours near it in two bins; 19.5 Hz from -3 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/102). 33.5 Hz at -10 and -9 °C (9 hours) is left out: too few hours. The step is at Panasonic's usual point, colder taken as constant (owner, 1 Jan 2027)"
       - outdoor_c: 2
-        min_hz: 19.0
+        min_hz: 19.5
         min_stable_hz: null
-        source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W"
+        source: "minimum: 24.5 Hz as the lowest hourly mean of an owner's unit from -6 to -4 °C, 20 hours near it in two bins; 19.5 Hz from -3 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/102). 33.5 Hz at -10 and -9 °C (9 hours) is left out: too few hours. The step is at Panasonic's usual point, colder taken as constant (owner, 1 Jan 2027)"
       - outdoor_c: 7
-        min_hz: 19.0
+        min_hz: 19.5
         min_stable_hz: null
-        source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W"
+        source: "minimum: 24.5 Hz as the lowest hourly mean of an owner's unit from -6 to -4 °C, 20 hours near it in two bins; 19.5 Hz from -3 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/102). 33.5 Hz at -10 and -9 °C (9 hours) is left out: too few hours. The step is at Panasonic's usual point, colder taken as constant (owner, 1 Jan 2027)"
       - outdoor_c: 12
-        min_hz: 19.0
+        min_hz: 19.5
         min_stable_hz: null
-        source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W"
+        source: "minimum: 24.5 Hz as the lowest hourly mean of an owner's unit from -6 to -4 °C, 20 hours near it in two bins; 19.5 Hz from -3 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/102). 33.5 Hz at -10 and -9 °C (9 hours) is left out: too few hours. The step is at Panasonic's usual point, colder taken as constant (owner, 1 Jan 2027)"
       - outdoor_c: 15
-        min_hz: 19.0
+        min_hz: 19.5
         min_stable_hz: null
-        source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W"
+        source: "minimum: 24.5 Hz as the lowest hourly mean of an owner's unit from -6 to -4 °C, 20 hours near it in two bins; 19.5 Hz from -3 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/102). 33.5 Hz at -10 and -9 °C (9 hours) is left out: too few hours. The step is at Panasonic's usual point, colder taken as constant (owner, 1 Jan 2027)"
       - outdoor_c: 20
-        min_hz: 19.0
+        min_hz: 19.5
         min_stable_hz: null
-        source: "minimum: owner reports, 2 independent (photovoltaikforum.com thread 164577 p.298, p.396, p.419): 19 Hz at about 450 W"
+        source: "minimum: 24.5 Hz as the lowest hourly mean of an owner's unit from -6 to -4 °C, 20 hours near it in two bins; 19.5 Hz from -3 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/102). 33.5 Hz at -10 and -9 °C (9 hours) is left out: too few hours. The step is at Panasonic's usual point, colder taken as constant (owner, 1 Jan 2027)"
     frequency_max_steps:
       - up_to_c: -11
         max_hz: 86.0

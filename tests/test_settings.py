@@ -1289,6 +1289,11 @@ SNAPSHOT["house_model.Params()"]["water_shift"] = 0.0
 next(n for n in _nums if n["key"] == "p_water_mass")["max"] = 50
 _insert_before(_nums, "p_off_drop", _num("p_water_resistance", "Water loop model: resistance between the water and its store", 0, 10,
                                          0.001, "K/kW", 0.0, "mdi:heating-coil"))
+# 1 Jan 2027: the backup heater as the plan's second heat source
+SNAPSHOT["plan_types.Settings()"]["source_heater"] = False
+_name, *_rest = SNAPSHOT["const.SWITCHES"]["control_heater"]
+SNAPSHOT["const.SWITCHES"]["control_heater"] = (
+    _name.replace("free only when the heat pump cannot keep up", "the plan uses it when that is worth its cost"), *_rest)
 diffs = [d for k in SNAPSHOT for d in same(SNAPSHOT[k], now[k], k)]
 assert not diffs, "\n".join(diffs)
 

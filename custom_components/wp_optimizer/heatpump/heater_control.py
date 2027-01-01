@@ -7,9 +7,10 @@ its outdoor rule never blocks (your own value is put back when steering stops); 
 BOOST_K (at most the maximum water temperature), past its start delta (the heat pump is at full output then anyway).
 Still off after VERIFY_S: reported (its heater delay time and start delta, SET21/22, decide the rest).
 
-Free only when the heat pump cannot keep up: it runs at (nearly) the most the step allows (AT_MAX_FRAC of the step's
-q_max) and the room is FREE_BELOW_K below the target; blocked again once the room is back at the
-edge or the heat pump is no longer at its maximum. Within *Power limit now*: free only if the heat pump's
+Free in the steps where the plan uses it (optimizer.py: a second heat source whose heat costs the full electricity
+price, weighed against the heat pump's other hours and a colder room). Without it in the plan (a hybrid's second heat
+source has that place): free only with the heat pump at (nearly) the most the step allows (AT_MAX_FRAC of its q_max)
+and the room below its lowest temperature. Within *Power limit now*: free only if the heat pump's
 electricity plus the heater's power fits under the limit (the heat pump first: it gives 3-6 kWh of heat per kWh,
 the heater 1); when it no longer fits the heater is blocked at once. Otherwise a change at most every DWELL_S.
 Hot water, a defrost or no plan: blocked (a defrost: left as it is; the heat pump may use the heater itself)."""
@@ -19,8 +20,8 @@ from __future__ import annotations
 from ..config import CFG
 
 _H = CFG["backup_heater"]
-FREE_BELOW_K = _H["free_below_k"]       # K below the target before the heater is freed ...
-AT_MAX_FRAC = _H["at_max_frac"]         # ... with the heat pump at this share of the step's maximum or more
+HEATER_MIN_ON, HEATER_MIN_OFF = _H["min_on_min"], _H["min_off_min"]      # min: in the plan, at least this long on / off
+AT_MAX_FRAC = _H["at_max_frac"]         # not in the plan: free with the heat pump at this share of its maximum or more
 DWELL_S = _H["dwell_s"]                 # s between changes (not for blocking for the power limit)
 DEFAULT_KW = _H["default_kw"]           # kW when neither the setting nor the model tells
 BOOST_K = _H["boost_k"]                 # K: the water target above the outlet while the heater is wanted but off ...
@@ -37,6 +38,10 @@ class HeaterDecider:
         self._wanted_off: float | None = None  # since when it is free and wanted but not running
         self.not_started = False
 
+    def free_for(self, now: float) -> float:
+        """s it has been free (0: blocked or not steered)."""
+        return max(1.0, now - (self._changed or 0.0)) if self.want else 0.0
+
     def check(self, now: float, heater_on: bool) -> None:
         """Free and wanted, but the heat pump has not started it for VERIFY_S: not_started (reported)."""
         if not self.want or heater_on:
@@ -46,25 +51,16 @@ class HeaterDecider:
             self._wanted_off = now
         self.not_started = now - self._wanted_off >= VERIFY_S
 
-    def update(self, now: float, step: dict | None, room: float | None, heater_kw: float, limit_w: float,
-               elec_kw: float | None, heater_on: bool, running: bool, dhw: bool, defrost: bool) -> bool | None:
+    def update(self, now: float, step: dict | None, planned: float | None, room: float | None, heater_kw: float,
+               limit_w: float, elec_kw: float | None, heater_on: bool, running: bool, dhw: bool,
+               defrost: bool) -> bool | None:
         prev = self.want
         if defrost:
             want, why = prev, "defrost: left as it is"
         elif step is None or dhw:
             want, why = False, "hot water or no plan: blocked"
         else:
-            q, qmax, target = step.get("q_set") or 0.0, step.get("q_max"), step.get("target")
-            at_max = running and q > 0 and qmax is not None and q >= AT_MAX_FRAC * qmax
-            if room is None or target is None:
-                want, why = False, "no room temperature or target: blocked"
-            elif prev and at_max and room < target:
-                want, why = True, f"heat pump at its maximum ({q:.1f} kW), room {room:.2f} below {target:.2f}: free"
-            elif at_max and room < target - FREE_BELOW_K:
-                want, why = (True, f"heat pump at its maximum ({q:.1f} kW), room {room:.2f} below "
-                                   f"{target - FREE_BELOW_K:.2f}: free")
-            else:
-                want, why = False, "the heat pump keeps up: blocked"
+            want, why = self._planned(planned, running) if planned is not None else self._short(step, room, running)
             if want and limit_w > 0:
                 hp_kw = max(0.0, (elec_kw or 0.0) - (heater_kw if heater_on else 0.0))
                 if hp_kw + heater_kw > limit_w / 1000.0:
@@ -74,6 +70,24 @@ class HeaterDecider:
                     return self.want
         self._set(now, want, why, urgent=False)
         return self.want
+
+    @staticmethod
+    def _planned(planned: float, running: bool) -> tuple[bool, str]:
+        """planned: kW of it in the plan's step."""
+        if planned <= 0:
+            return False, "not in the plan now: blocked"
+        return (True, f"in the plan ({planned:.1f} kW): free") if running else (False, "heat pump off: blocked")
+
+    @staticmethod
+    def _short(step: dict, room: float | None, running: bool) -> tuple[bool, str]:
+        """Without it in the plan: does the heat pump fall short?"""
+        q, qmax = step.get("q_set") or 0.0, step.get("q_max")
+        low = step.get("hmin") if step.get("hmin") is not None else step.get("tmin")
+        if room is None or low is None:
+            return False, "no room temperature: blocked"
+        if running and q > 0 and qmax is not None and q >= AT_MAX_FRAC * qmax and room < low:
+            return True, f"heat pump at its maximum ({q:.1f} kW), room {room:.2f} below {low:.2f}: free"
+        return False, "the heat pump keeps up: blocked"
 
     def _set(self, now: float, want: bool | None, why: str, urgent: bool) -> None:
         if want is None or want == self.want:

@@ -165,14 +165,25 @@ cap of the limit in force (red; `sensor.wpo_power_limit_hz`).
 
 ## Backup heater
 
-*Steer the backup heater* (mode `on`; needs HeishaMon 4.2+ with `SetRoomHeaterState`, found automatically) keeps the
-heat pump's electric backup heater `blocked` and sets it `free` only when the heat pump cannot keep up: running at
-(nearly) the most the plan step allows while the room is 0.4 °C below its target, until the room is back
-above that. Within *Power limit now* it is free only if the heat pump's electricity plus the heater's fits. At
-most one change per 10 minutes. While steered, *Heater on outdoor temp* (SET46) is set to 20 °C so its own outdoor rule
-never blocks (your value is put back when steering stops). Hot water: blocked; a defrost: left as it is.
+*Steer the backup heater* (mode `on`; needs HeishaMon 4.2+ with `SetRoomHeaterState`, found automatically) makes the
+heat pump's electric backup heater a second heat source in the plan. 1 kWh of electricity gives 1 kWh of heat in it,
+much less than from the heat pump, so the plan uses it only when that heat is worth its price:
 
-![Backup heater steering: blocked unless the heat pump cannot keep up](images/backup-heater.svg)
+- the heat pump can't keep the house at its target at its maximum output: in the cheapest hours, before the room gets
+  too cold;
+- the electricity price is below zero.
+
+Once it starts, it runs for at least an hour, always next to the heat pump. HeishaOpt sets it `free` in those steps
+and keeps it `blocked` the rest of the time, also during hot water; a defrost leaves it as it is. Steps in which the
+heat pump and the heater don't fit under the power limit are left out, and it is blocked at once when they no longer
+fit under *Power limit now*. At most one change per 10 minutes. While steered, *Heater on outdoor temp* (SET46) is set
+to 20 °C so its own outdoor rule never blocks (your value is put back when steering stops).
+
+The heater's power is the capacity set on the heat pump (TOP147), else the Model's, else 3 kW. With a *Second heat
+source* switched on, that source has the place in the plan: the backup heater is then free only when the heat pump is
+at its maximum and the room is below its lowest temperature.
+
+![Backup heater steering: blocked unless the plan uses it](images/backup-heater.svg)
 
 ## Hot water (Plan hot water)
 
@@ -209,6 +220,8 @@ What it writes (only on a change, in whole degrees):
   the room falls below its lowest temperature (both only after the *Minimum run time*), when the compressor has been off for 5 minutes with the valve still on the tank (the heat pump
   is at its maximum, only an electric heater would go on), and at once when *Power limit now* falls
   below the run's electricity.
+- **A cold room goes first:** while the room is below its lowest temperature no run starts. The plan heats the house first
+  and then the tank.
 - **Only at certain hours:** set *Hot water from* and *Hot water until* (Settings → Advanced → *Hot-water tank*), for
   example 12:00 and 16:00, and the plan holds runs only between them, at the best moment there. Hours across midnight
   (22:00 to 06:00) work too; the same time in both (the default) means any hour. Outside them the plan holds a run only

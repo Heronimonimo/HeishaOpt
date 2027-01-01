@@ -1,5 +1,5 @@
-"""0.28: Steer the backup heater (HeishaMon SET45 blocked / free): free only when the heat pump cannot keep up, within
-the power limit; the heater's power from the Model (catalogue); the controller's command; the coordinator's wiring."""
+"""0.28: Steer the backup heater (HeishaMon SET45 blocked / free): free in the steps the plan uses it, within the
+power limit; the heater's power from the Model (catalogue); the controller's command; the coordinator's wiring."""
 import asyncio, importlib, os, sys, time as _t
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import test_coordinator_smoke as T          # stand-in HA, the package as "wpo"
@@ -11,18 +11,23 @@ CAT = importlib.import_module("wpo.models.catalogue")
 assert all(e.get("backup_heater_kw") == 3.0 for e in CAT.models() if e["series"] == "J")   # the J monoblocs: 3 kW
 assert all(e.get("backup_heater_kw") is None for e in CAT.models() if e["series"] == "L")  # L: 3 or 6 kW by indoor unit (TOP147, else the default)
 
-step = {"q_set": 6.1, "q_max": 6.2, "target": 21.0}
+step = {"q_set": 6.1, "q_max": 6.2, "target": 21.0, "tmin": 20.0}
 D = HC.HeaterDecider()
-up = lambda now, st=step, room=20.5, lim=0.0, elec=1.4, on=False, run=True, dhw=False, dfr=False: \
-    D.update(now, st, room, 3.0, lim, elec, on, run, dhw, dfr)
-assert up(0, room=20.65) is False                                # at its maximum, but only 0.35 below: blocked
-assert up(1) is True and "free" in D.reason                      # 0.5 below with the heat pump at its maximum: free
-assert up(2, room=20.95) is True                                 # still below the target: stays free
-assert up(3, room=21.0) is True and "after" in D.reason          # back at the target: blocked, but not within 10 min
-assert up(3 + HC.DWELL_S, room=21.0) is False                    # ... after it
-assert up(4 + HC.DWELL_S, st={**step, "q_set": 4.0}) is False    # not at its maximum: blocked (and dwell)
-assert up(5 + 2 * HC.DWELL_S, st={**step, "q_set": 4.0}) is False and "keeps up" in D.reason
-# the power limit: heat pump 1.4 kW + heater 3 kW = 4.4 kW must fit
+up = lambda now, st=step, plan=3.0, room=20.5, lim=0.0, elec=1.4, on=False, run=True, dhw=False, dfr=False: \
+    D.update(now, st, plan, room, 3.0, lim, elec, on, run, dhw, dfr)
+assert up(0, plan=0.0) is False and "not in the plan" in D.reason    # the plan does not use it, however cold the room
+assert D.free_for(0) == 0
+assert up(1) is True and "in the plan" in D.reason                # it does: free, also with the room near its target
+assert up(601, room=20.95) is True and D.free_for(601) == 600
+assert up(3, plan=0.0) is True and "after" in D.reason            # its hour is over: blocked, but not within 10 min
+assert up(3 + HC.DWELL_S, plan=0.0) is False
+assert up(4 + 2 * HC.DWELL_S, run=False) is False and "heat pump off" in D.reason
+# without it in the plan (a hybrid's second heat source has its place): the heat pump at its maximum and the room
+# below its lowest temperature
+D = HC.HeaterDecider()
+assert up(0, plan=None) is False                                 # colder than the target only: blocked
+assert up(1, plan=None, room=19.9) is True and "below 20.00" in D.reason
+assert up(2 + HC.DWELL_S, plan=None, room=19.9, st={**step, "q_set": 4.0}) is False and "keeps up" in D.reason
 D = HC.HeaterDecider()
 assert up(0, lim=4000) is False and "power limit" in D.reason
 assert up(1, lim=5000) is True
@@ -32,8 +37,8 @@ assert up(3 + HC.DWELL_S, lim=5000, elec=1.4) is True
 # hot water, no plan: blocked; defrost: left as it is
 assert up(10_000, dhw=True) is False
 D2 = HC.HeaterDecider(); D2.want = True
-assert D2.update(0, step, 20.5, 3.0, 0, 1.0, False, True, False, True) is True and "defrost" in D2.reason
-assert HC.HeaterDecider().update(0, None, 20.5, 3.0, 0, 1.0, False, True, False, False) is False
+assert D2.update(0, step, 3.0, 20.5, 3.0, 0, 1.0, False, True, False, True) is True and "defrost" in D2.reason
+assert HC.HeaterDecider().update(0, None, None, 20.5, 3.0, 0, 1.0, False, True, False, False) is False
 
 # the controller: a command when the wish differs from the select
 ctl = C.Controller()
@@ -57,12 +62,18 @@ async def _coord():
     assert c.heater.kw() == 3.0
     now = _t.time()
     st = c.planner.step_at(now)
-    st.update(q_set=6.0, q_max=6.0, target=21.3, mode="normal")
+    st.update(q_set=6.0, q_max=6.0, target=21.3, mode="normal", q_heater=3.0)
     c.live._was_running, c.live._start_ts, c.live.dhw_now = True, now - 3600, False
     c.room_filter.value = 20.7
     c.heater.update(now, True, False, c.planner.current_step(), False)
     assert c.heater.want is None                                 # not switched on: not steered
+    assert c.heater.plan_kw() == 0 and not c.planner.opt_settings().hybrid
     c.set_setting("control_heater", True)
+    s = c.planner.opt_settings()                                 # ... and then the plan has it as a second heat source
+    assert s.source_heater and s.boiler_max_kw == 3.0 and s.src_min_on_steps == 4
+    c.set_setting("hybrid", True)
+    assert c.heater.plan_kw() == 0 and not c.planner.opt_settings().source_heater      # a hybrid keeps its own
+    c.set_setting("hybrid", False)
     c.heater.update(now, True, False, c.planner.current_step(), False)
     assert c.heater.want is True, (c.heater.decider.reason, c.settings.get("control_heater"), c.sources.get("room_heater_set"))
     assert c.heater.free_now() is False and c.heater.info()["want"] == "free" and c.heater.info()["kw"] == 3.0

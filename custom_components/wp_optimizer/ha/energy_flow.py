@@ -122,22 +122,22 @@ def plan_frames(p, steps: list[dict], room0: float | None, irr_slow0: tuple | No
         prev = t_end
         fs = smooth_irr(fs, s.get("irr") or 0.0, (s["ts"] - fts) / 3600 if fts is not None else dt / 3600)
         fts = s["ts"]
-        q = s.get("q") or 0.0
+        q, heater = s.get("q") or 0.0, s.get("q_heater") or 0.0
         rec = {"ts": s["ts"], "room": 0.5 * (t_start + t_end), "ch": (t_end - t_start) / (dt / 3600),
                "t_out": s.get("t_out"), "t_air": s.get("t_air_unit") if s.get("t_air_unit") is not None
                else s.get("t_out"),
                "wind": s.get("wind"), "irr": s.get("irr"), "irr_slow": fs, "t_mass": s.get("t_mass"),
                "q": q, "pel": s.get("p_el"), "hz": s.get("hz"), "flow": s.get("flow") if q > 0 else None,
-               "ret": (s["flow"] - 2 * outlet_rise(p, q)) if q > 0 and s.get("flow") is not None else None,
-               "lpm": s.get("pump_lpm_plan") if q > 0 else None, "boiler": s.get("q_boiler") or 0.0,
-               "other": s.get("q_other") or 0.0, "target": s.get("target"), "tmin": s.get("tmin"),
+               "ret": (s["flow"] - 2 * outlet_rise(p, q + heater)) if q > 0 and s.get("flow") is not None else None,
+               "lpm": s.get("pump_lpm_plan") if q > 0 else None, "boiler": 0.0 if heater else s.get("q_boiler") or 0.0,
+               "bh": heater, "other": s.get("q_other") or 0.0, "target": s.get("target"), "tmin": s.get("tmin"),
                "tmax": s.get("tmax"), "free": _free(s),
                "rh": s.get("rh"), "p_limit": s.get("p_limit"),
                # the tank (ADR-0012): a planned Tank run's heat and the tank after the step, only when the plan holds it
                "tank_q": s.get("tank_q"), "tank_temp": s.get("tank_temp")}
         if is_fitted and rec["t_out"] is not None:
             rec["house"] = house_balance(p, room=rec["room"], t_out=rec["t_out"], wind=rec["wind"], irr=rec["irr"],
-                                         irr_slow=fs, hour=local_hour(s["ts"] + dt / 2), q_emit=q,
+                                         irr_slow=fs, hour=local_hour(s["ts"] + dt / 2), q_emit=q + heater,
                                          q_boiler=rec["boiler"], q_other=rec["other"], room_change_kh=rec["ch"],
                                          t_mass=rec["t_mass"], target=rec["target"])
         per.append(rec)
@@ -148,7 +148,7 @@ def plan_frames(p, steps: list[dict], room0: float | None, irr_slow0: tuple | No
     for h in sorted(groups)[:hours]:
         g = groups[h]
         m = mean_rows(g, ("room", "t_out", "t_air", "wind", "irr", "q", "pel", "hz", "flow", "ret", "lpm", "boiler",
-                          "target", "tmin", "tmax", "rh", "tank_q"))
+                          "bh", "target", "tmin", "tmax", "rh", "tank_q"))
         lims = [r["p_limit"] for r in g if r.get("p_limit")]
         # a Tank run's electricity is in the step's: the heat pump's heat is the house's and the tank's
         hw = hardware(m["q"] if m["tank_q"] is None else m["q"] + m["tank_q"], m["pel"])
@@ -159,11 +159,13 @@ def plan_frames(p, steps: list[dict], room0: float | None, irr_slow0: tuple | No
               "rh": None if m["rh"] is None else round(m["rh"]),
               "p_limit": rnd(min(lims), "power_kw") if lims else None,
               "target": m["target"], "tmin": rnd(m["tmin"], "temperature"), "tmax": rnd(m["tmax"], "temperature"),
-              **hw, "house_kw": rnd(m["q"], "power_kw"), "dhw_kw": rnd(m["tank_q"], "power_kw"),
+              **hw, "house_kw": rnd(m["q"] + m["bh"], "power_kw"), "dhw_kw": rnd(m["tank_q"], "power_kw"),
               "hz": rnd(m["hz"], "frequency_hz"),
               "flow": rnd(m["flow"], "temperature"), "ret": rnd(m["ret"], "temperature"),
               "lpm": rnd(m["lpm"], "flow_lpm"),
               "boiler_kw": rnd(m["boiler"], "power_kw"), "house": None}
+        if m["bh"]:
+            fr["bh_kw"] = rnd(m["bh"], "power_kw")
         if g[0]["free"]:
             fr["free"] = True
         if g[-1].get("tank_temp") is not None:

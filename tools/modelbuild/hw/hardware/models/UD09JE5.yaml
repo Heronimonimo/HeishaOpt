@@ -43,6 +43,11 @@ frequency_limits:
     min_stable_hz: null
     verified: "2026-12-27"
     source: "minimum: https://github.com/Heronimonimo/HeishaOpt/issues/104 (round FR3): 19.5-19.6 Hz at +10 and +12 to +14 °C; taken as constant over the outdoor range (below +10 °C the load kept it higher). Two older owner reports say 19 Hz (photovoltaikforum.com thread 164577 p.298, p.396, p.419)"
+  - outdoor_c: -4
+    min_hz: 19.5
+    min_stable_hz: null
+    verified: "2026-12-27"
+    source: "minimum: https://github.com/Heronimonimo/HeishaOpt/issues/104 (round FR3): 19.5-19.6 Hz at +10 and +12 to +14 °C; taken as constant over the outdoor range (below +10 °C the load kept it higher). Two older owner reports say 19 Hz (photovoltaikforum.com thread 164577 p.298, p.396, p.419)"
   - outdoor_c: -2
     min_hz: 19.5
     min_stable_hz: null

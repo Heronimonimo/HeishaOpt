@@ -159,6 +159,19 @@ plc = O.optimise(p, s, st, 21.0, False, tank=cold)
 assert plc.ok and plc.steps[0]["tank"] and plc.steps[1]["tank"], [r["tank"] for r in plc.steps[:4]]
 print(f"45-min runs {runs_of(pl3)}; a tank at 37 °C runs at once: {[r['tank_temp'] for r in plc.steps[:4]]} ok")
 
+# a room below its lowest temperature (#184): the steering holds runs back there, so the plan heats the house first and
+# starts the cold tank's run as soon as the room is warm enough; a run in progress past its Minimum run time ends too
+ROOM0 = 20.3                                                         # the lowest temperature is 20.5
+for running in (False, True):
+    tkr = TP.tank_input(tank_model(), st, p, floor=FLOOR, target=TARGET, min_run_min=30, t0=37.0, running=running)
+    plr = O.optimise(p, s, st, ROOM0, running, tank=tkr)
+    a = runs_of(plr)[0][0]
+    rooms = [ROOM0] + [r["t_room"] for r in plr.steps]                   # the room at the start of each step
+    print(f"room {ROOM0} °C, tank 37 °C{', a run in progress' if running else ''}: the run at step {a}, room {rooms[a]}")
+    assert plr.ok and a > 0 and all(r["q_set"] > 0 for r in plr.steps[:a]), (a, [r["q_set"] for r in plr.steps[:a]])
+    assert all(rooms[x] >= 20.5 - 0.01 for x, _ in runs_of(plr)), [(x, rooms[x]) for x, _ in runs_of(plr)]
+    assert all(y < 20.5 + 0.01 for y in rooms[:a]), rooms[:a + 1]        # at once when the room is warm enough
+
 # ---------------------------------------------------------------- 3. a power limit below the run's electricity
 blocked = [11 * 4 <= k < 18 * 4 for k in range(96)]                 # the whole warm afternoon: 0.7 kW < 0.75 kW
 stl = day(p_limit=[0.7 if b else None for b in blocked])
@@ -204,6 +217,10 @@ same_as_reference("drop levels, 45-minute runs", params(off_drop=0.25), s, short
                   TP.tank_input(tank_model(), short[:12], p, t0=41.5, floor=FLOOR, target=TARGET, min_run_min=45),
                   d0=-0.1)
 shl = day(16, cheap=(1.5, 3.5), warm=(1, 4), p_limit=[0.5 if 6 <= k < 10 else None for k in range(16)])
+same_as_reference("a room below its lowest temperature", p, s, short,
+                  TP.tank_input(tank_model(), short, p, t0=39.5, **args), t0=20.3)
+same_as_reference("the same, a run in progress", params(off_drop=0.25), s, short[:12],
+                  TP.tank_input(tank_model(), short[:12], p, t0=41.0, running=True, **args), t0=20.3, on0=True)
 same_as_reference("power limit, below the floor", p, s, shl, TP.tank_input(tank_model(), shl, p, t0=39.5, **args))
 same_as_reference("gas boiler in parallel", p, O.Settings(flow_max=45, min_on_steps=2, min_off_steps=2, **gas),
                   short[:12], TP.tank_input(tank_model(), short[:12], p, t0=40.2, **args), t0=20.4)

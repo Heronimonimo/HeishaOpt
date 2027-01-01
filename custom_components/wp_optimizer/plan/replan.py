@@ -3,6 +3,7 @@ optimiser and the water target, and the plan step in force. A part of WpoCoordin
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import datetime
 import logging
 import math
@@ -13,6 +14,7 @@ from homeassistant.helpers.event import async_call_later
 from homeassistant.util import dt as dt_util
 
 from ..heatpump import power_limit_schedule
+from ..heatpump.heater_control import HEATER_MIN_OFF, HEATER_MIN_ON
 from . import price_forecast
 from . import tariff
 from ..ha.price_source import price_attributes
@@ -46,6 +48,7 @@ HOLD_FIRST_S = CFG["plan"]["hold_first_after_s"]   # a plan made this long into 
 STARTED_RUNNING_S = CFG["live"]["started_running_s"]  # a compressor already running at start-up: not our start
 REHEAT_DELTA_K = CFG["tank"]["reheat_delta_k"]   # K: the reheat delta when TOP22 is not sourced
 QMIN_FALLBACK_T_OUT = CFG["plan"]["qmin_fallback_t_out"]  # outdoor °C for the minimum output without a plan step
+LONG_ON = 1000                             # steps: longer than any minimum on time
 ROOM_SOURCES = {"pellet_stove", "airco"}      # hybrid: these heat the room directly, not the water ...
 ELEC_SOURCES = {"electric_element", "airco"}  # ... these run on electricity (each step's price ÷ COP)
 
@@ -144,7 +147,8 @@ class Planner(Part):
         for st in steps:
             for name, value in path.get(st.ts, {}).items():
                 setattr(st, name, value)
-        boiler_on = (self.boiler_now() or {}).get("on", False)
+        # steps the second heat source has been on (0: off; a boiler: as long as it has to)
+        source_on = LONG_ON if (self.boiler_now() or {}).get("on") else coord.heater.steps_on(steps[0].dt_h)
         # the first step has begun (a catch-up or first plan, not the one made just before its quarter hour): keep the
         # heat pump as it is in it, if that is known
         hold = coord.live.running_known and _time.time() - steps[0].ts > HOLD_FIRST_S
@@ -153,9 +157,11 @@ class Planner(Part):
             coord.plan_message = coord._restored_note() + "start-up: computing the first plan (2-5 min)"
             coord._notify()
         tank = self.tank_input(steps, p)
-        plan = await hass.async_add_executor_job(self.process.run, p, s, steps, start, on0, mass, boiler_on,
-                                                 coord.live.drop, coord.live.water_x, hold, tank,
-                                                 *self._run_steps(steps, on0), self._heat_now(steps[0], on0))
+        rest = (coord.live.drop, coord.live.water_x, hold, tank, *self._run_steps(steps, on0),
+                self._heat_now(steps[0], on0))
+        plan = await hass.async_add_executor_job(self.process.run, p, s, steps, start, on0, mass, source_on, *rest)
+        if not plan.ok and 0 < source_on < LONG_ON:    # the heater can't stay on that long (a power limit, a pause)
+            plan = await hass.async_add_executor_job(self.process.run, p, s, steps, start, on0, mass, LONG_ON, *rest)
         if tank is not None and plan.ok and plan.steps:
             self._compare_tank(plan, tank, steps)
         self._add_targets(plan)
@@ -403,29 +409,38 @@ class Planner(Part):
 
     def opt_settings(self) -> Settings:
         s, step = self.settings, int(self.settings["step_min"])
-        return Settings(below_min_penalty=s["below_min_penalty"], comfort_weight=self.comfort.weight(s),
-                        flow_max=s["flow_max"],
-                        min_on_steps=max(1, math.ceil(s["min_on"] / step)),
-                        min_off_steps=max(1, math.ceil(s["min_off"] / step)),
-                        ramp=self.coord.local_fit.build_ramp(step),
-                        minload_margin=s["minload_margin"],
-                        off_kw=self.coord.pump.off_step_kw(self.coord.frequency_report.steering_live()
-                                                           and self.coord.pump.pump_stops()),
-                        hybrid=bool(s["hybrid"]),
-                        # an electric element supplements the heat pump: always alongside it (a room source too)
-                        hybrid_parallel=bool(s["hybrid_parallel"]) or s.get("hybrid_source") == "electric_element",
-                        source_available=bool(s.get("hybrid_available", True)),
-                        boiler_modulating=bool(s["hybrid_modulating"]),
-                        gas_eur_kwh=tariff.gas_heat_price(s),
-                        gas_kwh_m3=float(s["hybrid_gas_kwh_m3"]), boiler_eff=float(s["hybrid_boiler_eff"]) / 100.0,
-                        boiler_min_kw=float(s["hybrid_boiler_min_kw"]), boiler_max_kw=float(s["hybrid_boiler_max_kw"]),
-                        boiler_flow_max=float(s["hybrid_boiler_flow_max"]),
-                        source_room=s.get("hybrid_source") in ROOM_SOURCES,
-                        source_elec=s.get("hybrid_source") in ELEC_SOURCES,
-                        src_cop7=float(s.get("hybrid_cop_7") or 1.0), src_copm7=float(s.get("hybrid_cop_m7") or 1.0),
-                        src_min_on_steps=math.ceil(s["hybrid_min_on"] / step) if s.get("hybrid_min_on") else None,
-                        src_min_off_steps=math.ceil(s["hybrid_min_off"] / step) if s.get("hybrid_min_off") else None,
-                        pump_flows=self.coord.pump.pump_flows())
+        found = Settings(below_min_penalty=s["below_min_penalty"], comfort_weight=self.comfort.weight(s),
+                         flow_max=s["flow_max"],
+                         min_on_steps=max(1, math.ceil(s["min_on"] / step)),
+                         min_off_steps=max(1, math.ceil(s["min_off"] / step)),
+                         ramp=self.coord.local_fit.build_ramp(step),
+                         minload_margin=s["minload_margin"],
+                         off_kw=self.coord.pump.off_step_kw(self.coord.frequency_report.steering_live()
+                                                            and self.coord.pump.pump_stops()),
+                         hybrid=bool(s["hybrid"]),
+                         # an electric element supplements the heat pump: always alongside it (a room source too)
+                         hybrid_parallel=bool(s["hybrid_parallel"]) or s.get("hybrid_source") == "electric_element",
+                         source_available=bool(s.get("hybrid_available", True)),
+                         boiler_modulating=bool(s["hybrid_modulating"]),
+                         gas_eur_kwh=tariff.gas_heat_price(s),
+                         gas_kwh_m3=float(s["hybrid_gas_kwh_m3"]), boiler_eff=float(s["hybrid_boiler_eff"]) / 100.0,
+                         boiler_min_kw=float(s["hybrid_boiler_min_kw"]), boiler_max_kw=float(s["hybrid_boiler_max_kw"]),
+                         boiler_flow_max=float(s["hybrid_boiler_flow_max"]),
+                         source_room=s.get("hybrid_source") in ROOM_SOURCES,
+                         source_elec=s.get("hybrid_source") in ELEC_SOURCES,
+                         src_cop7=float(s.get("hybrid_cop_7") or 1.0), src_copm7=float(s.get("hybrid_cop_m7") or 1.0),
+                         src_min_on_steps=math.ceil(s["hybrid_min_on"] / step) if s.get("hybrid_min_on") else None,
+                         src_min_off_steps=math.ceil(s["hybrid_min_off"] / step) if s.get("hybrid_min_off") else None,
+                         pump_flows=self.coord.pump.pump_flows())
+        heater = self.coord.heater.plan_kw()
+        if not heater:
+            return found
+        # the backup heater as a second heat source in the water: its heat costs the step's price, like any electricity
+        return replace(found, hybrid=True, hybrid_parallel=True, source_heater=True, source_available=True,
+                       source_room=False, source_elec=True, src_cop7=1.0, src_copm7=1.0, boiler_modulating=False,
+                       src_min_on_steps=math.ceil(HEATER_MIN_ON / step),
+                       src_min_off_steps=math.ceil(HEATER_MIN_OFF / step),
+                       boiler_min_kw=heater, boiler_max_kw=heater, boiler_flow_max=found.flow_max)
 
     def target_settings(self) -> TargetSettings:
         s = self.settings

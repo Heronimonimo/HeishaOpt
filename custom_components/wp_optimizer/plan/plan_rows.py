@@ -42,6 +42,8 @@ def plan_from(sp: StateSpace, chosen: list[Chosen]) -> Plan:
         row |= {"cost": rnd(electricity + source.cost, "money")} | most[k]
         if s.hybrid:
             row |= _source_row(option, source)
+        if s.source_heater:
+            row["q_heater"] = rnd(option.source, "power_kw")    # the backup heater's: not a hybrid's
         if option.tank is not None:                    # ADR-0012
             row |= _tank_row(sp, k, option)
             if option.tank.run:
@@ -109,6 +111,7 @@ def _rows(sp: StateSpace, chosen: list[Chosen]) -> list[dict]:
     limit = np.array([choice.step.q_limit or 0.0 for choice in chosen])
     outlet = [choice.option.stage.outlet for choice in chosen]
     outlet = np.array([REF_FLOW if water is None else water for water in outlet])
+    outlet = outlet - [sp.heater_rise if choice.option.source > 0 else 0.0 for choice in chosen]    # its own outlet
     pump = pump_choice(p, s, heat, outlet, air, rh)
     flows = [None] * len(chosen) if pump is None else pump[0].tolist()
     hz, hz_limit = (hz_at(p, q, air, outlet, rh).tolist() for q in (heat, limit))
@@ -121,6 +124,7 @@ def _row(sp: StateSpace, choice: Chosen, hz: float, hz_limit: float, pump: float
     p, s = sp.p, sp.s
     st, option, stage, mass = choice.step, choice.option, choice.option.stage, choice.mass
     heat, on, outlet = option.heat, option.heat > 0, stage.outlet
+    most = st.qmax_heater if option.source > 0 and st.qmax_heater is not None else qmax_step(p, s, st)
     return {
         "ts": st.ts, **where(p, option),
         "tmin": st.tmin, "target": st.target, "tmax": st.tmax, "hmin": st.hmin, "hmax": st.hmax,
@@ -139,7 +143,7 @@ def _row(sp: StateSpace, choice: Chosen, hz: float, hz_limit: float, pump: float
         "t_mass": rnd(mass, "temperature"),
         "alt_sensor": alt_needed(st, heat),
         "pump_lpm_plan": rnd(pump, "flow_lpm") if on else None,
-        "q_max": rnd(qmax_step(p, s, st), "power_kw"),
+        "q_max": rnd(most, "power_kw"),
         "q_max_off": rnd(st.qmax_off, "power_kw"),
         "q_limit": rnd(st.q_limit, "power_kw"),
         "p_limit": rnd(st.p_limit, "power_kw"),

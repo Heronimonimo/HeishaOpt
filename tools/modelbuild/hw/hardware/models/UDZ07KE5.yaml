@@ -43,6 +43,11 @@ frequency_limits:
     min_stable_hz: null
     verified: "2026-12-27"
     source: "minimum: three owners, 19.4-19.5 Hz: https://github.com/Heronimonimo/HeishaOpt/issues/22 at +1 to +13 °C, https://github.com/Heronimonimo/HeishaOpt/issues/155 at +8 to +11 °C, https://github.com/Heronimonimo/HeishaOpt/issues/20 at +8 to +15 °C; taken as constant over the outdoor range (in colder weather the load kept it higher)"
+  - outdoor_c: -4
+    min_hz: 19.5
+    min_stable_hz: null
+    verified: "2026-12-27"
+    source: "minimum: three owners, 19.4-19.5 Hz: https://github.com/Heronimonimo/HeishaOpt/issues/22 at +1 to +13 °C, https://github.com/Heronimonimo/HeishaOpt/issues/155 at +8 to +11 °C, https://github.com/Heronimonimo/HeishaOpt/issues/20 at +8 to +15 °C; taken as constant over the outdoor range (in colder weather the load kept it higher)"
   - outdoor_c: -2
     min_hz: 19.5
     min_stable_hz: null
