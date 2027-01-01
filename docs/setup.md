@@ -46,7 +46,7 @@ kept, and HeishaOpt reloads.
 - *Dynamic with your own price sensor:* tick *Use my own price sensor instead*, for example when your supplier sets its
   own prices. In other countries HeishaOpt asks for the sensor straight away. You get the price sensor (found
   automatically), *Price already includes tax and VAT* and *Plan past the last known price with a price forecast*, on by
-  default where EpexPredictor has prices. A setup from before 2026.12.0b62 keeps its price sensor.
+  default where EpexPredictor has prices. A setup from before 2027.1.0b1 keeps its price sensor.
 - *Fixed:* the price per kWh and *Price already includes tax and VAT*.
 - *Two-rate:* the normal (peak) and off-peak price, the off-peak hours in local time (crossing midnight is fine), an
   optional second off-peak window (e.g. French *heures creuses*), weekends and public holidays off-peak all day or
