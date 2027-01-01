@@ -33,7 +33,7 @@ from ..models.rounding import rnd
 
 _LOGGER = logging.getLogger(__name__.rsplit(".", 2)[0] + ".coordinator")
 PANEL_SLOTS = CFG["other_heat"]["panel_slots"]   # the panel draws the first this many sources' heat as their own series
-UNKNOWN_HOLD_S = CFG["other_heat"]["unknown_hold_min"] * 60   # a source whose sensor drops out stays as it was this long
+UNKNOWN_HOLD_S = CFG["other_heat"]["unknown_hold_min"] * 60   # a source whose sensor drops out: as it was this long
 # × DECAY_H: the hours after an own-room source the fit leaves out too
 OWN_ROOM_FADE = CFG["other_heat"]["own_room_fade"]
 
@@ -89,8 +89,10 @@ class OtherHeat:
                 src["on_entity"], (st.attributes or {}).get("unit_of_measurement"), room, lr.get("warm")))
             prev, said = self.now.get(sid) or {}, on
             seen = now if on is not None else prev.get("seen")
-            if on is None and seen is not None and now - seen < UNKNOWN_HOLD_S:
-                on = prev.get("on")                    # its switch dropped out for a while: as it was
+            gone = st is None or st.state in ("unknown", "unavailable")
+            # its switch dropped out for a while: as it was (with a temperature sensor its heat isn't known then)
+            if gone and seen is not None and now - seen < UNKNOWN_HOLD_S and (src["own_room"] or not lr.get("warm")):
+                on = prev.get("on")
             elec = None
             if src["power_entity"]:
                 pst = self.hass.states.get(src["power_entity"])

@@ -20,7 +20,7 @@ def _is_unknown(st) -> bool:
 
 
 def from_before(state, entry) -> bool:
-    """This stored state is from before the config entry: Home Assistant keeps it for a week after HeishaOpt's removal."""
+    """This stored state is from before the config entry: Home Assistant keeps it a week after a removal."""
     made, seen = getattr(entry, "created_at", None), getattr(state, "last_updated", None)
     return made is not None and seen is not None and seen < made
 

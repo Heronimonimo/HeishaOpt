@@ -1,7 +1,7 @@
 """The room stays too cold while the heat pump does not heat the house (coord.cold_room; a part of WpoCoordinator,
 part.py): a repair issue and a line in the sensor health, in mode on only (owner, 29 Dec 2026; #170: the heating was
-off for a day and HeishaOpt said "ok"). After cold_room.after_s below the lowest temperature without heating; a short dip, or
-a cold day on which the heat pump does heat, gives none. Both go away once it heats the house or the room is warm
+off a day and HeishaOpt said "ok"). After cold_room.after_s below the lowest temperature without heating; a short dip,
+or a cold day on which the heat pump does heat, gives none. Both go away once it heats the house or the room is warm
 enough."""
 from __future__ import annotations
 

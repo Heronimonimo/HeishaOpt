@@ -1,9 +1,11 @@
 """A source that drops out for a moment is unknown, not off: the compressor for a plan made just then, the three-way valve
 during a hot-water run, the switch of a stove that heats only its own room. Run: python tests/test_source_dropout.py"""
 import asyncio, os, sys
+from datetime import datetime
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import test_coordinator_smoke as T  # noqa: E402  (stand-in HA, the package as "wpo")
 
+DT = sys.modules["homeassistant.util.dt"]
 WATTS, DEG = {"unit_of_measurement": "W"}, {"unit_of_measurement": "°C"}
 
 
@@ -25,12 +27,13 @@ async def plan():
         for eid in gone:
             hass.states.set(eid, "unavailable")
         c.live.update_target()
-        now = T.time.time
+        now, ha_now = T.time.time, DT.now
+        ts = now() // 900 * 900 + 300
         try:                                            # 5 minutes into a quarter: the plan keeps the heat pump as it is
-            T.time.time = lambda: now() // 900 * 900 + 300
+            T.time.time, DT.now = lambda: ts, lambda: datetime.fromtimestamp(ts, DT.get_default_time_zone())
             await c.planner.async_replan()
         finally:
-            T.time.time = now
+            T.time.time, DT.now = now, ha_now
         assert c.planner.plan is not None and c.planner.plan.ok, c.plan_message
         assert got["on0"] is seen and got["hold"] is seen, (gone, seen, got)
     print("plan during a dropout ok")

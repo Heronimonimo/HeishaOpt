@@ -288,7 +288,7 @@ class Forecast(Part):
         self._issue(NO_FORECAST_ISSUE, on)
 
     def clear_issues(self) -> None:
-        """At an unload: the next start doesn't know the repair issues of this one, and shows them again if still true."""
+        """At an unload: the next start doesn't know this one's repair issues, and shows them again if still true."""
         for key in tuple(self._issues):
             self._issue(key, False)
 

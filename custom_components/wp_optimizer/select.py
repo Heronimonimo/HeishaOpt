@@ -20,11 +20,12 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
 
 class WpoSelect(WpoEntity, SelectEntity, RestoreEntity):
     _attr_entity_category = EntityCategory.CONFIG
+    _asked = False                                 # the setup asked it
 
     def __init__(self, coordinator, key, name, options, default, icon, asked: bool = False) -> None:
         super().__init__(coordinator, "select", key, name)
         self._attr_options = list(options)
-        self._default, self._asked = default, asked   # asked: the setup asked it
+        self._default, self._asked = default, asked
         self._attr_icon = icon
 
     def _steers(self) -> bool:

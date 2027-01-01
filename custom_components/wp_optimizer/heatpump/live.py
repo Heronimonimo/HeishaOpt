@@ -697,14 +697,15 @@ class LiveControl(Part):
         self._drop_ts = now
 
     def running_by(self, freq: float | None, heat: float | None) -> bool:
-        """The compressor runs. Without a reading (HeishaMon reconnecting, HA starting) its state is unknown, not a stop or
-        a start (4 Dec 11:00:49): as it was."""
+        """The compressor runs. Without a reading (HeishaMon reconnecting, HA starting) its state is unknown, not a stop
+        or a start (4 Dec 11:00:49): as it was."""
         return self._was_running if freq is None and heat is None else _running(freq, heat)
 
     def _valve_gone(self, now: float, valve) -> bool:
-        """The three-way valve is a source but its state is not in (HeishaMon reconnecting, HA starting): the heat may go to
-        the tank, so the house's is unknown. After WATER_HOLD_S it counts as on the house."""
-        if not self.coord.sources.get(SRC_VALVE) or (valve is not None and valve.state not in ("unknown", "unavailable")):
+        """The three-way valve is a source but its state is not in (HeishaMon reconnecting, HA starting): it may go
+        to the tank, so the house's is unknown. After WATER_HOLD_S it counts as on the house."""
+        known = valve is not None and valve.state not in ("unknown", "unavailable")
+        if known or not self.coord.sources.get(SRC_VALVE):
             self._valve_gone_ts = None
             return False
         self._valve_gone_ts = now if self._valve_gone_ts is None else self._valve_gone_ts

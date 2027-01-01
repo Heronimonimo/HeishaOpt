@@ -17,8 +17,8 @@ the echo window), like the water target.
   force_after_s later: a run forced with the target still at the floor would end at once). Never again while the run
   goes on (a setup that re-sent it every 15 minutes started a new cycle each time); when the unit keeps it set (its
   state on) after the run started or ended, it is reset once.
-* The run ends with the Tank floor: when the plan pauses it or the room falls below its lowest temperature (neither within the
-  *Minimum run time*, #165; a run not on yet does not start), when the power limit in force falls below the run's
+* The run ends with the Tank floor: when the plan pauses it or the room is below its lowest temperature (neither within
+  the *Minimum run time*, #165; a run not on yet does not start), when the power limit in force falls below the run's
   electricity (at once, ADR-0012 decision 9), when the heat pump ended it (the valve left the tank), or when its
   compressor has been off for stopped_s with the valve still on the tank: the heat pump is at its maximum, and only an
   electric heater would go on (hot water being drawn keeps the compressor on). Another run starts only after a plan
