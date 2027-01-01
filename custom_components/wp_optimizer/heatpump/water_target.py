@@ -109,6 +109,7 @@ class Live:
     since: float | None = None         # minutes since the compressor started (None: not known)
     outlet_rate: float | None = None   # K/min, the outlet's rise over the last minute (None: not known yet)
     ramp_done: bool = False            # the start ramp has ended (stays so until the next start)
+    start_extra: float = 0.0           # K more for a start that does not come (a buffer tank: Steering.start_extra)
     # just after the integration started (live.START_WAIT_S): a reading may still be missing
     fresh: bool = False
 
@@ -227,7 +228,11 @@ def _decide(step: dict | None, qmin_now: float, live: Live, s: TargetSettings) -
     if q <= 0:
         return Decision(_clamp(s.t_low, s), "planned off", "off")
     if not live.running:
-        v = _clamp(live.outlet + s.start_boost, s)
+        v = _clamp(live.outlet + s.start_boost + live.start_extra, s)
+        if live.start_extra > 0:
+            v = max(v, _clamp(live.sent, s)) if live.sent is not None and live.prev_kind == "start" else v
+            return Decision(v, f"start: outlet + boost + {live.start_extra:g} K: it waits for its buffer tank",
+                            "start")
         if live.prev_kind == "start" and live.current is not None and abs(live.current - v) <= START_KEEP_K:
             # write reduction (step 7): the start target stays while the outlet moves at most START_KEEP_K
             return Decision(live.current, f"start: outlet + boost (kept within {START_KEEP_K:g} K)", "start")
