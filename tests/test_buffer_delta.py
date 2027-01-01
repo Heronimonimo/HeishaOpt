@@ -74,6 +74,37 @@ async def main():
     assert "buffer_delta_unknown" not in c.live._zone1_open
     c.settings["mode"] = "shadow"; c.heishamon._buffer_k = None; hass.states.d.pop(DELTA)
     assert await sent(t + 14000, 34.0) == [] and "buffer_delta_unknown" in c.live._zone1_open
+
+    # a start that does not come (#186): from 6 minutes the target goes up by 2 K every 3 minutes, 8 K at most
+    from wpo.heatpump.steering import Steering
+    from wpo.heatpump.water_target import Live, TargetSettings, decide
+    ts, plan = TargetSettings(t_low=25.0, t_high=45.0, control="frequency"), {"q_set": 4.0, "flow": 31.0, "mode": "normal"}
+
+    def start(buffer_tank, outlet=27.8, minutes=30, runs_from=None):
+        st, out = Steering(), []
+        for m in range(0, minutes * 2):
+            now, running = 1e6 + m * 30, runs_from is not None and m >= runs_from * 2
+            live = Live(outlet=outlet, running=running, freq=25.0 if running else 0.0, min_freq=19.5, defrost=False,
+                        current=st.target_now, sent=st.target_now, prev_kind=st.kind, now=now, clock=st.clock,
+                        hz_want=30.0, since=0.5 if running else None, start_extra=st.start_extra(now, running, buffer_tank))
+            d = decide(plan, 2.0, live, ts)
+            st.settle(now, d, d.value, d.reason, ts, live, live.freq)
+            out.append(st.target_now)
+        return st, out
+    st, t = start(True)
+    assert t[0] == 33 and t[11] == 33 and t[13] == 35 and t[19] == 37 and t[25] == 39 and t[31] == 41 == t[-1], t
+    assert "waits for its buffer tank" in st.target_reason
+    assert set(start(False)[1]) == {33}                                           # no buffer tank: as before
+    assert max(start(True, outlet=40.0)[1]) == 45                                 # never above the highest flow
+    st, t = start(True, runs_from=10)                                             # it runs: back to normal at once
+    assert t[19] == 37 and t[20] < 35 and st._start_at is None, t
+    # a missing reading does not start the count again; a planned stop does
+    st = Steering(); st.kind = "start"
+    assert st.start_extra(0.0, False, True) == 0.0
+    st.kind = "none"
+    assert st.start_extra(400.0, False, True) == 2.0
+    st.kind = "off"
+    assert st.start_extra(500.0, False, True) == 0.0 and st._start_at is None
     print("buffer delta tests ok")
 
 
