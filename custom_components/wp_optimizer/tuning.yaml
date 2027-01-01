@@ -679,7 +679,7 @@ room_sensor:
 
 # ---------------------------------------------------------------- the room too cold and not heated (heatpump/cold_room.py)
 cold_room:
-  after_s: 3600.0                # s below the hard minimum without heating the house: the repair issue and the health note
+  after_s: 3600.0                # s below the lowest temperature without heating the house: the repair issue and the health note
 
 # ---------------------------------------------------------------- the hot-water tank model (models/tank_model.py; ADR-0012)
 # Learned in the Local fit from the 5-minute statistics of the tank temperature (TOP10), the hot-water heat (TOP40) and
@@ -957,6 +957,7 @@ other_heat:
   airco_cop_m7: 2.6              # ... and at −7 °C (linear, never below 1); the fit refines it with a scale
   min_on_hours: 12               # on-hours in the House model fit's usable hours needed to learn a source's heat
                                  # (12 h over a few evenings gives about ±0.3 kW); fewer: those hours are left out
+  unknown_hold_min: 60           # min: a source whose switch or sensor drops out stays on or off as it was this long
   max_kw: 15.0                   # kW: a learned heat output is bounded to 0..this (a large wood stove gives ~10 kW)
   scale_range: [0.5, 1.6]        # an airco's fitted scale on its default COP curve, bounded
   gain_normal_kw: [2.0, 3.0]     # kW: where the fit of a learned source starts, [value, spread]: a weak pull (house_fit.py)

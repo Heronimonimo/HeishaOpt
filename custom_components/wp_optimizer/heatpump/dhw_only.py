@@ -138,7 +138,7 @@ class ModePark:
                    and n.now - self.no_plan >= grace_s else None))
         if why:
             if n.urgent:
-                self.until = n.now + pause_s                 # not back and forth around the room's hard minimum
+                self.until = n.now + pause_s                 # not back and forth around the room's lowest temperature
             return self._back(n, why)
         if not n.heat_soon:
             self.hold, self.reason = None, "DHW only: the water pump stops while the tank is warm"

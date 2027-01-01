@@ -2046,7 +2046,7 @@
     return md(k.parked && !k.unavailable ? T('**Water pump between runs:** the heat pump is on DHW only, so its water pump stops while the tank is warm. HeishaOpt puts your own operating mode back before the next heating.') : k.unavailable ? T('**Water pump between runs:** switched on, but not possible now: ') + k.unavailable + '.' : T('**Water pump between runs:** switched on. Now: ') + k.reason + '.');
   }
   // the hot-water tank in the plan (ADR-0012), only with a tank (tankSettings)
-  const TANK_ROWS = [{ section: 'Hot-water tank' }, { key: 'plan_hot_water', dom: 'switch', name: 'Plan hot water', tip: 'Mode on: HeishaOpt starts the planned Tank runs. It starts a planned run by raising the Tank target for a moment (55 °C at most), so the heat pump starts calmly by itself, and then lowers it to the run\'s own target; Force DHW only when that does not work. Between runs the Tank target is the Tank floor; it ends a run early with the Tank floor (the plan pauses it after the Minimum run time, the room below its hard minimum, a power limit below the run\'s electricity). It never changes the operating mode: only available when that includes hot water. Off (the default): the plan leaves the hot water out.' }, { key: 'tank_floor', dom: 'number', name: 'Tank floor', tip: 'The plan never lets the tank fall below it (a hard limit, like the room\'s). Below 40 °C you save electricity, with more chance of lukewarm water. The heat pump also starts by itself when the tank is its reheat delta (TOP22) below 40 °C: at 32 °C with a delta of 8. You can\'t set the Tank floor lower than that.' },
+  const TANK_ROWS = [{ section: 'Hot-water tank' }, { key: 'plan_hot_water', dom: 'switch', name: 'Plan hot water', tip: 'Mode on: HeishaOpt starts the planned Tank runs. It starts a planned run by raising the Tank target for a moment (55 °C at most), so the heat pump starts calmly by itself, and then lowers it to the run\'s own target; Force DHW only when that does not work. Between runs the Tank target is the Tank floor; it ends a run early with the Tank floor (the plan pauses it after the Minimum run time, the room below its lowest temperature, a power limit below the run\'s electricity). It never changes the operating mode: only available when that includes hot water. Off (the default): the plan leaves the hot water out.' }, { key: 'tank_floor', dom: 'number', name: 'Tank floor', tip: 'The plan never lets the tank fall below it (a hard limit, like the room\'s). Below 40 °C you save electricity, with more chance of lukewarm water. The heat pump also starts by itself when the tank is its reheat delta (TOP22) below 40 °C: at 32 °C with a delta of 8. You can\'t set the Tank floor lower than that.' },
     { key: 'tank_target_normal', dom: 'number', name: 'Normal tank target', tip: 'What a planned Tank run heats the tank to, unless the plan stores heat up to the Maximum tank target; the heat pump ends the run at the Tank target it gets. Below 50 °C for the COP; above the Tank floor (else the plan leaves the tank out).' },
     { key: 'tank_target_max', dom: 'number', name: 'Maximum tank target', tip: 'Tank preloading: before dearer hours a planned Tank run may heat the tank above the Normal tank target, up to this, so the dear hours need fewer runs. The plan does it only where it pays, counting the lower COP and the larger standing loss of a hotter tank, and only for hot water used within the plan. Equal to the Normal tank target: no preloading. At most 60 °C, or what your heat pump reaches by itself when that is less: 51 °C for the H, 52 °C for the J and K. Above 50–53 °C many heat slowly. A hotter tank gives hotter tap water: a thermostatic mixing valve after the tank is advised.' },
     { key: 'tank_min_run', dom: 'number', name: 'Minimum run time', tip: 'A planned Tank run is not stopped earlier, also when the room is cold, unless the tank reaches its target or a power limit stops it.' },
@@ -2696,17 +2696,17 @@ function freqStatus(s) {
       const dt = new Date(d + 'T12:00:00Z'), wd = (dt.getUTCDay() + 6) % 7; dt.setUTCDate(dt.getUTCDate() - wd); return dt.toISOString().slice(0, 10); };
     const agg = new Map();
     for (const [t, c] of rows) {
-      const k = key(t); if (!agg.has(k)) agg.set(k, { house: 0, hw: 0, el: 0, cost: 0, pc: [], ps: [] }); const a = agg.get(k);
+      const k = key(t); if (!agg.has(k)) agg.set(k, { house: 0, hw: 0, el: 0, elp: 0, cost: 0, pc: [], ps: [] }); const a = agg.get(k);
       const tp = p.tariffPrice(t + H / 2);           // fixed / two-rate: the tariff's price, not the sensor's
       const q = kwOf(c[0]), w = kwOf(c[1]), e = kwOf(c[2]), pr = tp != null ? tp : c[3] && c[3].mean != null ? allIn(c[3].mean * convFactor(pu, '€/kWh')) : null;
-      if (q != null) a.house += Math.max(0, q); if (w != null) a.hw += Math.max(0, w); if (e != null) { a.el += e; if (pr != null) a.cost += e * pr; }
+      if (q != null) a.house += Math.max(0, q); if (w != null) a.hw += Math.max(0, w); if (e != null) { a.el += e; if (pr != null) { a.cost += e * pr; a.elp += e; } }
       if (c[4] && c[4].mean != null) a.pc.push(c[4].mean); if (c[5] && c[5].mean != null) a.ps.push(c[5].mean);
     }
     if (which === 'cost') {                          // the measured saving per day (history/saving.py): ok, no heating or missing
       const first = [...agg.keys()].sort()[0] || '9999';
       for (const d of ((p.ws.saving || {}).days || [])) {
         const k = key(isoS(d.date + 'T12:00:00Z')); if (k < first) continue;
-        if (!agg.has(k)) agg.set(k, { house: 0, hw: 0, el: 0, cost: 0, pc: [], ps: [] });
+        if (!agg.has(k)) agg.set(k, { house: 0, hw: 0, el: 0, elp: 0, cost: 0, pc: [], ps: [] });
         const a = agg.get(k); a.sv = a.sv || 0; a.svk = a.svk || 0; a.nOk = a.nOk || 0; a.miss = a.miss || [];
         if (d.status === 'missing') a.miss.push(d.date.slice(5) + ': ' + msgT(d.reason)); else { a.sv += d.saving || 0; a.svk += savingKwh(d) || 0; a.nOk++; }
       }
@@ -2724,7 +2724,7 @@ function freqStatus(s) {
     }
     const hasSv = A.some((a) => a.nOk || (a.miss && a.miss.length));
     return { time: true, x, xLabel: per, xFmt, units: hasSv ? ['€', '€ total'] : ['€'], scales: { '€': { range: (u, a, b) => [Math.min(0, a), b * 1.1 || 1] }, '€ total': { range: (u, a, b) => [Math.min(0, a), Math.max(0, b) * 1.1 || 1] } },
-      series: [{ label: 'Electricity cost', unit: '€', color: p.theme.meas, bars: sz, area: 0.85, width: 0, values: A.map((a) => a.el > 0 ? a.cost : null), fmt: (v) => money(v, ' ') },
+      series: [{ label: 'Electricity cost', unit: '€', color: p.theme.meas, bars: sz, area: 0.85, width: 0, values: A.map((a) => a.el > 0 && a.elp >= 0.9 * a.el ? a.cost : null), fmt: (v) => money(v, ' ') },   // the price not known for a tenth or more: no bar
         { label: 'Plan cost (expected)', unit: '€', color: PAL.plan, width: 2, values: A.map((a) => { const m = mean(a.pc); return m == null ? null : m * nd(); }), fmt: (v) => money(v, ' '), spanGaps: true },
         { label: 'Measured saving vs plain thermostat', unit: '€', color: PAL.wanted, bars: sz * 0.45, area: 0.9, width: 0, values: A.map((a) => a.nOk ? a.sv : null),
           fmt: (v, i) => money(v, ' ') + (A[i] && A[i].svk != null ? ', ' + fx(A[i].svk, 1) + ' kWh' : '') + (A[i] && A[i].miss && A[i].miss.length ? T(' (@1 days compared, @2 not)').split('@1').join(String(A[i].nOk)).split('@2').join(String(A[i].miss.length)) : '') },

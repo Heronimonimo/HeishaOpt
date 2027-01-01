@@ -87,7 +87,7 @@ but cannot heat ahead of a cold spell or move heat to a mild afternoon.
 
 ### *The house is too cold and the heat pump isn't heating it*
 
-In mode `on`, HeishaOpt shows this notice under Settings → System → Repairs when the room has been below its hard minimum
+In mode `on`, HeishaOpt shows this notice under Settings → System → Repairs when the room has been below its lowest temperature
 for an hour and the house wasn't heated in that time. `sensor.wpo_health` is then *degraded*. The notice gives the
 reason when HeishaOpt can find it:
 

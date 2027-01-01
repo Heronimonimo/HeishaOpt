@@ -206,7 +206,7 @@ What it writes (only on a change, in whole degrees):
   when the heat pump shows the run's target (at the latest a minute later). If the unit keeps *Force DHW* set after the
   run started or ended, HeishaOpt resets it once.
 - **The run ends** when the heat pump reaches that target, or earlier with the *Tank floor*: when the plan pauses it or
-  the room falls below its hard minimum (both only after the *Minimum run time*), when the compressor has been off for 5 minutes with the valve still on the tank (the heat pump
+  the room falls below its lowest temperature (both only after the *Minimum run time*), when the compressor has been off for 5 minutes with the valve still on the tank (the heat pump
   is at its maximum, only an electric heater would go on), and at once when *Power limit now* falls
   below the run's electricity.
 - **Only at certain hours:** set *Hot water from* and *Hot water until* (Settings → Advanced → *Hot-water tank*), for
@@ -250,10 +250,10 @@ How it works:
   next heating the mode goes back to your own, *Heat+DHW* or *Auto(Heat)+DHW*. Any other mode is left alone.
 - **When something else sets *DHW only***, for example you or an automation, HeishaOpt leaves it for the length of the
   pause after a manual change (1 hour by default). After that it turns the heating back on as soon as the plan needs it.
-  When the room is below its hard minimum it does so at once, at most once per pause. Without heat in the plan, as in
+  When the room is below its lowest temperature it does so at once, at most once per pause. Without heat in the plan, as in
   summer, *DHW only* stays. To keep the heating off yourself, set HeishaOpt's mode to `shadow` or switch this setting
   off.
-- It goes back at once when the room falls below its hard minimum, when you switch the setting or mode `on` off, and
+- It goes back at once when the room falls below its lowest temperature, when you switch the setting or mode `on` off, and
   when HeishaOpt unloads; and after 15 minutes without a plan.
 - **It needs HeishaOpt's rules on HeishaMon**, with the step that puts the mode back when Home Assistant stops (after 3
   hours without a new water target, and only below 15 °C outdoors). Switch the setting on first, then install the rules

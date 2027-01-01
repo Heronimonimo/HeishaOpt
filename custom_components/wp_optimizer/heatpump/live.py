@@ -94,6 +94,7 @@ class LiveControl(Part):
         super().__init__(coord)
         self._start_ts: float | None = None
         self._was_running = False
+        self.running_known = False                 # a reading of the compressor since the start
         self.heating = HeatingRun()              # for the min on and min off time
         self._pulse_timer = None
         self._pulse_at: float | None = None
@@ -105,6 +106,7 @@ class LiveControl(Part):
         self.water_x: float | None = None           # the heating water's excess over the room (model.water_step)
         self._water_ts: float | None = None
         self._heat_gone_ts: float | None = None     # the heat into the water is unknown since
+        self._valve_gone_ts: float | None = None    # the three-way valve's state is unknown since
         self._lpm_heating: float | None = None      # pump flow last measured while heating (pumping.loop_dt_table)
         self._drop_ts: float | None = None
         self._off_since: float | None = None
@@ -180,9 +182,8 @@ class LiveControl(Part):
         src, hass = self.coord.sources, self.hass
         freq = _float(hass, src.get(SRC_FREQ))
         heat = self._kw(SRC_HEAT)
-        running = _running(freq, heat)
-        if freq is None and heat is None:          # no reading (HeishaMon reconnecting, HA starting): the compressor's
-            running = self._was_running            # state is unknown, not a stop or a start (4 Dec 11:00:49)
+        running = self.running_by(freq, heat)
+        self.running_known = self.running_known or freq is not None or heat is not None
         now = _time.time()
         pump_raw, t_o, t_i = (_float(hass, src.get(SRC_PUMP)), _float(hass, src.get(SRC_OUTLET)),
                               _float(hass, src.get(SRC_INLET)))
@@ -206,6 +207,7 @@ class LiveControl(Part):
             total = meter["heat"] if meter["heat"] is not None else total
         vst = hass.states.get(src.get(SRC_VALVE) or "")
         self.dhw_now = vst is not None and str(vst.state).lower() in ("tank", "dhw tank")   # HeishaMon / PanaProxy
+        valve_gone = self._valve_gone(now, vst)
         self.coord.hot_water.measure()
         ast = hass.states.get((self.coord._sources or {}).get(SRC_ALT) or "")
         self.alt_reported = ("on" if str(ast.state).lower() == "on"
@@ -228,12 +230,13 @@ class LiveControl(Part):
                 self.coord.defrost_guard.guard_settings_changed()
         self.outdoor_air = self.outdoor_air_now(om)
         self.heat_power = total                    # Heat power: all heat into the water, the tank included (signed)
-        self.house_heat_power = None if total is None else (0.0 if self.dhw_now else total)      # into the house
-        self.hot_water_heat_power = None if total is None else (total if self.dhw_now else 0.0)  # into the tank
+        split = total is not None and not valve_gone
+        self.house_heat_power = (0.0 if self.dhw_now else total) if split else None      # into the house
+        self.hot_water_heat_power = (total if self.dhw_now else 0.0) if split else None  # into the tank
         # heat into the house for the live models: calculated (flow × ΔT: negative while defrosting, 0 while
         # heating the tank); HeishaMon's heat sensor only without pump flow, outlet or inlet (it reports the
         # defrost's reversed run as positive heat)
-        house_heat = self.house_heat_power if self.house_heat_power is not None else heat
+        house_heat = None if valve_gone else self.house_heat_power if self.house_heat_power is not None else heat
         bn = self.coord.planner.boiler_now()
         all_heat = house_heat                      # into the house from both sources (the boiler's is not
         if bn and bn["on"] and all_heat is not None:   # measured: its planned heat)
@@ -257,7 +260,7 @@ class LiveControl(Part):
         wc = self.water_corrected
         # incl. the tank; < 0: cooling or a defrost
         self.coord.heat_counters.sample(now, total, running, dfr, self.dhw_now)
-        self._track_water(now, water_heat, pump, wc["flow"], wc["inlet"], unsafe,
+        self._track_water(now, water_heat, pump, wc["flow"], wc["inlet"], unsafe or valve_gone,
                           _float(hass, src.get(SRC_ROOM)))
         # the Other heat sources' heat into the room (history/other_heat_live.py): with the heat pump's into the bias
         # observer and the room filter, so the bias does not learn it (the plan has it in its steps); unknown while on:
@@ -692,6 +695,20 @@ class LiveControl(Part):
         if self._drop_ts is not None:
             self.drop = drop_step(self.drop, off, self.coord.local_fit.params(), (now - self._drop_ts) / 3600)
         self._drop_ts = now
+
+    def running_by(self, freq: float | None, heat: float | None) -> bool:
+        """The compressor runs. Without a reading (HeishaMon reconnecting, HA starting) its state is unknown, not a stop or
+        a start (4 Dec 11:00:49): as it was."""
+        return self._was_running if freq is None and heat is None else _running(freq, heat)
+
+    def _valve_gone(self, now: float, valve) -> bool:
+        """The three-way valve is a source but its state is not in (HeishaMon reconnecting, HA starting): the heat may go to
+        the tank, so the house's is unknown. After WATER_HOLD_S it counts as on the house."""
+        if not self.coord.sources.get(SRC_VALVE) or (valve is not None and valve.state not in ("unknown", "unavailable")):
+            self._valve_gone_ts = None
+            return False
+        self._valve_gone_ts = now if self._valve_gone_ts is None else self._valve_gone_ts
+        return now - self._valve_gone_ts < WATER_HOLD_S
 
     def _track_water(self, now: float, heat: float | None, pump: float | None, outlet: float | None,
                      inlet: float | None, unsafe: bool, room: float | None) -> None:

@@ -1,0 +1,101 @@
+"""A source that drops out for a moment is unknown, not off: the compressor for a plan made just then, the three-way valve
+during a hot-water run, the switch of a stove that heats only its own room. Run: python tests/test_source_dropout.py"""
+import asyncio, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import test_coordinator_smoke as T  # noqa: E402  (stand-in HA, the package as "wpo")
+
+WATTS, DEG = {"unit_of_measurement": "W"}, {"unit_of_measurement": "°C"}
+
+
+async def plan():
+    """Without the frequency and the heat the plan starts from the compressor as it was; never read since the start: it
+    isn't held off in the step that has begun."""
+    for gone, seen in (((), True), (("sensor.freq", "sensor.hp_heat"), True), (("sensor.freq", "sensor.hp_heat"), False)):
+        hass, c = T.setup(T.fc)
+        c._started -= 90000                             # past the start-up
+        got, run = {}, c.planner.process.run
+
+        def spy(*a):
+            got.update(on0=a[4], hold=a[9])
+            return run(*a)
+        c.planner.process.run = spy
+        if seen:
+            c.live.update_target()
+            assert c.live._was_running
+        for eid in gone:
+            hass.states.set(eid, "unavailable")
+        c.live.update_target()
+        now = T.time.time
+        try:                                            # 5 minutes into a quarter: the plan keeps the heat pump as it is
+            T.time.time = lambda: now() // 900 * 900 + 300
+            await c.planner.async_replan()
+        finally:
+            T.time.time = now
+        assert c.planner.plan is not None and c.planner.plan.ok, c.plan_message
+        assert got["on0"] is seen and got["hold"] is seen, (gone, seen, got)
+    print("plan during a dropout ok")
+
+
+def tank(valve, gap_s, stored=6.0):
+    hass, c = T.setup(T.fc)
+    c.settings.update(p_water_mass=1.0, p_water_resistance=0.6, p_emitter_u=0.25, p_emitter_n=1.2)
+    for eid, value in {"sensor.outlet": 52.0, "sensor.inlet": 47.0, "sensor.flow": 14.0, "sensor.hp_heat": 4900,
+                       "sensor.freq": 45}.items():
+        hass.states.set(eid, value, WATTS if eid == "sensor.hp_heat" else DEG)
+    hass.states.set("sensor.valve", valve)
+    c.live.water_x, c.live._water_ts = stored, None if stored is None else T.time.time() - gap_s
+    c.live.update_target()
+    return hass, c
+
+
+async def valve():
+    """The valve in last after a restart in a hot-water run: the tank's heat and water are not the house's."""
+    for gap in (5, 120, 600, 1800):
+        right = tank("Tank", gap)[1].live.water_x
+        for unknown in ("unknown", "unavailable"):
+            hass, c = tank(unknown, gap)
+            assert c.live.house_heat_power is None and c.live.water_x == 6.0, (c.live.house_heat_power, c.live.water_x)
+            hass.states.set("sensor.valve", "Tank"); c.live.update_target()
+            assert abs(c.live.water_x - right) < 0.05 and c.live.house_heat_power == 0.0, (gap, right, c.live.water_x)
+    hass, c = tank("unknown", 0, None)
+    assert c.live.water_x is None
+    hass.states.set("sensor.valve", "Room"); c.live.update_target()
+    assert c.live.house_heat_power > 4 and c.live.water_x is not None
+    hass.states.set("sensor.valve", "unavailable"); c.live.update_target()
+    c.live._valve_gone_ts -= 3600                       # gone for good: on the house, as without a valve
+    c.live.update_target()
+    assert c.live.house_heat_power > 4
+    print("valve ok")
+
+
+async def stove():
+    """The stove burns and its switch drops out: still on for an hour, then not known."""
+    first = {}
+    for state in ("on", "unavailable"):
+        hass, c = T.setup(T.fc)
+        c.entry.options = {**(c.entry.options or {}), "heat_sources": [
+            {"name": "stove", "on_entity": "switch.stove", "kind": "fuel", "own_room": True}]}
+        hass.states.set("switch.stove", "on"); hass.states.set("sensor.room", 24.0, DEG)
+        c.t_mass = (T.time.time(), 21.3)
+        c._started -= 90000
+        c.live.update_target()
+        hass.states.set("switch.stove", state); c.live.update_target()
+        assert c.other_heat.own_room == ["stove"], (state, c.other_heat.own_room)
+        await c.planner.async_replan()
+        first[state] = [s["q_set"] for s in c.planner.plan.steps[:48]]
+    assert abs(sum(first["on"]) - sum(first["unavailable"])) < 0.5, first
+    now = T.time.time()
+    c.other_heat.sample(now + 3500, 5.0)
+    assert c.other_heat.own_room == ["stove"]
+    c.other_heat.sample(now + 3700, 5.0)
+    assert c.other_heat.own_room == []
+    print("stove ok")
+
+
+async def main():
+    await plan()
+    await valve()
+    await stove()
+
+
+asyncio.run(main())

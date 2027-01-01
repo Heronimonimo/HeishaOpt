@@ -15,7 +15,7 @@
         },
         "data_description": {
           "hp_model": "Le Modèle détermine la pompe à chaleur avec laquelle HeishaOpt calcule. Pour un Modèle que HeishaOpt ne pilote pas (sans modèle de la pompe à chaleur : aucun plan ; ou shadow uniquement), un avertissement s'affiche à l'écran suivant, où vous pouvez revenir en arrière ou continuer quand même.",
-          "tariff": "Dynamique : un capteur de prix avec les prix du jour (et du lendemain). Fixe : un seul prix par kWh. Heures pleines/heures creuses : deux prix selon l'heure. Les tarifs fixe et heures pleines/heures creuses ne nécessitent pas de capteur de prix.",
+          "tariff": "Dynamique : un prix qui change chaque heure ou chaque quart d'heure. Dans de nombreux pays, HeishaOpt récupère lui-même les prix ; ailleurs, il faut un capteur de prix. Fixe : un seul prix par kWh. Heures pleines/heures creuses : deux prix selon l'heure. Les tarifs fixe et heures pleines/heures creuses ne nécessitent pas de capteur de prix.",
           "hybrid": "Coché : une étape pour la deuxième source de chaleur suit, et le plan choisit à chaque quart d'heure entre elle et la pompe à chaleur. Un poêle ou une cheminée que vous allumez vous-même n'en est pas une : ajoutez-le sous Plus de paramètres → Autres sources de chaleur. Décoché : HeishaOpt planifie la pompe à chaleur seule.",
           "heat_meter": "Coché : une étape pour le débit et les températures de départ et de retour du compteur suit ; ils remplacent les mesures de HeishaMon comme valeurs mesurées. Décoché : les mesures de HeishaMon sont utilisées, corrigées par HeishaOpt."
         }
@@ -364,7 +364,7 @@
     },
     "cold_room": {
       "title": "La maison est trop froide et la pompe à chaleur ne la chauffe pas",
-      "description": "La pièce est sous son minimum strict de {minimum} °C depuis plus d'une heure et, pendant ce temps, la pompe à chaleur n'a pas chauffé la maison. Quand cet avis est apparu, il y faisait {room} °C.\n\n**Raison :** {reason}.\n\nVérifiez la pompe à chaleur et le panneau HeishaOpt. Vous ou une automatisation avez modifié quelque chose sur la pompe à chaleur ? Rétablissez-le, ou appuyez sur *Reprendre le pilotage* dans le panneau. Cet avis disparaît de lui-même dès que la maison est de nouveau chauffée ou que la pièce est assez chaude."
+      "description": "La pièce est sous la température ambiante la plus basse de {minimum} °C depuis plus d'une heure et, pendant ce temps, la pompe à chaleur n'a pas chauffé la maison. Quand cet avis est apparu, il y faisait {room} °C.\n\n**Raison :** {reason}.\n\nVérifiez la pompe à chaleur et le panneau HeishaOpt. Vous ou une automatisation avez modifié quelque chose sur la pompe à chaleur ? Rétablissez-le, ou appuyez sur *Reprendre le pilotage* dans le panneau. Cet avis disparaît de lui-même dès que la maison est de nouveau chauffée ou que la pièce est assez chaude."
     },
     "room_sensor_coarse": {
       "title": "Les pas du capteur de température intérieure sont trop grands",

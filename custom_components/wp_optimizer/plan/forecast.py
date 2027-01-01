@@ -67,9 +67,7 @@ class Forecast(Part):
         are not in yet, again after PRICE_FC_RETRY_S. The last fetch extends a price sensor up to PRICE_FC_KEEP_S; as
         the price source itself (market_prices) it is stored and used however old it is. An answer with older prices
         than the kept ones is not taken (price_forecast.better)."""
-        cfg, market = self.hass.config, tariff.from_market(self.settings)
-        zone = price_forecast.zone_for(self.settings.get("price_zone"), getattr(cfg, "country", None),
-                                       str(getattr(cfg, "time_zone", None) or ""))
+        market, zone = tariff.from_market(self.settings), self._zone()
         if zone is None:
             return None, "price forecast needs a price zone (Reconfigure)"
         now, kept = _time.time(), self._pfc if self._pfc and self._pfc[2] == zone else None
@@ -96,6 +94,11 @@ class Forecast(Part):
             return None, "price forecast unavailable"
         return self._in_currency(kept[1], rate), None
 
+    def _zone(self) -> str | None:
+        cfg = self.hass.config
+        return price_forecast.zone_for(self.settings.get("price_zone"), getattr(cfg, "country", None),
+                                       str(getattr(cfg, "time_zone", None) or ""))
+
     @staticmethod
     def _in_currency(prices: list, rate: float) -> list:
         return prices if rate == 1.0 else [(s, e, v * rate) for s, e, v in prices]
@@ -110,7 +113,7 @@ class Forecast(Part):
         """market_prices as fetched last, without fetching."""
         cur = CUR.code(self.hass)
         rate = 1.0 if cur == "EUR" else self._rates[1].get(cur) if self._rates else None
-        if not self._pfc or rate is None:
+        if not self._pfc or rate is None or self._pfc[2] != self._zone():      # (the zone was changed: other prices)
             return [], 0.0
         now = _time.time()
         prices = price_forecast.fill(self._in_currency(self._pfc[1], rate), now, now + self._horizon_s() + 3600,
@@ -283,6 +286,11 @@ class Forecast(Part):
     def _no_forecast_issue(self, on: bool) -> None:
         """The repair issue *No weather forecast* while the plan holds the heat pump's outdoor reading flat."""
         self._issue(NO_FORECAST_ISSUE, on)
+
+    def clear_issues(self) -> None:
+        """At an unload: the next start doesn't know the repair issues of this one, and shows them again if still true."""
+        for key in tuple(self._issues):
+            self._issue(key, False)
 
     def _issue(self, key: str, on: bool) -> None:
         if on == (key in self._issues):
