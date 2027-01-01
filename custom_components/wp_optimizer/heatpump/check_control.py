@@ -80,6 +80,7 @@ OBSERVE_GAIN = _C["observe_gain"]          # ... by this share
 MISS_GRACE_S = _C["miss_grace_s"]          # an aim is closed this long after its check + AFTER_S
 CLEAR_PUSH_K = _C["clear_push_k"]          # an aim this far from the outlet without a step is a miss ...
 MISSES_FORGET = _C["misses_forget"]        # ... and this many misses forget the clock
+SAME_HZ = 0.05                             # the wanted frequency is at the limit within this
 LIMIT_HZ = _C["limit_hz"]                  # within this of the limit (up) or the floor (down): no move
 FLOOR_MARGIN_HZ = _C["floor_margin_hz"]    # a move down to within this of the floor ...
 FLOOR_EXTRA_HZ = _C["floor_extra_hz"]      # ... asks this much more
@@ -206,6 +207,7 @@ class CheckClock:
         # an aimed step being measured: [direction, the table's step, level, onset, extreme]
         self._step: list | None = None
         self.moving: Aim | None = None          # the last aim at a known check: kept between the checks of a move
+        self.correcting: str | None = None      # "up" / "down": a correction that goes on to the narrow band
         self.floor_miss = 0                     # down-aims to the minimum in a row that showed no step
         self.floor_seen: tuple[float, float] | None = None   # (frequency, time): the heat pump went no lower
         self.started: float | None = None       # when the compressor started (None: stopped, or not known)
@@ -213,6 +215,25 @@ class CheckClock:
     def run(self, started: float | None) -> None:
         """The compressor started (its time) or stopped (None): a minimum seen in the run before says nothing now."""
         self.started, self.floor_seen, self.floor_miss = started, None, 0
+        self.correcting = None
+
+    def bands(self, need: float, want: float, cap: float | None, share: float, up: float, down: float
+              ) -> tuple[float, float]:
+        """(up, down) Hz: how far off the frequency may be. A correction starts when it is further off than this share
+        of the wanted frequency and then goes on until within the bands given. At the limit (the heat pump's own, or the
+        power limit) the bands given count at once, and the room above never reaches past that limit."""
+        up_from = down_from = share * want
+        if cap is not None:
+            if want >= cap - SAME_HZ:
+                up_from = min(up_from, up)
+            down_from = min(down_from, max(down, cap - want))
+        way, start, end = ("up", up_from, up) if need > 0 else ("down", down_from, down)
+        if abs(need) > start:
+            self.correcting = way
+        elif self.correcting != way or abs(need) <= end:
+            self.correcting = None
+        return (min(up_from, up) if self.correcting == "up" else up_from,
+                min(down_from, down) if self.correcting == "down" else down_from)
 
     def floor_missed(self, x: float, now: float) -> None:
         """A down-aim to the minimum showed no step: from FLOOR_MISSES in a row its minimum is the frequency now."""
@@ -449,12 +470,14 @@ def _kept(clock: CheckClock, now: float, direction: str, outlet: float, lo: floa
 def control(clock: CheckClock, now: float, x: float, want: float, outlet: float, hold: int,
             t_low: float, t_high: float, cap: float | None = None, floor: float | None = None,
             up_band: float = UP_BAND, down_band: float = DOWN_BAND, label: str = "",
-            lo: float | None = None, hi: float | None = None, sent: float | None = None) -> Step:
+            lo: float | None = None, hi: float | None = None, sent: float | None = None,
+            share: float = 0.0) -> Step:
     """The target now (_control), pulled back when the outlet ran away from it (#47): up, never more than
     FAST_GAP − KEEP_UP_MARGIN above the lowest outlet of the last minute (the fast route: a jump of the frequency and a
     lost clock); down, never more than RUNAWAY_DOWN_K below the highest (the compressor stops). An aim chosen at one
     outlet is otherwise kept until after its check, and a fast-falling or -rising outlet can carry it past both."""
-    st = _control(clock, now, x, want, outlet, hold, t_low, t_high, cap, floor, up_band, down_band, label, lo, hi, sent)
+    st = _control(clock, now, x, want, outlet, hold, t_low, t_high, cap, floor, up_band, down_band, label, lo, hi, sent,
+                  share)
     # the lowest reading counts at most SPREAD_MAX below the outlet now, as in choose_target: when the water warms
     # fast, a reading of a minute ago says nothing any more, and it cut every aim to half a step (#187)
     lo_ = outlet if lo is None else max(outlet - SPREAD_MAX, min(lo, outlet))
@@ -486,13 +509,15 @@ def _raise(clock: CheckClock, a: Aim, outlet: float, need: float, t_low: float, 
 def _control(clock: CheckClock, now: float, x: float, want: float, outlet: float, hold: int,
              t_low: float, t_high: float, cap: float | None = None, floor: float | None = None,
              up_band: float = UP_BAND, down_band: float = DOWN_BAND, label: str = "",
-             lo: float | None = None, hi: float | None = None, sent: float | None = None) -> Step:
+             lo: float | None = None, hi: float | None = None, sent: float | None = None,
+             share: float = 0.0) -> Step:
     """The target now. x: estimated frequency; want: wanted frequency (already within cap/floor);
     hold: the target inside the dead band for between checks and when there; floor: lowest
     frequency (a move down to it may overshoot: the heat pump stops at its minimum); lo/hi: the
     lowest and highest outlet reading of the last minute (it jumps by 0.25-0.5 K at low load); None
     while not known yet (then a margin of SPREAD_MAX is assumed). sent: the target the heat pump has now (a new aim
-    with the same value continues the one before: its time out counts on, for the stop rule)."""
+    with the same value continues the one before: its time out counts on, for the stop rule). share: a correction
+    starts only when the frequency is further off than this share of want (CheckClock.bands; 0: the bands given)."""
     w = label or f"{want:.0f} Hz"
     a = clock.aim
     if a is not None and not a.seen and (a.chk is None or now <= a.chk):
@@ -522,6 +547,8 @@ def _control(clock: CheckClock, now: float, x: float, want: float, outlet: float
         clock.drop_aim(now)
         a = None
     need = want - x
+    if share and not to_floor:
+        up_band, down_band = clock.bands(need, want, cap, share, up_band, down_band)
     if to_floor and need < 0:
         need -= FLOOR_EXTRA_HZ                                 # to the minimum: a little more is fine
     # an aim already out for its check, or searching the clock, is kept while the need is still clearly

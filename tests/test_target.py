@@ -139,20 +139,20 @@ assert d.kind == "await" and d.value == 34 and "kept" in d.reason, d            
 d = D(F(freq=26.0, clock=c, now=1053.0, outlet=35.0, outlet_lo=34.25, outlet_hi=35.0))
 assert d.kind == "await" and d.value <= 35, d                                     # overshot (target below the outlet): not kept
 # closer: a smaller gap (3 Hz to go: +2.25 K would overshoot by ~3 Hz, so +1.25 K; at outlet 32.0 it is +2.0 K)
-d = D(F(freq=27.0, clock=clock_at(1010.0), now=1000.0))
+d = D(F(freq=26.9, clock=clock_at(1010.0), now=1000.0))
 assert d.kind == "aimup" and d.value == 33, d
-d = D(F(freq=27.0, outlet=32.0, clock=clock_at(1010.0), now=1000.0))
+d = D(F(freq=26.9, outlet=32.0, clock=clock_at(1010.0), now=1000.0))
 assert d.kind == "aimup" and d.value == 34 and "expect +3 Hz" in d.reason, d
 # a jumpy outlet (31.75 / 32.25 in the last minute): not the +2 K that may become +2.25 K (+6 Hz)
 d = D(F(freq=27.4, outlet=32.25, outlet_lo=31.75, outlet_hi=32.25, clock=clock_at(1010.0), now=1000.0))   # 2.6 Hz to go
 assert d.kind == "fhold" and d.value <= 33, d                                     # no +2 K push (it may become +2.25 K)
 # 2 Hz to go is inside the 2.5 Hz band since step 7 (write reduction): held
 assert D(F(freq=28.0, outlet=32.25, clock=clock_at(1010.0), now=1000.0)).kind == "fhold"
-# just after a step up: an overshoot of 3 Hz is not chased back down (the reverse band is 4 Hz for 3 minutes)
+# just after a step up: an overshoot of 3.5 Hz is not chased back down (the reverse band is 4 Hz for 3 minutes)
 c = clock_at(1010.0); c.last_move = ("up", 990.0)
-assert D(F(freq=33.0, clock=c, now=1000.0)).kind == "fhold"
+assert D(F(freq=33.5, clock=c, now=1000.0)).kind == "fhold"
 c.last_move = ("up", 700.0)
-assert D(F(freq=33.0, clock=c, now=1000.0)).kind in ("aimdown", "await")
+assert D(F(freq=33.5, clock=c, now=1000.0)).kind in ("aimdown", "await")
 # within the band: hold
 assert D(F(freq=29.0, clock=clock_at(1010.0))).kind == "fhold"
 d = D(F(freq=36.0, hz_want=55.0, outlet=36.0, current=36.0, clock=CK.CheckClock()), s_=T.TargetSettings(control="frequency", t_high=40.0))
