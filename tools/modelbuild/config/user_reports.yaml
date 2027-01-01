@@ -267,3 +267,15 @@ reports:
     electricity_bias_pct: 5.46
     heat_mae_pct: 14.65
     heat_bias_pct: 14.63
+  - model: "UQ09HE8"
+    issue: 189
+    source: "GitHub issue #189"
+    date: "2027-01-01"
+    accepted: false
+    heishaopt_version: "2026.12.0b57"
+    map_version: "2026.12.16-1"
+    connection: "HeishaMon"
+    electricity_mae_pct: 28.7
+    electricity_bias_pct: 28.68
+    heat_mae_pct: 12.85
+    heat_bias_pct: -12.83
