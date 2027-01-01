@@ -6734,6 +6734,11 @@
      "bytes": "E2 D5 0C 00 09 43 D6 0D 07 09",
      "label": "WH-SDC09K3E8 9 3ph HP",
      "kw": 9
+    },
+    {
+     "bytes": "E2 D5 0D 00 09 43 D6 0D 07 09",
+     "label": "WH-SDC09K3E8 9 3ph HP",
+     "kw": 9
     }
    ],
    "aliases": [],

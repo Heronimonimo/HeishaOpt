@@ -2235,6 +2235,33 @@ models:
     heishaopt:
       reference_table: "UDZ09KE5"
     gaps: []
+  # not in HeishaMon's table: reported by a HeishaOpt user with this indoor and outdoor unit (GitHub issue #168, 1 Jan
+  # 2027); HeishaMon has the pair as #69 (E2 D5 0D ... D6 0E 07 09) and #86 (E2 D5 0C ... D6 0D 07 09). When HeishaMon
+  # lists these bytes, this entry takes its index.
+  - index: null
+    top92_bytes: "E2 D5 0D 00 09 43 D6 0D 07 09"
+    top92_label: "WH-SDC09K3E8 9 3ph HP"
+    indoor: "WH-SDC09K3E8"
+    outdoor: "WH-UDZ09KE8"
+    kit: "KIT-WC09K3E8"
+    outdoor_code: "UDZ09KE8"
+    series: "K"
+    refrigerant: "R32"
+    type: "split"
+    kw: 9
+    phase: "3ph"
+    tcap: false
+    keymark:
+      - certificate: "011-1W1108"
+        subtype: "Aquarea Split 9-16 kW STD (K Series)"
+        valid_until: null
+      - certificate: "011-1W1261"
+        subtype: "Aquarea Split 9-16 kW STD 260L (K Series)"
+        valid_until: null
+    panasonic_table: null
+    heishaopt:
+      reference_table: null
+    gaps: ["no Panasonic capacity table found (the 2025/26 catalogue tables have only the KE5; no KE8 service manual found)"]
 aliases:
   - model: "MDC05H3E5"
     codes: ["MDC05H3E5"]
