@@ -142,6 +142,15 @@ assert not c.reading(31.0, 38, 2.0, True)                                       
 c.reading(100.0, 37, 0, True); c.reading(105.0, 38, 0, True); c.reading(110, 37, 0, True)
 assert c.reading(20 + 2 * CK.PERIOD_S + 6 + 2, 31, -2.5, True) and abs(c.t0 - (20 + 2 * CK.PERIOD_S + 1)) < 1e-6  # half way
 c.reading(200, 4, 5.0, True); assert not c.known(200)                              # a fast-route gap forgets it
+# the 10 % band: a correction starts when further off than the share and goes on until within the band given (2.5 Hz)
+c = CK.CheckClock()
+B = lambda need, want=80.0, cap=94.0: c.bands(need, want, cap, 0.1, 2.5, 2.5)
+assert B(7.9) == (8.0, 8.0) and B(8.1) == (2.5, 8.0) and B(3.0) == (2.5, 8.0)        # starts, and goes on ...
+assert B(2.4) == (8.0, 8.0) and B(3.0) == (8.0, 8.0)                                # ... until within 2.5; then 10 % again
+assert B(-8.1) == (8.0, 2.5) and B(4.0) == (8.0, 8.0)                               # overshot: the other way from 10 %
+assert B(3.0, want=94.0) == (2.5, 2.5)                                              # at the limit: 2.5 Hz at once
+assert B(-3.0, want=94.0) == (2.5, 2.5) and B(0.0, want=90.0)[1] == 4.0             # the room above ends at the limit
+assert c.bands(1.0, 20.0, None, 0.1, 2.5, 2.5) == (2.0, 2.0)
 # clock unknown, outlet at x.25, far above the minimum: a search target below the outlet (not a hold)
 st = CK.control(CK.CheckClock(), 1000.0, 35.5, 19.5, 37.25, 37, 20, 55, floor=19.0, label="minimum")
 assert st.kind == "aim" and st.value == 35, st
@@ -210,7 +219,7 @@ for name, scale, phase in (("as identified", 1.0, 17.0), ("steps 0.7x", 0.7, 41.
     # 2) up 20 → 44 Hz, known clock
     hp = Panasonic(20, 31.0, 31, phase=phase, scale=scale, seed=3)
     log, ch, clk, mg = run(hp, lambda t: (normal(6.0), 44.0), 900)
-    tr = first_within(log, 44.0, 2.0)       # the last 2 Hz need a gap of +1.25..2.0 K: not always on offer
+    tr = first_within(log, 44.0, 3.0)       # a correction ends within 2.5 Hz by the estimate (the reading: 3)
     over = max(hz for t, hz, *_ in log) - 44.0
     print(f"[{name}] up 20→44: within 2 Hz after {tr} s, {ch} changes, overshoot {over:+.0f} Hz")
     assert tr is not None and tr <= 480 and over <= 4 and hp.fast_routes == 0, (tr, over)
@@ -233,7 +242,8 @@ for name, scale, phase in (("as identified", 1.0, 17.0), ("steps 0.7x", 0.7, 41.
     seg = lambda a, b: [hz for t, hz, *_ in log if a <= t < b]
     e30, e40, e25 = (sum(x) / len(x) for x in (seg(600, 900), seg(1500, 1800), seg(2400, 2700)))
     print(f"[{name}] steps 30/40/25: {ch} changes in 45 min, last 5 min of each {e30:.1f} / {e40:.1f} / {e25:.1f}, stopped {hp.stopped}")
-    assert abs(e30 - 30) <= 2 and abs(e40 - 40) <= 2 and abs(e25 - 25) <= 2 and not hp.stopped and hp.fast_routes == 0
+    # within the 10 % band (and the 1 Hz of the reading)
+    assert abs(e30 - 30) <= 3.5 and abs(e40 - 40) <= 4.5 and abs(e25 - 25) <= 3 and not hp.stopped and hp.fast_routes == 0
 
 # 6) the clock moves (as after a fast route): misses → search again → known again
 hp = Panasonic(25, 32.0, 32, phase=10.0, seed=7)
@@ -261,12 +271,12 @@ hp = Panasonic(20, 31.0, 31, phase=17.0, seed=2, jitter=0.25)
 log, ch, clk, mg = run(hp, lambda t: (normal(4.2), 30.0), 900)
 tail = [hz for t, hz, *_ in log if t >= 600]
 print(f"jumpy outlet, up 20→30: within 1.5 Hz after {first_within(log, 30.0, 1.5)} s, last 5 min {min(tail)}-{max(tail)}, fast routes {hp.fast_routes}")
-assert abs(sum(tail) / len(tail) - 30) <= 2.0 and hp.fast_routes == 0
+assert abs(sum(tail) / len(tail) - 30) <= 3.5 and hp.fast_routes == 0             # the 10 % band
 hp = Panasonic(44, 36.0, 36, phase=41.0, seed=4, jitter=0.25)
 log, ch, clk, mg = run(hp, lambda t: (normal(4.2), 30.0), 900)
 end = [hz for t, hz, *_ in log if t >= 600]
 print(f"jumpy outlet, down 44→30: last 5 min {min(end)}-{max(end)}, stopped {hp.stopped}")
-assert abs(sum(end) / len(end) - 30) <= 2.0 and not hp.stopped
+assert abs(sum(end) / len(end) - 30) <= 3.5 and not hp.stopped
 # the choice itself: +2 Hz wanted, outlet 31.75..32.25: not 34 (+1.75..+2.25 K: +2 or +6 Hz)
 assert CK.choose_target(32.25, 2.2, 20, 55, lo=31.75, hi=32.25) is None           # 33 is in the dead band, 34 may give +6: wait
 assert CK.choose_target(31.75, 2.2, 20, 55, lo=31.75, hi=32.25)[0] == 33           # at the low reading: 33 (0..+2 Hz)
@@ -311,7 +321,7 @@ log, ch, clk, mg = run(hp, lambda t: (normal(4.9), 38.0), 2400)
 tail = [hz for t, hz, *_ in log if t >= 1200]
 jumps = sum(1 for a, b in zip(tail, tail[1:]) if abs(b - a) >= 5)
 print(f"steps 3x, want 38 Hz: last 20 min {min(tail)}-{max(tail)} Hz, {jumps} jumps of 5+ Hz, step gain {clk.step_ratio}")
-assert jumps <= 2 and abs(sum(tail) / len(tail) - 38) <= 2 and clk.step_ratio["up"] > 1.3 and clk.step_ratio["down"] > 1.3, (tail, clk.step_ratio)
+assert jumps <= 2 and abs(sum(tail) / len(tail) - 38) <= 4 and clk.step_ratio["up"] > 1.3 and clk.step_ratio["down"] > 1.3, (tail, clk.step_ratio)
 # a step the expected way but small, or the other way, is learned within the range / not at all
 c = CK.CheckClock(); c._step = ["down", -5.0, 44.0, 0.0, 44.0]
 c._measure(10.0, 43.0); c._measure(40.0, 43.0); assert c.step_ratio["down"] == 1.0 + CK.STEP_RATIO_RATE * (CK.STEP_RATIO_MIN - 1.0)

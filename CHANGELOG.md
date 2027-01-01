@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Changed
+
+- **Fewer corrections at higher frequencies.** HeishaOpt now corrects the compressor when it is more than 10 % off the wanted frequency, instead of 2.5 Hz, and then continues until it is within 2.5 Hz. In simulations this halves the writes above 35 Hz. Minimum load, full power and the power limit keep the 2.5 Hz.
+
 ### Fixed
 
 - **The compressor no longer swings around the wanted frequency** (#188). HeishaOpt learned the size of the heat pump's frequency steps too small, so at high frequencies each correction was too big: 70 to 84 Hz and back, every two minutes, with more than 60 writes an hour. It now learns the real size. When even the smallest step is too big, it stays a few Hz off.

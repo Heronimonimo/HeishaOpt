@@ -61,6 +61,8 @@ _T = CFG["target"]
 DIRECT_MIN_C = _T["t_low"]
 # Hz: the band to aim at a check (HZ_BAND, heatpump/frequency_control.py) going up at most this
 UP_BAND_MAX = _T["up_band_max"]
+# a correction starts when the frequency is further off than this share of the wanted one, and then ends within HZ_BAND
+BAND_SHARE = _T["band_share"]
 MIN_AIM_HZ = _T["min_aim_hz"]          # minimum load aims this far above the Model's minimum frequency
 STEPDOWN_END_HZ = _T["stepdown_end_hz"]  # a step-down in progress goes on until within this of the minimum
 
@@ -281,7 +283,7 @@ def _by_checks(live: Live, s: TargetSettings, want: float, minimum: bool = False
     clock = live.clock if live.clock is not None else CheckClock()
     st = check_control(clock, live.now, x, want, o, steady, s.t_low, s.t_high, cap=cap, floor=live.min_freq,
                        up_band=min(UP_BAND_MAX, s.hz_band), down_band=s.hz_band, label="minimum" if minimum else "",
-                       lo=live.outlet_lo, hi=live.outlet_hi, sent=cur)
+                       lo=live.outlet_lo, hi=live.outlet_hi, sent=cur, share=0.0 if minimum else BAND_SHARE)
     if st.kind == "hold":
         if minimum:
             return Decision(steady, "minimum load: just below outlet", "minhold")
