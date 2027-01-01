@@ -356,6 +356,8 @@ class LiveControl(Part):
                     sent=self.coord.steer.target_now,
                     clock=self.coord.steer.clock, now=now, outlet_lo=o_lo, outlet_hi=o_hi,
                     since=since, outlet_rate=o_rate, ramp_done=self.coord.steer.ramp_done,
+                    start_extra=self.coord.steer.start_extra(
+                        now, running, self._was_live and self.coord.heishamon.buffer_offset() > 0),
                     fresh=now - getattr(self.coord, "_started", 0.0) < START_WAIT_S)
         self.coord.steer.ramp(live, running)
         qmn = self.coord.planner._qmin_now(step)

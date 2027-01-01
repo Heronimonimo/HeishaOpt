@@ -16,6 +16,8 @@ OUTLET_WINDOW_S = _LIVE["outlet_window_s"]  # the outlet readings of this long c
 OUTLET_KNOWN_S = _LIVE["outlet_known_s"]    # ... once they cover at least this long
 OUTLET_KNOWN_N = _LIVE["outlet_known_n"]    # ... with at least this many readings
 REFINE_S = _LIVE["refine_s"]                # a refinement of the target while holding is sent at most this often
+RAISE_AFTER_MIN, RAISE_EVERY_MIN = _LIVE["start_raise_after_min"], _LIVE["start_raise_every_min"]
+RAISE_K, RAISE_MAX_K = _LIVE["start_raise_k"], _LIVE["start_raise_max_k"]
 START_GAP_S = _LIVE["start_gap_s"]          # ... and a start target (outlet + boost) at most this often
 
 
@@ -32,6 +34,7 @@ class Steering:
         self.target_changed_at = 0.0
         self.target_now: int | None = None       # the water target decided (sent in mode on)
         self.target_reason = "not computed yet"
+        self._start_at: float | None = None      # with a buffer tank: since when it is asked to start
         self.outlets: list[tuple[float, float]] = []   # outlet readings of the last minute (frequency control)
 
     # ---------------------------------------------------------------------------------------------- one decision
@@ -71,6 +74,18 @@ class Steering:
         known = (outlet is not None and len(self.outlets) >= OUTLET_KNOWN_N
                  and now - self.outlets[0][0] >= OUTLET_KNOWN_S)
         return (min(vals) if known else None), (max(vals) if known else None), _rate(self.outlets)
+
+    def start_extra(self, now: float, running: bool, buffer_tank: bool) -> float:
+        """K on top of the start target while the heat pump does not start: with a buffer tank it waits until the tank
+        is a few K below its own target (#186), so the target goes up in steps until it runs."""
+        if running or not buffer_tank or self.kind == "off":
+            self._start_at = None
+        elif self._start_at is None and self.kind == "start":
+            self._start_at = now
+        if self._start_at is None:
+            return 0.0
+        late = (now - self._start_at) / 60.0 - RAISE_AFTER_MIN
+        return 0.0 if late < 0 else min(RAISE_MAX_K, RAISE_K * (1 + int(late / RAISE_EVERY_MIN)))
 
     def ramp(self, live: Live, running: bool) -> None:
         """The start ramp's end, latched until the next start."""
