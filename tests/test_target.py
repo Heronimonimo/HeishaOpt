@@ -121,13 +121,18 @@ D = lambda live, st=st42, s_=sf: T.decide(st, 2.7, live, s_)
 # clock unknown: an aimed target at once (it finds the clock), outside the dead band, never the fast route
 d = D(F(freq=19.5, clock=CK.CheckClock()))
 assert d.kind == "aimup" and 2.0 <= d.value - 31.75 < CK.FAST_GAP and "finding" in d.reason, d
+# far below (more than FAR_HZ), check in 40 s: the aimed target at once, and it goes up with a warming outlet (#187)
+c = clock_at(1040.0)
+d = D(F(freq=17.5, clock=c, min_freq=17.0))
+assert d.kind == "aimup" and d.value == 35, d
+assert D(F(freq=17.5, clock=c, min_freq=17.0, now=1010.0, outlet=33.0, outlet_lo=31.75)).value == 36
 # clock known, check in 40 s: wait inside the dead band; 12 s before the check: the aimed target
 c = clock_at(1040.0)
-d = D(F(freq=19.5, clock=c))
+d = D(F(freq=21.5, clock=c))
 assert d.kind == "await" and -1.25 < d.value - 31.75 <= 1.0, d
-d = D(F(freq=19.5, clock=c, now=1028.0))
+d = D(F(freq=21.5, clock=c, now=1028.0))
 assert d.kind == "aimup" and d.value == 34 and c.aim.chk == 1040.0, d             # +2.25: expect ~+6 Hz
-assert D(F(freq=19.5, clock=c, now=1045.0, outlet=32.0)).value == 34                # kept until 12 s after the check
+assert D(F(freq=21.5, clock=c, now=1045.0, outlet=32.0)).value == 34                # kept until 12 s after the check
 d = D(F(freq=26.0, clock=c, now=1053.0, outlet=32.0))
 assert d.kind == "await" and d.value == 34 and "kept" in d.reason, d              # step 7: the aim kept until the next check
                                                                                   # (+2.0 K: below the fast route, no write)
