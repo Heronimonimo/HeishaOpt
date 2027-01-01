@@ -15,7 +15,7 @@
         },
         "data_description": {
           "hp_model": "Modellen afgør, hvilken varmepumpe HeishaOpt regner med. Hvis HeishaOpt ikke styrer modellen (ingen varmepumpemodel: slet ingen plan; eller kun shadow), vises en advarsel på næste skærm, hvor du kan gå tilbage eller fortsætte alligevel.",
-          "tariff": "Dynamisk: en prissensor med priserne for i dag (og i morgen). Fast: én pris pr. kWh. To-tarif: en pris i og en pris uden for spidslast efter klokken. Fast tarif og to-tarif kræver ingen prissensor.",
+          "tariff": "Dynamisk: en pris, der ændrer sig hver time eller hvert kvarter. I mange lande henter HeishaOpt selv priserne; ellers kræves en prissensor. Fast: én pris pr. kWh. To-tarif: en pris i og en pris uden for spidslast efter klokken. Fast tarif og to-tarif kræver ingen prissensor.",
           "hybrid": "Med flueben: Der følger et trin for den anden varmekilde, og planen vælger for hvert kvarter mellem den og varmepumpen. En brændeovn eller pejs, du selv tænder op i, hører ikke til her: tilføj den under Flere indstillinger → Øvrige varmekilder. Uden flueben: HeishaOpt planlægger kun varmepumpen.",
           "heat_meter": "Med flueben: Der følger et trin for målerens vandflow og dens frem- og returløbstemperatur; de erstatter HeishaMons målinger som måleværdier. Uden flueben: HeishaMons målinger bruges, korrigeret af HeishaOpt."
         }
@@ -364,7 +364,7 @@
     },
     "cold_room": {
       "title": "Huset er for koldt, og varmepumpen opvarmer det ikke",
-      "description": "Rummet har været under sit hårde minimum på {minimum} °C i over en time, og i den tid har varmepumpen ikke opvarmet huset. Da denne meddelelse kom, var der {room} °C.\n\n**Årsag:** {reason}.\n\nTjek varmepumpen og HeishaOpt-panelet. Har du eller en automatisering ændret noget på varmepumpen? Sæt det tilbage, eller tryk på *Genoptag styring* i panelet. Denne meddelelse forsvinder af sig selv, når huset igen bliver opvarmet, eller rummet er varmt nok."
+      "description": "Rummet har været under den laveste rumtemperatur på {minimum} °C i over en time, og i den tid har varmepumpen ikke opvarmet huset. Da denne meddelelse kom, var der {room} °C.\n\n**Årsag:** {reason}.\n\nTjek varmepumpen og HeishaOpt-panelet. Har du eller en automatisering ændret noget på varmepumpen? Sæt det tilbage, eller tryk på *Genoptag styring* i panelet. Denne meddelelse forsvinder af sig selv, når huset igen bliver opvarmet, eller rummet er varmt nok."
     },
     "room_sensor_coarse": {
       "title": "Rumsensorens trin er for grove",

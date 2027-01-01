@@ -7,22 +7,25 @@ from homeassistant.helpers.restore_state import RestoreEntity
 
 from .const import ENTITY_KEYS, OPT_FIRST, SELECTS
 from .ha.entity import WpoEntity
+from .ha.states import from_before
 
 
 async def async_setup_entry(hass, entry, async_add_entities) -> None:
     coord = entry.runtime_data
     first = (entry.options or {}).get(OPT_FIRST) or {}         # what the setup asked, until the entity has a state
-    async_add_entities(WpoSelect(coord, k, name, options, first.get(k, default), icon)
+    async_add_entities(WpoSelect(coord, k, name, options, first.get(k, default), icon,
+                                 k in first)
                        for k, (name, options, default, icon) in SELECTS.items() if k in ENTITY_KEYS)
 
 
 class WpoSelect(WpoEntity, SelectEntity, RestoreEntity):
     _attr_entity_category = EntityCategory.CONFIG
+    _asked = False                                 # the setup asked it
 
-    def __init__(self, coordinator, key, name, options, default, icon) -> None:
+    def __init__(self, coordinator, key, name, options, default, icon, asked: bool = False) -> None:
         super().__init__(coordinator, "select", key, name)
         self._attr_options = list(options)
-        self._default = default
+        self._default, self._asked = default, asked
         self._attr_icon = icon
 
     def _steers(self) -> bool:
@@ -49,6 +52,8 @@ class WpoSelect(WpoEntity, SelectEntity, RestoreEntity):
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
         last = await self.async_get_last_state()
+        if self._asked and from_before(last, self.coordinator.entry):
+            last = None                            # HeishaOpt was removed and set up again: the setup's answer counts
         # the stored choice, also "on" while the Model is not known yet (the Model sensor may load later): the mode's
         # state shows "shadow" for a chosen "on" while steering is not possible, so the choice is in an attribute
         chosen = (last.attributes.get("chosen") if last else None) if self.key == "mode" else None

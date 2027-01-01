@@ -15,7 +15,7 @@
         },
         "data_description": {
           "hp_model": "The Model decides which heat pump HeishaOpt calculates with. A Model that HeishaOpt does not steer (no fitted model: no plan at all; or shadow only) gets a warning on the next screen, where you can go back or continue anyway.",
-          "tariff": "Dynamic: a price sensor with today's (and tomorrow's) prices. Fixed: one price per kWh. Two-rate: a peak and an off-peak price by the clock. Fixed and two-rate need no price sensor.",
+          "tariff": "Dynamic: a price that changes per hour or quarter. HeishaOpt fetches the prices itself in many countries; elsewhere it needs a price sensor. Fixed: one price per kWh. Two-rate: a peak and an off-peak price by the clock. Fixed and two-rate need no price sensor.",
           "hybrid": "Ticked: a step for the second heat source follows, and the plan chooses per quarter hour between it and the heat pump. A stove or fireplace you light yourself is not one: add it under More settings → Other heat sources. Unticked: HeishaOpt plans the heat pump alone.",
           "heat_meter": "Ticked: a step for the meter's flow, outlet and inlet temperature follows; they replace HeishaMon's readings as the measured values. Unticked: HeishaMon's readings are used, corrected by HeishaOpt."
         }
@@ -364,7 +364,7 @@
     },
     "cold_room": {
       "title": "The house is too cold and the heat pump isn't heating it",
-      "description": "The room has been below its hard minimum of {minimum} °C for over an hour, and in that time the heat pump didn't heat the house. When this notice appeared, it was {room} °C.\n\n**Reason:** {reason}.\n\nCheck the heat pump and the HeishaOpt panel. Did you or an automation change something on the heat pump? Then put it back, or press *Resume steering* on the panel. This notice goes away by itself once the house is heated again or the room is warm enough."
+      "description": "The room has been below its lowest temperature of {minimum} °C for over an hour, and in that time the heat pump didn't heat the house. When this notice appeared, it was {room} °C.\n\n**Reason:** {reason}.\n\nCheck the heat pump and the HeishaOpt panel. Did you or an automation change something on the heat pump? Then put it back, or press *Resume steering* on the panel. This notice goes away by itself once the house is heated again or the room is warm enough."
     },
     "room_sensor_coarse": {
       "title": "The room sensor's steps are too coarse",

@@ -89,7 +89,7 @@ pump.
 
 - `heatpump/backup_heater.py`: The backup heater (coord.heater; a part of WpoCoordinator, part.py): whether it is on and what it draws, HeishaOpt's wish for it with *Steer the backup heater* on (heater_control.HeaterDecider), and the *Heater on outdoor temp* that would block it meanwhile.
 - `heatpump/check_control.py`: Check-aware compressor frequency control for a Panasonic Aquarea in direct mode.
-- `heatpump/cold_room.py`: The room stays too cold while the heat pump does not heat the house (coord.cold_room; a part of WpoCoordinator, part.py): a repair issue and a line in the sensor health, in mode on only (owner, 29 Dec 2026; #170: the heating was off for a day and HeishaOpt said "ok").
+- `heatpump/cold_room.py`: The room stays too cold while the heat pump does not heat the house (coord.cold_room; a part of WpoCoordinator, part.py): a repair issue and a line in the sensor health, in mode on only (owner, 29 Dec 2026; #170: the heating was off a day and HeishaOpt said "ok").
 - `heatpump/controller.py`: Steering the heat pump (Mode on), or showing what it would send (Mode shadow).
 - `heatpump/defrost_guard.py`: The alternative-sensor boost's gate: it may only be on while HeishaMon runs HeishaOpt's defrost guard for this Model and the current alternative-sensor offset and slope (heatpump/heishamon_rules.py).
 - `heatpump/dhw_only.py`: *Stop the water pump between runs (DHW only)*: with a hot-water tank the heat pump cannot be switched off in the planned off steps (it would not heat the tank), so the water pump ran on.

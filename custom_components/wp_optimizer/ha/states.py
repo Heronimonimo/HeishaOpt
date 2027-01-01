@@ -19,6 +19,12 @@ def _is_unknown(st) -> bool:
     return st is None or str(st.state).lower() in UNKNOWN_STATES
 
 
+def from_before(state, entry) -> bool:
+    """This stored state is from before the config entry: Home Assistant keeps it a week after a removal."""
+    made, seen = getattr(entry, "created_at", None), getattr(state, "last_updated", None)
+    return made is not None and seen is not None and seen < made
+
+
 def _running(freq: float | None, heat: float | None) -> bool:
     """The compressor runs: by its frequency, else (without one) by HeishaMon's heat output. That heat is
     positive also in the reversed run of a defrost, when the compressor does run; the calculated heat is

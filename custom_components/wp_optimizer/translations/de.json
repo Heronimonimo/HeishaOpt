@@ -15,7 +15,7 @@
         },
         "data_description": {
           "hp_model": "Das Modell bestimmt, mit welcher Wärmepumpe HeishaOpt rechnet. Bei einem Modell, das HeishaOpt nicht steuert (kein Wärmepumpenmodell: gar kein Plan; oder nur shadow), erscheint im nächsten Schritt eine Warnung; dort kannst du zurückgehen oder trotzdem fortfahren.",
-          "tariff": "Dynamisch: ein Preissensor mit den Preisen von heute (und morgen). Fest: ein Preis pro kWh. Zweitarif: ein Normal- und ein Niedertarifpreis nach Uhrzeit. Fest und Zweitarif brauchen keinen Preissensor.",
+          "tariff": "Dynamisch: ein Preis, der sich jede Stunde oder Viertelstunde ändert. In vielen Ländern ruft HeishaOpt die Preise selbst ab; sonst ist ein Preissensor nötig. Fest: ein Preis pro kWh. Zweitarif: ein Normal- und ein Niedertarifpreis nach Uhrzeit. Fest und Zweitarif brauchen keinen Preissensor.",
           "hybrid": "Angehakt: Es folgt ein Schritt für die zweite Wärmequelle, und der Plan wählt je Viertelstunde zwischen ihr und der Wärmepumpe. Ein Ofen oder Kamin, den du selbst anzündest, zählt nicht dazu: Füge ihn unter Weitere Einstellungen → Andere Wärmequellen hinzu. Nicht angehakt: HeishaOpt plant nur die Wärmepumpe.",
           "heat_meter": "Angehakt: Es folgt ein Schritt für Durchfluss, Vorlauf- und Rücklauftemperatur des Zählers; sie ersetzen die Messwerte von HeishaMon. Nicht angehakt: Es gelten die Messwerte von HeishaMon, korrigiert von HeishaOpt."
         }
@@ -364,7 +364,7 @@
     },
     "cold_room": {
       "title": "Das Haus ist zu kalt und die Wärmepumpe heizt es nicht",
-      "description": "Der Raum liegt seit über einer Stunde unter seinem harten Minimum von {minimum} °C, und in dieser Zeit hat die Wärmepumpe das Haus nicht geheizt. Als dieser Hinweis erschien, waren es {room} °C.\n\n**Grund:** {reason}.\n\nPrüfe die Wärmepumpe und das HeishaOpt-Panel. Hast du oder hat eine Automatisierung etwas an der Wärmepumpe geändert? Dann stelle es zurück oder drücke im Panel auf *Steuerung fortsetzen*. Dieser Hinweis verschwindet von selbst, sobald das Haus wieder geheizt wird oder der Raum warm genug ist."
+      "description": "Der Raum liegt seit über einer Stunde unter der niedrigsten Raumtemperatur von {minimum} °C, und in dieser Zeit hat die Wärmepumpe das Haus nicht geheizt. Als dieser Hinweis erschien, waren es {room} °C.\n\n**Grund:** {reason}.\n\nPrüfe die Wärmepumpe und das HeishaOpt-Panel. Hast du oder hat eine Automatisierung etwas an der Wärmepumpe geändert? Dann stelle es zurück oder drücke im Panel auf *Steuerung fortsetzen*. Dieser Hinweis verschwindet von selbst, sobald das Haus wieder geheizt wird oder der Raum warm genug ist."
     },
     "room_sensor_coarse": {
       "title": "Die Schritte des Raumsensors sind zu grob",

@@ -268,6 +268,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             await coord.hot_water.async_tank_handback("HeishaOpt unloads")
         except Exception as err:                     # noqa: BLE001  never block the unload
             _LOGGER.warning("Tank target hand-back failed: %s", err)
+        coord.forecast.clear_issues()
     from .ha.panel import async_remove_panel
     async_remove_panel(hass)
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)

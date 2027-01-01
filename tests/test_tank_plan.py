@@ -27,6 +27,7 @@ TP = importlib.import_module("wpo.plan.tank_plan")
 TF = importlib.import_module("wpo.plan.tariff")
 
 FLOOR, TARGET = 40.0, 48.0
+M.set_zone(None)                                               # the system's clock, as here
 MIDNIGHT = time.mktime((2027, 1, 15, 0, 0, 0, 0, 0, -1))      # local midnight: the use profile's hours
 
 

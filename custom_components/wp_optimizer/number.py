@@ -10,7 +10,7 @@ from homeassistant.const import EntityCategory
 
 from .const import DOMAIN, ENTITY_KEYS, NUMBERS, OLD_COMFORT, OPT_FIRST, Num, comfort_from_old
 from .ha.entity import WpoEntity
-from .ha.states import stored_state
+from .ha.states import from_before, stored_state
 from .ha import currency as CUR
 
 _LOGGER = logging.getLogger(__name__)
@@ -60,6 +60,8 @@ class WpoNumber(WpoEntity, RestoreNumber):
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
         last = await self.async_get_last_number_data()
+        if self._converted is not None and from_before(await self.async_get_last_state(), self.coordinator.entry):
+            last = None                            # HeishaOpt was removed and set up again: the setup's answer counts
         if last and last.native_value is not None:
             v = last.native_value
         else:

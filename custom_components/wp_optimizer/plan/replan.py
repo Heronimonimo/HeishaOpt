@@ -22,14 +22,14 @@ from .comfort import ComfortKeeper, comfort_band
 from .inputs import build_steps, fill_irr_slow, parse_prices
 from . import tank_plan
 from ..models.tank_model import run_mode_key
-from ..models.house_model import mass_step, qmin_at, smooth_irr, unit_air
+from ..models.house_model import mass_step, qmin_at, set_zone, smooth_irr, unit_air
 from .optimizer import saving_per_k_day
 from .plan_rows import nominal
 from .plan_types import Plan, Settings
 from .step_physics import heat_at
 from .plan_process import PlanProcess
 from ..heatpump.water_target import DIRECT_MIN_C, TargetSettings, as_sent, planned_target
-from ..ha.states import _float, _running
+from ..ha.states import _float
 from ..models.rounding import rnd
 from ..models.units import PLAN_STEP_S
 from ..part import Part
@@ -114,11 +114,12 @@ class Planner(Part):
         """A new plan from the readings, the prices and the weather now, in the order they build on each other; _NoPlan
         when something it needs is missing (the old plan stays)."""
         src, hass, coord = self.coord.sources, self.hass, self.coord
+        set_zone(dt_util.get_default_time_zone())              # (changed in Home Assistant since the start)
         self._wait_for_room()
         room = _float(hass, src.get(SRC_ROOM))
         if room is None:
             raise _NoPlan(f"room temperature unavailable ({src.get(SRC_ROOM)})")
-        on0 = _running(_float(hass, src.get(SRC_FREQ)), coord.live._kw(SRC_HEAT))
+        on0 = coord.live.in_run(coord.live.running_by(_float(hass, src.get(SRC_FREQ)), coord.live._kw(SRC_HEAT)))
         weather = await coord.forecast._weather()
         if weather is None:                            # the forecast has said why
             raise _NoPlan
@@ -145,8 +146,8 @@ class Planner(Part):
                 setattr(st, name, value)
         boiler_on = (self.boiler_now() or {}).get("on", False)
         # the first step has begun (a catch-up or first plan, not the one made just before its quarter hour): keep the
-        # heat pump as it is in it
-        hold = _time.time() - steps[0].ts > HOLD_FIRST_S
+        # heat pump as it is in it, if that is known
+        hold = coord.live.running_known and _time.time() - steps[0].ts > HOLD_FIRST_S
         # the first plan takes minutes: say so (the old message stood still)
         if self.plan is None or self.plan_restored:
             coord.plan_message = coord._restored_note() + "start-up: computing the first plan (2-5 min)"
@@ -562,7 +563,7 @@ class Planner(Part):
         known (a start or stop seen right after the integration started); None: as the compressor."""
         live = self.coord.live
         on, since = live.heating.counts_from(steps[0].ts if steps else 0.0)
-        if on0 != live._was_running and live.heating.interrupted is None:     # started or stopped a moment ago
+        if on0 != live.in_run(live._was_running) and live.heating.interrupted is None:  # a start or stop just now
             return None, None
         seen = live.heating.start if on else since
         if seen is None or not steps or seen - self.coord._started < STARTED_RUNNING_S:

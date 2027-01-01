@@ -7,7 +7,7 @@ import pickle
 import sys
 
 from ..config import CFG
-from ..models import physics
+from ..models import house_model, physics
 from .optimizer import optimise
 
 NICE = CFG["plan"]["process_nice"]            # the child's lower priority: Home Assistant and the add-ons go first
@@ -23,6 +23,7 @@ def main() -> None:
         pass
     d = pickle.load(sys.stdin.buffer)
     physics.set_liquid(d["liquid"])
+    house_model.set_zone(d["zone"])
     out.write(pickle.dumps(optimise(*d["args"]), pickle.HIGHEST_PROTOCOL))
     out.close()
     sys.stderr.flush()
