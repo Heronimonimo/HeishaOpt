@@ -11,7 +11,7 @@
 
 HeishaOpt is free and stays free. If it saves you money, you can buy me a coffee; there is no obligation.
 
-> **Beta out now: [2026.12.0b61](https://github.com/Heronimonimo/HeishaOpt/releases/tag/v2026.12.0b61)**: the heating no longer stays off after an outside *DHW only*, and a notice when the house is too cold and isn't heated
+> **Beta out now: [2027.1.0b1](https://github.com/Heronimonimo/HeishaOpt/releases/tag/v2027.1.0b1)**: one comfort target with a style, the backup heater planned by cost, and prices without a price sensor
 
 **Works with** (by Model, the outdoor or monobloc unit; [all Models](https://heronimonimo.github.io/HeishaOpt/supported-models/)):
 - **Steers:** Aquarea J monobloc WH-MDC05/07/09J3E5, J split 9 kW WH-UD09JE5, H monobloc WH-MDC05H3E5, H split 7 kW WH-UD07HE5, K split 5, 7 and 9 kW WH-UDZ05/07/09KE5, K split 9 kW 3-phase WH-UDZ09KE8, L Series WH-WDG05/07/09LE5.

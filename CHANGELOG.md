@@ -6,6 +6,19 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2027.1.0b1] - 2027-01-01
+
+The first beta of 2027, and a big one. You now set comfort with a target and one style, the backup heater is planned by cost, and a new setup can get its prices without a price sensor. Please make a Home Assistant backup before you update, and watch the first days.
+
+**After you update**
+
+- **Check your comfort target.** HeishaOpt now heats to the target itself and picks the style closest to your old free band. Was your room usually a little below the target? Then lower the target by the same amount.
+- **Check your automations** if they use the removed comfort or night reduction entities.
+- **In the Netherlands:** change *Energy tax* to the rate of 2027, 0.088 per kWh without VAT.
+- **The expected saving is usually lower.** The comparison is now fairer; your plan didn't get worse.
+
+**Known problem:** with a buffer tank switched on in the heat pump (TOP99), the heat pump may not start when the plan heats, or stop at minimum load (#186). This was already so in earlier betas. Use mode `shadow` with such a setup until it is fixed.
+
 ### Added
 
 - **HeishaOpt can now steer the 9 kW 3-phase K split** (WH-UDZ09KE8, #168), thanks to an owner's nine months of data. In steady heating between 0 and 9 °C the calculated heat matches the owner's measurements, and the electricity is about 7 % lower. Nobody has tried the steering on this Model yet, so start in `shadow` and check the plan first.
@@ -30,7 +43,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
     - With your own price sensor in a new setup, the price forecast is now on by default in these countries.
 - *Stored warmth* on *What it learned* now counts the whole house, walls and floors included, and its explanation shows both parts. It used to count only the room air and furnishings, so it didn't match the *Stored heat* bar.
 - The *Reconfigure* link under the panel's setup values works again; it showed as plain text.
-- **The default energy tax is now the Dutch rate of 2027:** 0.088 per kWh, without VAT (it was 0.0916). This only counts for new setups. **Do you live in the Netherlands and use HeishaOpt already? Then change *Energy tax* yourself from 1 January.**
+- **The default energy tax is now the Dutch rate of 2027:** 0.088 per kWh, without VAT (it was 0.0916). This only counts for new setups. **Do you live in the Netherlands and use HeishaOpt already? Then change *Energy tax* yourself.**
 - **The planned heat of your second heat source is now in the graph *Heat, electricity and price*** (#177), in dark orange. Until now it was only on the *Heat pump* tab, so with the boiler planned it looked as if nothing would heat the house.
 - **A short outage of the weather service no longer leaves the plan without a forecast** (#179). HeishaOpt now fetches four days from Open-Meteo instead of three, so its last forecast still covers the next 48 hours for about a day.
 - **Frequency data:** another owner's report of a 9 kW K (WH-UDZ09KE5, #174) is in the frequency log. It fits the limits in use, so they stay the same.
