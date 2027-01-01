@@ -43,7 +43,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 ### Fixed
 
 - **A defrost takes heat out of the heating water,** and HeishaOpt now counts that at once. Before, a plan made just after a defrost started from water that was a few degrees too warm.
-- **A defrost in the panel:** *Energy flows* shows the heat coming out of the water and melting the ice, and turns the refrigerant round only while that happens. The graphs no longer show a negative COP.
+- **A defrost in the panel:** *Energy flows* shows the heat coming out of the water and melting the ice, and turns the refrigerant round only while that happens. The line between the heat exchanger and the expansion valve is now drawn warm while heating. The graphs no longer show a negative COP.
 - **A plan made while HeishaMon or the three-way valve drops out** starts from the heat pump as it was. Before, the compressor counted as off and the plan could start the heat pump again, and during a hot-water run the tank's heat could count as the house's for a moment.
 - **A stove or other heat source whose switch drops out** stays on or off as it was for an hour, instead of counting as off at once.
 - **Comfort hours follow Home Assistant's time zone,** also when Home Assistant runs in Docker without a time zone of its own.

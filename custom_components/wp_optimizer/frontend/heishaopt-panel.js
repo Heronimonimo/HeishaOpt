@@ -2980,12 +2980,14 @@ function freqStatus(s) {
         const tv = sv('text', { x: x + w / 2, y: y + 32, class: 'ef-val', 'text-anchor': 'middle' });
         const ts = opts.sub ? sv('text', { x: x + w / 2, y: y + 46, class: 'ef-sub', 'text-anchor': 'middle' }) : null;
         const g = tipOn(sv('g', { class: 'ef-b ef-k-' + k }, r, tl, tv, ts), k, opts.tip);
-        if (opts.swatch) g.append(sv('rect', { x: x + 6, y: y + 8, width: 8, height: 8, rx: 2, fill: opts.swatch }));
+        if (opts.swatch) { const q = sv('rect', { x: x + 6, y: y + 8, width: 8, height: 8, rx: 2, fill: opts.swatch }); g.append(q);
+          if (opts.revSwatch) ups.push((f) => q.setAttribute('fill', f.rev ? opts.revSwatch : opts.swatch)); }
         ups.push((f) => { const v = val(f); tv.textContent = v == null ? '–' : v; if (ts) ts.textContent = opts.sub(f) || ''; if (opts.show) g.style.display = opts.show(f) ? '' : 'none'; });
         lay.labels.append(g); return g;
       };
       // an energy arrow along points (the last segment gives the head), width on the kW scale; a pill with its value
-      const arrow = (pts0, k, col, getV, opts = {}) => {   // opts.ptsFn(f) / opts.pillAt(f, width): a moving arrow (the sun)
+      const arrow = (pts0, k, col, getV, opts = {}) => {   // opts.ptsFn(f) / opts.pillAt(f, width): a moving arrow (the sun); opts.head 'rev': a head only when it runs backwards;
+        // opts.revTip: where the head comes when it runs backwards (the band goes on behind it)
         const path = sv('path', { class: 'ef-arrow' + (opts.model ? ' model' : ''), fill: 'none', stroke: col, 'stroke-linejoin': 'round', 'stroke-linecap': 'butt' });
         const head = opts.head === false ? null : sv('polygon', { fill: col, class: 'ef-head' });
         const g = sv('g', { class: 'ef-a ef-k-' + k }, path, head), kwS = opts.fine ? EF_KW2 : EF_KW;
@@ -3004,11 +3006,18 @@ function freqStatus(s) {
           g.style.display = show ? '' : 'none'; if (g._pg) g._pg.style.display = g.style.display; if (!show) return;
           const w = Math.max(EF_MIN, Math.abs(v) * this.px), P = v < 0 && opts.reverse !== false ? pts.slice().reverse() : pts;
           const [ax, ay] = P[P.length - 2], [bx, by] = P[P.length - 1], L0 = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / L0, uy = (by - ay) / L0;
-          const hl = head ? Math.min(L0 * 0.8, 5 + w * 0.55) : 0, hw = w / 2 + 4;
+          const shown = head && (opts.head !== 'rev' || v < 0), hl = shown ? Math.min(L0 * 0.8, 5 + w * 0.55) : 0, hw = w / 2 + 4;
+          if (head) head.style.display = shown ? '' : 'none';
+          const tip = v < 0 ? opts.revTip : null;
+          if (tip) {   // halfway: the head in the first segment, the rest of the band after it
+            const [sx, sy] = P[0], D = Math.hypot(tip[0] - sx, tip[1] - sy) || 1, tx = (tip[0] - sx) / D, ty = (tip[1] - sy) / D, e = [tip[0] - tx * hl, tip[1] - ty * hl];
+            path.setAttribute('d', 'M' + P[0].join(' ') + ' L' + e.join(' ') + ' M' + P.slice(1).map((q) => q.join(' ')).join(' L'));
+            head.setAttribute('points', [tip, [e[0] - ty * hw, e[1] + tx * hw], [e[0] + ty * hw, e[1] - tx * hw]].map((q) => q.map((c) => c.toFixed(1)).join(',')).join(' '));
+          }
           const end = [bx - ux * hl, by - uy * hl];
-          path.setAttribute('d', 'M' + P.slice(0, -1).map((q) => q.join(' ')).join(' L') + ' L' + end.join(' '));
+          if (!tip) path.setAttribute('d', 'M' + P.slice(0, -1).map((q) => q.join(' ')).join(' L') + ' L' + end.join(' '));
           path.setAttribute('stroke-width', w.toFixed(1)); if (opts.revCol) { const q = v < 0 ? opts.revCol : col; path.setAttribute('stroke', q); if (head) head.setAttribute('fill', q); }
-          if (head) head.setAttribute('points', [[bx, by], [end[0] - uy * hw, end[1] + ux * hw], [end[0] + uy * hw, end[1] - ux * hw]].map((q) => q.map((c) => c.toFixed(1)).join(',')).join(' '));
+          if (head && !tip) head.setAttribute('points', [[bx, by], [end[0] - uy * hw, end[1] + ux * hw], [end[0] + uy * hw, end[1] - ux * hw]].map((q) => q.map((c) => c.toFixed(1)).join(',')).join(' '));
           if (pill) { if (opts.nameFn) pt.firstChild.textContent = opts.nameFn(v) + ' ';
             pv.textContent = ((typeof opts.approx === 'function' ? opts.approx(f) : opts.approx) ? '~' : '') + (opts.signed ? EF_SIGNED(v) : (opts.minus && v < 0 ? '−' : '') + kwS(Math.abs(v))); const tw = (pt.firstChild.textContent.length + pv.textContent.length) * 6.6 + 20; pill.setAttribute('width', tw.toFixed(0));
               if (opts.pillAt) { const [qx, qy] = opts.pillAt(f, tw); pill.setAttribute('x', qx.toFixed(1)); pill.setAttribute('y', qy.toFixed(1)); pt.setAttribute('x', (qx + 10).toFixed(1)); pt.setAttribute('y', (qy + 15).toFixed(1)); } }
@@ -3055,28 +3064,28 @@ function freqStatus(s) {
 
       // -------- the heat pump: fan, evaporator, expansion valve, compressor, condenser; the energy bands
       const hpSrc = (f, now, hist, plan) => src(f, { now, hist, plan });
-      arrow([O(0, 200), O(116, 200), O(116, 284), O(244, 284)], 'air', C.air, (f) => f.air_kw, { head: false, fine: true, revCol: C.heat, pill: O(0, 140), name: 'Air', nameFn: (v) => L(v < 0 ? 'Ice' : 'Air'),
+      arrow([O(0, 200), O(116, 200), O(116, 284), O(244, 284)], 'air', C.air, (f) => f.air_kw, { head: 'rev', fine: true, revCol: C.heat, pill: O(0, 140), name: 'Air', nameFn: (v) => L(v < 0 ? 'Ice' : 'Air'),
         src: (f) => f.rev ? T('heat out of the water + electricity: melts the ice on the outdoor coil') : hpSrc(f, T('heat − electricity, from ') + corrNow, 'heat − electricity', 'planned heat − planned electricity') });
       arrow([O(244, 340), O(244, 284)], 'elec', C.elec, (f) => f.elec_kw, { head: false, fine: true, pill: O(258, 302), name: 'Electricity',
         src: (f) => hpSrc(f, 'the electricity sensor', 'the electricity', 'the fitted model\'s electricity for the planned heat') });
-      arrow([O(244, 284), O(368, 284), O(368, 190), O(436, 190)], 'heat', C.heat, (f) => f.heat_kw, { fine: true, minus: true, revCol: C.air, pill: O(nar ? 366 : 384, 152), pillTop: true, name: 'Heat',
+      arrow([O(244, 284), O(368, 284), O(368, 190), O(436, 190)], 'heat', C.heat, (f) => f.heat_kw, { fine: true, minus: true, revCol: C.air, revTip: O(381, 190), pill: O(nar ? 366 : 384, 152), pillTop: true, name: 'Heat',
         src: (f) => hpSrc(f, T('corrected flow × corrected ΔT') + (meter ? T(' (the heat meter)') : ''), 'the heat power (corrected)', 'planned heat into the water') });
       // the backup heater: electricity straight into the flow after the heat exchanger, while it is on
       const bhA = arrow(nar ? [O(410, 344), O(410, 196)] : [O(410, 278), O(410, 196)], 'bh', C.elec, (f) => f.kind === 'now' ? f.bh_kw : null, { pill: nar ? O(256, 334) : O(392, 280), name: T('Backup heater'), approx: (f) => f.bh_how === 'setting',
         src: (f) => T(f.bh_how === 'meter' ? 'Measured by its own meter (Backup heater power).' : f.bh_how === 'total' ? 'Measured: your electricity meter while the compressor stands still (then the heater is nearly all it draws).' : 'On (HeishaMon). Its power is not measured: ~ the capacity set on the heat pump, else the Model\'s. What it really draws shows on your electricity meter.') + (f.hex != null && f.flow != null ? T(' Water from the heat exchanger ') + fxD(f.hex, 1) + T(' °C, after the heater ') + fxD(f.flow, 1) + ' °C.' : '') });
       bhA.classList.add('ef-glow');
       const P = lay.parts;
-      // the refrigerant circuit: cold after the expansion valve and through the coil, hot after the compressor
+      // the refrigerant circuit: hot from the compressor to the expansion valve, cold from there back to the compressor
       // (rcol: while a defrost turns it round: hot from the compressor to the outdoor coil, cold from the plate heat exchanger)
       const ref = (pts, col, rcol = col) => { const d = 'M' + pts.map((q) => q.join(' ')).join(' L'); const b = sv('path', { d, class: 'ef-ref', stroke: col }); P.append(b); const m = sv('path', { d, class: 'ef-flow ef-rf', stroke: col }); P.append(m);
         ups.push((f) => { const hz = num(f.hz); m.style.animationDuration = hz > 1 ? (24 / (hz * 1.2)).toFixed(2) + 's' : '0s'; m.classList.toggle('still', !(hz > 1)); m.style.animationDirection = f.rev ? 'reverse' : '';
           for (const e of [b, m]) e.setAttribute('stroke', f.rev ? rcol : col); }); };
-      ref([O(368, 96), O(116, 96), O(116, 110)], C.air); ref([O(116, 284), O(220, 284)], C.air, C.heat); ref([O(268, 284), O(368, 284), O(368, 270)], C.heat, C.air);
+      ref([O(368, 96), O(258, 96)], C.heat, C.air); ref([O(230, 96), O(116, 96), O(116, 110)], C.air, C.heat); ref([O(116, 284), O(220, 284)], C.air, C.heat); ref([O(268, 284), O(368, 284), O(368, 270)], C.heat, C.air);
       // which way the refrigerant goes: compressor → condenser (up) → expansion valve → evaporator (down) → compressor
       const chev = (at, dir, col, rcol = col) => { const [x, y] = at, a = { l: 180, r: 0, u: -90, d: 90 }[dir], tr = 'translate(' + x + ' ' + y + ') rotate(' + a + ')';
         const c = sv('path', { d: 'M-5 -6 L3 0 L-5 6', class: 'ef-chev', stroke: col, transform: tr }); lay.labels.append(c);
         ups.push((f) => { c.setAttribute('transform', tr + (f.rev ? ' rotate(180)' : '')); c.setAttribute('stroke', f.rev ? rcol : col); }); };
-      chev(O(312, 96), 'l', C.air); chev(O(180, 96), 'l', C.air); chev(O(116, 190), 'd', C.air); chev(O(168, 284), 'r', C.air, C.heat);
+      chev(O(312, 96), 'l', C.heat, C.air); chev(O(180, 96), 'l', C.air, C.heat); chev(O(116, 190), 'd', C.air, C.heat); chev(O(168, 284), 'r', C.air, C.heat);
       chev(O(312, 284), 'r', C.heat, C.air); chev(O(368, 190), 'u', C.heat, C.air);
       // fan and evaporator coil
       const fc = O(52, 200), blades = sv('g', { class: 'ef-spin' },
@@ -3203,9 +3212,9 @@ function freqStatus(s) {
       const pmp = sv('g', { class: 'ef-part' }, sv('circle', { cx: pumpAt[0], cy: pumpAt[1], r: 12 }), imp);
       P.append(tipOn(pmp, 'lpm', (f) => ({ v: fmtUD(f.lpm, 'l/min'), src: 'The circulation pump.' })));
       const wsrc = (f, what) => f.kind === 'plan' ? T('Planned.') : (f.kind === 'measured' ? T('The hourly mean of ') : T('Measured now: ')) + (W() ? T('the heat meter\'s ') + T(what) : p.waterLabel(what).toLowerCase()) + '.';
-      box(...bxFlow, W() ? T('Flow temperature (meter)') : T('Flow'), 'flow', (f) => fmtUD(f.flow, '°C'), { sub: (f) => f.flow != null && f.ret != null ? T('spread') + ' ' + fxD(f.flow - f.ret, 1) + ' K' : '', swatch: C.heat,
+      box(...bxFlow, W() ? T('Flow temperature (meter)') : T('Flow'), 'flow', (f) => fmtUD(f.flow, '°C'), { sub: (f) => f.flow != null && f.ret != null ? T('spread') + ' ' + fxD(f.flow - f.ret, 1) + ' K' : '', swatch: C.heat, revSwatch: C.air,
         tip: (f) => ({ v: fmtUD(f.flow, '°C'), src: wsrc(f, 'flow temperature') + (f.flow != null && f.ret != null ? T(' Spread (flow − return): ') + fxD(f.flow - f.ret, 1) + ' K.' : '') }) });
-      box(...bxRet, W() ? T('Return (meter)') : T('Return'), 'ret', (f) => fmtUD(f.ret, '°C'), { swatch: C.air, tip: (f) => ({ v: fmtUD(f.ret, '°C'), src: wsrc(f, 'return temperature') }) });
+      box(...bxRet, W() ? T('Return (meter)') : T('Return'), 'ret', (f) => fmtUD(f.ret, '°C'), { swatch: C.air, revSwatch: C.heat, tip: (f) => ({ v: fmtUD(f.ret, '°C'), src: wsrc(f, 'return temperature') }) });
       box(...bxLpm, W() ? T('Flow rate (meter)') : T('Pump flow'), 'lpm', (f) => fmtUD(f.lpm, 'l/min'), { tip: (f) => ({ v: fmtUD(f.lpm, 'l/min'), src: f.kind === 'plan' ? T('The flow the pump steering is expected to set.') : wsrc(f, 'flow rate') }) });
       if (dhwShown) {
       // the three-way valve after the unit: the water goes to the house or to the tank (not both); the tank's pipes carry
