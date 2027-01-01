@@ -41,6 +41,8 @@ class Settings:
     gas_eur_kwh: float = 0.0         # € per kWh of heat from a fuel: fuel price / (kWh per unit × efficiency)
     source_room: bool = False        # the source heats the room directly (pellet stove, airco), not the water
     source_elec: bool = False        # the source runs on electricity: each step's price ÷ its COP (src_cop_at)
+    # the source is the heat pump's own backup heater (electric, COP 1): only next to the heat pump heating the house
+    source_heater: bool = False
     src_cop7: float = 1.0            # COP of an electric source at +7 °C outdoor ...
     src_copm7: float = 1.0           # ... and at −7 °C (linear in between and beyond; never below 1); element: 1, 1
     # the source may be used (Hybrid: second heat source available now; off: the plan leaves it off)
@@ -76,6 +78,9 @@ class Step:
     qmax_cond: float | None = None   # the max output under the conditions alone, before the plan limit capped qmax
     # kW: the step's power limit (*Power limit for the plan* and the schedules on in it)
     p_limit: float | None = None
+    # the max output next to the backup heater: the water is warmer, so at the current limit it is less (step_limits)
+    qmax_heater: float | None = None
+    source_ok: bool = True           # the backup heater fits under that limit next to the heat pump (step_limits)
     limit_by: tuple = ()             # what sets it: "plan" and / or schedule entity ids
     q_other: float = 0.0             # kW: the Other heat sources' heat into the room (observed now, fading out)
     hz_lim: float | None = None      # the frequency limit behind qmax: the unit's step at the reading it will see

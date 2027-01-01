@@ -566,7 +566,7 @@ settings_switches:
     icon: "mdi:thermometer-chevron-down"
     expert: true
   control_heater:
-    name: "Steer the backup heater (mode on): free only when the heat pump cannot keep up, within the power limit"
+    name: "Steer the backup heater (mode on): the plan uses it when that is worth its cost, within the power limit"
     default: false
     icon: "mdi:heating-coil"
   plan_hot_water:

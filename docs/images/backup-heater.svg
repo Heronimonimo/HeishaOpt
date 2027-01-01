@@ -9,11 +9,11 @@
     .box{fill:#252522;stroke:#55544f} .ink{fill:#f0efec} .blue{stroke:#3987e5} .blueF{fill:#3987e5}
     .orange{stroke:#e08a1e} .orangeF{fill:#e08a1e} .greyF{fill:#a9a89f}}
 </style><rect class="bg" width="880" height="380" rx="10"/><defs><marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#8d8c86"/></marker></defs>
-<text class="t" x="24" y="32">Steer the backup heater: blocked unless the heat pump cannot keep up</text>
-<text class="s" x="24" y="52">Checked every minute (mode on). Heat from the heat pump costs a fraction of the heater's per kWh,</text>
-<text class="s" x="24" y="68">so the heater only comes in at the edge.</text>
-<rect class="box" x="24" y="84" width="200" height="64" rx="8"/><text class="s ink" x="124.0" y="106" text-anchor="middle">Heat pump at ≥ 97 %</text><text class="s ink" x="124.0" y="122" text-anchor="middle">of the step's maximum?</text>
-<rect class="box" x="280" y="84" width="200" height="64" rx="8"/><text class="s ink" x="380.0" y="106" text-anchor="middle">Room ≥ 0.4 °C below</text><text class="s ink" x="380.0" y="122" text-anchor="middle">its target?</text>
+<text class="t" x="24" y="32">Steer the backup heater: blocked unless the plan uses it</text>
+<text class="s" x="24" y="52">Checked every minute (mode on). The plan uses it when its heat is worth the price: mostly with the heat pump</text>
+<text class="s" x="24" y="68">at its maximum, in the cheapest hours.</text>
+<rect class="box" x="24" y="84" width="200" height="64" rx="8"/><text class="s ink" x="124.0" y="106" text-anchor="middle">In the plan</text><text class="s ink" x="124.0" y="122" text-anchor="middle">for this step?</text>
+<rect class="box" x="280" y="84" width="200" height="64" rx="8"/><text class="s ink" x="380.0" y="106" text-anchor="middle">Heat pump heating</text><text class="s ink" x="380.0" y="122" text-anchor="middle">the house?</text>
 <rect class="box" x="536" y="84" width="200" height="64" rx="8"/><text class="s ink" x="636.0" y="106" text-anchor="middle">Heat pump + heater fit</text><text class="s ink" x="636.0" y="122" text-anchor="middle">under the power limit?</text>
 <rect class="box" x="536" y="236" width="200" height="76" rx="8"/><text class="s ink" x="636.0" y="258" text-anchor="middle">FREE</text><text class="s ink" x="636.0" y="274" text-anchor="middle">outdoor temp for the heater 20 °C,</text><text class="s ink" x="636.0" y="290" text-anchor="middle">target +6 K: it really starts</text>
 <rect class="box" x="24" y="236" width="456" height="76" rx="8"/><text class="s ink" x="252.0" y="258" text-anchor="middle">BLOCKED</text><text class="s ink" x="252.0" y="274" text-anchor="middle">the default; also during hot water. Over the power limit: blocked at once.</text><text class="s ink" x="252.0" y="290" text-anchor="middle">Otherwise at most one change per 10 minutes.</text>

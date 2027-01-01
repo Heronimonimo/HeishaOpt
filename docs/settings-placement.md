@@ -65,7 +65,7 @@ The hot-water settings (ADR-0012) are the three *Hot-water tank* rows under Adva
 |---|---|---|
 | `comfort_style` | Comfort style (how firmly the plan holds the target) | balanced |
 | `control_curve` | Set the heat pump's heating curve from the House model after each fit (mode on) | true |
-| `control_heater` | Steer the backup heater (mode on): free only when the heat pump cannot keep up, within the power limit | false |
+| `control_heater` | Steer the backup heater (mode on): the plan uses it when that is worth its cost, within the power limit | false |
 | `plan_hot_water` | Plan hot water (mode on): start the planned Tank runs with the Tank target and Force DHW | false |
 | `control_hp_off` | Stop the heat pump and its pump in planned off steps (mode on; not with a hot-water tank) | true |
 | `control_pump` | Steer the pump duty (mode on; needs a pump calibration) | true |

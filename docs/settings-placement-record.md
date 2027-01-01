@@ -103,7 +103,7 @@ Count (approved list): 1. Setup flow 19, 3. Entities 17, 2. Options flow 40 (of 
 | `mode` | Mode (shadow: advice and what it would send; on: steers the heat pump) | shadow |  | Mode (and the top bar) | Settings tab → Mode |
 | `control_curve` | Set the heat pump's heating curve from the House model after each fit (mode on) | true |  | Steering | Settings tab → Steering (mode on) |
 | `control_target` | Steer the water target (mode on) | true |  | Steering | Settings tab → Steering (mode on) |
-| `control_heater` | Steer the backup heater (mode on): free only when the heat pump cannot keep up, within the power limit | false |  | Steering | Settings tab → Steering (mode on) |
+| `control_heater` | Steer the backup heater (mode on): the plan uses it when that is worth its cost, within the power limit | false |  | Steering | Settings tab → Steering (mode on) |
 | `hybrid_available` | Hybrid: second heat source available now (off: the plan leaves it off; for an automation, e.g. home or away) | true |  | Second heat source | Settings tab → Second heat source |
 | `control_hp_off` | Stop the heat pump and its pump in planned off steps (mode on; not with a hot-water tank) | true |  | Steering | Settings tab → Steering (mode on) |
 | `control_pump` | Steer the pump duty (mode on; needs a pump calibration) | true |  | Steering | Settings tab → Steering (mode on) |

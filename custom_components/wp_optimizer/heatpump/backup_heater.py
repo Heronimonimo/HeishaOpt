@@ -4,6 +4,8 @@ that would block it meanwhile. live.py measures it each tick and hands the wishe
 from __future__ import annotations
 
 import logging
+import math
+import time as _time
 
 from ..config import CFG
 from ..const import (SRC_ELEC, SRC_HEATER_CAP, SRC_HEATER_ON, SRC_HEATER_OUTDOOR, SRC_HEATER_POWER, SRC_HEATER_SET,
@@ -49,6 +51,15 @@ class BackupHeater(Part):
         entry = self.coord.unit_live.catalogue_entry() if hasattr(self.coord.unit_live, "catalogue_entry") else None
         return float((entry or {}).get("backup_heater_kw") or 0.0) or DEFAULT_KW
 
+    def plan_kw(self) -> float:
+        """kW of heat the plan may count on from it (0: not steered, or the plan has another second heat source)."""
+        steered = self.settings.get("control_heater") and self.coord.sources.get(SRC_HEATER_SET)
+        return self.kw() if steered and not self.settings.get("hybrid") else 0.0
+
+    def steps_on(self, step_h: float) -> int:
+        """Plan steps it has been free, a part step as a whole one (0: blocked)."""
+        return math.ceil(self.decider.free_for(_time.time()) / 3600 / step_h - 0.01) if self.plan_kw() else 0
+
     def free_now(self) -> bool | None:
         st = self.hass.states.get(self.coord.sources.get(SRC_HEATER_SET) or "")
         v = str(st.state).lower() if st else None
@@ -88,7 +99,8 @@ class BackupHeater(Part):
         room = (self.coord.room_filter.value if self.coord.room_filter.value is not None
                 else _float(self.hass, self.coord.sources.get(SRC_ROOM)))
         hk, how = self.now
-        self.decider.update(now, step, room, hk if how in ("meter", "total") and hk > 0 else self.kw(),
+        planned = None if not step else step.get("q_heater")
+        self.decider.update(now, step, planned, room, hk if how in ("meter", "total") and hk > 0 else self.kw(),
                             self.coord.planner.power_limit_w(), self.coord.live.elec_now, self.is_on(),
                             running, self.coord.live.dhw_now, unsafe)
         was = self.decider.not_started

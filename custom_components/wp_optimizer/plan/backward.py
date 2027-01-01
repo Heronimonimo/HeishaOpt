@@ -95,13 +95,13 @@ class BackwardPass:
                     continue
                 for on in (False, True):
                     after = times.heat_pump_after(heat_pump, on)
-                    if after is None or (on and source > 0 and not both):
+                    if after is None or (source > 0 and not (both if on else not sp.s.source_heater)):
                         continue
                     base = times.base(after, second_after)
                     use = _Use(i, start if on else 0.0, locked)
                     ramp = times.ramp_step(after) if on else times.steady
                     uses.setdefault(_Action(base, source, on, ramp), []).append(use)
-                if sp.tank is None or (source > 0 and not both):
+                if sp.tank is None or (source > 0 and (not both or sp.s.source_heater)):
                     continue
                 # a run costs a start when the compressor was off, and each piece of one a valve switch
                 use = _Use(i, start + (1.0 if run == 0 else 0.0), False,
@@ -131,6 +131,8 @@ class BackwardPass:
             tank = _TankNodes(sp, self.tanks, now) if sp.tank is not None else None
             extra = functools.lru_cache(maxsize=None)(lambda use: self._extra(now, tank, use))
             for (on, ramp, source), group in self.house.items():
+                if source > 0 and not physics.st.source_ok:
+                    continue
                 found = self._heat_house(now, tank, on, ramp, source, [action for action, _ in group])
                 if found is not None:
                     self._take_least(values, group, found, extra)
@@ -214,7 +216,7 @@ class BackwardPass:
         """The heats to try (heat, point), rising, and per point the number of its highest one. Where the water would
         get too warm at full heat, the first one above the highest possible heat is that heat itself."""
         physics, n = now.physics, len(now.points)
-        levels = np.array(heat_levels(physics.qlo, physics.qhi), REAL)
+        levels = np.array(heat_levels(physics.qlo, physics.most(source)), REAL)
         heats, top = np.repeat(levels[:, None], n, axis=1), np.full(n, len(levels) - 1)
 
         def possible(heats, part=slice(None)):
@@ -264,6 +266,8 @@ class BackwardPass:
                 water_step_np(sp.p, excess, heat_in, dt)
             outlet = room + excess2 + rise
             cop_water = room + 0.5 * (excess + excess2) + rise
+        if source > 0 and sp.heater_rise:
+            cop_water = cop_water - sp.heater_rise         # the heat pump's own outlet, before the heater
         hottest = s.boiler_flow_max if source - to_room > 0 and not on else s.flow_max
         return ~((heat_in > 0) & (outlet > hottest + 1e-9)), room, heat_in, excess2, warmth, cop_water
 

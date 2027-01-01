@@ -139,6 +139,12 @@ def src_cop_at(s: Settings, t_out: float) -> float:
     return cop_line(t_out, s.src_cop7, s.src_copm7)
 
 
+def heater_rise(p: Params, s: Settings) -> float:
+    """K the backup heater warms the water behind the heat pump's own outlet, at the unit's usual pump flow."""
+    lpm = getattr(unit_of(p), "lpm", None)
+    return s.boiler_max_kw / (cw() * lpm) if s.source_heater and lpm else 0.0
+
+
 def src_eur_kwh(s: Settings, st: Step) -> float:
     """€ per kWh of heat from the second heat source in this step: electricity (the step's price ÷ COP) or a fuel."""
     return st.price / src_cop_at(s, st.t_out) if s.source_elec else s.gas_eur_kwh
@@ -253,6 +259,8 @@ class StepPhysics:
         self.d_on = lambda d: d - d * k_on
         key = _cop_key(p, s, st)
         self.qlo, self.qhi = key[:2]
+        # ... and next to the backup heater
+        self.qhi_heater = self.qhi if st.qmax_heater is None else min(self.qhi, max(self.qlo, st.qmax_heater))
         self.qs, self.fs, self.f0 = _cop_heats(self.qlo, self.qhi), _cop_flows(s), COP_FLOW_LO
         # the COP table: computed once per plan for the backward pass, the forward pass and optimise()'s first plan
         # (cop_tables: for all steps together)
@@ -270,6 +278,10 @@ class StepPhysics:
         # the heat that goes into the building mass in the step, at its worth: € per K the room is above it. The plan
         # reads the mass along a fixed path, so without this heat out of it looked free and heat into it lost
         self.wall, self.tm = (0.0, 0.0) if tm is None else (st.heat_eur * p.mass_coupling * st.dt_h, tm)
+
+    def most(self, source: float) -> float:
+        """The heat pump's highest heat, next to this heat of the second source."""
+        return self.qhi_heater if source > 0 else self.qhi
 
     def cop_at(self, q: float, f: float) -> float:
         nq = self._nq

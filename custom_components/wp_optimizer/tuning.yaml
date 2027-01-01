@@ -986,8 +986,10 @@ other_heat:
 
 # ---------------------------------------------------------------- the backup heater (heatpump/heater_control.py)
 backup_heater:
-  free_below_k: 0.4              # K below the target before the heater is freed (until 30 Dec 2026: 0.1 below the band's edge) ...
-  at_max_frac: 0.97              # ... with the heat pump at this share of the step's maximum output or more
+  min_on_min: 60                 # min: once the plan uses it, at least this long: it starts only after its own delay, and with a
+                                 # flat price the plan spread it over single quarters. Costs under 1 % (made-up houses)
+  min_off_min: 15                # min: and at least this long off
+  at_max_frac: 0.97              # not in the plan (hybrid): free with the heat pump at this share of the step's maximum or more
   dwell_s: 600                   # s between free / blocked (blocking for the power limit at once)
   default_kw: 3.0                # kW when neither the setting nor the model code tells
   boost_k: 6.0                   # K: water target above the outlet while the heater is wanted but not running ...

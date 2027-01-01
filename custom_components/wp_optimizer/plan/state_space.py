@@ -10,7 +10,7 @@ import numpy as np
 from ..config import CFG
 from ..models.house_model import Params, water_mass, water_step
 from .plan_types import Settings, Step, TankIn
-from .step_physics import boiler_levels, cop_tables, qmax_step, qmin_step, rise_function
+from .step_physics import boiler_levels, cop_tables, heater_rise, qmax_step, qmin_step, rise_function
 from .timers import Timers, TimerState
 
 _P = CFG["plan"]
@@ -66,7 +66,7 @@ class StateSpace:
         self.p, self.s, self.tank = p, s, tank
         self.pen_lo = s.below_min_penalty * TERMINAL_HOURS          # € per K below the grid, and below the tank's axis
         self.emitter_u, self.emitter_ninv = max(1e-6, p.emitter_u), 1.0 / max(0.5, p.emitter_n)
-        self.rise = rise_function(p)
+        self.rise, self.heater_rise = rise_function(p), heater_rise(p, s)
         self.water = water_mass(p) > 0
 
         low = min(st.tmin if st.hmin is None else st.hmin for st in steps) - GRID_BELOW

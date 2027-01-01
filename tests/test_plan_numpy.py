@@ -45,6 +45,8 @@ gas = dict(hybrid=True, gas_eur_kwh=2.0 / (9.77 * 0.95), gas_kwh_m3=9.77, boiler
            boiler_max_kw=20.0, boiler_flow_max=60.0)
 airco = dict(hybrid=True, source_room=True, source_elec=True, src_cop7=4.0, src_copm7=2.5, boiler_min_kw=1.0,
              boiler_max_kw=3.0, src_min_on_steps=1, src_min_off_steps=3)
+heater = dict(hybrid=True, hybrid_parallel=True, source_heater=True, source_elec=True, boiler_modulating=False,
+              boiler_min_kw=3.0, boiler_max_kw=3.0, boiler_flow_max=45, src_min_on_steps=4, src_min_off_steps=1)
 CASES = [
     ("mild, price swings", params(), O.Settings(**base), steps(swing, t_out=9.0), 21.0, False, {}),
     ("cold, price swings, mass", params(mass_coupling=2.7), O.Settings(**base, **style), steps(swing, t_out=-6.0), 20.6, True,
@@ -62,6 +64,8 @@ CASES = [
      steps(swing, t_out=1.0, aux_on_kw=0.02, aux_off_kw=[0.01 if k % 5 else 0.0 for k in range(48)]), 21.0, False, {}),
     ("gas boiler, expensive", params(), O.Settings(**base, **gas), steps([1.40] * 32 + swing[:16], t_out=2.0),
      21.0, False, dict(b_on0=True)),
+    ("backup heater, cold, a power limit in some steps", params(), O.Settings(**base, **heater),
+     steps(swing, t_out=-8.0, qmax=5.0, qmax_heater=4.6, p_limit=[3.0 if k % 16 < 5 else None for k in range(48)]), 20.6, True, {}),
     ("gas boiler parallel, cold", params(), O.Settings(**base, **gas, hybrid_parallel=True),
      steps([0.75] * 48, t_out=-8.0), 20.0, False, {}),
     ("gas boiler on/off, drop", params(off_drop=0.2), O.Settings(**base, **gas, boiler_modulating=False),

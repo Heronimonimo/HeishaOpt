@@ -38,12 +38,12 @@ class Area(NamedTuple):
         return Area(w0, w1, g0, g1) if wide else other
 
 
-def start_state(sp: StateSpace, step: Step, room: float, excess: float | None, drop: float, on: bool, source_on: bool,
+def start_state(sp: StateSpace, step: Step, room: float, excess: float | None, drop: float, on: bool, source_on: int,
                 steps_done: int | None, heating: bool | None = None) -> State:
     """The state now. room: as measured, the drop included. excess None: steady for minimum load, or a little warm
     water after a stop. heating: whether the house's heating is on for the minimum times, also while a hot-water run
     interrupts it (None: as the compressor, on); steps_done: how long it has been on or off (None: long enough; 0: it
-    starts or stops with the first step)."""
+    starts or stops with the first step). source_on: 0 off, else the steps the second heat source has been on."""
     tank, times = sp.tank, sp.timers
     drop = min(0.0, drop) if sp.ND > 1 else 0.0
     if excess is None or not sp.water:
@@ -56,7 +56,7 @@ def start_state(sp: StateSpace, step: Step, room: float, excess: float | None, d
         heat_pump = min(long_off + steps_done, times.long_on)      # 0: still off, long enough to start
     else:
         heat_pump = min(steps_done - 1, long_off) if steps_done > 0 else times.long_on
-    source = 0 if times.sources == 1 else times.sources - 1 if source_on else times.source_off - 1
+    source = 0 if times.sources == 1 else min(times.source_off - 1 + source_on, times.sources - 1)
     run = min(tank.run0, times.runs - 1) if tank is not None else 0
     return State(heat_pump, source, run, room - drop, excess, drop, tank.t0 if tank is not None else 0.0)
 
