@@ -17,8 +17,8 @@ _P = CFG["plan"]
 # kWh of electricity (at the step's price) per compressor start: prefers fewer starts
 START_TIE_KWH = _P["start_tie_kwh"]
 SEARCH_TOL = _P["search_tol_kw"]      # kW: the backward pass tries the heat in levels at most this far apart ...
-# ... at most this many; the forward pass searches it to a quarter of the tolerance
-LEVELS_MAX = _P["search_levels_max"]
+LEVELS_MAX = _P["search_levels_max"]  # ... and at most this many
+SEARCH_FINE = _P["search_fine_kw"]    # kW: the forward pass finds the heat this closely
 INF = float("inf")
 BIG = 1e9                             # an impossible state's value in the arithmetic (INF · 0 would be no number)
 GOLDEN = 0.6180339887
@@ -67,7 +67,7 @@ class Option(NamedTuple):
 def heat_levels(low: float, high: float) -> list[float]:
     """The heats the backward pass tries in a step: from minimum load to the maximum at most SEARCH_TOL apart (a wide
     range: LEVELS_MAX of them)."""
-    if high - low < SEARCH_TOL:
+    if high - low < SEARCH_FINE:
         return [low]
     n = min(LEVELS_MAX, int(math.ceil((high - low) / SEARCH_TOL - 1e-9)) + 1)
     return [low + (high - low) * j / (n - 1) for j in range(n)]
@@ -84,9 +84,8 @@ def highest_possible(value, low: float, high: float) -> float:
 def best_heat(value, low: float, high: float) -> float | None:
     """The heat with the least value (INF: not possible) by a golden section search: the cost is nearly always convex in
     the heat, as the electricity rises faster than the heat. Not always: full heat before a dear step can save a run
-    later, so both ends stay in the choice. To a quarter of the backward pass's levels. None: none is possible."""
-    tolerance = SEARCH_TOL / 4
-    if high - low < tolerance:
+    later, so both ends stay in the choice. To SEARCH_FINE. None: none is possible."""
+    if high - low < SEARCH_FINE:
         return low if value(low) < INF else None
     if value(high) == INF:
         if value(low) == INF:
@@ -96,7 +95,7 @@ def best_heat(value, low: float, high: float) -> float | None:
         return high
     a, b = low, high                                   # the least is between these
     c, d = b - GOLDEN * (b - a), a + GOLDEN * (b - a)
-    while b - a > tolerance:
+    while b - a > SEARCH_FINE:
         if value(c) <= value(d):
             b, d = d, c
             c = b - GOLDEN * (b - a)

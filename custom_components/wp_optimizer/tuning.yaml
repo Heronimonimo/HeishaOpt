@@ -223,8 +223,9 @@ plan:
                                  # short stop look slightly cheaper (the cooled water restarts at a lower flow); with a flat
                                  # price (fixed tariff) that alone gave stop/starts every ~2 h at minimum load
   terminal_hours: 6              # end-of-horizon shortfall is weighted as this many hours
-  search_tol_kw: 0.2             # kW: the backward pass tries the heat in levels this far apart, the forward pass searches
-                                 # it to a quarter of this
+  search_tol_kw: 0.5             # kW: the backward pass tries the heat in levels this far apart ... (54 plans of real houses,
+                                 # 1 Jan 2027: 17 % faster than at 0.2, 0.03 % dearer, the worst 0.4 %)
+  search_fine_kw: 0.05           # kW: ... and the forward pass finds it this closely (0.1 saves no time)
   search_levels_max: 41          # at most this many levels (a wide range: further apart)
   search_stride: 5               # ... and first looks at every so many of them, then between the best (heat_search.py)
   cop_q_points: 6                # the plan reads the COP between this many heats (minimum load … maximum) ...

@@ -106,13 +106,22 @@ def objective(pl, stp):
 passes, O.MASS_PASSES = O.MASS_PASSES, 1
 only_target = O.optimise(pa, s, steps(), 20.8, False, 20.0)
 O.MASS_PASSES = passes
-st2 = steps()
-for st, prev in zip(st2, plan.steps):
-    st.t_nom = prev["t_room"]
-plan_n = O.optimise(pa, s, st2, 20.8, False, 20.0)
-o_t, o_1, o_n = objective(only_target, steps()), objective(plan, steps()), objective(plan_n, st2)
-print(f"objective: target path €{o_t:.2f}, first plan (two passes) €{o_1:.2f}, from the previous plan €{o_n:.2f}")
-assert plan_n.ok and o_1 < 1.01 * o_t and o_n < 1.03 * o_1    # from its own path: as good or better (water node: €5.47 vs €5.65)
+o_t, o_1 = objective(only_target, steps()), objective(plan, steps())
+assert o_1 < 1.01 * o_t
+# one start says little: 21 starts gave replans from 3 % cheaper to 14 % dearer than the plan before, on average 0.4 %, the
+# same with the heat in levels of 0.1 to 0.5 kW (1 Jan 2027)
+first, again = [], []
+for room, mass in [(room, mass) for room in (20.3, 20.5, 20.8, 21.1) for mass in (19.8, 20.4, 21.0)]:
+    before, st2 = O.optimise(pa, s, steps(), room, False, mass), steps()
+    for st, prev in zip(st2, before.steps):
+        st.t_nom = prev["t_room"]
+    plan_n = O.optimise(pa, s, st2, room, False, mass)
+    assert before.ok and plan_n.ok
+    first.append(objective(before, steps()))
+    again.append(objective(plan_n, st2))
+print(f"objective: target path €{o_t:.2f}, first plan (two passes) €{o_1:.2f}; "
+      f"{len(first)} starts: €{sum(first):.2f}, from the previous plan €{sum(again):.2f}")
+assert sum(again) < 1.02 * sum(first)                                 # from its own path: as good on average
 # another wish than the previous plan's: worked out again along its own path, as good as from there straight away. (From
 # the old path alone real houses' plans were up to 1.4 € a day dearer.)
 cooler = [replace(st, tmin=st.tmin - 1, target=st.target - 1, tmax=st.tmax - 1, hmin=st.hmin - 1, hmax=st.hmax - 1) for st in steps()]
