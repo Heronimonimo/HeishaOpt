@@ -316,6 +316,60 @@ assert jumps <= 2 and abs(sum(tail) / len(tail) - 38) <= 2 and clk.step_ratio["u
 c = CK.CheckClock(); c._step = ["down", -5.0, 44.0, 0.0, 44.0]
 c._measure(10.0, 43.0); c._measure(40.0, 43.0); assert c.step_ratio["down"] == 1.0 + CK.STEP_RATIO_RATE * (CK.STEP_RATIO_MIN - 1.0)
 c._step = ["up", 6.0, 30.0, 0.0, 30.0]; c._measure(5.0, 28.0); c._measure(40.0, 28.0); assert c.step_ratio["up"] == 1.0
+# the learned ratio is the real one, not its square root (#188: expect already holds the ratio)
+c = CK.CheckClock(); c.t0 = c.confirmed = 0.0
+for k in range(1, 13):
+    chk = k * CK.PERIOD_S
+    c._vals, c._step = [40.0], None
+    c.aim = CK.Aim(35, 7.0 * c.step_ratio["up"], chk - 14, chk, "up", gap=3.0)
+    c.reading(chk + 6, 54.0, 3.0, True)
+    c._measure(chk + 50, 54.0)
+assert abs(c.step_ratio["up"] - 2.0) < 0.01, c.step_ratio
+
+
+class Scaled(Panasonic):
+    """Steps of the table × up / down (at most 14 Hz, the largest seen), at an outlet that warms by itself (K/min)."""
+    def __init__(self, *a, up=1.0, down=1.0, warm=0.0, **k):
+        super().__init__(*a, **k)
+        self.up, self.down, self.warm = up, down, warm
+
+    def step(self, now, dt):
+        self.outlet += self.warm / 60 * dt
+        gap = self.target - self.outlet_read()
+        self.scale = min(self.up if gap > 0 else self.down, 14 / max(0.1, abs(CK.expected_step(gap))))
+        super().step(now, dt)
+
+
+# #188 (1 Jan 2027, a 5H): 79.4 Hz wanted, +3.0 K gives +14 Hz and −2.0 K −14: it swung 70-84 Hz with 66 writes an hour
+for outlet in (33.25, 33.5):
+    for seed in (1, 3, 6):
+        hp = Scaled(70.4, outlet, 33, phase=3 + 4.7 * seed, seed=seed, cap=94, up=1.97, down=4.6)
+        clk = CK.CheckClock(); clk.t0 = clk.confirmed = 0.0; clk.step_ratio = {"up": 1.51, "down": 1.85}
+        log, ch, clk, mg = run(hp, lambda t: (normal(5.0), 79.4), 2400, clock=clk)
+        tail = [hz for t, hz, *_ in log if t >= 900]
+        jumps = sum(1 for a, b in zip(tail, tail[1:]) if abs(b - a) >= 5)
+        print(f"large steps at 79 Hz, outlet {outlet}: {min(tail)}-{max(tail)} Hz, {jumps} jumps, {ch} target changes in 40 min")
+        # at most half a real step off (7 Hz): from there another step ends further away
+        assert jumps <= 1 and ch <= 24 and abs(sum(tail) / len(tail) - 79.4) <= 7, (jumps, ch)
+# #187 (1 Jan 2027, a K 9 kW): 76 Hz wanted from 29 Hz while the outlet warms 1 K a minute; it stayed at 37-67 Hz
+s55 = T.TargetSettings(control="frequency", t_high=55.0)
+for warm in (0.25, 1.0):
+    hp = Scaled(29, 28.25, 28, phase=17.0, seed=3, cap=90, warm=warm)
+    log, ch, clk, mg = run(hp, lambda t: (normal(8.0), 75.7), 900, s=s55)
+    tr = first_within(log, 75.7, 6.0)            # the last few Hz go in small steps, as before
+    print(f"29→76 Hz, outlet +{warm} K/min: within 6 Hz after {tr} s, {ch} target changes, fast routes {hp.fast_routes}")
+    assert tr is not None and tr <= 480 and hp.fast_routes == 0 and ch <= 25, (tr, ch)
+# ... also with a stored clock that is off: the aim is out all the time, so it can't miss the check
+hp = Scaled(51, 35.75, 36, phase=30.0, seed=5, cap=90, warm=0.3)
+clk = CK.CheckClock(); clk.t0 = clk.confirmed = 0.0
+log, ch, clk, mg = run(hp, lambda t: (normal(8.0), 72.6), 600, s=s55, clock=clk)
+assert first_within(log, 72.6, 3.0) <= 300 and hp.fast_routes == 0
+# no target fits between two checks of a move: the kept aim does not come back a second later (#188)
+c = CK.CheckClock(); c.t0 = c.confirmed = 0.0; c.step_ratio["down"] = 5.0
+c.moving = CK.Aim(31, -9.0, -14.0, 0.0, "down")
+got = [CK.control(c, 20.0 + k, x, 79.4, 33.0, 33, 20, 55, lo=33.0, hi=33.0).value
+       for k, x in enumerate((84.0, 92.0, 84.0, 92.0))]
+assert got == [33] * 4, got
 print("learned step size ok")
 
 # step 7 write reduction: a move keeps its aimed target between checks (no return to the hold and out again), safely

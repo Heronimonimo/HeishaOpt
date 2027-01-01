@@ -6,6 +6,12 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Fixed
+
+- **The compressor no longer swings around the wanted frequency** (#188). HeishaOpt learned the size of the heat pump's frequency steps too small, so at high frequencies each correction was too big: 70 to 84 Hz and back, every two minutes, with more than 60 writes an hour. It now learns the real size. When even the smallest step is too big, it stays a few Hz off.
+- **The frequency rises faster when much more heat is needed** (#187). While the water warmed up quickly, HeishaOpt kept its target too close to the water temperature, so the heat pump hardly sped up. More than 10 Hz below the wanted frequency the target now rises along with the water.
+- The water target no longer flips back and forth within seconds when no target fits (#188).
+
 ## [2027.1.0b1] - 2027-01-01
 
 The first beta of 2027, and a big one. You now set comfort with a target and one style, the backup heater is planned by cost, and a new setup can get its prices without a price sensor. Please make a Home Assistant backup before you update, and watch the first days.

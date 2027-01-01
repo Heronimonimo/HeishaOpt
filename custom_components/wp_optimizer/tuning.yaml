@@ -535,6 +535,10 @@ check_control:
   floor_extra_hz: 1.0            # Hz: ... asks this much more (a little more is fine: it stops at its minimum)
   keep_band_hz: 0.5              # Hz: an aim out for its check (or searching the clock) is kept while the need is beyond
                                  # this (the estimate wobbles ±0.5 Hz with the 1 Hz reading jitter at a steady speed)
+  far_hz: 10.0                   # Hz: a rise of more than this keeps its aim out between the checks and raises it along
+                                 # with the outlet (#187, 1 Jan 2027, a K 9 kW: 51-53 Hz for 94 s with 73 Hz wanted) ...
+  far_up_k: 3.25                 # K: ... and may aim this far above the outlet (an outlet at x.75 otherwise offers only
+                                 # +2.25 K, which is +2.0 K and half the step after one 0.25 K rise)
   small_need_hz: 2.0             # Hz: a rise of at most this ...
   small_up_k: 1.5                # K: ... is pushed at most this far above the outlet. Measured (7 days, aimed at a
                                  # known check): +1.5 K gave 0..+2 Hz (median +1, n 12), +1.75 K 0/0/0/+1/+3/+5,
@@ -544,8 +548,9 @@ check_control:
   # expected step (Hz) per gap (K), interpolated; inside the dead band 0
   up_steps: [[1.0, 0.0], [1.25, 0.5], [1.5, 1.0], [1.75, 2.0], [2.0, 3.0], [2.25, 6.0], [2.5, 7.0], [3.0, 7.0], [3.5, 7.5]]
   down_steps: [[-1.25, 0.0], [-1.5, -2.5], [-1.75, -3.0], [-2.0, -3.0], [-2.25, -5.0], [-2.5, -7.0], [-3.0, -8.0]]
-  step_ratio_range: [0.5, 3.0]     # the steps seen ÷ the table, per direction, learned within this range (8 Dec 03:30-04:00 at
-                                 # 33-44 Hz: -1.5 K gave -8 Hz, +2.0 K +11 Hz: 2-4x the table, set from tests at low load)
+  step_ratio_range: [0.5, 5.0]     # the steps seen ÷ the table, per direction, learned within this range (8 Dec 03:30-04:00 at
+                                 # 33-44 Hz: -1.5 K gave -8 Hz, +2.0 K +11 Hz: 2-4x the table, set from tests at low load;
+                                 # 1 Jan 2027, a 5H at 70-84 Hz: -2.0 K gave -14 Hz, 4.6x, #188)
   step_ratio_rate: 0.5            # share of each new step's ratio taken into the learned one
   step_settle_s: 30.0            # s: a step's size is read this long after its onset (it shows over 6-15 s)
   odd_keep_periods: 20          # an unaimed step far off the clock is matched with the next one this many checks
