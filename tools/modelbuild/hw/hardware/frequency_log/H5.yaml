@@ -54,6 +54,11 @@ proposals:
         max_hz: 84.5
         min_stable_hz: null
         source: "min: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3: one owner's MDC05H3E5, 4420 running hours, hourly means per 1 °C): 17.5 Hz as measured above +5 °C (the unit never ran that low below +5 °C: the load kept it higher); the minimum is taken as constant over the outdoor range; max: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3: one owner's MDC05H3E5, 4420 running hours, hourly means per 1 °C): the 84.6 Hz plateau holds at +1..+4 °C (16, 6, 10, 2 h near it): a cap of 84.5 Hz (Panasonic limits are often .5 values; whole-Hz readings of 84 and 85 average 84.6)"
+      - outdoor_c: 4
+        min_hz: 17.5
+        max_hz: 84.5
+        min_stable_hz: null
+        source: "min: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3: one owner's MDC05H3E5, 4420 running hours, hourly means per 1 °C): the lowest hourly mean 17.3-17.4 Hz at +7..+16 °C over hundreds of hours (28-102 h per bin near it); Panasonic limits are often .5 values and HeishaMon reads whole Hz, so 17.5 Hz (17 and 18 read: means of 17.3-17.4); older reports 16-18 Hz (FR2 snippets); max: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3: one owner's MDC05H3E5, 4420 running hours, hourly means per 1 °C): 71.4 Hz at +5, 66.6 at +6, 63.6 at +7 and +8 (7 and 4 h near it): 63.5 Hz by the same .5 rule; possibly the load, not a cap; the R1 fit's warm band (56.5 Hz) is too low here"
       - outdoor_c: 7
         min_hz: 17.5
         max_hz: 63.5
