@@ -627,7 +627,7 @@
 
   // the curated time graphs
   const CHARTS = {
-    overview: { title: 'Heat, electricity and price', h: 230, series: ['heat_m', 'src_heat_p', 'bh_heat_p', 'heat_run_p', 'heat_low_p', 'elec_m', 'elec_run_p', 'elec_low_p', 'elec_tank_p', 'price_m', 'price_p', 'price_fc'],
+    overview: { title: 'Heat, electricity and price', h: 230, series: ['heat_m', 'src_heat_p', 'heat_run_p', 'heat_low_p', 'bh_heat_p', 'elec_m', 'elec_run_p', 'elec_low_p', 'elec_tank_p', 'price_m', 'price_p', 'price_fc'],
       marks: ['starts', 'events'], derived: 'cop_cost' },
     room: { title: 'Room temperature (°C)', h: 230, series: ['cband_h', 'ctarget', 'cband_l', 'clow', 'room_m', 'room_p', 'room_est'],
       bands: [['cband_h', 'cband_l', PAL.comfort, 0.16]] },
@@ -3067,7 +3067,7 @@ function freqStatus(s) {
       arrow([O(244, 284), O(368, 284), O(368, 190), O(436, 190)], 'heat', C.heat, (f) => f.heat_kw, { fine: true, revCol: C.air, reverse: false, nameFn: (v) => L(v < 0 ? 'Cold' : 'Heat'), pill: O(nar ? 366 : 384, 152), pillTop: true, name: 'Heat',
         src: (f) => hpSrc(f, T('corrected flow × corrected ΔT') + (meter ? T(' (the heat meter)') : ''), 'the heat power (corrected)', 'planned heat into the water') });
       // the backup heater: electricity straight into the flow after the heat exchanger, while it is on
-      const bhA = arrow(nar ? [O(410, 344), O(410, 196)] : [O(410, 278), O(410, 196)], 'bh', C.elec, (f) => f.kind === 'now' || f.kind === 'plan' ? f.bh_kw : null, { pill: nar ? O(256, 334) : O(392, 280), name: T('Backup heater'), approx: (f) => f.bh_how === 'setting',
+      const bhA = arrow(nar ? [O(410, 344), O(410, 196)] : [O(410, 278), O(410, 196)], 'bh', C.elec, (f) => f.kind === 'now' || f.kind === 'plan' ? f.bh_kw : null, { pill: nar ? O(256, 334) : O(428, 258), name: T('Backup heater'), approx: (f) => f.bh_how === 'setting',
         src: (f) => T(f.kind === 'plan' ? 'The plan\'s heat from the backup heater (mean of the hour).' : f.bh_how === 'meter' ? 'Measured by its own meter (Backup heater power).' : f.bh_how === 'total' ? 'Measured: your electricity meter while the compressor stands still (then the heater is nearly all it draws).' : 'On (HeishaMon). Its power is not measured: ~ the capacity set on the heat pump, else the Model\'s. What it really draws shows on your electricity meter.') + (f.hex != null && f.flow != null ? T(' Water from the heat exchanger ') + fxD(f.hex, 1) + T(' °C, after the heater ') + fxD(f.flow, 1) + ' °C.' : '') });
       bhA.classList.add('ef-glow');
       const P = lay.parts;
