@@ -119,7 +119,7 @@ class Planner(Part):
         room = _float(hass, src.get(SRC_ROOM))
         if room is None:
             raise _NoPlan(f"room temperature unavailable ({src.get(SRC_ROOM)})")
-        on0 = coord.live.running_by(_float(hass, src.get(SRC_FREQ)), coord.live._kw(SRC_HEAT))
+        on0 = coord.live.in_run(coord.live.running_by(_float(hass, src.get(SRC_FREQ)), coord.live._kw(SRC_HEAT)))
         weather = await coord.forecast._weather()
         if weather is None:                            # the forecast has said why
             raise _NoPlan
@@ -563,7 +563,7 @@ class Planner(Part):
         known (a start or stop seen right after the integration started); None: as the compressor."""
         live = self.coord.live
         on, since = live.heating.counts_from(steps[0].ts if steps else 0.0)
-        if on0 != live._was_running and live.heating.interrupted is None:     # started or stopped a moment ago
+        if on0 != live._in_run and live.heating.interrupted is None:     # started or stopped a moment ago
             return None, None
         seen = live.heating.start if on else since
         if seen is None or not steps or seen - self.coord._started < STARTED_RUNNING_S:

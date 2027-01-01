@@ -42,6 +42,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Fixed
 
+- **A defrost or a short HeishaMon dropout no longer counts as a compressor stop** (#183). Before, the *Min on time* could start again after a defrost, so the heat pump went to minimum load for some minutes, and a dropout could start the *Min off time*.
 - **A defrost takes heat out of the heating water,** and HeishaOpt now counts that at once. Before, a plan made just after a defrost started from water that was a few degrees too warm.
 - **A defrost in the panel:** *Energy flows* shows the heat coming out of the water and melting the ice, and turns the refrigerant round only while that happens. The line between the heat exchanger and the expansion valve is now drawn warm while heating. The graphs no longer show a negative COP.
 - **A plan made while HeishaMon or the three-way valve drops out** starts from the heat pump as it was. Before, the compressor counted as off and the plan could start the heat pump again, and during a hot-water run the tank's heat could count as the house's for a moment.

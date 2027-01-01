@@ -330,6 +330,9 @@ live:
                                  # defrost's reversed run, when the compressor does run)
   clock_settle_min: 5            # min: learn the check clock from steps this long after a start (a defrost's restart
                                  # included; the heat pump's own ramp is over within ~2-4 min)
+  freq_hold_min: 10              # min: without the frequency (HeishaMon reconnecting: its readings come back one by one) the
+                                 # compressor counts as it was this long; after it HeishaMon's heat decides (#183)
+  defrost_hold_min: 20           # min: the compressor standing still in a defrost is the same heating run this long (#183)
   started_running_s: 120         # s: already running within this of the integration start counts as steady too
   heating_run_brief_s: 120       # s: heating this short before a hot-water run was the start of that run itself (the
                                  # valve a moment later), not a heating run (heatpump/heating_run.py)

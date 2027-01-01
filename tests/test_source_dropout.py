@@ -124,11 +124,57 @@ async def defrost():
     print("defrost ok")
 
 
+def run_of(c, hass, t0, script):
+    """The heating run after the readings of script: (seconds, {source: value}) one after the other."""
+    for at, values in script:
+        for eid, value in values.items():
+            hass.states.set(eid, value, WATTS if eid == "sensor.hp_heat" else DEG)
+        T.time.time = lambda: t0 + at
+        c.live.update_target()
+    return c.live.heating.start, c.live.heating.stop
+
+
+async def run():
+    """One heating run (#183): not ended by readings that come back one by one, nor by the compressor standing still in a
+    defrost; ended by a real stop, also right after a defrost."""
+    on, off = {"sensor.freq": 60, "sensor.hp_heat": 3000}, {"sensor.freq": 0, "sensor.hp_heat": 0}
+    gone = {"sensor.freq": "unavailable", "sensor.hp_heat": "unavailable"}
+    frost, clear = {"switch.defrost_routine": "on"}, {"switch.defrost_routine": "off"}
+    now = T.time.time
+    t0 = now()
+    cases = {"back one by one": ([(3600, gone), (3650, {"sensor.hp_heat": 0}), (3655, on)], True),
+             "no frequency for long": ([(3600, gone), (3650, {"sensor.hp_heat": 0}), (3600 + 900, {})], False),
+             "a pause in a defrost": ([(3600, frost), (3680, off), (3740, on), (4200, {**frost, **off}), (4230, on),
+                                       (4240, clear)], True),
+             "off after a defrost": ([(3600, frost), (3680, off), (4200, clear)], False),
+             "a defrost that never ends": ([(3600, {**frost, **off}), (3600 + 1500, {})], False),
+             "a stop": ([(3600, off)], False)}
+    try:
+        for name, (script, goes_on) in cases.items():
+            T.time.time = lambda: t0
+            hass, c = tank("Room", 5, 6.0)
+            start = run_of(c, hass, t0, [(0, {**clear, **on}), (3590, {})])[0]
+            assert start is not None, name
+            got, stop = run_of(c, hass, t0, script)
+            assert (got == start and stop is None) if goes_on else (got is None and stop is not None), (name, got, stop)
+            if name == "a pause in a defrost":              # a plan made in the pause: heating, and for how long
+                run_of(c, hass, t0, [(5000, {**frost, **off})])
+                assert c.live._was_running is False and c.live.in_run(False) is True
+                c._started = t0 - 90000
+                blocks, is_on = c.planner._run_steps([T.types.SimpleNamespace(ts=t0 + 5400),
+                                                      T.types.SimpleNamespace(ts=t0 + 6300)], True)
+                assert is_on is True and blocks == 6, (blocks, is_on)
+    finally:
+        T.time.time = now
+    print("one run ok")
+
+
 async def main():
     await plan()
     await valve()
     await stove()
     await defrost()
+    await run()
 
 
 asyncio.run(main())

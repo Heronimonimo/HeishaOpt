@@ -46,6 +46,8 @@ _LIVE = CFG["live"]
 Z1_WAIT_S = _LIVE["z1_wait_s"]
 # learn the check clock from steps this long after a start (a defrost's restart included)
 CLOCK_SETTLE_MIN = _LIVE["clock_settle_min"]
+FREQ_HOLD_S = _LIVE["freq_hold_min"] * 60
+DEFROST_HOLD_S = _LIVE["defrost_hold_min"] * 60
 STARTED_RUNNING_S = _LIVE["started_running_s"]  # already running within this of the integration start: steady too
 # after the integration start: a missing frequency leaves the target alone
 START_WAIT_S = _LIVE["start_wait_s"]
@@ -94,6 +96,9 @@ class LiveControl(Part):
         super().__init__(coord)
         self._start_ts: float | None = None
         self._was_running = False
+        self._freq_ts: float | None = None          # the last reading of the frequency
+        self._ran_ts = 0.0                        # the compressor last ran
+        self._in_run = False                      # as _was_running, a defrost's pause left out
         self.running_known = False                 # a reading of the compressor since the start
         self.heating = HeatingRun()              # for the min on and min off time
         self._pulse_timer = None
@@ -182,9 +187,11 @@ class LiveControl(Part):
         src, hass = self.coord.sources, self.hass
         freq = _float(hass, src.get(SRC_FREQ))
         heat = self._kw(SRC_HEAT)
-        running = self.running_by(freq, heat)
-        self.running_known = self.running_known or freq is not None or heat is not None
         now = _time.time()
+        running = self.running_by(freq, heat)
+        if freq is not None:
+            self._freq_ts = now
+        self.running_known = self.running_known or freq is not None or heat is not None
         pump_raw, t_o, t_i = (_float(hass, src.get(SRC_PUMP)), _float(hass, src.get(SRC_OUTLET)),
                               _float(hass, src.get(SRC_INLET)))
         # the sensor's zero at pump stops
@@ -298,7 +305,10 @@ class LiveControl(Part):
                 self.coord.steer.clock.run(None)
             self._start_ts = None
         self._was_running = running
-        self.heating.sample(now, running, self.dhw_now, self.coord.planner.step_at(now))
+        if running:
+            self._ran_ts = now
+        self._in_run = self.in_run(running)
+        self.heating.sample(now, self._in_run, self.dhw_now, self.coord.planner.step_at(now))
         self.coord.check_availability()
         since = (now - self._start_ts) / 60 if self._start_ts else None
         return Measured(now=now, freq=freq, running=running, unsafe=unsafe, reading=reading,
@@ -698,8 +708,16 @@ class LiveControl(Part):
 
     def running_by(self, freq: float | None, heat: float | None) -> bool:
         """The compressor runs. Without a reading (HeishaMon reconnecting, HA starting) its state is unknown, not a stop
-        or a start (4 Dec 11:00:49): as it was."""
-        return self._was_running if freq is None and heat is None else _running(freq, heat)
+        or a start (4 Dec 11:00:49): as it was. So too for a while without the frequency only: the readings
+        come back one by one, and a heat of 0 or an old one was taken for a stop (#183)."""
+        gone = freq is None and self._freq_ts is not None and _time.time() - self._freq_ts < FREQ_HOLD_S
+        return self._was_running if gone or (freq is None and heat is None) else _running(freq, heat)
+
+    def in_run(self, running: bool) -> bool:
+        """The heating run goes on: the compressor runs, or stands still for a moment in a defrost (turning the
+        refrigerant round). As a stop and a start, the min on time began again: minutes at minimum load (#183)."""
+        return running or (self._in_run and self._defrost_state() is True
+                           and _time.time() - self._ran_ts < DEFROST_HOLD_S)
 
     def _valve_gone(self, now: float, valve) -> bool:
         """The three-way valve is a source but its state is not in (HeishaMon reconnecting, HA starting): it may go
