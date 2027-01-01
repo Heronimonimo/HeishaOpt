@@ -19,35 +19,40 @@ backup_heater:
 frequency_limits:
   # Verified from the Frequency log H5 proposal of 2026-12-18 (user report #16, round FR3; ADR-0011).
   - outdoor_c: -20
-    min_hz: 17.5
+    min_hz: 24.5
     min_stable_hz: null
-    verified: "2026-12-18"
-    source: "min: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3: one owner's MDC05H3E5, 4420 running hours, hourly means per 1 °C): 17.5 Hz as measured above +5 °C (the unit never ran that low below +5 °C: the load kept it higher); the minimum is taken as constant over the outdoor range"
+    verified: "2027-01-01"
+    source: "min: 24.5 Hz as the lowest hourly mean of an owner's unit in every bin from +1 to +4 °C (15 hours near it); 17.5 Hz from +5 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/94). The step is at Panasonic's usual point, colder taken as constant (owner, 1 Jan 2027)"
   - outdoor_c: -15
-    min_hz: 17.5
+    min_hz: 24.5
     min_stable_hz: null
-    verified: "2026-12-18"
-    source: "min: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3: one owner's MDC05H3E5, 4420 running hours, hourly means per 1 °C): 17.5 Hz as measured above +5 °C (the unit never ran that low below +5 °C: the load kept it higher); the minimum is taken as constant over the outdoor range"
+    verified: "2027-01-01"
+    source: "min: 24.5 Hz as the lowest hourly mean of an owner's unit in every bin from +1 to +4 °C (15 hours near it); 17.5 Hz from +5 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/94). The step is at Panasonic's usual point, colder taken as constant (owner, 1 Jan 2027)"
   - outdoor_c: -10
-    min_hz: 17.5
+    min_hz: 24.5
     min_stable_hz: null
-    verified: "2026-12-18"
-    source: "min: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3: one owner's MDC05H3E5, 4420 running hours, hourly means per 1 °C): 17.5 Hz as measured above +5 °C (the unit never ran that low below +5 °C: the load kept it higher); the minimum is taken as constant over the outdoor range"
+    verified: "2027-01-01"
+    source: "min: 24.5 Hz as the lowest hourly mean of an owner's unit in every bin from +1 to +4 °C (15 hours near it); 17.5 Hz from +5 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/94). The step is at Panasonic's usual point, colder taken as constant (owner, 1 Jan 2027)"
   - outdoor_c: -7
-    min_hz: 17.5
+    min_hz: 24.5
     min_stable_hz: null
-    verified: "2026-12-18"
-    source: "min: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3: one owner's MDC05H3E5, 4420 running hours, hourly means per 1 °C): 17.5 Hz as measured above +5 °C (the unit never ran that low below +5 °C: the load kept it higher); the minimum is taken as constant over the outdoor range"
+    verified: "2027-01-01"
+    source: "min: 24.5 Hz as the lowest hourly mean of an owner's unit in every bin from +1 to +4 °C (15 hours near it); 17.5 Hz from +5 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/94). The step is at Panasonic's usual point, colder taken as constant (owner, 1 Jan 2027)"
   - outdoor_c: -2
-    min_hz: 17.5
+    min_hz: 24.5
     min_stable_hz: null
-    verified: "2026-12-18"
-    source: "min: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3: one owner's MDC05H3E5, 4420 running hours, hourly means per 1 °C): 17.5 Hz as measured above +5 °C (the unit never ran that low below +5 °C: the load kept it higher); the minimum is taken as constant over the outdoor range"
+    verified: "2027-01-01"
+    source: "min: 24.5 Hz as the lowest hourly mean of an owner's unit in every bin from +1 to +4 °C (15 hours near it); 17.5 Hz from +5 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/94). The step is at Panasonic's usual point, colder taken as constant (owner, 1 Jan 2027)"
   - outdoor_c: 2
-    min_hz: 17.5
+    min_hz: 24.5
     min_stable_hz: null
-    verified: "2026-12-18"
-    source: "min: https://github.com/Heronimonimo/HeishaOpt/issues/16 (Frequency log H5, round FR3: one owner's MDC05H3E5, 4420 running hours, hourly means per 1 °C): 17.5 Hz as measured above +5 °C (the unit never ran that low below +5 °C: the load kept it higher); the minimum is taken as constant over the outdoor range"
+    verified: "2027-01-01"
+    source: "min: 24.5 Hz as the lowest hourly mean of an owner's unit in every bin from +1 to +4 °C (15 hours near it); 17.5 Hz from +5 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/94). The step is at Panasonic's usual point, colder taken as constant (owner, 1 Jan 2027)"
+  - outdoor_c: 4
+    min_hz: 24.5
+    min_stable_hz: null
+    verified: "2027-01-01"
+    source: "min: 24.5 Hz as the lowest hourly mean of an owner's unit in every bin from +1 to +4 °C (15 hours near it); 17.5 Hz from +5 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/94). The step is at Panasonic's usual point, colder taken as constant (owner, 1 Jan 2027)"
   - outdoor_c: 7
     min_hz: 17.5
     min_stable_hz: null

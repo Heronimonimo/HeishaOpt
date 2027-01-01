@@ -25,25 +25,30 @@ frequency_limits:
   # (#21, Frequency log K FR4), the rest at Panasonic's step points (-11, -4, +4 °C as on the J and L), each row
   # says what it rests on; the maximum lives in frequency_max_steps below (each row's: its step's).
   - outdoor_c: -20
-    min_hz: 19.5
+    min_hz: 24.5
     min_stable_hz: null
-    verified: "2026-12-18"
-    source: "min: 19.5 Hz as measured from +2 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/21 (Frequency log K, round FR4: one owner's WH-ADC0309K3E5 + WH-UDZ05KE5, 3703 running hours, hourly means per 1 °C)); taken as the same below: Panasonic keeps the minimum the same over the range (J, L, 5H); the higher lowest means in the cold (26-41 Hz at -4..-1 °C) are the house's demand, not a limit; owner decision 18 Dec 2026"
+    verified: "2027-01-01"
+    source: "min: 24.5 Hz as the lowest hourly mean of an owner's unit in every bin from -7 to -4 °C (15 hours near it); 19.5 Hz from -3 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/98). The step is at Panasonic's usual point, colder taken as constant (owner, 1 Jan 2027)"
   - outdoor_c: -15
-    min_hz: 19.5
+    min_hz: 24.5
     min_stable_hz: null
-    verified: "2026-12-18"
-    source: "min: 19.5 Hz as measured from +2 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/21 (Frequency log K, round FR4: one owner's WH-ADC0309K3E5 + WH-UDZ05KE5, 3703 running hours, hourly means per 1 °C)); taken as the same below: Panasonic keeps the minimum the same over the range (J, L, 5H); the higher lowest means in the cold (26-41 Hz at -4..-1 °C) are the house's demand, not a limit; owner decision 18 Dec 2026"
+    verified: "2027-01-01"
+    source: "min: 24.5 Hz as the lowest hourly mean of an owner's unit in every bin from -7 to -4 °C (15 hours near it); 19.5 Hz from -3 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/98). The step is at Panasonic's usual point, colder taken as constant (owner, 1 Jan 2027)"
   - outdoor_c: -10
-    min_hz: 19.5
+    min_hz: 24.5
     min_stable_hz: null
-    verified: "2026-12-18"
-    source: "min: 19.5 Hz as measured from +2 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/21 (Frequency log K, round FR4: one owner's WH-ADC0309K3E5 + WH-UDZ05KE5, 3703 running hours, hourly means per 1 °C)); taken as the same below: Panasonic keeps the minimum the same over the range (J, L, 5H); the higher lowest means in the cold (26-41 Hz at -4..-1 °C) are the house's demand, not a limit; owner decision 18 Dec 2026"
+    verified: "2027-01-01"
+    source: "min: 24.5 Hz as the lowest hourly mean of an owner's unit in every bin from -7 to -4 °C (15 hours near it); 19.5 Hz from -3 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/98). The step is at Panasonic's usual point, colder taken as constant (owner, 1 Jan 2027)"
   - outdoor_c: -7
-    min_hz: 19.5
+    min_hz: 24.5
     min_stable_hz: null
-    verified: "2026-12-18"
-    source: "min: 19.5 Hz as measured from +2 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/21 (Frequency log K, round FR4: one owner's WH-ADC0309K3E5 + WH-UDZ05KE5, 3703 running hours, hourly means per 1 °C)); taken as the same below: Panasonic keeps the minimum the same over the range (J, L, 5H); the higher lowest means in the cold (26-41 Hz at -4..-1 °C) are the house's demand, not a limit; owner decision 18 Dec 2026"
+    verified: "2027-01-01"
+    source: "min: 24.5 Hz as the lowest hourly mean of an owner's unit in every bin from -7 to -4 °C (15 hours near it); 19.5 Hz from -3 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/98). The step is at Panasonic's usual point, colder taken as constant (owner, 1 Jan 2027)"
+  - outdoor_c: -4
+    min_hz: 24.5
+    min_stable_hz: null
+    verified: "2027-01-01"
+    source: "min: 24.5 Hz as the lowest hourly mean of an owner's unit in every bin from -7 to -4 °C (15 hours near it); 19.5 Hz from -3 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/98). The step is at Panasonic's usual point, colder taken as constant (owner, 1 Jan 2027)"
   - outdoor_c: -2
     min_hz: 19.5
     min_stable_hz: null

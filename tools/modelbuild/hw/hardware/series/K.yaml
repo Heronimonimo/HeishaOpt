@@ -63,7 +63,7 @@ unit_heaters:
     enabled_by:
       value: "TOP114"
       source: "HeishaMon MQTT-Topics.md (github.com/heishamon/HeishaMon): TOP114 main/External_Pad_Heater (SET26 SetExternalPadHeater: 0 disabled, 1 type-A, 2 type-B)"
-frequency_grid_outdoor_c: [-20, -15, -10, -7, -2, 2, 7, 12, 15, 20]
+frequency_grid_outdoor_c: [-20, -15, -10, -7, -4, -2, 2, 7, 12, 15, 20]
 constants:
   compressor_displacement_m3:
     value: 2.2e-05
