@@ -64,9 +64,9 @@ def units() -> dict:
 
 def limits(code: str, outdoor_c: float) -> tuple[float, float]:
     """The lowest and highest Hz at this outdoor temperature; 0, inf for a Model that is not steerable (owner, 27 Dec
-    2026: only verified limits count)."""
+    2026: only verified limits count) or left out (fitted.yaml)."""
     known = LIM.resolve(code)
-    if not known["steerable"]:
+    if not known["steerable"] or code in config()["limits"]["left_out"]:
         return 0.0, np.inf
     row = [r for r in known["rows"] if r["outdoor_c"] <= outdoor_c or r is known["rows"][0]][-1]
     return float(row["min_hz"]), float((LIM.step_at(known["max_steps"], outdoor_c) or row)["max_hz"])

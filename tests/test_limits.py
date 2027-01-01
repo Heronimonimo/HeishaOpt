@@ -55,7 +55,7 @@ assert at(u5, -7)["origin"]["max_hz"]["origin"] == "verified" and [s["up_to_c"] 
 assert LIM.state(u5) == LIM.STEERABLE
 
 # what the fit reads: only the limits of a steerable Model (owner, 27 Dec 2026)
-assert FD.limits("UD07JE5", -10) == FD.limits("UDZ09KE8", 2) == (0.0, float("inf"))
+assert FD.limits("UD07JE5", -10) == FD.limits("UDZ12KE8", 2) == FD.limits("UDZ09KE8", 2) == (0.0, float("inf"))
 assert FD.limits("MDC05J3E5", -10) == (19.5, 58.5) and FD.limits("MDC07J3E5", 7) == (19.5, 48.5)
 assert FD.limits("WDG07LE5", -22) == (40.0, 77.0) and FD.limits("UDZ07KE5", 5) == (19.5, 54.5)
 

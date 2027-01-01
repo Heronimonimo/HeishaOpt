@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Added
+
+- **HeishaOpt can now steer the 9 kW 3-phase K split** (WH-UDZ09KE8, #168), thanks to an owner's nine months of data. In steady heating between 0 and 9 °C the calculated heat matches the owner's measurements, and the electricity is about 7 % lower. Nobody has tried the steering on this Model yet, so start in `shadow` and check the plan first.
+
 ### Changed
 
 - **Simpler comfort settings: a *Comfort target* and a *Comfort style*.** They replace the free band, the hard limits, the night reduction and its times. *Comfort* stays as close to the target as it can, *Balanced* (the default) shifts a little heating to cheaper hours, *Flexible* uses your house more as storage. The plan aims to stay within ± 0.2, 0.3 or 0.5 °C of the target for 90 % of the time, and corrects itself a little with every plan, so a style means about the same in every house and in all weather. The setup now asks both, with the target filled in from your room sensor.
