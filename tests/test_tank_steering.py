@@ -2,7 +2,7 @@
 
 * TankSteer alone: a planned run sets the Normal tank target, then Force DHW once (when the heat pump shows the target,
   at most force_after_s later); never again while it runs; reset once when the unit keeps it set; the run ends with the
-  Tank floor when the plan pauses it or the room is below its hard minimum (after the Minimum run time, not before), at once
+  Tank floor when the plan pauses it or the room is below its lowest temperature (after the Minimum run time, not before), at once
   when the power limit falls below the run's electricity, and when the heat pump ended it; no restart inside one
   planned block; a run whose valve never goes to the tank counts, and fail_limit of them block the day (the Normal tank
   target handed back); no plan with the tank: the Normal tank target; switched off after steering: handed back once.
@@ -106,13 +106,13 @@ for kw in (dict(compressor=True), dict(compressor=None), dict(compressor=False, 
     d(ts, t0 + 1300, True, target=48.0, valve_tank=True, **kw)
     d(ts, t0 + 1501, True, target=48.0, valve_tank=True, compressor=False)                       # counts from here again
     assert ts.run_on, kw
-# the room below its hard minimum: a run that is on gets its Minimum run time first (#165), then it ends
+# the room below its lowest temperature: a run that is on gets its Minimum run time first (#165), then it ends
 cold = dict(target=48.0, room=19.9, hard_min=20.0)
 ts = TC.TankSteer()
 d(ts, t0, True, target=48.0, room=20.5, hard_min=20.0)
 assert d(ts, t0 + 120, True, valve_tank=True, **cold) == (NORMAL, None) and ts.last.state == "run"
 assert d(ts, t0 + MIN_RUN - 1, True, valve_tank=True, **cold) == (NORMAL, None)
-assert d(ts, t0 + MIN_RUN, True, valve_tank=True, **cold) == (FLOOR, None) and "hard minimum" in ts.last.reason
+assert d(ts, t0 + MIN_RUN, True, valve_tank=True, **cold) == (FLOOR, None) and "lowest temperature" in ts.last.reason
 # a run that is not on yet (a calm start, the valve not on the tank) does not start, nor does a new one
 ts = TC.TankSteer()
 d(ts, t0, True, target=40.0, tank=40.0, delta=-8.0, room=20.5, hard_min=20.0)
@@ -345,7 +345,7 @@ async def main():
     assert val() == [40.0, 53.0, 48.0, 40.0] and all(x[0] == "number" for x in tank_calls(hass)), tank_calls(hass)
     print("a calm start on the stand-in: raised, lowered, floor, no Force DHW ok")
 
-    # the room below its hard minimum during a run: nothing written within the Minimum run time (#165), then the floor
+    # the room below its lowest temperature during a run: nothing written within the Minimum run time (#165), then the floor
     hass, c = setup()
     await tick(hass, c, now, STEP, **{"number.tank_target": 40.0})
     await tick(hass, c, now + 30, STEP, **{"number.tank_target": 48.0})

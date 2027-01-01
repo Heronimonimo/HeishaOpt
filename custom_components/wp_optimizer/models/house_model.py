@@ -25,6 +25,7 @@ from dataclasses import asdict, dataclass
 import bisect
 import math
 import time
+from datetime import datetime
 
 from ..config import CFG
 from .linalg import _ok
@@ -216,7 +217,7 @@ def water_track(p: Params, x: float | None, measured: float, q_in: float | None,
     own pace (water_delay_h): its reading is less certain. No earlier value or unknown heat: the reading."""
     if x is None or q_in is None:
         return measured
-    carried = water_step(p, x, max(0.0, q_in), dt_h)[0] if dt_h > 0 else x
+    carried = water_step(p, x, q_in, dt_h)[0] if dt_h > 0 else x
     return carried + (measured - carried) * (1.0 - math.exp(-max(0.0, dt_h) / max(WATER_TRACK_H, water_delay_h(p))))
 
 
@@ -239,8 +240,24 @@ def mass_rows(rows: list[dict]) -> list[float | None]:
     return out
 
 
+_zone = None                                     # Home Assistant's time zone; None: the system's
+
+
+def set_zone(zone) -> None:
+    """The time zone of local_hour: the system's can be UTC (Docker without TZ)."""
+    global _zone
+    _zone = zone
+
+
+def zone():
+    return _zone
+
+
 def local_hour(ts: float) -> float:
     """Hour of the day (local time, with fraction) of a timestamp."""
+    if _zone is not None:
+        t = datetime.fromtimestamp(ts, _zone)
+        return t.hour + t.minute / 60.0 + t.second / 3600.0
     lt = time.localtime(ts)
     return lt.tm_hour + lt.tm_min / 60.0 + lt.tm_sec / 3600.0
 

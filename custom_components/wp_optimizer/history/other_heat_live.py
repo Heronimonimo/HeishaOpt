@@ -33,6 +33,7 @@ from ..models.rounding import rnd
 
 _LOGGER = logging.getLogger(__name__.rsplit(".", 2)[0] + ".coordinator")
 PANEL_SLOTS = CFG["other_heat"]["panel_slots"]   # the panel draws the first this many sources' heat as their own series
+UNKNOWN_HOLD_S = CFG["other_heat"]["unknown_hold_min"] * 60   # a source whose sensor drops out: as it was this long
 # × DECAY_H: the hours after an own-room source the fit leaves out too
 OWN_ROOM_FADE = CFG["other_heat"]["own_room_fade"]
 
@@ -86,6 +87,12 @@ class OtherHeat:
             lr = self.learned.get(sid) or {}
             on = None if st is None else is_on(src["on_entity"], st.state, dict(st.attributes or {}), self._level(
                 src["on_entity"], (st.attributes or {}).get("unit_of_measurement"), room, lr.get("warm")))
+            prev, said = self.now.get(sid) or {}, on
+            seen = now if on is not None else prev.get("seen")
+            gone = st is None or st.state in ("unknown", "unavailable")
+            # its switch dropped out for a while: as it was (with a temperature sensor its heat isn't known then)
+            if gone and seen is not None and now - seen < UNKNOWN_HOLD_S and (src["own_room"] or not lr.get("warm")):
+                on = prev.get("on")
             elec = None
             if src["power_entity"]:
                 pst = self.hass.states.get(src["power_entity"])
@@ -95,7 +102,6 @@ class OtherHeat:
                 lr = {**lr, "warm": None}
             warm = lr.get("warm")
             q, how = heat_now(src, on, elec, t_out, lr, warm_share(t, room, warm) if warm else None)
-            prev = self.now.get(sid) or {}
             last_q, off_since = prev.get("last_q"), prev.get("off_since")
             if on:
                 off_since = None
@@ -110,10 +116,10 @@ class OtherHeat:
             local = src["own_room"] and bool(on)
             if local:
                 own.append(src["name"])
-            self.now[sid] = {"on": on, "heat_kw": rnd(q, "power_kw"), "how": how,
+            self.now[sid] = {"on": on, "heat_kw": rnd(q, "power_kw"), "how": how, "seen": seen,
                                 "last_q": last_q, "off_since": off_since, "elec_kw": elec, "own_room": local,
                              "warm": bool(warm)}
-            self.log.sample(now, sid, on, heat_from_power(src["kind"], elec, t_out) if src["mode"] == "measured"
+            self.log.sample(now, sid, said, heat_from_power(src["kind"], elec, t_out) if src["mode"] == "measured"
                             else None)
             shown = None if shown is None or q is None else shown + q
             if total is not None:

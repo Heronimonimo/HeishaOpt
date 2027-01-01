@@ -210,14 +210,14 @@ async def main():
     assert sent()[-1] == "Heat+DHW", sent()
     await tick("Heat+DHW")
     assert not c.hot_water.park.ours
-    # the room below its hard minimum while parked: back at once, and not parked again for a while
+    # the room below its lowest temperature while parked: back at once, and not parked again for a while
     c.settings["mode"] = "on"
     await tick()
     await tick("DHW only")
     n = len(sent())
     st.set(S.src["room"], 15.0)
     await tick()
-    assert sent()[n:] == ["Heat+DHW"] and "hard minimum" in c.hot_water.park.reason, (sent()[n:], c.hot_water.park.reason)
+    assert sent()[n:] == ["Heat+DHW"] and "lowest temperature" in c.hot_water.park.reason, (sent()[n:], c.hot_water.park.reason)
     st.set(S.src["room"], 21.2)
     await tick("Heat+DHW")
     await tick()

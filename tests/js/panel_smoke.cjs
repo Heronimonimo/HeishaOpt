@@ -184,6 +184,15 @@ function check(cond, msg) { if (!cond) { console.log('FAIL:', msg); process.exit
     const c3 = p.$pages.now.querySelector('.ef-card'), g = c3.querySelector('.ef-a.ef-k-bh');
     check(g && g.style.display !== 'none' && /Backup heater ~\d/.test([...c3.querySelectorAll('text, tspan')].map((t) => t.textContent).join(' ')), 'energy flows: the backup heater arrow while it is on');
     p.hass = h0; ef.update(); await sleep(50); }
+  // a defrost: turned round only while heat comes out of the water (the flag is on before and after it too)
+  { const h0 = p.hass, at = async (heat, hz) => { const s = Object.assign({}, h0.states), put = (e, v) => { s[e] = Object.assign({}, s[e], { state: String(v) }); };
+      put('switch.hp_defrost', 'on'); put('sensor.wpo_heat_power', heat); put('sensor.hp_compressor_freq', hz); put('sensor.hp_s0_watt', 1310);
+      p.hass = Object.assign({}, h0, { states: s }); ef.update(); await sleep(50);
+      const c = p.$pages.now.querySelector('.ef-card'); return { t: [...c.querySelectorAll('text')].map((x) => x.textContent).join(' | '), heads: ['air', 'heat'].map((k) => c.querySelector('.ef-a.ef-k-' + k + ' .ef-head')).map((e) => !!e && e.style.display !== 'none').join(), y: +c.querySelector('.ef-a.ef-k-heat .ef-head').getAttribute('points').split(/[ ,]/)[1], rev: [...c.querySelectorAll('.ef-rf')].every((m) => m.style.animationDirection === 'reverse') }; };
+    const d = await at(-11.184, 58), b = await at(3.25, 40);
+    check(d.rev && d.heads === 'true,true' && b.heads === 'false,true' && d.y === b.y && /Cold 11\.2 kW/.test(d.t) && /Ice 12\.5 kW/.test(d.t) && /Outdoor coil/.test(d.t), 'energy flows: a defrost takes heat out of the water for the ice (' + (d.t.match(/Cold [^|]*|Ice [^|]*/g) || []).join() + ')');
+    check(!b.rev && /Heat 3\.25 kW/.test(b.t) && /Evaporator/.test(b.t) && /Defrost/.test(b.t), 'energy flows: still heating while the defrost flag is on');
+    p.hass = h0; ef.update(); await sleep(50); }
   // the heat pump's own heat and electricity with two decimals (one looked like Panasonic's estimate in 200 W steps)
   check(/Heat \d\.\d\d kW/.test(efText()) && /Electricity \d\.\d\d kW/.test(efText()), 'energy flows: heat and electricity with two decimals');
   // Costs: the week and month buttons (a click handler in the shadow DOM has no global `event`)

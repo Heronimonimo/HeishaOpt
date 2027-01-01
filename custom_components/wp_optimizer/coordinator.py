@@ -28,6 +28,7 @@ from .const import (INTERNAL_SETTINGS, LEARNED_KEYS, NUMBERS, SELECTS, SRC_ALT, 
                     SRC_ERROR, SRC_MODEL, SRC_OUTLET, SRC_PIPE, SRC_PUMP, SRC_ROOM, SRC_VALVE, SWITCHES, TIMES,
                     NO_REPLAN, OPT_DEVICE)
 from .models.defrost import DeltaTOffset
+from .models.house_model import set_zone
 from .heatpump.defrost_guard import DefrostGuard
 from .heatpump.cold_room import ColdRoom
 from .heatpump.elec_check import ElecCheck
@@ -104,6 +105,7 @@ class WpoCoordinator:
     entities."""
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         self.hass, self.entry = hass, entry
+        set_zone(dt_util.get_default_time_zone())
         self.settings: dict = {n.key: n.default for n in NUMBERS}
         self.settings.update({k: dtime.fromisoformat(v[1]) for k, v in TIMES.items()})
         self.settings.update({k: v[2] for k, v in SELECTS.items()})

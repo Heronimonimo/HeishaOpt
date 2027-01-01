@@ -140,7 +140,7 @@ class HotWater(Part):
         room, hard = _float(self.hass, src.get(SRC_ROOM)), (step or {}).get("tmin")
         urgent = ("test mode" if self.settings.get("test_mode") else
                   "pump calibration" if pump.pump_cal is not None or pump.pump_cal_asked else
-                  f"the room {room:.1f} °C is below its hard minimum" if room is not None and hard is not None
+                  f"the room {room:.1f} °C is below its lowest temperature" if room is not None and hard is not None
                   and room < hard else None)
         why = self.park_unavailable(live)
         if self.park.ours and why and self.settings.get("control_dhw_only") and self.settings["mode"] == "on" \

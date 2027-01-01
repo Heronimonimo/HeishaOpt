@@ -15,7 +15,7 @@
         },
         "data_description": {
           "hp_model": "Het Model bepaalt met welke warmtepomp HeishaOpt rekent. Voor een Model dat HeishaOpt niet stuurt (geen warmtepompmodel: helemaal geen plan; of alleen shadow) krijg je in het volgende scherm een waarschuwing; daar kun je teruggaan of toch doorgaan.",
-          "tariff": "Dynamisch: een prijssensor met de prijzen van vandaag (en morgen). Vast: één prijs per kWh. Dubbel tarief: een normale en een daltariefprijs op vaste tijden. Vast en dubbel tarief hebben geen prijssensor nodig.",
+          "tariff": "Dynamisch: een prijs die per uur of kwartier verandert. In veel landen haalt HeishaOpt de prijzen zelf op; elders is een prijssensor nodig. Vast: één prijs per kWh. Dubbel tarief: een normale en een daltariefprijs op vaste tijden. Vast en dubbel tarief hebben geen prijssensor nodig.",
           "hybrid": "Aangevinkt: er volgt een stap voor de tweede warmtebron, en het plan kiest per kwartier tussen die bron en de warmtepomp. Een kachel of open haard die je zelf aansteekt hoort hier niet: voeg die toe onder Meer instellingen → Andere warmtebronnen. Niet aangevinkt: HeishaOpt plant alleen de warmtepomp.",
           "heat_meter": "Aangevinkt: er volgt een stap voor het debiet en de aanvoer- en retourtemperatuur van de meter; die vervangen de metingen van HeishaMon. Niet aangevinkt: HeishaOpt gebruikt de metingen van HeishaMon en corrigeert ze."
         }
@@ -364,7 +364,7 @@
     },
     "cold_room": {
       "title": "Het huis is te koud en de warmtepomp verwarmt het niet",
-      "description": "De kamer is al meer dan een uur onder het harde minimum van {minimum} °C, en in die tijd heeft de warmtepomp het huis niet verwarmd. Toen deze melding verscheen, was het {room} °C.\n\n**Reden:** {reason}.\n\nControleer de warmtepomp en het HeishaOpt-paneel. Heb jij of heeft een automatisering iets op de warmtepomp veranderd? Zet het dan terug, of druk op *Sturing hervatten* in het paneel. Deze melding verdwijnt vanzelf zodra het huis weer verwarmd wordt of de kamer warm genoeg is."
+      "description": "De kamer is al meer dan een uur onder de laagste kamertemperatuur van {minimum} °C, en in die tijd heeft de warmtepomp het huis niet verwarmd. Toen deze melding verscheen, was het {room} °C.\n\n**Reden:** {reason}.\n\nControleer de warmtepomp en het HeishaOpt-paneel. Heb jij of heeft een automatisering iets op de warmtepomp veranderd? Zet het dan terug, of druk op *Sturing hervatten* in het paneel. Deze melding verdwijnt vanzelf zodra het huis weer verwarmd wordt of de kamer warm genoeg is."
     },
     "room_sensor_coarse": {
       "title": "De stappen van de kamersensor zijn te grof",

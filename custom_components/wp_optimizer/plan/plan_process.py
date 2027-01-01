@@ -19,7 +19,7 @@ import sys
 from dataclasses import replace
 
 from ..config import CFG
-from ..models import physics
+from ..models import house_model, physics
 from ..models.fitted_unit import FittedUnit
 from .optimizer import Plan, optimise
 
@@ -91,8 +91,8 @@ class PlanProcess:
         root = __name__.rsplit(".", 2)[0]
         boot = {"path": [x for x in sys.path if x], "root": root,
                 "dir": os.path.dirname(os.path.dirname(os.path.abspath(__file__)))}
-        data = pickle.dumps({"liquid": physics.liquid_k(), "args": (_portable(p, s), s, *args)},
-                            pickle.HIGHEST_PROTOCOL)
+        data = pickle.dumps({"liquid": physics.liquid_k(), "zone": house_model.zone(),
+                             "args": (_portable(p, s), s, *args)}, pickle.HIGHEST_PROTOCOL)
         env = {k: v for k, v in os.environ.items() if not k.upper().endswith(_SECRETS)}
         env["OPENBLAS_NUM_THREADS"] = "1"
         self._proc = proc = subprocess.Popen([sys.executable, "-c", _BOOT, json.dumps(boot)], stdin=subprocess.PIPE,
