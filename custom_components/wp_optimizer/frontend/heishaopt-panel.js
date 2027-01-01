@@ -2987,7 +2987,7 @@ function freqStatus(s) {
       };
       // an energy arrow along points (the last segment gives the head), width on the kW scale; a pill with its value
       const arrow = (pts0, k, col, getV, opts = {}) => {   // opts.ptsFn(f) / opts.pillAt(f, width): a moving arrow (the sun); opts.head 'rev': a head only when it runs backwards;
-        // opts.revPts / revTip / revPill: its own way when it runs backwards, where its head comes (the band goes on behind it), its pill's place
+        // opts.revCol: its colour below 0; opts.reverse false: below 0 it still points the same way
         const path = sv('path', { class: 'ef-arrow' + (opts.model ? ' model' : ''), fill: 'none', stroke: col, 'stroke-linejoin': 'round', 'stroke-linecap': 'butt' });
         const head = opts.head === false ? null : sv('polygon', { fill: col, class: 'ef-head' });
         const g = sv('g', { class: 'ef-a ef-k-' + k }, path, head), kwS = opts.fine ? EF_KW2 : EF_KW;
@@ -3004,23 +3004,17 @@ function freqStatus(s) {
         ups.push((f) => {
           let v = num(getV(f)); const show = v != null && Math.abs(v) >= 0.05 && (!opts.show || opts.show(f)); const pts = opts.ptsFn ? opts.ptsFn(f) : pts0;
           g.style.display = show ? '' : 'none'; if (g._pg) g._pg.style.display = g.style.display; if (!show) return;
-          const w = Math.max(EF_MIN, Math.abs(v) * this.px), P = v < 0 && opts.revPts ? opts.revPts : v < 0 && opts.reverse !== false ? pts.slice().reverse() : pts;
+          const w = Math.max(EF_MIN, Math.abs(v) * this.px), P = v < 0 && opts.reverse !== false ? pts.slice().reverse() : pts;
           const [ax, ay] = P[P.length - 2], [bx, by] = P[P.length - 1], L0 = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / L0, uy = (by - ay) / L0;
           const shown = head && (opts.head !== 'rev' || v < 0), hl = shown ? Math.min(L0 * 0.8, 5 + w * 0.55) : 0, hw = w / 2 + 4;
           if (head) head.style.display = shown ? '' : 'none';
-          const tip = v < 0 ? opts.revTip : null;
-          if (tip) {   // halfway: the head in the first segment, the rest of the band after it
-            const [sx, sy] = P[0], D = Math.hypot(tip[0] - sx, tip[1] - sy) || 1, tx = (tip[0] - sx) / D, ty = (tip[1] - sy) / D, e = [tip[0] - tx * hl, tip[1] - ty * hl];
-            path.setAttribute('d', 'M' + P[0].join(' ') + ' L' + e.join(' ') + ' M' + P.slice(1).map((q) => q.join(' ')).join(' L'));
-            head.setAttribute('points', [tip, [e[0] - ty * hw, e[1] + tx * hw], [e[0] + ty * hw, e[1] - tx * hw]].map((q) => q.map((c) => c.toFixed(1)).join(',')).join(' '));
-          }
           const end = [bx - ux * hl, by - uy * hl];
-          if (!tip) path.setAttribute('d', 'M' + P.slice(0, -1).map((q) => q.join(' ')).join(' L') + ' L' + end.join(' '));
+          path.setAttribute('d', 'M' + P.slice(0, -1).map((q) => q.join(' ')).join(' L') + ' L' + end.join(' '));
           path.setAttribute('stroke-width', w.toFixed(1)); if (opts.revCol) { const q = v < 0 ? opts.revCol : col; path.setAttribute('stroke', q); if (head) head.setAttribute('fill', q); }
-          if (head && !tip) head.setAttribute('points', [[bx, by], [end[0] - uy * hw, end[1] + ux * hw], [end[0] + uy * hw, end[1] - ux * hw]].map((q) => q.map((c) => c.toFixed(1)).join(',')).join(' '));
+          if (head) head.setAttribute('points', [[bx, by], [end[0] - uy * hw, end[1] + ux * hw], [end[0] + uy * hw, end[1] - ux * hw]].map((q) => q.map((c) => c.toFixed(1)).join(',')).join(' '));
           if (pill) { if (opts.nameFn) pt.firstChild.textContent = opts.nameFn(v) + ' ';
-            pv.textContent = ((typeof opts.approx === 'function' ? opts.approx(f) : opts.approx) ? '~' : '') + (opts.signed ? EF_SIGNED(v) : (opts.minus && v < 0 ? '−' : '') + kwS(Math.abs(v))); const tw = (pt.firstChild.textContent.length + pv.textContent.length) * 6.6 + 20; pill.setAttribute('width', tw.toFixed(0));
-              if (opts.pillAt || opts.revPill) { const [qx, qy] = opts.pillAt ? opts.pillAt(f, tw) : v < 0 ? opts.revPill : opts.pill; pill.setAttribute('x', qx.toFixed(1)); pill.setAttribute('y', qy.toFixed(1)); pt.setAttribute('x', (qx + 10).toFixed(1)); pt.setAttribute('y', (qy + 15).toFixed(1)); } }
+            pv.textContent = ((typeof opts.approx === 'function' ? opts.approx(f) : opts.approx) ? '~' : '') + (opts.signed ? EF_SIGNED(v) : kwS(Math.abs(v))); const tw = (pt.firstChild.textContent.length + pv.textContent.length) * 6.6 + 20; pill.setAttribute('width', tw.toFixed(0));
+              if (opts.pillAt) { const [qx, qy] = opts.pillAt(f, tw); pill.setAttribute('x', qx.toFixed(1)); pill.setAttribute('y', qy.toFixed(1)); pt.setAttribute('x', (qx + 10).toFixed(1)); pt.setAttribute('y', (qy + 15).toFixed(1)); } }
         });
         (opts.layer || lay.bands).append(g); return g;
       };
@@ -3068,8 +3062,8 @@ function freqStatus(s) {
         src: (f) => f.rev ? T('heat out of the water + electricity: melts the ice on the outdoor coil') : hpSrc(f, T('heat − electricity, from ') + corrNow, 'heat − electricity', 'planned heat − planned electricity') });
       arrow([O(244, 340), O(244, 284)], 'elec', C.elec, (f) => f.elec_kw, { head: false, fine: true, pill: O(258, 302), name: 'Electricity',
         src: (f) => hpSrc(f, 'the electricity sensor', 'the electricity', 'the fitted model\'s electricity for the planned heat') });
-      // (in a defrost the heat comes in with the return water: the arrow lies along the return pipe then, the way the water goes)
-      arrow([O(244, 284), O(368, 284), O(368, 190), O(436, 190)], 'heat', C.heat, (f) => f.heat_kw, { fine: true, minus: true, revCol: C.air, revPts: [O(426, 256), O(368, 256), O(368, 284), O(244, 284)], revTip: O(381, 256), revPill: nar ? O(366, 212) : O(432, 255), pill: O(nar ? 366 : 384, 152), pillTop: true, name: 'Heat',
+      // (in a defrost: cold water leaves the heat exchanger, the same way)
+      arrow([O(244, 284), O(368, 284), O(368, 190), O(436, 190)], 'heat', C.heat, (f) => f.heat_kw, { fine: true, revCol: C.air, reverse: false, nameFn: (v) => L(v < 0 ? 'Cold' : 'Heat'), pill: O(nar ? 366 : 384, 152), pillTop: true, name: 'Heat',
         src: (f) => hpSrc(f, T('corrected flow × corrected ΔT') + (meter ? T(' (the heat meter)') : ''), 'the heat power (corrected)', 'planned heat into the water') });
       // the backup heater: electricity straight into the flow after the heat exchanger, while it is on
       const bhA = arrow(nar ? [O(410, 344), O(410, 196)] : [O(410, 278), O(410, 196)], 'bh', C.elec, (f) => f.kind === 'now' ? f.bh_kw : null, { pill: nar ? O(256, 334) : O(392, 280), name: T('Backup heater'), approx: (f) => f.bh_how === 'setting',
