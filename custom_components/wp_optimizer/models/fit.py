@@ -193,11 +193,11 @@ def room_heat_series(rows: list[dict], p: Params | None, rows5: list[dict] | Non
         if f and len(f) == 12:
             e = 0.0
             for s in sorted(f, key=lambda z: z["ts"]):
-                x, qr = water_step(p, x, s["q"], 1.0 / 12.0)
+                x, qr = water_step(p, x, max(0.0, s["q"]), 1.0 / 12.0)
                 e += qr / 12.0
             out[ts] = e
         else:
-            x, out[ts] = water_step(p, x, q, 1.0)
+            x, out[ts] = water_step(p, x, max(0.0, q), 1.0)
         if excess is not None:
             excess[ts] = 0.5 * (x0 + x)                # the store's mean excess over the room in the hour
     return out
