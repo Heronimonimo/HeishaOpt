@@ -56,6 +56,7 @@ COP_MIN_ELEC_KW = _LIVE["cop_min_elec_kw"]  # ... with a mean electricity above 
 COP_MAX = _LIVE["cop_max"]
 DROP_KEEP_H = CFG["house"]["off_drop_keep_h"]   # after a restart the room's stored drop holds this long ...
 WATER_KEEP_H = CFG["house"]["mass_init_h"]      # ... and the heat in the water and the floor this long
+WATER_HOLD_S = CFG["house"]["water_hold_min"] * 60  # the heat unknown for no longer than this: the water waits
 DROP_OFF_KW = CFG["fit"]["heating_kw"]
 DROP_OFF_MIN = CFG["house"]["off_drop_live_min"]  # ... once it lasted this long (minutes: a defrost does not count)
 
@@ -103,6 +104,7 @@ class LiveControl(Part):
         self.drop = 0.0
         self.water_x: float | None = None           # the heating water's excess over the room (model.water_step)
         self._water_ts: float | None = None
+        self._heat_gone_ts: float | None = None     # the heat into the water is unknown since
         self._lpm_heating: float | None = None      # pump flow last measured while heating (pumping.loop_dt_table)
         self._drop_ts: float | None = None
         self._off_since: float | None = None
@@ -696,7 +698,9 @@ class LiveControl(Part):
         """The heating water's excess over the room (model.water_step) for the plan's start: the heat delivered, moved
         to the measured water (its mean, model.water_reading, − room; model.water_track) while the pump moves water
         through the house (not defrosting, not heating the tank), else carried on by the model from the last measurement
-        with the heat in (0 while the pump stands still or the tank heats). Also the pump flow while heating
+        with the heat in (0 while the pump stands still or the tank heats). Heat unknown for a moment (HeishaMon's
+        readings gone, or not all in yet after a start): the value waits, and goes on over the gap with the next heat
+        known. Without the heat the outlet reads several K above the store. Also the pump flow while heating
         (pumping.loop_dt_table)."""
         p = self.coord.local_fit.params()
         measured = (pump is not None and pump >= WATER_PUMP_MIN and outlet is not None and room is not None
@@ -707,6 +711,12 @@ class LiveControl(Part):
         self.coord.water_correction_live.sample(now, 0.0 if self.dhw_now else heat,
                                                 None if not measured else water_reading(p, outlet, inlet, heat)
                                                 + into_store(p, heat or 0.0) - room, p)
+        if heat is None:
+            self._heat_gone_ts = now if self._heat_gone_ts is None else self._heat_gone_ts
+            if now - self._heat_gone_ts < WATER_HOLD_S:
+                return
+        else:
+            self._heat_gone_ts = None
         if measured:
             dt = 0.0 if self._water_ts is None else max(0.0, now - self._water_ts) / 3600
             self.water_x = water_track(p, None if self._water_ts is None else self.water_x,
