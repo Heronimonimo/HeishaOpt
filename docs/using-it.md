@@ -137,7 +137,7 @@ it chase noise.
     - `sensor.wpo_market_price` is the market price now, without tax.
 - **Your own price sensor:** you can use one instead (*Reconfigure* → *Use my own price sensor instead*). The plan then
   reaches to the last price in the sensor, or 48 hours with *Plan past the last known price with a price forecast* on. A
-  setup from before 2026.12.0b62 keeps its price sensor until you change it.
+  setup from before 2027.1.0b1 keeps its price sensor until you change it.
 - **Weather:** [Open-Meteo](https://open-meteo.com) for your home location (free, no key): 4 days of hourly
   temperature, wind, sun and humidity, fetched at every plan. HeishaOpt also keeps a local history of Open-Meteo's
   past days for the fits. When Open-Meteo cannot be reached: [Troubleshooting](troubleshooting.md#no-weather-forecast).
