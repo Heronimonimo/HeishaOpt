@@ -12,7 +12,7 @@ This beta makes the frequency control calmer and quicker. The compressor no long
 
 New to the 2027 betas? Please read the notes of 2027.1.0b1 first: the comfort settings changed there.
 
-**Known problem:** with a buffer tank switched on in the heat pump (TOP99), the heat pump may start much later than planned, or stop at minimum load (#186). Use mode `shadow` with such a setup until it is fixed.
+**With a buffer tank** switched on in the heat pump (TOP99), this beta should fix the late starts (#186). That is only tested in simulations so far. Please watch the first starts, and use mode `shadow` if the heat pump still starts late.
 
 ### Changed
 
