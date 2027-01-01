@@ -168,6 +168,8 @@ house:
                                  # water with this time constant. After a start the water at the unit is hot long before a
                                  # floor is (#101: +6.3 K in 15 min at 0.6 kWh/K, 3.8 kWh, for 1.1 kWh delivered): the
                                  # reading taken as the store made the next plan stop the run again
+  water_hold_min: 10             # min: live, with the heat unknown the water keeps its value this long (a dropped connection, a
+                                 # restart); after it the reading counts (a boiler that heats unplanned)
   water_excess_min_k: 0.3        # K: the emitter law is linearised at no less water above the room than this
   delay_at_kw: 2.5               # kW: the heat at which the Water loop model's delay is given (mild winter weather)
   water_substeps: 3              # pieces per plan step of the water node's integration (5 min at 15-min steps)
