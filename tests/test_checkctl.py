@@ -363,7 +363,7 @@ for warm in (0.25, 1.0):
 hp = Scaled(51, 35.75, 36, phase=30.0, seed=5, cap=90, warm=0.3)
 clk = CK.CheckClock(); clk.t0 = clk.confirmed = 0.0
 log, ch, clk, mg = run(hp, lambda t: (normal(8.0), 72.6), 600, s=s55, clock=clk)
-assert first_within(log, 72.6, 3.0) <= 300 and hp.fast_routes == 0
+assert first_within(log, 72.6, 6.0) <= 170 and hp.fast_routes == 0        # 214 s before
 # no target fits between two checks of a move: the kept aim does not come back a second later (#188)
 c = CK.CheckClock(); c.t0 = c.confirmed = 0.0; c.step_ratio["down"] = 5.0
 c.moving = CK.Aim(31, -9.0, -14.0, 0.0, "down")
