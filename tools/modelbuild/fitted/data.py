@@ -35,12 +35,9 @@ def rated_heat(code: str) -> float:
 
 
 def humidity(outdoor_c: float) -> float:
-    """% relative humidity of the outdoor air of a test (EN 14511-2: a wet bulb temperature at the usual points)."""
-    c = config()["points"]
-    wet = dict(c["wet_bulb_c"]).get(outdoor_c)
-    if wet is None:
-        return c["humidity_cold_pct" if outdoor_c < c["cold_below_c"] else "humidity_pct"]
-    return 100 * (PH.psat(wet) - PH.PSYCHRO_A * PH.P_ATM * (outdoor_c - wet)) / PH.psat(outdoor_c)
+    """% relative humidity of the outdoor air of a test, from its wet bulb temperature (fitted.yaml)."""
+    below = config()["points"]["wet_bulb_below_k"]
+    return max(0.0, 100 * (PH.psat(outdoor_c - below) - PH.PSYCHRO_A * PH.P_ATM * below) / PH.psat(outdoor_c))
 
 
 @functools.lru_cache(maxsize=None)

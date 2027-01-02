@@ -5,15 +5,10 @@ points:
   warmest_outdoor_c: 15.0        # °C: warmer points are left out
   return_below_w35_k: 5.0        # K between flow and return at the rated heat, low temperature application (EN 14511)
   return_below_w55_k: 8.0        # ... and medium temperature; the test keeps that flow at every load
-  # the tests' outdoor air (EN 14511-2): outdoor temperature and wet bulb, and the humidity where neither is set
-  wet_bulb_c:
-    - [-7, -8]
-    - [2, 1]
-    - [7, 6]
-    - [12, 11]
-  humidity_pct: 84
-  humidity_cold_pct: 60
-  cold_below_c: -10
+  # K the wet bulb of the tests' outdoor air is below its temperature: EN 14511-2 and EN 14825 at -7 °C and warmer; they
+  # define none below that, Regulation (EU) 813/2013 has the same 1 K at -10 °C. Kept for colder air, which holds hardly
+  # any water for frost anyway
+  wet_bulb_below_k: 1.0
   pressure_drop_kpa: 40.0        # kPa inside the unit at the rated flow where Panasonic does not publish it (the M)
   electricity_sd: 0.06           # an error of this share counts as one (about what the points scatter)
   outlier_from: 2.0              # errors from this many times that count less and less (soft L1)
@@ -28,8 +23,15 @@ cop_falls_with_hz:               # a boundary too (owner, 27 Dec 2026): a higher
   outlet_c: [25, 35, 55]         # ... these water temperatures ...
   above_min_hz: [0, 3, 7, 13, 25]  # ... and these Hz above the Model's lowest
   humidity_pct: 85
-  margin: 0.003                  # the share the COP falls at least, per share the frequency rises
+  margin: 0.005                  # the share the COP falls at least, per share the frequency rises
   sd: 0.004                      # past that boundary by this counts as one error
+cop_rises_with_air:              # ... and warmer air outside never a lower COP, also where the coil ices up most
+  outdoor_c: [-6, -4, -2, 0, 2]  # from each of these outdoor temperatures to the next ...
+  outlet_c: [25, 40]             # ... these water temperatures ...
+  hz_share: [0.5, 1.0]           # ... and these shares of the Model's highest frequency
+  humidity_pct: 100
+  margin: 0.001                  # the share the COP rises at least, per K
+  sd: 0.0005                     # past that boundary by this counts as one error
 refrigerants:                    # the ranges of refrigerants.npz
   evap_to_c: 30.0
   cond_to_c: 90.0
