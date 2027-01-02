@@ -40,6 +40,63 @@ max_input_kw:
 max_current_a:
   value: 12.0
   source: "Panasonic service manual PAPAMY1905037CE (WH-ADC0309J3E5 + WH-UD03/05/07/09JE5) §3.2 Specifications, WH-UD05JE5: Power Supply 1 Max. Current 12.0 A (1-phase)"
+# The minimum: verified by the owner (2 Jan 2027); the readings: the frequency log (JS5.yaml).
+frequency_limits:
+  - outdoor_c: -20
+    min_hz: 24.5
+    min_stable_hz: null
+    verified: "2027-01-02"
+    source: "minimum: 24.5 Hz, the lowest hourly mean of three owners' units in the coldest weather they reached it in, +2 to +4 °C (https://github.com/Heronimonimo/HeishaOpt/issues/197, https://github.com/Heronimonimo/HeishaOpt/issues/110, https://github.com/Heronimonimo/HeishaOpt/issues/62), taken from -4 °C down (owner, 2 Jan 2027): no readings at the minimum that cold yet"
+  - outdoor_c: -15
+    min_hz: 24.5
+    min_stable_hz: null
+    verified: "2027-01-02"
+    source: "minimum: 24.5 Hz, the lowest hourly mean of three owners' units in the coldest weather they reached it in, +2 to +4 °C (https://github.com/Heronimonimo/HeishaOpt/issues/197, https://github.com/Heronimonimo/HeishaOpt/issues/110, https://github.com/Heronimonimo/HeishaOpt/issues/62), taken from -4 °C down (owner, 2 Jan 2027): no readings at the minimum that cold yet"
+  - outdoor_c: -10
+    min_hz: 24.5
+    min_stable_hz: null
+    verified: "2027-01-02"
+    source: "minimum: 24.5 Hz, the lowest hourly mean of three owners' units in the coldest weather they reached it in, +2 to +4 °C (https://github.com/Heronimonimo/HeishaOpt/issues/197, https://github.com/Heronimonimo/HeishaOpt/issues/110, https://github.com/Heronimonimo/HeishaOpt/issues/62), taken from -4 °C down (owner, 2 Jan 2027): no readings at the minimum that cold yet"
+  - outdoor_c: -7
+    min_hz: 24.5
+    min_stable_hz: null
+    verified: "2027-01-02"
+    source: "minimum: 24.5 Hz, the lowest hourly mean of three owners' units in the coldest weather they reached it in, +2 to +4 °C (https://github.com/Heronimonimo/HeishaOpt/issues/197, https://github.com/Heronimonimo/HeishaOpt/issues/110, https://github.com/Heronimonimo/HeishaOpt/issues/62), taken from -4 °C down (owner, 2 Jan 2027): no readings at the minimum that cold yet"
+  - outdoor_c: -4
+    min_hz: 24.5
+    min_stable_hz: null
+    verified: "2027-01-02"
+    source: "minimum: 24.5 Hz, the lowest hourly mean of three owners' units in the coldest weather they reached it in, +2 to +4 °C (https://github.com/Heronimonimo/HeishaOpt/issues/197, https://github.com/Heronimonimo/HeishaOpt/issues/110, https://github.com/Heronimonimo/HeishaOpt/issues/62), taken from -4 °C down (owner, 2 Jan 2027): no readings at the minimum that cold yet"
+  - outdoor_c: -2
+    min_hz: 15.5
+    min_stable_hz: null
+    verified: "2027-01-02"
+    source: "minimum: 15.5 Hz as the lowest hourly mean of three owners' units from +6 or +7 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/58, https://github.com/Heronimonimo/HeishaOpt/issues/110, https://github.com/Heronimonimo/HeishaOpt/issues/197). The step to 24.5 Hz is taken at -4 °C (owner, 2 Jan 2027), as in the other J split, WH-UD07JE5. Against it: from +2 to +4 °C three units stop at 23.8-25 Hz (https://github.com/Heronimonimo/HeishaOpt/issues/197 over 705 h, https://github.com/Heronimonimo/HeishaOpt/issues/110, https://github.com/Heronimonimo/HeishaOpt/issues/62), so the real step can be at +4 °C; for it: the fitted model needs about 18 Hz for a KEYMARK point at +2 °C"
+  - outdoor_c: 2
+    min_hz: 15.5
+    min_stable_hz: null
+    verified: "2027-01-02"
+    source: "minimum: 15.5 Hz as the lowest hourly mean of three owners' units from +6 or +7 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/58, https://github.com/Heronimonimo/HeishaOpt/issues/110, https://github.com/Heronimonimo/HeishaOpt/issues/197). The step to 24.5 Hz is taken at -4 °C (owner, 2 Jan 2027), as in the other J split, WH-UD07JE5. Against it: from +2 to +4 °C three units stop at 23.8-25 Hz (https://github.com/Heronimonimo/HeishaOpt/issues/197 over 705 h, https://github.com/Heronimonimo/HeishaOpt/issues/110, https://github.com/Heronimonimo/HeishaOpt/issues/62), so the real step can be at +4 °C; for it: the fitted model needs about 18 Hz for a KEYMARK point at +2 °C"
+  - outdoor_c: 7
+    min_hz: 15.5
+    min_stable_hz: null
+    verified: "2027-01-02"
+    source: "minimum: 15.5 Hz as the lowest hourly mean of three owners' units from +6 or +7 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/58, https://github.com/Heronimonimo/HeishaOpt/issues/110, https://github.com/Heronimonimo/HeishaOpt/issues/197). The step to 24.5 Hz is taken at -4 °C (owner, 2 Jan 2027), as in the other J split, WH-UD07JE5. Against it: from +2 to +4 °C three units stop at 23.8-25 Hz (https://github.com/Heronimonimo/HeishaOpt/issues/197 over 705 h, https://github.com/Heronimonimo/HeishaOpt/issues/110, https://github.com/Heronimonimo/HeishaOpt/issues/62), so the real step can be at +4 °C; for it: the fitted model needs about 18 Hz for a KEYMARK point at +2 °C"
+  - outdoor_c: 12
+    min_hz: 15.5
+    min_stable_hz: null
+    verified: "2027-01-02"
+    source: "minimum: 15.5 Hz as the lowest hourly mean of three owners' units from +6 or +7 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/58, https://github.com/Heronimonimo/HeishaOpt/issues/110, https://github.com/Heronimonimo/HeishaOpt/issues/197). The step to 24.5 Hz is taken at -4 °C (owner, 2 Jan 2027), as in the other J split, WH-UD07JE5. Against it: from +2 to +4 °C three units stop at 23.8-25 Hz (https://github.com/Heronimonimo/HeishaOpt/issues/197 over 705 h, https://github.com/Heronimonimo/HeishaOpt/issues/110, https://github.com/Heronimonimo/HeishaOpt/issues/62), so the real step can be at +4 °C; for it: the fitted model needs about 18 Hz for a KEYMARK point at +2 °C"
+  - outdoor_c: 15
+    min_hz: 15.5
+    min_stable_hz: null
+    verified: "2027-01-02"
+    source: "minimum: 15.5 Hz as the lowest hourly mean of three owners' units from +6 or +7 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/58, https://github.com/Heronimonimo/HeishaOpt/issues/110, https://github.com/Heronimonimo/HeishaOpt/issues/197). The step to 24.5 Hz is taken at -4 °C (owner, 2 Jan 2027), as in the other J split, WH-UD07JE5. Against it: from +2 to +4 °C three units stop at 23.8-25 Hz (https://github.com/Heronimonimo/HeishaOpt/issues/197 over 705 h, https://github.com/Heronimonimo/HeishaOpt/issues/110, https://github.com/Heronimonimo/HeishaOpt/issues/62), so the real step can be at +4 °C; for it: the fitted model needs about 18 Hz for a KEYMARK point at +2 °C"
+  - outdoor_c: 20
+    min_hz: 15.5
+    min_stable_hz: null
+    verified: "2027-01-02"
+    source: "minimum: 15.5 Hz as the lowest hourly mean of three owners' units from +6 or +7 °C up (https://github.com/Heronimonimo/HeishaOpt/issues/58, https://github.com/Heronimonimo/HeishaOpt/issues/110, https://github.com/Heronimonimo/HeishaOpt/issues/197). The step to 24.5 Hz is taken at -4 °C (owner, 2 Jan 2027), as in the other J split, WH-UD07JE5. Against it: from +2 to +4 °C three units stop at 23.8-25 Hz (https://github.com/Heronimonimo/HeishaOpt/issues/197 over 705 h, https://github.com/Heronimonimo/HeishaOpt/issues/110, https://github.com/Heronimonimo/HeishaOpt/issues/62), so the real step can be at +4 °C; for it: the fitted model needs about 18 Hz for a KEYMARK point at +2 °C"
 frequency_max_steps:
   # The maximum as a step function of the unit's own outdoor reading (a reading up to and including up_to_c takes
   # max_hz, flat between the steps), at Panasonic's step points -4, +4, +9 C. The two warm steps from owner reports
