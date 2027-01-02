@@ -361,6 +361,27 @@ One line under them gives the cheapest heating stretch ahead, the most expensive
 takes over; a part only shows when it says something. Prices are all-in, per kWh of electricity. On a phone the
 columns stack.
 
+## Planned electricity for other planners
+
+`sensor.wpo_plan_power` shows how much electricity HeishaOpt plans to use, for example for a battery planner:
+
+- **State:** the planned electric power now, in kW.
+- **Attribute `plan`:** every quarter hour from now to the end of the plan, usually 24 to 48 hours ahead. `start` is when
+  the quarter begins (in UTC), `power_kw` the average power in that quarter.
+
+```yaml
+plan:
+  - start: "2027-01-02T14:15:00+00:00"
+    power_kw: 1.12
+  - start: "2027-01-02T14:30:00+00:00"
+    power_kw: 0.95
+```
+
+It includes planned hot-water runs, and the backup heater or another electric second heat source when HeishaOpt plans
+with it. It is a plan, not a measurement: HeishaOpt plans again every 15 minutes, and in `shadow` mode the heat pump does
+not follow it. `start` and `power_kw` keep their names and meaning, so you can build on them. The list is not stored in
+Home Assistant's history.
+
 ## Energy flows
 
 The first card on the panel's *Now & plan* tab is a schematic of where the heat comes from and where it goes. Try it in

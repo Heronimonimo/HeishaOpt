@@ -104,6 +104,11 @@ class WpoBigSensor(WpoSensor):
     _unrecorded_attributes = frozenset({"plan", "validation", "qmin_points", "heat_balance"})
 
 
+class WpoPowerPlanSensor(WpoBigSensor):
+    """The planned electricity (#190)."""
+    _attr_device_class = "power"
+
+
 class WpoLiveSensor(WpoSensor):
     """Sensor with live diagnostics that change with every reading: shown, but kept out of the recorder (they
     made 1400 history rows an hour; charts use the small frequency sensors instead)."""
@@ -147,6 +152,27 @@ def _plan_shown(c) -> dict:
     return kept[2]
 
 
+def _planned_power(step: dict, dt_s: float) -> float:
+    """kW of electricity a plan step takes on average: the heat pump with its Tank run, and an electric second heat
+    source (the backup heater too)."""
+    return rnd(step["p_el"] + (step.get("source_el_kwh") or 0.0) * 3600 / dt_s, "power_kw")
+
+
+def _power_now(c) -> float | None:
+    return _planned_power(_now_step(c), _step_s(c.planner.plan.steps))
+
+
+def _power_attrs(c) -> dict:
+    """The planned electricity per plan step from now on, for other planners (#190). Its layout is a promise (docs/
+    using-it.md): `plan` = [{start, power_kw}], so other fields go elsewhere."""
+    steps = c.planner.plan.steps if c.planner.plan else []
+    dt, now, current = _step_s(steps), _time.time(), _now_step(c)
+    if current and steps and current["ts"] < steps[0]["ts"]:       # the previous plan's step is still in force
+        steps = [current, *steps]
+    return {"plan": [{"start": _iso(s["ts"]), "power_kw": _planned_power(s, dt)} for s in steps if s["ts"] + dt > now],
+            "generated_at": c.planner.plan_at.isoformat() if c.planner.plan_at else None}
+
+
 def _not_counted(c, steps: list) -> list[str]:
     """What the plan's electricity leaves out (ADR-0010): a Unit heater that runs in some step but whose power is
     unknown, and the pump before a calibration or the passive fit; an assumed heater setting is said too."""
@@ -166,12 +192,13 @@ def _not_counted(c, steps: list) -> list[str]:
         return []
 
 
+def _step_s(steps: list) -> float:
+    """Seconds a plan step takes."""
+    return steps[1]["ts"] - steps[0]["ts"] if len(steps) > 1 else PLAN_STEP_S
+
+
 def _hours(p) -> float:
-    st = p.steps
-    if not st:
-        return 0.0
-    dt = (st[1]["ts"] - st[0]["ts"]) if len(st) > 1 else PLAN_STEP_S
-    return len(st) * dt / 3600
+    return len(p.steps) * _step_s(p.steps) / 3600
 
 
 def _per_day(p) -> float:
@@ -434,6 +461,8 @@ async def async_setup_entry(hass, entry, async_add_entities) -> None:
     ents = [
         WpoBigSensor(c, "plan_heat", "Planned heat output now", lambda c: _now_step(c)["q_set"], "kW", "mdi:fire",
                   _plan_attrs),
+        WpoPowerPlanSensor(c, "plan_power", "Planned electricity now", _power_now, "kW", "mdi:lightning-bolt",
+                           _power_attrs),
         WpoSensor(c, "plan_flow", "Planned flow temperature now", lambda c: _now_step(c)["flow"], "°C",
                   "mdi:thermometer-water"),
         WpoLiveSensor(c, "water_target", "Water target now (direct)", lambda c: c.steer.target_now, "°C",
