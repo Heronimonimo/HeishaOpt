@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Fixed
+
+- **The advice about the water sensors' offsets now has the right direction** (#89). When the sensors read too low, it said to lower the offsets by a negative number, for example "lower by -1.0 K". It now says to raise them by 1.0 K. The correction HeishaOpt itself uses was right.
+
 ## [2027.1.0b2] - 2027-01-02
 
 This beta makes the frequency control calmer and quicker. The compressor no longer swings around the wanted frequency, makes fewer small corrections, and rises faster when the house needs much more heat. Was your heat pump swinging or too slow? Please tell us on GitHub how it goes now.
