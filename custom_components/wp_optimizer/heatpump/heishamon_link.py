@@ -51,6 +51,11 @@ WRITE_SINKS = {"target": SRC_TARGET_SET, "alt": SRC_ALT, "pump": SRC_PUMP_DUTY, 
 INSTALLER_ITEMS = ("alt", "pump")
 # with a buffer tank: target = zone target + delta + this (service manuals, 14.1.5)
 BUFFER_FIXED_K = 2.0
+# what the diagnostics file holds about a buffer tank: {HeishaMon's name: its domains}: whether it is installed (TOP99),
+# its delta (TOP113), its temperature (TOP46), the water target the heat pump makes of it (TOP7) and the water of zone 1
+# behind it (TOP36); the HeishaMon integration switches some of them off by default
+BUFFER_ENTITIES = {"buffer_installed": ("switch", "binary_sensor"), "buffer_tank_delta": ("number", "sensor"),
+                   "buffer_temp": ("sensor",), "main_target_temp": ("sensor",), "z1_water_temp": ("sensor",)}
 BUFFER_DELTA_MAX_K = 10.0                    # HeishaMon's range of the buffer tank delta (SET27: 0-10 K)
 
 
@@ -276,6 +281,11 @@ class HeishaMonLink(Part):
             return None
         eid = f"{domain}.{tgt.split('.', 1)[1][:-len('z1_heat_request_temp')]}{suffix}"
         return eid if self.hass.states.get(eid) is not None else None
+
+    def buffer_entities(self) -> dict[str, str | None]:
+        """{name: entity id, None without one} of BUFFER_ENTITIES."""
+        return {name: next((eid for dom in domains if (eid := self.entity(name, dom))), None)
+                for name, domains in BUFFER_ENTITIES.items()}
 
     def buffer_offset(self) -> float:
         """K the heat pump adds to the water target (and to its heating curve) for a buffer tank: its delta (TOP113) +

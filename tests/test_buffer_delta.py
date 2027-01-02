@@ -108,4 +108,44 @@ async def main():
     print("buffer delta tests ok")
 
 
+async def diagnostics_file():
+    """The file for an issue holds the buffer tank's sensors when it was switched on in its days, no entity ids (#186)."""
+    import importlib, json
+    X, RC = importlib.import_module("wpo.ha.diagnostics_export"), importlib.import_module("wpo.history.recorder")
+    hass, c = T.setup(T.fc)
+    entry = c.entry; entry.runtime_data = c
+    temp, past = f"sensor.{PRE}buffer_temp", []
+
+    async def stats(_hass, a, _b, ids, period, report=None):
+        return {e: [{"start": a, "mean": 27.5}] for e in ids if e == temp}
+
+    async def states(_hass, eid, a, b):
+        return past if eid == TANK else [(a.timestamp(), "5")] if eid == DELTA else []
+
+    async def hourly(*_a):
+        return None
+    keep = RC.read_stats, RC.fetch_states, X._hourly
+    RC.read_stats, RC.fetch_states, X._hourly = stats, states, hourly
+    try:
+        async def build():
+            d = await X.async_build(hass, entry)
+            assert PRE not in json.dumps(d) and "buffer_tank_error" not in d, d.get("buffer_tank_error")
+            return d, d["buffer_tank"], "buffer_temp" in d["series"], sorted(k for k in d["states"]["changes"] if "buffer" in k)
+        hass.states.set(Z1, 30.0)
+        assert (await build())[1:] == (None, False, [])                            # no buffer entities
+        hass.states.set(TANK, "off"); hass.states.set(DELTA, 5); hass.states.set(temp, 27.5)
+        assert (await build())[1:] == (None, False, [])                            # a buffer tank never switched on
+        past[:] = [(time.time() - 7200, "on"), (time.time() - 3600, "off")]
+        _d, tank, has_temp, changes = await build()                                # switched off an hour ago
+        assert tank["on"] is False and has_temp and changes == ["buffer_installed", "buffer_tank_delta"], (tank, changes)
+        hass.states.set(TANK, "on")
+        d, tank, has_temp, _c = await build()
+        assert tank == {"on": True, "offset_k": 7.0, "missing": ["main_target_temp", "z1_water_temp"]} and has_temp, tank
+        assert [v for v in d["series"]["buffer_temp"] if v is not None] == [27.5]
+    finally:
+        RC.read_stats, RC.fetch_states, X._hourly = keep
+    print("buffer tank in the diagnostics file ok")
+
+
 asyncio.run(main())
+asyncio.run(diagnostics_file())
