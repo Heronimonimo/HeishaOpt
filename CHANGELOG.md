@@ -18,6 +18,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Fixed
 
+- **Your own price sensor:** prices above 5 per kWh are now read correctly, such as in Hungarian forint or in Czech koruna with taxes (#192). HeishaOpt took them for prices per MWh and made them 1000 times too low. It now looks at the sensor's unit, and converts prices in cents too.
 - **The advice about the water sensors' offsets now has the right direction** (#89). When the sensors read too low, it said to lower the offsets by a negative number, for example "lower by -1.0 K". It now says to raise them by 1.0 K. The correction HeishaOpt itself uses was right.
 
 ## [2027.1.0b2] - 2027-01-02
