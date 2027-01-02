@@ -2473,6 +2473,12 @@
       "min_stable_hz": null
      },
      {
+      "outdoor_c": -4,
+      "min_hz": 15.0,
+      "max_hz": 70.0,
+      "min_stable_hz": null
+     },
+     {
       "outdoor_c": -2,
       "min_hz": 15.0,
       "max_hz": 56.0,
@@ -2480,12 +2486,6 @@
      },
      {
       "outdoor_c": 2,
-      "min_hz": 15.0,
-      "max_hz": 56.0,
-      "min_stable_hz": null
-     },
-     {
-      "outdoor_c": 4,
       "min_hz": 15.0,
       "max_hz": 56.0,
       "min_stable_hz": null
@@ -2578,7 +2578,7 @@
    "code": "UD05JE5",
    "model": "WH-UD05JE5",
    "series": "JS5",
-   "state": "supported",
+   "state": "steerable",
    "heishamon": [
     {
      "bytes": "62 D2 0B 45 54 32 D2 0C 45 55",
@@ -2624,20 +2624,20 @@
       "min_stable_hz": null
      },
      {
-      "outdoor_c": -2,
+      "outdoor_c": -4,
       "min_hz": 24.5,
+      "max_hz": 86.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -2,
+      "min_hz": 15.5,
       "max_hz": 74.5,
       "min_stable_hz": null
      },
      {
       "outdoor_c": 2,
-      "min_hz": 24.5,
-      "max_hz": 74.5,
-      "min_stable_hz": null
-     },
-     {
-      "outdoor_c": 4,
-      "min_hz": 24.5,
+      "min_hz": 15.5,
       "max_hz": 74.5,
       "min_stable_hz": null
      },

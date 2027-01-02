@@ -8,6 +8,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Added
 
+- **HeishaOpt can now steer the 5 kW J Series split** (WH-UD05JE5), thanks to the frequency reports of four owners (#58, #62, #110, #197). Nobody has steered one with HeishaOpt yet, so please watch the first days. In the cold its real minimum may be higher than HeishaOpt expects; it then holds the heat pump at the frequency it does reach.
 - **Planned electricity for other planners:** the new sensor `sensor.wpo_plan_power` shows the electric power HeishaOpt plans to use now, and per quarter hour for the rest of the plan (#190). A battery planner can use it to take the heat pump into account.
 
 ### Changed
@@ -17,7 +18,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 - **Frequency data:** a second owner's report of a 9 kW 3-phase M Series (WH-WXG09ME8, #191) is in the frequency log. It also goes down to 16.5 Hz, so the minimum stays the same. The estimated maximum of this Model and of the 1-phase WH-WXG09ME5 (shadow mode) now follows the heat pump model more closely: 56.5 Hz at -11 °C and colder, 44.5 Hz up to -4 °C, 34.5 Hz up to +4 °C and 29.5 Hz above (was 58.5, 47, 39 and 30 Hz).
 - **Frequency data:** another owner's report of a 9 kW L Series (WH-WDG09LE5, #194) is in the frequency log. It also goes down to 19.5 Hz, so the limits stay the same.
 - **Frequency data:** a second owner's report of a 12 kW 3-phase M Series (WH-WXG12ME8, #195) is in the frequency log. It also goes down to 16.5 Hz, so the limits stay the same.
-- **Frequency data:** a fourth owner's report of a 5 kW J Series split (WH-UD05JE5, #197) is in the frequency log, the first below 0 °C. It runs at 74.5 Hz for hours between -2 and +2 °C and reaches 86.5 Hz at -4 °C, so the maximum (shadow mode) is now 74.5 Hz up to +4 °C and 86.5 Hz at -4 °C and colder (was 74 and 80 Hz). The minimum above +4 °C is now 15.5 Hz instead of 13.5 Hz, as in three of the four reports.
+- **Frequency data:** a fourth owner's report of a 5 kW J Series split (WH-UD05JE5, #197) is in the frequency log, the first below 0 °C. It runs at 74.5 Hz for hours between -2 and +2 °C and reaches 86.5 Hz at -4 °C, so the maximum is now 74.5 Hz up to +4 °C and 86.5 Hz at -4 °C and colder (was 74 and 80 Hz). The minimum is now 15.5 Hz above -4 °C and 24.5 Hz at -4 °C and colder (was 13.5 Hz above +4 °C and 24.5 Hz below).
 - **Frequency data:** the first owner's report of a 16 kW T-CAP H (WH-UX16HE8, #198) is in the frequency log. It goes down to 19.5 Hz in the cold too, so the minimum (shadow mode) is now 19.5 Hz at every temperature (was 35 Hz up to +4 °C). The estimated maximum now follows the heat pump model: 78.5 Hz at -4 °C and colder, 61.5 Hz up to +4 °C and 46.5 Hz above (was 70.5, 58.5 and 39.5 Hz).
 - **Frequency data:** a second report of the same 7 kW K Series (WH-UDZ07KE5, #196) is in the frequency log. It repeats the first one, so the limits stay the same.
 - **Frequency limit charts:** they now also show which frequencies each Model needs for its KEYMARK points and for Panasonic's own points, as calculated by the heat pump model.
