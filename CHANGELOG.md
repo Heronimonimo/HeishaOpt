@@ -8,6 +8,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Added
 
+- **HeishaOpt can now steer the 7 kW H Series monobloc** (WH-MDC07H3E5), thanks to an owner's report of more than 3000 hours (#167). Its limits below -6 °C are an estimate. Nobody has steered one with HeishaOpt yet, so please watch the first days.
 - **HeishaOpt can now steer the 5 kW J Series split** (WH-UD05JE5), thanks to the frequency reports of four owners (#58, #62, #110, #197). Nobody has steered one with HeishaOpt yet, so please watch the first days. In the cold its real minimum may be higher than HeishaOpt expects; it then holds the heat pump at the frequency it does reach.
 - **Planned electricity for other planners:** the new sensor `sensor.wpo_plan_power` shows the electric power HeishaOpt plans to use now, and per quarter hour for the rest of the plan (#190). A battery planner can use it to take the heat pump into account.
 

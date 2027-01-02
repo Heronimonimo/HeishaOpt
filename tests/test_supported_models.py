@@ -23,7 +23,7 @@ for r in rows:                                           # a Model HeishaOpt sup
     assert not r['marks'][0] or r['marks'][4], r['code']
 # Steerable (ADR-0011): the catalogue's state; today the J monobloc, the L (verified 16 Dec 2026) and the 5H (18 Dec 2026); listed first
 steer = {e['code'] for e in man['models'] if e.get('state') == 'steerable'}
-assert steer == {'MDC05J3E5', 'MDC07J3E5', 'MDC09J3E5', 'WDG05LE5', 'WDG07LE5', 'WDG09LE5', 'MDC05H3E5', 'UDZ05KE5',
+assert steer == {'MDC05J3E5', 'MDC07J3E5', 'MDC09J3E5', 'WDG05LE5', 'WDG07LE5', 'WDG09LE5', 'MDC05H3E5', 'MDC07H3E5', 'UDZ05KE5',
                  'UD05JE5', 'UD07HE5', 'UD09JE5', 'UDZ07KE5', 'UDZ09KE5', 'UDZ09KE8'}, steer
 assert [r['code'] for r in rows if r['marks'][1]] == [r['code'] for r in rows[:len(steer)]]
 # the catalogue is fresh: every entry equals a fresh build from the hardware files (a Model file edit
