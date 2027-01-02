@@ -291,3 +291,15 @@ reports:
     electricity_bias_pct: 14.61
     heat_mae_pct: 7.17
     heat_bias_pct: 1.53
+  - model: "WXG12ME8"
+    issue: 195
+    source: "GitHub issue #195"
+    date: "2027-01-02"
+    accepted: false
+    heishaopt_version: "2026.12.0b61"
+    model_version: "2026.12.27-4"
+    connection: "HeishaMon"
+    electricity_mae_pct: 7.94
+    electricity_bias_pct: 1.11
+    heat_mae_pct: 16.31
+    heat_bias_pct: 16.31
