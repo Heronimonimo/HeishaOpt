@@ -12,6 +12,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 - **Frequency data:** a second owner's report of a 9 kW 3-phase M Series (WH-WXG09ME8, #191) is in the frequency log. It also goes down to 16.5 Hz, so the limits stay the same.
 - **Frequency data:** another owner's report of a 9 kW L Series (WH-WDG09LE5, #194) is in the frequency log. It also goes down to 19.5 Hz, so the limits stay the same.
 - **Frequency data:** a second owner's report of a 12 kW 3-phase M Series (WH-WXG12ME8, #195) is in the frequency log. It also goes down to 16.5 Hz, so the limits stay the same.
+- **Frequency limit charts:** they now also show which frequencies each Model needs for its KEYMARK points and for Panasonic's own points, as calculated by the heat pump model.
 
 ### Fixed
 

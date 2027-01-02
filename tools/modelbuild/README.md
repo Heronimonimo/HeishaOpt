@@ -76,7 +76,8 @@ and `docs/supported-models.md`; `tests/test_supported_models.py` fails while the
 
 1. Add its readings to the Series' log as a new round (`frequency_log import`, above).
 2. Draw it: `python -m tools.modelbuild.limits_page <code>.png <code> --new` (needs SciPy and resvg-py). The new
-   round stands out, earlier readings are faded; solid lines are the limits now, dotted what the fit suggests. The
+   round stands out, earlier readings are faded; solid lines are the limits now, dotted what the fit suggests,
+   diamonds the frequencies the fit needs for the KEYMARK (filled) and Panasonic (open) points. The
    shaded bands lie between Panasonic's usual steps (`page: steps_c` in `config/fitted.yaml`).
 3. Adjust the Proposal where the picture asks for it (a maximum below readings that are certain, a step in another
    place), then `catalogue --refresh` and draw it again. Verifying a limit is the owner's decision.

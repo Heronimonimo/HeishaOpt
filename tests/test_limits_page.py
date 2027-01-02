@@ -15,7 +15,7 @@ assert all(0.7 < fitted[a] / hz < 1.4 for _, a, _, hz in line[-5:-1] if a in fit
 marks = PLOT.marks(m)
 assert m["units"] == ["#25", "#30"] and [len(t) for _, t in PLOT.trails(m)] == [20, 20]
 assert LP.collect(["UDZ07KE5"])[0]["units"] == ["#20, #106, #137, #181", "#22", "#155"]   # one unit, however often reported
-assert {"need", "high", "low", "said"} <= {x[0] for x in marks} and len(marks) > 100
+assert {"panasonic", "keymark", "high", "low", "said"} <= {x[0] for x in marks} and len(marks) > 100
 page, new = PLOT.draw(m), "FR5"
 assert len(ET.fromstring(page).findall(".//title")) == len(marks)
 assert sum("mark high" in (g.get("class") or "") for g in ET.fromstring(page).iter("g")) \
@@ -29,8 +29,9 @@ for g in root.iter("g"):                                                    # th
         assert float(g.get("transform")[10:].split()[0]) + 30 + 7 * len(g.find("text").text) <= PLOT.WIDTH
 drawn = [g for g in root.iter("g") if (g.get("class") or "").startswith("mark")]
 bright = [g for g in drawn if g.get("opacity") is None]
-assert len(bright) == sum(x[5] == new for x in marks) > 0 and len(drawn) > len(bright)
-assert not any("need" in g.get("class") for g in drawn)
+needed = [x for x in marks if x[0] in PLOT.NEEDED]                          # the published points: always drawn, never faded
+assert len(needed) == len(m["points"]) == sum(g.get("class")[5:] in PLOT.NEEDED for g in bright) > 0
+assert len(bright) - len(needed) == sum(x[5] == new for x in marks) > 0 and len(drawn) > len(bright)
 # more units than colours: every one keeps its name and its line, none becomes a single report
 one = {"kind": "run", "source": "https://github.com/Heronimonimo/HeishaOpt/issues/%d", "status": "verified", "size_kw": None,
        "summary": "", "round": "FR1", "model": "X"}
