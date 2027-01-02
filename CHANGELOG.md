@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Added
+
+- **Planned electricity for other planners:** the new sensor `sensor.wpo_plan_power` shows the electric power HeishaOpt plans to use now, and per quarter hour for the rest of the plan (#190). A battery planner can use it to take the heat pump into account.
+
 ### Changed
 
 - **Heat pump model:** it counts on more heat lost to defrosts (#193). The laboratory tests at -10 °C were fitted with too humid air, which made defrosts look cheaper than they are; the humidity of every test now follows one rule from the test standards (wet bulb 1 K below the air). In damp air below about 2 °C the plan expects less heat and a lower COP, most of all at 90 % humidity and more; at 4 °C and warmer hardly anything changes. The fit also holds a new rule: warmer air outside never gives a lower COP.
