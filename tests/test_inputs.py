@@ -34,6 +34,16 @@ eds = {"raw_today": [{"hour": t, "price": 1.5} for t in hrs(0)], "raw_tomorrow":
        "forecast": [{"hour": t, "price": 9.9} for t in hrs(2)], "today_mean": 1.5}
 pd = inp.parse_prices(eds, tz, now)                    # Carnot's forecast is not a price
 assert len(pd) == 48 and max(v for *_, v in pd) == 1.7, len(pd)
+# the sensor's unit decides whether a list is per MWh, in cents or neither (#192: spotforecast.eu in forint and koruna)
+def first(value, unit):
+    a = {"prices": [{"start": t.isoformat(), "end": (t + timedelta(hours=1)).isoformat(), "price": value,
+                     "origin": "market"} for t in hrs(0)]}
+    return round(inp.parse_prices(a | ({"unit_of_measurement": unit} if unit else {}), tz, now)[0][2], 6)
+for value, unit, want in ((19.5, "HUF/kWh", 19.5), (5.1, "CZK/kWh", 5.1), (1.2, "CZK/kWh", 1.2), (2400, "CZK/MWh", 2.4),
+                          (0.21, "EUR/kWh", 0.21), (80, "EUR/MWh", 0.08), (3, "EUR/MWh", 0.003), (24, "ct/kWh", 0.24),
+                          (110, "öre/kWh", 1.1), (80, None, 0.08), (0.2, None, 0.2),
+                          (80, "€/kWh", 0.08), (0.2, "€/MWh", 0.2), (0.2, "ct/kWh", 0.2)):   # the list in another unit
+    assert first(value, unit) == want, (value, unit, first(value, unit))
 # Zonneplan (zonneplan_one): forecast items with start_date and the price with tax in 0.0000001 €/kWh (Dylantje2,
 # Tweakers 18 Dec 2026: "no price list found"); 15-minute slots, the ends from the next start
 zp_t0 = datetime(2026, 11, 29, 0, 0, tzinfo=tz)

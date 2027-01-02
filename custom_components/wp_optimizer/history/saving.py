@@ -43,7 +43,7 @@ import logging
 
 from ..plan import tariff
 from ..const import SRC_PRICE
-from ..plan.inputs import effective_price, parse_prices
+from ..plan.inputs import effective_price, parse_prices, unit_divisor
 from ..ha.price_source import price_attributes
 from .recorder import FIELDS, HOUSE_HEAT_POWER_ENTITY, fetch_saving_rows
 from .saving_day import VERSION, compute_day
@@ -123,13 +123,7 @@ def compute_days(p, s, rows: list[list], prices: list, days: list[date], setting
 
 def price_value(v: float, unit: str | None) -> float:
     """A price sensor's state per kWh (per MWh, ct/kWh, p/kWh and gr/kWh converted; unknown unit: above 5 is €/MWh)."""
-    u = (unit or "").lower()
-    if "mwh" in u or (not u and abs(v) > 5):
-        return v / 1000.0
-    # pence, grosze, öre as cents
-    if "ct" in u or "cent" in u or u.split("/")[0] in ("p", "pence", "gbx", "gr", "öre", "øre"):
-        return v / 100.0
-    return v
+    return v / (unit_divisor(unit) or (1000.0 if abs(v) > 5 else 1.0))
 
 
 def summary(days: dict[str, dict]) -> list[dict]:

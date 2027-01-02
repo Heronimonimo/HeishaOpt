@@ -35,6 +35,33 @@ def _ts(v) -> float | None:
 
 
 
+# money in which 1 kWh never costs more than 5
+STRONG_MONEY = ("€", "eur", "£", "gbp", "$", "usd", "chf")
+
+
+def unit_divisor(unit: str | None) -> float | None:
+    """What a price in this unit is divided by to get it per kWh in whole money: 1000 per MWh, 100 for cents (pence,
+    grosze, öre), else 1; None without a unit."""
+    u = (unit or "").strip().lower()
+    if not u:
+        return None
+    if "mwh" in u:
+        return 1000.0
+    if "ct" in u or "cent" in u or u.split("/")[0] in ("p", "pence", "gbx", "gr", "öre", "øre"):
+        return 100.0
+    return 1.0
+
+
+def _list_divisor(usual: float, unit: str | None) -> float:
+    """What a price list is divided by; `usual` is its median size. The sensor's unit decides (forint and koruna go
+    above 5 per kWh, #192). The list can still be in another unit than the sensor: a usual price up to 1 is never in
+    cents or per MWh, and one above 5 never per kWh in euros (or without a unit)."""
+    by = unit_divisor(unit)
+    if by is None or (by == 1 and unit.strip().lower().startswith(STRONG_MONEY)):
+        return 1000.0 if usual > 5 else 1.0
+    return by if usual > 1 else 1.0
+
+
 def parse_prices(attrs: dict, tz: tzinfo, now: datetime) -> list[tuple[float, float, float]]:
     """Price intervals (start, end, value) from common price-sensor attribute layouts:
     - Nord Pool (HACS): raw_today / raw_tomorrow = [{start, end, value}]
@@ -50,7 +77,7 @@ def parse_prices(attrs: dict, tz: tzinfo, now: datetime) -> list[tuple[float, fl
     - generic: prices / forecast / data / rates = [{start|start_time|from|time, end|end_time|till, value|price}]
     - plain lists today / tomorrow = [v, v, ...] from local midnight (24, 96, 23/25, 92/100 values)
     A slot that appears in more than one list counts once. A missing end is the next start (the last one:
-    the list's usual slot length). Values in €/MWh are converted to €/kWh."""
+    the list's usual slot length). Values per MWh or in cents are converted, by the sensor's unit (_list_divisor)."""
     out: list[tuple[float, float, float]] = []
 
     def take_dicts(items, forecast: bool = False):
@@ -102,8 +129,9 @@ def parse_prices(attrs: dict, tz: tzinfo, now: datetime) -> list[tuple[float, fl
             e = out[i + 1][0] if i + 1 < len(out) else s + slot
         fixed.append((s, e, v))
     vals = sorted(abs(v) for _, _, v in fixed)
-    if vals and vals[len(vals) // 2] > 5:          # €/MWh
-        fixed = [(s, e, v / 1000.0) for s, e, v in fixed]
+    by = _list_divisor(vals[len(vals) // 2], attrs.get("unit_of_measurement")) if vals else 1.0
+    if by != 1:
+        fixed = [(s, e, v / by) for s, e, v in fixed]
     return fixed
 
 

@@ -76,7 +76,7 @@ and the price sensor when your dynamic prices come from one.
   cannot be reached).
 - **Price (your own price sensor):** a sensor with today/tomorrow prices in its attributes: Nord Pool (HACS `nordpool`),
   ENTSO-e (`entsoe`), GE-Spot (`ge_spot`), EPEX Spot (HACS `epex_spot`), Energi Data Service (HACS
-  `energidataservice`), Zonneplan (HACS `zonneplan_one`, its *Current hourly* or *Current quarter hourly electricity tariff*: the price with tax, as the sensor shows it: if that is the all-in price on your bill, turn on *Price already includes tax and VAT*), or plain `today`/`tomorrow` lists. 15-minute and hourly prices both work; €/MWh is converted.
+  `energidataservice`), Zonneplan (HACS `zonneplan_one`, its *Current hourly* or *Current quarter hourly electricity tariff*: the price with tax, as the sensor shows it: if that is the all-in price on your bill, turn on *Price already includes tax and VAT*), or plain `today`/`tomorrow` lists. 15-minute and hourly prices both work; prices per MWh or in cents are converted.
   **Octopus Energy (UK):** the HACS integration [Octopus Energy](https://github.com/BottlecapDave/HomeAssistant-OctopusEnergy):
   pick its *Current Rate* sensor of your import meter (`sensor.octopus_energy_electricity_…_current_rate`). HeishaOpt
   reads the rates from the same meter's *Current Day Rates* and *Next Day Rates* event entities by itself, so Agile,
