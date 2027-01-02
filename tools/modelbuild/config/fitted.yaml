@@ -17,8 +17,8 @@ limits:                          # the steerable Models' limits: only a lower an
   # steerable, but its limits stay out of the fit (1 Jan 2027, #168): five certified points at -7 and +2 °C (4.5-4.9 kW) are
   # below what it gives at its lowest 34.5 Hz: the laboratory ran it lower or on and off. With these limits the fit moved every Model:
   # 6.3 instead of 6.1 % off for the steerable ones, and further from this owner's own measurements
-  # UD05JE5 (2 Jan 2027, #197): steerable, out of the fit until a new fit with its limits is accepted
-  left_out: ["UDZ09KE8", "UD05JE5"]
+  # UD05JE5 (#197) and MDC07H3E5 (#167), 2 Jan 2027: steerable, out of the fit until a new fit with their limits is accepted
+  left_out: ["UDZ09KE8", "UD05JE5", "MDC07H3E5"]
 cop_falls_with_hz:               # a boundary too (owner, 27 Dec 2026): a higher frequency never gives a higher COP
   outdoor_c: [-20, 2, 12, 20]    # checked at each of these outdoor temperatures ...
   outlet_c: [25, 35, 55]         # ... these water temperatures ...

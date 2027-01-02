@@ -5,7 +5,7 @@
    "code": "MDC07H3E5",
    "model": "WH-MDC07H3E5",
    "series": "H",
-   "state": "supported",
+   "state": "steerable",
    "heishamon": [
     {
      "bytes": "E2 CF 0B 14 33 42 D1 0B 17 33",
