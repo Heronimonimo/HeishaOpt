@@ -53,14 +53,19 @@ def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m0
     def work_out(along: list[Step], first_on: bool | None) -> tuple[StateSpace, list[Chosen]] | str:
         return _choices(p, s, along, t0, on0, m0, b_on0, d0, x0, first_on, cop_memo, tank, run0, heating0, heat0)
 
-    first_on = on0 if hold_first else None
-    found = _passes(p, work_out, steps, m0, first_on, tank)
+    found = _passes(p, work_out, steps, m0, on0 if hold_first else None, tank)
     if isinstance(found, str):
         return Plan(message=found)
     if not found.settled and not hold_first:
         # air and walls that affect each other strongly: the passes can go round and round near a dearer plan (#203:
         # heating on 0.6 K above the target, 0.44 € dearer than stopping). So from there with the other first step too
-        other = _passes(p, work_out, _along(p, steps, found.chosen), m0, not found.chosen[0].option.heat_pump_on, tank)
+        def if_allowed(along: list[Step], first_on: bool) -> tuple[StateSpace, list[Chosen]] | str:
+            tried = work_out(along, first_on)
+            as_asked = isinstance(tried, str) or tried[1][0].option.heat_pump_on == first_on
+            return tried if as_asked else "the minimum times do not allow it"
+
+        on = found.chosen[0].option.heat_pump_on
+        other = _passes(p, if_allowed, _along(p, steps, found.chosen), m0, not on, tank)
         if not isinstance(other, str) and other.cost < found.cost:
             found = other
     sp, chosen = found.sp, found.chosen
@@ -94,7 +99,7 @@ def _passes(p: Params, work_out, steps: list[Step], m0: float | None, first_on: 
         settled = m0 is None or _mass_off(steps, m0, chosen) <= MASS_OFF
         if best is None or cost < best.cost:
             best = _Found(sp, chosen, cost, settled)
-        if settled or first_on not in (None, chosen[0].option.heat_pump_on):    # the minimum times do not allow it
+        if settled:
             break
         steps = _along(p, steps, chosen)
     return best._replace(settled=settled)

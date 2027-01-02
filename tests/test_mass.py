@@ -160,7 +160,7 @@ for on in (True, False):
     assert [row["q_set"] for row in got.steps] == [row["q_set"] for row in O.plan_from(cheapest.sp, cheapest.chosen).steps]
 assert len(tries(s, True, hold_first=True)[1]) == 1                     # in a step that has begun: nothing else to try
 got, made = tries(replace(s, min_on_steps=8), True, run0=2)             # the minimum times hold
-assert all(row["q_set"] > 0 for row in got.steps[:6]) and made[1][1].chosen[0].option.heat_pump_on
+assert all(row["q_set"] > 0 for row in got.steps[:6]) and made[1][1] == "the minimum times do not allow it"
 O._passes, O.MASS_OFF = one_go, mass_off
 tried.clear()
 print("the other first step: tried when the passes do not settle, the cheapest counts")
