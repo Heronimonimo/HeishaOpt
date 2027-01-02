@@ -19,6 +19,6 @@ Until now the model build fitted a Cycle model per Series, solved it on a grid p
 ## Consequences
 
 - A new Model needs its displacement, rated flow, pressure drop and air flow, and a fit of about 40 seconds.
-- Off by 5.6 % on average on the 1087 fitted points and 5.2 % on Panasonic's 1309; 6.5 % on the fitted points of a Series the fit did not see. In ten houses it is as close as the maps were (12.0 % against 12.4 %).
+- Off by 5.6 % on average on the 1087 fitted points and 5.2 % on Panasonic's 1309; 6.1 % on the fitted points of a Series the fit did not see. In ten houses it is as close as the maps were (12.0 % against 12.4 %).
 - The frequency is a result, held to the known limits only softly, and never a source for a limit.
 - A single value costs about 0.5 ms on a PC (a map: 0.05 ms), many at once under 1 µs each: code that needs many values asks for them in one call (the plan's COP tables, the heat balance).
