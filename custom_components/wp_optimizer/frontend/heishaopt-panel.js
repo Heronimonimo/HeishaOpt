@@ -3619,17 +3619,19 @@ function freqStatus(s) {
     const cNow = col('#EF9F27', T('Now') + ' · ' + tf(n, 'hm'), esc(nb) + ' · ' + esc(eur(r0.price)), ns);
     // the house as a heat store (the Energy flows' live values)
     const margin = off != null ? md(T('Room ') + fx(room, 1) + ' °C, ' + (Math.abs(off) < 0.05 ? T('on its target.') : fx(Math.abs(off), 1) + (off < 0 ? T(' °C below its target.') : T(' °C above its target.')))) : '';
+    // the heat to or above the target in words: a minus sign looked like a fault
+    const kwhOff = (v) => fx(Math.abs(v), 0) + ' kWh', goalText = (v) => md(Math.round(v) === 0 ? T('At the comfort target. ') : v < 0 ? T('needed to reach the comfort target. ') : T('more than at the comfort target. '));
     let cHouse;
     if (st && st.cap > 0) {
       // as the Energy flows' gauge: green the target, the content a line
       const pc = (v) => (clamp(v / st.cap, 0, 1) * 100).toFixed(1) + '%';
       const aim = aimAt(p, goal, free), wide = aim && lv.tmax > lv.tmin ? st.cap * aim.k / (lv.tmax - lv.tmin) : 0;   // the band the plan aims for, kWh each way
-      cHouse = col(null, T('House as heat store'), vsTarget(st.kwh - st.at, 0), md(T('Against the comfort target. ')) +
+      cHouse = col(null, T('House as heat store'), kwhOff(st.kwh - st.at), goalText(st.kwh - st.at) +
         '<div class="why-bar">' + (wide ? '<s style="left:' + pc(st.at - wide) + ';right:calc(100% - ' + pc(st.at + wide) + ')"></s>' : '') + (st.at != null ? '<u style="left:calc(' + pc(st.at) + ' - 0.75px)"></u>' : '')
           + '<i style="left:calc(' + pc(st.kwh) + ' - 1.5px)"></i></div>' + md(storeOut(st)) + margin);
     } else if (lv && lv.house && lv.house.stored_kwh != null) {
       const sk = lv.house.stored_kwh;
-      cHouse = col(null, T('House as heat store'), (sk >= 0 ? '+' : '−') + fx(Math.abs(sk), 0) + ' kWh', md(T('Against the comfort target. ')) + margin);
+      cHouse = col(null, T('House as heat store'), kwhOff(sk), goalText(sk) + margin);
     } else cHouse = col(null, T('House as heat store'), '–', md(T('Shown once the House model is fitted.')));
     // the next change in the plan
     const s0 = state(r0), k1 = rows.findIndex((r) => state(r) !== s0);
