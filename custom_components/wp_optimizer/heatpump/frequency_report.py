@@ -8,16 +8,17 @@ entry without a state (a catalogue from before ADR-0011) counts as Supported: st
 not in the catalogue is Unsupported: no plan and no steering.
 
 Frequency report: from the recorder's hourly long-term statistics (years, not the ~10 days of 5-minute statistics):
-whole running heating hours (the hour's lowest frequency ≥ min_run_hz: no stop; hot water, backup heater and a jump of
-the outdoor reading left out; hot water by any signal that has statistics: its heat power (TOP40), the 3-way valve
-(TOP20) or the tank temperature's span (TOP10), and the report says which did and how many hours had none of them: a
-hot-water run goes to the unit's top frequency in any weather, so an unfiltered one looks like a heating cap, #20), per
-1 °C of the unit's OWN outdoor reading (it limits by what it reads) the lowest and highest hourly mean frequency and how
-many hours lay within near_hz of them (a level held for hours is a limit; a single hour may be demand). A defrost lasts
-minutes, so it barely moves an hourly mean. Only these aggregates, the unit (the Model; for an unsupported one
-HeishaMon's model string and the unit codes in it) and the HeishaOpt version go into the prefilled GitHub issue (form
-heat_pump_report.yml, with the Model's accuracy numbers in the same report); the user reviews and submits it on GitHub,
-nothing is sent automatically. Pure Python except the part's fetch."""
+whole running heating hours (the hour's lowest frequency ≥ min_run_hz: no stop; hot water, cooling, backup heater and a
+jump of the outdoor reading left out; cooling apart, known by its water, which leaves colder than it returns: cooling
+goes lower than heating and looked like its minimum, #62; hot water by any signal that has statistics: its heat power
+(TOP40), the 3-way valve (TOP20) or the tank temperature's span (TOP10), and the report says which did and how many
+hours had none of them: a hot-water run goes to the unit's top frequency in any weather, so an unfiltered one looks like
+a heating cap, #20), per 1 °C of the unit's OWN outdoor reading (it limits by what it reads) the lowest and highest
+hourly mean frequency and how many hours lay within near_hz of them (a level held for hours is a limit; a single hour
+may be demand). A defrost lasts minutes, so it barely moves an hourly mean. Only these aggregates, the unit (the Model;
+for an unsupported one HeishaMon's model string and the unit codes in it) and the HeishaOpt version go into the
+prefilled GitHub issue (form heat_pump_report.yml, with the Model's accuracy numbers in the same report); the user
+reviews and submits it on GitHub, nothing is sent automatically. Pure Python except the part's fetch."""
 from __future__ import annotations
 
 import logging
@@ -83,21 +84,46 @@ def hot_water(r: dict, dhw_kw: float = DHW_KW, tank_k: float = DHW_TANK_K) -> bo
     return False if known else None
 
 
+def cooling(r: dict) -> bool | None:
+    """Whether the hour was cooling: the water left colder than it returned on average (a defrost lasts minutes, so the
+    mean of an hour with one stays above), None when the outlet or the inlet has no value."""
+    out, back = r.get("flow"), r.get("inlet")
+    return out < back if _ok(out) and _ok(back) else None
+
+
+def _per_degree(hours: dict[int, list[float]], near_hz: float) -> list[dict]:
+    """{°C: the hourly mean frequencies} -> the report's lines: the lowest and highest, and the hours near them."""
+    out = []
+    for t in sorted(hours):
+        v = hours[t]
+        lo, hi = min(v), max(v)
+        out.append({"outdoor_c": t, "hours": len(v), "min_hz": rnd(lo, "frequency_hz"),
+                    "max_hz": rnd(hi, "frequency_hz"),
+                    "near_min_hours": sum(1 for x in v if x <= lo + near_hz),
+                    "near_max_hours": sum(1 for x in v if x >= hi - near_hz)})
+    return out
+
+
 def hourly_limits(rows: list[dict], min_run_hz: float, dhw_kw: float = DHW_KW,
                   max_jump_k: float = MAX_JUMP_K, near_hz: float = NEAR_HZ, t_max: float = 20.0,
                   tank_k: float = DHW_TANK_K) -> dict:
-    """Hourly statistics rows (recorder.read_rows: f, fmin, hp_out, dhw, valve_max, tank_rng, heater, hp_jump) ->
-    {bins, hours, period, hot_water}: per 1 °C of the unit's own reading {outdoor_c, hours, min_hz, max_hz,
-    near_min_hours, near_max_hours}; hot_water: {by (the signals that had values), left_out_hours, unfiltered_hours
-    (used hours none of them covered)}."""
+    """Hourly statistics rows (recorder.read_rows: f, fmin, hp_out, dhw, valve_max, tank_rng, flow, inlet, heater,
+    hp_jump) -> {bins, hours, period, hot_water, cooling}: per 1 °C of the unit's own reading {outdoor_c, hours,
+    min_hz, max_hz, near_min_hours, near_max_hours}; hot_water: {by (the signals that had values), left_out_hours,
+    unfiltered_hours (used hours none of them covered)}; cooling: {hours, unfiltered_hours (used hours without the
+    water's temperatures), bins: the same per °C, as warm as it gets}."""
     bins: dict[int, list[float]] = {}
+    cool: dict[int, list[float]] = {}
     used = []
     by: set[str] = set()
-    left_out = unfiltered = 0
+    left_out = unfiltered = unchecked = 0
     for r in rows:
         f, fmin, t = r.get("f"), r.get("fmin"), r.get("hp_out")
-        if not (_ok(f) and _ok(fmin) and _ok(t)) or fmin < min_run_hz:
+        if not (_ok(f) and _ok(fmin) and _ok(t)) or fmin < min_run_hz / 2:
             continue                                  # stopped during the hour (or no data)
+        cold = cooling(r)
+        if fmin < min_run_hz and not cold:
+            continue                                  # cooling runs slower than the slowest heating
         by.update(name for key, name in DHW_SIGNALS if _ok(r.get(key)))
         hw = hot_water(r, dhw_kw, tank_k)
         if hw:
@@ -105,22 +131,20 @@ def hourly_limits(rows: list[dict], min_run_hz: float, dhw_kw: float = DHW_KW,
             continue                                  # hot water: its own limits
         if r.get("heater") is True or (_ok(r.get("hp_jump")) and r["hp_jump"] > max_jump_k):
             continue                                  # backup heater, or the reading jumped (sensor switch)
+        if cold:
+            cool.setdefault(round(t), []).append(float(f))
+            continue                                  # cooling: its own limits
         if t > t_max:
             continue                                  # no heating limits this warm (cooling, hot water)
         bins.setdefault(round(t), []).append(float(f))
         used.append(r["ts"])
         unfiltered += hw is None
-    out = []
-    for t in sorted(bins):
-        v = bins[t]
-        lo, hi = min(v), max(v)
-        out.append({"outdoor_c": t, "hours": len(v), "min_hz": rnd(lo, "frequency_hz"),
-                    "max_hz": rnd(hi, "frequency_hz"),
-                    "near_min_hours": sum(1 for x in v if x <= lo + near_hz),
-                    "near_max_hours": sum(1 for x in v if x >= hi - near_hz)})
-    return {"bins": out, "hours": len(used), "period": (min(used), max(used)) if used else None,
+        unchecked += cold is None
+    return {"bins": _per_degree(bins, near_hz), "hours": len(used), "period": (min(used), max(used)) if used else None,
             "hot_water": {"by": [n for _k, n in DHW_SIGNALS if n in by], "left_out_hours": left_out,
-                          "unfiltered_hours": unfiltered}}
+                          "unfiltered_hours": unfiltered},
+            "cooling": {"hours": sum(map(len, cool.values())), "unfiltered_hours": unchecked,
+                        "bins": _per_degree(cool, near_hz)}}
 
 
 _UNIT = re.compile(r"^(?:(?:WH|KIT)-)?[A-Z]{2,4}\d{2,4}[A-Z0-9]{1,6}$")
@@ -154,13 +178,19 @@ def report(model_code: str | None, version: str | None, res: dict, period_dates:
             "model_status": None if model_code else model_status,
             "heishaopt_version": version or "unknown", "connection": connection,
             "period": list(period_dates) if period_dates else None, "running_hours": res.get("hours", 0),
-            "tank": tank, "hot_water": res.get("hot_water"), "bins": res.get("bins") or []}
+            "tank": tank, "hot_water": res.get("hot_water"), "cooling": res.get("cooling"),
+            "cooling_bins": (res.get("cooling") or {}).get("bins") or [], "bins": res.get("bins") or []}
 
 
 def title(rep: dict) -> str:
     """The issue title: the Model, else the first unit code HeishaMon reports, else its model string."""
     name = rep.get("model") or (rep.get("unit_codes") or [None])[0] or rep.get("hp_model_setting") or rep.get("top92")
     return "Heat pump report: " + (str(name)[:40] if name else "unknown Model")
+
+
+def _line(b: dict) -> str:
+    return (f"  - [{b['outdoor_c']}, {b['hours']}, {b['min_hz']:g}, {b['max_hz']:g}, {b['near_min_hours']}, "
+            f"{b['near_max_hours']}]")
 
 
 def to_yaml(rep: dict) -> str:
@@ -191,13 +221,16 @@ def to_yaml(rep: dict) -> str:
     if hw is not None:
         lines.append("hot_water: {by: [" + ", ".join(v(n) for n in hw.get("by") or []) + "], left_out_hours: "
                      f"{hw.get('left_out_hours', 0)}, unfiltered_hours: {hw.get('unfiltered_hours', 0)}}}")
+    cold = rep.get("cooling")
+    if cold is not None:                          # cooling hours, apart (#62), and how many could not be checked
+        lines.append(f"cooling: {{hours: {cold['hours']}, unfiltered_hours: {cold['unfiltered_hours']}}}")
     lines += [
              "# per 1 C of the unit's own outdoor reading: [outdoor_c, hours, min_hz, max_hz, near_min_hours, "
              "near_max_hours]",
              "bins:"]
-    for b in rep["bins"]:
-        lines.append(f"  - [{b['outdoor_c']}, {b['hours']}, {b['min_hz']:g}, {b['max_hz']:g}, {b['near_min_hours']}, "
-                     f"{b['near_max_hours']}]")
+    lines += [_line(b) for b in rep["bins"]]
+    if rep.get("cooling_bins"):                   # the same while cooling: a unit that never cools has none
+        lines += ["cooling_bins:", *map(_line, rep["cooling_bins"])]
     return "\n".join(lines) + "\n"
 
 
@@ -218,10 +251,11 @@ def issue_url(rep: dict, model_yaml: str | None = None) -> str:
     while True:
         q = urlencode({"template": "heat_pump_report.yml", "title": title(rep), "report": report_text(rep, model_yaml)})
         url = f"{REPO}/issues/new?{q}"
-        if len(url) <= MAX_URL or not rep["bins"]:
+        both = [(part, b) for part in ("bins", "cooling_bins") for b in rep.get(part) or []]
+        if len(url) <= MAX_URL or not both:
             return url
-        drop = min(rep["bins"], key=lambda b: b["hours"])
-        rep["bins"] = [b for b in rep["bins"] if b is not drop]
+        part, drop = min(both, key=lambda x: x[1]["hours"])
+        rep[part] = [b for b in rep[part] if b is not drop]
 
 
 # ------------------------------------------------------------------------------------------------ the coordinator part
@@ -359,7 +393,8 @@ class FrequencyReport(Part):
         """Read the recorder's hourly statistics (frequency, the unit's outdoor reading, hot water, heater hours) and
         aggregate them; at most every refresh_h hours."""
         import time as _time
-        from ..const import SRC_DHW, SRC_FREQ, SRC_HEATER_H, SRC_OUT_HP, SRC_TANK_TEMP, SRC_VALVE
+        from ..const import (SRC_DHW, SRC_FREQ, SRC_HEATER_H, SRC_INLET, SRC_OUT_HP, SRC_OUTLET, SRC_TANK_TEMP,
+                             SRC_VALVE)
         from ..history.recorder import last_hour_end, read_rows
         if self._freq_report_busy or (not force and _time.time() - self._freq_report_at < REFRESH_S
                                       and self._freq_report is not None):
@@ -376,7 +411,8 @@ class FrequencyReport(Part):
             from homeassistant.util import dt as dt_util
             end = last_hour_end()
             rows, _missing = await read_rows(self.hass, src,
-                                             {SRC_FREQ, SRC_OUT_HP, SRC_DHW, SRC_HEATER_H, SRC_TANK_TEMP, SRC_VALVE},
+                                             {SRC_FREQ, SRC_OUT_HP, SRC_DHW, SRC_HEATER_H, SRC_TANK_TEMP, SRC_VALVE,
+                                              SRC_OUTLET, SRC_INLET},
                                              end - timedelta(days=DAYS), end, "hour")
             limits = self.coord.local_fit.frequency_limits()
             warmest = float(limits.rows[-1]["outdoor_c"]) if limits else 20.0

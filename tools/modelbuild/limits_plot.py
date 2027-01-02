@@ -1,13 +1,15 @@
 """Draws a Model's frequency limits with every reading behind them as an SVG (limits_page.py): one drawing for the page
 and for the picture in a GitHub reply. Verified limits are black, proposed ones grey, those from the fit dotted, on
 shaded bands between Panasonic's usual steps. A reading's shape says what it is, its colour which unit it comes from,
-so a unit that was logged wrongly stands out."""
+so a unit that was logged wrongly stands out. Cooling has charts of its own (cooling()): readings only, there are no limits
+for it yet."""
 from __future__ import annotations
 
 from html import escape
 
 WIDTH, HEIGHT, LEFT, RIGHT, TOP, BOTTOM = 900, 440, 44, 10, 10, 30
 COLDEST, WARMEST = -25, 25                             # °C shown
+COOLING = (5, 45)                                      # °C shown while cooling
 BANDS = "#eef3f8"                                      # every other band between Panasonic's usual steps
 LAYERS = {                                             # {layer: (its name, its colour)}, in the order they are drawn
     "panasonic": ("Needed for Panasonic's points", "#555555"), "keymark": ("Needed for KEYMARK points", "#555555"),
@@ -62,6 +64,12 @@ def unit_sample(i: int | None) -> str:
     return f'<circle cx="13" cy="7" r="5.5" fill="{unit_colour(i) or LAYERS["high"][1]}"/>'
 
 
+def cooling(m: dict) -> dict:
+    """The same Model while cooling, to draw: its readings; the limits and the published points are for heating."""
+    return m | {"readings": m["cooling"]["readings"], "units": m["cooling"]["units"], "span": COOLING, "bands": [],
+                "steps": [], "low": [], "fitted": [], "points": []}
+
+
 def lines(m: dict) -> list[tuple[str, float, float, float]]:
     """[(layer, from °C, to °C, Hz), ...] of the Model's limits; a grid point's minimum holds for colder
     readings too, down to the point before it, as the plan takes it (models/frequency_limits.py)."""
@@ -112,17 +120,18 @@ def draw(m: dict, new: str | None = None, picture: bool = False) -> str:
     """The Model's chart. new: the round whose readings stand out. picture: on its own, with a title and a legend and
     only the layers that show by themselves on the page."""
     found, limits = marks(m), lines(m)
+    coldest, warmest = m.get("span", (COLDEST, WARMEST))
     if picture:
         found = [x for x in found if x[0] != "other" or new and x[5] == new]
     top = 20 * (1 + int(max([80.0, *(x[2] for x in found), *(x[3] for x in limits)]) // 20))
 
     def across(t):
-        return round(LEFT + (min(max(t, COLDEST), WARMEST) - COLDEST) / (WARMEST - COLDEST) * (WIDTH - LEFT - RIGHT), 1)
+        return round(LEFT + (min(max(t, coldest), warmest) - coldest) / (warmest - coldest) * (WIDTH - LEFT - RIGHT), 1)
 
     def up(hz):
         return round(HEIGHT - BOTTOM - hz / top * (HEIGHT - BOTTOM - TOP), 1)
-    s, edges = [], [COLDEST, *m["bands"], WARMEST]
-    for a, b in zip(edges[::2], edges[1::2]):
+    s, edges = [], [coldest, *m["bands"], warmest]
+    for a, b in zip(edges[::2], edges[1::2]) if m["bands"] else ():
         s.append(f'<rect class="band" x="{across(a)}" y="{TOP}" width="{across(b) - across(a):g}" '
                  f'height="{HEIGHT - BOTTOM - TOP}" fill="{BANDS}"/>')
     for t in m["bands"]:
@@ -130,10 +139,10 @@ def draw(m: dict, new: str | None = None, picture: bool = False) -> str:
     for hz in range(0, top + 1, 20):
         s.append(f'<path d="M{LEFT} {up(hz)}H{WIDTH - RIGHT}" stroke="#e6e6e3"/>'
                  f'<text x="{LEFT - 7}" y="{up(hz) + 4:g}" text-anchor="end">{hz}</text>')
-    for t in range(-20, WARMEST, 5):
+    for t in range(coldest + 5, warmest, 5):
         s.append(f'<path d="M{across(t)} {TOP}V{HEIGHT - BOTTOM}" stroke="#e6e6e3"/>')
         if t % 10 == 0:
-            s.append(f'<text x="{across(t)}" y="{HEIGHT - 9}" text-anchor="middle">{t}{" °C" if t == 20 else ""}</text>')
+            s.append(f'<text x="{across(t)}" y="{HEIGHT - 9}" text-anchor="middle">{t}{" °C" if t == warmest - 5 else ""}</text>')
     s.append(f'<text x="{LEFT + 5}" y="{HEIGHT - BOTTOM - 7}">Hz</text>')
     words = []
     for i, trail in trails(m):
@@ -166,7 +175,7 @@ def draw(m: dict, new: str | None = None, picture: bool = False) -> str:
     if not picture:
         return f'<svg viewBox="0 0 {WIDTH} {HEIGHT}" {style}>{"".join(s)}</svg>'
     head = (f'<text x="{LEFT}" y="26" font-size="18" font-weight="600" fill="#191919">WH-{m["code"]} '
-            f'({m["refrigerant"]}): compressor frequency by the outdoor temperature</text>')
+            f'({m["refrigerant"]}): compressor frequency {"in cooling " if "span" in m else ""}by the outdoor temperature</text>')
     x, y, key = LEFT, 38, []
 
     def entry(look, name):
@@ -178,7 +187,8 @@ def draw(m: dict, new: str | None = None, picture: bool = False) -> str:
     for layer in reversed(LAYERS):
         if any(layer == k[0] for k in [*found, *limits]):
             entry(sample(layer), LAYERS[layer][0])
-    entry(f'<rect x="2" width="22" height="14" fill="{BANDS}" stroke="#d5dee7"/>', "Usual steps")
+    if m["bands"]:
+        entry(f'<rect x="2" width="22" height="14" fill="{BANDS}" stroke="#d5dee7"/>', "Usual steps")
     x, y, seen = LEFT, y + 24, {k[6] for k in found if k[0] not in NEEDED}
     for i in [*range(len(m["units"])), None]:
         if i in seen:

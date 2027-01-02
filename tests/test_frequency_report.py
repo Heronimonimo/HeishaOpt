@@ -147,3 +147,31 @@ y = FR.to_yaml(FR.report("UDZ07KE5", "v", hw, None, None, None, None, True))
 assert "tank: true" in y and 'hot_water: {by: ["heat_power", "valve", "tank_temp"], left_out_hours: 3, unfiltered_hours: 1}' in y, y
 assert "tank:" not in FR.to_yaml(FR.report("UDZ07KE5", "v", hw, None))
 print("hot water ok")
+
+# cooling (#62): the water leaves colder than it returns; a heating hour with a defrost keeps its mean above the return
+run = {"fmin": 13.0, "dhw": 0.0, "tank_rng": 0.0}
+c_rows = [dict(run, ts=0 * H, f=13.5, hp_out=18.0, flow=17.0, inlet=20.5),     # cooling
+          dict(run, ts=1 * H, f=15.5, hp_out=18.0, flow=27.0, inlet=24.5),     # heating
+          dict(run, ts=2 * H, f=17.5, hp_out=18.0, flow=27.0, inlet=None),     # not known: stays in, counted
+          dict(run, ts=3 * H, f=70.0, hp_out=18.0, flow=17.0, inlet=20.0, dhw=1.5)]   # hot water counts as hot water
+co = FR.hourly_limits(c_rows, 12.0)
+assert co["hours"] == 2 and co["bins"][0]["min_hz"] == 15.5 and co["bins"][0]["max_hz"] == 17.5, co
+assert co["cooling"]["hours"] == 1 and co["cooling"]["unfiltered_hours"] == 1 and co["hot_water"]["left_out_hours"] == 1, co
+assert [(b["outdoor_c"], b["min_hz"], b["max_hz"]) for b in co["cooling"]["bins"]] == [(18, 13.5, 13.5)], co
+y = FR.to_yaml(FR.report("UD05JE5", "v", co, None))
+assert "cooling: {hours: 1, unfiltered_hours: 1}" in y and y.endswith("cooling_bins:\n  - [18, 1, 13.5, 13.5, 1, 1]\n"), y
+# as warm as it gets (heating stops at t_max); a unit that never cools reports no cooling lines
+warm = FR.hourly_limits([dict(run, ts=i * H, f=40.0, hp_out=33.0, flow=12.0, inlet=17.0) for i in range(5)], 12.0)
+assert warm["hours"] == 0 and warm["cooling"]["bins"][0]["outdoor_c"] == 33 and warm["cooling"]["hours"] == 5, warm
+# slower than any heating: 11 Hz counts as running while cooling only
+slow = [dict(run, ts=0, f=11.0, hp_out=18.0, flow=17.0, inlet=20.5, fmin=10.5), dict(run, ts=H, f=11.0, hp_out=18.0, flow=27.0, inlet=24.0, fmin=10.5)]
+slow = FR.hourly_limits(slow, 12.0)
+assert slow["cooling"]["bins"][0]["min_hz"] == 11.0 and slow["cooling"]["hours"] == 1 and slow["hours"] == 0, slow
+assert "cooling_bins" not in FR.to_yaml(FR.report("UD05JE5", "v", FR.hourly_limits(c_rows[1:2], 12.0), None))
+# a link that gets too long drops the lines with the fewest hours of both parts
+long = FR.report(None, "v", {"hours": 1, "bins": huge, "cooling": {"hours": 1, "unfiltered_hours": 0, "bins": huge}}, None)
+body = parse_qs(urlparse(FR.issue_url(long)).query)["report"][0]
+assert len(FR.issue_url(long)) <= FR.MAX_URL and body.count(f"  - [{len(huge) - 1}, ") == 2 and "  - [0, " not in body
+# the part reads the water's temperatures from the recorder
+assert "SRC_OUTLET, SRC_INLET}" in open(os.path.join(PKG, "heatpump", "frequency_report.py"), encoding="utf-8").read()
+print("cooling ok")

@@ -61,6 +61,9 @@ period: ["2022-10-03", "2026-12-15"]           # first and last hour used
 running_hours: 412
 tank: true                                     # HeishaMon's DHW installed (TOP100), when known
 hot_water: {by: ["heat_power", "tank_temp"], left_out_hours: 230, unfiltered_hours: 0}   # how hot-water hours were left out
+cooling: {hours: 320, unfiltered_hours: 0}     # cooling, apart from heating: the water leaves colder than it returns
 bins:                                          # per 1 °C of the unit's own outdoor reading:
   - [-7, 55, 31, 66.5, 3, 21]                  # [outdoor_c, hours, min_hz, max_hz, near_min_hours, near_max_hours]
+cooling_bins:                                  # the same while cooling, only when it cooled
+  - [28, 41, 13.5, 44.5, 6, 2]
 ```
