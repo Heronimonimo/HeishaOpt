@@ -217,7 +217,7 @@ What it writes (only on a change, in whole degrees):
   when the heat pump shows the run's target (at the latest a minute later). If the unit keeps *Force DHW* set after the
   run started or ended, HeishaOpt resets it once.
 - **The run ends** when the heat pump reaches that target, or earlier with the *Tank floor*: when the plan pauses it or
-  the room falls below its lowest temperature (both only after the *Minimum run time*), when the compressor has been off for 5 minutes with the valve still on the tank (the heat pump
+  the room falls below its lowest temperature (both only after the *Minimum run time*, which counts from when the tank really heats), when the compressor has been off for 5 minutes with the valve still on the tank (the heat pump
   is at its maximum, only an electric heater would go on), and at once when *Power limit now* falls
   below the run's electricity.
 - **A cold room goes first:** while the room is below its lowest temperature no run starts. The plan heats the house first

@@ -8,6 +8,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Changed
 
+- **Hot water:** the *Minimum run time* now counts from when the tank really starts heating, no longer from the planned start (#186). Waiting for the heat pump to start took up to 12 minutes off it, so a run could end with a tank that was hardly warmer.
 - **Why this plan, *House as heat store*:** it now says in words how much heat the house needs to reach the comfort target, or how much more it holds: "42 kWh needed to reach the comfort target" instead of "−42 kWh".
 
 ## [2027.1.0b3] - 2027-01-02

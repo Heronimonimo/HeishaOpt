@@ -61,7 +61,8 @@ assert d(ts, t0 + 260, True, target=48.0, force_on=True, valve_tank=True) == (NO
 assert d(ts, t0 + 300, True, target=48.0, force_on=False, valve_tank=True) == (NORMAL, None)
 assert d(ts, t0 + 900, False, target=48.0, valve_tank=True) == (NORMAL, None)   # paused within the Minimum run time: held
 assert ts.last.state == "run" and "held" in ts.last.reason
-assert d(ts, t0 + 60 + MIN_RUN, False, target=48.0, valve_tank=True) == (FLOOR, None)   # after it: the floor ends it
+assert d(ts, t0 + 199 + MIN_RUN, False, target=48.0, valve_tank=True) == (NORMAL, None)   # it counts from the valve on the tank
+assert d(ts, t0 + 200 + MIN_RUN, False, target=48.0, valve_tank=True) == (FLOOR, None)   # after it: the floor ends it
 assert ts.fails_today == 0
 # a Tank floor below 40 °C (#146): the heat pump takes no lower Tank target, so 40 °C is written
 ts = TC.TankSteer()
@@ -111,8 +112,8 @@ cold = dict(target=48.0, room=19.9, hard_min=20.0)
 ts = TC.TankSteer()
 d(ts, t0, True, target=48.0, room=20.5, hard_min=20.0)
 assert d(ts, t0 + 120, True, valve_tank=True, **cold) == (NORMAL, None) and ts.last.state == "run"
-assert d(ts, t0 + MIN_RUN - 1, True, valve_tank=True, **cold) == (NORMAL, None)
-assert d(ts, t0 + MIN_RUN, True, valve_tank=True, **cold) == (FLOOR, None) and "lowest temperature" in ts.last.reason
+assert d(ts, t0 + 120 + MIN_RUN - 1, True, valve_tank=True, **cold) == (NORMAL, None)
+assert d(ts, t0 + 120 + MIN_RUN, True, valve_tank=True, **cold) == (FLOOR, None) and "lowest temperature" in ts.last.reason
 # a run that is not on yet (a calm start, the valve not on the tank) does not start, nor does a new one
 ts = TC.TankSteer()
 d(ts, t0, True, target=40.0, tank=40.0, delta=-8.0, room=20.5, hard_min=20.0)
@@ -156,7 +157,7 @@ assert d(ts, t0 + 60, None, target=53.0, **c8) == (NORMAL, None) and ts.calm is 
 ts = TC.TankSteer()
 d(ts, t0, True, target=40.0, **c8)
 assert d(ts, t0 + 60, True, enabled=False, target=53.0, **c8) == (NORMAL, None) and ts.calm is None     # switched off
-# it does not start by itself: Force DHW after CALM_WAIT_S, that run's Minimum run time from then; after two in a row at once
+# it does not start by itself: Force DHW after CALM_WAIT_S, the Minimum run time from when the tank heats; after two in a row at once
 ts = TC.TankSteer()
 now = t0
 for k in range(TC.CALM_FAIL_LIMIT):
@@ -165,10 +166,31 @@ for k in range(TC.CALM_FAIL_LIMIT):
     assert d(ts, now + 60 + TC.CALM_WAIT_S, True, target=53.0, **c8) == (NORMAL, True) and ts.calm_fails == k + 1
     assert d(ts, now + 120 + TC.CALM_WAIT_S, True, target=48.0, valve_tank=True, force_on=False, **c8) == (NORMAL, None)
     assert d(ts, now + 60 + MIN_RUN + 60, False, target=48.0, valve_tank=True, **c8) == (NORMAL, None)
-    assert d(ts, now + 60 + TC.CALM_WAIT_S + MIN_RUN, False, target=48.0, valve_tank=True, **c8) == (FLOOR, None)
+    assert d(ts, now + 119 + TC.CALM_WAIT_S + MIN_RUN, False, target=48.0, valve_tank=True, **c8) == (NORMAL, None)
+    assert d(ts, now + 120 + TC.CALM_WAIT_S + MIN_RUN, False, target=48.0, valve_tank=True, **c8) == (FLOOR, None)
     now += 7200
 d(ts, now, False, target=40.0, **c8)
 assert d(ts, now + 60, True, target=48.0, **c8) == (NORMAL, True) and ts.fails_today == 0
+# the Minimum run time counts from when the tank really heats (#186: 30 minutes planned, 12 of them spent waiting for the
+# start): the valve on the tank and the compressor running, not from the planned start
+ts = TC.TankSteer()
+d(ts, t0, True, target=40.0, compressor=True, **c8)                         # the compressor still heats the house: no count
+assert ts.heat_at is None
+d(ts, t0 + TC.CALM_WAIT_S, True, target=53.0, compressor=False, **c8)
+d(ts, t0 + 700, True, target=48.0, valve_tank=True, compressor=False, **c8)  # on the tank, the compressor not yet
+assert ts.heat_at is None
+d(ts, t0 + 800, True, target=48.0, valve_tank=True, compressor=True, **c8)
+d(ts, t0 + 1200, True, target=48.0, valve_tank=True, compressor=False, **c8)  # a short stop: the count goes on
+assert ts.heat_at == t0 + 800
+assert d(ts, t0 + 1400, False, target=48.0, valve_tank=True, compressor=True, **c8) == (NORMAL, None) and "held" in ts.last.reason
+assert d(ts, t0 + 799 + MIN_RUN, False, target=48.0, valve_tank=True, compressor=True, **c8) == (NORMAL, None)
+assert d(ts, t0 + 800 + MIN_RUN, False, target=48.0, valve_tank=True, compressor=True, **c8) == (FLOOR, None)
+# ... and a new run counts again; a compressor that never starts does not hold the run past the Minimum run time
+d(ts, t0 + 7100, False, target=40.0, **c8)
+d(ts, t0 + 7200, True, target=48.0, **c8)
+assert ts.run_on and ts.heat_at is None
+d(ts, t0 + 7300, True, target=48.0, valve_tank=True, compressor=False, tank=47.5, delta=-8.0)
+assert d(ts, t0 + 7200 + TC.CALM_WAIT_S + MIN_RUN, False, target=48.0, valve_tank=True, compressor=False, **c8) == (FLOOR, None)
 # a tank too warm to start below 55 °C, or one not known: Force DHW as before; without TOP22 its initial 8 K; a small delta
 for kw, want in ((dict(tank=46.0, delta=-8.0), 55.0), (dict(tank=47.0, delta=-8.0), None), (dict(tank=None), None),
                  (dict(tank=44.0), 54.0), (dict(tank=50.0, delta=-2.0), 54.0), (dict(tank=41.0, delta=-3.0), 48.0)):
@@ -321,7 +343,7 @@ async def main():
     assert tank_calls(hass)[2:] == [("switch", "turn_off", {"entity_id": "switch.force_dhw"})], tank_calls(hass)
     await tick(hass, c, now + 900, {**STEP, "tank": False}, **{"switch.force_dhw": "off"})   # within the Minimum run time
     assert len(tank_calls(hass)) == 3
-    await tick(hass, c, now + 60 + MIN_RUN + 1, {**STEP, "tank": False})   # the plan pauses it: the floor
+    await tick(hass, c, now + 500 + MIN_RUN + 1, {**STEP, "tank": False})   # the plan pauses it: the floor
     assert tank_calls(hass)[3:] == [("number", "set_value", {"entity_id": "number.tank_target", "value": 40.0})], tank_calls(hass)
     assert {x["item"] for x in c.live.control_last} <= {"tank", "force", "pump", "alt", "hp", "heater"}
     w = c.heishamon.writes.info(time.time())["per_item"]
@@ -352,7 +374,7 @@ async def main():
     hass.services.calls.clear()
     await tick(hass, c, now + 120, STEP, **{"sensor.room": 19.8, "sensor.valve": "Tank"})
     assert tank_calls(hass) == [], tank_calls(hass)
-    await tick(hass, c, now + 1801, STEP, **{"sensor.room": 19.8, "sensor.valve": "Tank"})
+    await tick(hass, c, now + 120 + 1801, STEP, **{"sensor.room": 19.8, "sensor.valve": "Tank"})
     assert tank_calls(hass) == [("number", "set_value", {"entity_id": "number.tank_target", "value": 40.0})], tank_calls(hass)
     print("a cold room during a run ok")
 

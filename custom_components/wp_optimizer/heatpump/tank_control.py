@@ -18,7 +18,8 @@ the echo window), like the water target.
   goes on (a setup that re-sent it every 15 minutes started a new cycle each time); when the unit keeps it set (its
   state on) after the run started or ended, it is reset once.
 * The run ends with the Tank floor: when the plan pauses it or the room is below its lowest temperature (neither within
-  the *Minimum run time*, #165; a run not on yet does not start), when the power limit in force falls below the run's
+  the *Minimum run time*, #165, which counts from when the tank really heats: the valve on the tank and the compressor
+  running, #186; a run not on yet does not start), when the power limit in force falls below the run's
   electricity (at once, ADR-0012 decision 9), when the heat pump ended it (the valve left the tank), or when its
   compressor has been off for stopped_s with the valve still on the tank: the heat pump is at its maximum, and only an
   electric heater would go on (hot water being drawn keeps the compressor on). Another run starts only after a plan
@@ -94,6 +95,7 @@ class TankSteer:
     compressor_seen: bool = False   # the compressor ran for the tank in it
     stopped_at: float | None = None # since when it is off again with the valve on the tank
     valve_at: float | None = None   # when the valve was first on the tank in it
+    heat_at: float | None = None    # when the tank first heated in it: its Minimum run time counts from here (#186)
     calm_fails: int = 0             # calm starts in a row today that needed Force DHW
     force_ours: bool = False        # Force DHW sent by us and not seen off since
     reset_sent: bool = False        # its reset was sent (once per run)
@@ -141,9 +143,12 @@ class TankSteer:
             why = ("runs that did not start today: the heat pump's own reheat until tomorrow" if self.blocked
                    else "no plan with the tank: the heat pump's own reheat")
             return TankWant(normal, self._force_reset(n), "handed back", why)
-        # a run that is on the tank or forced gets its Minimum run time
+        # a run that is on the tank or forced gets its Minimum run time, from when the tank heats (until then: from its
+        # start, so a compressor that never starts does not hold it)
+        if self.run_on and self.heat_at is None and n.valve_tank and n.compressor is not False:
+            self.heat_at = n.now
         held = (self.run_on and (self.valve_seen or n.valve_tank or self.force_at is not None)
-                and n.now - self.run_start < min_run_s)
+                and n.now - (self.run_start if self.heat_at is None else self.heat_at) < min_run_s)
         stop = None
         if n.room is not None and n.hard_min is not None and n.room < n.hard_min and not held:
             stop = f"the room {n.room:.1f} °C below its lowest temperature {n.hard_min:.1f} °C"
@@ -201,6 +206,7 @@ class TankSteer:
             self.run_on, self.run_start, self.force_at = True, n.now, None
             self.valve_seen, self.failed, self.valve_at = n.valve_tank, False, None
             self.compressor_seen, self.stopped_at = False, None
+            self.heat_at = n.now if n.valve_tank and n.compressor is not False else None
             if n.valve_tank:                         # the heat pump heats the tank already: only this run's target
                 return TankWant(goal, None, "run", _to("a planned Tank run", goal, normal))
             self.calm = self._calm_target(n)
