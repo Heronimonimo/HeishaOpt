@@ -3620,7 +3620,7 @@ function freqStatus(s) {
     // the house as a heat store (the Energy flows' live values)
     const margin = off != null ? md(T('Room ') + fx(room, 1) + ' °C, ' + (Math.abs(off) < 0.05 ? T('on its target.') : fx(Math.abs(off), 1) + (off < 0 ? T(' °C below its target.') : T(' °C above its target.')))) : '';
     // the heat to or above the target in words: a minus sign looked like a fault
-    const kwhOff = (v) => fx(Math.abs(v), 0) + ' kWh', goalText = (v) => md(Math.round(v) === 0 ? T('At the comfort target. ') : v < 0 ? T('needed to reach the comfort target. ') : T('more than at the comfort target. '));
+    const kwhOff = (v) => fx(Math.abs(v), 0) + ' kWh', goalText = (v) => md(Math.round(v) === 0 ? T('At the comfort target. ') : v < 0 ? T('of heat needed to reach the comfort target. ') : T('more heat than at the comfort target. '));
     let cHouse;
     if (st && st.cap > 0) {
       // as the Energy flows' gauge: green the target, the content a line
