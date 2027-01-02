@@ -126,17 +126,17 @@ proposals:
         source: "minimum: 16.5 Hz as the lowest hourly mean of a 9 kW (https://github.com/Heronimonimo/HeishaOpt/issues/78, +5 and +8 °C) and a 12 kW (https://github.com/Heronimonimo/HeishaOpt/issues/122, +2 to +16 °C); three owners in photovoltaikforum.com thread 253868 name 16 Hz; colder it was not reached, taken as the same"
     frequency_max_steps:
       - up_to_c: -11
-        max_hz: 58.5
-        source: "the highest frequency the fitted heat pump model (2026.12.27-2) needs for the published points near full load at these temperatures (KEYMARK, Panasonic), rounded up; an estimate, up to about 20 % off, and a T-CAP or a cold day may allow more"
+        max_hz: 56.5
+        source: "the highest frequency the fitted heat pump model (2027.1.2-1) needs for the published points near full load at these temperatures (KEYMARK, Panasonic): 55.9 Hz, up to the next .5; an estimate (owner, 2 Jan 2027), up to about 20 % off"
       - up_to_c: -4
-        max_hz: 47
-        source: "the highest frequency the fitted heat pump model (2026.12.27-2) needs for the published points near full load at these temperatures (KEYMARK, Panasonic), rounded up; an estimate, up to about 20 % off, and a T-CAP or a cold day may allow more"
+        max_hz: 44.5
+        source: "the highest frequency the fitted heat pump model (2027.1.2-1) needs for the published points near full load at these temperatures (KEYMARK, Panasonic): 43.2 Hz, up to the next .5 above the 44.2 Hz seen at -4 °C (https://github.com/Heronimonimo/HeishaOpt/issues/78); an estimate (owner, 2 Jan 2027), up to about 20 % off"
       - up_to_c: 4
-        max_hz: 39
-        source: "at least 38.7 Hz: seen in heating at -2 °C (https://github.com/Heronimonimo/HeishaOpt/issues/78); the fitted model needs 35.3 Hz for the published points. Owners in photovoltaikforum.com thread 253868 mention 82-94 Hz at 0 to +1 °C without saying whether that was heating or hot water, so the real limit can be much higher"
+        max_hz: 34.5
+        source: "the highest frequency the fitted heat pump model (2027.1.2-1) needs for the published points near full load at these temperatures (KEYMARK, Panasonic): 34.1 Hz, up to the next .5; an estimate (owner, 2 Jan 2027), up to about 20 % off. One hourly mean of 38.7 Hz at -2 °C (https://github.com/Heronimonimo/HeishaOpt/issues/78) is taken as an hour partly colder than -4 °C; the second owner (https://github.com/Heronimonimo/HeishaOpt/issues/191) stays below. Owners in photovoltaikforum.com thread 253868 mention 82-94 Hz at 0 to +1 °C without saying whether that was heating or hot water, so the real limit can be much higher"
       - up_to_c: null
-        max_hz: 30
-        source: "the highest frequency the fitted heat pump model (2026.12.27-2) needs for the published points near full load at these temperatures (KEYMARK, Panasonic), rounded up; an estimate, up to about 20 % off, and a T-CAP or a cold day may allow more"
+        max_hz: 29.5
+        source: "the highest frequency the fitted heat pump model (2027.1.2-1) needs for the published points near full load at these temperatures (KEYMARK, Panasonic): 29.0 Hz, up to the next .5; an estimate (owner, 2 Jan 2027), up to about 20 % off"
   - model: "WXG12ME5"
     date: "2026-12-27"
     note: "so that HeishaOpt can plan for this Model in shadow mode (owner, 27 Dec 2026): no maximum is published or reported, so it is an estimate; to be replaced by an owner's frequency report"
