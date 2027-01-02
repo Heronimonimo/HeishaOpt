@@ -249,6 +249,10 @@
       "title": "HeishaOpt: Heat power enthält jetzt auch das Warmwasser",
       "description": "{entity} (Heat power) ist jetzt die gesamte Wärme ins Wasser, einschließlich Warmwasserspeicher. Der Verlauf vor diesem Update zeigt nur die Wärme ins Haus. Die Wärme nur ins Haus ist jetzt sensor.wpo_house_heat_power (House heat power), die in den Speicher sensor.wpo_hot_water_heat_power; die Zähler Heat delivered to house und Heat delivered to hot water ergeben zusammen Heat delivered. Passe Dashboards, Automationen und Skripte an, die das Haus meinten."
     },
+    "restart_pending": {
+      "title": "HeishaOpt {on_disk} ist installiert: Home Assistant neu starten",
+      "description": "Home Assistant hat HeishaOpt {on_disk} installiert, aber der laufende Code ist noch {running}. Home Assistant behält den alten Code bis zum Neustart geladen, die Aktualisierung wirkt also noch nicht. Starte Home Assistant neu, um auf {on_disk} umzuschalten; diese Meldung verschwindet danach von selbst. Die Diagnose zeigt bis dahin {running}."
+    },
     "entities_renamed": {
       "title": "HeishaOpt-Entitäten umbenannt",
       "description": "HeishaOpt hat diese Entitäten nach den Begriffen seines Glossars umbenannt. Ihr Verlauf bleibt erhalten; passe Dashboards, Automationen und Skripte an, die die alten IDs verwenden:\n\n{renamed}\n\nHinweis: sensor.wpo_heat_power (Heat power) ist jetzt die gesamte Wärme ins Wasser, einschließlich Warmwasserspeicher; die frühere Nettowärme (nur ins Haus) heißt House heat power."

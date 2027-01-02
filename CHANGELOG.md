@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Added
+
+- **An update that is waiting for a restart is now said:** after HACS or the Marketplace installs a new version, Home Assistant keeps the old code loaded until it restarts, so the update does nothing yet. Diagnostics now show `version_on_disk` beside `version` (the code that is running) and `restart_pending`, and a repair issue names both versions until Home Assistant has restarted. Nothing to do when the versions are equal.
+
 ### Changed
 
 - **Hot water:** the *Minimum run time* now counts from when the tank really starts heating, no longer from the planned start (#186). Waiting for the heat pump to start took up to 12 minutes off it, so a run could end with a tank that was hardly warmer.

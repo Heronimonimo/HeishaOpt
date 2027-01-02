@@ -249,6 +249,10 @@
       "title": "HeishaOpt: Heat power obejmuje teraz ciepłą wodę",
       "description": "{entity} (Heat power) to teraz całe ciepło oddawane do wody, łącznie z zasobnikiem CWU. Historia sprzed tej aktualizacji to samo ciepło dla domu. Samo ciepło dla domu podaje teraz sensor.wpo_house_heat_power (House heat power), a ciepło dla zasobnika sensor.wpo_hot_water_heat_power; liczniki Heat delivered to house i Heat delivered to hot water sumują się do Heat delivered. Zaktualizuj pulpity, automatyzacje i skrypty, w których chodziło o dom."
     },
+    "restart_pending": {
+      "title": "HeishaOpt {on_disk} jest zainstalowany: uruchom ponownie Home Assistant",
+      "description": "Home Assistant zainstalował HeishaOpt {on_disk}, ale nadal działa kod {running}. Home Assistant trzyma stary kod w pamięci do ponownego uruchomienia, więc aktualizacja jeszcze nie działa. Uruchom ponownie Home Assistant, aby przełączyć na {on_disk}; ta wiadomość zniknie sama po restarcie. Do tego czasu diagnostyka pokazuje {running}."
+    },
     "entities_renamed": {
       "title": "Zmieniono nazwy encji HeishaOpt",
       "description": "HeishaOpt zmienił nazwy tych encji zgodnie ze swoim słowniczkiem pojęć. Ich historia zostaje zachowana; zaktualizuj pulpity, automatyzacje i skrypty, które używają starych identyfikatorów:\n\n{renamed}\n\nUwaga: sensor.wpo_heat_power (Heat power) to teraz całe ciepło oddawane do wody, łącznie z zasobnikiem CWU; dawne ciepło netto (tylko dla domu) to House heat power."
