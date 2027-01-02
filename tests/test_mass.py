@@ -103,9 +103,9 @@ def objective(pl, stp):
 
 # the nominal path changes only the backward pass: since heat in the walls has its worth, a plan from the target path
 # alone is about as good (before it was clearly worse); from a plan's own path (the previous plan's) good, and stable
-passes, O.MASS_PASSES = O.MASS_PASSES, 1
+mass_off, O.MASS_OFF = O.MASS_OFF, 99.0                          # one pass: any building mass will do
 only_target = O.optimise(pa, s, steps(), 20.8, False, 20.0)
-O.MASS_PASSES = passes
+O.MASS_OFF = mass_off
 o_t, o_1 = objective(only_target, steps()), objective(plan, steps())
 assert o_1 < 1.01 * o_t
 # one start says little: 21 starts gave replans from 3 % cheaper to 14 % dearer than the plan before, on average 0.4 %, the
@@ -127,13 +127,43 @@ assert sum(again) < 1.02 * sum(first)                                 # from its
 cooler = [replace(st, tmin=st.tmin - 1, target=st.target - 1, tmax=st.tmax - 1, hmin=st.hmin - 1, hmax=st.hmax - 1) for st in steps()]
 old = [replace(st, t_nom=prev["t_room"]) for st, prev in zip(cooler, plan.steps)]
 moved = O.optimise(pa, s, old, 20.0, False, 20.0)
-O.MASS_PASSES = 1
+O.MASS_OFF = 99.0
 stale = O.optimise(pa, s, old, 20.0, False, 20.0)
 own = O.optimise(pa, s, [replace(st, t_nom=row["t_room"]) for st, row in zip(cooler, moved.steps)], 20.0, False, 20.0)
-O.MASS_PASSES = passes
+O.MASS_OFF = mass_off
 o_m, o_s, o_o = (objective(x, cooler) for x in (moved, stale, own))
 print(f"another wish: from the old path €{o_s:.2f}, with its own €{o_m:.2f}, from there €{o_o:.2f}")
 assert moved.ok and o_m < o_s - 0.01 and o_m < 1.01 * o_o
+
+# ---- passes that do not get the mass where it was read (#203: heating on above the target, dearer than stopping): the
+# other first step is tried too, and the cheapest counts
+one_go, tried = O._passes, []
+
+
+def recorded(p, work_out, along, m0, first_on, tank):
+    found = one_go(p, work_out, along, m0, first_on, tank)
+    tried.append((first_on, found))
+    return found
+
+
+def tries(settings, on, **more):
+    """The plan with passes that never settle, and what was tried for it."""
+    tried.clear()
+    return O.optimise(pa, settings, steps(), 20.8, on, 20.8, **more), list(tried)
+
+
+O._passes, mass_off, O.MASS_OFF = recorded, O.MASS_OFF, -1.0
+for on in (True, False):
+    got, (one, other) = tries(s, on)
+    assert one[0] is None and other[0] == (not one[1].chosen[0].option.heat_pump_on)
+    cheapest = min(one[1], other[1], key=lambda found: found.cost)
+    assert [row["q_set"] for row in got.steps] == [row["q_set"] for row in O.plan_from(cheapest.sp, cheapest.chosen).steps]
+assert len(tries(s, True, hold_first=True)[1]) == 1                     # in a step that has begun: nothing else to try
+got, made = tries(replace(s, min_on_steps=8), True, run0=2)             # the minimum times hold
+assert all(row["q_set"] > 0 for row in got.steps[:6]) and made[1][1].chosen[0].option.heat_pump_on
+O._passes, O.MASS_OFF = one_go, mass_off
+tried.clear()
+print("the other first step: tried when the passes do not settle, the cheapest counts")
 
 # ---- a cooler room allowed at night is not used for its own sake: the heat that comes out of the walls has to go back
 # in later (until 30 Dec 2026 the plan took it for free: a real house then paid 4 to 11 % more with 1 K less at night)
