@@ -109,7 +109,7 @@ def collect(codes=None) -> list[dict]:
             "low": [[r["outdoor_c"], r["min_hz"], r["origin"]["min_hz"]["origin"] == LIM.VERIFIED]
                     for r in lim["rows"] if r["min_hz"] is not None],
             "fitted": fitted_steps(code, lim["max_steps"], points[code]), "points": points[code],
-            "readings": readings, "units": units})
+            "hottest_water_c": data.config()["page"]["hottest_water_c"], "readings": readings, "units": units})
     return sorted(out, key=lambda e: (e["series"], e["kw"], e["code"]))
 
 

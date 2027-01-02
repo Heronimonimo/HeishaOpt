@@ -10,7 +10,8 @@ WIDTH, HEIGHT, LEFT, RIGHT, TOP, BOTTOM = 900, 440, 44, 10, 10, 30
 COLDEST, WARMEST = -25, 25                             # °C shown
 BANDS = "#eef3f8"                                      # every other band between Panasonic's usual steps
 LAYERS = {                                             # {layer: (its name, its colour)}, in the order they are drawn
-    "need": ("Points the fit is based on", "#9a9a9a"), "other": ("Hot water, quiet mode, start, ...", "#666666"),
+    "panasonic": ("Needed for Panasonic's points", "#555555"), "keymark": ("Needed for KEYMARK points", "#555555"),
+    "other": ("Hot water, quiet mode, start, ...", "#666666"),
     "high": ("Highest seen running", "#777777"), "low": ("Lowest seen running", "#777777"),
     "said": ("Stated maximum", "#777777"), "fitted": ("Limit from the fit", "#000000"),
     "proposed": ("Proposed limit", "#8c8c8c"), "firm": ("Verified limit", "#000000")}
@@ -21,7 +22,9 @@ KINDS = {"cap": ("said", "stated maximum"), "step": ("said", "stated maximum (st
          "run": ("high", "highest seen running"), "min": ("low", "lowest seen running"), "dhw": ("other", "hot water"),
          "quiet": ("other", "quiet mode"), "powerful": ("other", "powerful mode"), "defrost": ("other", "defrost"),
          "start": ("other", "start")}
-POINTS = {"panasonic": "Panasonic's table", "keymark": "KEYMARK", "tested": "test"}
+# the published points, drawn at the Hz the fit needs for them: {kind: (layer, name)}
+POINTS = {"panasonic": ("panasonic", "Panasonic's table"), "keymark": ("keymark", "KEYMARK"), "tested": ("keymark", "test")}
+NEEDED = ("panasonic", "keymark")
 
 
 def _mark(layer: str, x: float, y: float, sure: bool = True, colour: str | None = None) -> str:
@@ -33,8 +36,9 @@ def _mark(layer: str, x: float, y: float, sure: bool = True, colour: str | None 
         return f'<rect x="{x - 3.5:g}" y="{y - 3.5:g}" width="7" height="7" {look}/>'
     if layer == "other":
         return f'<path d="M{x - 3.5:g} {y - 3.5:g}l7 7m0 -7l-7 7" stroke="{colour}" fill="none"/>'
-    if layer == "need":
-        return f'<circle cx="{x}" cy="{y}" r="3" stroke="{colour}" fill="none"/>'
+    if layer in NEEDED:
+        fill = "#ffffff" if layer == "panasonic" else colour
+        return f'<path d="M{x} {y - 4.5:g}l4.5 4.5l-4.5 4.5l-4.5 -4.5z" stroke="{colour}" fill="{fill}"/>'
     return f'<circle cx="{x}" cy="{y}" r="4" {look}/>'
 
 
@@ -45,7 +49,7 @@ def _path(layer: str, d: str) -> str:
 
 def sample(layer: str) -> str:
     """The layer's look, 26 x 14, for a legend."""
-    return _mark(layer, 13, 7) if layer in ("need", "other", "high", "low", "said") else _path(layer, "M2 7H24")
+    return _mark(layer, 13, 7) if layer in (*NEEDED, "other", "high", "low", "said") else _path(layer, "M2 7H24")
 
 
 def unit_colour(i: int | None) -> str | None:
@@ -79,8 +83,8 @@ def lines(m: dict) -> list[tuple[str, float, float, float]]:
 
 def marks(m: dict) -> list[tuple[str, float, float, bool, str, str | None, int | None]]:
     """[(layer, °C, Hz, checked at the source, what it is, its research round, its unit in m["units"]), ...]"""
-    out = [("need", t, hz, False, f"{hz} Hz needed by the fit for {q:g} kW at {t:g} °C outside and {w:g} °C water "
-            f"({POINTS[kind]})", None, None) for t, w, hz, q, kind in m["points"]]
+    out = [(POINTS[kind][0], t, hz, False, f"{hz} Hz needed by the fit for {q:g} kW at {t:g} °C outside and {w:g} °C "
+            f"water ({POINTS[kind][1]})", None, None) for t, w, hz, q, kind in m["points"]]
     for r in m["readings"]:
         if r["outdoor_c"] is not None:
             layer, what = KINDS[r["kind"]]
@@ -109,7 +113,7 @@ def draw(m: dict, new: str | None = None, picture: bool = False) -> str:
     only the layers that show by themselves on the page."""
     found, limits = marks(m), lines(m)
     if picture:
-        found = [x for x in found if x[0] not in ("need", "other") or new and x[5] == new]
+        found = [x for x in found if x[0] != "other" or new and x[5] == new]
     top = 20 * (1 + int(max([80.0, *(x[2] for x in found), *(x[3] for x in limits)]) // 20))
 
     def across(t):
@@ -140,8 +144,8 @@ def draw(m: dict, new: str | None = None, picture: bool = False) -> str:
         for kind, t, hz, sure, text, given, unit in found:
             if kind == layer:
                 x, y = across(t), up(hz)
-                faded = ' opacity="0.25"' if new and given != new else ""
-                s.append(f'<g class="mark {layer}{"" if layer == "need" else " u" + ("x" if unit is None else str(unit))}" '
+                faded = ' opacity="0.25"' if new and given != new and layer not in NEEDED else ""
+                s.append(f'<g class="mark {layer}{"" if layer in NEEDED else " u" + ("x" if unit is None else str(unit))}" '
                          f'data-x="{x}" data-y="{y}"{faded}>'
                          f'{_mark(layer, x, y, sure, unit_colour(unit))}'
                          f'{"" if picture else f"<title>{escape(text)}</title>"}</g>')
@@ -175,10 +179,14 @@ def draw(m: dict, new: str | None = None, picture: bool = False) -> str:
         if any(layer == k[0] for k in [*found, *limits]):
             entry(sample(layer), LAYERS[layer][0])
     entry(f'<rect x="2" width="22" height="14" fill="{BANDS}" stroke="#d5dee7"/>', "Usual steps")
-    x, y, seen = LEFT, y + 24, {k[6] for k in found if k[0] != "need"}
+    x, y, seen = LEFT, y + 24, {k[6] for k in found if k[0] not in NEEDED}
     for i in [*range(len(m["units"])), None]:
         if i in seen:
             entry(unit_sample(i), SINGLE if i is None else f"Unit {m['units'][i]}")
+    if any(k[0] in NEEDED for k in found):
+        y += 22
+        head += (f'<text x="{LEFT}" y="{y + 12}">Needed: the frequency our heat pump model calculates for a published '
+                 f'point (water up to {m["hottest_water_c"]:g} °C), up to about 20 % off</text>')
     if new:
         y += 22
         head += f'<text x="{LEFT}" y="{y + 12}">New report in full colour, earlier ones faded</text>'

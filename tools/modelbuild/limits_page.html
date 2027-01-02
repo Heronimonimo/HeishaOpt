@@ -20,7 +20,7 @@ p { max-width: 75ch; margin: 4px 0 12px; color: var(--soft); }
 .card b { font-size: 15px; } .card small, .sub { color: var(--soft); font-size: 13px; }
 svg { overflow: visible; display: block; width: 100%; height: auto; }
 .card svg text { font-size: 26px; } .card .hz { display: none; } [hidden] { display: none; }
-.no-need .need, .no-other .other, .no-high .high, .no-low .low, .no-said .said, .no-fitted .fitted, .no-proposed .proposed, .no-firm .firm { display: none; }
+.no-panasonic .panasonic, .no-keymark .keymark, .no-other .other, .no-high .high, .no-low .low, .no-said .said, .no-fitted .fitted, .no-proposed .proposed, .no-firm .firm { display: none; }
 #units { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 8px 0; } #units label { display: inline-flex; gap: 4px; align-items: center; cursor: pointer; }
 dialog { width: min(1100px, 96vw); max-height: 94vh; border: 0; border-radius: 10px; padding: 18px; color: inherit; }
 dialog::backdrop { background: rgb(0 0 0 / .4); }
@@ -35,7 +35,7 @@ summary { cursor: pointer; margin: 8px 0; }
 <body>
 <main>
 <h1>Frequency limits of every Model</h1>
-<p>The compressor frequency (Hz) a heat pump may use, by its own outdoor reading (°C), with every reading behind it. Click a chart for the details. Black limits are verified, grey ones proposed. The shaded bands show where Panasonic usually changes the maximum: at -11, -4, +4 and +9 °C. Each colour is one unit (every report of that heat pump together), with a thin line through its highest readings; grey marks are single reports. The dotted line is the highest frequency the <a href="../heat-pump-model/">heat pump model</a> needs to reach the published points near full load: an estimate, up to about 20 % off.</p>
+<p>The compressor frequency (Hz) a heat pump may use, by its own outdoor reading (°C), with every reading behind it. Click a chart for the details. Black limits are verified, grey ones proposed. The shaded bands show where Panasonic usually changes the maximum: at -11, -4, +4 and +9 °C. Each colour is one unit (every report of that heat pump together), with a thin line through its highest readings; grey marks are single reports. The diamonds are the frequencies the <a href="../heat-pump-model/">heat pump model</a> needs to reach the published points, with water up to 55 °C: KEYMARK filled, Panasonic's own table open. The dotted line is the highest frequency it needs for a point near full load. Both are estimates, up to about 20 % off.</p>
 <div class="bar">
   <input type="search" id="find" placeholder="Model or refrigerant" aria-label="Find a Model, a Series or a refrigerant">
   <select id="state" aria-label="Which Models"><option value="">All Models</option><option value="steerable">Steerable</option><option value="supported">Shadow mode only</option><option value="not in the catalogue">Not in the catalogue</option></select>
@@ -54,7 +54,7 @@ const many = (m) => `${m.readings} readings${m.units.length ? `, ${m.units.lengt
 const reports = (name) => name.replace(/#(\d+)/g, '<a href="https://github.com/Heronimonimo/HeishaOpt/issues/$1">#$1</a>');
 const word = (m) => (m.state === 'supported' ? 'shadow mode only' : m.state);
 $('all').innerHTML = MODELS.map((m, i) => `<button class="card" data-i="${i}"><b>${m.code}</b> <small>Series ${m.series} · ${m.kw} kW · ${m.refrigerant} · ${word(m)} · ${many(m)}</small>${m.svg}</button>`).join('');
-$('layers').innerHTML = LAYERS.map(([k, name, look]) => `<label><input type="checkbox" data-k="${k}" ${k === 'need' || k === 'other' ? '' : 'checked'}><svg style="width:26px" viewBox="0 0 26 14" aria-hidden="true">${look}</svg>${name}</label>`).join('');
+$('layers').innerHTML = LAYERS.map(([k, name, look]) => `<label><input type="checkbox" data-k="${k}" ${k === 'other' ? '' : 'checked'}><svg style="width:26px" viewBox="0 0 26 14" aria-hidden="true">${look}</svg>${name}</label>`).join('');
 function show() {
   for (const box of $('layers').querySelectorAll('input')) document.body.classList.toggle('no-' + box.dataset.k, !box.checked);
   const text = $('find').value.trim().toUpperCase(), state = $('state').value;
@@ -84,7 +84,7 @@ function enlarge(m) {
     $('tip').replaceChildren(...(seen.some(([d]) => d < 14) ? brief(seen.filter(([d]) => d <= least + 1).map(([, s]) => s.text)) : [hint]).map((t) => { const p = document.createElement('div'); p.textContent = t; return p; }));
   };
   svg.addEventListener('pointermove', near); svg.addEventListener('pointerdown', near);
-  $('rows').innerHTML = ''; for (const s of spots) if (!s.g.classList.contains('need')) $('rows').insertRow().insertCell().textContent = s.text;
+  $('rows').innerHTML = ''; for (const s of spots) if (!s.g.matches('.panasonic, .keymark')) $('rows').insertRow().insertCell().textContent = s.text;
   history.replaceState(null, '', '#' + m.code);
   if (!$('big').open) $('big').showModal();
 }
