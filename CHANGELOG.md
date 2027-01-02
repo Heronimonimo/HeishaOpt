@@ -14,6 +14,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 - **Frequency data:** a new report of a 7 kW J monobloc (WH-MDC07J3E5, #201) is in the frequency log, the first one with cooling hours. Its heating hours fit the limits, so they stay the same.
 - **Frequency data:** a new report of a 5 kW K Series (WH-UDZ05KE5, #33) is in the frequency log, with some cooling hours. Its heating hours fit the limits, so they stay the same.
 - **Frequency data:** a new report of a 5 kW J monobloc (WH-MDC05J3E5, #203) is in the frequency log. It fits the limits, so they stay the same.
+- **Frequency data:** a new report of a 7 kW J monobloc (WH-MDC07J3E5, #207) is in the frequency log. It fits the limits, so they stay the same.
 
 ## [2027.1.0b3] - 2027-01-02
 
