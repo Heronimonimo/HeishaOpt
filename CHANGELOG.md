@@ -8,7 +8,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Changed
 
-- **Frequency data:** a second owner's report of a 9 kW T-CAP H Super Quiet (WH-UQ09HE8, #189) is in the frequency log. It runs down to 19.5 Hz from -8 °C and up. The limits stay the same for now.
+- **Frequency data:** a second owner's report of a 9 kW T-CAP H Super Quiet (WH-UQ09HE8, #189) is in the frequency log. Its estimated limits (shadow mode) now follow both reports: the minimum is 19.5 Hz above -11 °C instead of from -2 °C up, and the maximum is 50.5 Hz up to +4 °C and 40.5 Hz above instead of 51 and 34.5 Hz.
 - **Frequency data:** a second owner's report of a 9 kW 3-phase M Series (WH-WXG09ME8, #191) is in the frequency log. It also goes down to 16.5 Hz, so the limits stay the same.
 
 ### Fixed

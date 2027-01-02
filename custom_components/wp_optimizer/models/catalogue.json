@@ -5212,57 +5212,63 @@
       "min_stable_hz": null
      },
      {
-      "outdoor_c": -10,
+      "outdoor_c": -11,
       "min_hz": 35.0,
+      "max_hz": 61.5,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -10,
+      "min_hz": 19.5,
       "max_hz": 61.5,
       "min_stable_hz": null
      },
      {
       "outdoor_c": -7,
-      "min_hz": 35.0,
+      "min_hz": 19.5,
       "max_hz": 61.5,
       "min_stable_hz": null
      },
      {
       "outdoor_c": -3,
-      "min_hz": 35.0,
-      "max_hz": 51.0,
+      "min_hz": 19.5,
+      "max_hz": 50.5,
       "min_stable_hz": null
      },
      {
       "outdoor_c": -2,
       "min_hz": 19.5,
-      "max_hz": 51.0,
+      "max_hz": 50.5,
       "min_stable_hz": null
      },
      {
       "outdoor_c": 2,
       "min_hz": 19.5,
-      "max_hz": 51.0,
+      "max_hz": 50.5,
       "min_stable_hz": null
      },
      {
       "outdoor_c": 7,
       "min_hz": 19.5,
-      "max_hz": 34.5,
+      "max_hz": 40.5,
       "min_stable_hz": null
      },
      {
       "outdoor_c": 12,
       "min_hz": 19.5,
-      "max_hz": 34.5,
+      "max_hz": 40.5,
       "min_stable_hz": null
      },
      {
       "outdoor_c": 15,
       "min_hz": 19.5,
-      "max_hz": 34.5,
+      "max_hz": 40.5,
       "min_stable_hz": null
      },
      {
       "outdoor_c": 20,
       "min_hz": 19.5,
-      "max_hz": 34.5,
+      "max_hz": 40.5,
       "min_stable_hz": null
      }
     ],
@@ -5273,11 +5279,11 @@
      },
      {
       "up_to_c": 4,
-      "max_hz": 51.0
+      "max_hz": 50.5
      },
      {
       "up_to_c": null,
-      "max_hz": 34.5
+      "max_hz": 40.5
      }
     ]
    },
@@ -5336,6 +5342,12 @@
      },
      {
       "outdoor_c": -15,
+      "min_hz": 35.0,
+      "max_hz": 82.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -11,
       "min_hz": 35.0,
       "max_hz": 82.0,
       "min_stable_hz": null
@@ -5475,6 +5487,12 @@
       "min_stable_hz": null
      },
      {
+      "outdoor_c": -11,
+      "min_hz": 35.0,
+      "max_hz": 61.5,
+      "min_stable_hz": null
+     },
+     {
       "outdoor_c": -10,
       "min_hz": 35.0,
       "max_hz": 61.5,
@@ -5609,6 +5627,12 @@
       "min_stable_hz": null
      },
      {
+      "outdoor_c": -11,
+      "min_hz": 35.0,
+      "max_hz": 61.5,
+      "min_stable_hz": null
+     },
+     {
       "outdoor_c": -10,
       "min_hz": 35.0,
       "max_hz": 61.5,
@@ -5728,6 +5752,12 @@
      },
      {
       "outdoor_c": -15,
+      "min_hz": 35.0,
+      "max_hz": 82.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -11,
       "min_hz": 35.0,
       "max_hz": 82.0,
       "min_stable_hz": null
@@ -5872,6 +5902,12 @@
      },
      {
       "outdoor_c": -15,
+      "min_hz": 35.0,
+      "max_hz": 82.0,
+      "min_stable_hz": null
+     },
+     {
+      "outdoor_c": -11,
       "min_hz": 35.0,
       "max_hz": 82.0,
       "min_stable_hz": null
