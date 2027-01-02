@@ -1295,6 +1295,7 @@
  "defrost (or defrost state unknown): leave the target unchanged": "dégivrage (ou état inconnu) : la consigne reste inchangée",
  "outlet temperature unavailable": "température de départ indisponible",
  "heartbeat (kept)": "signe de vie (conservé)",
+ "set again: the heat pump did not get it": "renvoyé : la pompe à chaleur ne l’a pas reçu",
  "no valid plan: fallback target": "pas de plan valide : consigne de secours",
  "pause ended by you (Resume steering)": "pause terminée par vous (Reprendre le pilotage)",
  "switch on": "mise en marche",

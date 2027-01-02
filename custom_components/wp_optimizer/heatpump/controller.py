@@ -6,6 +6,8 @@ returns the commands to send. Safety:
     a change is sent at once (a late correction can stop the compressor: outlet − target > 2 K for
     3 min); the same value is not sent again while its echo is pending; nothing while the plan is
     stale or a needed sensor is missing, then once the fallback target
+  * a water target the heat pump never got (the HeishaMon integration shows it as failed: heishamon_link.command_taken)
+    is sent again after `echo_s`, and does not count as a change for the heartbeat;
   * heartbeat (Mode on only): the HeishaMon fallback rules take over with the heating curve when the water target has
     not changed for 180 min, so with a valid plan the target changes at least every `heartbeat_s` (120 min): one
     write of ±1 K inside the controller's dead band (down while stopped or heating the tank, #126), kept until the
@@ -104,6 +106,7 @@ class Want:
 @dataclass
 class Now:
     target: float | None = None    # the heat pump's current request value
+    target_taken: bool | None = True   # the heat pump has it; None: not confirmed yet; False: our last one was lost
     alt: bool | None = None
     pump: float | None = None
     outlet: float | None = None    # for the heartbeat's direction
@@ -139,6 +142,7 @@ class Controller:
     _fallback_done: bool = False
     _first_check: float | None = None               # the first override check since the start
     _target_seen: tuple | None = None               # (value, since): the heat pump's target and when it last changed
+    _target_quiet_s: float = 0.0                    # how long the target before that one had stood
     _nudge: tuple | None = None                     # (plan value, heartbeat value) while a heartbeat stands
     # item -> (shown value, our command's ts) already noted as ours, late
     _late_noted: dict = field(default_factory=dict)
@@ -217,6 +221,8 @@ class Controller:
             return True
         if item == "pump" and cs.user_pump is not None and round(value) == round(cs.user_pump):
             return True
+        if item == "target" and self._target_quiet_s >= cs.fallback_quiet_s:
+            return True                                # the rules count from the last change the heat pump got
         last = self.sent.get("target")
         return last is not None and now - last[0] >= cs.fallback_quiet_s
 
@@ -247,11 +253,13 @@ class Controller:
     def decide(self, now: float, want: Want, cur: Now, cs: ControlSettings, dry: bool) -> list[tuple]:
         """Commands as (item, value): ("target", 34.0), ("alt", True), ("pump", 80), ..."""
         out: list[tuple] = []
-        if cur.target is not None and (self._target_seen is None or self._target_seen[0] != cur.target):
-            self._target_seen = (cur.target, now)
+        if cur.target is not None and cur.target_taken and (self._target_seen is None
+                                                            or self._target_seen[0] != cur.target):
+            self._target_quiet_s = now - self._target_seen[1] if self._target_seen else 0.0
+            self._target_seen = (cur.target, now)      # only what the heat pump confirmed: the rules see no other
         # ---- water target
         if "target" in cs.items:
-            if not dry:
+            if not dry and cur.target_taken is not False:  # lost: the value before it, no one's change
                 self._override(now, "target", cur.target, cs, dry)
             if not self.is_paused(now, "target"):
                 if want.target is None:
@@ -270,7 +278,9 @@ class Controller:
                     echo_pending = last is not None and last[1] == goal and now - last[0] < cs.echo_s
                     if (cur.target is None or goal != cur.target) and not echo_pending:
                         out.append(("target", goal))
-                        self._note(now, "target", "set" if self._nudge is None else "heartbeat (kept)", goal, dry)
+                        self._note(now, "target", "set again: the heat pump did not get it" if cur.target_taken is False
+                                   and last is not None and last[1] == goal else "set" if self._nudge is None
+                                   else "heartbeat (kept)", goal, dry)
                     elif (not dry and cs.rules and cur.target is not None and self._target_seen is not None
                           and now - self._target_seen[1] >= cs.heartbeat_s and not echo_pending):
                         if self._nudge is not None and self._beat_ok(v, cur, cs):

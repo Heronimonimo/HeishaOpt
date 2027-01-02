@@ -1295,6 +1295,7 @@
  "defrost (or defrost state unknown): leave the target unchanged": "ontdooien (of niet bekend of hij ontdooit): het doel blijft staan",
  "outlet temperature unavailable": "aanvoertemperatuur niet beschikbaar",
  "heartbeat (kept)": "teken van leven (blijft staan)",
+ "set again: the heat pump did not get it": "opnieuw verstuurd: de warmtepomp had hem niet ontvangen",
  "no valid plan: fallback target": "geen geldig plan: terugvalwaarde",
  "pause ended by you (Resume steering)": "pauze door jou beëindigd (Sturing hervatten)",
  "switch on": "aangezet",

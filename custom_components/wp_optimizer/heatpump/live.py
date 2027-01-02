@@ -605,9 +605,8 @@ class LiveControl(Part):
             _LOGGER.debug("zone 1 issue %s: %s", key, err)
 
     def _target_followed(self) -> float | None:
-        """The water target the heat pump follows: the one it was given + its buffer tank delta."""
-        v = _float(self.hass, self.coord.sources.get(SRC_TARGET_SET))
-        return None if v is None else v + self.coord.heishamon.buffer_offset()
+        """The water target the heat pump follows (heishamon_link.target)."""
+        return self.coord.heishamon.target()[0]
 
     @callback
     def _control(self, now: float, step: dict | None) -> None:
@@ -661,7 +660,8 @@ class LiveControl(Part):
             items += ("tank", "force")
         hst = hass.states.get(src.get(SRC_HP_SWITCH) or "")
         pw = self.coord.pump.pump_want or (None, False, None)
-        cur = Now(target=self._target_followed(),
+        target, taken = self.coord.heishamon.target()
+        cur = Now(target=target, target_taken=taken,
                   alt=None if self.coord.alt.state is None else self.coord.alt.state == "on",
                   pump=self.coord.pump.duty_seen(now),          # a stale HeishaMon duty is not someone else's change
                   hp_on=None if hst is None or str(hst.state) not in ("on", "off") else hst.state == "on",

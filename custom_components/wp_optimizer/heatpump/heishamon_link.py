@@ -151,6 +151,22 @@ class RetryWatch:
         return sum(1 for _t, e in self.failed if e in eids)
 
 
+def command_taken(shown: float, attrs) -> bool | None:
+    """Whether the heat pump has the value a number of the HeishaMon integration shows. That number shows a value we ask
+    for at once, and keeps showing it when the heat pump never confirms it: `command_status` then says "failed" with our
+    value as `command_desired_value` (2 Jan 2027: 33 °C shown for two hours, the heat pump at 32). True: reported by the
+    heat pump, or no such status (an older version, a PanaProxy); False: lost; None: not known yet. Just after a write
+    the status is still that of the command before, so it only counts with the value it belongs to."""
+    status = attrs.get("command_status")
+    try:
+        ours = abs(float(attrs.get("command_desired_value")) - shown) < 0.1
+    except (TypeError, ValueError):
+        return True
+    if status == "failed":
+        return not ours
+    return None if status == "pending" or (status == "confirmed" and not ours) else True
+
+
 def installer_topics_missing(readonly_state: str | None, readonly_exists: bool, failed_24h: int,
                              since_start_s: float) -> str | None:
     """Why HeishaMon's Installer settings topics look off (None: fine). The alternative sensor's read-only twin (TOP108)
@@ -179,6 +195,22 @@ class HeishaMonLink(Part):
         self._buffer_on = False                    # a buffer tank is installed (TOP99), as last seen
         self._buffer_k: float | None = None        # its delta (TOP113), as last seen
         self.buffer_seen = "ok"
+        self._target_had: float | None = None      # the water target the heat pump last confirmed, as it is set there
+
+    def target(self) -> tuple[float | None, bool | None]:
+        """(the water target the heat pump follows: the one it was given + its buffer tank delta, command_taken()).
+        A lost one: the last it confirmed (None: not known)."""
+        st = self.hass.states.get(self.coord.sources.get(SRC_TARGET_SET) or "")
+        try:
+            value = float(st.state)
+        except (AttributeError, TypeError, ValueError):
+            return None, True
+        taken = command_taken(value, getattr(st, "attributes", None) or {})
+        if taken:
+            self._target_had = value
+        elif taken is False:
+            value = self._target_had
+        return None if value is None else value + self.buffer_offset(), taken
 
     def to_dict(self) -> dict:
         return {"writes": self.writes.to_list(), "alt_on_by_us": self.coord.alt_on_by_us}

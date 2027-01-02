@@ -81,7 +81,7 @@
     'just started: waiting for the frequency, the target stays',
     'defrost (or defrost state unknown): leave the target unchanged',
     'outlet temperature unavailable',
-    'heartbeat (kept)',
+    'heartbeat (kept)', 'set again: the heat pump did not get it',
     'no valid plan: fallback target',
     'pause ended by you (Resume steering)',
     'Heater on outdoor temp',

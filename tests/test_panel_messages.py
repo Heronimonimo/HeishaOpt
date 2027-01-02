@@ -31,7 +31,7 @@ STEER = ["planned off", "minimum load: just below outlet", "start: outlet + boos
          "stepping down to planned flow 30", "power limit 800 W: below the minimum load's 900 W, off: planned off"]
 LOG = ["heartbeat: unchanged for 120 min (the HeishaMon fallback rules wait for 180 min)", "switch off (planned off)", "switch on",
        "changed by someone else to 28.0: paused for 60 min", "shows 33.0, an earlier value of ours (not someone else: not paused)",
-       "set to 35 by the fallback rules (not paused)", "backup heater blocked", "no valid plan: fallback target",
+       "set to 35 by the fallback rules (not paused)", "set again: the heat pump did not get it", "backup heater blocked", "no valid plan: fallback target",
        "Heater on outdoor temp (try 3: not taken by the heat pump, the next try in 24 h)"]
 DAYS = ["only 0 % of the day measured", "model and meter disagree (measured ÷ modelled electricity 1.79)", "no price for 13:00",
         "too little heating outside hot water to check the model", "the second heat source ran (not compared)"]
