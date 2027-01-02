@@ -1295,6 +1295,7 @@
  "defrost (or defrost state unknown): leave the target unchanged": "Abtauung (oder Abtaustatus unbekannt): das Ziel bleibt unverändert",
  "outlet temperature unavailable": "Vorlauftemperatur nicht verfügbar",
  "heartbeat (kept)": "Lebenszeichen (bleibt)",
+ "set again: the heat pump did not get it": "erneut gesendet: die Wärmepumpe hat ihn nicht erhalten",
  "no valid plan: fallback target": "kein gültiger Plan: Ersatzwert",
  "pause ended by you (Resume steering)": "Pause von dir beendet (Steuerung fortsetzen)",
  "switch on": "eingeschaltet",

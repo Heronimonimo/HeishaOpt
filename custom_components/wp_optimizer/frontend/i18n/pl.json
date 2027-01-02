@@ -1295,6 +1295,7 @@
  "defrost (or defrost state unknown): leave the target unchanged": "odszranianie (lub stan nieznany): cel bez zmian",
  "outlet temperature unavailable": "temperatura zasilania niedostępna",
  "heartbeat (kept)": "sygnał życia (bez zmian)",
+ "set again: the heat pump did not get it": "wysłano ponownie: pompa ciepła tego nie otrzymała",
  "no valid plan: fallback target": "brak ważnego planu: wartość awaryjna",
  "pause ended by you (Resume steering)": "pauza zakończona przez ciebie (Wznów sterowanie)",
  "switch on": "włączona",

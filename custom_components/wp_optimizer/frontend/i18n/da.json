@@ -1295,6 +1295,7 @@
  "defrost (or defrost state unknown): leave the target unchanged": "afrimning (eller ukendt status): målet ændres ikke",
  "outlet temperature unavailable": "fremløbstemperatur ikke tilgængelig",
  "heartbeat (kept)": "livstegn (beholdes)",
+ "set again: the heat pump did not get it": "sendt igen: varmepumpen fik den ikke",
  "no valid plan: fallback target": "ingen gyldig plan: reserveværdi",
  "pause ended by you (Resume steering)": "pause afsluttet af dig (Genoptag styring)",
  "switch on": "tændt",
