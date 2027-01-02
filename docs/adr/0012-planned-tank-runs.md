@@ -15,7 +15,7 @@ Prior art (researched 17 Dec 2026): the Node-RED flow HeishaMoNR (edterbak) and 
 4. **Limits**:
    - **Tank floor** (default 40 °C): the tank is never planned below it; a hard limit like the room's. Since 26 Dec 2026 (#146) it can be set down to 30 °C. The heat pump takes no Tank target below 40 °C, so that is what it gets between runs, and it starts by itself at 40 °C less its reheat delta (TOP22): the plan's floor is never below that. HeishaOpt never changes the delta.
    - **Normal tank target** (default 48 °C): what a run heats to; below 50 °C for the COP.
-   - **Minimum run time** (default 30 min, settable from 15 min): a planned run is not stopped earlier.
+   - **Minimum run time** (default 30 min, settable from 15 min): a planned run is not stopped earlier. It counts from when the tank really heats: the valve on the tank and the compressor running (owner, 2 Jan 2027, #186; before that from the planned start or *Force DHW*, so the wait for the start came off it).
    - **The Minimum run time comes first, then the room's Hard limits** (owner, 29 Dec 2026, #165; before that a cold room ended a run at once): a run that is on gets its Minimum run time, because the first minutes cool the tank and a run cut off there leaves it colder than before. After it, the run stops when the room is below its hard minimum. No run starts while the room is below it.
    - The heat pump's own maximum heat-up time (TOP159) is left as the owner set it; HeishaOpt sets none.
 5. **Sterilization** stays the heat pump's own weekly program; HeishaOpt does not plan it (the owner sets it, preferably on an afternoon).
