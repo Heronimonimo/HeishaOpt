@@ -22,7 +22,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ### Fixed
 
-- **A water target the heat pump never got is now sent again**, for example when the MQTT server restarts just then. The HeishaMon integration keeps showing such a target, so HeishaOpt thought it had arrived, steered on with it for up to two hours, and could be paused by its own fallback rules. HeishaOpt now looks at whether the heat pump confirmed the target. When the fallback rules do take over after a long time without a change, that no longer counts as a change by someone else.
+- **A water target the heat pump never got is now sent again**, for example when the MQTT server restarts just then. The HeishaMon integration keeps showing such a target, so HeishaOpt thought it had arrived, steered on with it for up to two hours, and could be paused by its own fallback rules. HeishaOpt now looks at whether the heat pump confirmed the target. It sends a lost one again after 5 minutes, and then less and less often, at least every half hour. When the fallback rules do take over after a long time without a change, that no longer counts as a change by someone else.
 - **Your own price sensor:** prices above 5 per kWh are now read correctly, such as in Hungarian forint or in Czech koruna with taxes (#192). HeishaOpt took them for prices per MWh and made them 1000 times too low. It now looks at the sensor's unit, and converts prices in cents too.
 - **The advice about the water sensors' offsets now has the right direction** (#89). When the sensors read too low, it said to lower the offsets by a negative number, for example "lower by -1.0 K". It now says to raise them by 1.0 K. The correction HeishaOpt itself uses was right.
 

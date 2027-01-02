@@ -7,7 +7,8 @@ returns the commands to send. Safety:
     3 min); the same value is not sent again while its echo is pending; nothing while the plan is
     stale or a needed sensor is missing, then once the fallback target
   * a water target the heat pump never got (the HeishaMon integration shows it as failed: heishamon_link.command_taken)
-    is sent again after `echo_s`, and does not count as a change for the heartbeat;
+    is sent again after `echo_s`, each time after twice as long up to `lost_wait_s` (it may be one the heat pump does
+    not take), and does not count as a change for the heartbeat;
   * heartbeat (Mode on only): the HeishaMon fallback rules take over with the heating curve when the water target has
     not changed for 180 min, so with a valid plan the target changes at least every `heartbeat_s` (120 min): one
     write of ±1 K inside the controller's dead band (down while stopped or heating the tank, #126), kept until the
@@ -75,6 +76,7 @@ class ControlSettings:
     alt_min_dwell_s: float = _C["alt_min_dwell_s"]
     override_pause_s: float = 60.0 * float(setting_default("override_pause_min"))   # the setting (#60: 1 h by default)
     echo_s: float = _C["echo_s"]   # HeishaMon reports a sent value back within this time
+    lost_wait_s: float = _C["lost_wait_s"]   # a lost water target is sent again at least this often
     give_up_n: int = int(_C["give_up_n"])   # the same setting sent this often without being taken ...
     give_up_s: float = _C["give_up_s"]      # ... is tried again only after this long
     own_recent_s: float = _C["own_recent_s"]   # a value we sent this recently is ours, not someone else's
@@ -275,8 +277,14 @@ class Controller:
                         self._nudge = None                 # the plan moved on: its own value again
                     goal = self._nudge[1] if self._nudge is not None else v
                     last = self.sent.get("target")
-                    echo_pending = last is not None and last[1] == goal and now - last[0] < cs.echo_s
+                    if cur.target_taken or self.tries.get("target", (goal,))[0] != goal:
+                        self.tries.pop("target", None)     # taken, or another value now
+                    n = self.tries.get("target", (goal, 0))[1]      # lost so often in a row: twice as long each time
+                    wait = min(cs.echo_s * 2 ** max(0, n - 1), cs.lost_wait_s)
+                    echo_pending = last is not None and last[1] == goal and now - last[0] < wait
                     if (cur.target is None or goal != cur.target) and not echo_pending:
+                        if cur.target_taken is False:
+                            self.tries["target"] = (goal, n + 1)
                         out.append(("target", goal))
                         self._note(now, "target", "set again: the heat pump did not get it" if cur.target_taken is False
                                    and last is not None and last[1] == goal else "set" if self._nudge is None

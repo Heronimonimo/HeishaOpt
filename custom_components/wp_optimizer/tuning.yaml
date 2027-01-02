@@ -374,6 +374,7 @@ control:
   hp_no_plan_grace_s: 900.0      # s: a heat pump stopped in an off step is switched on for a missing plan only after
                                  # this long without one (after a restart the first plan takes 3-5 minutes)
   echo_s: 300.0                  # s: HeishaMon reports a sent value back within this time
+  lost_wait_s: 1800.0            # s: a water target that keeps getting lost is sent again at least this often
   give_up_n: 3                   # the same setting sent this many times without the heat pump taking it ...
   give_up_s: 86400.0             # s: ... is tried again only after this long (#48: Heater on outdoor temp)
   own_recent_s: 900.0            # s: the heat pump showing a value we sent this recently is ours (landed late, or our

@@ -68,6 +68,14 @@ for k in range(2, 179, 6):
     tick(k, 33.0)                                              # sent again and again, never arriving
 show("30", "idle"); out = tick(184, 33.0)
 assert out == [("target", 33.0)] and not ctl.paused and any("by the fallback rules" in e["action"] for e in ctl.log), ctl.log
+# one that never arrives (or that the heat pump does not take) is sent ever less often, until it does
+ctl = C.Controller()
+show("32", "confirmed", 32.0); tick(0, 32.0); assert tick(1, 33.0) == [("target", 33.0)]
+show("33.0", "failed", 33.0); sent = [k / 6 for k in range(6, 6 * 110) if tick(k / 6, 33.0)]
+gaps = [round(b - a) for a, b in zip([1.0, *sent], sent)]
+assert gaps == [5, 5, 10, 20, 30, 30], gaps
+assert tick(110, 34.0) == [("target", 34.0)]                   # another value goes out at once
+show("34", "confirmed", 34.0); assert tick(111, 34.0) == [] and "target" not in ctl.tries
 # HeishaOpt restarted while a target is lost: what the heat pump has is not known, so it is sent
 link._target_had = None
 show("33.0", "failed", 33.0); assert link.target() == (None, False)
