@@ -28,7 +28,7 @@ you review the issue and submit it yourself:
 heishaopt_model_report: 1          # format version
 model: "MDC05J3E5"                 # the Model code (outdoor / monobloc unit)
 heishaopt_version: "2026.12.0b1"
-model_version: "2027.1.2-1"      # the fitted model's version (up to 2026.12.0b57: map_version, the unit map's)
+model_version: "2027.1.2-2"      # the fitted model's version (up to 2026.12.0b57: map_version, the unit map's)
 connection: "HeishaMon"            # where the readings come from: HeishaMon or PanaProxy (since 2026.12.0)
 electricity_mae_pct: 3.0           # the model's electricity at your measured heat: mean abs error, %
 electricity_bias_pct: 0.0          # ... and mean error, %
