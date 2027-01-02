@@ -6,6 +6,16 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2027.1.0b3] - 2027-01-02
+
+This beta steers two more heat pumps, and its heat pump model counts on more heat lost to defrosts.
+
+**Can now be steered: the 7 kW H Series monobloc (WH-MDC07H3E5) and the 5 kW J Series split (WH-UD05JE5).** Nobody has steered them with HeishaOpt yet. Do you have one? Please run mode `shadow` first and check that the calculated heat and electricity match your own measurements. After switching on, watch the first days, and tell us on GitHub how it goes.
+
+**For every heat pump**, the plan can change a little, most of all in damp weather below about 2 °C.
+
+**Did your heat pump cool last summer?** Please share its data with *Share heat pump data*: cooling is now reported separately, and we need it for the cooling mode planned for spring (#33).
+
 ### Added
 
 - **HeishaOpt can now steer the 7 kW H Series monobloc** (WH-MDC07H3E5), thanks to an owner's report of more than 3000 hours (#167). Its limits below -6 °C are an estimate. Nobody has steered one with HeishaOpt yet, so please watch the first days.
