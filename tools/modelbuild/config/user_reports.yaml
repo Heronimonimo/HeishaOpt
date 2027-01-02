@@ -327,3 +327,15 @@ reports:
     electricity_bias_pct: 46.98
     heat_mae_pct: 5.98
     heat_bias_pct: 4.66
+  - model: "UX16HE8"
+    issue: 198
+    source: "GitHub issue #198"
+    date: "2027-01-02"
+    accepted: false
+    heishaopt_version: "2027.1.0b2"
+    model_version: "2026.12.27-4"
+    connection: "HeishaMon"
+    electricity_mae_pct: 25.81
+    electricity_bias_pct: 25.81
+    heat_mae_pct: 9.29
+    heat_bias_pct: -8.93
