@@ -49,18 +49,47 @@ def model_at_measured(u, q: float, flow_t: float, lpm: float, air: float, rh: fl
     return power, model_hz, u.heat(hz, air, flow_t, rh, lpm)
 
 
+def _manifest_path() -> str:
+    import os
+    return os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "manifest.json")
+
+
 def _read_version() -> str:
     import json
-    import os
     try:
-        with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "manifest.json"),
-                  encoding="utf-8") as f:
+        with open(_manifest_path(), encoding="utf-8") as f:
             return json.load(f).get("version", "?")
     except (OSError, ValueError):
         return "?"
 
 
 _VERSION = _read_version()   # read once at import (in the executor): never a blocking open in the event loop
+
+_DISK: tuple[float, str] | None = None      # (mtime, version) of the manifest on disk as last read
+
+
+def disk_version() -> str:
+    """The version of the files on disk (read again only when the manifest changed: an update wrote it).
+    After an update Home Assistant keeps the old modules loaded until it restarts, so _VERSION (the running code)
+    is still the old one while this is the new one."""
+    global _DISK
+    import json
+    import os
+    try:
+        mtime = os.stat(_manifest_path()).st_mtime
+        if _DISK is None or _DISK[0] != mtime:
+            with open(_manifest_path(), encoding="utf-8") as f:
+                _DISK = (mtime, str(json.load(f).get("version", "?")))
+        return _DISK[1]
+    except (OSError, ValueError):
+        return "?"
+
+
+def version_state() -> dict:
+    """The version of the running code beside the one on disk: restart_pending when an update is waiting for the
+    Home Assistant restart that loads it (no restart_pending when the manifest cannot be read)."""
+    on_disk = disk_version()
+    return {"running": _VERSION, "on_disk": on_disk, "restart_pending": on_disk not in ("?", _VERSION)}
 
 
 def _integration_version() -> str:

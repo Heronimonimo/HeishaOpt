@@ -18,6 +18,7 @@ assert d["loaded"] and d["mode"] == "shadow" and d["health"]["state"] in ("ok", 
 assert d["options"]["heishamon_host"] == "**redacted**" and "192.168.1.50" not in json.dumps(d)
 assert d["options"]["settings"]["markup"] == 0.03 and d["settings"]["markup"] == 0.03
 assert d["sources"]["room"] == "sensor.living_room_temperature" and "version" in d and "fit" in d and "support" in d
+assert d["version"] == d["version_on_disk"] and d["restart_pending"] is False
 assert all(k.startswith("p_") for k in d["learned"]) and d["learned"]
 assert D.diagnostics(None, entry)["loaded"] is False
 print("diagnostics ok")

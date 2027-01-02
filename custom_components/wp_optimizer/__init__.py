@@ -194,6 +194,21 @@ def _heat_power_issue(hass: HomeAssistant, entry: ConfigEntry) -> None:
                           translation_placeholders={"entity": old})
 
 
+def _restart_pending_issue(hass: HomeAssistant) -> None:
+    """A repair issue while the files on disk are a newer version than the code that is loaded: an update by HACS or
+    the Marketplace writes the files but Home Assistant keeps the old modules until it restarts, so the update does
+    nothing yet (diagnostics.version is the running one). The issue clears itself once the versions match again."""
+    from homeassistant.helpers import issue_registry as ir
+    from .heatpump.unit_live import version_state
+    vs = version_state()
+    if not vs["restart_pending"]:
+        ir.async_delete_issue(hass, DOMAIN, "restart_pending")
+        return
+    ir.async_create_issue(hass, DOMAIN, "restart_pending", is_fixable=False, is_persistent=False,
+                          severity=ir.IssueSeverity.WARNING, translation_key="restart_pending",
+                          translation_placeholders={"running": vs["running"], "on_disk": vs["on_disk"]})
+
+
 async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Bring an older config entry to ENTRY_VERSION (const.migrate_options): v2 drops the removed weather sources.
     Quietly: the plan's weather comes from Open-Meteo, nothing to do for the user."""
@@ -219,6 +234,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if opts is not None:
         hass.config_entries.async_update_entry(entry, options=opts)
     _heat_power_issue(hass, entry)
+    _restart_pending_issue(hass)
     gone = _remove_old_entities(hass, entry)
     _replaced_issue(hass, gone)
     _removed_in_use_issue(hass, gone)

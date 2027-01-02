@@ -249,6 +249,10 @@
       "title": "Heat power van HeishaOpt is nu inclusief warm tapwater",
       "description": "{entity} (Heat power) is nu alle warmte die naar het water gaat, ook die voor de warmwaterboiler. De geschiedenis van vóór deze update bevat alleen de warmte naar het huis. De warmte naar alleen het huis is nu sensor.wpo_house_heat_power (House heat power), die naar de boiler sensor.wpo_hot_water_heat_power; de tellers Heat delivered to house en Heat delivered to hot water zijn samen Heat delivered. Pas dashboards, automatiseringen en scripts aan die alleen het huis bedoelden."
     },
+    "restart_pending": {
+      "title": "HeishaOpt {on_disk} is geïnstalleerd: herstart Home Assistant",
+      "description": "Home Assistant heeft HeishaOpt {on_disk} geïnstalleerd, maar de code die draait is nog {running}. Home Assistant houdt de oude code geladen tot het herstart, dus de update werkt nog niet. Herstart Home Assistant om over te schakelen naar {on_disk}; dit bericht verdwijnt daarna vanzelf. De diagnostics tonen tot dan {running}."
+    },
     "entities_renamed": {
       "title": "HeishaOpt-entiteiten hernoemd",
       "description": "HeishaOpt heeft deze entiteiten hernoemd naar de termen uit de woordenlijst. Hun geschiedenis blijft behouden; pas dashboards, automatiseringen en scripts aan die de oude ID's gebruiken:\n\n{renamed}\n\nLet op: sensor.wpo_heat_power (Heat power) is nu alle warmte die naar het water gaat, ook die voor de warmwaterboiler; de oude nettowarmte (alleen naar het huis) heet nu House heat power."

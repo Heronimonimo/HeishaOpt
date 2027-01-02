@@ -22,7 +22,10 @@ def _finite(v):
 def diagnostics(coord, entry) -> dict:
     """The diagnostics of the running coordinator (pure: also used by the tests)."""
     from .ha.panel import _version
-    out: dict = {"version": _version(), "options": _clean(dict(getattr(entry, "options", None) or {}))}
+    from .heatpump.unit_live import version_state
+    vs = version_state()
+    out: dict = {"version": _version(), "version_on_disk": vs["on_disk"], "restart_pending": vs["restart_pending"],
+                 "options": _clean(dict(getattr(entry, "options", None) or {}))}
     if coord is None:
         out["loaded"] = False
         return out

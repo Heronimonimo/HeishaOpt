@@ -249,6 +249,10 @@
       "title": "HeishaOpt: Heat power omfatter nu varmt brugsvand",
       "description": "{entity} (Heat power) er nu al varme til vandet, også til varmtvandsbeholderen. Historikken fra før denne opdatering er kun varmen til huset. Varmen til huset alene er nu sensor.wpo_house_heat_power (House heat power), og beholderens er sensor.wpo_hot_water_heat_power; tællerne Heat delivered to house og Heat delivered to hot water giver tilsammen Heat delivered. Opdatér de dashboards, automatiseringer og scripts, der skulle vise huset."
     },
+    "restart_pending": {
+      "title": "HeishaOpt {on_disk} er installeret: genstart Home Assistant",
+      "description": "Home Assistant har installeret HeishaOpt {on_disk}, men koden der kører er stadig {running}. Home Assistant holder den gamle kode indlæst til den genstarter, så opdateringen virker endnu ikke. Genstart Home Assistant for at skifte til {on_disk}; denne besked forsvinder af sig selv bagefter. Diagnostikken viser stadig {running} indtil da."
+    },
     "entities_renamed": {
       "title": "HeishaOpt-entiteter omdøbt",
       "description": "HeishaOpt har omdøbt disse entiteter efter begreberne i sin ordliste. Deres historik er bevaret; opdatér de dashboards, automatiseringer og scripts, der bruger de gamle id'er:\n\n{renamed}\n\nBemærk: sensor.wpo_heat_power (Heat power) er nu al varme til vandet, også til varmtvandsbeholderen; den gamle nettovarme (kun til huset) er House heat power."

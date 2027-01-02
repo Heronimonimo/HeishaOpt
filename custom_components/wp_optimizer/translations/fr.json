@@ -249,6 +249,10 @@
       "title": "HeishaOpt : Heat power inclut désormais l'eau chaude",
       "description": "{entity} (Heat power) représente désormais toute la chaleur fournie à l'eau, ballon d'eau chaude compris. Son historique d'avant cette mise à jour ne contient que la chaleur fournie à la maison. La chaleur fournie à la maison seule est désormais sensor.wpo_house_heat_power (House heat power), celle du ballon sensor.wpo_hot_water_heat_power ; la somme des compteurs Heat delivered to house et Heat delivered to hot water donne Heat delivered. Mettez à jour les tableaux de bord, automatisations et scripts qui visaient la maison."
     },
+    "restart_pending": {
+      "title": "HeishaOpt {on_disk} est installé : redémarrez Home Assistant",
+      "description": "Home Assistant a installé HeishaOpt {on_disk}, mais le code en cours d'exécution est encore {running}. Home Assistant garde l'ancien code chargé jusqu'au redémarrage, la mise à jour ne fonctionne donc pas encore. Redémarrez Home Assistant pour passer à {on_disk} ; ce message disparaît ensuite de lui-même. Les diagnostics affichent encore {running} jusque-là."
+    },
     "entities_renamed": {
       "title": "Entités HeishaOpt renommées",
       "description": "HeishaOpt a renommé ces entités selon les termes de son glossaire. Leur historique est conservé ; mettez à jour les tableaux de bord, automatisations et scripts qui utilisent les anciens identifiants :\n\n{renamed}\n\nRemarque : sensor.wpo_heat_power (Heat power) représente désormais toute la chaleur fournie à l'eau, ballon d'eau chaude compris ; l'ancienne chaleur nette (fournie à la maison seule) est House heat power."
