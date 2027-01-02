@@ -10,6 +10,7 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 - **Hot water:** the *Minimum run time* now counts from when the tank really starts heating, no longer from the planned start (#186). Waiting for the heat pump to start took up to 12 minutes off it, so a run could end with a tank that was hardly warmer.
 - **Why this plan, *House as heat store*:** it now says in words how much heat the house needs to reach the comfort target, or how much more it holds: "42 kWh of heat needed to reach the comfort target" instead of "−42 kWh".
+- **Plan:** in a house whose air and walls affect each other strongly, the plan could keep heating a room that was already too warm, or miss another cheaper plan (#203). HeishaOpt now also works out the plan with the other first step (stop instead of go on, or the other way round) and takes the cheapest. Other houses keep the same plans and calculation time.
 - **Frequency data:** a new report of a 7 kW J monobloc (WH-MDC07J3E5, #201) is in the frequency log, the first one with cooling hours. Its heating hours fit the limits, so they stay the same.
 - **Frequency data:** a new report of a 5 kW K Series (WH-UDZ05KE5, #33) is in the frequency log, with some cooling hours. Its heating hours fit the limits, so they stay the same.
 - **Frequency data:** a new report of a 5 kW J monobloc (WH-MDC05J3E5, #203) is in the frequency log. It fits the limits, so they stay the same.

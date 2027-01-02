@@ -6,8 +6,8 @@ hard edge it grows quadratically to its full slope, below_min_penalty, and linea
 start."""
 from __future__ import annotations
 
-import math
 from dataclasses import replace
+from typing import NamedTuple
 
 import numpy as np
 
@@ -49,28 +49,65 @@ def optimise(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m0
         tank = None
     steps = with_heat_value(p, s, with_limits(p, s, steps))
     cop_memo: dict = {}                                # the COP tables, shared by all passes
-    best, least = None, math.inf
-    for _ in range(MASS_PASSES):
-        found = _choices(p, s, steps, t0, on0, m0, b_on0, d0, x0, hold_first, cop_memo, tank, run0, heating0,
-                         heat0)
-        if isinstance(found, str):
-            if best is None:
-                return Plan(message=found)
-            break
-        sp, chosen = found
-        cost = _cost(sp, chosen, tank and tank.t0)
-        if cost < least:
-            best, least = found, cost
-        if m0 is None or _mass_off(steps, m0, chosen) <= MASS_OFF:
-            break
-        steps = [replace(st, **nominal(p, where(p, choice.option))) for st, choice in zip(steps, chosen)]
-    plan = plan_from(*best)
-    sp, chosen = best
+
+    def work_out(along: list[Step], first_on: bool | None) -> tuple[StateSpace, list[Chosen]] | str:
+        return _choices(p, s, along, t0, on0, m0, b_on0, d0, x0, first_on, cop_memo, tank, run0, heating0, heat0)
+
+    found = _passes(p, work_out, steps, m0, on0 if hold_first else None, tank)
+    if isinstance(found, str):
+        return Plan(message=found)
+    if not found.settled and not hold_first:
+        # air and walls that affect each other strongly: the passes can go round and round near a dearer plan (#203:
+        # heating on 0.6 K above the target, 0.44 € dearer than stopping). So from there with the other first step too
+        def if_allowed(along: list[Step], first_on: bool) -> tuple[StateSpace, list[Chosen]] | str:
+            tried = work_out(along, first_on)
+            as_asked = isinstance(tried, str) or tried[1][0].option.heat_pump_on == first_on
+            return tried if as_asked else "the minimum times do not allow it"
+
+        on = found.chosen[0].option.heat_pump_on
+        other = _passes(p, if_allowed, _along(p, steps, found.chosen), m0, not on, tank)
+        if not isinstance(other, str) and other.cost < found.cost:
+            found = other
+    sp, chosen = found.sp, found.chosen
+    plan = plan_from(sp, chosen)
     start = start_state(sp, steps[0], t0, x0, d0, on0, b_on0, run0, heating0)
     spent, held = thermostat(sp, steps, start, m0)
     plan.stored_heat_credit = steps[-1].heat_eur * (held_heat(sp, chosen[-1].option.after, chosen[-1].mass) - held)
     plan.baseline_cost = spent + plan.stored_heat_credit
     return plan
+
+
+class _Found(NamedTuple):
+    """The cheapest plan of some passes, € as _cost. settled: the last pass got the building mass where it was read."""
+    sp: StateSpace
+    chosen: list[Chosen]
+    cost: float
+    settled: bool
+
+
+def _passes(p: Params, work_out, steps: list[Step], m0: float | None, first_on: bool | None,
+            tank: TankIn | None) -> _Found | str:
+    """A plan worked out again along its own path until the building mass fits, or the message of a first pass without
+    a plan. work_out(steps, first_on): one pass; first_on: the heat pump on or off in the first step (None: free)."""
+    best, settled = None, False
+    for _ in range(MASS_PASSES):
+        found = work_out(steps, first_on)
+        if isinstance(found, str):
+            return best or found
+        sp, chosen = found
+        cost = _cost(sp, chosen, tank and tank.t0)
+        settled = m0 is None or _mass_off(steps, m0, chosen) <= MASS_OFF
+        if best is None or cost < best.cost:
+            best = _Found(sp, chosen, cost, settled)
+        if settled:
+            break
+        steps = _along(p, steps, chosen)
+    return best._replace(settled=settled)
+
+
+def _along(p: Params, steps: list[Step], chosen: list[Chosen]) -> list[Step]:
+    """The steps with this plan's path as the one to read the values along."""
+    return [replace(st, **nominal(p, where(p, choice.option))) for st, choice in zip(steps, chosen)]
 
 
 def _mass_off(steps: list[Step], m0: float, chosen: list[Chosen]) -> float:
@@ -102,9 +139,9 @@ def _end_cost(sp: StateSpace, last: Step, room: float, tank: float) -> float:
 
 
 def _forward(sp: StateSpace, steps: list[Step], values, start: State, mass: float | None,
-             hold_first: bool | None, heat0: float | None) -> list[Chosen] | str:
-    """The best choice in each step from the actual state on, or a message. hold_first: keep the heat pump on (True) or
-    off (False) in the first step. heat0: kW it gives now (None: off or not known)."""
+             first_on: bool | None, heat0: float | None) -> list[Chosen] | str:
+    """The best choice in each step from the actual state on, or a message. first_on: the heat pump on (True) or off
+    (False) in the first step, if it may be. heat0: kW it gives now (None: off or not known)."""
     options = Options(sp)
     options.before = heat0
     chosen, state = [], start
@@ -112,10 +149,10 @@ def _forward(sp: StateSpace, steps: list[Step], values, start: State, mass: floa
         physics = StepPhysics(sp.p, sp.s, sp.A, st, mass, sp.cop_memo)
         after = values.at(k + 1, physics, state)
         found = options.at(physics, k, state, after)
-        if k == 0 and hold_first is not None:
+        if k == 0 and first_on is not None:
             # a plan made during a step that has begun keeps the heat pump on or off in it: a start or stop only on
             # the step's boundary (3 Dec 22:49: a first plan after a restart started a step half over: 4 min run)
-            found = [option for option in found if option.heat_pump_on == hold_first] or found
+            found = [option for option in found if option.heat_pump_on == first_on] or found
         if not found:
             found = options.at(physics, k, State(*sp.timers.way_out(state.timers), *state[3:]), after)
         if not found:
@@ -129,7 +166,7 @@ def _forward(sp: StateSpace, steps: list[Step], values, start: State, mass: floa
 
 
 def _choices(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m0: float | None,
-             b_on0: bool = False, d0: float = 0.0, x0: float | None = None, hold_first: bool = False,
+             b_on0: bool = False, d0: float = 0.0, x0: float | None = None, first_on: bool | None = None,
              cop_memo: dict | None = None, tank: TankIn | None = None, run0: int | None = None,
              heating0: bool | None = None, heat0: float | None = None) -> tuple[StateSpace, list[Chosen]] | str:
     """The best choice in each step, or a message (optimise() may ask more than once). Dynamic programming: from the
@@ -138,7 +175,8 @@ def _choices(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m0
     averaging afterwards). Only in the rooms where the plan is expected; when it comes near their edge, once more in
     a wider corridor (reach.Corridor). A state (state_space.State) is the room, the heating water, the drop after a
     stop, the tank and the timers: the minimum on and off times, the Start-up profile, the second heat source's and
-    a Tank run's. x0: the water excess now (None: steady for the heat now). tank: the hot-water tank (ADR-0012)."""
+    a Tank run's. x0: the water excess now (None: steady for the heat now). first_on: as in
+    _passes(). tank: the hot-water tank (ADR-0012)."""
     if not steps:
         return "no steps (prices or weather missing)"
     sp = StateSpace(p, s, steps, t0, tank)
@@ -152,7 +190,7 @@ def _choices(p: Params, s: Settings, steps: list[Step], t0: float, on0: bool, m0
     corridor = Corridor.first(sp, steps, start.room)
     while corridor:
         values = PlanValues(sp, steps, mass_nominal(steps, m0), V_end, start, corridor)
-        chosen = _forward(sp, steps, values, start, m0, on0 if hold_first else None, heat0)
+        chosen = _forward(sp, steps, values, start, m0, first_on, heat0)
         if isinstance(chosen, str):
             return chosen
         corridor = corridor.wider([start.room] + [choice.option.after.room for choice in chosen])

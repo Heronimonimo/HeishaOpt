@@ -252,7 +252,7 @@ plan:
   # 30 Dec 2026: since the heat in the walls has its worth (step_limits.with_heat_value) a pass more gains less: at most 0.4 %
   # below 0.15 K (ten houses, 260 plans)
   mass_off_k: 0.15              # K: the most the mass may be off
-  mass_passes: 3                # at most this many; the cheapest counts (a further pass was dearer once: 19.19 for 16.96 €)
+  mass_passes: 3                # at most this many (as many again with the other first step when they do not settle); the cheapest counts (a further pass was dearer once: 19.19 for 16.96 €)
   # a plan is worked out only in the rooms where it is expected (reach.Corridor): along the previous plan's path from near_steps
   # before to after, the first plan between the hard limits
   corridor_k: 0.45              # K: so far around them. Of 398 plans made again after large changes 392 were the same as with
