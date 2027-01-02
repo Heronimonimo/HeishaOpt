@@ -452,9 +452,10 @@ class WaterCal:
         o = self.offset(now)
         if abs(o) < 0.5:
             return None
-        step = round(o * 2) / 2
+        step = round(abs(o) * 2) / 2
+        turn = "lower" if o > 0 else "raise"           # readings too high: the offsets down; too low: up (#89)
         return (f"inlet and outlet read {o:+.1f} K against the exchanger sensor: in the heat pump's maintenance menu "
-                f"(Back + Confirm + Right, 5 s → Sensor setup) lower both the inlet's and the outlet's offset by "
+                f"(Back + Confirm + Right, 5 s → Sensor setup) {turn} both the inlet's and the outlet's offset by "
                 f"{step:.1f} K "
                 f"(the same amount, so ΔT and the heat stay right); it changes the heat pump's own control, so "
                 f"afterwards "

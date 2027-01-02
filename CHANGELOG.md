@@ -11,6 +11,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 - **Frequency data:** a second owner's report of a 9 kW T-CAP H Super Quiet (WH-UQ09HE8, #189) is in the frequency log. It runs down to 19.5 Hz from -8 °C and up. The limits stay the same for now.
 - **Frequency data:** a second owner's report of a 9 kW 3-phase M Series (WH-WXG09ME8, #191) is in the frequency log. It also goes down to 16.5 Hz, so the limits stay the same.
 
+### Fixed
+
+- **The advice about the water sensors' offsets now has the right direction** (#89). When the sensors read too low, it said to lower the offsets by a negative number, for example "lower by -1.0 K". It now says to raise them by 1.0 K. The correction HeishaOpt itself uses was right.
+
 ## [2027.1.0b2] - 2027-01-02
 
 This beta makes the frequency control calmer and quicker. The compressor no longer swings around the wanted frequency, makes fewer small corrections, and rises faster when the house needs much more heat. Was your heat pump swinging or too slow? Please tell us on GitHub how it goes now.

@@ -42,6 +42,8 @@ w.estimate(series(2.0))
 assert w.days and abs(w.offset(1.79e9 + 86400) - 2.0) < 0.05, (w.days, w.note)
 assert w.check["ok"] is True, w.check
 assert "lower both" in w.advice(1.79e9) and "2.0 K" in w.advice(1.79e9), w.advice(1.79e9)
+wl = _wc(); wl.estimate(series(-1.1)); low = wl.advice(1.79e9)                 # readings too low: the offsets up (#89)
+assert low and "read -1.1 K" in low and "raise both" in low and "by 1.0 K" in low and "lower" not in low, low
 rows = series(2.0); n = w.correct_rows(rows)
 assert n == len(rows) and abs(rows[0]["flow"] - 31.5) < 1e-9 and abs(rows[0]["inlet"] - 28.5) < 1e-9
 w0 = _wc(); w0.estimate(series(0.0)); assert abs(w0.offset(1.79e9)) < 0.05 and w0.advice(1.79e9) is None
