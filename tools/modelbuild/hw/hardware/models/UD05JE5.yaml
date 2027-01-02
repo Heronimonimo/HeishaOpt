@@ -43,15 +43,15 @@ max_current_a:
 frequency_max_steps:
   # The maximum as a step function of the unit's own outdoor reading (a reading up to and including up_to_c takes
   # max_hz, flat between the steps), at Panasonic's step points -4, +4, +9 C. The two warm steps from owner reports
-  # (21 Dec 2026), the colder ones the fit's own maximum until a report reaches them (share it: Share frequency data).
+  # (21 Dec 2026), the two colder ones from a fourth owner's report (2 Jan 2027).
   - up_to_c: -4
-    max_hz: 80.0
-    verified: "2026-12-21"
-    source: "the fit (round R1/B2, hardware set of the JS5 rounds): its fitted maximum for this band, kept; no owner reading this cold yet"
+    max_hz: 86.5
+    verified: "2027-01-02"
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/197 (Frequency log JS5, round FR5: a fourth owner's WH-UD05JE5, 3977 heating hours, hot-water hours left out): the highest hourly mean 86.5 Hz at -4 C, the other hour there 84.8 Hz; only two hours, and none colder, so the real step can be higher (the fitted model needs 89 Hz for the published points)"
   - up_to_c: 4
-    max_hz: 74.0
-    verified: "2026-12-21"
-    source: "the fit (round R1/B2, hardware set of the JS5 rounds): its fitted maximum for this band, kept; no owner reading this cold yet"
+    max_hz: 74.5
+    verified: "2027-01-02"
+    source: "https://github.com/Heronimonimo/HeishaOpt/issues/197 (Frequency log JS5, round FR5: a fourth owner's WH-UD05JE5, 3977 heating hours, hot-water hours left out): the highest hourly mean exactly 74.6 Hz in every bin from -2 to +2 C, 16 hours near it at -2 C; rounded to the nearest x.5 Hz, as Panasonic's maxima are"
   - up_to_c: 9
     max_hz: 61.5
     verified: "2026-12-21"
