@@ -18,6 +18,9 @@ with np.load(refrigerants.OUT) as have:
         for key, want in refrigerants.table(name).items():
             assert np.allclose(have[f"{name}_{key}"], want, rtol=1e-5), f"{name} {key}: write refrigerants.npz again"
 
+# the tests' air: the wet bulb 1 K below it, at every temperature
+assert [round(data.humidity(t)) for t in (-15, -10, -7, 2, 7, 12)] == [51, 66, 72, 84, 87, 89]
+
 points, theta = data.points(), np.array(list(shipped["theta"].values()))
 assert len(points["code"]) > 1000 and set(points["kind"]) == {"keymark", "tested"}
 off = fit.score(theta, points)
@@ -27,4 +30,5 @@ assert abs(tables).mean() < 0.06, abs(tables).mean()
 again = fit.fit(points)
 moved = abs(fit.predict(again, points)[0] / fit.predict(theta, points)[0] - 1)
 assert moved.mean() < 0.005, f"the points changed: fit again ({100 * moved.mean():.2f} % other electricity)"
+assert fit.cop_slopes(theta).max() < 0 < fit.cop_rises(theta).min()              # the COP rules, where the fit checks them
 print("fitted model fresh ok")

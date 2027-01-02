@@ -23,7 +23,7 @@ After a change to the points, the heat pumps' values or `config/fitted.yaml` (ne
 
     python -m tools.modelbuild.fitted.fit                          # fit and show how good it is
     python -m tools.modelbuild.fitted.fit --held-out               # each Series predicted by a fit without it
-    python -m tools.modelbuild.fitted.fit --version 2026.12.27-4   # fit and write models/fitted_model.json
+    python -m tools.modelbuild.fitted.fit --version 2027.1.2-1   # fit and write models/fitted_model.json
 
 The version is the date and a number. After a change of refrigerant, superheat or subcooling also
 `python -m tools.modelbuild.fitted.refrigerants` (needs CoolProp), which writes `models/refrigerants.npz`.

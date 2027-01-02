@@ -29,8 +29,8 @@ the electricity and the compressor frequency.
 
 | Checked on | Points | Electricity off by, on average |
 |---|---|---|
-| The certified and tested points it is fitted on | 1087 | 5.9 % |
-| Panasonic's tables, not in the fit | 1309 | 5.6 % |
+| The certified and tested points it is fitted on | 1087 | 5.6 % |
+| Panasonic's tables, not in the fit | 1309 | 5.2 % |
 
 At home the difference is often larger, because a heat pump, its meters and its water circuit are never the same as in
 a laboratory. The panel shows how far the model is off for yours.

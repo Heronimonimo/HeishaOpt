@@ -49,30 +49,45 @@ def predict(theta, points: dict) -> tuple[np.ndarray, np.ndarray]:
 
 
 @functools.cache
-def _rule_points() -> list:
-    """(catalogue entry, outdoor, outlet, Hz) where the COP rule is checked, once per kind of heat pump."""
-    c, kinds = data.config()["cop_falls_with_hz"], {}
+def _kinds() -> list:
+    """(catalogue entry, lowest, highest Hz), once per kind of heat pump: where the COP rules are checked."""
+    kinds = {}
     for entry in CAT.models():
         if entry["code"] in data.units():
             low, high = FL.of_entry(entry).range
             kinds.setdefault((json.dumps(data.units()[entry["code"]]), low, high), entry)
-    return [(entry, *np.meshgrid(c["outdoor_c"], c["outlet_c"], np.unique(np.clip(
-        low + np.array(c["above_min_hz"], float), low, high)), indexing="ij")) for (_, low, high), entry in kinds.items()]
+    return [(entry, low, high) for (_, low, high), entry in kinds.items()]
+
+
+def _log_cop(model: dict, entry: dict, rule: dict, hz) -> tuple[np.ndarray, np.ndarray]:
+    """(ln of the COP without the pump, Hz) over the rule's outdoor x water temperatures x these frequencies."""
+    air, outlet, hz = np.meshgrid(rule["outdoor_c"], rule["outlet_c"], hz, indexing="ij")
+    unit = FU.FittedUnit(entry, model=model)
+    power, heat = unit.solve_hz(hz, air, outlet, rule["humidity_pct"], unit.lpm)
+    return np.log(heat / power), hz
 
 
 def cop_slopes(theta) -> np.ndarray:
     """How the COP (without the pump) goes with the frequency, both in logarithms: must be below 0."""
-    model, out = _model(theta), []
-    for entry, air, outlet, hz in _rule_points():
-        unit = FU.FittedUnit(entry, model=model)
-        power, heat = unit.solve_hz(hz, air, outlet, data.config()["cop_falls_with_hz"]["humidity_pct"], unit.lpm)
-        out.append((np.diff(np.log(heat / power), axis=2) / np.diff(np.log(hz), axis=2)).ravel())
+    model, rule, out = _model(theta), data.config()["cop_falls_with_hz"], []
+    for entry, low, high in _kinds():
+        cop, hz = _log_cop(model, entry, rule, np.unique(np.clip(low + np.array(rule["above_min_hz"], float), low, high)))
+        out.append((np.diff(cop, axis=2) / np.diff(np.log(hz), axis=2)).ravel())
+    return np.concatenate(out)
+
+
+def cop_rises(theta) -> np.ndarray:
+    """How the COP (without the pump, in logarithms) goes with the outdoor temperature, per K: must be above 0."""
+    model, rule, out = _model(theta), data.config()["cop_rises_with_air"], []
+    for entry, _low, high in _kinds():
+        cop, _hz = _log_cop(model, entry, rule, high * np.array(rule["hz_share"], float))
+        out.append((np.diff(cop, axis=0) / np.diff(rule["outdoor_c"])[:, None, None]).ravel())
     return np.concatenate(out)
 
 
 def errors(theta, points: dict, pump) -> np.ndarray:
     """What the fit makes small: the electricity against the points, the Hz past a known limit, a COP that does not
-    fall with the frequency, the parameters away from what is expected."""
+    fall with the frequency or rise with the air, the parameters away from what is expected."""
     c, (power, hz) = data.config(), predict(theta, points)
     root = np.sqrt(points["weight"])
     off = np.log((power + pump) / points["elec_kw"]) / c["points"]["electricity_sd"]
@@ -82,7 +97,9 @@ def errors(theta, points: dict, pump) -> np.ndarray:
         np.log(np.maximum(points["low_hz"], 1e-3) / hz), 0)
     rule = c["cop_falls_with_hz"]
     rises = np.maximum(cop_slopes(theta) + rule["margin"], 0) / rule["sd"]
-    return np.concatenate((root * off, root * past / c["limits"]["sd"], rises, (theta - EXPECTED) / SPREAD))
+    air = c["cop_rises_with_air"]
+    falls = np.maximum(air["margin"] - cop_rises(theta), 0) / air["sd"]
+    return np.concatenate((root * off, root * past / c["limits"]["sd"], rises, falls, (theta - EXPECTED) / SPREAD))
 
 
 def slopes(theta, points: dict, pump) -> np.ndarray:
