@@ -43,4 +43,17 @@ many = PLOT.draw(m | {"readings": rows, "units": units}, picture=True)
 assert all(f"Unit #{900 + n}<" in many for n in range(20)) and PLOT.SINGLE not in many
 assert many.count('class="high u') == 20 and PLOT.unit_colour(19) == PLOT.MORE
 assert LP.fitted_steps("MDC05J3E5", [], []) == []
+# cooling: a chart of its own, with no heating limit, point or reading in it, and nothing of it in the heating chart
+cool = [one | {"source": one["source"] % 950, "who": "owner", "kind": k, "hz": hz, "outdoor_c": t}
+        for t in range(16, 34) for k, hz in (("cool_min", 13.5), ("cool_run", 20 + t))]
+heat, _ = LP._readings("X", 5.0, {"readings": [*log["readings"], *cool]})
+cold, cold_units = LP._readings("X", 5.0, {"readings": [*log["readings"], *cool]}, cooling=True)
+assert len(heat) == len(rows) and len(cold) == len(cool) and cold_units == ["#950"] and {r["kind"] for r in cold} == {"run", "min"}
+c = PLOT.cooling(m | {"cooling": {"readings": cold, "units": cold_units}})
+assert PLOT.lines(c) == [] and len(PLOT.marks(c)) == len(cool)
+text = PLOT.draw(c, picture=True)
+assert "in cooling by the outdoor temperature" in text and ">40 °C<" in text and "Usual steps" not in text and "Needed" not in text
+assert "in cooling" not in PLOT.draw(m, picture=True) and ">20 °C<" in PLOT.draw(m, picture=True)
+xs = [float(g.get("data-x")) for g in ET.fromstring(PLOT.draw(c)).iter("g") if g.get("data-x")]
+assert PLOT.LEFT < min(xs) < max(xs) < PLOT.WIDTH - PLOT.RIGHT
 print("limits page ok")

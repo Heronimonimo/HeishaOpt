@@ -23,7 +23,8 @@ A reading: model (a Model code of the Series, or null for the Series / a size), 
 water_c, source (site, thread, post), who (a public forum handle or null), date, status, round, summary.
   kind    cap (a stated or clearly held maximum at that outdoor temperature) | step (a step table entry) |
           run (seen running at: the maximum is at least this) | min | dhw (hot water) | quiet (a quiet-mode cap) |
-          powerful (a Powerful-mode cap) | defrost | start
+          powerful (a Powerful-mode cap) | defrost | start |
+          cool_run, cool_min (run and min while cooling: kept apart, never evidence for a heating limit)
   outdoor_c  the unit's own outdoor reading where known (the steps follow it); null when faked or not stated
   status  verified (read in the source) | snippet (a search-result snippet only) | unverified (no findable source) |
           manual (a Panasonic document)
@@ -38,7 +39,8 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DIR = os.path.join(ROOT, 'tools/modelbuild/hw/hardware/frequency_log')
 MODELS_DIR = os.path.join(ROOT, 'tools/modelbuild/hw/hardware/models')
-KINDS = ('cap', 'step', 'run', 'min', 'dhw', 'quiet', 'powerful', 'defrost', 'start')
+KINDS = ('cap', 'step', 'run', 'min', 'dhw', 'quiet', 'powerful', 'defrost', 'start', 'cool_run',
+         'cool_min')
 STATUSES = ('verified', 'snippet', 'unverified', 'manual')
 KEYS = ('model', 'size_kw', 'kind', 'hz', 'outdoor_c', 'water_c', 'source', 'who', 'date', 'status', 'round', 'summary')
 BANDS = ((None, -11.0, '<=-11'), (-11.0, -4.0, '-10..-4'), (-4.0, 4.0, '-3..+4'), (4.0, 9.0, '+5..+9'), (9.0, None, '>+9'))

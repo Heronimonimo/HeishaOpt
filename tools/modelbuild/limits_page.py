@@ -4,7 +4,8 @@ that did not get that Series' own limits, so the comparison is a fair one. Needs
 
     python -m tools.modelbuild.limits_page OUT.html                     the page with every Model (under a minute)
     python -m tools.modelbuild.limits_page OUT.png UD07HE5 --new        one Model as a picture, the newest round of its
-                                                                        log standing out (--new FR3: that round)
+                                                                        log standing out (--new FR3: that round);
+                                                                        --cooling: the Model while cooling
 
 The page is one file without dependencies (limits_page.html holds its looks); the Pages workflow publishes it. The
 picture is for the reply to a frequency report (README.md); .svg works too, .png needs resvg-py."""
@@ -24,6 +25,7 @@ from .fitted import data, fit
 TEMPLATE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "limits_page.html")
 KINDS = ("keymark", "tested", "panasonic")
 LOG_FROM = 5                                           # so many readings of one owner are a unit's own log
+COOL = "cool_"                                          # the kinds of a reading while cooling
 REPORT = re.compile(r"HeishaOpt/issues/(\d+)")
 
 
@@ -75,9 +77,11 @@ def _units(rows: list[dict]) -> dict[tuple, str]:
     return out
 
 
-def _readings(code: str, kw: float, log: dict) -> tuple[list[dict], list[str]]:
-    """(the log's readings of this Model, and those of its Series that name no Model or only this size; its units)"""
-    rows = [r for r in log["readings"] if r["model"] == code or r["model"] is None and r["size_kw"] in (None, kw)]
+def _readings(code: str, kw: float, log: dict, cooling: bool = False) -> tuple[list[dict], list[str]]:
+    """(the log's readings of this Model, and those of its Series that name no Model or only this size; its units),
+    those while heating or those while cooling."""
+    rows = [r | {"kind": r["kind"].removeprefix(COOL)} for r in log["readings"] if r["kind"].startswith(COOL) == cooling
+            and (r["model"] == code or r["model"] is None and r["size_kw"] in (None, kw))]
     units = _units(rows)
     place = {key: i for i, key in enumerate(units)}
     return [{"kind": r["kind"], "outdoor_c": r["outdoor_c"], "hz": r["hz"], "source": r["source"] or "",
@@ -100,7 +104,9 @@ def collect(codes=None) -> list[dict]:
     out = []
     for code, m in models.items():
         lim, kw = LIM.resolve(code), float(value(m["capacity_kw"]))
-        readings, units = _readings(code, kw, frequency_log.load(m["series"]))
+        log = frequency_log.load(m["series"])
+        readings, units = _readings(code, kw, log)
+        cooled = dict(zip(("readings", "units"), _readings(code, kw, log, cooling=True)))
         out.append({
             "code": code, "series": m["series"], "kw": kw, "refrigerant": value(m["refrigerant"]),
             "state": LIM.state(lim) if code in catalogue else "not in the catalogue",
@@ -109,13 +115,16 @@ def collect(codes=None) -> list[dict]:
             "low": [[r["outdoor_c"], r["min_hz"], r["origin"]["min_hz"]["origin"] == LIM.VERIFIED]
                     for r in lim["rows"] if r["min_hz"] is not None],
             "fitted": fitted_steps(code, lim["max_steps"], points[code]), "points": points[code],
-            "hottest_water_c": data.config()["page"]["hottest_water_c"], "readings": readings, "units": units})
+            "hottest_water_c": data.config()["page"]["hottest_water_c"], "readings": readings, "units": units, "cooling": cooled})
     return sorted(out, key=lambda e: (e["series"], e["kw"], e["code"]))
 
 
 def page() -> str:
     names = ("code", "series", "kw", "refrigerant", "state", "units")
-    shown = [{k: m[k] for k in names} | {"readings": len(m["readings"]), "svg": limits_plot.draw(m)} for m in collect()]
+    models = collect()
+    both = [(m, "heating") for m in models] + [(limits_plot.cooling(m), "cooling") for m in models if m["cooling"]["readings"]]
+    shown = [{k: m[k] for k in names} | {"mode": mode, "readings": len(m["readings"]), "svg": limits_plot.draw(m)}
+             for m, mode in both]
     layers = [[k, name, limits_plot.sample(k)] for k, (name, _) in reversed(limits_plot.LAYERS.items())]
     looks = [limits_plot.unit_sample(i) for i in [*range(len(limits_plot.UNITS) + 1), None]]
     with open(TEMPLATE, encoding="utf-8") as f:
@@ -125,9 +134,11 @@ def page() -> str:
     return text
 
 
-def picture(code: str, new: str | None = None) -> str:
+def picture(code: str, new: str | None = None, cooling: bool = False) -> str:
     """One Model's chart by itself. new: the round of the log that stands out; "newest": the last with this Model."""
     m, = collect([code])
+    if cooling:
+        m = limits_plot.cooling(m)
     if new == "newest":
         new = next((r["round"] for r in reversed(m["readings"]) if not r["shared"]), None)
     return limits_plot.draw(m, new, picture=True)
@@ -138,8 +149,9 @@ def main() -> None:
     ap.add_argument("out")
     ap.add_argument("code", nargs="?")
     ap.add_argument("--new", nargs="?", const="newest", metavar="ROUND")
+    ap.add_argument("--cooling", action="store_true")
     a = ap.parse_args()
-    text = picture(a.code, a.new) if a.code else page()
+    text = picture(a.code, a.new, a.cooling) if a.code else page()
     if a.out.endswith(".png"):
         import resvg_py
         with open(a.out, "wb") as f:
