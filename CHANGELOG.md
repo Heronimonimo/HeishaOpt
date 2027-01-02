@@ -6,6 +6,14 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+## [2027.1.0b2] - 2027-01-02
+
+This beta makes the frequency control calmer and quicker. The compressor no longer swings around the wanted frequency, makes fewer small corrections, and rises faster when the house needs much more heat. Was your heat pump swinging or too slow? Please tell us on GitHub how it goes now.
+
+New to the 2027 betas? Please read the notes of 2027.1.0b1 first: the comfort settings changed there.
+
+**With a buffer tank** switched on in the heat pump (TOP99), this beta should fix the late starts (#186). That is only tested in simulations so far. Please watch the first starts, and use mode `shadow` if the heat pump still starts late.
+
 ### Changed
 
 - **Fewer corrections at higher frequencies.** HeishaOpt now corrects the compressor when it is more than 10 % off the wanted frequency, instead of 2.5 Hz, and then continues until it is within 2.5 Hz. In simulations this halves the writes above 35 Hz. Minimum load, full power and the power limit keep the 2.5 Hz.
