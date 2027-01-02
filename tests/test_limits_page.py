@@ -13,7 +13,7 @@ assert not any(x[0] == "proposed" for x in line)
 fitted = {x[1]: x[3] for x in line if x[0] == "fitted"}
 assert all(0.7 < fitted[a] / hz < 1.4 for _, a, _, hz in line[-5:-1] if a in fitted), fitted
 marks = PLOT.marks(m)
-assert m["units"] == ["#25", "#30"] and [len(t) for _, t in PLOT.trails(m)] == [20, 20]
+assert m["units"] == ["#25", "#30, #203"] and [len(t) for _, t in PLOT.trails(m)] == [20, 20]
 assert LP.collect(["UDZ07KE5"])[0]["units"] == ["#20, #106, #137, #181", "#22", "#155, #196"]   # one unit, however often reported
 assert {"panasonic", "keymark", "high", "low", "said"} <= {x[0] for x in marks} and len(marks) > 100
 page, new = PLOT.draw(m), "FR5"
