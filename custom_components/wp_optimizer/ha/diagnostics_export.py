@@ -2,9 +2,9 @@
 diagnostics has (diagnostics.py) plus the last 7 days: the Recorder's 5-minute statistics of the sources HeishaOpt reads
 (a counter as its change per 5 minutes), the state history of the sources without statistics (defrost, the three-way
 valve, the water target sent, the switches), the prices HeishaOpt logged, the write log (history/write_log.py), the
-current plan and the steering's state now; and per hour the last 60 days of what the House model learns from (HOURLY: a
-fit can be repeated on it, #117). The panel packs it (.json.gz) and the user attaches it to the issue by hand: GitHub
-takes no file through a new-issue link, and nothing is sent anywhere else.
+current plan and the steering's state now; with a buffer tank its own sensors too (#186); and per hour the last 60 days
+of what the House model learns from (HOURLY: a fit can be repeated on it, #117). The panel packs it (.json.gz) and the
+user attaches it to the issue by hand: GitHub takes no file through a new-issue link, and nothing is sent anywhere else.
 
 Privacy (the issues are public): no location, no HeishaMon address or device, no entity ids: every entity id is replaced
 by its role (such as <outlet> or <room>), any other by <entity>; the hourly weather is rounded (WEATHER_STEP), so 60
@@ -180,10 +180,29 @@ def plan_columns(steps: list) -> dict | None:
                 for st in steps] for k in keys}
 
 
-def _sensor_sources(coord) -> dict:
+async def _buffer(hass, coord, start: float, now: float) -> tuple[dict, dict | None]:
+    """({name: entity id} of the buffer tank's sensors, what the file says about it) when the heat pump had a buffer
+    tank set at any time since start, else ({}, None). missing: the sensors without an entity (switched off in the
+    HeishaMon integration)."""
+    from ..history.recorder import fetch_states
+    ents = coord.heishamon.buffer_entities()
+    eid = ents["buffer_installed"]
+    if not eid:
+        return {}, None
+    on = hass.states.get(eid).state == "on"
+    if not on:
+        rows = await fetch_states(hass, eid, datetime.fromtimestamp(start, timezone.utc),
+                                  datetime.fromtimestamp(now, timezone.utc))
+        if not any(v == "on" for _, v in rows):
+            return {}, None
+    return ({k: v for k, v in ents.items() if v},
+            {"on": on, "offset_k": coord.heishamon.buffer_offset(), "missing": [k for k, v in ents.items() if not v]})
+
+
+def _sensor_sources(sources: dict) -> dict:
     """role -> entity id for the sources with statistics (sensors); the outdoor history is the heat pump's own
     sensor."""
-    return {k: v for k, v in (coord.sources or {}).items()
+    return {k: v for k, v in sources.items()
             if isinstance(v, str) and v.startswith("sensor.") and k != SRC_OUTDOOR}
 
 
@@ -201,7 +220,13 @@ async def async_build(hass, entry) -> dict:
              and _EID.fullmatch(v)}
     if coord is None:
         return redact(out, roles)
-    roles.update({v: k for k, v in (coord.sources or {}).items() if isinstance(v, str) and _EID.fullmatch(v)})
+    sources = dict(coord.sources or {})
+    try:
+        buffer, out["buffer_tank"] = await _buffer(hass, coord, start, now)
+        sources = {**buffer, **sources}
+    except Exception as err:  # noqa: BLE001
+        out["buffer_tank"], out["buffer_tank_error"] = None, str(err)
+    roles.update({v: k for k, v in sources.items() if isinstance(v, str) and _EID.fullmatch(v)})
     out["write_log"] = coord.write_log.since(start)
     out["steering_now"] = _clean(getattr(coord.live, "target_info", None) or {})
     out["steering_reason"] = getattr(coord.steer, "target_reason", None)
@@ -216,7 +241,7 @@ async def async_build(hass, entry) -> dict:
                                 if float(k) >= start]) or None
     except Exception as err:  # noqa: BLE001
         out["prices"], out["prices_error"] = None, str(err)
-    src = _sensor_sources(coord)
+    src = _sensor_sources(sources)
     units, counters = {}, set()
     for eid in src.values():
         st = hass.states.get(eid)
@@ -248,7 +273,7 @@ async def async_build(hass, entry) -> dict:
     a = datetime.fromtimestamp(start, timezone.utc)
     b = datetime.fromtimestamp(now, timezone.utc)
     states: dict = {}
-    for role, eid in sorted((coord.sources or {}).items()):
+    for role, eid in sorted(sources.items()):
         if role in have or role in _NO_STATES or not isinstance(eid, str) or "." not in eid:
             continue
         rows = await fetch_states(hass, eid, a, b)

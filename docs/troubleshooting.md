@@ -6,7 +6,7 @@ Common problems by what you see, then the fits' messages. Where to look first: `
 (Settings → Devices & services → HeishaOpt → ⋮ → Download diagnostics). For a problem with the steering or the plan, the
 panel's Contribute → *Download diagnostics for an issue* is better: one file (`.json.gz`) with the last 60 days per hour and, of the last 7 days, the
 5-minute history of the sensors HeishaOpt reads, the state changes of defrost, the three-way valve, the water target
-and the switches, the prices it logged, the current plan, and every value it sent (or would have sent, in shadow) with
+and the switches, the prices it logged, with a buffer tank also its temperature, its delta and whether it is switched on, the current plan, and every value it sent (or would have sent, in shadow) with
 the second and the reason, its starts and pauses. The 60 days hold what the House model learns
 from: room temperature, heat (also a heat meter's, if you have one), electricity, the heat pump's own outdoor reading, and the weather from Open-Meteo (temperature, sun and wind, rounded). The button then opens a prefilled *Bug report*; drag the file into *Diagnostics
 and log*. No location, no HeishaMon address, no entity names (each replaced by its role, such as `<room>`); GitHub issues are public, and the room temperature and
