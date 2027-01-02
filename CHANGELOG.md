@@ -6,6 +6,10 @@ Development happens on the `dev` branch; changes are listed under *Unreleased* a
 
 ## [Unreleased]
 
+### Changed
+
+- **Why this plan, *House as heat store*:** it now says in words how much heat the house needs to reach the comfort target, or how much more it holds: "42 kWh needed to reach the comfort target" instead of "−42 kWh".
+
 ## [2027.1.0b3] - 2027-01-02
 
 This beta steers two more heat pumps, and its heat pump model counts on more heat lost to defrosts.
